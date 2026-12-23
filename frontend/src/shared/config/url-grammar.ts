@@ -15,6 +15,18 @@ export type LinkLanguage = 'rust' | 'go';
 const EXERCISE_PHASES: readonly string[] = ['learn', 'code', 'reflect'];
 const WORKSHOP_PARTS: readonly string[] = ['explore', 'build', 'ship'];
 const LINK_LANGUAGES: readonly string[] = ['rust', 'go'];
+export const LIBRARY_LANGUAGES = ['all', 'rust', 'go'] as const;
+export const LIBRARY_COSTS = ['all', 'gratis', 'mixto'] as const;
+export const LIBRARY_CATEGORIES = [
+  'all',
+  'ejercicios',
+  'proyectos',
+  'lectura',
+  'herramientas',
+] as const;
+export type LibraryLanguage = (typeof LIBRARY_LANGUAGES)[number];
+export type LibraryCost = (typeof LIBRARY_COSTS)[number];
+export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
 export const FREE_LAB_HREF = '?#laboratorio';
 
 export interface LinkQuery {
