@@ -88,11 +88,12 @@ beforeEach(function () {
     Invitation::reguard();
 });
 
-it('covers exactly the thirteen routes under /api/admin', function () {
+it('covers exactly the fourteen routes under /api/admin', function () {
     expect(collect(adminMatrixRoutes())->map(fn (array $route) => "{$route[0]} {$route[1]}")->sort()->values()->all())->toBe([
         'DELETE /api/admin/invitations/{invitation}',
         'DELETE /api/admin/users/{user}',
         'GET /api/admin/invitations',
+        'GET /api/admin/runs',
         'GET /api/admin/stats/exercises',
         'GET /api/admin/stats/overview',
         'GET /api/admin/stats/students',

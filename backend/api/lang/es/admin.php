@@ -31,5 +31,10 @@ return [
         'level' => 'El nivel tiene que ser beginner, medium, advanced o expert.',
         'inactive_since' => 'La fecha tiene que ser AAAA-MM-DD.',
         'sort' => 'El orden tiene que ser name, createdAt o lastActivity, con un guion adelante para invertirlo.',
+        'status' => 'El estado tiene que ser uno de los de una ejecución.',
+        'user' => 'La cuenta tiene que ser un número.',
+        'exercise' => 'El ejercicio tiene que ser un identificador válido.',
+        'since' => 'La fecha tiene que ser AAAA-MM-DD.',
+        'cursor' => 'El cursor no es válido.',
     ],
 ];
