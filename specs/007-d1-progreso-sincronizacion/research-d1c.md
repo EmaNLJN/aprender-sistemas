@@ -65,7 +65,7 @@ Cada decisión dice qué se eligió, por qué, qué se descartó y cómo se veri
 
 ## R9. El desfase del reloj sale sólo de la sincronización
 
-- **Decisión.** `clockOffsetMs = serverTime − sentAt` de cada respuesta de `POST /api/sync`; `clockSkewMs = −clockOffsetMs`. Las operaciones se sellan con `Date.now() + clockOffsetMs` (FR-062). `GET /api/progress` no lo mueve.
+- **Decisión.** `clockOffsetMs = serverTime − sentAt` de cada respuesta de `POST /api/sync`; `clockSkewMs = −clockOffsetMs`. Las operaciones se sellan con `Date.now()`, sin desfase; `clockOffsetMs` sirve para el aviso y para comparar lo pendiente con las filas del servidor (FR-062). *(Enmendado el 2026-12-23: sellar con el desfase contradecía a FR-002, que calcula `at + (ahora − sentAt)` y lo habría sumado dos veces.)* `GET /api/progress` no lo mueve.
 - **Por qué.** `serverTime` es «la hora del servidor al recibir el lote» (http.md §3.4) y `sentAt` la del dispositivo al enviarlo: la diferencia es el desfase, más una latencia de milisegundos. En una lectura no hay `sentAt`. Además, el `GET /api/progress` por omisión que suma F8 al doble responde un `serverTime` fijo (`'2026-03-04T05:06:07.000Z'`, `amend-cuenta` `specs/022-f8-metodo/plan.md:3483-3498`): si moviera el desfase, cada E2E vería un aviso de reloj.
 - **El doble.** La respuesta por omisión de `POST /api/sync` devuelve `serverTime` igual al `sentAt` del lote: sigue el reloj de la página, también con `page.clock` (F13, «Lo que F13 supone de D1c», última fila).
 

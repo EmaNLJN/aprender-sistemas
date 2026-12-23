@@ -37,7 +37,7 @@ export interface CopyRecord {
   readonly contentVersion: string | null;
   readonly etag: string | null; // el validador de GET /api/progress
   readonly resetAt: string | null;
-  readonly clockOffsetMs: number; // serverTime − sentAt del último lote
+  readonly clockOffsetMs: number; // serverTime − sentAt del último lote: para el aviso y para comparar, nunca para sellar
   readonly areas: ProgressAreas; // http.md, sección 5
 }
 
@@ -119,7 +119,7 @@ export type OperationBody =
 export type Operation = OperationBody & { readonly id: string; readonly at: string };
 ```
 
-`id` es un UUID v4 en minúsculas hecho con `crypto.getRandomValues` (FR-062). `at` es `new Date(Date.now() + clockOffsetMs).toISOString()`.
+`id` es un UUID v4 en minúsculas hecho con `crypto.getRandomValues` (FR-062). `at` es `new Date(Date.now()).toISOString()`, el reloj crudo del dispositivo *(enmendado el 2026-12-23: sumar el desfase contradecía a FR-002, que ya lo corrige en el servidor con `ahora − sentAt`)*.
 
 ### 3.2 La clave de campo
 
@@ -181,7 +181,7 @@ Los textos se envían con los sustitutos sueltos reemplazados por U+FFFD (D1a, h
 
 ## 6. La traducción de las filas a la forma v1
 
-Al recibir una foto o un delta, el motor escribe en cada almacén lo que dicen las filas, salvo un campo con una operación pendiente cuyo reloj no es más viejo que el de la fila (`incomingWins` de `merge-rules.ts`). Una fila de contenido que el catálogo publicado no tiene se salta y queda en la copia (riesgo 7 de A3).
+Al recibir una foto o un delta, el motor escribe en cada almacén lo que dicen las filas, salvo un campo con una operación pendiente cuyo reloj, llevado al del servidor (`at + clockOffsetMs`), no es más viejo que el de la fila (`incomingWins` de `merge-rules.ts`). Una fila de contenido que el catálogo publicado no tiene se salta y queda en la copia (riesgo 7 de A3).
 
 | Fila | Campo v1 |
 | --- | --- |

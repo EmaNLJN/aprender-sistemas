@@ -6,7 +6,7 @@ import { areasWith, exerciseRowFactory } from './server-rows.factory';
 
 const T1 = '2026-10-05T12:00:00.000Z';
 const T2 = '2026-10-05T12:00:01.000Z';
-const nothingPending = pendingClocks([]);
+const nothingPending = pendingClocks([], 0);
 
 describe('applyRows', () => {
   it('writes an exercise row into the lab record, with dates in milliseconds', () => {
@@ -67,16 +67,45 @@ describe('applyRows', () => {
     const areas = areasWith({
       exercises: [exerciseRowFactory.build({ reflection: { text: 'remota', at: T1 } })],
     });
-    const kept = applyRows(snapshot, areas, pendingClocks(pending(T2)), progressContext);
+    const kept = applyRows(snapshot, areas, pendingClocks(pending(T2), 0), progressContext);
     const replaced = applyRows(
       snapshot,
       areas,
-      pendingClocks(pending('2026-10-05T11:59:59.000Z')),
+      pendingClocks(pending('2026-10-05T11:59:59.000Z'), 0),
       progressContext,
     );
     expect(kept.lab.records['rust-01'].reflection).toBe('local');
     expect(replaced.lab.records['rust-01'].reflection).toBe('remota');
   });
+
+  it.each([
+    { device: 'behind', sealedAt: '2026-10-05T11:00:01.000Z', offsetMs: 3_600_000 },
+    { device: 'ahead', sealedAt: '2026-10-05T13:00:01.000Z', offsetMs: -3_600_000 },
+  ])(
+    'brings a pending clock to the server clock before comparing, with a device $device (FR-002)',
+    ({ sealedAt, offsetMs }) => {
+      const snapshot = blankSnapshot();
+      snapshot.lab.records['rust-01'] = { reflection: 'local' };
+      const pending: Operation[] = [
+        {
+          id: 'a',
+          at: sealedAt,
+          type: 'exercise.reflection',
+          exerciseId: 'rust-01',
+          text: 'local',
+        },
+      ];
+      const rowAt = (at: string) =>
+        areasWith({
+          exercises: [exerciseRowFactory.build({ reflection: { text: 'remota', at } })],
+        });
+      const clocks = pendingClocks(pending, offsetMs);
+      const older = applyRows(snapshot, rowAt(T1), clocks, progressContext);
+      const newer = applyRows(snapshot, rowAt('2026-10-05T12:00:02.000Z'), clocks, progressContext);
+      expect(older.lab.records['rust-01'].reflection).toBe('local');
+      expect(newer.lab.records['rust-01'].reflection).toBe('remota');
+    },
+  );
 
   it('deletes nothing for an absent row, so an empty photo keeps the local state (FR-011)', () => {
     const snapshot = blankSnapshot();
