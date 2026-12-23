@@ -1,7 +1,9 @@
 import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { routeStore, type GuideResource } from '../../../entities/guide';
 import { filterResources, type LibraryFilters } from '../model/filter-resources';
+import { focusAfterRemoval } from '../model/focus-after-removal';
 import { resultsLabel } from '../model/resource-labels';
 import useLibraryFilters from '../model/use-library-filters';
 import EmptyLibrary from './EmptyLibrary';
@@ -21,8 +23,32 @@ const LibraryPage = ({ resources, initialFilters, onFiltersChange }: LibraryPage
   const favorites = routeStore.getProgress().favorites;
   const visible = filterResources(resources, filters, favorites);
 
+  const favoriteButtonsRef = useRef(new Map<string, HTMLButtonElement>());
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
+
+  const registerFavoriteButton = (id: string, node: HTMLButtonElement) => {
+    favoriteButtonsRef.current.set(id, node);
+    return () => {
+      favoriteButtonsRef.current.delete(id);
+    };
+  };
+
   const toggleFavorite = (id: string) => {
-    routeStore.toggleMark('favorites', id);
+    const leavesTheList = filters.favoritesOnly && favorites.includes(id);
+    const nextFocusId = leavesTheList
+      ? focusAfterRemoval(
+          visible.map((resource) => resource.id),
+          id,
+        )
+      : null;
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the focus target only exists once React commits the save
+    flushSync(() => {
+      routeStore.toggleMark('favorites', id);
+    });
+    if (!leavesTheList) return;
+    const target =
+      nextFocusId === null ? clearButtonRef.current : favoriteButtonsRef.current.get(nextFocusId);
+    target?.focus({ preventScroll: true });
   };
 
   const clearFilters = () => {
@@ -64,10 +90,11 @@ const LibraryPage = ({ resources, initialFilters, onFiltersChange }: LibraryPage
               resource={resource}
               isFavorite={favorites.includes(resource.id)}
               onToggleFavorite={toggleFavorite}
+              registerFavoriteButton={registerFavoriteButton}
             />
           ))
         ) : (
-          <EmptyLibrary onClear={clearFilters} />
+          <EmptyLibrary onClear={clearFilters} clearButtonRef={clearButtonRef} />
         )}
       </div>
       <p className="resource-notice">

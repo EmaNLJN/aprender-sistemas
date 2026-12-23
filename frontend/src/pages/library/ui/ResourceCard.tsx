@@ -5,9 +5,15 @@ interface ResourceCardProps {
   resource: GuideResource;
   isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
+  registerFavoriteButton: (id: string, node: HTMLButtonElement) => () => void;
 }
 
-const ResourceCard = ({ resource, isFavorite, onToggleFavorite }: ResourceCardProps) => (
+const ResourceCard = ({
+  resource,
+  isFavorite,
+  onToggleFavorite,
+  registerFavoriteButton,
+}: ResourceCardProps) => (
   <article className="resource-card">
     <div className="resource-top">
       <div className="resource-tags">
@@ -18,6 +24,10 @@ const ResourceCard = ({ resource, isFavorite, onToggleFavorite }: ResourceCardPr
         {resource.featured && <span className="pill accent">Elegido para vos</span>}
       </div>
       <button
+        ref={(node) => {
+          if (!node) return;
+          return registerFavoriteButton(resource.id, node);
+        }}
         className="favorite-button"
         aria-label={favoriteLabel(resource.title, isFavorite)}
         aria-pressed={isFavorite}
