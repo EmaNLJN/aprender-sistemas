@@ -27,6 +27,13 @@ export const LIBRARY_CATEGORIES = [
 export type LibraryLanguage = (typeof LIBRARY_LANGUAGES)[number];
 export type LibraryCost = (typeof LIBRARY_COSTS)[number];
 export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
+export const LIBRARY_QUERY_KEYS = {
+  query: 'buscar',
+  language: 'en',
+  cost: 'acceso',
+  category: 'tipo',
+  favoritesOnly: 'favoritos',
+} as const;
 export const FREE_LAB_HREF = '?#laboratorio';
 
 export interface LinkQuery {

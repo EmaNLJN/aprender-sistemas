@@ -409,7 +409,7 @@ test('(h) with a storage that reads and does not write, the star changes in memo
 });
 
 test.describe('(i) where the filters live', () => {
-  test('the menu keeps the filters and a reload drops them', async ({ shell, library, page }) => {
+  test('the menu and a reload keep the filters', async ({ shell, library, page }) => {
     await shell.goto(urls.view('biblioteca'));
     await library.chooseLanguage('Go');
     await library.chooseCategory('Lectura');
@@ -421,9 +421,12 @@ test.describe('(i) where the filters live', () => {
     await expect(library.category('Lectura')).toHaveAttribute('aria-pressed', 'true');
     await expect(library.cardTitles).toHaveText(titlesOf(['go-tests', 'go-examples']));
 
+    await page.waitForURL(
+      (url) => url.searchParams.get('en') === 'go' && url.searchParams.get('tipo') === 'lectura',
+    );
     await page.reload();
-    await expect(library.languageFilter).toHaveValue('all');
-    await expect(library.cardTitles).toHaveText(titlesOf(ALL));
+    await expect(library.languageFilter).toHaveValue('go');
+    await expect(library.cardTitles).toHaveText(titlesOf(['go-tests', 'go-examples']));
   });
 
   test('«Borrar todo» keeps the filters and the library shows the blank progress', async ({
@@ -449,7 +452,146 @@ test.describe('(i) where the filters live', () => {
   });
 });
 
+test.describe('(i) the filters in the URL', () => {
+  test('a link with filters opens the library with them applied', async ({ shell, library }) => {
+    await shell.goto('/?buscar=tour+of&en=go&acceso=gratis#biblioteca');
+
+    await expect(library.search).toHaveValue('tour of');
+    await expect(library.languageFilter).toHaveValue('go');
+    await expect(library.costFilter).toHaveValue('gratis');
+    await expect(library.cardTitles).toHaveText([TITLE['go-tour']]);
+    await expect(library.results).toHaveText(countLabel(1));
+  });
+
+  test('filtering rewrites the query in place and Back returns to the previous view', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto(urls.view('recorrido'));
+    await shell.openFromMenu('biblioteca');
+    const entries = await page.evaluate(() => history.length);
+
+    await library.chooseLanguage('Go');
+    await library.chooseCost('Acceso gratuito');
+
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get('en') === 'go' &&
+        url.searchParams.get('acceso') === 'gratis' &&
+        url.hash === '#biblioteca',
+    );
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+    await page.goBack();
+    await expect(shell.heading('recorrido')).toBeVisible();
+  });
+
+  test('typing writes the query key by key', async ({ shell, library, page }) => {
+    await shell.goto(urls.view('biblioteca'));
+
+    await library.searchFor('tour of');
+
+    await expect(page).toHaveURL((url) => url.searchParams.get('buscar') === 'tour of');
+    await expect(library.search).toBeFocused();
+  });
+
+  test('without filters the address is #biblioteca', async ({ shell, library, page }) => {
+    await shell.goto(urls.view('biblioteca'));
+    await library.chooseCategory('Lectura');
+    await expect(page).toHaveURL((url) => url.searchParams.get('tipo') === 'lectura');
+
+    await library.chooseCategory('Todos');
+
+    await expect(page).toHaveURL(urls.view('biblioteca'));
+  });
+
+  test('an unknown value reads as the default and clearing the filters leaves #biblioteca', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto('/?tipo=zzz#biblioteca');
+    await expect(library.category('Todos')).toHaveAttribute('aria-pressed', 'true');
+    await expect(library.cardTitles).toHaveText(titlesOf(ALL));
+
+    await library.searchFor('zzz');
+    await library.clearFilters.click();
+
+    await expect(page).toHaveURL(urls.view('biblioteca'));
+  });
+
+  test('a search with special characters survives a reload', async ({ shell, library, page }) => {
+    await shell.goto(urls.view('biblioteca'));
+    await library.searchFor('a&b #c%+á');
+    await expect(page).toHaveURL((url) => url.searchParams.get('buscar') === 'a&b #c%+á');
+
+    await page.reload();
+
+    await expect(library.search).toHaveValue('a&b #c%+á');
+    await expect(page).toHaveURL((url) => url.hash === '#biblioteca');
+  });
+
+  test('the language switch keeps the library keys and drops the others', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto('/?buscar=tour+of&basura=1#biblioteca');
+
+    await shell.switchLanguage('go');
+
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get('buscar') === 'tour of' &&
+        !url.searchParams.has('basura') &&
+        url.hash === '#biblioteca',
+    );
+    await expect(library.search).toHaveValue('tour of');
+  });
+
+  test('from another view the language switch drops the filters, as it drops any query today', async ({
+    shell,
+    page,
+  }) => {
+    await shell.goto('/?buscar=tour+of#recorrido');
+
+    await shell.switchLanguage('go');
+
+    await expect(page).toHaveURL(urls.view('recorrido'));
+  });
+
+  test('a foreign write of the query reaches the filters while the library is mounted', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto(urls.view('biblioteca'));
+
+    await page.evaluate(() => history.replaceState(null, '', '?tipo=lectura#biblioteca'));
+
+    await expect(library.category('Lectura')).toHaveAttribute('aria-pressed', 'true');
+    await expect(library.results).toHaveText(countLabel(5));
+  });
+});
+
 test.describe('(j) the keyboard', () => {
+  test('typing in the middle of the query keeps the caret while each key rewrites the URL', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto(urls.view('biblioteca'));
+    await library.searchFor('tour of');
+
+    await page.keyboard.press('Home');
+    for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('x');
+
+    await expect(library.search).toHaveValue('tour xof');
+    await expect(library.search).toBeFocused();
+    await expect(library.cardTitles).toHaveCount(0);
+  });
+
   test('Tab goes through the controls in order and reaches the first star', async ({
     shell,
     library,

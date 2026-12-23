@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { GuideData, GuideResource, RouteProgressV1 } from '../../../entities/guide';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
@@ -362,5 +363,67 @@ describe('the focus after a star', () => {
     await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' }));
 
     expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toHaveFocus();
+  });
+});
+
+async function renderLibraryAt(search: string) {
+  vi.resetModules();
+  const { routeStore } = await import('../../../entities/guide');
+  const { default: LibraryPage } = await import('./LibraryPage');
+  const { withNuqsTestingAdapter } = await import('nuqs/adapters/testing');
+  routeStore.open(guideWith(RESOURCES), { storage: memoryStorage({ [KEY]: savedRoute([]) }) });
+  const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
+  const user = userEvent.setup();
+  render(
+    <LibraryPage
+      resources={RESOURCES}
+      initialFilters={DEFAULT_LIBRARY_FILTERS}
+      onFiltersChange={() => {}}
+    />,
+    { wrapper: withNuqsTestingAdapter({ searchParams: search, onUrlUpdate, hasMemory: true }) },
+  );
+  return { user, onUrlUpdate };
+}
+
+describe('the filters in the URL', () => {
+  it('applies the query it opens with', async () => {
+    await renderLibraryAt('?buscar=tour+of&en=go');
+
+    expect(search()).toHaveValue('tour of');
+    expect(screen.getByRole('combobox', { name: 'Filtrar por lenguaje' })).toHaveValue('go');
+    expect(titles()).toEqual(['A Tour of Go']);
+  });
+
+  it('writes each change to the query with replace', async () => {
+    const { user, onUrlUpdate } = await renderLibraryAt('');
+
+    await user.click(screen.getByRole('button', { name: 'Lectura' }));
+
+    const event = onUrlUpdate.mock.calls.at(-1)?.[0];
+    expect(event?.queryString).toBe('?tipo=lectura');
+    expect(event?.options.history).toBe('replace');
+  });
+
+  it('removes a filter from the query when it goes back to its default', async () => {
+    const { user, onUrlUpdate } = await renderLibraryAt('?tipo=lectura');
+
+    await user.click(screen.getByRole('button', { name: 'Todos' }));
+
+    expect(onUrlUpdate.mock.calls.at(-1)?.[0].queryString).toBe('');
+  });
+
+  it('Limpiar filtros clears its keys and keeps foreign ones', async () => {
+    const { user, onUrlUpdate } = await renderLibraryAt('?buscar=zzz&basura=1');
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+
+    expect(onUrlUpdate.mock.calls.at(-1)?.[0].queryString).toBe('?basura=1');
+  });
+
+  it('reads an unknown value as the default', async () => {
+    await renderLibraryAt('?tipo=zzz');
+
+    expect(screen.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+    expect(titles()).toHaveLength(3);
   });
 });
