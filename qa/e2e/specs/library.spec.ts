@@ -493,6 +493,22 @@ test('(k) a card shows its content and its link opens the resource in a new tab'
   await expect(library.link(TITLE['go-tour'])).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
+test('(k) an open «Antes de empezar» stays open while its card stays visible', async ({
+  shell,
+  library,
+}) => {
+  await shell.goto(urls.view('biblioteca'));
+  await library.detailSummary(TITLE['go-tour']).click();
+  await expect(library.detail(TITLE['go-tour'])).toHaveJSProperty('open', true);
+
+  await library.searchFor('go');
+  await expect(library.card(TITLE['go-tour'])).toBeVisible();
+  await expect(library.detail(TITLE['go-tour'])).toHaveJSProperty('open', true);
+
+  await library.toggleFavorite(TITLE['go-tour']);
+  await expect(library.detail(TITLE['go-tour'])).toHaveJSProperty('open', true);
+});
+
 test('(l) switching the language on the library keeps the filters', async ({ shell, library }) => {
   await shell.goto(urls.view('biblioteca'));
   await library.searchFor('tour of');
