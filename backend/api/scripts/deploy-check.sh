@@ -105,7 +105,7 @@ else
   echo "ok    migrate se detuvo con una transacción abierta"
 fi
 tail -n 3 "$log" | sed 's/^/      compose: /'
-check "$(grep -c 'transacci[oó]n\(es\)\{0,1\} abierta' "$log")" 1 "la salida de migrate nombra la transacción abierta"
+check "$(grep -Ec 'transacci(ón|ones) abierta' "$log")" 1 "la salida de migrate nombra la transacción abierta"
 check "$(docker compose ps -q php)" "$php_after" "php sigue siendo el mismo contenedor"
 check "$(sql 'SELECT COUNT(*) FROM migrations')" "$migrations_before" "migrate no tocó la tabla migrations"
 sql "kill $holder_id" >/dev/null 2>&1
