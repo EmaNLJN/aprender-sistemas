@@ -384,3 +384,20 @@ La base es `master` a673eba, con F11a (#109), F3, F5, F6, F7, F9 y las unidades 
 - `sign-in.spec.ts:29`: `expect(contentRequests).toHaveLength(1);`.
 
 **Lo de F8** (paso 5): faltan las cuatro piezas.
+
+## Mediciones contra el stack (T015 y T016, 2026-12-23)
+
+Stack completo en Docker con la imagen web de A3, MySQL y PHP-FPM, en una máquina de 4 núcleos que también corre los navegadores.
+
+**El aula** (`node qa/classroom-boot-check.ts`, 40 navegadores a la vez desde una IP): 0 errores en las dos rondas (SC-007).
+
+| Ronda | La más rápida | La mediana | La última |
+| --- | --- | --- | --- |
+| Sin copia, 18 pedidos por arranque | 7 474 ms | 9 034 ms | 9 387 ms |
+| Con copia, un pedido por arranque | 2 084 ms | 2 755 ms | 3 112 ms |
+
+Buena parte de esos tiempos es de los 40 navegadores que comparten la máquina con el servidor. **Un alumno solo** (SC-010) ve la primera vista en 280 ms sin copia y entre 109 y 205 ms con ella, contra los 151 ms de A2.
+
+**A mano, con un alta real:** 17 porciones la primera vez, ninguna con encabezados de un pedido que modifica; sólo la sesión en cada recarga; el aviso con la fecha si PHP está detenido, fuera de `#main` y sin desbordar a 390 px; la copia borrada al salir y la vista de error después; y la invitación que sigue en pie después de un arranque sin servidor y «Reintentar». `/content/` da 404 y la imagen sólo lleva `index.html` y los avisos (SC-009).
+
+**Un hallazgo: el PHP que se va.** Nginx guarda 10 s la dirección de `php`. Si el contenedor desaparece en ese rato, la conexión colgaba hasta 60 s y el arranque agotaba sus 20 s antes de usar la copia. Con `fastcgi_connect_timeout 5s`, los mismos 8 pedidos de la prueba responden 504 a los 5,0 s. Pasados los 10 s, Nginx ya respondía 502 al instante.
