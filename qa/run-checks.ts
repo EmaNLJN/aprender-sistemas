@@ -43,7 +43,7 @@ const webChecks = [
 
 // The web image (frontend/Dockerfile) builds without backend/ in its context and without the
 // openssl CLI, so it runs with QA_CHECKS=web and skips the checks of the operations files.
-const operationChecks = ['compose-runs-check.ts', 'init-env-check.ts'];
+const operationChecks = ['compose-runs-check.ts', 'init-env-check.ts', 'apply-grants-check.ts'];
 
 const checks = process.env.QA_CHECKS === 'web' ? webChecks : [...webChecks, ...operationChecks];
 
