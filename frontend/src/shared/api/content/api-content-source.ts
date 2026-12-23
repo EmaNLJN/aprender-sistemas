@@ -11,6 +11,7 @@ import {
   type ContentFailureKind,
   type ContentReading,
   type ContentRequest,
+  type ContentSource,
   type ServedPortion,
 } from './content-source';
 import { PORTION_RESOURCES } from './portion-resources';
@@ -130,11 +131,7 @@ function firstProblem(answers: readonly PortionAnswer[]): Problem | null {
   return null;
 }
 
-export interface ApiContentSource {
-  read(names: readonly PortionName[], request: ContentRequest): Promise<ContentReading>;
-}
-
-export function createApiContentSource(options: ApiContentSourceOptions): ApiContentSource {
+export function createApiContentSource(options: ApiContentSourceOptions): ContentSource {
   const stamp = (): string => options.now().toISOString();
 
   async function fetchPortion(

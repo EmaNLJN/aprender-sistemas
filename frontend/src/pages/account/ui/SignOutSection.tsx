@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { signOut, signOutFailureMessages } from '../../../features/sign-in';
+import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient } from '../../../shared/api/http';
 import {
   ServerError,
@@ -28,7 +29,7 @@ const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
   const leave = useGuardedSubmit(async () => {
     setPending(true);
     setFailure(null);
-    const outcome = await signOut({ client, userId });
+    const outcome = await signOut({ client, userId, forgetContentCopy });
     if (outcome.kind === 'signed-out') {
       reloadDocument();
       return;

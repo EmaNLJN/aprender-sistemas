@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PRIVACY_NOTICE, PrivacyNoticeText } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
+import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import {
   ServerError,
@@ -67,7 +68,7 @@ const PrivacyReacceptance = ({
   const leave = useGuardedSubmit(async () => {
     setPending('leave');
     setProblem(null);
-    const outcome = await signOut({ client, userId: account.id });
+    const outcome = await signOut({ client, userId: account.id, forgetContentCopy });
     if (outcome.kind === 'signed-out') {
       reloadDocument();
       return;

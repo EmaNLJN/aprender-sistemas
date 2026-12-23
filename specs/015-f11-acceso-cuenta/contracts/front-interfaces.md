@@ -74,7 +74,7 @@ export function useApiClient(): ApiClient; // lanza si no hay proveedor
 
 **Lo que suman otros ítems:**
 
-- A3 pide las porciones con `get`, con su propio `If-None-Match`. Si necesita encabezados, suma a `ApiRequestOptions` un `headers?: Readonly<Record<string, string>>` en su PR.
+- A3 pide las porciones con su propio `fetch` (research de A3, R3) y usa el cliente sólo para la sesión.
 - F11b descarga los datos con `send('POST', '/api/me/export', …)`. Si necesita el `Response` crudo para el streaming, suma un método `download` en su PR.
 
 ## `shared/ui/form`: los formularios
@@ -181,7 +181,7 @@ export function checkNewPasswordLength(value: string): true | string;
 **Lo que suman otros ítems:**
 
 - **F12a** suma `isAdmin(user: PublishedUser | null): boolean` en este slice, como «la condición de admin en un solo lugar» de su spec.
-- **A3** lee `sessionStore.getState().contentVersion`, sin volver a pedir la sesión (FR-008). Con su FR-001 pide la sesión en cada ronda con `fetchSession`.
+- **A3** toma `contentVersion` de la lectura de la sesión (`SessionRead`) que le deja la etapa, y con su FR-001 vuelve a pedir la sesión en cada ronda.
 - **D1c** compara la cuenta con `sessionStore.getState().user`.
 
 ## `entities/privacy-notice`: el aviso
@@ -250,9 +250,10 @@ export function reauthenticate(
 export interface SignOutDependencies {
   readonly client: ApiClient;
   readonly userId: number;
+  readonly forgetContentCopy: () => Promise<void>; // desde A3
 }
 export type SignOutOutcome = { readonly kind: 'signed-out' } | { readonly kind: 'failed'; readonly failure: ApiFailure };
-export function signOut(dependencies: SignOutDependencies): Promise<SignOutOutcome>; // un 204, un 401 o un 403 account_disabled dan 'signed-out'
+export function signOut(dependencies: SignOutDependencies): Promise<SignOutOutcome>; // un 204, un 401 o un 403 account_disabled borran la copia y dan 'signed-out'
 
 // Componente
 AccessGate: { requests: AccessRequests; setShellInert(inert: boolean): void; reloadDocument(): void }
@@ -315,14 +316,11 @@ export interface TokenStage extends BootStage {
 export function createTokenStage(environment: { readonly location: LocationLike; readonly history: HistoryLike }): TokenStage;
 
 // app/boot/session-view.ts
-export type SessionFailure =
-  | { readonly kind: 'unreachable' }
-  | { readonly kind: 'rate-limited'; readonly message: string; readonly retryAfterSeconds: number | null };
 export interface SessionView {
   showLoading(): void;
-  showFailure(failure: SessionFailure, retry: () => void): void;
   clear(): void;
 }
+export const SESSION_LOADING_MARKUP: string;
 export function createSessionView(): SessionView; // escribe en #session-status
 
 // app/boot/session-gate.ts
@@ -331,28 +329,26 @@ export interface SessionGateOptions {
   readonly storeSession: (snapshot: SessionSnapshot) => void;
   readonly takeAccessToken: () => AccessToken | null;
   readonly requestSignIn: RequestSignIn;
+  readonly forgetContentCopy: () => Promise<void>;
   readonly onReady: () => void;
   readonly view: SessionView;
-  readonly timeoutMs: number;
+  readonly budget: AttemptBudget;
   readonly loadingDelayMs: number;
 }
-export function createSessionGate(options: SessionGateOptions): BootStage;
+export interface SessionStage extends BootStage {
+  takeRead(): SessionRead | null; // la lectura del arranque, una vez
+  readAgain(request: { readonly signal: AbortSignal }): Promise<SessionRead>;
+}
+export function createSessionGate(options: SessionGateOptions): SessionStage; // guarda el token del enlace hasta que una sesión responde
 
 // app/boot/account-stages.ts
 export const tokenStage: TokenStage;
-export const sessionStage: BootStage;
+export const sessionStage: SessionStage;
 ```
 
 `main.tsx` arranca con `runBoot([tokenStage, sessionStage, contentGate, legacyViews])`.
 
-**A3 extiende la etapa de sesión** (ruling C1) en `session-gate.ts`, sin sumar etapas:
-
-- toma `contentVersion` del store;
-- con `unreachable` y una copia usable, publica la copia en lugar de mostrar la falla;
-- con `tokenStage.hadToken`, no usa la copia;
-- con el tope de 20 s, cubre el intento entero (sesión y porciones).
-
-Si A3 decide unir la sesión al intento de la compuerta, mueve `fetchSession` dentro de su fuente y retira `sessionStage`. Lo decide su plan.
+**A3 extiende la etapa de sesión** (ruling C1), sin sumar etapas. Las firmas y las reglas que cambia están en [`specs/016-a3-contenido-api/contracts/front-interfaces.md`](../../016-a3-contenido-api/contracts/front-interfaces.md).
 
 ## `qa/e2e`: el doble de la API
 
@@ -368,13 +364,14 @@ export function errorBody(code: string, errors?: Record<string, string[]>): { me
 
 // qa/e2e/fixtures/api-double.ts
 export type ApiRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /api/${string}`;
-export interface ApiCall { method: string; path: string; xsrf: string | undefined; user: string | undefined; body: unknown }
-export interface ApiReply { status: number; json?: unknown; body?: string; contentType?: string; headers?: Record<string, string> }
+export interface ApiCall { method: string; path: string; search: string; ifNoneMatch: string | undefined; xsrf: string | undefined; user: string | undefined; body: unknown }
+export interface ApiReply { status: number; json?: unknown; body?: string; contentType?: string; headers?: Record<string, string>; abort?: boolean }
 export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 
 export class ApiDouble {
   account: PublishedAccount | null;
   signInAccount: PublishedAccount;
+  contentVersion: string; // la de build/curriculum.meta.json; la usan la sesión y las 17 porciones
   readonly calls: ApiCall[];
   static install(page: Page, context: BrowserContext, baseURL: string, account: PublishedAccount | null): Promise<ApiDouble>;
   on(route: ApiRoute, handler: ApiHandler): void;
@@ -393,7 +390,8 @@ interface Fixtures { api: ApiDouble /* automático */; access: AccessPage; accou
 
 | Ruta | Respuesta |
 | --- | --- |
-| `GET /api/session` | 200 `{user: account, features: {passwordReset: false, registration: false}, contentVersion: <la versión de build/curriculum.meta.json>, catalogs: []}`, con `Cache-Control: no-store` |
+| `GET /api/session` | 200 `{user: account, features: {passwordReset: false, registration: false}, contentVersion: api.contentVersion, catalogs: []}`, con `Cache-Control: no-store` |
+| Las 17 porciones de A3 | 304 si `If-None-Match` es su `ETag`; si no, 200 con los bytes del generador. Siempre con `ETag`, `Content-Version: api.contentVersion` y `Cache-Control: private, no-cache` |
 | `POST /api/auth/login` | 200 `{data: signInAccount}`; la sesión pasa a `signInAccount` y la cookie rota |
 | `POST /api/auth/logout` | 204; la sesión pasa a `null` y la cookie rota |
 | `POST /api/auth/invitations/lookup` | 200 `{email, role, expiresAt}` de `INVITATION` |
@@ -405,6 +403,6 @@ interface Fixtures { api: ApiDouble /* automático */; access: AccessPage; accou
 
 **Lo que suman otros ítems:**
 
-- **A3** suma las 17 porciones con `api.on('GET /api/exercises', …)`, etcétera, y cambia `contentVersion` si lo necesita.
+- **A3** suma las 17 porciones a las rutas por omisión. La ruta se busca primero con su query y siempre antes de mirar el CSRF.
 - **F8** suma `GET /api/progress`, `POST /api/auth/confirm-password` (si F11b no lo sumó) y `POST /api/progress/reset`.
 - **F12** suma `/api/admin/*` y usa `test.use({sessionAccount: ADMIN})`.

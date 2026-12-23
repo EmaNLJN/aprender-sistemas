@@ -1,16 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../build/curriculum.json';
 import type {
+  ContentReading,
   ContentRequest,
   ContentSource,
   PortionName,
-  SourcePortion,
+  ServedPortion,
 } from '../../shared/api/content';
+import { createAttemptBudget, type AttemptBudget } from './attempt-budget';
 import type { ContentGateOptions, GateView } from './content-gate';
 
 const VERSION = 'v1';
 const TIMEOUT_MS = 20_000;
 const LOADING_DELAY_MS = 400;
+const CONFIRMED_AT = '2026-10-28T15:00:00.000Z';
 
 function realPortion(name: PortionName): unknown {
   const [group = '', slice] = name.split('.');
@@ -22,9 +25,10 @@ async function load() {
   const api = await import('../../shared/api/content');
   const gate = await import('./content-gate');
   const content = await import('../content/content');
-  const realPortions: SourcePortion[] = api.PORTION_NAMES.map((name) => ({
+  const realPortions: ServedPortion[] = api.PORTION_NAMES.map((name) => ({
     name,
     version: VERSION,
+    etag: `"${name}"`,
     data: realPortion(name),
   }));
   return { ...api, ...gate, ...content, realPortions };
@@ -38,11 +42,23 @@ function fakeView() {
   };
 }
 
-function sourceReturning(read: (request: ContentRequest) => Promise<readonly SourcePortion[]>) {
+function readingOf(portions: readonly ServedPortion[]): ContentReading {
+  return { version: VERSION, origin: 'server', confirmedAt: CONFIRMED_AT, portions };
+}
+
+function sourceReturning(read: (request: ContentRequest) => Promise<readonly ServedPortion[]>) {
   const source = {
-    read: vi.fn(async (_names: readonly PortionName[], request: ContentRequest) => read(request)),
+    read: vi.fn(async (_names: readonly PortionName[], request: ContentRequest) =>
+      readingOf(await read(request)),
+    ),
   };
   return source satisfies ContentSource;
+}
+
+function startedBudget(): AttemptBudget {
+  const budget = createAttemptBudget({ totalMs: TIMEOUT_MS, now: () => Date.now() });
+  budget.begin();
+  return budget;
 }
 
 function deferred<T>() {
@@ -85,21 +101,23 @@ describe('content gate', () => {
   });
 
   async function setup(
-    read: (request: ContentRequest, portions: SourcePortion[]) => Promise<readonly SourcePortion[]>,
+    read: (request: ContentRequest, portions: ServedPortion[]) => Promise<readonly ServedPortion[]>,
     overrides: Partial<ContentGateOptions> = {},
   ) {
     const loaded = await load();
     const view = fakeView();
     const source = sourceReturning((request) => read(request, loaded.realPortions));
+    const onPublished = vi.fn<ContentGateOptions['onPublished']>();
+    const budget = overrides.budget ?? startedBudget();
     const gate = loaded.createContentGate({
       source,
-      expectedVersion: VERSION,
       view,
-      timeoutMs: TIMEOUT_MS,
+      budget,
       loadingDelayMs: LOADING_DELAY_MS,
+      onPublished,
       ...overrides,
     });
-    return { ...loaded, view, source, gate };
+    return { ...loaded, view, source, gate, onPublished, budget };
   }
 
   it('publishes everything at once, clears the view and announces it once', async () => {
@@ -120,7 +138,7 @@ describe('content gate', () => {
   });
 
   it('shows the loading state at 400 ms and not before', async () => {
-    const pending = deferred<readonly SourcePortion[]>();
+    const pending = deferred<readonly ServedPortion[]>();
     const { gate, view } = await setup(() => pending.promise);
     void gate.run();
     await vi.advanceTimersByTimeAsync(LOADING_DELAY_MS - 1);
@@ -147,7 +165,7 @@ describe('content gate', () => {
   });
 
   it('retries with the loading state at once, ignores a second click and resumes the boot', async () => {
-    const retryRead = deferred<readonly SourcePortion[]>();
+    const retryRead = deferred<readonly ServedPortion[]>();
     let calls = 0;
     const { gate, view, source, ContentLoadError, realPortions, getContent } = await setup(() => {
       calls += 1;
@@ -229,5 +247,61 @@ describe('content gate', () => {
     await vi.advanceTimersByTimeAsync(TIMEOUT_MS * 2);
     expect(view.showLoading).not.toHaveBeenCalled();
     expect(signal?.aborted).toBe(false);
+  });
+
+  it('hands the reading to onPublished once, after the publication event', async () => {
+    const order: string[] = [];
+    window.addEventListener('taller:content-published', () => order.push('published'));
+    const { gate, onPublished } = await setup(async (_request, portions) => portions);
+    onPublished.mockImplementation(() => {
+      order.push('onPublished');
+    });
+    await gate.run();
+    expect(onPublished).toHaveBeenCalledOnce();
+    expect(onPublished.mock.calls[0]?.[0].version).toBe(VERSION);
+    expect(order).toEqual(['published', 'onPublished']);
+  });
+
+  it('keeps the budget that the session stage started: with 15 s spent, a hanging read fails 5 s later', async () => {
+    const budget = startedBudget();
+    await vi.advanceTimersByTimeAsync(15_000);
+    const { gate, view } = await setup((request) => whenAborted(request), { budget });
+    void gate.run();
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(view.showFailure).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view.showFailure.mock.calls[0]?.[0].kind).toBe('timeout');
+  });
+
+  it('does not count a sign-in that the source waits inside the budget pause', async () => {
+    const budget = startedBudget();
+    const { gate, view } = await setup(
+      async (_request, portions) => {
+        await budget.pausedWhile(() => new Promise((resolve) => setTimeout(resolve, 60_000)));
+        return portions;
+      },
+      { budget },
+    );
+    void gate.run();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(view.showFailure).not.toHaveBeenCalled();
+    expect(published).toHaveLength(1);
+  });
+
+  it('starts a whole budget again for a retry', async () => {
+    let calls = 0;
+    const { gate, view, budget } = await setup((request) => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(new Error('offline'));
+      return whenAborted(request);
+    });
+    void gate.run();
+    await vi.advanceTimersByTimeAsync(15_000);
+    view.showFailure.mock.calls[0]?.[1]();
+    expect(budget.remainingMs()).toBe(TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+    expect(view.showFailure).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view.showFailure.mock.calls[1]?.[0].kind).toBe('timeout');
   });
 });

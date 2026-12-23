@@ -1,26 +1,48 @@
-import { fetchSession, sessionStore } from '../../entities/session';
-import { requestSignIn } from '../../features/sign-in';
+import { fetchSession, sessionStore, type SessionSnapshot } from '../../entities/session';
+import { requestSignIn, type RequestSignIn } from '../../features/sign-in';
+import { forgetContentCopy } from '../../shared/api/content';
 import { apiClient } from '../account/api-client';
 import { mountAccountRoot } from '../account/mount-account-root';
 import { createTokenStage } from './access-tokens';
-import { createSessionGate } from './session-gate';
+import { createAttemptBudget } from './attempt-budget';
+import { createSessionGate, type SessionStage } from './session-gate';
 import { createSessionView } from './session-view';
 
-const SESSION_TIMEOUT_MS = 20_000;
+const ATTEMPT_BUDGET_MS = 20_000;
 const LOADING_DELAY_MS = 400;
+
+const fetchFromApi = (request: { readonly signal: AbortSignal }) =>
+  fetchSession(apiClient, request);
+const storeSession = (snapshot: SessionSnapshot): void => {
+  sessionStore.getState().applySnapshot(snapshot);
+};
+
+export const attemptBudget = createAttemptBudget({
+  totalMs: ATTEMPT_BUDGET_MS,
+  now: () => Date.now(),
+});
 
 export const tokenStage = createTokenStage({ location: window.location, history: window.history });
 
+export const signInFromBoot: RequestSignIn = (options) => {
+  mountAccountRoot();
+  return requestSignIn(options);
+};
+
 export const sessionStage = createSessionGate({
-  fetchSession: (request) => fetchSession(apiClient, request),
-  storeSession: (snapshot) => sessionStore.getState().applySnapshot(snapshot),
+  fetchSession: fetchFromApi,
+  storeSession,
   takeAccessToken: () => tokenStage.take(),
-  requestSignIn: (options) => {
-    mountAccountRoot();
-    return requestSignIn(options);
-  },
+  requestSignIn: signInFromBoot,
+  forgetContentCopy,
   onReady: mountAccountRoot,
   view: createSessionView(),
-  timeoutMs: SESSION_TIMEOUT_MS,
+  budget: attemptBudget,
   loadingDelayMs: LOADING_DELAY_MS,
 });
+
+export const readSessionForContent: SessionStage['readAgain'] = async (request) => {
+  const read = await sessionStage.readAgain(request);
+  if (read.kind === 'ready') mountAccountRoot();
+  return read;
+};

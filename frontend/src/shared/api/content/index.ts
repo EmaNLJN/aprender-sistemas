@@ -16,12 +16,9 @@ export { COPY_FORMAT, copyOf, readingOf, usableCopy } from './content-copy';
 export type { ContentCopy, ContentCopyStore, CopiedPortion } from './content-copy';
 export { createApiContentSource, MAX_ROUNDS } from './api-content-source';
 export type {
-  ApiContentSource,
   ApiContentSourceOptions,
   ContentFetch,
   ContentResponse,
   SessionRead,
 } from './api-content-source';
 export { contentCopies, forgetContentCopy } from './content-copies';
-export { createStaticContentSource } from './static-content-source';
-export type { StaticContentSourceOptions } from './static-content-source';
