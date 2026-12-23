@@ -690,6 +690,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (outcome.kind === 'imported') {
       patch({ lastImport: outcome.report });
       afterImported(ticket);
+      // A batch on its way left before the import: its answer may not bring the imported rows.
+      if (sending !== null) await sending;
       await flush(true);
       return IMPORTED;
     }

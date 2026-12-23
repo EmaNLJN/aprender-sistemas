@@ -15,7 +15,7 @@ import {
 } from './progress-sync.fixture';
 import { emptyAreas } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
-import { BUSY, IMPORTED, NOT_IMPORTED } from './sync-texts';
+import { BUSY, IMPORTED, IMPORT_UNREACHABLE, NOT_IMPORTED } from './sync-texts';
 import type { V1Candidate } from './v1-import';
 
 const T1 = '2026-10-28T11:00:00.000Z';
@@ -661,6 +661,51 @@ describe('a disabled account (403)', () => {
     network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
     markStep(local, 'rust-1-1');
     expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+  });
+});
+
+describe('importing while a batch is on its way', () => {
+  it('asks for the imported rows once it lands', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    let land = (): void => undefined;
+    const sendBatch = network.transport.sendBatch.bind(network.transport);
+    const transport = {
+      ...network.transport,
+      sendBatch: async (...args: Parameters<typeof sendBatch>) => {
+        const outcome = await sendBatch(...args);
+        if (network.calls.sends.length === 1)
+          await new Promise<void>((resolve) => (land = resolve));
+        return outcome;
+      },
+    };
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const engine = createProgressSync({
+      transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    engine.start();
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const report = { written: {}, omitted: [], replaced: [], conflicts: [] };
+    network.imports.push({ kind: 'imported', report, replayed: false });
+    const notice = engine.importFile('{"version":1}');
+    await clock.advance(0);
+    land();
+    expect(await notice).toBe(IMPORTED);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([1, 0]);
+  });
+});
+
+describe('importing without knowing the epoch', () => {
+  it('sends nothing and says the server does not answer', async () => {
+    const { engine, network } = await booted({ photo: false });
+    expect(await engine.importFile('{"version":1}')).toBe(IMPORT_UNREACHABLE);
+    expect(network.calls.imports).toEqual([]);
   });
 });
 
