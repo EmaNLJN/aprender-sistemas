@@ -52,12 +52,12 @@ Antes de cargar hace falta el permiso de disco y de tiempo del usuario, porque e
 df -h /var/lib/docker
 COMPOSE_PROJECT_NAME=spec-c5 sh backend/api/scripts/stats-bench.sh --students=5000 --days=730 --per-day=30000
 COMPOSE_PROJECT_NAME=spec-c5 sh backend/api/scripts/stats-bench.sh --students=5000 --days=730 --per-day=7500
-COMPOSE_PROJECT_NAME=spec-c5 docker compose --profile stats-bench down -v
+COMPOSE_PROJECT_NAME=spec-c5 sh backend/api/scripts/stats-bench-down.sh
 ```
 
 - La primera línea mira el espacio libre antes de empezar.
 - La segunda es la escala completa; la tercera, una cuarta parte, que se extrapola.
-- La última borra el volumen al terminar.
+- La última (también `npm run api:stats:bench:down`) borra al terminar sólo `bench`, `mysql-bench`, su volumen y su red. La base real no se toca.
 
 El informe sale por la salida estándar, en Markdown. Para cada lector trae:
 - el tiempo en frío en milisegundos;

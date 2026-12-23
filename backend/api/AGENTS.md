@@ -182,6 +182,7 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     columna nueva con texto del alumno se suma a las claves prohibidas de esa matriz y a `STATS_FORBIDDEN_WORDS`.
   - `stats:synthesize` y `stats:measure` viajan en la imagen y corren sólo contra `mysql-bench/taller_stats_bench`:
     `sh backend/api/scripts/stats-bench.sh` (perfil `stats-bench`), con el permiso de disco y de tiempo del usuario.
+    Al terminar, `sh backend/api/scripts/stats-bench-down.sh` (`npm run api:stats:bench:down`) borra sólo la medición.
 - **Pruebas:**
   - `RefreshDatabase` es el default (`tests/Pest.php`). `DatabaseTruncation` queda para el
     código que hace `TRUNCATE` o abre sus propias transacciones.
