@@ -457,6 +457,48 @@ describe('a store that drops what it is given', () => {
   });
 });
 
+describe('after the storage filled up', () => {
+  async function blocked() {
+    const setup = await booted();
+    markStep(setup.local, 'rust-1-1');
+    const setItem = setup.backing.setItem;
+    setup.backing.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    markStep(setup.local, 'rust-1-2');
+    setup.backing.setItem = setItem;
+    expect(setup.engine.state.getState().mode).toBe('blocked');
+    return setup;
+  }
+  const leftInBrowser = (backing: Parameters<typeof keysWithPrefix>[0]) =>
+    keysWithPrefix(backing, 'taller-v2:41');
+
+  it('«Borrar todo» leaves nothing of the account in the browser (FR-074)', async () => {
+    const { engine, network, backing } = await blocked();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    await engine.afterOwnReset();
+    expect(leftInBrowser(backing)).toEqual([]);
+  });
+
+  it('«Salir» with discard leaves nothing either (FR-068)', async () => {
+    const { engine, backing } = await blocked();
+    engine.afterSignOut('discard');
+    expect(leftInBrowser(backing)).toEqual([]);
+  });
+
+  it('«computadora compartida» clears what the browser still holds (FR-070)', async () => {
+    const { engine, backing, shared } = await blocked();
+    await engine.enterSharedMode();
+    expect(leftInBrowser(backing)).toEqual([]);
+    expect(shared).toEqual([true]);
+    expect(engine.state.getState().mode).toBe('shared');
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();

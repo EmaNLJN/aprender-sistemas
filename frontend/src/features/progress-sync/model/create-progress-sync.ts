@@ -919,7 +919,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     },
     async enterSharedMode() {
       const options = opened();
-      if (state.getState().mode !== 'browser') return;
+      if (state.getState().mode === 'shared') return;
       options.rememberSharedMode(true);
       const queue = queueRecord();
       epochCopy = readEpochCopy(options.space) ?? epochCopy;
@@ -977,9 +977,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     async afterOwnReset() {
       clearTimer();
       resets += 1;
-      updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
       epochCopy = null;
-      removeRecord(opened().space, EPOCH_COPY_KEY);
+      opened().space.clear();
       forgetEpoch();
       patch({ epochChange: null });
       await loadPhoto();
