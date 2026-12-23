@@ -1,8 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../../entities/session';
-import { ApiClientContext, createApiClient } from '../../../shared/api/http';
+import { ApiClientContext, createApiClient, type FetchLike } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import AccountMenu from './AccountMenu';
 
@@ -40,12 +40,16 @@ beforeEach(() => {
 
 afterEach(() => {
   entryHost.remove();
+  vi.useRealTimers();
 });
 
-function renderMenu(replies: readonly FakeReply[] = []) {
+function renderMenu(replies: readonly FakeReply[] = [], fetch?: FetchLike) {
   const user = userEvent.setup();
   const fake = createFakeFetch(replies);
-  const client = createApiClient({ fetch: fake.fetch, readCookies: () => 'XSRF-TOKEN=abc' });
+  const client = createApiClient({
+    fetch: fetch ?? fake.fetch,
+    readCookies: () => 'XSRF-TOKEN=abc',
+  });
   const reloadDocument = vi.fn();
   render(
     <ApiClientContext value={client}>
@@ -117,6 +121,32 @@ describe('«Tu cuenta»', () => {
     expect(reloadDocument).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('keeps «Salir» busy while the server answers', async () => {
+    const { user, entry } = renderMenu([], () => new Promise<Response>(() => {}));
+    await user.click(entry());
+    await user.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(screen.getByRole('button', { name: 'Saliendo…' })).toBeDisabled();
+  });
+
+  it('holds the retry of «Salir» until the Retry-After of a rate limit has passed', async () => {
+    const { user, entry } = renderMenu([
+      {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+        json: { message: 'Demasiados intentos.', code: 'too_many_requests' },
+      },
+    ]);
+    await user.click(entry());
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const retry = screen.getByRole('button', { name: 'Reintentar' });
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(retry).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(retry).toBeEnabled();
   });
 
   it('offers to reload when the session belongs to another account', async () => {

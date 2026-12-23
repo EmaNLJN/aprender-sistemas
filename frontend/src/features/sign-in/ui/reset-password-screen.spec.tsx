@@ -1,5 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import type { SignInOptions } from '../model/access-request';
 import {
@@ -24,6 +24,10 @@ beforeAll(stubDialogs);
 
 beforeEach(() => {
   resetSession();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const NEW_PASSWORD = 'otra frase larga para el cambio';
@@ -98,6 +102,26 @@ describe('resetting the password', () => {
     await chooseNewPassword(user, NEW_PASSWORD);
     expect(await screen.findByText('Es una contraseña muy usada: elegí otra.')).toBeInTheDocument();
     expect(screen.getByLabelText('Contraseña nueva')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('holds the button until the Retry-After of a rate limit has passed', async () => {
+    const { user } = resetting([
+      {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+        json: { message: 'Demasiados intentos.', code: 'too_many_requests' },
+      },
+    ]);
+    await user.type(screen.getByLabelText('Contraseña nueva'), NEW_PASSWORD);
+    await user.type(screen.getByLabelText('Repetí la contraseña nueva'), NEW_PASSWORD);
+    vi.useFakeTimers();
+    const change = screen.getByRole('button', { name: 'Cambiar la contraseña' });
+    fireEvent.click(change);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(change).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(change).toBeEnabled();
   });
 
   it('stops a confirmation that does not match in the browser', async () => {

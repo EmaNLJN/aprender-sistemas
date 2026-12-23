@@ -297,6 +297,46 @@ describe('the invitation', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('holds the sign-up until the Retry-After of a rate limit has passed', async () => {
+    const { user } = invited([
+      LOOKUP,
+      {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+        json: { message: 'Demasiados intentos.', code: 'too_many_requests' },
+      },
+    ]);
+    await fillSignup(user, PASSWORD);
+    await user.click(screen.getByRole('checkbox', { name: 'Leí y acepto el aviso de privacidad' }));
+    vi.useFakeTimers();
+    const create = screen.getByRole('button', { name: 'Crear mi cuenta' });
+    fireEvent.click(create);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(create).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(create).toBeEnabled();
+  });
+
+  it('sends one sign-up when the form is submitted twice in a row', async () => {
+    let answered = 0;
+    const paths: string[] = [];
+    const fetch: FetchLike = async (path, init) => {
+      paths.push(path);
+      answered += 1;
+      if (answered === 1) return createFakeFetch([LOOKUP]).fetch(path, init);
+      return new Promise<Response>(() => {});
+    };
+    const { user } = renderAccess(fetch, INVITED);
+    await fillSignup(user, PASSWORD);
+    await user.click(screen.getByRole('checkbox', { name: 'Leí y acepto el aviso de privacidad' }));
+    const form = screen.getByLabelText('Tu nombre').closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(paths).toEqual(['/api/auth/invitations/lookup', '/api/auth/invitations/accept']);
+  });
+
   it('offers the sign-in when the email was taken in the meantime', async () => {
     const { user } = invited([
       LOOKUP,
