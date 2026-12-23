@@ -31,13 +31,13 @@ function concurrentNormalized(): array
     ];
 }
 
-function concurrentImport(int $userId, string $importId, string $raw, int $epoch, float $startAt): Closure
+function concurrentImport(int $userId, string $importId, string $raw, int $epoch, float $startAt, bool $confirm = false): Closure
 {
     $normalized = concurrentNormalized();
 
-    return Closure::bind(static function () use ($userId, $importId, $raw, $epoch, $startAt, $normalized): array {
+    return Closure::bind(static function () use ($userId, $importId, $raw, $epoch, $startAt, $confirm, $normalized): array {
         SyncCall::waitUntil($startAt);
-        $request = new ImportRequest($importId, $epoch, 2, ImportSource::Storage, $raw, $normalized, false);
+        $request = new ImportRequest($importId, $epoch, 2, ImportSource::Storage, $raw, $normalized, $confirm);
         try {
             $outcome = app(ImportService::class)->import($userId, $request);
         } catch (EpochMismatch) {
@@ -175,14 +175,14 @@ it('answers 200 to one reset and 409 epoch_mismatch to the other when two have t
         ->and(concurrentStateRows($userId))->toBe(0);
 });
 
-it('either imports and deletes or answers 409 when an import races a reset', function () {
+it('either imports and deletes or answers 409 when a confirmed import races a reset', function () {
     $userId = $this->user->id;
     foreach (range(1, 4) as $round) {
         $epoch = (int) DB::table('progress_heads')->where('user_id', $userId)->value('epoch') ?: 1;
         $startAt = SyncCall::startIn(3);
 
         $results = Parallel::run([
-            'import' => concurrentImport($userId, sprintf('6f1c2b9e-4a7d-4c1e-9b2f-%012d', $round), "{\"copy\":\"ronda {$round}\"}", $epoch, $startAt),
+            'import' => concurrentImport($userId, sprintf('6f1c2b9e-4a7d-4c1e-9b2f-%012d', $round), "{\"copy\":\"ronda {$round}\"}", $epoch, $startAt, confirm: true),
             'reset' => concurrentReset($userId, $epoch, $startAt),
         ]);
 
