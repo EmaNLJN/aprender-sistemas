@@ -1,0 +1,448 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import curriculum from '../../../../../build/curriculum.json';
+import meta from '../../../../../build/curriculum.meta.json';
+import { createApiContentSource, type SessionRead } from './api-content-source';
+import { ContentLoadError, type ContentFailureKind, type ContentReading } from './content-source';
+import { createFakeContentApi, type FakeAnswer, type FetchCall } from './fake-content-api';
+import { createFakeCopyStore, type FakeCopyStore } from './fake-copy-store';
+import { PORTION_NAMES, type PortionName } from './portions';
+
+// The 17 resources of C2 (spec 016, «Key Entities»).
+const C2_RESOURCES: Readonly<Record<string, PortionName>> = {
+  '/api/exercises?catalog=lab&language=rust': 'lab.rust',
+  '/api/exercises?catalog=lab&language=go': 'lab.go',
+  '/api/exercises?catalog=quests&language=rust': 'quests.rust',
+  '/api/exercises?catalog=quests&language=go': 'quests.go',
+  '/api/exercises?catalog=cores&domain=lowlevel': 'cores.lowlevel',
+  '/api/exercises?catalog=cores&domain=infra': 'cores.infra',
+  '/api/exercises?catalog=cores&domain=play': 'cores.play',
+  '/api/exercises?catalog=cores&domain=pc': 'cores.pc',
+  '/api/worlds?language=rust': 'campaign.rust',
+  '/api/worlds?language=go': 'campaign.go',
+  '/api/workshops?domain=lowlevel': 'workshops.lowlevel',
+  '/api/workshops?domain=infra': 'workshops.infra',
+  '/api/workshops?domain=play': 'workshops.play',
+  '/api/workshops?domain=pc': 'workshops.pc',
+  '/api/atlas?language=rust': 'atlas.rust',
+  '/api/atlas?language=go': 'atlas.go',
+  '/api/guide': 'guide',
+};
+
+const VERSION = meta.documentHash.slice(0, 32);
+const NEXT = 'b'.repeat(32);
+const OLD = 'a'.repeat(32);
+const NOW = new Date('2026-10-28T15:00:00.000Z');
+const COPY_DATE = '2026-10-07T18:00:00.000Z';
+const BUDGET_MS = 20_000;
+
+function realPortion(name: PortionName): unknown {
+  const [group = '', slice] = name.split('.');
+  const value = (curriculum as Record<string, unknown>)[group];
+  return slice === undefined ? value : (value as Record<string, unknown>)[slice];
+}
+
+function etagOf(name: PortionName): string {
+  return `"${(meta.portions as Record<string, string>)[name]?.slice(0, 32)}"`;
+}
+
+function nameOf(call: FetchCall): PortionName {
+  const name = C2_RESOURCES[call.path];
+  if (name === undefined) throw new Error(`not a resource of C2: ${call.path}`);
+  return name;
+}
+
+function served(name: PortionName, version = VERSION): FakeAnswer {
+  return {
+    status: 200,
+    body: JSON.stringify(realPortion(name)),
+    headers: { ETag: etagOf(name), 'Content-Version': version, 'Content-Type': 'application/json' },
+  };
+}
+
+function notModified(name: PortionName, version = VERSION): FakeAnswer {
+  return { status: 304, headers: { ETag: etagOf(name), 'Content-Version': version } };
+}
+
+function storedCopy(version = OLD): Record<string, unknown> {
+  return {
+    format: 1,
+    version,
+    confirmedAt: COPY_DATE,
+    portions: Object.fromEntries(
+      PORTION_NAMES.map((name) => [name, { etag: etagOf(name), data: realPortion(name) }]),
+    ),
+  };
+}
+
+interface SetupOptions {
+  readonly sessions?: readonly SessionRead[];
+  readonly answer?: (name: PortionName, call: FetchCall, count: number) => FakeAnswer;
+  readonly copies?: FakeCopyStore;
+  readonly mayUseCopy?: boolean;
+  readonly remainingMs?: () => number;
+}
+
+function setup(options: SetupOptions = {}) {
+  const sessions = options.sessions ?? [{ kind: 'ready', contentVersion: VERSION }];
+  let sessionReads = 0;
+  const readSession = vi.fn(async (): Promise<SessionRead> => {
+    const read = sessions[Math.min(sessionReads, sessions.length - 1)];
+    sessionReads += 1;
+    if (read === undefined) throw new Error('no session read');
+    return read;
+  });
+  const requestAccess = vi.fn(async () => {});
+  const api = createFakeContentApi((call, count) =>
+    (options.answer ?? ((name) => served(name)))(nameOf(call), call, count),
+  );
+  const copies = options.copies ?? createFakeCopyStore();
+  const source = createApiContentSource({
+    fetch: api.fetch,
+    readSession,
+    requestAccess,
+    copies,
+    mayUseCopy: () => options.mayUseCopy ?? true,
+    remainingMs: options.remainingMs ?? (() => BUDGET_MS),
+    now: () => NOW,
+  });
+  const read = (signal = new AbortController().signal) => source.read(PORTION_NAMES, { signal });
+  return { api, copies, readSession, requestAccess, read };
+}
+
+async function failureOf(promise: Promise<unknown>): Promise<ContentLoadError> {
+  const error = await promise.then(
+    () => undefined,
+    (rejection: unknown) => rejection,
+  );
+  expect(error).toBeInstanceOf(ContentLoadError);
+  return error as ContentLoadError;
+}
+
+function dataOf(reading: ContentReading, name: PortionName): unknown {
+  return reading.portions.find((portion) => portion.name === name)?.data;
+}
+
+describe('the content source of the API', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks the 17 resources of C2 once, same origin and without the headers of a change', async () => {
+    const { api, read } = setup();
+    await read();
+    expect(api.calls.map((call) => call.path).sort()).toEqual(Object.keys(C2_RESOURCES).sort());
+    for (const call of api.calls) {
+      expect(call.credentials).toBe('same-origin');
+      expect(call.headers['Accept']).toBe('application/json');
+      expect(Object.keys(call.headers)).not.toContain('X-XSRF-TOKEN');
+      expect(Object.keys(call.headers)).not.toContain('X-Taller-User');
+      expect(Object.keys(call.headers)).not.toContain('If-None-Match');
+    }
+  });
+
+  it('hands a server reading with one version, the ETag of each portion and the time of the answer', async () => {
+    const { read } = setup();
+    const reading = await read();
+    expect(reading.origin).toBe('server');
+    expect(reading.version).toBe(VERSION);
+    expect(reading.confirmedAt).toBe(NOW.toISOString());
+    expect(reading.portions).toHaveLength(17);
+    expect(dataOf(reading, 'guide')).toEqual(realPortion('guide'));
+    expect(reading.portions.find((portion) => portion.name === 'atlas.go')?.etag).toBe(
+      etagOf('atlas.go'),
+    );
+  });
+
+  it('clears the stored copy before it hands a server reading of another version', async () => {
+    const copies = createFakeCopyStore(storedCopy(OLD));
+    const { read } = setup({ copies });
+    await read();
+    expect(copies.events).toEqual(['read', 'clear']);
+    expect(copies.stored()).toBeNull();
+  });
+
+  it('still hands the server reading when the store cannot clear the copy', async () => {
+    const copies = createFakeCopyStore(storedCopy(OLD), { clear: true });
+    const { read } = setup({ copies });
+    expect((await read()).origin).toBe('server');
+  });
+
+  it('with a copy in the version of the session asks no portion and hands the copy, confirmed now', async () => {
+    const { api, read } = setup({ copies: createFakeCopyStore(storedCopy(VERSION)) });
+    const reading = await read();
+    expect(api.calls).toHaveLength(0);
+    expect(reading.origin).toBe('confirmed-copy');
+    expect(reading.confirmedAt).toBe(NOW.toISOString());
+    expect(dataOf(reading, 'lab.rust')).toEqual(realPortion('lab.rust'));
+  });
+
+  it('with a copy of another version sends each ETag: a 304 takes the copy and a 200 the body', async () => {
+    const changedGuide = { ...(realPortion('guide') as Record<string, unknown>), changed: true };
+    const { api, read } = setup({
+      copies: createFakeCopyStore(storedCopy(OLD)),
+      answer: (name) =>
+        name === 'guide'
+          ? {
+              status: 200,
+              body: JSON.stringify(changedGuide),
+              headers: { ETag: '"new-guide"', 'Content-Version': VERSION },
+            }
+          : notModified(name),
+    });
+    const reading = await read();
+    expect(api.calls.map((call) => call.headers['If-None-Match']).sort()).toEqual(
+      PORTION_NAMES.map(etagOf).sort(),
+    );
+    expect(dataOf(reading, 'guide')).toEqual(changedGuide);
+    expect(dataOf(reading, 'lab.go')).toEqual(realPortion('lab.go'));
+    expect(reading.portions.find((portion) => portion.name === 'guide')?.etag).toBe('"new-guide"');
+    expect(reading.portions.find((portion) => portion.name === 'lab.go')?.etag).toBe(
+      etagOf('lab.go'),
+    );
+  });
+
+  it('fails with status for a 304 of a portion that the copy does not have', async () => {
+    const { read } = setup({
+      answer: (name) => (name === 'atlas.rust' ? notModified(name) : served(name)),
+    });
+    expect((await failureOf(read())).kind).toBe('status');
+  });
+
+  it('keeps a weak ETag as it came and sends it back as it is', async () => {
+    const weak = (name: PortionName): FakeAnswer => ({
+      status: 200,
+      body: JSON.stringify(realPortion(name)),
+      headers: { ETag: `W/${etagOf(name)}`, 'Content-Version': OLD },
+    });
+    const first = setup({ sessions: [{ kind: 'ready', contentVersion: OLD }], answer: weak });
+    const reading = await first.read();
+    expect(reading.portions.find((portion) => portion.name === 'guide')?.etag).toBe(
+      `W/${etagOf('guide')}`,
+    );
+    const copies = createFakeCopyStore({
+      format: 1,
+      version: OLD,
+      confirmedAt: COPY_DATE,
+      portions: Object.fromEntries(
+        reading.portions.map((p) => [p.name, { etag: p.etag, data: p.data }]),
+      ),
+    });
+    const second = setup({ copies, answer: (name) => notModified(name) });
+    await second.read();
+    expect(
+      second.api.calls.find((call) => call.path === '/api/guide')?.headers['If-None-Match'],
+    ).toBe(`W/${etagOf('guide')}`);
+  });
+
+  it('repeats the session and the round when a Content-Version differs, and publishes one version', async () => {
+    const { api, readSession, read } = setup({
+      sessions: [
+        { kind: 'ready', contentVersion: VERSION },
+        { kind: 'ready', contentVersion: NEXT },
+      ],
+      answer: (name) => served(name, NEXT),
+    });
+    const reading = await read();
+    expect(readSession).toHaveBeenCalledTimes(2);
+    expect(api.calls).toHaveLength(34);
+    expect(reading.version).toBe(NEXT);
+    expect(reading.portions.every((portion) => portion.version === NEXT)).toBe(true);
+  });
+
+  it('gives up after three rounds of a moving version: version, or the copy', async () => {
+    const moving = {
+      sessions: [{ kind: 'ready', contentVersion: VERSION }] as const,
+      answer: (name: PortionName) => served(name, NEXT),
+    };
+    const withoutCopy = setup(moving);
+    expect((await failureOf(withoutCopy.read())).kind).toBe('version');
+    expect(withoutCopy.readSession).toHaveBeenCalledTimes(3);
+    expect(withoutCopy.api.calls).toHaveLength(51);
+    const withCopy = setup({ ...moving, copies: createFakeCopyStore(storedCopy(OLD)) });
+    expect((await withCopy.read()).origin).toBe('offline-copy');
+  });
+
+  it('waits a Retry-After that fits and repeats only that request', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1
+          ? { status: 429, body: '{}', headers: { 'Retry-After': '2' } }
+          : served(name),
+    });
+    let reading: ContentReading | undefined;
+    void read().then((value) => {
+      reading = value;
+    });
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(reading).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reading?.origin).toBe('server');
+    expect(api.calls).toHaveLength(18);
+  });
+
+  it('fails at once with status when the Retry-After does not fit, like the 60 s of content_not_imported', async () => {
+    const { api, read } = setup({
+      remainingMs: () => 12_000,
+      answer: (name) =>
+        name === 'lab.rust'
+          ? { status: 503, body: '{}', headers: { 'Retry-After': '60' } }
+          : served(name),
+    });
+    expect((await failureOf(read())).kind).toBe('status');
+    expect(api.calls).toHaveLength(17);
+  });
+
+  it('asks for the access once on a 401, then repeats the session and the round', async () => {
+    const { api, readSession, requestAccess, read } = setup({
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1 ? { status: 401, body: '{}' } : served(name),
+    });
+    expect((await read()).origin).toBe('server');
+    expect(requestAccess).toHaveBeenCalledOnce();
+    expect(readSession).toHaveBeenCalledTimes(2);
+    expect(api.calls).toHaveLength(34);
+  });
+
+  it('fails with status on a second 401 in the same attempt', async () => {
+    const { requestAccess, read } = setup({
+      answer: (name) => (name === 'guide' ? { status: 401, body: '{}' } : served(name)),
+    });
+    const failure = await failureOf(read());
+    expect(failure.kind).toBe('status');
+    expect(requestAccess).toHaveBeenCalledOnce();
+  });
+
+  it('fails with access on a 403 and never uses the copy', async () => {
+    const { read } = setup({
+      copies: createFakeCopyStore(storedCopy(OLD)),
+      answer: (name) => (name === 'guide' ? { status: 403, body: '{}' } : served(name)),
+    });
+    expect((await failureOf(read())).kind).toBe('access');
+  });
+
+  it('asks no portion while the session has no content (contentVersion: null)', async () => {
+    const { api, read } = setup({ sessions: [{ kind: 'ready', contentVersion: null }] });
+    expect((await failureOf(read())).kind).toBe('status');
+    expect(api.calls).toHaveLength(0);
+  });
+
+  const modes: readonly {
+    readonly mode: string;
+    readonly kind: ContentFailureKind;
+    readonly sessions?: readonly SessionRead[];
+    readonly answer?: (name: PortionName) => FakeAnswer;
+  }[] = [
+    {
+      mode: 'the session does not answer',
+      kind: 'network',
+      sessions: [{ kind: 'unreachable', failure: 'network' }],
+    },
+    {
+      mode: 'the session outlasts the budget',
+      kind: 'timeout',
+      sessions: [{ kind: 'unreachable', failure: 'timeout' }],
+    },
+    {
+      mode: 'a 429 of the session does not fit',
+      kind: 'status',
+      sessions: [{ kind: 'unreachable', failure: 'status' }],
+    },
+    {
+      mode: 'nothing was imported',
+      kind: 'status',
+      sessions: [{ kind: 'ready', contentVersion: null }],
+    },
+    {
+      mode: 'a portion does not arrive',
+      kind: 'network',
+      answer: (name) => (name === 'atlas.go' ? 'network-error' : served(name)),
+    },
+    {
+      mode: 'a portion answers 500',
+      kind: 'status',
+      answer: (name) => (name === 'guide' ? { status: 500, body: '' } : served(name)),
+    },
+    {
+      mode: 'a 503 does not fit',
+      kind: 'status',
+      answer: (name) =>
+        name === 'guide'
+          ? { status: 503, body: '{}', headers: { 'Retry-After': '60' } }
+          : served(name),
+    },
+    {
+      mode: 'a body is not JSON',
+      kind: 'body',
+      answer: (name) =>
+        name === 'guide'
+          ? { status: 200, body: '<html>', headers: { ETag: '"x"', 'Content-Version': VERSION } }
+          : served(name),
+    },
+    {
+      mode: 'a portion has another shape',
+      kind: 'shape',
+      answer: (name) =>
+        name === 'quests.rust'
+          ? { status: 200, body: '{}', headers: { ETag: '"x"', 'Content-Version': VERSION } }
+          : served(name),
+    },
+  ];
+
+  it.each(modes)('without the server ($mode) hands the copy with its own date', async (mode) => {
+    const { read } = setup({ ...mode, copies: createFakeCopyStore(storedCopy(OLD)) });
+    const reading = await read();
+    expect(reading.origin).toBe('offline-copy');
+    expect(reading.version).toBe(OLD);
+    expect(reading.confirmedAt).toBe(COPY_DATE);
+  });
+
+  it.each(modes)('without the server ($mode) and without a copy fails with $kind', async (mode) => {
+    const { read } = setup(mode);
+    expect((await failureOf(read())).kind).toBe(mode.kind);
+  });
+
+  it('does not use the copy without the server when the URL brought a token', async () => {
+    const { read } = setup({
+      sessions: [{ kind: 'unreachable', failure: 'network' }],
+      copies: createFakeCopyStore(storedCopy(OLD)),
+      mayUseCopy: false,
+    });
+    expect((await failureOf(read())).kind).toBe('network');
+  });
+
+  it('discards and clears a stored copy that is not usable', async () => {
+    const copies = createFakeCopyStore({ ...storedCopy(OLD), format: 0 });
+    const { read } = setup({ sessions: [{ kind: 'unreachable', failure: 'network' }], copies });
+    expect((await failureOf(read())).kind).toBe('network');
+    expect(copies.events).toEqual(['read', 'clear']);
+  });
+
+  it.each([
+    ['a 200 without ETag', { status: 200, headers: { 'Content-Version': VERSION } }],
+    ['a 200 without Content-Version', { status: 200, headers: { ETag: '"x"' } }],
+    ['a 304 without Content-Version', { status: 304, headers: { ETag: '"x"' } }],
+  ])('fails with body for %s', async (_case, reply) => {
+    const { read } = setup({
+      copies: createFakeCopyStore(storedCopy(OLD)),
+      mayUseCopy: false,
+      answer: (name) =>
+        name === 'guide'
+          ? { ...reply, body: reply.status === 200 ? JSON.stringify(realPortion(name)) : '' }
+          : served(name),
+    });
+    expect((await failureOf(read())).kind).toBe('body');
+  });
+
+  it('fails with timeout when the attempt aborts a request that hangs', async () => {
+    const controller = new AbortController();
+    const { read } = setup({ answer: (name) => (name === 'guide' ? 'hang' : served(name)) });
+    const failure = failureOf(read(controller.signal));
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    expect((await failure).kind).toBe('timeout');
+  });
+});
