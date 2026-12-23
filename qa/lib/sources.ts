@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import esbuild from 'esbuild';
-import { contentVersion, curriculumDocumentText } from './content-document.ts';
+import { curriculumDocumentText } from './content-document.ts';
 
 export const repoRoot: string = path.resolve(import.meta.dirname, '..', '..');
 
@@ -135,7 +135,6 @@ export async function bundleApp(
     loader: { '.css': 'empty' },
     define: {
       'process.env.NODE_ENV': '"production"',
-      __CONTENT_VERSION__: JSON.stringify(contentVersion()),
     },
   });
   appCache.set(key, text);
