@@ -4,4 +4,5 @@
 set -eu
 docker compose build
 docker compose run --rm migrate
-docker compose up -d --wait --no-deps mysql php taller scheduler executor worker-runs
+docker compose --profile ops run --rm db-grants
+docker compose up -d --wait --no-deps mysql grants php taller scheduler executor worker-runs worker-mail

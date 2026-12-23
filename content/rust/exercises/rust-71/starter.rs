@@ -2,7 +2,7 @@ use std::rc::Rc;
 use std::cell::RefCell;
 struct Recurso { id: u8, registro: Rc<RefCell<Vec<u8>>> }
 impl Drop for Recurso {
-    fn drop(&mut self) { todo!() }
+    fn drop(&mut self) {}
 }
 fn cerrar(a: u8, b: u8, temprano: bool) -> Vec<u8> {
     let registro = Rc::new(RefCell::new(Vec::new()));

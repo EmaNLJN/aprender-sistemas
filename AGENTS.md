@@ -6,7 +6,7 @@ Taller educativo en español con ejercicios de Rust/Go y simulaciones de Sistema
 La interfaz migra por funcionalidades a **React con TypeScript/TSX**; Vite construye
 un HTML y su contenido, y Nginx los sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/`
 (ADR 0004). Los compiladores son los Playgrounds oficiales.
-Atlas, Proyecto y Sistemas ya están migradas; el resto conserva adaptadores legacy temporales.
+Atlas, Proyecto, Sistemas y Campaña ya están migradas; el resto conserva adaptadores legacy temporales.
 
 ## Organización
 
@@ -28,7 +28,7 @@ Atlas, Proyecto y Sistemas ya están migradas; el resto conserva adaptadores leg
 El repositorio se reparte en `frontend/` (la web), `backend/` (`api/` y `executor/`) y `docker/`
 (Compose y Nginx), según el ADR 0007; `content/`, `tools/`, `qa/`, `build/` y `dist/` quedan en
 la raíz. `frontend/` conserva sólo las vistas legacy que faltan migrar a React (`app.js`,
-`lab.js`, `campaign.js`, `lab-explorers.js` y `quest-explorers.js`).
+`lab.js`, `lab-explorers.js` y `quest-explorers.js`).
 El resto vive en `frontend/src/` por capas FSD (`app`, `pages`, `features`, `entities`,
 `shared`); el mapa está en `docs/architecture.md`. `qa/` reúne verificaciones e investigación; `docs/` contiene reglas
 específicas de desarrollo; `.agents/skills/` contiene las skills del proyecto.
@@ -93,16 +93,25 @@ El primer comando construye las dos imágenes del sandbox, sin las que el ejecut
 corrélo la primera vez y al menos una vez por semana (ADR 0005). Con el `Makefile`, son
 `make sandbox-images`, `make up` y `make down`.
 
+El stack incluye `worker-mail`, el único servicio que manda correo (C3c); sin configurarlo, el taller
+queda en modo sólo link. El perfil `dev` suma Mailpit, un buzón local en `http://127.0.0.1:8025`.
+
 La web queda en `http://localhost:8080`. Para servir `dist/` generado en
 el host como preview (el HTML, el contenido y los avisos de licencia, montados enteros), usá `docker compose -f docker/compose.preview.yaml up --build -d --wait`
 y abrí `http://localhost:8765`; detenelo con
 `docker compose -f docker/compose.preview.yaml down`. El progreso de ambos puertos es independiente.
 
+No se entra al taller sin cuenta. La vista previa necesita el stack levantado, porque se une a su red para
+llegar a la API, y `npm run dev` pasa `/api/` al stack en el puerto de la variable de entorno `TALLER_PORT`
+(8080 por omisión). La sesión de 8080 vale también en 8765 y en 5173, porque las cookies no distinguen puertos.
+`npm run preview` no pasa `/api/`.
+
 Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`,
-`LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
+`LOG_HMAC_KEY`, `EXECUTOR_TOKEN`, `MAIL_DB_PASSWORD` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
 que falten. `EXECUTOR_DOCKER_GID` sale del socket de Docker (`DOCKER_SOCKET` indica otra ruta) y, sin
-socket, el script falla. Un `.env` de antes de B2 necesita correr el script otra vez. Ese archivo queda
-fuera de Git y del contexto de Docker. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
+socket, el script falla. Un `.env` de antes de B2 o de C3c necesita correr el script otra vez. Ese archivo queda
+fuera de Git y del contexto de Docker. `PRIVACY_VERSION` también va ahí (opcional; por omisión,
+`2026-10-dev`) y tiene que coincidir con la versión de `frontend/src/entities/privacy-notice`. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
 usan Docker y no forman parte de `npm test`.
 
 ## Convenciones
@@ -293,8 +302,9 @@ capacidades, verificando fuente y alcance además de popularidad.
 Antes de cerrar un cambio, ejecutá los checks aplicables de `qa/AGENTS.md` y
 `git diff --check`. Informá resultados y limitaciones. En cada PR, `.github/workflows/ci.yml`
 corre los checks del front, de la API (Pint, PHPStan y Pest) y del ejecutor, gitleaks sobre
-sus commits, React Doctor y el lint de infraestructura (job `infra`): un PR se mergea con todos en
-verde. Un PR que sólo cambia Markdown fuera de `content/` saltea los tres primeros, y GitHub los
+sus commits, React Doctor y el lint de infraestructura (job `infra`); además,
+`.github/workflows/audit-summary.yml` comprueba el resumen de la auditoría del currículo cuando el
+PR toca la superficie auditada: un PR se mergea con todos en verde. Un PR que sólo cambia Markdown fuera de `content/` saltea los tres primeros, y GitHub los
 cuenta en verde (`.github/scripts/needs-full-ci.sh`); gitleaks e `infra` corren siempre. React
 Doctor corre sólo si el PR toca React (`.github/scripts/touches-react.sh`) y falla por un error
 nuevo, no por avisos. Para documentación,

@@ -12,7 +12,8 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   `loadSystemsUi` carga el motor y la interfaz de Sistemas con un único motor. Cargá siempre las fuentes
   por ahí: así los checks no dependen del formato ni de la ubicación del archivo.
   `runModule` evalúa una fuente como módulo en el contexto VM y devuelve sus exportaciones, y
-  `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` (un plugin de
+  `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` y deja la función en
+  `deferredStartApp`, del mismo paquete que las vistas (un plugin de
   esbuild la saca donde esté) para probar que evaluar no arranca. Con `withContent`, la fuente
   arranca con el contenido ya publicado por `qa/lib/publish-content-fixture.ts`, como lo deja la
   compuerta. `qa/lib/legacy-sources.ts` da `loadAppShell` (las exportaciones de `app.js`,
@@ -20,10 +21,11 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
 - Los checks importan archivos de `qa/` con extensión `.ts` explícita y sólo usan
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
-  los de operación (`compose-runs-check` e `init-env-check`), que leen `backend/` o necesitan la CLI de
-  `openssl`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
+  los de operación (`audit-summary-check`, `compose-runs-check`, `compose-mail-check`,
+  `curriculum-audit-check`, `init-env-check`, `apply-grants-check` y `go-warm-cache-check`), que leen
+  `backend/` o `docker/`, revisan archivos de operación o necesitan la CLI de `openssl` o de `git`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
   `backend/` en su contexto, así que corre sólo los web, con `QA_CHECKS=web`. Un check nuevo que lea
-  algo fuera del contexto de esa imagen va al grupo de operación.
+  algo fuera del contexto de esa imagen, o use una CLI que `node:24-alpine` no trae, va al grupo de operación.
 - `qa/lib/legacy-sources.ts` concentra las rutas y el orden de carga de las fuentes
   del navegador; al mover o portar un archivo, cambiá su ruta ahí y no en cada check.
 - Los catálogos se publican desde el contenido que carga la compuerta de arranque: `build/curriculum.json`,
@@ -69,19 +71,20 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 
 | Cambio | Comprobaciones locales |
 | --- | --- |
-| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) |
-| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts` |
+| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
+| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` |
+| Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password` y `access-hygiene` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y el oráculo de la fila anterior |
 | Ejercicios o contratos de revisión | `node qa/content-check.ts`, `node qa/runner-check.ts` y `npm run test:unit -- features/run-exercise entities/exercise` |
-| Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` (su opción `asyncAdapters` prueba áreas que devuelven promesas, como las de D1c) y, con `npm run test:unit`, la spec de `features/progress-backup` |
+| Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` (su opción `asyncAdapters` prueba áreas que devuelven promesas, como las de D1c) y, con `npm run test:unit`, las specs de `features/progress-backup` y de `pages/route`; los E2E `route-steps.spec.ts`, `route-lesson.spec.ts`, `route-timer.spec.ts`, `route-progress.spec.ts` y `route-kept-state.spec.ts`; para la Biblioteca, `qa/e2e/specs/library.spec.ts` y las specs de `pages/library` |
 | Lectura, respaldo o avisos de carga del progreso | `node qa/versioned-storage-check.ts` (incluida la regla de dos pestañas: el elemento que una quitó vuelve al guardar la otra, ADR 0003, decisión 9) y el check del almacén afectado |
 | Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, entre las fuentes legacy y `app/`, ningún valor de los cuatro índices fuera de su dueño (R4) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
-| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). El contexto de campaña o Sistemas dentro del laboratorio sigue en `node qa/lab-bridge-check.ts` |
+| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). El contexto de campaña o Sistemas dentro del laboratorio sigue en `node qa/lab-bridge-check.ts`, que carga el puente de campaña de `frontend/src/app/legacy/campaign-bridges.ts` |
 | Evidencia de aprobación o interpretación de ejecuciones | `node qa/exercise-evidence-check.ts` |
 | Atlas | `node qa/atlas-check.ts` |
-| Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts` |
+| Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts`; con `npm run test:unit`, `entities/campaign/model/selectors.spec.ts` y las specs de `pages/campaign` |
 | Importación, validación o exportación del laboratorio | `node qa/lab-state-check.ts`, campaña y Sistemas |
 | Contexto de campaña o Sistemas dentro del laboratorio | `node qa/lab-bridge-check.ts` |
 | Exploradores del laboratorio, de robot y de paquetes | `node qa/quest-explorers-check.ts`; con `npm run test:unit`, las specs del mapa y de los modelos (`entities/exercise/model/explorer-kinds.spec.ts`, `lab-explorer.spec.ts` y `quest-explorer.spec.ts`, con la entrada `explorers.spec.ts`) |
@@ -93,7 +96,11 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Fusión del progreso o hitos del recorrido (D1a) | `node qa/merge-fixture-check.ts` (el fixture compartido `qa/fixtures/shared/merge-cases.json` contra el módulo de TypeScript; no se regenera) y `node qa/route-milestones-check.ts` (el fixture `qa/fixtures/shared/route-milestones.json` contra el catálogo de hitos de `entities/guide` y `MILESTONE_IDS`, importados); los dos corren en `npm test` |
 | Importación del progreso v1 (D1b) | `node qa/import-cases-check.ts` (el fixture compartido `qa/fixtures/shared/import-cases.json`: el crudo de cada copia, el normalizado que sale de los parsers del front, sin pérdida por sección, y los conteos; no se regenera); corre en `npm test` |
 | Plantilla del harness (`content/harness/`) | `node qa/content-harness-check.ts` (sus casos en `qa/fixtures/shared/harness-cases.json`, que también corre Pest) |
+| Caché precalentado de Go (`backend/executor/images/go/warm/main.go`) o los `imports` de un ejercicio de Go | `node qa/go-warm-cache-check.ts` (lee `backend/`: corre en `npm test`, no en la imagen web) |
+| Superficie auditada o resumen de la auditoría (B3) | `node qa/audit-summary-check.ts` (los escenarios del contrato `audit-summary.md`; corre en `npm test`) y, con una corrida real, `npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md` |
+| Entrada `npm run api:audit` (`qa/curriculum-audit.ts`) | `node qa/curriculum-audit-check.ts` (con un `docker` y un `git` falsos en el `PATH`, en una copia temporal; corre en `npm test`, no en la imagen web) |
 | Compose, Nginx o `init-env.sh` de las ejecuciones | `node qa/compose-runs-check.ts`, `node qa/nginx-api-blocks-check.ts` (las ubicaciones de `/api/runs` y `/api/sync` repiten las directivas de `/api/`) y `node qa/init-env-check.ts`; los tres corren en `npm test` |
+| Correo en Compose y usuarios de MySQL (C3c) | `node qa/compose-mail-check.ts` (redes, credenciales, endurecimiento y cadena de plazos de `worker-mail`, y Mailpit) y `node qa/apply-grants-check.ts` (`apply-grants.sh` con un `mysql` falso); corren en `npm test`. Con el stack levantado, `sh backend/api/scripts/check-mail.sh` |
 | Lógica, almacenes y componentes del front nuevo o movido | `npm run test:unit` (Vitest; también corre dentro de `npm test`) |
 | Enlaces, recargas, arranque con progreso, puentes entre vistas y aspecto del front | `npm run build && npm run test:e2e` (Playwright contra `dist/index.html`; no forma parte de `npm test`); el laboratorio, en las specs `lab-*.spec.ts` |
 | Sólo documentación | Verificar rutas, comandos y enlaces locales; `git diff --check` |
@@ -115,13 +122,20 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
 
 - **Vitest** corre las specs junto al módulo (`frontend/src/**/*.spec.ts`), en `node`. Los `*.spec.tsx` corren
   en el proyecto `dom` (`jsdom` y Testing Library, con el setup `frontend/src/vitest.setup.ts`). Sin `globals`: cada spec
-  importa `describe`, `it` y `expect` de `vitest`.
+  importa `describe`, `it` y `expect` de `vitest`. ESLint no deja llamar `useStore` sin selector. Una spec `.ts` que necesita DOM usa la directiva
+  `// @vitest-environment jsdom`. jsdom no implementa `<dialog>`: las specs que abren uno lo simulan con un stub
+  mínimo, y el foco y Esc reales los prueban los E2E.
 - **Playwright** corre en `qa/e2e/` contra el `dist/index.html` que sirve `vite preview`, sin Nginx y
   sin API, en el Chrome Headless Shell. `npm run test:e2e` no construye: antes, `npm run build`.
 - **Page Objects por fixtures,** con localizadores por nombre accesible (rol, etiqueta y texto). Una
   clase o un id sólo entra dentro de un Page Object, para un elemento sin nombre accesible. Las
   aserciones van en la spec, no en el Page Object. La excepción es `css-contract.spec.ts`, donde el
   selector de CSS es justamente lo que se prueba.
+- **La API la simula un doble** (`qa/e2e/fixtures/api-double.ts`), un fixture automático que por omisión
+  responde con la sesión de un estudiante. `test.use({ sessionAccount })` cambia la cuenta (`null`: sin
+  sesión), y `api.on` y `api.reply` fijan las respuestas de una ruta. Un pedido a `/api` sin respuesta en
+  el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión desde
+  `qa/lib/content-server.ts`, aparte de `requests`.
 - **Ninguna prueba toca un servicio público.** Los Playgrounds se simulan con `page.route`, y un pedido
   fuera del servidor de pruebas sin respuesta simulada hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de
@@ -150,7 +164,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   cambiá su escenario en el mismo commit TDD: primero la prueba nueva que falla,
   después la corrección.
 - `qa/lib/app-adapters.ts` lista los métodos de cada `window.Taller*` que consume
-  `frontend/app.js` (desde F2, `TallerLab` incluye `init`): los fakes de `app-shell-check` salen de esa lista y `boot-check`, que
+  `frontend/app.js` (desde F2, `TallerLab` incluye `init`; desde F6, `TallerCampaignEngine` también, y `TallerCampaign` no): los fakes de `app-shell-check` salen de esa lista y `boot-check`, que
   empaqueta `frontend/src/app/main.tsx` sobre el DOM falso de `qa/lib/fake-dom.ts` y le sirve el
   contenido con `qa/lib/content-server.ts`, exige que los adaptadores reales los publiquen, que todas
   las vistas y «Borrar todo» funcionen, y que la compuerta espere el contenido, muestre la carga y
@@ -167,6 +181,12 @@ Usá respuestas simuladas para comprobar transporte sin llamadas públicas masiv
 
 ## Compiladores y evidencia
 
+- `npm run api:audit` es la auditoría masiva (B3): local, con runsc y su propia instancia del
+  ejecutor, sin restricción de corridas. Sus informes (`qa/curriculum-audit/`) son estado
+  generado; un informe cuyos sellos no coinciden con el contenido, la plantilla o las imágenes
+  actuales no vale. En los PR que tocan `qa/lib/audit-surface.ts`, el resumen va en la descripción
+  y lo comprueba `audit-summary`: si algo de esa superficie cambia después de la corrida, el
+  resumen deja de valer y hay que auditar de nuevo.
 - `node qa/project-kit-check.ts --docker` ejecuta Cargo/Go en contenedores
   descartables. Necesita las imágenes locales `rust:1.90-alpine` y
   `golang:1.25-alpine`; el script no las descarga.
@@ -175,7 +195,7 @@ Usá respuestas simuladas para comprobar transporte sin llamadas públicas masiv
   manifiestos actuales; en un clon limpio no hay evidencia previa garantizada.
 - `node qa/runtime-check.ts rust --ids=rust-113` y su variante
   `go --ids=go-113` envían código a los Playgrounds oficiales. Elegí los IDs
-  afectados y evitá repetir verificaciones masivas contra servicios públicos.
+  afectados; la verificación masiva ya no va por los Playgrounds: es `npm run api:audit`.
 - Usá `--write-report` en el check de kits sólo después de una ejecución real
   con compiladores. Una ejecución estructural no debe reemplazar esa evidencia.
 - Los manifiestos `*-validation.json`, previews, logs y resultados de pruebas

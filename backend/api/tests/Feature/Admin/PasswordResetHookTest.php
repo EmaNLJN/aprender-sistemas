@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Browser;
+use Tests\Support\MailWorld;
 
 function adminRequestReset(Browser $browser, int $id): TestResponse
 {
@@ -43,7 +44,7 @@ it('answers 422, and not 503, for a disabled account or one being deleted', func
     adminRequestReset(($this->confirmed)(), $target->id)->assertStatus(422)->assertJsonPath('code', 'validation_failed');
 })->with(['disabled', 'deleting']);
 
-it('answers 503 mail_unavailable with Retry-After to an active student', function () {
+it('answers 503 mail_unavailable with Retry-After to an active student in link-only mode', function () {
     $student = User::factory()->create();
 
     adminRequestReset(($this->confirmed)(), $student->id)
@@ -73,4 +74,49 @@ it('logs the refusal with the target and a reason, and no email', function () {
         && $context['target_id'] === $student->id
         && $context['reason'] === 'mail_unavailable')->once();
     Log::shouldNotHaveReceived('info', fn (string $message, array $context = []) => str_contains(json_encode($context), $student->email));
+});
+
+it('mails the student a reset link that works and returns neither a body nor the url', function () {
+    MailWorld::available();
+    MailWorld::onDatabaseQueue();
+    config(['app.url' => 'https://taller.example']);
+    $student = User::factory()->create(['email' => 'ana@x.com']);
+
+    $response = adminRequestReset(($this->confirmed)(), $student->id);
+
+    $response->assertStatus(202);
+    expect($response->getContent())->toBe('')
+        ->and(DB::table('mail_jobs')->count())->toBe(1);
+    MailWorld::runWorker();
+    $text = MailWorld::sent()[0]->getOriginalMessage()->getTextBody();
+    preg_match('/#restablecer=([^&]+)&email=ana%40x\.com/', $text, $match);
+    $this->browser->post('/api/auth/reset-password', [
+        'token' => $match[1],
+        'email' => 'ana@x.com',
+        'password' => 'x7Kp2mQ9vL4tZ8w',
+        'password_confirmation' => 'x7Kp2mQ9vL4tZ8w',
+    ])->assertOk();
+});
+
+it('answers 429 with Retry-After to a second request within the broker throttle', function () {
+    MailWorld::available();
+    MailWorld::onDatabaseQueue();
+    $student = User::factory()->create();
+    adminRequestReset(($this->confirmed)(), $student->id)->assertStatus(202);
+
+    $response = adminRequestReset($this->browser, $student->id)->assertStatus(429)->assertJsonPath('code', 'too_many_requests');
+
+    expect((int) $response->headers->get('Retry-After'))->toBeGreaterThanOrEqual(1)->toBeLessThanOrEqual(60)
+        ->and(DB::table('mail_jobs')->count())->toBe(1);
+});
+
+it('counts the link issued from the console against the same throttle', function () {
+    MailWorld::available();
+    MailWorld::onDatabaseQueue();
+    $student = User::factory()->create(['email' => 'ana@x.com']);
+    $this->artisan('taller:password-reset-link', ['email' => 'ana@x.com'])->assertSuccessful();
+
+    adminRequestReset(($this->confirmed)(), $student->id)->assertStatus(429);
+
+    expect(DB::table('mail_jobs')->count())->toBe(0);
 });

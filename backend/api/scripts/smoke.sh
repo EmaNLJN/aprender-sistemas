@@ -107,6 +107,28 @@ check "$(docker compose config --services | grep -cx db-grants)" 0 \
 check "$(docker compose --profile ops config --services | grep -cx db-grants)" 1 \
   "db-grants existe con el perfil ops"
 
+check "$(docker compose ps --all --format '{{.State}} {{.ExitCode}}' grants)" 'exited 0' "el servicio grants terminó bien"
+check "$(docker compose ps --status running --services | grep -cx worker-mail)" 1 "el servicio worker-mail corre"
+check "$(can_resolve worker-mail mysql) $(can_resolve worker-mail php)" 'si no' \
+  "worker-mail resuelve mysql y no php: sólo comparte red con mysql (es la única excepción del DNS cerrado)"
+check "$(docker compose exec -T php printenv MAIL_PASSWORD 2>/dev/null | grep -c .) $(docker compose exec -T php printenv MAIL_USERNAME 2>/dev/null | grep -c .)" '0 0' \
+  "php no tiene las credenciales del proveedor"
+check "$(docker compose exec -T worker-mail printenv DB_USERNAME 2>/dev/null)" taller_mail "worker-mail usa el usuario taller_mail"
+check "$(docker compose config --services | grep -cx mailpit)" 0 "mailpit no existe sin el perfil dev"
+
+forgot_jar=$(mktemp)
+reset=$(curl -s -c "$forgot_jar" -H 'Accept: application/json' "$base/api/session" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).features.passwordReset")
+xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$forgot_jar" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g')
+forgot_answer=$(curl -s -w ' %{http_code}' -b "$forgot_jar" -H 'Accept: application/json' -H 'Content-Type: application/json' \
+  -H "X-XSRF-TOKEN: $xsrf" --data-binary "{\"email\":\"smoke-$(openssl rand -hex 6)@taller.invalid\"}" "$base/api/auth/forgot-password")
+rm -f "$forgot_jar"
+if [ "$reset" = true ]; then
+  check "${forgot_answer##* }" 202 "con correo, forgot-password responde 202"
+else
+  check "${forgot_answer##* } $(printf '%s' "$forgot_answer" | grep -c '"code":"mail_unavailable"')" '503 1' \
+    "en modo sólo link, forgot-password responde 503 mail_unavailable"
+fi
+
 request_headers=$(curl -s -D - -o /dev/null "$base/api/exercises?catalog=lab&language=rust&secreto=XYZ" | tr -d '\r')
 request_id=$(printf '%s\n' "$request_headers" | sed -n 's/^[Xx]-[Rr]equest-[Ii]d: //p')
 check "$(printf '%s' "$request_id" | grep -Ec '^[0-9a-f]{32}$')" 1 "la respuesta trae un X-Request-Id de 32 hexadecimales"

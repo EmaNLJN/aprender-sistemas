@@ -23,12 +23,12 @@ Todos `final`; los de datos, `readonly`. Las firmas son las que obligan; los cue
 
 | Tipo | Forma | Responsabilidad |
 | --- | --- | --- |
-| `ExerciseKind` | enum `string`: `Completar = 'completar'`, `Reparar = 'reparar'` | El `kind` de `exercises` |
+| `ExerciseKind` | enum `string`: `Complete = 'completar'`, `Repair = 'reparar'` | El `kind` de `exercises` |
 | `ProgramRole` | enum `string`: `Solution = 'solution'`, `Starter = 'starter'`; `label(): string` (`solución`, `inicial`) | Qué código lleva el programa |
 | `AuditVerdict` | enum `string`: `Passes = 'passes'`, `FailsAsExpected = 'fails_as_expected'`, `Finding = 'finding'`, `NoVerdict = 'no_verdict'` | El veredicto de la auditoría |
 | `FindingKind` | enum `string` con siete casos (ver «La regla»); `message(): string` en español | Qué no cumple |
 | `CustomTestProbe` | `__construct(string $expression, TestOutcome $expected)` | Una prueba propia de la muestra (Q5) |
-| `AuditedExercise` | `__construct(ExerciseSnapshot $snapshot, string $section, ?string $domain, ExerciseKind $kind, string $starterHash, string $starter, string $solution, list<string> $testLabels)`; `id(): string`; `code(ProgramRole $role): string` | Un ejercicio activo, con su `ExerciseSnapshot` de B2. `testLabels` va alineada con `snapshot->tests` |
+| `AuditedExercise` | `__construct(ExerciseSnapshot $snapshot, string $section, ?string $domain, ExerciseKind $kind, string $starterHash, string $starter, string $solution, list<string> $testLabels)`; `id(): string`; `code(ProgramRole $role): string`; `labelOf(string $testKey): string` | Un ejercicio activo, con su `ExerciseSnapshot` de B2. `testLabels` va alineada con `snapshot->tests` |
 | `AuditCatalog` | `__construct(string $documentHash, string $harnessHash, ?string $sourceCommit, list<AuditedExercise> $exercises)`; `find(string $id): ?AuditedExercise` | Lo que leyó una instantánea |
 | `AuditCatalogReader` | `read(): AuditCatalog`, lanza `AuditRefused` | La lectura de sólo lectura (R2, R3) |
 | `AuditSelection` | `__construct(list<RunLanguage> $languages, list<string> $exercises)`; `static fromOptions(?string $language, list<string> $exercises): self`; `isFull(): bool`; `includes(AuditedExercise $exercise): bool`; `requireKnown(AuditCatalog $catalog): void` | Qué se audita (FR-015) |
@@ -36,7 +36,7 @@ Todos `final`; los de datos, `readonly`. Las firmas son las que obligan; los cue
 | `AuditPlan` | `__construct(ProgramComposer $composer)`; `programs(AuditCatalog $catalog, AuditSelection $selection): list<AuditProgram>` (lee la muestra de `audit.custom_test_sample`); `const ZERO_NONCE` | Arma los programas (FR-002, FR-003, FR-034) |
 | `AuditLimits` | `__construct(int $rustCompileMs, int $goCompileMs, int $runMs, int $compileMemoryMiB, int $runMemoryMiB, float $warningRatio)`; `static fromConfig(): self`; `compileMs(RunLanguage): int`; `memoryMiB(ExecutorPhase): int`; `isNear(PhaseTiming): bool` | Los límites del ADR 0005 y el umbral del aviso |
 | `PhaseTiming` | `__construct(int $ms, int $limitMs)`; `marginMs(): int`; `ratio(): float` (tres decimales) | El tiempo de una fase contra su límite |
-| `Diagnostic` | `static excerpt(?string $stderr, ?string $stdout): ?string` | Las primeras líneas del diagnóstico, recortadas |
+| `Diagnostic` | `static excerpt(?string $stderr, ?string $stdout): ?string` | Las líneas del diagnóstico desde la primera falla, recortadas |
 | `JudgedProgram` | `static judged(...)`, `static noVerdict(AuditProgram, ExecutorReply)`; propiedades públicas (ver el plan, T006) | Un programa decidido, sin la salida cruda |
 | `ProgramJudge` | `__construct(AuditLimits $limits)`; `judge(AuditProgram, ExecutorResult, Verdict): JudgedProgram` | La regla (FR-005 a FR-007, FR-022 a FR-025) |
 | `HostStamps` | `__construct(?string $commit, ?bool $cleanTree, ?string $rustImage, ?string $goImage)`; `static fromOptions(mixed $commit, mixed $cleanTree, mixed $rustImage, mixed $goImage): self` | Los sellos que trae la entrada (FR-020) |
@@ -61,7 +61,7 @@ Sobre el estado y el motivo de la clasificación de B2 (`ResultClassifier`, con 
 | 2 | Cualquiera | `timeout`, o motivo `oom`, o motivo `pids_limit` | `finding` | `limit_exceeded` |
 | 3 | Solución | `passed`, sin prueba propia | `passes` | — |
 | 4 | Solución con prueba propia (muestra) | `passed` y la prueba propia en lo esperado | `passes` | — |
-| 5 | Solución con prueba propia (muestra) | `passed` y la prueba propia distinta de lo esperado (o `missing`) | `finding` | `custom_test_mismatch` |
+| 5 | Solución con prueba propia (muestra) | `passed` y la prueba propia distinta de lo esperado | `finding` | `custom_test_mismatch` |
 | 6 | Solución | Cualquier otro estado (`failed`, con motivo o sin él, `compile_error`, `runtime_error`) | `finding` | `solution_not_passed` |
 | 7 | Inicial | `failed` sin motivo (la evidencia completa y al menos una prueba en `fail`) | `fails_as_expected` | — |
 | 8 | Inicial de un `reparar` | `compile_error` sin motivo | `fails_as_expected` | — |
@@ -147,7 +147,7 @@ Cada elemento de `programs`:
 | `finding` | un valor de `FindingKind` o `null` | |
 | `warning` | booleano | |
 | `noVerdictCause` | texto o `null` | `<causa>` o `<causa>:<estado HTTP>`: `status:500`, `invalid_body:200`, `connection`, o `unavailable` si siguió ocupado o inalcanzable después de las 10 rondas |
-| `diagnostic` | texto o `null` | Sólo en hallazgos y sin veredicto: hasta ocho líneas no vacías de `stderr` (o de `stdout` si `stderr` no tiene), sin las líneas de los marcadores (`__TALLER_`), cada una recortada a 200 caracteres con `…` |
+| `diagnostic` | texto o `null` | Sólo en hallazgos y sin veredicto: hasta ocho líneas no vacías de `stderr` (o de `stdout` si `stderr` no tiene), sin las líneas de los marcadores (`__TALLER_`), cada una recortada a 200 caracteres con `…`. Empiezan en la primera línea de falla (`error…`, `thread `, `panic: `, `fatal error: `), para saltear los avisos que el compilador imprime antes; sin ninguna, en la primera |
 
 El informe no lleva el token ni la salida completa de ningún programa (FR-021).
 

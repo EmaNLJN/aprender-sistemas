@@ -5,6 +5,8 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\DropInvalidSession;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureExpectedAccount;
+use App\Http\Middleware\EnsureMailAvailable;
+use App\Http\Middleware\EnsureRegistrationOpen;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\RequirePassword;
@@ -38,10 +40,13 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/api/progress.php',
             __DIR__.'/../routes/api/admin-users.php',
             __DIR__.'/../routes/api/admin-invitations.php',
+            __DIR__.'/../routes/api/admin-stats.php',
             __DIR__.'/../routes/api/export.php',
             __DIR__.'/../routes/api/deletion.php',
             __DIR__.'/../routes/api/progress-import.php',
             __DIR__.'/../routes/api/progress-reset.php',
+            __DIR__.'/../routes/api/recovery.php',
+            __DIR__.'/../routes/api/registration.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/api/up',
@@ -63,6 +68,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.active' => EnsureUserIsActive::class,
             'account.expected' => EnsureExpectedAccount::class,
             'account.admin' => EnsureUserIsAdmin::class,
+            'mail.available' => EnsureMailAvailable::class,
+            'registration.open' => EnsureRegistrationOpen::class,
         ]);
         // Laravel's default list without ThrottleRequests: a throttle runs where the route declares it, as the
         // C3b contract orders (throttle:admin after account.admin, password.confirm before throttle:export).
@@ -78,6 +85,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Authorize::class,
         ]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureUserIsActive::class);
+        // A closed registration answers 404 to anyone, so it goes before the account checks.
+        $middleware->prependToPriorityList(before: EnsureUserIsActive::class, prepend: EnsureRegistrationOpen::class);
         $middleware->group('account', ['account.active', 'auth:web', 'account.expected']);
         $middleware->group('admin', ['account.active', 'auth:web', 'account.expected', 'verified', 'account.admin', 'throttle:admin']);
         $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/runs', 'api/runs/*', 'api/sync', 'api/progress/import')]);

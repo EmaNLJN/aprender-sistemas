@@ -22,6 +22,7 @@ const moduleCache = new Map<string, string>();
 
 const MODULE_GLOBAL_NAME = '__sourceModule';
 const START_CALL_STATEMENT = /^[ \t]*startApp\(\);?[ \t]*$/gm;
+const DEFERRED_START = 'globalThis.deferredStartApp = startApp;';
 
 export interface AppBundleOptions {
   withoutStartCall?: boolean;
@@ -150,7 +151,10 @@ function stripStartCall(): esbuild.Plugin {
     name: 'strip-start-call',
     setup(pluginBuild) {
       pluginBuild.onLoad({ filter: APP_SOURCE }, async (args) => ({
-        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(START_CALL_STATEMENT, ''),
+        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(
+          START_CALL_STATEMENT,
+          DEFERRED_START,
+        ),
         loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts',
       }));
     },
@@ -233,4 +237,22 @@ export async function importModule<T>(relativePath: string): Promise<T> {
   }
   const url = `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
   return (await import(url)) as T;
+}
+
+export function runModuleEntry<T>(context: vm.Context, name: string, contents: string): T {
+  const key = `entry:${name}|${contents}`;
+  let wrapped = moduleCache.get(key);
+  if (wrapped === undefined) {
+    const bundle = build(name, {
+      stdin: { contents, resolveDir: repoRoot, loader: 'js', sourcefile: name },
+      format: 'iife',
+      globalName: MODULE_GLOBAL_NAME,
+      platform: 'browser',
+      target: 'es2020',
+      legalComments: 'inline',
+    });
+    wrapped = `(function () {\n${bundle}\nreturn ${MODULE_GLOBAL_NAME};\n})()`;
+    moduleCache.set(key, wrapped);
+  }
+  return vm.runInContext(wrapped, context, { filename: name }) as T;
 }

@@ -31,6 +31,7 @@ add_missing MYSQL_PASSWORD "$(openssl rand -hex 24)"
 add_missing MYSQL_ROOT_PASSWORD "$(openssl rand -hex 24)"
 add_missing LOG_HMAC_KEY "$(openssl rand -base64 32)"
 add_missing EXECUTOR_TOKEN "$(openssl rand -hex 32)"
+add_missing MAIL_DB_PASSWORD "$(openssl rand -hex 24)"
 
 docker_socket="${DOCKER_SOCKET:-/var/run/docker.sock}"
 if [ ! -e "$docker_socket" ]; then

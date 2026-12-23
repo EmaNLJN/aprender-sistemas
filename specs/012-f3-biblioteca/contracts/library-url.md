@@ -55,9 +55,9 @@ El navegador puede mostrar codificados los caracteres que no son ASCII: los valo
 | Situación | Qué pasa |
 | --- | --- |
 | El alumno filtra y recarga | Los filtros siguen |
-| Va a otra vista por el menú y vuelve por el menú | Los enlaces del menú son de hash: la query se conserva y los filtros siguen. La otra vista ignora la query |
+| Va a otra vista por el menú y vuelve por el menú | Los enlaces del menú son de hash: la query se conserva y los filtros siguen. La otra vista ignora la query. Si sale antes de que nuqs escriba el último cambio, ese cambio se pierde: `enableHistorySync()` vacía la cola en cada `popstate` |
 | Pasa por «Laboratorio» (`?#laboratorio`, que borra la query y recarga) | Vuelve sin filtros, como hoy |
-| Cambia el idioma estando en la Biblioteca (FR-044) | `withLanguageQuery` conserva sólo las claves de la Biblioteca y borra las ajenas: `/?buscar=tour+of&basura=1#biblioteca` pasa a `/?buscar=tour+of#biblioteca`, y `/?basura=1#biblioteca`, a `/#biblioteca` (C2 de F1) |
+| Cambia el idioma estando en la Biblioteca (FR-044) | `withLanguageQuery` conserva sólo las claves de la Biblioteca y borra las ajenas: `/?buscar=tour+of&basura=1#biblioteca` pasa a `/?buscar=tour+of#biblioteca`, y `/?basura=1#biblioteca`, a `/#biblioteca` (C2 de F1). Sin claves ajenas, `app.js` no reescribe la URL: una escritura ajena hace que nuqs descarte lo que todavía no escribió |
 | Cambia el idioma desde otra vista | Se borra toda la query, como hoy, y los filtros se pierden: es el costo de Q1 (riesgo 16) |
 | «Borrar todo» o importar | No tocan la query |
 | Un script ajeno reescribe la query con la Biblioteca montada | `enableHistorySync()` le avisa a la página y los filtros se actualizan |

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Accounts\PurgeLog;
 use App\Auth\AccountStatus;
 use App\Jobs\PurgeUserData;
+use App\Mail\DeletionNotice;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Queue\Events\UniqueJobSkipped;
@@ -35,7 +36,7 @@ final class ResumePurges extends Command
         try {
             foreach ($stuck as $account) {
                 $skippedBefore = $skippedJobs;
-                PurgeUserData::dispatch($account->id);
+                PurgeUserData::dispatch($account->id, DeletionNotice::for($account));
                 if ($skippedJobs > $skippedBefore) {
                     $alreadyQueued++;
                 } else {

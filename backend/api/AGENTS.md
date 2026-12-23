@@ -20,6 +20,13 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - `npm run api:runs:check`: con el stack corriendo, ejecuciones reales contra el ejecutor (los doce
     casos de B2, las cuotas, la cola llena y el log). Crea y borra sus cuentas, y tarda unos minutos
     porque C3a acepta como mucho diez invitaciones por minuto desde una misma red.
+  - `npm run api:audit`: con el stack corriendo, la auditoría del currículo (B3): levanta
+    `executor-audit`, corre `php artisan curriculum:audit` en un contenedor `audit`, apaga la
+    instancia y deja `qa/curriculum-audit/report.json`, `report.txt` y `summary.md`.
+    `-- --language=go`, `-- --exercise=rust-63` (repetible), `-- --concurrency=1..8` y
+    `-- --runtime=runc` (desarrollo, no es de registro). Tarda unos minutos. Desde C4, en producción,
+    se corre fuera de hora: la instancia propia no ocupa lugares del servicio, pero comparte CPU y el
+    daemon de Docker.
   - `npm run api:sync:check`: con el stack corriendo, la sincronización del progreso de punta a
     punta (dos clientes de una cuenta que convergen, los reenvíos, la poda, la época y los límites)
     y la medición de SC-010. Crea y borra sus cuentas, y tarda unos minutos por el mismo límite.
@@ -29,6 +36,11 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - `npm run api:import:check`: con el stack corriendo, la importación del progreso v1 de punta a
     punta (las tres copias del fixture, la repetida, «Borrar todo» y la restauración, y el 413 de
     Nginx) y la medición de la importación más grande. Crea y borra su cuenta.
+  - `sh backend/api/scripts/check-mail.sh`: con el stack corriendo, el correo de punta a punta. Con
+    Mailpit recorre los correos y sus links; sin él (`MAIL_REQUIRED=false`), las marcas y los registros,
+    y con `CHECK_MAIL_EXPECT=failed`, un proveedor caído. Crea y borra sus cuentas.
+  - `npm run api:stats:bench`: la medición de las estadísticas con alumnos sintéticos (C5), en su propio
+    MySQL. Va con las opciones de `stats:synthesize` (`-- --per-day=7500`).
   - Ninguno forma parte de `npm test`.
   - En un worktree, cada comando de Docker (`docker compose …`, `npm run api:*`) lleva su propio
     `COMPOSE_PROJECT_NAME=<nombre-del-worktree>` en la misma línea: sin él, Compose usa el proyecto
@@ -72,8 +84,10 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     despliegue desde `docker/migrate.sh`.
   - El rol y el estado de una cuenta se cambian por `/api/admin` (C3b), que pasa siempre por
     `AccountChanges`.
-  - `docker/mysql/db-grants.sql` es el único lugar de privilegios de MySQL. En un volumen que ya existe
-    se aplica con `docker compose --profile ops run --rm db-grants`.
+  - `docker/mysql/db-grants.sql` es el único lugar de usuarios y privilegios de MySQL, en dos fases
+    (`-- @phase users` y `-- @phase tables`) que aplica `docker/mysql/apply-grants.sh`. El servicio
+    `grants` lo corre en cada arranque; en un volumen que ya existe, también
+    `docker compose --profile ops run --rm db-grants`, que `deploy.sh` ejecuta.
 - **Ejecuciones (B2):** contratos en `specs/005-b2-api-ejecuciones/contracts/`.
   - `app/Runs/` se reparte en `Admission` (las cuotas y el tope de la cola), `Program` (el programa
     con la plantilla), `Evidence` (lee la salida del sandbox y clasifica), `Execution` (el cliente del
@@ -95,6 +109,15 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - Los casos de la plantilla (`qa/fixtures/shared/harness-cases.json`) los corren
     `qa/content-harness-check.ts` y `HarnessFixtureTest`: el `Dockerfile` copia esa carpeta a
     `tests/Fixtures/shared`.
+- **Auditoría del currículo (B3):** contratos en `specs/020-b3-auditoria-curriculo/contracts/`.
+  - `app/Audit/` reutiliza `ProgramComposer`, `ResultClassifier` y `ExecutorClient` sin cambiarlos.
+  - No escribe en la base ni en una cola (`AuditArchTest`).
+  - Corre una auditoría a la vez: toma el `GET_LOCK` `:curriculum-audit`.
+  - La compuerta: todo PR que toca la superficie de `qa/lib/audit-surface.ts` lleva el resumen de
+    una corrida completa con runsc en verde sobre su último commit con el árbol limpio, y el check
+    `audit-summary` lo comprueba.
+  - Un hallazgo es un bug de contenido (`.specify/bugs/`, extensión `bug`) que se corrige en
+    `content/`.
 - **Progreso (D1a):** contratos en `specs/007-d1-progreso-sincronizacion/contracts/` (`http.md` y
   `merge-rules.md`).
   - `app/Progress/` se reparte en `Operations` (los dieciséis tipos, la decodificación, el hash
@@ -136,7 +159,30 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - El `scheduler` suma el `queue:work` de la cola `default` (la cola `runs` es de `worker-runs`), la
     poda de `failed_jobs`, la de `account_deletions` y el barrido de las purgas.
   - Las carreras se prueban en la suite `Concurrency`, con `Tests\Support\Parallel`.
-  - Hasta C3c no hay correo: lo que pediría uno responde 503 `mail_unavailable`.
+  - Sin correo (modo sólo link), lo que pediría uno responde 503 `mail_unavailable`.
+- **Correo (C3c):** contratos en `specs/011-c3c-correo/contracts/`.
+  - Todo correo es un `SendMail` cifrado en la cola `mail` (`mail_jobs`), y lo encola sólo
+    `Mailbox::queue`, después del COMMIT. Sin correo no encola nada. Sólo `SendMail` usa el `Mailer`
+    (`MailArchTest`): nada de `Mail::`, notificaciones ni el evento `Registered`.
+  - `worker-mail` es el único proceso que habla con el proveedor, con el usuario `taller_mail`: no usa
+    Eloquent sobre `invitations`, sólo `DB::table` con las columnas que permite `db-grants.sql`
+    (`MailUserPrivilegesTest`). Una tabla o columna nueva que el worker toque va en esa matriz.
+  - Ningún registro, excepción ni fila en claro lleva una dirección, un nombre, un link o un token. Un
+    fallo de envío sale como `MailNotSent`, sin la excepción original; los registros son de `MailLog`,
+    con el HMAC del destinatario.
+  - La cadena de plazos (SMTP, 20 s; el trabajo, 60 s; `retry_after`, 120 s; `stop_grace_period`,
+    150 s) la fijan `MailTimeoutChainTest` y `qa/compose-mail-check.ts`.
+  - Para probar el «después del COMMIT», los reintentos o el worker, usá la cola `database` real con
+    `Tests\Support\MailWorld`: `Queue::fake()` no mira la transacción.
+  - Todo cupo por clave (correos del admin, verificaciones, recuperaciones y avisos de contraseña) es de
+    `App\Support\Quota` (`take`, `release` y `availableIn`), sobre la caché: sus pruebas usan
+    `Tests\Feature\Limits\DatabaseDrivers` o `Browser::useDatabaseDrivers()`.
+  - Un correo a una dirección sin confirmar no lleva el nombre: se saluda con `User::confirmedName()`.
+  - Las invitaciones por email se borran con una cuenta sólo si ella tenía el email verificado, y un admin
+    sin verificar no cuenta para la guardia del último admin.
+  - El registro abierto (`REGISTRATION_OPEN`) está apagado por omisión y responde 404.
+  - `taller:change-email {actual} {nuevo}` es el único camino para cambiar un email;
+    `taller:prune-unverified`, cada hora, borra las cuentas que nadie verificó en 7 días.
 - **Progreso: importación y reset (D1b):** contratos en `specs/007-d1-progreso-sincronizacion/contracts/`
   (`http-d1b.md` e `import-fixture.md`).
   - `app/Progress/Import/` decodifica la copia v1 afuera del candado (`LegacyDecoder`, con los tipos
@@ -165,6 +211,23 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - `progress_imports` (exportada en `imports`, purgada por lotes) y `campaign_seals` (en la foto)
     están declaradas en `UserTables` y en `Tests\Support\PopulatedAccount`, como toda tabla con
     `user_id` (R39).
+- **Estadísticas del admin (C5):** contrato en `specs/025-c5-estadisticas/contracts/http.md`.
+  - `app/Stats/` es de sólo lectura y llega a MySQL sólo por `StatsRows`, que exige `SELECT`, le agrega la pista
+    `MAX_EXECUTION_TIME` (`STATS_MAX_EXECUTION_MS`) y convierte el error 3024 en un 503 `stats_timeout`.
+    `StatsArchTest` prohíbe usar `DB` fuera de `StatsRows`, leer el reloj de MySQL, tomar candados y nombrar las tablas y
+    columnas de texto del alumno: un instante es siempre un parámetro tomado de `Instant::now()`.
+  - La población de los agregados es `StatsSql::POPULATION` (rol vigente `student`, estado `active` o `disabled`), y un
+    intento cuenta con la columna `counted` de B2 (`StatsSql::ATTEMPT_COUNTS`).
+  - Los períodos se cortan en PHP, en la zona `STATS_TIMEZONE` (`Period`), y se cruzan con `JSON_TABLE` (`StatsSql::BUCKETS`):
+    la consulta filtra primero por el período completo, para leer cada tabla una vez, y PHP completa los intervalos en cero.
+  - Sólo el resumen y el contenido usan la caché (`StatsCache`: 10 minutos, sólo arreglos). Nada que identifique a una
+    cuenta se guarda, así que una supresión se ve en el pedido siguiente.
+  - Mirar una cuenta (el detalle, la ficha o las ejecuciones filtradas por ella) deja `admin.student_viewed` en el log.
+  - Una ruta nueva de `/api/admin` suma su escenario a `NoStudentTextsTest` y su línea a `AdminAccessMatrixTest`. Una
+    columna nueva con texto del alumno se suma a las claves prohibidas de esa matriz y a `STATS_FORBIDDEN_WORDS`.
+  - `stats:synthesize` y `stats:measure` viajan en la imagen y corren sólo contra `mysql-bench/taller_stats_bench`:
+    `sh backend/api/scripts/stats-bench.sh` (perfil `stats-bench`), con el permiso de disco y de tiempo del usuario.
+    Al terminar, `sh backend/api/scripts/stats-bench-down.sh` (`npm run api:stats:bench:down`) borra sólo la medición.
 - **Pruebas:**
   - `RefreshDatabase` es el default (`tests/Pest.php`). `DatabaseTruncation` queda para el
     código que hace `TRUNCATE` o abre sus propias transacciones.

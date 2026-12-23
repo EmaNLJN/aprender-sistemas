@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 final class Invitations
@@ -50,17 +51,21 @@ final class Invitations
         $hash = $this->passwords->hash($password);
 
         try {
-            [$user, $invitedBy] = WriteTransaction::run(function () use ($token, $name, $hash, $privacyVersion) {
+            [$user, $invitedBy, $replacedId] = WriteTransaction::run(function () use ($token, $name, $hash, $privacyVersion) {
                 $invitation = $this->assertCurrent($this->find($token, lock: true));
+                $replacedId = $this->replaceUnverifiedHolderOf($invitation);
                 $user = $this->createAccount($invitation, $name, $hash, $privacyVersion);
                 $invitation->delete();
 
-                return [$user, $invitation->invited_by];
+                return [$user, $invitation->invited_by, $replacedId];
             });
         } catch (UniqueConstraintViolationException) {
             throw new EmailTaken;
         }
 
+        if ($replacedId !== null) {
+            Log::info('invitation.replaced_unverified', ['replaced_id' => $replacedId, 'user_id' => $user->id]);
+        }
         Log::info('invitation.accepted', ['invited_by' => $invitedBy, 'user_id' => $user->id]);
 
         return $user;
@@ -84,6 +89,34 @@ final class Invitations
         }
 
         return $invitation;
+    }
+
+    /**
+     * Whoever opens an invitation mail owns the address, so an account registered with it and never verified gives way.
+     *
+     * @return int|null the id of the replaced account
+     *
+     * @throws EmailTaken when the invitation was a link or the account is verified
+     */
+    private function replaceUnverifiedHolderOf(Invitation $invitation): ?int
+    {
+        $holder = User::where('email', $invitation->email)->lockForUpdate()->first();
+        if ($holder === null) {
+            return null;
+        }
+        if ($invitation->delivery !== Delivery::Email->value || $holder->email_verified_at !== null) {
+            throw new EmailTaken;
+        }
+
+        DB::table('account_deletions')->insertOrIgnore([
+            'user_id' => $holder->id,
+            'user_created_at' => $holder->created_at?->format('Y-m-d H:i:s.v'),
+            'deleted_at' => Date::now()->format('Y-m-d H:i:s.v'),
+        ]);
+        DB::table('password_reset_tokens')->where('email', $holder->email)->delete();
+        DB::delete('delete from `users` where `id` = ?', [$holder->id]);
+
+        return $holder->id;
     }
 
     private function createAccount(Invitation $invitation, string $name, string $hash, string $privacyVersion): User

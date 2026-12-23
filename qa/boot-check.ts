@@ -30,7 +30,7 @@ import {
 } from './lib/content-server.ts';
 import { contentVersion, curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import { loadAppShell, type AppShellModule } from './lib/legacy-sources.ts';
+import { CAMPAIGN_ADAPTER_SOURCE, type AppShellModule } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -74,7 +74,8 @@ async function test(name: string, run: () => Promise<void> | void): Promise<void
 await test('arranque: main.tsx se evalúa sin excepciones y #main queda con contenido', async () => {
   const { elements, errors } = await bootApp();
   assert.deepEqual(errors, []);
-  assert.notEqual(elements['main']?.innerHTML, '');
+  const main = elements['main'];
+  assert.notEqual(main ? main.innerHTML + mountedText(main) : '', '');
 });
 
 await test('adaptadores: cada window.Taller* real publica los métodos que consume app.js', async () => {
@@ -82,7 +83,27 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-const REACT_VIEWS: ReadonlySet<string> = new Set(['atlas', 'proyecto', 'sistemas']);
+await test('TallerCampaign publishes exactly the seven methods that the lab and app.js use', async () => {
+  const { context } = await boot();
+  assert.deepEqual(Object.keys(context.TallerCampaign as object).sort(), [
+    'exerciseContextHTML',
+    'lockedExerciseHTML',
+    'mount',
+    'refresh',
+    'returnURL',
+    'sync',
+    'unmount',
+  ]);
+});
+
+const REACT_VIEWS: ReadonlySet<string> = new Set([
+  'recorrido',
+  'atlas',
+  'proyecto',
+  'sistemas',
+  'campana',
+  'biblioteca',
+]);
 
 function mountedText(node: FakeNode): string {
   if (node instanceof FakeText) return node.nodeValue;
@@ -129,6 +150,7 @@ const RESET_METHODS = [
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
   ['TallerSystems', 'resetSimulations'],
+  ['TallerRoute', 'resetTimer'],
 ] as const;
 
 await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorrido en blanco', async () => {
@@ -142,7 +164,10 @@ await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorri
     const original = target[method];
     // Si falta, no se espía: el clic falla con el `not a function` real de app.js.
     if (!original) continue;
-    target[method] = (...args) => (reset.push(`${adapter}.${method}`), original(...args));
+    const spy = (...args: unknown[]) => (reset.push(`${adapter}.${method}`), original(...args));
+    if (Object.isFrozen(target))
+      harness.context[adapter] = Object.freeze({ ...target, [method]: spy });
+    else target[method] = spy;
   }
   await harness.elements['confirm-reset']?.dispatch('click');
   await harness.flush();
@@ -274,17 +299,21 @@ for (const file of FROZEN_EXPORTS) {
 const LEGACY_SOURCES = [
   'frontend/app.js',
   'frontend/lab.js',
-  'frontend/campaign.js',
+  'frontend/src/app/legacy/campaign-bridges.ts',
   'frontend/lab-explorers.js',
   'frontend/quest-explorers.js',
 ];
 
-await test('each legacy source evaluated alone neither throws nor touches the storage', () => {
+await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {
   const problems: string[] = [];
-  for (const source of LEGACY_SOURCES) {
+  for (const source of [...LEGACY_SOURCES, CAMPAIGN_ADAPTER_SOURCE]) {
     const harness = createBootHarness({ blockStorage: true });
     try {
-      runSource(harness.context, source);
+      if (source === CAMPAIGN_ADAPTER_SOURCE) {
+        vm.runInContext(await bundleApp(source), harness.context, { filename: source });
+      } else {
+        runSource(harness.context, source);
+      }
     } catch (error) {
       problems.push(`${source} threw: ${(error as Error).message}`);
       continue;
@@ -295,6 +324,10 @@ await test('each legacy source evaluated alone neither throws nor touches the st
   }
   assert.deepEqual(problems, []);
 });
+
+interface GuideWithBrokenTitle {
+  tracks: { rust: { modules: [{ title: unknown }] } };
+}
 
 interface UnstartedApp {
   harness: BootHarness;
@@ -307,7 +340,7 @@ async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<U
     filename: ENTRY,
   });
   await harness.flush();
-  return { harness, startApp: loadAppShell(harness.context).startApp };
+  return { harness, startApp: harness.context['deferredStartApp'] as AppShellModule['startApp'] };
 }
 
 await test('main.tsx without its call evaluates quietly and leaves #main empty', async () => {
@@ -326,7 +359,7 @@ const STORAGE_KEYS_IN_ORDER = [
 ];
 const INITIALIZERS = [
   ['TallerLab', 'init'],
-  ['TallerCampaign', 'init'],
+  ['TallerCampaignEngine', 'init'],
   ['TallerSystems', 'init'],
 ] as const;
 
@@ -337,7 +370,8 @@ function recordInitializations(harness: BootHarness): string[] {
     const original = target[method];
     if (!original) continue;
     target[method] = (...args) => {
-      const mainWasEmpty = harness.elements['main']?.innerHTML === '';
+      const main = harness.elements['main'];
+      const mainWasEmpty = main !== undefined && main.innerHTML + mountedText(main) === '';
       initializations.push(`${adapter}.${method}${mainWasEmpty ? '' : ' after drawing'}`);
       return original(...args);
     };
@@ -351,7 +385,7 @@ await test('startApp initializes in order and draws the first view', async () =>
   startApp();
   assert.deepEqual(initializations, [
     'TallerLab.init',
-    'TallerCampaign.init',
+    'TallerCampaignEngine.init',
     'TallerSystems.init',
   ]);
   const firstReads = [
@@ -363,7 +397,21 @@ await test('startApp initializes in order and draws the first view', async () =>
     ),
   ];
   assert.deepEqual(firstReads, STORAGE_KEYS_IN_ORDER);
-  assert.notEqual(harness.elements['main']?.innerHTML, '');
+  const main = harness.elements['main'];
+  assert.notEqual(main ? main.innerHTML + mountedText(main) : '', '');
+});
+
+await test('startApp hands the campaign engine both catalogs and the lab evidence', async () => {
+  const labKey = 'taller-laboratorio-v1';
+  const { context } = await bootApp({ [labKey]: MASTER_STORAGE[labKey] ?? '' });
+  const engine = context.TallerCampaignEngine as {
+    getWorlds(language: string): unknown[];
+    syncLab(labState: unknown): { xpGained: number };
+  };
+  const lab = context.TallerLab as { exportState(): unknown };
+  assert.equal(engine.getWorlds('rust').length, 4);
+  assert.equal(engine.getWorlds('go').length, 4);
+  assert.equal(engine.syncLab(lab.exportState()).xpGained, 0, 'old evidence announced as new XP');
 });
 
 await test('a second startApp call fails', async () => {
@@ -378,6 +426,24 @@ await test('a second startApp call fails', async () => {
   );
   assert.equal(harness.listenerCount(), listenersBefore);
   assert.equal(harness.intervals, intervalsBefore);
+});
+
+await test('startApp registers no interval', async () => {
+  const { harness, startApp } = await evaluateWithoutStartCall();
+  startApp();
+  assert.equal(harness.intervals, 0);
+});
+
+await test('a route that throws while drawing is reported in Spanish and the shell keeps navigating', async () => {
+  const document = structuredClone(curriculumDocument<{ guide: GuideWithBrokenTitle }>());
+  document.guide.tracks.rust.modules[0].title = { broken: true };
+  const harness = await boot({}, createContentServer([{ kind: 'document', document }]));
+  assert.equal(harness.errors.length, 1);
+  assert.ok(harness.errors[0]?.startsWith('No se pudo mostrar el recorrido.'), harness.errors[0]);
+  harness.navigate('biblioteca');
+  await harness.flush();
+  const main = harness.elements['main'];
+  assert.ok(main && mountedText(main).includes(VIEW_HEADINGS['biblioteca']));
 });
 
 const CONTENT_URL = `/content/curriculum.${contentVersion()}.json`;
@@ -399,6 +465,13 @@ await test('the happy path never shows the loading state and asks for the conten
     [],
   );
   assert.deepEqual(harness.errors, []);
+});
+
+await test('the session is asked once, before the content', async () => {
+  const server = createContentServer();
+  const harness = await boot({}, server);
+  assert.deepEqual(harness.errors, []);
+  assert.deepEqual(server.order, ['/api/session', CONTENT_URL]);
 });
 
 function withoutPortion(): unknown {
@@ -472,7 +545,8 @@ await test('a retry that succeeds starts the views without a second boot', async
   await harness.flush();
   assert.deepEqual(harness.errors, []);
   assert.ok(publishedGlobals(harness.context).includes('TallerLab'), 'the views did not start');
-  const markup = harness.elements['main']?.innerHTML ?? '';
+  const main = harness.elements['main'];
+  const markup = main ? main.innerHTML + mountedText(main) : '';
   assert.notEqual(markup, '');
   assert.equal(markup.includes('No se pudo cargar el contenido'), false);
   assert.equal(server.requests.length, 2);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Admin\AdminInvitations;
+use App\Auth\Delivery;
 use App\Auth\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ it('gives one of two admins who invite the same email at once a created and the 
 
     $tasks = [];
     foreach ([$first->id, $second->id] as $adminId) {
-        $tasks[] = fn (): string => app(AdminInvitations::class)->invite($email, Role::Student, $adminId)->outcome->value;
+        $tasks[] = fn (): string => app(AdminInvitations::class)->invite($email, Role::Student, $adminId, Delivery::Link)->outcome->value;
     }
     $outcomes = Parallel::run($tasks);
 

@@ -2,6 +2,7 @@
 
 use App\Auth\Limiters;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Limits\DatabaseDrivers;
@@ -125,4 +126,20 @@ it('allows 120 admin requests a minute per account', function () {
     }
 
     $this->actingAs($account)->postJson('/api/probe/admin')->assertStatus(429);
+});
+
+it('limits forgotten passwords per minute and per hour', function () {
+    $request = Request::create('/api/auth/forgot-password', 'POST');
+
+    $limits = RateLimiter::limiter('forgot-password')($request);
+
+    expect(collect($limits)->map(fn ($limit) => [$limit->maxAttempts, $limit->decaySeconds])->all())->toBe([[5, 60], [20, 3600]]);
+});
+
+it('limits registrations per wide network and in total, by the hour', function () {
+    $request = Request::create('/api/auth/register', 'POST');
+
+    $limits = RateLimiter::limiter('register')($request);
+
+    expect(collect($limits)->map(fn ($limit) => [$limit->maxAttempts, $limit->decaySeconds])->all())->toBe([[5, 3600], [100, 3600]]);
 });
