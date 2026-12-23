@@ -2,10 +2,12 @@
 
 use App\Auth\AccountLockout;
 use App\Auth\AccountPasswords;
+use App\Auth\EmailIdentity;
 use App\Auth\PasswordResetLinks;
 use App\Auth\PlainPassword;
 use App\Models\User;
 use Carbon\CarbonInterval;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Hashing\HashManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -203,6 +205,42 @@ it('limits five requests a minute per email whatever the network', function () {
         ->assertHeader('Retry-After');
 });
 
+it('counts every spelling of an email in one limit, whether or not it has an account', function (string $email, string $otherSpelling) {
+    foreach (range(1, 5) as $number) {
+        Browser::for($this)->fromIp("10.2.0.{$number}")->post('/api/auth/reset-password', ($this->resetBody)(['email' => $email, 'token' => 'x']))->assertStatus(422);
+    }
+
+    Browser::for($this)->fromIp('10.2.0.99')->post('/api/auth/reset-password', ($this->resetBody)(['email' => $otherSpelling]))
+        ->assertStatus(429)
+        ->assertHeader('Retry-After');
+})->with([
+    'with an account' => ['ana@x.com', "\u{FF41}na@x.com"],
+    'without an account' => ['nobody@x.com', "\u{FF4E}obody@x.com"],
+]);
+
+it('rejects an email longer than any account can have', function () {
+    $this->browser->post('/api/auth/reset-password', ($this->resetBody)(['email' => str_repeat('a', 250).'@x.com']))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('email');
+});
+
+it('never sends the database more of the email than an account can have', function () {
+    $sent = collect();
+    DB::listen(fn (QueryExecuted $query) => $sent->push(...$query->bindings));
+
+    $this->browser->post('/api/auth/reset-password', ($this->resetBody)(['email' => str_repeat('a', 5000).'@x.com']));
+
+    $pieces = $sent->filter(fn (mixed $value) => is_string($value) && str_contains($value, 'aaaa'));
+    expect($pieces)->not->toBeEmpty()
+        ->and($pieces->max(fn (string $value) => mb_strlen($value)))->toBe(255);
+});
+
+it('answers a validation error to an email that is not text', function () {
+    $this->browser->post('/api/auth/reset-password', ($this->resetBody)(['email' => ['ana@x.com']]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('email');
+});
+
 it('asks for the CSRF token', function () {
     $this->browser->enforceCsrf()->post('/api/auth/reset-password', ($this->resetBody)())
         ->assertStatus(419)
@@ -250,15 +288,15 @@ it('spends one bcrypt check when the account does not exist or is not active', f
     expect($recorder->checks)->toBe(1);
 })->with(['nobody@x.com', 'off@x.com']);
 
-it('changes nothing and fails closed while another request holds the lock of the email', function () {
+it('changes nothing and fails closed while another request holds the lock of the email', function (string $spelling) {
     Sleep::fake(syncWithCarbon: true);
-    $lock = Cache::lock('reset:'.hash('sha256', 'ana@x.com'), 30);
+    $lock = Cache::lock('reset:'.EmailIdentity::keyOf('ana@x.com'), 30);
     $lock->get();
     $before = $this->user->fresh()->password;
 
-    $this->browser->post('/api/auth/reset-password', ($this->resetBody)())->assertStatus(500);
+    $this->browser->post('/api/auth/reset-password', ($this->resetBody)(['email' => $spelling]))->assertStatus(500);
     $lock->release();
 
     expect($this->user->fresh()->password)->toBe($before);
     $this->browser->post('/api/auth/reset-password', ($this->resetBody)())->assertOk();
-});
+})->with(['the same spelling' => 'ana@x.com', 'another spelling' => "\u{FF41}na@x.com"]);
