@@ -378,6 +378,45 @@ describe('when it talks to the server (R7)', () => {
   });
 });
 
+describe('a change made while its field was travelling, after failures (FR-002)', () => {
+  const queuedIn = (backing: Awaited<ReturnType<typeof booted>>['backing']) =>
+    JSON.parse(backing.getItem('taller-v2:41:cola')!).operations as { at: string; id: string }[];
+
+  it('is dated 60 s after the one before it at most, however many times it fails', async () => {
+    const { engine, network, clock, local, backing, options } = await booted();
+    network.sends.push(
+      ...Array.from({ length: 200 }, () => () => ({
+        kind: 'failed' as const,
+        failure: { kind: 'offline' as const },
+      })),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(1_000);
+    let release = (): void => undefined;
+    const send = network.transport.sendBatch.bind(network.transport);
+    network.transport.sendBatch = async (...args) => {
+      network.transport.sendBatch = send;
+      await new Promise<void>((resolve) => (release = resolve));
+      return send(...args);
+    };
+    await clock.advance(9_000);
+    local.edit('route', (route) => (route.completed = []));
+    await clock.advance(50 * 60_000);
+    release();
+    await clock.advance(60 * 60_000);
+    const [first, second] = queuedIn(backing);
+    expect(Date.parse(second.at) - Date.parse(first.at)).toBe(60_000);
+    await createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    }).boot(options);
+    expect(queuedIn(backing)).toEqual([first, second]);
+    expect(engine.state.getState().unsentCount).toBe(2);
+  });
+});
+
 describe('what the server answers', () => {
   it('stops on a 401 until the same account signs in again (FR-076)', async () => {
     const { engine, network, clock, local } = await booted();

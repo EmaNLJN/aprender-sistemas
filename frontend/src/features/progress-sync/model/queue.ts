@@ -1,6 +1,6 @@
 import { fieldKeyOf, type Operation, type OperationBody } from './operations';
 import type { SyncResult } from './server-rows';
-import { ENVELOPE_OVERHEAD_BYTES } from './sync-limits';
+import { ENVELOPE_OVERHEAD_BYTES, REQUEST_TIMEOUT_MS } from './sync-limits';
 
 export interface Stamp {
   readonly id: string;
@@ -50,6 +50,39 @@ export function enqueue(
     added.push(operation);
   }
   return [...queue, ...added].filter((operation) => !replaced.has(operation));
+}
+
+// Two operations of one field: the second was made while the first travelled. The server applied the
+// first one no later than its `at` plus the limit of a request (device clock), so the second is dated
+// there at least, or it could lose to it (FR-002). Never past `stamp`, so a tab reopened days later
+// does not win over what another device wrote since; and measured from the first one, so doing it
+// again moves nothing.
+function datedAfter(earlier: Operation, later: Operation, stamp: () => Stamp): Operation {
+  const fresh = stamp();
+  const floor = Math.min(Date.parse(fresh.at), Date.parse(earlier.at) + REQUEST_TIMEOUT_MS);
+  if (floor <= Date.parse(later.at)) return later;
+  return { ...later, id: fresh.id, at: new Date(floor).toISOString() };
+}
+
+// `answered` are the operations that already left the queue. Returns the same list when nothing moved.
+export function dateFollowers(
+  queue: readonly Operation[],
+  answered: readonly Operation[],
+  stamp: () => Stamp,
+): readonly Operation[] {
+  const earlierByField = new Map(answered.map((operation) => [fieldKeyOf(operation), operation]));
+  const answeredIds = new Set(answered.map((operation) => operation.id));
+  let moved = false;
+  const dated = queue.map((operation) => {
+    if (answeredIds.has(operation.id)) return operation;
+    const key = fieldKeyOf(operation);
+    const earlier = earlierByField.get(key);
+    const next = earlier === undefined ? operation : datedAfter(earlier, operation, stamp);
+    moved ||= next !== operation;
+    earlierByField.set(key, next);
+    return next;
+  });
+  return moved ? dated : queue;
 }
 
 function byteLength(text: string): number {

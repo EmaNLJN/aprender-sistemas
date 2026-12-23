@@ -6,6 +6,7 @@ import { bootOptions, countingFill, fakeScheduler, fakeStores } from './progress
 import { connectTo, createSyncServer, type SyncServer } from './sync-server.fixture';
 
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 type Device = Awaited<ReturnType<ReturnType<typeof account>['device']>>;
 
 // Two or more devices of one account against one server. Each one has its own storage, network and
@@ -240,5 +241,81 @@ describe('an answer given with an older content than the server has (FR-007)', (
     await school.open();
     await clock.advance(MINUTE);
     expect(server.areas().exercises[0].predictionCorrect.value).toBe(true);
+  });
+});
+
+// The server applied «Hola» and the device never learned it: what was typed afterwards must not lose
+// to it (FR-002).
+describe('a batch whose answer is lost', () => {
+  it.each([
+    { what: 'after the 60 s limit', upMs: 30_000, downMs: 30_000, typedAt: 12_000 },
+    { what: 'after a short cut', upMs: 8_000, downMs: 1_000, typedAt: 5_000 },
+  ])('keeps the newest text, $what', async ({ upMs, downMs, typedAt }) => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    Object.assign(laptop.link.network, { upMs, downMs, losesAnswers: true });
+    laptop.reflect('Hola');
+    await clock.advance(typedAt);
+    laptop.reflect('Hola mundo');
+    await clock.advance(2_500);
+    Object.assign(laptop.link.network, { losesAnswers: false, upMs: 0, downMs: 0 });
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('Hola mundo');
+    expect(laptop.reflection()).toBe('Hola mundo');
+    expect(laptop.engine.state.getState()).toMatchObject({ status: 'synced', unsentCount: 0 });
+  });
+
+  it.each([
+    { when: 'before the batch arrives', closesAt: 4_000 },
+    { when: 'after the server applied it', closesAt: 8_000 },
+  ])('keeps the newest text when the page is closed $when', async ({ closesAt }) => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    Object.assign(laptop.link.network, { upMs: 5_000, downMs: 30 * DAY });
+    laptop.reflect('Hola');
+    await clock.advance(3_000);
+    laptop.reflect('Hola mundo');
+    await clock.advance(closesAt - 3_000);
+    laptop.engine.onPageHide();
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBe('Hola mundo');
+  });
+
+  // The browser killed the tab: neither the answer nor «pagehide» came.
+  async function diedWithTheBatchOnItsWay(upMs = 0) {
+    const setup = account();
+    const laptop = await setup.device();
+    Object.assign(laptop.link.network, { upMs, downMs: 30 * DAY });
+    laptop.reflect('Hola');
+    await setup.clock.advance(10_000);
+    laptop.reflect('Hola mundo');
+    await setup.clock.advance(1_000);
+    Object.assign(laptop.link.network, { upMs: 0, downMs: 0 });
+    return { ...setup, laptop };
+  }
+
+  it.each([
+    { when: 'at once', upMs: 0 },
+    { when: '30 s later', upMs: 30_000 },
+  ])('keeps the newest text when reopened, the server having applied $when', async ({ upMs }) => {
+    const { clock, laptop, reflectionKept } = await diedWithTheBatchOnItsWay(upMs);
+    await clock.advance(MINUTE);
+    const { local } = await laptop.open(laptop.local.snapshot);
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBe('Hola mundo');
+    expect(local.snapshot.lab.records['rust-01']?.reflection).toBe('Hola mundo');
+  });
+
+  it('does not let a tab reopened three days later win over another device', async () => {
+    const { clock, device, laptop, reflectionKept } = await diedWithTheBatchOnItsWay();
+    await clock.advance(DAY);
+    const phone = await device();
+    phone.reflect('escrito ayer en el teléfono');
+    await clock.advance(MINUTE);
+    await clock.advance(2 * DAY);
+    const { local } = await laptop.open(laptop.local.snapshot);
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBe('escrito ayer en el teléfono');
+    expect(local.snapshot.lab.records['rust-01']?.reflection).toBe('escrito ayer en el teléfono');
   });
 });

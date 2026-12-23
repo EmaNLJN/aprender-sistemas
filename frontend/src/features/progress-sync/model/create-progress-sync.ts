@@ -19,7 +19,7 @@ import {
   type ProgressContext,
   type ProgressSnapshot,
 } from './progress-snapshot';
-import { enqueue, nextBatch, settle, type Stamp } from './queue';
+import { dateFollowers, enqueue, nextBatch, settle, type Stamp } from './queue';
 import { reevaluate, unflaggedAnswers } from './reevaluate';
 import {
   emptyAreas,
@@ -460,16 +460,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }));
   }
 
-  // A change made while its field was travelling is older, on the server clock, than what arrived
-  // late: it gets a new id and time, or it would lose to the batch it follows.
-  function restamped(waiting: readonly Operation[], batch: readonly Operation[]): Operation[] {
-    const sentIds = new Set(batch.map((operation) => operation.id));
-    const sentFields = new Set(batch.map(fieldKeyOf));
-    return waiting.map((operation) =>
-      !sentIds.has(operation.id) && sentFields.has(fieldKeyOf(operation))
-        ? { ...operation, ...stamp() }
-        : operation,
-    );
+  // A request that may have reached the server: what was typed while it travelled must not lose to it.
+  function dateQueuedFollowers(): void {
+    const queued = queueRecord().operations;
+    const operations = dateFollowers(queued, [], stamp);
+    if (operations !== queued) updateQueue((record) => ({ ...record, operations }));
   }
 
   function handleAnswer(
@@ -497,7 +492,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
       rejected = settlement.rejected;
-      const remaining = restamped(settlement.remaining, batch);
+      const remaining = dateFollowers(settlement.remaining, batch, stamp);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       regradedCount = regraded.length;
       return { ...record, operations: enqueue(remaining, regraded, inFlight, stamp) };
@@ -538,8 +533,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (queueRecord().operations.length > 0) schedule.sendSoon();
       return;
     }
-    if (outcome.kind === 'answered') handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
-    else await handleFailure(outcome.failure);
+    if (outcome.kind === 'answered') {
+      handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
+      return;
+    }
+    dateQueuedFollowers();
+    await handleFailure(outcome.failure);
   }
 
   async function flush(asks: boolean): Promise<void> {
@@ -670,6 +669,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         },
       });
     baseline = readAll();
+    dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
     project(copy.areas, moved);
     refreshCounts();
@@ -727,6 +727,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     onPageHide() {
       if (session === null || stopped || outdated || waitingForSignIn) return;
       if (!epochKnown || epochMovedWithoutPhoto) return;
+      dateQueuedFollowers();
       const batch = nextBatch(queueRecord().operations, new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
