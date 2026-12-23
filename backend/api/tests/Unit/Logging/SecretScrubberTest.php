@@ -86,5 +86,13 @@ it('keeps the email and the session id out of a QueryException, which carries th
 
     $line = (new JsonFormatter)->format($record);
 
-    expect($line)->not->toContain($id)->not->toContain('ana@x.com')->toContain('email:8a7122f355ddfdc8');
+    expect($line)->not->toContain($id)->not->toContain('ana@x.com')->toContain('from `sessions`');
+});
+
+it('keeps every value of a QueryException out, in the message and in the context', function () {
+    $error = new QueryException('mysql', 'insert into `users` (`name`, `password`) values (?, ?)', ['Ana Secreta', '$2y$04$abcdefghij'], new PDOException("Duplicate entry 'Ana Secreta'"));
+
+    $line = (new JsonFormatter)->format(scrub($error->getMessage(), ['exception' => $error]));
+
+    expect($line)->not->toContain('Secreta')->not->toContain('$2y$')->toContain('insert into `users`');
 });

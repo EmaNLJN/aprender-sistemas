@@ -3,11 +3,12 @@
 namespace App\Logging;
 
 use App\Auth\EmailFingerprint;
+use Illuminate\Database\QueryException;
 use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 use Throwable;
 
-/** FR-045: a QueryException message carries the SQL with its values, so exceptions are flattened before they are formatted. */
+/** FR-045: exceptions are flattened before they are formatted, so none of them reaches a record with what it quotes. */
 final class SecretScrubber implements ProcessorInterface
 {
     private const REDACTED = '[redactado]';
@@ -22,8 +23,21 @@ final class SecretScrubber implements ProcessorInterface
     {
         $context = $this->scrubArray($record->context);
         $extra = $this->scrubArray($record->extra);
+        $message = $this->messageWithoutQueryValues($record->message, $record->context['exception'] ?? null);
 
-        return $record->with(message: $this->scrubString($record->message), context: $context, extra: $extra);
+        return $record->with(message: $this->scrubString($message), context: $context, extra: $extra);
+    }
+
+    /** The framework logs an exception with its message as the message of the record. */
+    private function messageWithoutQueryValues(string $message, mixed $error): string
+    {
+        return $error instanceof QueryException ? str_replace($error->getMessage(), $this->messageOf($error), $message) : $message;
+    }
+
+    /** A QueryException quotes the values in its SQL and the driver's message can quote them too: keep neither. */
+    private function messageOf(Throwable $error): string
+    {
+        return $error instanceof QueryException ? "SQLSTATE[{$error->getCode()}]: {$error->getSql()}" : $error->getMessage();
     }
 
     /**
@@ -89,7 +103,7 @@ final class SecretScrubber implements ProcessorInterface
     {
         return [
             'class' => $error::class,
-            'message' => $error->getMessage(),
+            'message' => $this->messageOf($error),
             'code' => $error->getCode(),
             'file' => $error->getFile().':'.$error->getLine(),
         ];
