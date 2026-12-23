@@ -93,15 +93,18 @@ El primer comando construye las dos imágenes del sandbox, sin las que el ejecut
 corrélo la primera vez y al menos una vez por semana (ADR 0005). Con el `Makefile`, son
 `make sandbox-images`, `make up` y `make down`.
 
+El stack incluye `worker-mail`, el único servicio que manda correo (C3c); sin configurarlo, el taller
+queda en modo sólo link. El perfil `dev` suma Mailpit, un buzón local en `http://127.0.0.1:8025`.
+
 La web queda en `http://localhost:8080`. Para servir `dist/` generado en
 el host como preview (el HTML, el contenido y los avisos de licencia, montados enteros), usá `docker compose -f docker/compose.preview.yaml up --build -d --wait`
 y abrí `http://localhost:8765`; detenelo con
 `docker compose -f docker/compose.preview.yaml down`. El progreso de ambos puertos es independiente.
 
 Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`,
-`LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
+`LOG_HMAC_KEY`, `EXECUTOR_TOKEN`, `MAIL_DB_PASSWORD` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
 que falten. `EXECUTOR_DOCKER_GID` sale del socket de Docker (`DOCKER_SOCKET` indica otra ruta) y, sin
-socket, el script falla. Un `.env` de antes de B2 necesita correr el script otra vez. Ese archivo queda
+socket, el script falla. Un `.env` de antes de B2 o de C3c necesita correr el script otra vez. Ese archivo queda
 fuera de Git y del contexto de Docker. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
 usan Docker y no forman parte de `npm test`.
 

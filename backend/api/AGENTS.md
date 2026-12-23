@@ -29,6 +29,9 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - `npm run api:import:check`: con el stack corriendo, la importación del progreso v1 de punta a
     punta (las tres copias del fixture, la repetida, «Borrar todo» y la restauración, y el 413 de
     Nginx) y la medición de la importación más grande. Crea y borra su cuenta.
+  - `sh backend/api/scripts/check-mail.sh`: con el stack corriendo, el correo de punta a punta. Con
+    Mailpit recorre los correos y sus links; sin él (`MAIL_REQUIRED=false`), las marcas y los registros,
+    y con `CHECK_MAIL_EXPECT=failed`, un proveedor caído. Crea y borra sus cuentas.
   - Ninguno forma parte de `npm test`.
   - En un worktree, cada comando de Docker (`docker compose …`, `npm run api:*`) lleva su propio
     `COMPOSE_PROJECT_NAME=<nombre-del-worktree>` en la misma línea: sin él, Compose usa el proyecto
@@ -72,8 +75,10 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     despliegue desde `docker/migrate.sh`.
   - El rol y el estado de una cuenta se cambian por `/api/admin` (C3b), que pasa siempre por
     `AccountChanges`.
-  - `docker/mysql/db-grants.sql` es el único lugar de privilegios de MySQL. En un volumen que ya existe
-    se aplica con `docker compose --profile ops run --rm db-grants`.
+  - `docker/mysql/db-grants.sql` es el único lugar de usuarios y privilegios de MySQL, en dos fases
+    (`-- @phase users` y `-- @phase tables`) que aplica `docker/mysql/apply-grants.sh`. El servicio
+    `grants` lo corre en cada arranque; en un volumen que ya existe, también
+    `docker compose --profile ops run --rm db-grants`, que `deploy.sh` ejecuta.
 - **Ejecuciones (B2):** contratos en `specs/005-b2-api-ejecuciones/contracts/`.
   - `app/Runs/` se reparte en `Admission` (las cuotas y el tope de la cola), `Program` (el programa
     con la plantilla), `Evidence` (lee la salida del sandbox y clasifica), `Execution` (el cliente del
@@ -136,7 +141,24 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - El `scheduler` suma el `queue:work` de la cola `default` (la cola `runs` es de `worker-runs`), la
     poda de `failed_jobs`, la de `account_deletions` y el barrido de las purgas.
   - Las carreras se prueban en la suite `Concurrency`, con `Tests\Support\Parallel`.
-  - Hasta C3c no hay correo: lo que pediría uno responde 503 `mail_unavailable`.
+  - Sin correo (modo sólo link), lo que pediría uno responde 503 `mail_unavailable`.
+- **Correo (C3c):** contratos en `specs/011-c3c-correo/contracts/`.
+  - Todo correo es un `SendMail` cifrado en la cola `mail` (`mail_jobs`), y lo encola sólo
+    `Mailbox::queue`, después del COMMIT. Sin correo no encola nada. Sólo `SendMail` usa el `Mailer`
+    (`MailArchTest`): nada de `Mail::`, notificaciones ni el evento `Registered`.
+  - `worker-mail` es el único proceso que habla con el proveedor, con el usuario `taller_mail`: no usa
+    Eloquent sobre `invitations`, sólo `DB::table` con las columnas que permite `db-grants.sql`
+    (`MailUserPrivilegesTest`). Una tabla o columna nueva que el worker toque va en esa matriz.
+  - Ningún registro, excepción ni fila en claro lleva una dirección, un nombre, un link o un token. Un
+    fallo de envío sale como `MailNotSent`, sin la excepción original; los registros son de `MailLog`,
+    con el HMAC del destinatario.
+  - La cadena de plazos (SMTP, 20 s; el trabajo, 60 s; `retry_after`, 120 s; `stop_grace_period`,
+    150 s) la fijan `MailTimeoutChainTest` y `qa/compose-mail-check.ts`.
+  - Para probar el «después del COMMIT», los reintentos o el worker, usá la cola `database` real con
+    `Tests\Support\MailWorld`: `Queue::fake()` no mira la transacción.
+  - El registro abierto (`REGISTRATION_OPEN`) está apagado por omisión y responde 404.
+  - `taller:change-email {actual} {nuevo}` es el único camino para cambiar un email;
+    `taller:prune-unverified`, cada hora, borra las cuentas que nadie verificó en 7 días.
 - **Progreso: importación y reset (D1b):** contratos en `specs/007-d1-progreso-sincronizacion/contracts/`
   (`http-d1b.md` e `import-fixture.md`).
   - `app/Progress/Import/` decodifica la copia v1 afuera del candado (`LegacyDecoder`, con los tipos
