@@ -185,7 +185,8 @@ describe('grading a stale answer again (FR-007, FR-064)', () => {
       return staleAnswer(envelope);
     });
     predict(local, 2);
-    await clock.advance(2_000);
+    // The newer answer leaves after its own pause, like any change (R7).
+    await clock.advance(4_000);
     expect(network.calls.sends[1].operations).toMatchObject([{ answer: 0 }]);
   });
 

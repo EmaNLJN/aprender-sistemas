@@ -253,6 +253,130 @@ describe('sending', () => {
   });
 });
 
+describe('when it talks to the server (R7)', () => {
+  it('waits for a pause in the typing, at most 10 s', async () => {
+    const { network, clock, local } = await booted();
+    for (let second = 0; second < 9; second++) {
+      markStep(local, `rust-step-${second}`);
+      await clock.advance(1_000);
+    }
+    expect(network.calls.sends).toHaveLength(0);
+    await clock.advance(1_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('asks again for a photo that did not come, with nothing to send', async () => {
+    const { engine, network, clock, local } = await booted({ photo: false });
+    network.reads.push({
+      kind: 'photo',
+      etag: null,
+      photo: photoFactory.build({
+        revision: 4,
+        areas: areasWith({
+          exercises: [exerciseRowFactory.build({ reflection: { text: 'De mi cuenta', at: T1 } })],
+        }),
+      }),
+    });
+    await clock.advance(5_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('De mi cuenta');
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('asks for news after a boot that failed with a copy already stored', async () => {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ revision: 3 }),
+      etag: 'W/"a"',
+    });
+    await engine.boot(options);
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await reopened.boot(bootOptions({}, backing).options);
+    reopened.start();
+    await clock.advance(5_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    expect(reopened.state.getState().status).toBe('synced');
+  });
+
+  it('asks as soon as the connection is back, with nothing to send', async () => {
+    const { engine, network, clock } = await booted({ photo: false });
+    network.reads.push({ kind: 'photo', etag: null, photo: photoFactory.build() });
+    engine.onOnline();
+    await clock.advance(0);
+    expect(network.calls.reads).toHaveLength(2);
+  });
+
+  it('leaves «signed-out» after signing in again with an empty queue', async () => {
+    const { engine, network, clock } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'signed-out' } }));
+    await clock.advance(120_000);
+    engine.onVisible();
+    await clock.advance(0);
+    expect(engine.state.getState().status).toBe('signed-out');
+    engine.resume();
+    await clock.advance(0);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('does not send before Retry-After while the student keeps typing (FR-076)', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'refused', message: 'm', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    markStep(local, 'rust-1-2');
+    await clock.advance(29_999);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('does not send before Retry-After when it starts after a 503', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'failed', failure: { kind: 'error', retryAfterSeconds: 60 } });
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    const operation = {
+      id: 'a',
+      at: T1,
+      type: 'route.mark',
+      kind: 'step',
+      itemKey: 'rust-1-1',
+      marked: true,
+    };
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({ format: 1, touchedAt: T1, deferred: [], operations: [operation] }),
+    );
+    await engine.boot(options);
+    engine.start();
+    await clock.advance(59_999);
+    expect(network.calls.reads).toHaveLength(1);
+    expect(network.calls.sends).toEqual([]);
+  });
+});
+
 describe('what the server answers', () => {
   it('stops on a 401 until the same account signs in again (FR-076)', async () => {
     const { engine, network, clock, local } = await booted();

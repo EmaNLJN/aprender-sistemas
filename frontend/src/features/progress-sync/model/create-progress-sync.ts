@@ -28,16 +28,12 @@ import {
   type SyncResponse,
 } from './server-rows';
 import {
-  CHANGE_DELAY_MS,
-  CHANGE_MAX_DELAY_MS,
   MAX_BATCH_BYTES,
   MAX_BATCH_OPERATIONS,
   MAX_KEEPALIVE_BYTES,
   MINUTE_MS,
   PHOTO_WAIT_WITHOUT_COPY_MS,
   PHOTO_WAIT_WITH_COPY_MS,
-  REQUESTS_PER_MINUTE,
-  RETRY_DELAYS_MS,
   SYNC_FORMAT,
 } from './sync-limits';
 import {
@@ -52,6 +48,7 @@ import {
   type EpochCopyRecord,
   type QueueRecord,
 } from './sync-records';
+import { createSendSchedule, type Scheduler } from './send-schedule';
 import {
   BUSY,
   IMPORTED,
@@ -100,11 +97,7 @@ export type ProgressStores = {
   readonly [A in ProgressAreaName]: AreaStore<ProgressSnapshot[A]>;
 };
 
-export interface Scheduler {
-  now(): number;
-  setTimeout(run: () => void, delayMs: number): unknown;
-  clearTimeout(handle: unknown): void;
-}
+export type { Scheduler };
 
 export interface V1Source {
   readonly candidate: V1Candidate | null;
@@ -179,7 +172,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   const { transport, stores, scheduler } = dependencies;
   const state = createStore<ProgressSyncState>(() => INITIAL_STATE);
   const inFlight = new Set<string>();
-  const sentAt: number[] = [];
+  const schedule = createSendSchedule(scheduler, (asks) => void flush(asks));
   let session: BootOptions | null = null;
   let copy: CopyRecord = blankCopy(0);
   let epochCopy: EpochCopyRecord | null = null;
@@ -194,10 +187,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let epochMovedWithoutPhoto = false;
   // Counts the own «Borrar todo»: an answer to a request made before the last one says nothing.
   let resets = 0;
-  let timer: unknown = null;
-  let timerAt = Infinity;
-  let firstChangeAt: number | null = null;
-  let retryIndex = 0;
   let lastContactAt = 0;
   let sending: Promise<void> | null = null;
   let answerQuestion: ((yes: boolean) => void) | null = null;
@@ -283,7 +272,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }));
     if (!copyStored) writeCopy();
     if (state.getState().status === 'synced') patch({ status: 'pending' });
-    scheduleAfterChange();
+    schedule.afterChange();
   }
 
   function onStoreChange(area: ProgressAreaName): void {
@@ -325,45 +314,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     baseline = readAll();
   }
 
-  function clearTimer(): void {
-    if (timer !== null) scheduler.clearTimeout(timer);
-    timer = null;
-    timerAt = Infinity;
-  }
-
-  function schedule(delayMs: number): void {
-    const at = scheduler.now() + delayMs;
-    if (timer !== null && timerAt <= at) return;
-    clearTimer();
-    timerAt = at;
-    timer = scheduler.setTimeout(() => {
-      timer = null;
-      timerAt = Infinity;
-      void flush(false);
-    }, delayMs);
-  }
-
-  function scheduleAfterChange(): void {
-    const now = scheduler.now();
-    firstChangeAt ??= now;
-    schedule(Math.max(0, Math.min(CHANGE_DELAY_MS, firstChangeAt + CHANGE_MAX_DELAY_MS - now)));
-  }
-
-  function scheduleRetry(retryAfterSeconds: number | null): void {
-    const delay =
-      retryAfterSeconds !== null
-        ? retryAfterSeconds * 1000
-        : RETRY_DELAYS_MS[Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)];
-    retryIndex += 1;
-    schedule(delay);
-  }
-
-  function rateDelay(): number {
-    const now = scheduler.now();
-    while (sentAt.length > 0 && sentAt[0] <= now - MINUTE_MS) sentAt.shift();
-    return sentAt.length < REQUESTS_PER_MINUTE ? 0 : sentAt[0] + MINUTE_MS - now;
-  }
-
   function envelopeOf(operations: readonly Operation[], sentAtMs: number): SyncEnvelope {
     return {
       epoch: copy.epoch,
@@ -377,7 +327,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function stop(): void {
     stopped = true;
-    clearTimer();
+    schedule.cancel();
   }
 
   function adoptPhoto(photo: ProgressPhoto, etag: string | null): void {
@@ -471,11 +421,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       return;
     }
     const moved = adoptEpoch(read.photo, read.etag);
-    retryIndex = 0;
+    schedule.answered();
     project(copy.areas, moved);
     const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
     patch({ status });
-    if (status === 'pending') schedule(0);
+    if (status === 'pending') schedule.sendSoon();
   }
 
   async function epochMoved(): Promise<void> {
@@ -488,7 +438,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     switch (failure.kind) {
       case 'offline':
         patch({ status: 'offline' });
-        scheduleRetry(null);
+        schedule.retry(null);
         return;
       case 'signed-out':
         waitingForSignIn = true;
@@ -509,7 +459,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         return;
       default:
         patch({ status: 'error' });
-        scheduleRetry('retryAfterSeconds' in failure ? failure.retryAfterSeconds : null);
+        schedule.retry('retryAfterSeconds' in failure ? failure.retryAfterSeconds : null);
     }
   }
 
@@ -548,10 +498,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     batch: readonly Operation[],
     response: SyncResponse,
     sentAtMs: number,
+    moreWaiting: boolean,
   ): void {
     const { context } = opened();
     lastContactAt = scheduler.now();
-    retryIndex = 0;
+    schedule.answered();
     const offset = Date.parse(response.serverTime) - sentAtMs;
     copy = {
       ...copy,
@@ -564,11 +515,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     writeCopy();
     const sameContent = response.contentVersion === context.contentVersion;
     let rejected = 0;
+    let regradedCount = 0;
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
       rejected = settlement.rejected;
       const remaining = restamped(settlement.remaining, batch);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
+      regradedCount = regraded.length;
       const deferred = sameContent ? record.deferred : [...record.deferred, ...settlement.stale];
       return {
         ...record,
@@ -584,8 +537,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       rejectedCount,
       status,
     });
-    if (status === 'pending') schedule(0);
-    else firstChangeAt = null;
+    if (status !== 'pending') return;
+    // A backlog leaves at once; what was typed meanwhile waits for its pause, like any change.
+    if (moreWaiting || regradedCount > 0) schedule.sendSoon();
+    else schedule.afterChange();
   }
 
   function canSend(): boolean {
@@ -593,11 +548,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     return session !== null && !stopped && !outdated && !waitingForSignIn && free;
   }
 
-  async function send(batch: readonly Operation[]): Promise<void> {
+  async function send(batch: readonly Operation[], moreWaiting: boolean): Promise<void> {
     const { userId } = opened();
     const generation = resets;
     const sentAtMs = scheduler.now();
-    sentAt.push(sentAtMs);
     for (const operation of batch) inFlight.add(operation.id);
     let outcome: SendOutcome;
     try {
@@ -606,31 +560,33 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       for (const operation of batch) inFlight.delete(operation.id);
     }
     if (generation !== resets) {
-      if (queueRecord().operations.length > 0) schedule(0);
+      if (queueRecord().operations.length > 0) schedule.sendSoon();
       return;
     }
-    if (outcome.kind === 'answered') handleAnswer(batch, outcome.response, sentAtMs);
+    if (outcome.kind === 'answered') handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
     else await handleFailure(outcome.failure);
   }
 
-  async function flush(poll: boolean): Promise<void> {
+  async function flush(asks: boolean): Promise<void> {
     if (!canSend()) return;
+    if (schedule.waitMs() > 0) {
+      schedule.postpone(asks);
+      return;
+    }
     if (epochMovedWithoutPhoto || !epochKnown) {
+      schedule.requested();
       sending = epochMovedWithoutPhoto ? epochMoved() : loadPhoto();
       await sending.finally(() => (sending = null));
       return;
     }
-    const wait = rateDelay();
-    if (wait > 0) {
-      schedule(wait);
-      return;
-    }
-    const batch = nextBatch(queueRecord().operations, inFlight, {
+    const waiting = queueRecord().operations;
+    const batch = nextBatch(waiting, inFlight, {
       maxOperations: MAX_BATCH_OPERATIONS,
       maxBytes: MAX_BATCH_BYTES,
     });
-    if (batch.length === 0 && !poll) return;
-    sending = send(batch);
+    if (batch.length === 0 && !asks) return;
+    schedule.requested();
+    sending = send(batch, waiting.length > batch.length);
     await sending.finally(() => (sending = null));
   }
 
@@ -647,7 +603,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   async function flushNow(): Promise<FlushOutcome> {
     if (session === null) return { kind: 'sent' };
-    clearTimer();
     if (sending !== null) await sending;
     while (queueRecord().operations.length > 0) {
       if (!canSend()) return leftReason();
@@ -763,7 +718,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     } finally {
       patch({ busy: null });
       // A timer that fired during the reset found the engine busy and was spent.
-      if (kind === 'reset' && session !== null && queueRecord().operations.length > 0) schedule(0);
+      if (kind === 'reset' && session !== null && queueRecord().operations.length > 0)
+        schedule.sendSoon();
     }
   }
 
@@ -837,7 +793,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function start(): void {
     for (const area of AREA_NAMES) stores[area].subscribe(() => onStoreChange(area));
-    if (queueRecord().operations.length > 0) schedule(0);
+    if (queueRecord().operations.length > 0) schedule.sendSoon();
   }
 
   return {
@@ -849,17 +805,17 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     resume() {
       if (!waitingForSignIn) return;
       waitingForSignIn = false;
-      schedule(0);
+      schedule.askSoon();
     },
     onOnline() {
-      retryIndex = 0;
-      if (state.getState().status === 'offline') schedule(0);
+      schedule.restartBackoff();
+      if (state.getState().status === 'offline') schedule.askSoon();
     },
     onVisible() {
       if (scheduler.now() - lastContactAt > MINUTE_MS) void flush(true);
     },
     onHidden() {
-      if (queueRecord().operations.length > 0) schedule(0);
+      if (queueRecord().operations.length > 0) schedule.sendSoon();
     },
     onPageHide() {
       if (session === null || stopped || outdated || waitingForSignIn) return;
@@ -975,7 +931,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       );
     },
     async afterOwnReset() {
-      clearTimer();
+      schedule.cancel();
       resets += 1;
       epochCopy = null;
       opened().space.clear();
