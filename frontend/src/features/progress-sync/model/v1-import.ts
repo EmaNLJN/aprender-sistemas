@@ -217,20 +217,47 @@ function archivedImports(storage: StorageLike, userId: number): unknown[] | null
   }
 }
 
+function writeArchive(storage: StorageLike, userId: number, imports: unknown[]): boolean {
+  try {
+    storage.setItem(archiveKey(userId), JSON.stringify({ format: 1, imports }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // When the archive cannot be written the v1 keys stay, and this small mark keeps them from being
 // offered to another account.
-function markUnarchived(storage: StorageLike, keys: V1Keys, userId: number): void {
-  const texts: Partial<Record<V1Section, string>> = {};
-  for (const section of V1_SECTIONS) {
-    const text = readText(storage, keys[section]);
-    if (typeof text === 'string') texts[section] = text;
-  }
+function markUnarchived(storage: StorageLike, userId: number, raw: string): void {
   try {
-    const sha256 = sha256Hex(rawOf(texts, keys));
-    storage.setItem(UNARCHIVED_KEY, JSON.stringify({ userId, sha256 }));
+    storage.setItem(UNARCHIVED_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
   } catch {
     // A storage that takes not even the mark leaves nothing else to do.
   }
+}
+
+interface ArchivedSection {
+  readonly entries: Readonly<Record<string, string>>;
+  readonly imported: readonly string[];
+}
+
+// The archive holds the text that was sent. A section that changed since then was not imported, so
+// its keys stay where they are.
+function archivedSection(
+  storage: StorageLike,
+  key: string,
+  sent: string | undefined,
+): ArchivedSection {
+  const stored = readText(storage, key);
+  const unchanged = stored === (sent ?? null);
+  const entries: Record<string, string> = {};
+  if (sent !== undefined) entries[key] = sent;
+  if (!unchanged) return { entries, imported: [] };
+  for (const backupKey of backupKeysFor(key)) {
+    const text = readText(storage, backupKey);
+    if (typeof text === 'string') entries[backupKey] = text;
+  }
+  return { entries, imported: Object.keys(entries) };
 }
 
 // FR-072: after a 201 or 200, the v1 keys and their backups move to the account's archive.
@@ -239,31 +266,22 @@ export function archiveV1(
   keys: V1Keys,
   userId: number,
   entry: { readonly importId: string; readonly importedAt: string },
+  sent: V1Candidate,
 ): boolean {
-  const entries: Record<string, string> = {};
-  for (const section of V1_SECTIONS) {
-    for (const key of [keys[section], ...backupKeysFor(keys[section])]) {
-      const text = readText(storage, key);
-      if (typeof text === 'string') entries[key] = text;
-    }
-  }
+  const sections = V1_SECTIONS.map((section) =>
+    archivedSection(storage, keys[section], sent.texts[section]),
+  );
+  const entries: Record<string, string> = Object.assign(
+    {},
+    ...sections.map((section) => section.entries),
+  );
   const imports = archivedImports(storage, userId);
-  if (imports === null) {
-    markUnarchived(storage, keys, userId);
+  const written =
+    imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
+  if (!written) {
+    markUnarchived(storage, userId, rawOf(sent.texts, keys));
     return false;
   }
-  try {
-    storage.setItem(
-      archiveKey(userId),
-      JSON.stringify({
-        format: 1,
-        imports: [...imports, { ...entry, entries }],
-      }),
-    );
-  } catch {
-    markUnarchived(storage, keys, userId);
-    return false;
-  }
-  for (const key of Object.keys(entries)) storage.removeItem(key);
+  for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   return true;
 }

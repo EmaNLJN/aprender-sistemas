@@ -166,12 +166,10 @@ describe('archiveV1 (FR-072)', () => {
       'taller-systems-v1': '{"version":1}',
       'taller-v2:41:cola': 'q',
     });
-    expect(
-      archiveV1(storage, KEYS, 41, {
-        importId: TICKET.importId,
-        importedAt: '2026-10-28T12:00:00.000Z',
-      }),
-    ).toBe(true);
+    const texts = { route: '{"version":1}', systems: '{"version":1}' };
+    const sent = { texts, summary: summarizeLab(null) };
+    const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
     expect(keysWithPrefix(storage, '')).toEqual(['taller-v2:41:cola', 'taller-v1-importado:41']);
     expect(JSON.parse(storage.getItem('taller-v1-importado:41')!)).toEqual({
       format: 1,
@@ -189,6 +187,24 @@ describe('archiveV1 (FR-072)', () => {
     });
   });
 
+  it('archives what was sent and leaves what another tab wrote afterwards', () => {
+    const storage = storageWith({
+      'taller-learning-v1': '{"version":1,"completed":["rust-1-1"]}',
+      'taller-laboratorio-v1': '{"version":1,"records":{"a":{}}}',
+    });
+    const sent = readV1Candidate(storage, KEYS, 41)!;
+    const later = '{"version":1,"completed":["rust-1-1","rust-1-2"]}';
+    storage.setItem('taller-learning-v1', later);
+    const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+    expect(storage.getItem('taller-learning-v1')).toBe(later);
+    expect(storage.getItem('taller-laboratorio-v1')).toBeNull();
+    expect(JSON.parse(storage.getItem('taller-v1-importado:41')!).imports[0].entries).toEqual({
+      'taller-learning-v1': '{"version":1,"completed":["rust-1-1"]}',
+      'taller-laboratorio-v1': '{"version":1,"records":{"a":{}}}',
+    });
+  });
+
   it.each(['{roto', '{"format":2,"imports":[]}'])(
     'keeps the v1 keys rather than overwrite an archive it cannot read (%s)',
     (previous) => {
@@ -197,7 +213,8 @@ describe('archiveV1 (FR-072)', () => {
         'taller-v1-importado:41': previous,
       });
       const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
-      expect(archiveV1(storage, KEYS, 41, entry)).toBe(false);
+      const sent = { texts: { route: '{"version":1}' }, summary: summarizeLab(null) };
+      expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
       expect(storage.getItem('taller-v1-importado:41')).toBe(previous);
       expect(storage.getItem('taller-learning-v1')).toBe('{"version":1}');
     },
@@ -207,6 +224,8 @@ describe('archiveV1 (FR-072)', () => {
 describe('a v1 whose archive could not be written', () => {
   const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
   const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+
+  const sent = { texts: { route: ROUTE }, summary: summarizeLab(null) };
 
   function fullStorage() {
     const storage = storageWith({ 'taller-learning-v1': ROUTE });
@@ -220,7 +239,7 @@ describe('a v1 whose archive could not be written', () => {
 
   it('is not offered to another account of the same browser (FR-072)', () => {
     const storage = fullStorage();
-    expect(archiveV1(storage, KEYS, 41, entry)).toBe(false);
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
     expect(readV1Candidate(storage, KEYS, 41)).not.toBeNull();
     expect(storage.getItem('taller-learning-v1')).toBe(ROUTE);
@@ -228,7 +247,7 @@ describe('a v1 whose archive could not be written', () => {
 
   it('is offered again to anyone once its content changes', () => {
     const storage = fullStorage();
-    archiveV1(storage, KEYS, 41, entry);
+    archiveV1(storage, KEYS, 41, entry, sent);
     storage.setItem('taller-learning-v1', '{"version":1,"completed":["rust-1-2"]}');
     expect(readV1Candidate(storage, KEYS, 7)).not.toBeNull();
   });
@@ -238,7 +257,7 @@ describe('a v1 whose archive could not be written', () => {
       'taller-learning-v1': ROUTE,
       'taller-v1-importado:41': '{roto',
     });
-    archiveV1(storage, KEYS, 41, entry);
+    archiveV1(storage, KEYS, 41, entry, sent);
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
   });
 });
