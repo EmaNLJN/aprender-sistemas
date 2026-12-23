@@ -159,7 +159,12 @@ test('the STATS_* settings that the API documents reach php, with the defaults o
   const settings = [...config.matchAll(/env\('(STATS_\w+)', '?([^')]+)'?\)/g)];
   assert.deepEqual(
     settings.map(([, name]) => name),
-    ['STATS_TIMEZONE', 'STATS_CACHE_SECONDS', 'STATS_MAX_EXECUTION_MS', 'STATS_RETRY_AFTER_SECONDS'],
+    [
+      'STATS_TIMEZONE',
+      'STATS_CACHE_SECONDS',
+      'STATS_MAX_EXECUTION_MS',
+      'STATS_RETRY_AFTER_SECONDS',
+    ],
   );
   for (const [, name, fallback] of settings) {
     assert.equal(compose.services.php.environment?.[name], `\${${name}:-${fallback}}`, name);
