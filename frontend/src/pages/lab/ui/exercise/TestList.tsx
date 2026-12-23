@@ -1,6 +1,5 @@
 import type { Exercise, LabResultV1 } from '../../../../entities/exercise';
-
-type TestStatus = 'pending' | 'passed' | 'failed';
+import { testStatusOf, type TestStatus } from '../../model/test-status';
 
 const INDICATORS: Readonly<Record<TestStatus, string>> = { passed: '✓', failed: '×', pending: '○' };
 const SPOKEN: Readonly<Record<TestStatus, string>> = {
@@ -9,27 +8,29 @@ const SPOKEN: Readonly<Record<TestStatus, string>> = {
   pending: 'sin resultado',
 };
 
-function statusOf(testId: string, result: LabResultV1 | null): TestStatus {
-  if (!result || !result.success) return 'pending';
-  return result.tests.find((outcome) => outcome.id === testId)?.passed ? 'passed' : 'failed';
-}
-
 interface TestListProps {
   exercise: Exercise;
   result: LabResultV1 | null;
+  openIds: readonly string[];
+  onToggle: (testId: string, open: boolean) => void;
   onVariant: (testId: string) => void;
 }
 
-const TestList = ({ exercise, result, onVariant }: TestListProps) => (
+const TestList = ({ exercise, result, openIds, onToggle, onVariant }: TestListProps) => (
   <>
     <p className="test-suite-label">
       {`${exercise.tests.length} casos · abrí cada uno para ver su condición`}
     </p>
     <div className="test-list">
       {exercise.tests.map((test) => {
-        const status = statusOf(test.id, result);
+        const status = testStatusOf(test.id, result);
         return (
-          <details key={test.id} className={`test-case ${status}`} open={status === 'failed'}>
+          <details
+            key={test.id}
+            className={`test-case ${status}`}
+            open={openIds.includes(test.id)}
+            onToggle={(event) => onToggle(test.id, event.currentTarget.open)}
+          >
             <summary>
               <span className="test-indicator" aria-hidden="true">
                 {INDICATORS[status]}

@@ -12,7 +12,6 @@ import {
 import type { ExerciseRunner, ProgramBuilder } from '../../../../features/run-exercise';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import { useCodeEditor } from '../../../../shared/ui/code-editor';
-import { preformatted } from '../../lib/browser';
 import { copyText } from '../../lib/copy-text';
 import { saveLab } from '../../model/mission-engines';
 import { viewOf } from '../../model/record-view';
@@ -70,7 +69,7 @@ const CodePhase = ({
 
   const writeField = (field: 'draft' | 'customTest', value: string) => {
     ensureRecord(labStore.getProgress(), exercise.id)[field] = value;
-    saveLab();
+    labStore.save();
   };
 
   const { hostRef, editor } = useCodeEditor({
@@ -201,7 +200,7 @@ const CodePhase = ({
               aria-label="Programa completo con pruebas"
               translate="no"
             >
-              {preformatted(program)}
+              {program}
             </pre>
           </details>
           <CustomTestPanel

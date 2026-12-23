@@ -173,7 +173,17 @@ Los 7 E2E de `lab-react.spec.ts` lo fijan: en rojo contra el legacy de F7a y en 
 
 **El `<pre>`.** El analizador de HTML descarta el salto de línea que sigue a `<pre>`, y hoy esos tres bloques se escriben con `innerHTML`. Con la salida de error vacía, la del compilador empieza con un salto: hoy mide 82 px y con React, 100. `preformatted` descarta ese salto, con su spec.
 
-**Lo que no se replica:** el mismo descarte en un `textarea`. Hoy, un borrador que empieza con una línea vacía la pierde al dibujarse, y la tecla siguiente guarda el texto sin ella. Es un defecto que existe sólo porque `innerHTML` rehace la vista (C2): la página conserva el texto guardado.
+**Lo que no se replica:** el mismo descarte en un `textarea`. Hoy, un borrador que empieza con una línea vacía la pierde al dibujarse, y la tecla siguiente guarda el texto sin ella. Es un defecto que existe sólo porque `innerHTML` rehace la vista (C2): la página conserva el texto guardado. Vale para el borrador, el caso propio y la explicación, y la vista previa muestra también esa línea, porque es el programa que se envía. Lo fija un E2E de `lab-react.spec.ts`.
+
+**Otras diferencias con el legacy**, que aparecieron en la revisión y se aceptan:
+
+- Ctrl+Z después de «Restaurar inicio» o de cargar la solución recupera el borrador anterior y lo guarda; antes no había deshacer. El cursor queda al final.
+- Si se aprueba estando en «Explicá», «Próximo repaso» aparece en el momento.
+- Abrir la solución con un resultado a la vista suma «Práctica con solución de apoyo.» en la revisión.
+- Pulsar la pestaña activa ya no redibuja la vista.
+- Con dos pestañas, las pistas, la vista previa y la autoevaluación muestran lo que trajo la fusión en el siguiente guardado.
+
+**Con dos pestañas, el editor no sigue al registro,** igual que en el legacy: si la otra pestaña guarda un borrador, acá se ejecuta lo guardado aunque el editor muestre otro texto. Lo resuelve D1c, que avisa el cambio.
 
 ## R8. El diálogo de confirmación (FR-031, D3 y F9-Q4)
 

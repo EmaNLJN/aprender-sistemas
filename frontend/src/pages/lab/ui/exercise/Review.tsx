@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   draftOf,
   liveHint,
@@ -9,7 +10,9 @@ import {
 } from '../../../../entities/exercise';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import { preformatted } from '../../lib/browser';
+import { NO_OPEN_CASES, afterResult, afterToggle } from '../../model/open-cases';
 import { viewOf } from '../../model/record-view';
+import { testStatusOf } from '../../model/test-status';
 import TestList from './TestList';
 
 interface ReviewProps {
@@ -22,6 +25,25 @@ interface ReviewProps {
 }
 
 type FinishedState = Extract<ReviewState, { kind: 'passed' | 'partial' | 'error' }>;
+
+interface CasePanels {
+  openIds: readonly string[];
+  onToggle: (testId: string, open: boolean) => void;
+}
+
+// Null while it runs: what comes next is compared with what was on the screen before.
+function failingCases(
+  exercise: Exercise,
+  record: LabRecord,
+  review: ReviewState,
+): readonly string[] | null {
+  if (review.kind === 'running') return null;
+  if (review.kind !== 'partial') return [];
+  const result = record.result as LabResultV1;
+  return exercise.tests
+    .filter((test) => testStatusOf(test.id, result) === 'failed')
+    .map((test) => test.id);
+}
 
 function finishedCopy(exercise: Exercise, review: FinishedState) {
   if (review.kind === 'passed')
@@ -54,8 +76,12 @@ const PendingReview = ({
   exercise,
   record,
   stale,
+  cases,
   onVariant,
-}: Pick<ReviewProps, 'exercise' | 'record' | 'onVariant'> & { stale: boolean }) => (
+}: Pick<ReviewProps, 'exercise' | 'record' | 'onVariant'> & {
+  stale: boolean;
+  cases: CasePanels;
+}) => (
   <>
     <h3>{stale ? 'El código cambió. Revisémoslo.' : '¿Qué queremos comprobar?'}</h3>
     <p>
@@ -63,7 +89,7 @@ const PendingReview = ({
         ? 'Los resultados anteriores corresponden a otra versión. Ejecutá de nuevo para comprobar estos cambios.'
         : exercise.review.pitfall}
     </p>
-    <TestList exercise={exercise} result={null} onVariant={onVariant} />
+    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
     <div className="coach-callout">
       <strong>Mientras escribís:</strong>{' '}
       <span id="lab-live-hint">{liveHint(draftOf(exercise, record), exercise)}</span>
@@ -78,8 +104,9 @@ const PendingReview = ({
 const TransportReview = ({
   exercise,
   message,
+  cases,
   onVariant,
-}: Pick<ReviewProps, 'exercise' | 'onVariant'> & { message: string }) => (
+}: Pick<ReviewProps, 'exercise' | 'onVariant'> & { message: string; cases: CasePanels }) => (
   <>
     <h3 className="coach-warning">No pude ejecutar esta vez.</h3>
     <p>
@@ -89,7 +116,7 @@ const TransportReview = ({
       Tu código sigue guardado. No se aprobaron ni desaprobaron pruebas sin ejecutarlas. Podés
       seguir con las pistas o copiar el programa para probarlo en el Playground.
     </div>
-    <TestList exercise={exercise} result={null} onVariant={onVariant} />
+    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
   </>
 );
 
@@ -114,10 +141,16 @@ const FinishedReview = ({
   exercise,
   record,
   review,
+  cases,
+  outputOpen,
+  onOutputToggle,
   onVariant,
   onPhase,
 }: Pick<ReviewProps, 'exercise' | 'record' | 'onVariant' | 'onPhase'> & {
   review: FinishedState;
+  cases: CasePanels;
+  outputOpen: boolean;
+  onOutputToggle: (open: boolean) => void;
 }) => {
   const result = record.result as LabResultV1;
   const { assisted, attempts } = viewOf(record);
@@ -133,7 +166,7 @@ const FinishedReview = ({
           {` ${review.diagnosis.action}`}
         </div>
       )}
-      <TestList exercise={exercise} result={result} onVariant={onVariant} />
+      <TestList exercise={exercise} result={result} {...cases} onVariant={onVariant} />
       <CustomResult result={result} />
       {complete && (
         <>
@@ -146,7 +179,11 @@ const FinishedReview = ({
           </button>
         </>
       )}
-      <details className="compiler-output">
+      <details
+        className="compiler-output"
+        open={outputOpen}
+        onToggle={(event) => onOutputToggle(event.currentTarget.open)}
+      >
         <summary>Ver la salida del compilador y del programa</summary>
         <pre>{preformatted((result.stderr || '') + '\n' + (result.stdout || ''))}</pre>
       </details>
@@ -159,6 +196,15 @@ const FinishedReview = ({
 
 const Review = ({ exercise, record, running, onCancel, onVariant, onPhase }: ReviewProps) => {
   const review = reviewStateOf(exercise, record, running);
+  const [openCases, setOpenCases] = useState(NO_OPEN_CASES);
+  const [outputOpen, setOutputOpen] = useState(false);
+  const failing = failingCases(exercise, record, review);
+  const shown = failing === null ? openCases : afterResult(openCases, failing);
+  if (shown !== openCases) setOpenCases(shown);
+  const cases: CasePanels = {
+    openIds: shown.open,
+    onToggle: (testId, open) => setOpenCases((previous) => afterToggle(previous, testId, open)),
+  };
   if (review.kind === 'running') return <RunningReview onCancel={onCancel} />;
   if (review.kind === 'unrun' || review.kind === 'stale')
     return (
@@ -166,16 +212,27 @@ const Review = ({ exercise, record, running, onCancel, onVariant, onPhase }: Rev
         exercise={exercise}
         record={record}
         stale={review.kind === 'stale'}
+        cases={cases}
         onVariant={onVariant}
       />
     );
   if (review.kind === 'transport-failure')
-    return <TransportReview exercise={exercise} message={review.message} onVariant={onVariant} />;
+    return (
+      <TransportReview
+        exercise={exercise}
+        message={review.message}
+        cases={cases}
+        onVariant={onVariant}
+      />
+    );
   return (
     <FinishedReview
       exercise={exercise}
       record={record}
       review={review}
+      cases={cases}
+      outputOpen={outputOpen}
+      onOutputToggle={setOutputOpen}
       onVariant={onVariant}
       onPhase={onPhase}
     />

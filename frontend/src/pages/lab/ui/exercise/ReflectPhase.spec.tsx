@@ -7,13 +7,20 @@ const fakes = vi.hoisted(() => ({
   records: {} as Record<string, LabRecord>,
   available: true,
   save: vi.fn(() => true),
+  refreshEngines: vi.fn(),
 }));
 
-vi.mock('../../model/mission-engines', () => ({ saveLab: fakes.save }));
+vi.mock('../../model/mission-engines', () => ({
+  saveLab: () => {
+    fakes.refreshEngines();
+    return fakes.save();
+  },
+}));
 vi.mock('../../../../entities/exercise', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   labStore: {
     getProgress: () => ({ records: fakes.records }),
+    save: fakes.save,
     storageAvailable: () => fakes.available,
   },
 }));
@@ -83,7 +90,7 @@ describe('ReflectPhase', () => {
     );
   });
 
-  it('writes an emptied reflection as an empty text (lab-state-check)', () => {
+  it('writes an emptied reflection as an empty text', () => {
     renderPhase({ reflection: 'mi explicación' });
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Tu explicación, en tus palabras' }), {
@@ -92,9 +99,10 @@ describe('ReflectPhase', () => {
 
     expect(fakes.records['rust-01'].reflection).toBe('');
     expect(fakes.save).toHaveBeenCalledTimes(1);
+    expect(fakes.refreshEngines).not.toHaveBeenCalled();
   });
 
-  it('says that nothing is saved when the storage is not available (lab-state-check)', () => {
+  it('says that nothing is saved when the storage is not available', () => {
     fakes.available = false;
     renderPhase({});
 

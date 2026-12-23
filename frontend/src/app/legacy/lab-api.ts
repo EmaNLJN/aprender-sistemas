@@ -21,7 +21,7 @@ import { readLinkQuery } from '../../shared/config/url-grammar';
 let session: LabSession = createLabSession();
 let notifyShell: (message: string) => void = () => {};
 
-function linkedMission(exercise: Exercise): boolean {
+function isLinkedMissionLocked(exercise: Exercise): boolean {
   const link = readLinkQuery(location.search);
   const lock = campaignLock(
     window.TallerCampaignEngine,
@@ -36,7 +36,7 @@ export const labRunner = createExerciseRunner({
   transport: createPlaygroundTransport(),
   now: () => Date.now(),
   notify: (message) => notifyShell(message),
-  isLocked: linkedMission,
+  isLocked: isLinkedMissionLocked,
   isCampaignMission: (exercise) =>
     Boolean(window.TallerCampaignEngine.canAttempt(exercise.id, exercise.language).worldId),
   syncSystems: () => window.TallerSystemsEngine.syncLab(labStore.exportState()),
@@ -70,7 +70,7 @@ function init(): void {
     systemsPlay: window.SYSTEMS_PLAY_LABS || [],
     systemsPc: window.SYSTEMS_PC_LABS || [],
   });
-  // Nunca escribe al cargar: la primera escritura es una acción del alumno.
+  // Loading never writes: the first write is an action of the student.
   labStore.open(exerciseCatalog);
 }
 

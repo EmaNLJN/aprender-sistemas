@@ -80,7 +80,7 @@ describe('PredictionCard', () => {
     expect(region).toHaveTextContent('Esa es la idea.Porque sí.');
   });
 
-  it('reports a failing campaign sync once and does not throw (lab-state-check)', async () => {
+  it('reports a failing campaign sync once and does not throw', async () => {
     const user = userEvent.setup();
     fakes.campaignSync.mockImplementation(() => {
       throw new Error('campaña caída');
@@ -94,7 +94,7 @@ describe('PredictionCard', () => {
     ]);
   });
 
-  it('announces the XP that a prediction earns in a mission (lab-state-check)', async () => {
+  it('announces the XP that a prediction earns in a mission', async () => {
     const user = userEvent.setup();
     fakes.campaignSync.mockReturnValue({ xpGained: 15 });
     const { notify } = renderCard();

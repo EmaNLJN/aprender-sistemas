@@ -220,6 +220,10 @@ export class LabPage {
     return this.page.locator('.test-case summary', { hasText: label });
   }
 
+  testCase(label: string): Locator {
+    return this.page.locator('.test-case', { hasText: label });
+  }
+
   inventVariantButton(label: string): Locator {
     return this.page
       .locator('.test-case', { hasText: label })

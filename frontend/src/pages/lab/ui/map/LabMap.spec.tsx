@@ -71,7 +71,7 @@ describe('LabMap', () => {
     expect(screen.getByRole('button', { name: /^Inicial/ })).toHaveFocus();
   });
 
-  it('warns when the storage is not available (lab-state-check)', () => {
+  it('warns when the storage is not available', () => {
     fakes.available = false;
     render(<Harness />);
 

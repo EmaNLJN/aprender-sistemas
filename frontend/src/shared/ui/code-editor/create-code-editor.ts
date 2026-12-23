@@ -31,7 +31,7 @@ import { basicSetup } from 'codemirror';
 import { Annotation, EditorState, Prec, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { CompletionSource } from '@codemirror/autocomplete';
-import { indentWithTab } from '@codemirror/commands';
+import { indentWithTab, isolateHistory } from '@codemirror/commands';
 import {
   autocompletion,
   completeFromList,
@@ -294,7 +294,7 @@ export function createCodeEditor(
     replaceText(text) {
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: text },
-        annotations: programmaticReplacement.of(true),
+        annotations: [programmaticReplacement.of(true), isolateHistory.of('full')],
       });
     },
     destroy: () => view.destroy(),

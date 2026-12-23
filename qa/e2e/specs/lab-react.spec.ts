@@ -1,4 +1,6 @@
 import { expect, test } from '../fixtures';
+import { RUST_01 as FIRST_EXERCISE } from '../lib/compiler-results';
+import { LAB_KEY } from '../lib/lab-storage';
 import { urls } from '../lib/urls';
 
 // What the port changes on purpose (spec 021, «Lo que el port cambia a propósito», X1 and C2):
@@ -10,6 +12,8 @@ const PREVIEW = 'Ver el programa completo y sus pruebas';
 const SOLUTION = 'Ver una solución razonada';
 const CUSTOM_CASE = '＋ Inventá tu propio caso';
 const REASONING = 'Contrastar con el razonamiento del revisor';
+const OUTPUT = 'Ver la salida del compilador y del programa';
+const FAILING_CASE = 'Reactor vacío';
 const RUST_01 = 'rust-01';
 
 test.describe('the map after a filter', () => {
@@ -118,5 +122,99 @@ test.describe('the exercise after an action', () => {
     await expect(lab.nextReview()).toBeVisible();
     await expect(lab.confidenceButton('Puedo explicarlo sin mirar')).toBeFocused();
     await expect(lab.panel(REASONING)).toHaveAttribute('open', '');
+  });
+});
+
+test.describe('the review after running again', () => {
+  test('a case that still fails and the output stay as the student left them', async ({
+    shell,
+    lab,
+    compiler,
+  }) => {
+    await compiler.answer(FIRST_EXERCISE, 'failedTest');
+    await shell.goto(urls.exercise(RUST_01, 'code'));
+    await lab.runCode();
+    await expect(lab.testCase(FAILING_CASE)).toHaveAttribute('open', '');
+    await lab.testCaseToggle(FAILING_CASE).click();
+    await lab.panelToggle(OUTPUT).click();
+
+    await lab.runCode();
+
+    await expect(lab.review()).toContainText('2 intentos.');
+    await expect(lab.testCase(FAILING_CASE)).not.toHaveAttribute('open');
+    await expect(lab.panel(OUTPUT)).toHaveAttribute('open', '');
+  });
+
+  test('a case that fails again after an edit opens, though it was closed before', async ({
+    shell,
+    lab,
+    compiler,
+  }) => {
+    await compiler.answer(FIRST_EXERCISE, 'failedTest');
+    await shell.goto(urls.exercise(RUST_01, 'code'));
+    await lab.runCode();
+    await lab.testCaseToggle(FAILING_CASE).click();
+    await expect(lab.testCase(FAILING_CASE)).not.toHaveAttribute('open');
+
+    await lab.writeDraft('rust', 'fn energia(celdas: i32) -> i32 {\n    celdas\n}');
+    await expect(lab.reviewHeading()).toHaveText('El código cambió. Revisémoslo.');
+    await lab.runCode();
+
+    await expect(lab.review()).toContainText('2 intentos.');
+    await expect(lab.testCase(FAILING_CASE)).toHaveAttribute('open', '');
+  });
+});
+
+test.describe('the text the student writes', () => {
+  test('undo after «Restaurar inicio» recovers the draft and saves it', async ({
+    shell,
+    lab,
+    storage,
+  }) => {
+    const draft = 'fn energia(celdas: i32) -> i32 {\n    celdas * 7\n}';
+    await shell.goto(urls.exercise(RUST_01, 'code'));
+    await lab.writeDraft('rust', draft);
+    await lab.restoreStarterButton().click();
+    await lab.continueButton().click();
+    await expect(lab.editor('rust')).toBeFocused();
+    await expect(lab.editor('rust')).not.toContainText('celdas * 7');
+
+    await lab.page.keyboard.press('ControlOrMeta+z');
+
+    await expect(lab.editor('rust')).toContainText('celdas * 7');
+    const saved = JSON.parse((await storage.snapshot())[LAB_KEY]);
+    expect(saved.records[RUST_01].draft).toBe(draft);
+  });
+
+  test('a first empty line is kept in the three fields, and the preview shows what is sent', async ({
+    shell,
+    lab,
+    storage,
+    compiler,
+  }) => {
+    const draft = '\nfn energia(celdas: i32) -> i32 {\n    celdas * 7\n}';
+    await compiler.answerWithCustom(FIRST_EXERCISE, 'passed', 'PASS');
+    await shell.goto(urls.exercise(RUST_01, 'code'));
+    await lab.writeDraft('rust', draft);
+    await lab.customTestToggle().click();
+    await lab.customTestBox('rust').fill('\nenergia(1) == 7');
+    await lab.programPreviewToggle().click();
+    await lab.runCode();
+    await expect(lab.reviewHeading()).toHaveText('La idea funciona en estos casos.');
+    expect(await lab.programPreview().textContent()).toBe(JSON.parse(compiler.bodies[0]).code);
+
+    await lab.tab('reflect').click();
+    await lab.reflectionBox().fill('\nPorque multiplica.');
+    await lab.tab('code').click();
+    await expect(lab.customTestBox('rust')).toHaveValue('\nenergia(1) == 7');
+    await lab.tab('reflect').click();
+    await expect(lab.reflectionBox()).toHaveValue('\nPorque multiplica.');
+
+    const { records } = JSON.parse((await storage.snapshot())[LAB_KEY]);
+    expect(records[RUST_01]).toMatchObject({
+      draft,
+      customTest: '\nenergia(1) == 7',
+      reflection: '\nPorque multiplica.',
+    });
   });
 });

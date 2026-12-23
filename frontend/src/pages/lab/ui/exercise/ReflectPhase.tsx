@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  REFLECTION_MINIMUM,
   ensureRecord,
   isReflectionSolved,
   labStore,
@@ -19,7 +20,6 @@ const CONFIDENCE_OPTIONS: readonly (readonly [Confidence, string, string])[] = [
   ['practice', 'Lo entiendo, quiero otra vuelta', 'Volver en 3 días'],
   ['confident', 'Puedo explicarlo sin mirar', 'Volver en una semana'],
 ];
-const REFLECTION_MIN_LENGTH = 40;
 
 interface ReflectPhaseProps {
   exercise: Exercise;
@@ -59,7 +59,7 @@ const ReflectStatus = ({ exercise, record }: Pick<ReflectPhaseProps, 'exercise' 
 );
 
 function drawnReflectionStatus(record: LabRecord): string {
-  return viewOf(record).reflection.trim().length >= REFLECTION_MIN_LENGTH
+  return viewOf(record).reflection.trim().length >= REFLECTION_MINIMUM
     ? 'Explicación guardada. No la calificamos por longitud: contrastala con el razonamiento de abajo.'
     : 'Escribir tu razonamiento suma una oportunidad de recordar. Se guarda automáticamente.';
 }
@@ -78,7 +78,7 @@ const ReflectPhase = ({
 
   const writeReflection = (value: string) => {
     ensureRecord(labStore.getProgress(), exercise.id).reflection = value;
-    saveLab();
+    labStore.save();
     setTypedStatus(
       labStore.storageAvailable()
         ? 'Tu explicación está guardada. Contrastala con el razonamiento del revisor.'

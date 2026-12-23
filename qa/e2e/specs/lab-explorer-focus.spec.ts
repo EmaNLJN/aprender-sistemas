@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures';
 import { urls } from '../lib/urls';
 
-// The focus of the packet controls that only quest-explorers-check saw (spec 021, FR-063).
+// The focus of the packet controls after they redraw (spec 021, FR-063).
 test.describe('the packet explorer (go-106)', () => {
   test('a payload size clears the alterations and keeps the focus on its button', async ({
     shell,

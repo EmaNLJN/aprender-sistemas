@@ -8,11 +8,17 @@ import type { UseCodeEditorOptions } from '../../../../shared/ui/code-editor';
 const fakes = vi.hoisted(() => ({
   records: {} as Record<string, LabRecord>,
   save: vi.fn(() => true),
+  refreshEngines: vi.fn(),
   editor: { focus: vi.fn(), replaceText: vi.fn() },
   options: null as UseCodeEditorOptions | null,
 }));
 
-vi.mock('../../model/mission-engines', () => ({ saveLab: fakes.save }));
+vi.mock('../../model/mission-engines', () => ({
+  saveLab: () => {
+    fakes.refreshEngines();
+    return fakes.save();
+  },
+}));
 vi.mock('../../../../shared/ui/code-editor', () => ({
   useCodeEditor: (options: UseCodeEditorOptions) => {
     fakes.options = options;
@@ -23,6 +29,7 @@ vi.mock('../../../../entities/exercise', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   labStore: {
     getProgress: () => ({ records: fakes.records }),
+    save: fakes.save,
     storageAvailable: () => true,
   },
 }));
@@ -103,13 +110,14 @@ describe('CodePhase', () => {
     });
   });
 
-  it('writes each change of the editor, also an emptied draft (lab-state-check)', () => {
+  it('writes each change of the editor, also an emptied draft', () => {
     renderPhase();
 
     fakes.options!.onChange('');
 
     expect(fakes.records['rust-01'].draft).toBe('');
     expect(fakes.save).toHaveBeenCalledTimes(1);
+    expect(fakes.refreshEngines).not.toHaveBeenCalled();
   });
 
   it('keeps the review region when a run ends (X2)', () => {
