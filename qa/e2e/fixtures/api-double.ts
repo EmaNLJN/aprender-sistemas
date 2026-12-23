@@ -1,7 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, type BrowserContext, type Page, type Request, type Route } from '@playwright/test';
 import { INVITATION, STUDENT, errorBody, type PublishedAccount } from '../lib/api-contract';
+import {
+  CONTENT_VERSION,
+  PORTION_NAMES,
+  PORTION_PATHS,
+  portionBody,
+  portionEtag,
+  portionHeaders,
+  type PortionName,
+} from '../lib/content-portions';
 
 export type ApiRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /api/${string}`;
 
@@ -9,6 +16,7 @@ export interface ApiCall {
   method: string;
   path: string;
   search: string;
+  ifNoneMatch: string | undefined;
   xsrf: string | undefined;
   user: string | undefined;
   body: unknown;
@@ -20,17 +28,13 @@ export interface ApiReply {
   body?: string;
   contentType?: string;
   headers?: Record<string, string>;
+  abort?: boolean;
 }
 
 export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 
 const MODIFYING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FEATURES = { passwordReset: false, registration: false };
-const META = resolve(import.meta.dirname, '../../../build/curriculum.meta.json');
-const CONTENT_VERSION = (
-  JSON.parse(readFileSync(META, 'utf8')) as { documentHash: string }
-).documentHash.slice(0, 32);
-
 function callOf(request: Request): ApiCall {
   const headers = request.headers();
   const url = new URL(request.url());
@@ -39,6 +43,7 @@ function callOf(request: Request): ApiCall {
     method: request.method(),
     path: url.pathname,
     search: url.search,
+    ifNoneMatch: headers['if-none-match'],
     xsrf: headers['x-xsrf-token'],
     user: headers['x-taller-user'],
     body: text ? (JSON.parse(text) as unknown) : undefined,
@@ -53,6 +58,7 @@ function nameOf(body: unknown): string {
 export class ApiDouble {
   account: PublishedAccount | null;
   signInAccount: PublishedAccount = STUDENT;
+  contentVersion: string = CONTENT_VERSION;
   readonly calls: ApiCall[] = [];
   private readonly unhandled: string[] = [];
   private readonly handlers = new Map<ApiRoute, ApiHandler>();
@@ -93,8 +99,12 @@ export class ApiDouble {
   }
 
   callsTo(route: ApiRoute): ApiCall[] {
-    const [method, path] = route.split(' ');
-    return this.calls.filter((call) => call.method === method && call.path === path);
+    const [method, target = ''] = route.split(' ');
+    return this.calls.filter(
+      (call) =>
+        call.method === method &&
+        (target.includes('?') ? `${call.path}${call.search}` === target : call.path === target),
+    );
   }
 
   assertAllHandled(): void {
@@ -116,6 +126,10 @@ export class ApiDouble {
     const call = callOf(route.request());
     this.calls.push(call);
     const reply = await this.replyTo(call);
+    if (reply.abort === true) {
+      await route.abort();
+      return;
+    }
     await route.fulfill({
       status: reply.status,
       headers: reply.headers,
@@ -124,18 +138,31 @@ export class ApiDouble {
     });
   }
 
+  private routeFor(call: ApiCall): ApiRoute | null {
+    const exact = `${call.method} ${call.path}${call.search}` as ApiRoute;
+    const general = `${call.method} ${call.path}` as ApiRoute;
+    for (const route of [exact, general]) {
+      if ((this.queued.get(route)?.length ?? 0) > 0 || this.handlers.has(route)) return route;
+    }
+    return null;
+  }
+
   private async replyTo(call: ApiCall): Promise<ApiReply> {
-    const route = `${call.method} ${call.path}` as ApiRoute;
-    const queued = this.queued.get(route) ?? [];
-    const handler = this.handlers.get(route);
-    if (queued.length === 0 && handler === undefined) {
-      this.unhandled.push(route);
+    const route = this.routeFor(call);
+    if (route === null) {
+      this.unhandled.push(`${call.method} ${call.path}${call.search}`);
       return { status: 404, json: errorBody('not_found') };
     }
     if (MODIFYING.has(call.method) && call.xsrf !== this.xsrfValue()) {
       return { status: 419, json: errorBody('csrf_token_mismatch') };
     }
-    return queued.shift() ?? handler!(call);
+    return this.queued.get(route)?.shift() ?? this.handlers.get(route)!(call);
+  }
+
+  private portionReply(name: PortionName, call: ApiCall): ApiReply {
+    const headers = portionHeaders(name, this.contentVersion);
+    if (call.ifNoneMatch === portionEtag(name)) return { status: 304, headers };
+    return { status: 200, headers, body: portionBody(name), contentType: 'application/json' };
   }
 
   private installDefaults(): void {
@@ -145,7 +172,7 @@ export class ApiDouble {
       json: {
         user: this.account,
         features: FEATURES,
-        contentVersion: CONTENT_VERSION,
+        contentVersion: this.contentVersion,
         catalogs: [],
       },
     }));
@@ -180,5 +207,8 @@ export class ApiDouble {
       if (this.account !== null) this.account = { ...this.account, privacyAccepted: true };
       return { status: 204 };
     });
+    for (const name of PORTION_NAMES) {
+      this.on(`GET ${PORTION_PATHS[name]}`, (call) => this.portionReply(name, call));
+    }
   }
 }
