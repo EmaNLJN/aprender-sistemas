@@ -1616,7 +1616,7 @@ test.describe('what the page keeps because it is no longer rebuilt (X1 and Q4)',
 
 **Vuelta atrás:** revertí el commit.
 
-**La decisión 1 del informe:** la cuarta prueba fija el foco en «Continuar mi proyecto». Si el usuario elige conservar el destino de hoy, que es el título del paso con su módulo abierto, esa prueba cambia antes de T016.
+**La decisión 1 del informe:** la cuarta prueba fija el foco en «Continuar mi proyecto». El usuario lo confirmó el 2026-12-23.
 
 ### Tarea 1.7 · El lector de pantalla sobre el legacy (T009, usuario)
 
