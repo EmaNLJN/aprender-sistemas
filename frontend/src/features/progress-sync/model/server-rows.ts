@@ -166,6 +166,7 @@ export interface ProgressPhoto {
   readonly revision: number;
   readonly resetAt: string | null;
   readonly contentVersion: string;
+  readonly serverTime: string;
   readonly areas: ProgressAreas;
 }
 
@@ -247,10 +248,11 @@ export function readAreas(body: Record<string, unknown>): ProgressAreas | null {
 
 export function readPhoto(body: unknown): ProgressPhoto | null {
   if (!isPlainObject(body) || body.full !== true) return null;
-  const { userId, epoch, revision, resetAt, contentVersion } = body;
+  const { userId, epoch, revision, resetAt, contentVersion, serverTime } = body;
   if (!Number.isSafeInteger(userId) || !isCount(epoch) || !isCount(revision)) return null;
   if (typeof contentVersion !== 'string') return null;
   if (resetAt !== null && typeof resetAt !== 'string') return null;
+  if (typeof serverTime !== 'string' || Number.isNaN(Date.parse(serverTime))) return null;
   const areas = readAreas(body);
   if (areas === null) return null;
   return {
@@ -259,6 +261,7 @@ export function readPhoto(body: unknown): ProgressPhoto | null {
     revision,
     resetAt,
     contentVersion,
+    serverTime,
     areas,
   };
 }
