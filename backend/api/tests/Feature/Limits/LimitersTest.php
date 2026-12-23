@@ -134,3 +134,11 @@ it('limits forgotten passwords per minute and per hour', function () {
 
     expect(collect($limits)->map(fn ($limit) => [$limit->maxAttempts, $limit->decaySeconds])->all())->toBe([[5, 60], [20, 3600]]);
 });
+
+it('limits registrations per wide network and in total, by the hour', function () {
+    $request = Illuminate\Http\Request::create('/api/auth/register', 'POST');
+
+    $limits = RateLimiter::limiter('register')($request);
+
+    expect(collect($limits)->map(fn ($limit) => [$limit->maxAttempts, $limit->decaySeconds])->all())->toBe([[5, 3600], [100, 3600]]);
+});

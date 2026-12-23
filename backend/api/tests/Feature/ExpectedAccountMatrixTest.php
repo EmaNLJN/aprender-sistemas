@@ -13,6 +13,7 @@ const OPEN_ROUTES = [
     'api/auth/invitations/accept',
     'api/auth/reset-password',
     'api/auth/forgot-password',
+    'api/auth/register',
 ];
 
 /** @return list<array{string, string}> the method and path of every protected route that modifies */
@@ -43,6 +44,7 @@ function writesOutsideSessionAndCache(): array
 }
 
 beforeEach(function () {
+    config(['taller.registration.open' => true]);
     $this->accountA = User::factory()->create(['name' => 'Ana']);
     $this->accountB = User::factory()->create(['name' => 'Beto']);
     $this->browser = Browser::for($this)->useDatabaseDrivers()->signIn($this->accountA);

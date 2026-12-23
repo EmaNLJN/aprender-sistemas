@@ -17,6 +17,7 @@ const PUBLIC_ROUTES = [
     'api/auth/invitations/accept',
     'api/auth/reset-password',
     'api/auth/forgot-password',
+    'api/auth/register',
 ];
 
 const MODIFYING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
