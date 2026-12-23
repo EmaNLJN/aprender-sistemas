@@ -610,6 +610,15 @@ await test('almacenamiento sin escritura: importar funciona en memoria y avisa q
   assert.deepEqual(exported.favorites, ['rustlings', 'go-tour']);
 });
 
+await test('almacén: un guardado de otro consumidor actualiza el pie', () => {
+  const harness = buildHarness({ stored: localProgress, writesBlocked: true });
+  assert.equal(harness.elements['save-label']?.textContent, 'Guardado en este navegador');
+
+  harness.toggleFavorite('go-tour');
+
+  assert.equal(harness.elements['save-label']?.textContent, 'Exportá para conservar tu avance');
+});
+
 await test('almacén: desmarcar un paso, quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
   await changeField(harness, 'change', { stepCheck: 'go-save' });
