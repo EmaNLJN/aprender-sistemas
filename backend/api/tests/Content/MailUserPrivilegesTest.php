@@ -102,6 +102,37 @@ it('may do nothing else', function (string $statement) {
     'the mysql users' => ['SELECT user FROM mysql.user'],
 ]);
 
+it('holds exactly these privileges, and no other on any table, column, schema or server', function () {
+    $database = DB::connection()->getDatabaseName();
+    $grantee = "'".$this->user->connection->getConfig('username')."'@'%'";
+    $held = fn (string $view, string $columns) => collect(DB::select("select concat_ws(' ', {$columns}) as held from information_schema.{$view} where grantee = ? order by held", [$grantee]))->pluck('held')->all();
+
+    expect($held('user_privileges', 'privilege_type'))->toBe(['USAGE'])
+        ->and($held('schema_privileges', 'table_schema, privilege_type'))->toBe([])
+        ->and($held('table_privileges', 'table_schema, table_name, privilege_type'))->toBe([
+            "{$database} failed_jobs DELETE",
+            "{$database} failed_jobs INSERT",
+            "{$database} failed_jobs SELECT",
+            "{$database} failed_jobs UPDATE",
+            "{$database} mail_jobs DELETE",
+            "{$database} mail_jobs INSERT",
+            "{$database} mail_jobs SELECT",
+            "{$database} mail_jobs UPDATE",
+        ])
+        ->and($held('column_privileges', 'table_schema, table_name, column_name, privilege_type'))->toBe([
+            "{$database} invitations id SELECT",
+            "{$database} invitations send_failed_at UPDATE",
+            "{$database} invitations sent_at UPDATE",
+            "{$database} invitations token_hash SELECT",
+        ]);
+});
+
+it('is granted nothing outside the tables phase that the matrix applies', function () {
+    preg_match_all("/^GRANT .+ TO 'taller_mail'@'%';$/m", (string) file_get_contents(base_path('tests/Fixtures/db-grants.sql')), $grants);
+
+    expect($grants[0])->toHaveCount(count(MailGrants::clauses('taller')));
+});
+
 it('may not grant itself more', function () {
     $database = DB::connection()->getDatabaseName();
 
