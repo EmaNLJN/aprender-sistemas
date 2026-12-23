@@ -80,6 +80,7 @@ export type SummaryParse =
 export interface GateInput {
   body: string;
   changedPaths: readonly string[];
+  changedSince: (commit: string) => readonly string[] | null;
   expected: ContentStamps;
   headSha: string;
 }
@@ -285,12 +286,33 @@ function summaryErrors(summary: AuditSummary, expected: ContentStamps): string[]
   return errors;
 }
 
+function treeErrors(summary: AuditSummary, changedSince: GateInput['changedSince']): string[] {
+  const errors: string[] = [];
+  const later = summary.commit === 'null' ? null : changedSince(summary.commit);
+  if (later === null) {
+    errors.push(
+      `No se puede comparar con el commit auditado (commit: ${summary.commit}): no está en la rama. Volvé a auditar sobre el último commit.`,
+    );
+  } else {
+    const touched = auditedPaths(later);
+    if (touched.length > 0) {
+      errors.push(
+        `La superficie auditada cambió después de la auditoría (commit ${summary.commit}): ${touched.join(', ')}. Volvé a auditar sobre el último commit.`,
+      );
+    }
+  }
+  if (summary.cleanTree !== 'true') {
+    errors.push(
+      `La auditoría corrió con cambios sin commitear (cleanTree: ${summary.cleanTree}): commiteá y volvé a auditar.`,
+    );
+  }
+  return errors;
+}
+
 function reviewerNote(summary: AuditSummary, headSha: string): string {
-  const differs =
-    summary.commit === headSha ? '' : ', distinto: comprobá que lo posterior no toca la superficie';
   const clean =
     summary.cleanTree === 'true' ? 'sí' : summary.cleanTree === 'false' ? 'no' : 'sin dato';
-  return `Para quien revisa: commit ${summary.commit} (cabeza del PR: ${headSha})${differs}; árbol limpio: ${clean}; imágenes: rust ${summary.rustImage}, go ${summary.goImage}.`;
+  return `Para quien revisa: commit ${summary.commit} (cabeza del PR: ${headSha}); árbol limpio: ${clean}; imágenes: rust ${summary.rustImage}, go ${summary.goImage}.`;
 }
 
 export function evaluateAuditGate(input: GateInput): GateResult {
@@ -326,7 +348,10 @@ export function evaluateAuditGate(input: GateInput): GateResult {
       notes: [],
     };
   }
-  const errors = summaryErrors(parsed.summary, input.expected);
+  const errors = [
+    ...summaryErrors(parsed.summary, input.expected),
+    ...treeErrors(parsed.summary, input.changedSince),
+  ];
   return {
     ok: errors.length === 0,
     applies: true,

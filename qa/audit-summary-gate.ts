@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { evaluateAuditGate } from './lib/audit-summary.ts';
 import { currentContentStamps } from './lib/content-stamps.ts';
+import { changedPathsIn } from './lib/git-changes.ts';
 import { repoRoot } from './lib/sources.ts';
 
 function option(name: string): string | undefined {
@@ -20,12 +21,13 @@ const bodyFile = option('body-file');
 const body = bodyFile === undefined ? (process.env.PR_BODY ?? '') : readFileSync(bodyFile, 'utf8');
 const base = option('base') ?? process.env.BASE_SHA ?? 'origin/master';
 const head = option('head') ?? process.env.HEAD_SHA ?? 'HEAD';
-const changedPaths = git(['diff', '-z', '--name-only', '--no-renames', `${base}...${head}`])
-  .split('\0')
-  .filter((changed) => changed !== '');
+const forkPoint = git(['merge-base', base, head]).trim();
+const changedPaths = changedPathsIn(repoRoot, forkPoint, head);
+if (changedPaths === null) throw new Error(`No se pudo comparar ${base} con ${head}.`);
 const result = evaluateAuditGate({
   body,
   changedPaths,
+  changedSince: (commit) => changedPathsIn(repoRoot, commit, head),
   get expected() {
     return currentContentStamps(repoRoot);
   },

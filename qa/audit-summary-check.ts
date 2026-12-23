@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { auditedPaths } from './lib/audit-surface.ts';
 import {
@@ -10,6 +12,7 @@ import {
 } from './lib/audit-summary.ts';
 import { currentContentStamps } from './lib/content-stamps.ts';
 import { scenarios } from './lib/content-fixtures.ts';
+import { changedPathsIn } from './lib/git-changes.ts';
 import { repoRoot } from './lib/sources.ts';
 
 const { test, done } = scenarios('audit-summary');
@@ -56,10 +59,15 @@ function recordReport(changes: ReportChanges = {}): AuditReportJson {
   };
 }
 
-function gate(body: string, changedPaths: readonly string[] = CONTENT_CHANGE) {
+function gate(
+  body: string,
+  changedPaths: readonly string[] = CONTENT_CHANGE,
+  changedSince: (commit: string) => readonly string[] | null = () => [],
+) {
   return evaluateAuditGate({
     body,
     changedPaths,
+    changedSince,
     expected: { documentHash: DOCUMENT, harnessHash: HARNESS },
     headSha: HEAD,
   });
@@ -252,17 +260,16 @@ test('16. names each broken rule of the block', () => {
   ]);
 });
 
-test('17. the note tells the reviewer about another commit and a dirty tree', () => {
-  const result = evaluateAuditGate({
-    body: formatAuditSummary(recordReport()).replace('cleanTree: true', 'cleanTree: false'),
-    changedPaths: CONTENT_CHANGE,
-    expected: { documentHash: DOCUMENT, harnessHash: HARNESS },
-    headSha: 'a'.repeat(40),
+test('17. fails when the audited surface changed after the audit, and names what changed', () => {
+  const asked: string[] = [];
+  const result = gate(formatAuditSummary(recordReport()), CONTENT_CHANGE, (commit) => {
+    asked.push(commit);
+    return ['README.md', 'backend/executor/internal/sandbox/args.go'];
   });
-  assert.match(
-    result.notes[0],
-    /, distinto: comprobá que lo posterior no toca la superficie; árbol limpio: no;/,
-  );
+  assert.deepEqual(asked, [HEAD]);
+  assert.deepEqual(result.errors, [
+    `La superficie auditada cambió después de la auditoría (commit ${HEAD}): backend/executor/internal/sandbox/args.go. Volvé a auditar sobre el último commit.`,
+  ]);
 });
 
 test('18. each clause of FR-032 is in the surface and what R12 leaves out is not', () => {
@@ -282,6 +289,64 @@ test('18. each clause of FR-032 is in the surface and what R12 leaves out is not
     'backend/api/config/audit.php.bak',
   ];
   assert.deepEqual(auditedPaths([...audited, ...free]), audited);
+});
+
+test('19. a later commit outside the audited surface keeps the summary valid', () => {
+  const later = ['README.md', 'backend/executor/internal/sandbox/args_test.go'];
+  const result = gate(formatAuditSummary(recordReport()), CONTENT_CHANGE, () => later);
+  assert.deepEqual(result.errors, []);
+});
+
+test('20. fails when the audited commit is unknown', () => {
+  const body = formatAuditSummary(recordReport());
+  const unknown = gate(body, CONTENT_CHANGE, () => null);
+  assert.deepEqual(unknown.errors, [
+    `No se puede comparar con el commit auditado (commit: ${HEAD}): no está en la rama. Volvé a auditar sobre el último commit.`,
+  ]);
+  const unstamped = gate(body.replace(`commit: ${HEAD}`, 'commit: null'));
+  assert.deepEqual(unstamped.errors, [
+    'No se puede comparar con el commit auditado (commit: null): no está en la rama. Volvé a auditar sobre el último commit.',
+  ]);
+});
+
+test('21. fails when the audit ran on a dirty tree or did not say', () => {
+  const body = formatAuditSummary(recordReport());
+  assert.deepEqual(
+    ['false', 'null'].map(
+      (value) => gate(body.replace('cleanTree: true', `cleanTree: ${value}`)).errors,
+    ),
+    [
+      [
+        'La auditoría corrió con cambios sin commitear (cleanTree: false): commiteá y volvé a auditar.',
+      ],
+      [
+        'La auditoría corrió con cambios sin commitear (cleanTree: null): commiteá y volvé a auditar.',
+      ],
+    ],
+  );
+});
+
+test('22. reads the changed paths from Git: an accent in a path, a rename and an unknown commit', () => {
+  const repo = mkdtempSync(path.join(tmpdir(), 'taller-audit-gate-'));
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-c', 'user.name=qa', '-c', 'user.email=qa@example.com', ...args], {
+      cwd: repo,
+      encoding: 'utf8',
+    }).trim();
+  try {
+    git('init', '-q');
+    writeFileSync(path.join(repo, 'viejo.txt'), 'uno\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'uno');
+    const first = git('rev-parse', 'HEAD');
+    git('mv', 'viejo.txt', 'año.txt');
+    git('commit', '-q', '-m', 'dos');
+    assert.deepEqual(changedPathsIn(repo, first, 'HEAD')?.toSorted(), ['año.txt', 'viejo.txt']);
+    assert.deepEqual(changedPathsIn(repo, 'HEAD', 'HEAD'), []);
+    assert.equal(changedPathsIn(repo, 'f'.repeat(40), 'HEAD'), null);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
 });
 
 done();

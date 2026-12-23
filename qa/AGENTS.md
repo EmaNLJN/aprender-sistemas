@@ -175,7 +175,8 @@ Usá respuestas simuladas para comprobar transporte sin llamadas públicas masiv
   ejecutor, sin restricción de corridas. Sus informes (`qa/curriculum-audit/`) son estado
   generado; un informe cuyos sellos no coinciden con el contenido, la plantilla o las imágenes
   actuales no vale. En los PR que tocan `qa/lib/audit-surface.ts`, el resumen va en la descripción
-  y lo comprueba `audit-summary`.
+  y lo comprueba `audit-summary`: si algo de esa superficie cambia después de la corrida, el
+  resumen deja de valer y hay que auditar de nuevo.
 - `node qa/project-kit-check.ts --docker` ejecuta Cargo/Go en contenedores
   descartables. Necesita las imágenes locales `rust:1.90-alpine` y
   `golang:1.25-alpine`; el script no las descarga.
