@@ -1,6 +1,8 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { CONTENT_URL, trackContentRequests } from '../lib/content-requests';
+import { copySaved, watchCopySaved } from '../lib/content-copy';
+import { isPortion, isSession, portionHeaders } from '../lib/content-portions';
+import { trackContentRequests, trackSessionRequests } from '../lib/content-requests';
 import { curriculumIds, frozenProgress, type StorageKey } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { readStorageAccess, watchStorageAccess } from '../lib/storage-access';
@@ -20,27 +22,15 @@ interface Pages {
 
 const STORAGE_KEYS = Object.keys(frozenProgress) as StorageKey[];
 const PROGRESS_SAVED = 'Tu progreso sigue guardado';
-const FAILED_RESOURCE = /Failed to load resource/;
+const ABORTED = /net::ERR_FAILED/;
+const PORTIONS_PER_START = 17;
 
-type ContentDocument = Record<string, Record<string, unknown>>;
-
-async function fetchRealDocument(route: Route): Promise<ContentDocument> {
-  const response = await route.fetch();
-  return (await response.json()) as ContentDocument;
-}
-
-async function fulfillWith(route: Route, change: (document: ContentDocument) => void) {
-  const document = await fetchRealDocument(route);
-  change(document);
-  await route.fulfill({ json: document });
-}
-
-async function failFirstThenContinue(page: Page, fail: (route: Route) => Promise<void>) {
+async function failFirstSessionThenFallBack(page: Page, fail: (route: Route) => Promise<void>) {
   let requests = 0;
-  await page.route(CONTENT_URL, async (route) => {
+  await page.route(isSession, async (route) => {
     requests += 1;
     if (requests === 1) await fail(route);
-    else await route.continue();
+    else await route.fallback();
   });
 }
 
@@ -91,18 +81,23 @@ test.describe('the five deep links and the full reload', () => {
   ];
 
   for (const link of links) {
-    test(`${link.name} opens and reloads with one content request per load`, async ({
+    test(`${link.name} opens with the 17 portions and reloads with the session alone`, async ({
       shell,
       lab,
       campaign,
       systems,
+      context,
       page,
     }) => {
-      const contentRequests = trackContentRequests(page);
+      await watchCopySaved(context);
+      const portionRequests = trackContentRequests(page);
+      const sessionRequests = trackSessionRequests(page);
 
       await shell.goto(link.url);
       await link.expectView({ lab, campaign, systems, shell });
-      expect(contentRequests).toHaveLength(1);
+      expect(await copySaved(page)).toBe(true);
+      expect(portionRequests).toHaveLength(PORTIONS_PER_START);
+      expect(sessionRequests).toHaveLength(1);
       await expect(shell.contentFailure).toHaveCount(0);
 
       await markDocument(page);
@@ -110,7 +105,8 @@ test.describe('the five deep links and the full reload', () => {
       await shell.contentFailure.or(page.locator('#main h1')).first().waitFor();
       expect(await documentWasReloaded(page)).toBe(true);
       await link.expectView({ lab, campaign, systems, shell });
-      expect(contentRequests).toHaveLength(2);
+      expect(portionRequests).toHaveLength(PORTIONS_PER_START);
+      expect(sessionRequests).toHaveLength(2);
       await expect(page).toHaveURL(link.url);
     });
   }
@@ -120,48 +116,56 @@ test.describe('the content does not arrive', () => {
   const failures: {
     name: string;
     kind: string;
+    url: (url: URL) => boolean;
     respond: (route: Route) => Promise<void>;
     console?: RegExp;
   }[] = [
     {
-      name: 'the request is aborted',
+      name: 'the session request is aborted',
       kind: 'network',
+      url: isSession,
       respond: (route) => route.abort(),
-      console: FAILED_RESOURCE,
+      console: ABORTED,
     },
     {
-      name: 'the server answers 404',
-      kind: 'version',
-      respond: (route) => route.fulfill({ status: 404, body: 'no existe' }),
-      console: FAILED_RESOURCE,
-    },
-    {
-      name: 'the server answers 500',
+      name: 'a portion answers 404',
       kind: 'status',
+      url: isPortion('guide'),
+      respond: (route) => route.fulfill({ status: 404, body: 'no existe' }),
+      console: /status of 404/,
+    },
+    {
+      name: 'a portion answers 500',
+      kind: 'status',
+      url: isPortion('guide'),
       respond: (route) => route.fulfill({ status: 500, body: 'falló' }),
-      console: FAILED_RESOURCE,
+      console: /status of 500/,
     },
     {
-      name: 'the body is not JSON',
+      name: 'the body of a portion is not JSON',
       kind: 'body',
+      url: isPortion('guide'),
       respond: (route) =>
-        route.fulfill({ status: 200, contentType: 'application/json', body: '<<<basura>>>' }),
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: portionHeaders('guide'),
+          body: '<<<basura>>>',
+        }),
     },
     {
-      name: 'a portion is absent',
-      kind: 'missing',
-      respond: (route) =>
-        fulfillWith(route, (document) => {
-          delete document.lab.go;
-        }),
+      name: 'a portion does not arrive',
+      kind: 'network',
+      url: isPortion('atlas.go'),
+      respond: (route) => route.abort(),
+      console: ABORTED,
     },
     {
       name: 'a portion has another shape',
       kind: 'shape',
+      url: isPortion('quests.rust'),
       respond: (route) =>
-        fulfillWith(route, (document) => {
-          document.quests.rust = {};
-        }),
+        route.fulfill({ status: 200, headers: portionHeaders('quests.rust'), json: {} }),
     },
   ];
 
@@ -174,7 +178,7 @@ test.describe('the content does not arrive', () => {
       page,
     }) => {
       if (failure.console) pageIssues.expectIssue(failure.console, `the ${failure.name} request`);
-      await page.route(CONTENT_URL, failure.respond);
+      await page.route(failure.url, failure.respond);
       await storage.seed(frozenProgress);
       await watchStorageAccess(context);
 
@@ -189,14 +193,14 @@ test.describe('the content does not arrive', () => {
     });
   }
 
-  test('shows the error when the request outlasts the 20 s cap', async ({
+  test('shows the error when the session outlasts the 20 s cap', async ({
     shell,
     storage,
     context,
     page,
   }) => {
     await page.clock.install();
-    await page.route(CONTENT_URL, () => {});
+    await page.route(isSession, () => {});
     await storage.seed(frozenProgress);
     await watchStorageAccess(context);
 
@@ -218,7 +222,7 @@ async function expectProgressUntouched({ storage, page }: { storage: StorageCont
 }
 
 test.describe('retrying', () => {
-  test('recovers the start on the second request without reloading the page', async ({
+  test('recovers the start on the second session without reloading the page', async ({
     shell,
     lab,
     storage,
@@ -226,10 +230,10 @@ test.describe('retrying', () => {
     pageIssues,
     page,
   }) => {
-    pageIssues.expectIssue(FAILED_RESOURCE, 'the first content request');
-    await failFirstThenContinue(page, (route) => route.abort());
+    pageIssues.expectIssue(ABORTED, 'the first session request');
+    await failFirstSessionThenFallBack(page, (route) => route.abort());
     await storage.seed(frozenProgress);
-    const contentRequests = trackContentRequests(page);
+    const sessionRequests = trackSessionRequests(page);
     await shell.goto(urls.exercise('rust-02', 'code'));
     await expect(shell.contentAlert).toContainText(PROGRESS_SAVED);
     await markDocument(page);
@@ -241,26 +245,26 @@ test.describe('retrying', () => {
     await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
     await expect(shell.contentFailure).toHaveCount(0);
     expect(await documentWasReloaded(page)).toBe(false);
-    expect(contentRequests).toHaveLength(2);
+    expect(sessionRequests).toHaveLength(2);
     const stored = await storage.snapshot();
     for (const key of STORAGE_KEYS) expect(stored[key]).toBe(frozenProgress[key]);
   });
 
-  test('shows the error again when the second request fails too', async ({
+  test('shows the error again when the second session fails too', async ({
     shell,
     pageIssues,
     page,
   }) => {
-    pageIssues.expectIssue(FAILED_RESOURCE, 'both content requests');
-    await page.route(CONTENT_URL, (route) => route.abort());
-    const contentRequests = trackContentRequests(page);
+    pageIssues.expectIssue(ABORTED, 'both session requests');
+    await page.route(isSession, (route) => route.abort());
+    const sessionRequests = trackSessionRequests(page);
     await shell.goto(urls.view('recorrido'));
 
     await shell.retryButton.click();
 
     await expect(shell.contentAlert).toContainText(PROGRESS_SAVED);
     await expect(shell.retryButton).toBeFocused();
-    expect(contentRequests).toHaveLength(2);
+    expect(sessionRequests).toHaveLength(2);
   });
 });
 
@@ -271,8 +275,8 @@ test.describe('the keyboard', () => {
     pageIssues,
     page,
   }) => {
-    pageIssues.expectIssue(FAILED_RESOURCE, 'the first content request');
-    await failFirstThenContinue(page, (route) => route.abort());
+    pageIssues.expectIssue(ABORTED, 'the first session request');
+    await failFirstSessionThenFallBack(page, (route) => route.abort());
 
     await shell.goto(urls.exercise('rust-02', 'code'));
     await expect(shell.retryButton).toBeFocused();
@@ -306,8 +310,8 @@ test.describe('on a phone', () => {
     pageIssues,
     page,
   }) => {
-    pageIssues.expectIssue(FAILED_RESOURCE, 'the first content request');
-    await failFirstThenContinue(page, (route) => route.abort());
+    pageIssues.expectIssue(ABORTED, 'the first session request');
+    await failFirstSessionThenFallBack(page, (route) => route.abort());
 
     await shell.goto(urls.exercise('rust-02', 'code'));
 
