@@ -1,3 +1,4 @@
+import { CODE_XP, PREDICTION_XP } from '../../../../entities/campaign/bridge';
 import type { MissionContextView } from '../../model/mission-bridges';
 
 interface MissionContextProps {
@@ -17,7 +18,7 @@ const MissionContext = ({ context, typeLabel }: MissionContextProps) => (
       </>
     ) : (
       <>
-        <span>{`${context.points}/30 XP · ${typeLabel}`}</span>
+        <span>{`${context.points}/${CODE_XP + PREDICTION_XP} XP · ${typeLabel}`}</span>
         <span>
           {`${context.code ? '✓' : '○'} Pruebas ${context.prediction ? '✓' : '○'} Predicción`}
         </span>

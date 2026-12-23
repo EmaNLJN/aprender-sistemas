@@ -5,13 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Exercise } from '../../../../entities/exercise';
 import { createLabSession, type LabSession } from '../../model/lab-session';
 
-const fakes = vi.hoisted(() => ({ available: true }));
+const fakes = vi.hoisted(() => ({ available: true, loadWarning: '' }));
 vi.mock('../../../../entities/exercise', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   labStore: {
     getProgress: () => ({ records: {}, selected: { rust: null, go: null } }),
     storageAvailable: () => fakes.available,
-    loadWarning: () => '',
+    loadWarning: () => fakes.loadWarning,
   },
 }));
 
@@ -78,6 +78,18 @@ describe('LabMap', () => {
     expect(
       screen.getByText(
         'El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de cerrar.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the warning of a degraded load', () => {
+    fakes.loadWarning = 'Se descartó 1 registro del laboratorio que no se pudo leer.';
+
+    render(<Harness />);
+
+    expect(
+      screen.getByText(
+        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método y notas para conservar lo que sigue.',
       ),
     ).toBeInTheDocument();
   });
