@@ -12,7 +12,9 @@ while [ $# -gt 0 ]; do
 done
 case "$phase" in users|tables|all) ;; *) echo "fase inválida: $phase" >&2; exit 64 ;; esac
 sql=${DB_GRANTS_SQL:-/db-grants.sql}
+# shellcheck disable=SC2043 # one role today; C4 adds its four accounts to this list
 for role in MAIL; do
+  value=''
   eval "value=\${${role}_DB_PASSWORD:-}"
   case "$value" in
     *[!A-Za-z0-9._~-]*|'') valid=no ;;
