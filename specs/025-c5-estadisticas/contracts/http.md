@@ -44,8 +44,8 @@ Valen para `stats/overview`, `stats/exercises` y `stats/students/{user}`.
 
 | Parámetro | Forma | Por omisión | 422 si |
 | --- | --- | --- | --- |
-| `from` | `AAAA-MM-DD` | `to` menos 29 días | no es una fecha válida, o falta habiendo `to` |
-| `to` | `AAAA-MM-DD` | hoy en la zona del taller | no es una fecha válida, es anterior a `from` o falta habiendo `from` |
+| `from` | `AAAA-MM-DD` | `to` menos 29 días | no es una fecha válida, es `9999-12-31` o falta habiendo `to` |
+| `to` | `AAAA-MM-DD` | hoy en la zona del taller | no es una fecha válida, es anterior a `from`, es `9999-12-31` o falta habiendo `from` |
 | `granularity` | `day`, `week` o `month` | `day` | otro valor |
 | — | — | — | el período tiene más de 366 días (`errors.to`) |
 
@@ -163,7 +163,7 @@ El primer intervalo empieza en `from` y el último termina en `to` inclusive. `s
   - `activeExercises`: los ejercicios activos.
   - `studentsStarted`: los alumnos con alguna fila de progreso en el catálogo.
   - `studentsSolved`: los que resolvieron al menos uno.
-  - `solvedMedian`: la mediana de resueltos por alumno, entre los que empezaron; es `null` si nadie empezó.
+  - `solvedMedian`: la mediana de ejercicios activos resueltos por alumno, entre los que empezaron; es `null` si nadie empezó o si el grupo no tiene ejercicios activos.
   - La parte del catálogo resuelta es `solvedMedian / activeExercises`.
 - **`exercises`:** cada ejercicio, también los retirados (`retired: true`), ordenado por catálogo, lenguaje, etapa e id.
   - `studentsStarted`: los alumnos con fila de progreso. Es vigente.
@@ -173,8 +173,8 @@ El primer intervalo empieza en `from` y el último termina en `to` inclusive. `s
   - `tests`: las pruebas con al menos un veredicto en el período, en el orden del ejercicio. `verdicts` es la cantidad de veredictos de los intentos que cuentan.
 - **`worlds`:**
   - `exercises`: los ejercicios activos del mundo;
-  - `solvedRows`: las filas resueltas de esos ejercicios, sumadas sobre los alumnos;
-  - `studentsWithSeals`: los alumnos con al menos un sello en el mundo;
+  - `solvedRows`: las filas resueltas de esos ejercicios, sumadas sobre los alumnos; un ejercicio cuyo vínculo con el mundo está retirado no suma;
+  - `studentsWithSeals`: los alumnos con al menos un sello en un ejercicio activo del mundo (mismo criterio que `solvedRows`);
   - `checkpoint`: el checkpoint, como en `prediction`.
 - **`workshops`:** cada taller de Sistemas por lenguaje (`rust` y `go`), también sin alumnos.
   - `stepsMarkedMedian` y `objectivesObservedMedian`: las medianas por alumno de los que lo empezaron, o `null`.
@@ -257,7 +257,7 @@ Responde para cualquier cuenta que exista y no esté en `deleting`, de cualquier
 - **`exercises`:** la grilla, en el orden del id.
   - `state` vale `solved` si hay `solvedAt`; `attempted` si hay intentos de la época o un último intento; y `started` si no.
   - `lastOutcome` es el resultado del último intento no cancelado que apunta el progreso, o `null`.
-  - De una pregunta sale sólo si respondió o si acertó, nunca la opción (Q1).
+  - De una pregunta sale sólo si respondió o si acertó, nunca la opción (Q1). Como en los agregados, `predictionAnswered` incluye al que acertó aunque su opción no esté guardada.
 - **`campaign`, `workshops` y `route`:** sólo banderas y conteos.
 
 ## 7. La ficha: `GET /api/admin/users/{user}` (extiende la spec 010)

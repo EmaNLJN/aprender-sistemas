@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { AUDITED_SURFACE } from './lib/audit-surface.ts';
@@ -50,6 +52,31 @@ function numberAfter(source: string, pattern: RegExp): number {
   const match = pattern.exec(source);
   assert.ok(match, `${String(pattern)} did not match`);
   return Number(match[1]);
+}
+
+// Runs a script with a stand-in for docker and returns the docker commands it sent.
+function dockerCallsOf(script: string): string[] {
+  const bin = mkdtempSync(path.join(tmpdir(), 'taller-fake-docker-'));
+  try {
+    writeFileSync(
+      path.join(bin, 'docker'),
+      `#!/bin/sh
+echo "$*" >> "${bin}/calls"
+case "$*" in
+  'compose config') echo 'name: demo' ;;
+  'volume ls'*) echo 'demo_mysql-bench-data' ;;
+  'network ls'*) echo 'demo_bench' ;;
+esac
+`,
+    );
+    chmodSync(path.join(bin, 'docker'), 0o755);
+    execFileSync('sh', [path.join(repoRoot, script)], {
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` },
+    });
+    return readFileSync(path.join(bin, 'calls'), 'utf8').trim().split('\n');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
 }
 
 const compose = parse(read('docker/compose.yaml'), { merge: true }) as Compose;
@@ -130,6 +157,53 @@ test('the deadline chain closes: executor write timeout < PHP request timeout, j
   );
   assert.ok(writeTimeout < requestTimeout);
   assert.ok(executorJobTimeout < secondsOf(worker.stop_grace_period));
+});
+
+test('the STATS_* settings that the API documents reach php, with the defaults of its config', () => {
+  const config = read('backend/api/config/stats.php');
+  const documented = read('backend/api/.env.example').split('\n');
+  const settings = [...config.matchAll(/env\('(STATS_\w+)', '?([^')]+)'?\)/g)];
+  assert.deepEqual(
+    settings.map(([, name]) => name),
+    [
+      'STATS_TIMEZONE',
+      'STATS_CACHE_SECONDS',
+      'STATS_MAX_EXECUTION_MS',
+      'STATS_RETRY_AFTER_SECONDS',
+    ],
+  );
+  for (const [, name, fallback] of settings) {
+    assert.equal(compose.services.php.environment?.[name], `\${${name}:-${fallback}}`, name);
+    assert.ok(documented.includes(`${name}=${fallback}`), `${name} is missing in .env.example`);
+  }
+});
+
+test('taking the stats bench down removes its services, volume and network, and nothing else', () => {
+  assert.deepEqual(dockerCallsOf('backend/api/scripts/stats-bench-down.sh'), [
+    'compose config',
+    'compose --profile stats-bench rm --stop --force bench mysql-bench',
+    'volume ls --quiet --filter label=com.docker.compose.project=demo --filter label=com.docker.compose.volume=mysql-bench-data',
+    'volume rm demo_mysql-bench-data',
+    'network ls --format {{.Name}} --filter label=com.docker.compose.project=demo --filter label=com.docker.compose.network=bench',
+    'network rm demo_bench',
+  ]);
+  const scripts = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+  assert.equal(
+    scripts.scripts['api:stats:bench:down'],
+    'sh backend/api/scripts/stats-bench-down.sh',
+  );
+});
+
+// `down -v` removes every volume of the project, the one of the real database included.
+test('nothing suggests removing volumes with down to clean up the stats bench', () => {
+  for (const file of [
+    'specs/025-c5-estadisticas/quickstart.md',
+    'specs/025-c5-estadisticas/plan.md',
+    'backend/api/AGENTS.md',
+    'backend/api/scripts/stats-bench.sh',
+  ]) {
+    assert.doesNotMatch(read(file), /down -v|down --volumes/, file);
+  }
 });
 
 const { 'executor-audit': auditExecutor, audit } = compose.services;

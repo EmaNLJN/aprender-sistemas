@@ -64,4 +64,4 @@ ALTER TABLE `attempts` DROP INDEX `attempts_attempted_at_user_outcome_index`,
   ADD INDEX `attempts_attempted_at_outcome_index` (`attempted_at`, `outcome`), ALGORITHM=INPLACE, LOCK=NONE;
 ```
 
-`counted` es una columna virtual: el índice cubriente la reemplaza con `legacy` y `outcome`, que la definen.
+`counted` es una columna virtual que las consultas leen y que el índice 500002 no guarda: con ella, ese índice **no** es cubriente. Sólo lo sería si las consultas filtraran con `legacy = 0` (y `outcome`), que es lo que la define. T017 lo tiene en cuenta: si el `EXPLAIN` no dice `Using index`, o cambia la consulta o cambia el índice.
