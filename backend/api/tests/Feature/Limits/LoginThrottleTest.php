@@ -43,6 +43,17 @@ it('counts the same email separately for each network', function () {
     expect($this->throttle->hit('ana@x.com', '10.0.0.2'))->toBeNull();
 });
 
+it('counts every spelling of an email as the same email', function () {
+    foreach (range(1, 5) as $ignored) {
+        $this->throttle->hit('ana@x.com', '10.0.0.1');
+    }
+
+    expect($this->throttle->hit("\u{FF41}na@x.com", '10.0.0.1'))->toBeBetween(1, 60);
+
+    $this->throttle->clear("\u{FF41}na@x.com", '10.0.0.1');
+    expect($this->throttle->hit('ana@x.com', '10.0.0.1'))->toBeNull();
+});
+
 it('limits a network to 60 attempts a minute across different emails', function () {
     foreach (range(1, 60) as $number) {
         expect($this->throttle->hit("user{$number}@x.com", '10.0.0.1'))->toBeNull();
