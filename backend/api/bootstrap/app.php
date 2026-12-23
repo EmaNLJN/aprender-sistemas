@@ -84,6 +84,8 @@ return Application::configure(basePath: dirname(__DIR__))
             Authorize::class,
         ]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureUserIsActive::class);
+        // A closed registration answers 404 to anyone, so it goes before the account checks.
+        $middleware->prependToPriorityList(before: EnsureUserIsActive::class, prepend: EnsureRegistrationOpen::class);
         $middleware->group('account', ['account.active', 'auth:web', 'account.expected']);
         $middleware->group('admin', ['account.active', 'auth:web', 'account.expected', 'verified', 'account.admin', 'throttle:admin']);
         $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/runs', 'api/runs/*', 'api/sync', 'api/progress/import')]);

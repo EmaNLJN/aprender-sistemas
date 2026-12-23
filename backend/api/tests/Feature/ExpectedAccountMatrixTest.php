@@ -59,6 +59,8 @@ it('covers all the routes that modify, so a new one cannot escape the matrix', f
         '/api/admin/users/{user}',
         '/api/admin/users/{user}/password-reset',
         '/api/auth/confirm-password',
+        '/api/auth/email/verification-notification',
+        '/api/auth/email/verify',
         '/api/auth/logout',
         '/api/me',
         '/api/me',
