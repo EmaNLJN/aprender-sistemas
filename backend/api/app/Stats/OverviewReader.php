@@ -4,47 +4,49 @@ namespace App\Stats;
 
 use App\Auth\AccountStatus;
 use App\Auth\Role;
+use App\Content\Record\RowFields;
 use App\Runs\Record\Instant;
 use Carbon\CarbonImmutable;
 
 final class OverviewReader
 {
+    // The period narrows the table before STRAIGHT_JOIN matches it with the buckets, so it is read once; empty buckets are filled in PHP.
     private const ATTEMPTS_SQL = <<<'SQL'
         select `b`.`bucket`, {attempt_counts},
           count(distinct case when `a`.`counted` = 1 then `a`.`user_id` end) as `students`
-        from {buckets}
-        left join (`attempts` as `a` join `users` as `u` on `u`.`id` = `a`.`user_id` and {population})
-          on `a`.`attempted_at` >= `b`.`starts` and `a`.`attempted_at` < `b`.`ends`
+        from `attempts` as `a`
+        join `users` as `u` on `u`.`id` = `a`.`user_id` and {population}
+        straight_join {buckets} on `a`.`attempted_at` >= `b`.`starts` and `a`.`attempted_at` < `b`.`ends`
+        where `a`.`attempted_at` >= ? and `a`.`attempted_at` < ?
         group by `b`.`bucket`
-        order by `b`.`bucket`
         SQL;
 
     private const SOLVES_SQL = <<<'SQL'
         select `b`.`bucket`,
           coalesce(sum(`p`.`server_solved_at` is not null), 0) as `server`,
-          coalesce(sum(`p`.`user_id` is not null and `p`.`server_solved_at` is null), 0) as `imported`
-        from {buckets}
-        left join (`exercise_progress` as `p` join `users` as `u` on `u`.`id` = `p`.`user_id` and {population})
-          on `p`.`solved_at` >= `b`.`starts` and `p`.`solved_at` < `b`.`ends`
+          coalesce(sum(`p`.`server_solved_at` is null), 0) as `imported`
+        from `exercise_progress` as `p`
+        join `users` as `u` on `u`.`id` = `p`.`user_id` and {population}
+        straight_join {buckets} on `p`.`solved_at` >= `b`.`starts` and `p`.`solved_at` < `b`.`ends`
+        where `p`.`solved_at` >= ? and `p`.`solved_at` < ?
         group by `b`.`bucket`
-        order by `b`.`bucket`
         SQL;
 
     private const NEW_STUDENTS_SQL = <<<'SQL'
-        select `b`.`bucket`, count(`u`.`id`) as `students`
-        from {buckets}
-        left join `users` as `u` on {population} and `u`.`created_at` >= `b`.`starts` and `u`.`created_at` < `b`.`ends`
+        select `b`.`bucket`, count(*) as `students`
+        from `users` as `u`
+        straight_join {buckets} on `u`.`created_at` >= `b`.`starts` and `u`.`created_at` < `b`.`ends`
+        where {population} and `u`.`created_at` >= ? and `u`.`created_at` < ?
         group by `b`.`bucket`
-        order by `b`.`bucket`
         SQL;
 
     private const IMPORTS_SQL = <<<'SQL'
-        select `b`.`bucket`, count(`i`.`id`) as `imports`
-        from {buckets}
-        left join (`progress_imports` as `i` join `users` as `u` on `u`.`id` = `i`.`user_id` and {population})
-          on `i`.`imported_at` >= `b`.`starts` and `i`.`imported_at` < `b`.`ends`
+        select `b`.`bucket`, count(*) as `imports`
+        from `progress_imports` as `i`
+        join `users` as `u` on `u`.`id` = `i`.`user_id` and {population}
+        straight_join {buckets} on `i`.`imported_at` >= `b`.`starts` and `i`.`imported_at` < `b`.`ends`
+        where `i`.`imported_at` >= ? and `i`.`imported_at` < ?
         group by `b`.`bucket`
-        order by `b`.`bucket`
         SQL;
 
     private const ACCOUNTS_SQL = 'select `role`, `status`, count(*) as `accounts` from `users` group by `role`, `status`';
@@ -80,9 +82,10 @@ final class OverviewReader
     /** @return array<string, mixed> */
     public function read(Period $period, CarbonImmutable $now): array
     {
-        $figures = $this->figures($period->bucketsJson());
+        $buckets = $period->buckets();
+        $figures = $this->figures($period, $period->bucketsJson(), count($buckets));
         $series = [];
-        foreach ($period->buckets() as $index => $bucket) {
+        foreach ($buckets as $index => $bucket) {
             $series[] = ['start' => $bucket['start'], ...$figures[$index]];
         }
 
@@ -91,30 +94,47 @@ final class OverviewReader
             'activeStudents' => $this->activeStudents($now),
             'invitations' => $this->invitations($now),
             'resetStudents' => $this->rows->one(StatsSql::fill(self::RESETS_SQL), [], 'progress_heads')->int('students'),
-            'totals' => $this->figures($period->wholeJson())[0],
+            'totals' => $this->figures($period, $period->wholeJson(), 1)[0],
             'series' => $series,
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function figures(string $bucketsJson): array
+    /** @return list<array<string, mixed>> one entry per bucket of the JSON, empty ones included */
+    private function figures(Period $period, string $bucketsJson, int $buckets): array
     {
-        $attempts = $this->rows->select(StatsSql::fill(self::ATTEMPTS_SQL), [$bucketsJson], 'attempts');
-        $solves = $this->rows->select(StatsSql::fill(self::SOLVES_SQL), [$bucketsJson], 'exercise_progress');
-        $students = $this->rows->select(StatsSql::fill(self::NEW_STUDENTS_SQL), [$bucketsJson], 'users');
-        $imports = $this->rows->select(StatsSql::fill(self::IMPORTS_SQL), [$bucketsJson], 'progress_imports');
+        $bindings = [$bucketsJson, $period->startsUtc(), $period->endsUtc()];
+        $attempts = $this->byBucket(self::ATTEMPTS_SQL, $bindings, 'attempts');
+        $solves = $this->byBucket(self::SOLVES_SQL, $bindings, 'exercise_progress');
+        $students = $this->byBucket(self::NEW_STUDENTS_SQL, $bindings, 'users');
+        $imports = $this->byBucket(self::IMPORTS_SQL, $bindings, 'progress_imports');
         $figures = [];
-        foreach ($attempts as $index => $row) {
+        for ($index = 0; $index < $buckets; $index++) {
+            $row = $attempts[$index] ?? null;
+            $solved = $solves[$index] ?? null;
             $figures[] = [
-                ...AttemptCounts::from($row),
-                'firstSolves' => ['server' => $solves[$index]->int('server'), 'imported' => $solves[$index]->int('imported')],
-                'newStudents' => $students[$index]->int('students'),
-                'imports' => $imports[$index]->int('imports'),
-                'studentsWhoRan' => $row->int('students'),
+                ...($row === null ? AttemptCounts::zero() : AttemptCounts::from($row)),
+                'firstSolves' => ['server' => $solved?->int('server') ?? 0, 'imported' => $solved?->int('imported') ?? 0],
+                'newStudents' => ($students[$index] ?? null)?->int('students') ?? 0,
+                'imports' => ($imports[$index] ?? null)?->int('imports') ?? 0,
+                'studentsWhoRan' => $row?->int('students') ?? 0,
             ];
         }
 
         return $figures;
+    }
+
+    /**
+     * @param  list<string>  $bindings
+     * @return array<int, RowFields>
+     */
+    private function byBucket(string $sql, array $bindings, string $source): array
+    {
+        $rows = [];
+        foreach ($this->rows->select(StatsSql::fill($sql), $bindings, $source) as $row) {
+            $rows[$row->int('bucket')] = $row;
+        }
+
+        return $rows;
     }
 
     /** @return list<array{role: string, status: string, count: int}> */

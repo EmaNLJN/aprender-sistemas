@@ -33,12 +33,11 @@ final class StudentDetailReader
     private const ATTEMPTS_PERIOD_SQL = 'select {attempt_counts} from `attempts` as `a` where `a`.`user_id` = ? and `a`.`attempted_at` >= ? and `a`.`attempted_at` < ?';
 
     private const ACTIVITY_SQL = <<<'SQL'
-        select `b`.`bucket`, count(`a`.`id`) as `attempts`
-        from {buckets}
-        left join `attempts` as `a` on `a`.`user_id` = ? and `a`.`counted` = 1
-          and `a`.`attempted_at` >= `b`.`starts` and `a`.`attempted_at` < `b`.`ends`
+        select `b`.`bucket`, count(*) as `attempts`
+        from `attempts` as `a`
+        straight_join {buckets} on `a`.`attempted_at` >= `b`.`starts` and `a`.`attempted_at` < `b`.`ends`
+        where `a`.`user_id` = ? and `a`.`counted` = 1 and `a`.`attempted_at` >= ? and `a`.`attempted_at` < ?
         group by `b`.`bucket`
-        order by `b`.`bucket`
         SQL;
 
     private const GRID_SQL = <<<'SQL'
@@ -89,12 +88,6 @@ final class StudentDetailReader
      */
     public function read(array $account, int $userId, Period $period, CarbonImmutable $now): array
     {
-        $activity = [];
-        $buckets = $period->buckets();
-        foreach ($this->rows->select(StatsSql::fill(self::ACTIVITY_SQL), [$period->bucketsJson(), $userId], 'attempts') as $index => $row) {
-            $activity[] = ['start' => $buckets[$index]['start'], 'attempts' => $row->int('attempts')];
-        }
-
         return [
             'account' => $account,
             'progress' => $this->progress($userId),
@@ -104,13 +97,29 @@ final class StudentDetailReader
                 'inPeriod' => AttemptCounts::from($this->rows->one(StatsSql::fill(self::ATTEMPTS_PERIOD_SQL), [$userId, $period->startsUtc(), $period->endsUtc()], 'attempts')),
                 'total' => AttemptCounts::from($this->rows->one(StatsSql::fill(self::ATTEMPTS_TOTAL_SQL), [$userId], 'attempts')),
             ],
-            'activity' => $activity,
+            'activity' => $this->activity($userId, $period),
             'quota' => $this->quota($userId, $now),
             'exercises' => $this->grid($userId),
             'campaign' => $this->campaign($userId),
             'workshops' => $this->workshops($userId),
             'route' => $this->route($userId),
         ];
+    }
+
+    /** @return list<array{start: string, attempts: int}> */
+    private function activity(int $userId, Period $period): array
+    {
+        $bindings = [$period->bucketsJson(), $userId, $period->startsUtc(), $period->endsUtc()];
+        $attempts = [];
+        foreach ($this->rows->select(StatsSql::fill(self::ACTIVITY_SQL), $bindings, 'attempts') as $row) {
+            $attempts[$row->int('bucket')] = $row->int('attempts');
+        }
+        $activity = [];
+        foreach ($period->buckets() as $index => $bucket) {
+            $activity[] = ['start' => $bucket['start'], 'attempts' => $attempts[$index] ?? 0];
+        }
+
+        return $activity;
     }
 
     /** @return array{epoch: int, resetAt: ?string, lastActivityAt: ?string} */

@@ -27,13 +27,13 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 
 ### R2. Los períodos se cortan en PHP y se cruzan con `JSON_TABLE`
 
-- **Decisión:** `Period` calcula en PHP los cortes de cada intervalo en la zona del taller (medianoche local de cada día, lunes de cada semana, día 1 de cada mes) y los pasa en UTC como un arreglo JSON. La consulta los convierte en filas con `JSON_TABLE(?, '$[*]' COLUMNS (… ERROR ON EMPTY ERROR ON ERROR))` y hace un `LEFT JOIN` por rango. Cada intervalo aparece aunque esté vacío, y `count(distinct …)` es exacto por intervalo.
+- **Decisión:** `Period` calcula en PHP los cortes de cada intervalo en la zona del taller (medianoche local de cada día, lunes de cada semana, día 1 de cada mes) y los pasa en UTC como un arreglo JSON. La consulta los convierte en filas con `JSON_TABLE(?, '$[*]' COLUMNS (… ERROR ON EMPTY ERROR ON ERROR))` y hace un `JOIN` por rango. Cada intervalo aparece aunque esté vacío, y `count(distinct …)` es exacto por intervalo.
 - **Por qué:** es exacto en cualquier zona, también con cambio de horario, y no depende de las tablas de zonas horarias de MySQL (`CONVERT_TZ` con nombres necesita `mysql_tzinfo_to_sql`, que nadie garantiza en los volúmenes existentes). `ERROR ON ERROR` hace que un corte mal formado falle en lugar de volverse `NULL`, que por omisión daría cero filas en silencio (manual, `JSON_TABLE`).
 - **Alternativas descartadas:**
   - `date(convert_tz(…, 'America/Argentina/Buenos_Aires'))`: depende de las tablas de zonas.
   - Un desfase fijo (`- interval 3 hour`): vale hoy para Buenos Aires y se rompe con una zona que cambie de hora.
   - Agrupar por hora en SQL y cortar en PHP: no permite contar alumnos distintos por día.
-- **Condición del `LEFT JOIN`:** el filtro de la población va dentro de la condición del join (`left join (attempts a join users u on … and <población>) on …`), no en el `WHERE`. Si fuera al `WHERE`, el intervalo vacío desaparecería.
+- **Una lectura por tabla (revisión de la implementación):** las series filtran primero por el período completo y recién después cruzan con los intervalos (`join`), así que un intervalo vacío no vuelve de MySQL y se completa en PHP con ceros. Los intervalos van en una tabla derivada con `limit`, que MySQL no puede fusionar: la materializa una vez y la une por hash. Con el `left join` desde los intervalos, la tabla se releía una vez por intervalo. `BucketReadsTest` lo mide con `Handler_read%`.
 
 ### R3. Las rutas por cuenta no usan caché; los agregados, 10 minutos
 
