@@ -1,10 +1,10 @@
 <?php
 
 use App\Admin\AdminMailQuota;
-use Tests\Support\Browser;
+use Tests\Feature\Limits\DatabaseDrivers;
 
 beforeEach(function () {
-    Browser::for($this)->useDatabaseDrivers();
+    DatabaseDrivers::useWithFixedClock();
     $this->quota = app(AdminMailQuota::class);
 });
 
@@ -35,7 +35,20 @@ it('gives back a released mail and takes nothing on a refusal', function () {
 it('starts again a day later and says how long is left', function () {
     reserveAll($this->quota, 7, 300);
 
-    expect($this->quota->availableIn(7))->toBeGreaterThanOrEqual(86300)->toBeLessThanOrEqual(86400);
+    expect($this->quota->availableIn(7))->toBe(86400);
     $this->travel(86401)->seconds();
+    expect($this->quota->reserve(7))->toBeTrue();
+});
+
+it('keeps the promise of Retry-After when the first reservation of the window was given back', function () {
+    config(['taller.mail.admin_daily_limit' => 2]);
+    $this->quota->reserve(7);
+    $this->quota->release(7);
+    $this->travel(10)->hours();
+    reserveAll($this->quota, 7, 2);
+    expect($this->quota->reserve(7))->toBeFalse();
+
+    $this->travel($this->quota->availableIn(7) + 1)->seconds();
+
     expect($this->quota->reserve(7))->toBeTrue();
 });

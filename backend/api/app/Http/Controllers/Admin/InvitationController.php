@@ -31,6 +31,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class InvitationController
 {
@@ -90,7 +91,7 @@ final class InvitationController
             return ApiError::of(ApiCode::TooManyRequests, headers: ['Retry-After' => (string) $this->quota->availableIn($adminId)]);
         }
 
-        $issued = $this->invitations->resend($found, $delivery);
+        $issued = $this->resendOrGiveTheMailBack($found, $delivery, $adminId);
         if ($delivery === Delivery::Email) {
             $this->mailbox->queue(OutgoingMail::invitation($issued));
         }
@@ -108,6 +109,19 @@ final class InvitationController
         }
 
         return response()->json(['data' => $data]);
+    }
+
+    private function resendOrGiveTheMailBack(Invitation $invitation, Delivery $delivery, int $adminId): IssuedInvitation
+    {
+        try {
+            return $this->invitations->resend($invitation, $delivery);
+        } catch (Throwable $error) {
+            if ($delivery === Delivery::Email) {
+                $this->quota->release($adminId);
+            }
+
+            throw $error;
+        }
     }
 
     public function destroy(int $invitation): Response

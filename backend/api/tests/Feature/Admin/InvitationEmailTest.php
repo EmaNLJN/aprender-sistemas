@@ -145,3 +145,19 @@ it('answers 503 and touches nothing without mail', function () {
     expect(DB::table('invitations')->count())->toBe(1)
         ->and(invitationOf('beto@x.com')->token_hash)->toBe($hash);
 });
+
+it('gives the quota back when the invitation vanishes before the resend locks it', function () {
+    inviteBatch($this, ['beto@x.com'], 'link');
+    $id = invitationOf('beto@x.com')->id;
+    $vanished = false;
+    DB::connection()->beforeExecuting(function (string $sql) use (&$vanished, $id) {
+        if (! $vanished && str_contains($sql, '`invitations`') && str_contains($sql, 'for update')) {
+            $vanished = true;
+            DB::delete('delete from invitations where id = ?', [$id]);
+        }
+    });
+
+    resendInvitation($this, $id, 'email')->assertNotFound();
+
+    expect($vanished)->toBeTrue()->and(reserveMails($this, 300))->toBe(300);
+});
