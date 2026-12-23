@@ -709,6 +709,20 @@ describe('importing without knowing the epoch', () => {
   });
 });
 
+describe('an answer that arrives after «Salir»', () => {
+  it.each(['copy', 'no copy'])('writes nothing back to the space (%s)', async (stored) => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      engine.afterSignOut('discard');
+      return upToDate(envelope);
+    });
+    if (stored === 'no copy') backing.removeItem('taller-v2:41:copia');
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();

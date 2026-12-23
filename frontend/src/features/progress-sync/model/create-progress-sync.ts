@@ -408,7 +408,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   async function loadPhoto(): Promise<void> {
     const generation = resets;
     const read = await transport.readProgress(null, new AbortController().signal);
-    if (generation !== resets) return;
+    if (stopped || generation !== resets) return;
     if (read.kind !== 'photo') {
       await handleFailure(
         read.kind === 'failed' ? read.failure : { kind: 'error', retryAfterSeconds: null },
@@ -557,6 +557,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     } finally {
       for (const operation of batch) inFlight.delete(operation.id);
     }
+    // After «Salir» or another account, an answer must not write the space again.
+    if (stopped) return;
     if (generation !== resets) {
       if (queueRecord().operations.length > 0) schedule.sendSoon();
       return;
