@@ -30,7 +30,7 @@ import {
 } from './lib/content-server.ts';
 import { contentVersion, curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import { loadAppShell, type AppShellModule } from './lib/legacy-sources.ts';
+import type { AppShellModule } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -83,7 +83,7 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-const REACT_VIEWS: ReadonlySet<string> = new Set(['atlas', 'proyecto', 'sistemas']);
+const REACT_VIEWS: ReadonlySet<string> = new Set(['recorrido', 'atlas', 'proyecto', 'sistemas']);
 
 function mountedText(node: FakeNode): string {
   if (node instanceof FakeText) return node.nodeValue;
@@ -130,6 +130,7 @@ const RESET_METHODS = [
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
   ['TallerSystems', 'resetSimulations'],
+  ['TallerRoute', 'resetTimer'],
 ] as const;
 
 await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorrido en blanco', async () => {
@@ -143,7 +144,10 @@ await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorri
     const original = target[method];
     // Si falta, no se espía: el clic falla con el `not a function` real de app.js.
     if (!original) continue;
-    target[method] = (...args) => (reset.push(`${adapter}.${method}`), original(...args));
+    const spy = (...args: unknown[]) => (reset.push(`${adapter}.${method}`), original(...args));
+    if (Object.isFrozen(target))
+      harness.context[adapter] = Object.freeze({ ...target, [method]: spy });
+    else target[method] = spy;
   }
   await harness.elements['confirm-reset']?.dispatch('click');
   await harness.flush();
@@ -308,7 +312,7 @@ async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<U
     filename: ENTRY,
   });
   await harness.flush();
-  return { harness, startApp: loadAppShell(harness.context).startApp };
+  return { harness, startApp: harness.context['deferredStartApp'] as AppShellModule['startApp'] };
 }
 
 await test('main.tsx without its call evaluates quietly and leaves #main empty', async () => {

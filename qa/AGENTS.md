@@ -12,7 +12,8 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   `loadSystemsUi` carga el motor y la interfaz de Sistemas con un único motor. Cargá siempre las fuentes
   por ahí: así los checks no dependen del formato ni de la ubicación del archivo.
   `runModule` evalúa una fuente como módulo en el contexto VM y devuelve sus exportaciones, y
-  `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` (un plugin de
+  `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` y deja la función en
+  `deferredStartApp`, del mismo paquete que las vistas (un plugin de
   esbuild la saca donde esté) para probar que evaluar no arranca. Con `withContent`, la fuente
   arranca con el contenido ya publicado por `qa/lib/publish-content-fixture.ts`, como lo deja la
   compuerta. `qa/lib/legacy-sources.ts` da `loadAppShell` (las exportaciones de `app.js`,

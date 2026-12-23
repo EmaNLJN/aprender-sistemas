@@ -76,8 +76,6 @@ const ids = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'lesson-dialog',
-  'lesson-content',
   'confirm-dialog',
   'cancel-reset',
   'confirm-reset',
@@ -139,6 +137,7 @@ function fakeAdapters(
       getExercises: () => [],
     },
     TallerAtlas: {},
+    TallerRoute: {},
     TallerProjectPage: {},
     TallerCampaign: {
       init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),

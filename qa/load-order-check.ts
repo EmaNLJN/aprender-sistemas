@@ -24,6 +24,7 @@ const STYLES = 'frontend/styles.css';
 const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
 const LAB_STYLES = 'frontend/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
+const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
 const SYSTEMS_UI = 'frontend/src/app/legacy/register-systems.tsx';
@@ -43,6 +44,8 @@ const BEFORE_APP_REASONS: Record<string, string> = {
   [SYSTEMS_UI]: 'app.js llama a window.TallerSystems?.init() al cargar y a mount() en render()',
   [CATALOGS]:
     'app.js lee window.GUIDE_DATA al cargar; syncLinkedLanguage() lee window.RUST_CAMPAIGN/GO_CAMPAIGN y campaign.js init() los pasa al motor al cargar app.js',
+  [ROUTE]:
+    'render() de app.js llama a window.TallerRoute.mount() sin guarda opcional en la vista recorrido, que es la vista por omisión',
   [ATLAS]:
     'render() de app.js llama a window.TallerAtlas.mount() sin guarda opcional en la vista atlas',
   [PROJECT_PAGE]:
