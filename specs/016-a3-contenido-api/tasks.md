@@ -25,8 +25,8 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
 
 ## Phase 3: User Story 1 - El taller abre con el contenido de la API (Priority: P1), con las historias 2 a 6 en el corte — U2 (onda 3: G, Q, E y K; onda 4: K)
 
-- [ ] T009 [P] [US1] G · Desde S1, specs en rojo del corte: `content-gate.spec.ts`, `gate-view.spec.ts`, `session-gate.spec.ts` y `session-view.spec.ts` en `frontend/src/app/boot/`, y `frontend/src/features/sign-in/model/sign-out.spec.ts` (FR-003, FR-010, FR-021, FR-027 y FR-028; el token guardado y los tres casos de F11a; Review Focus 1; plan 2.1)
-- [ ] T010 [US1] G · El corte en el front:
+- [x] T009 [P] [US1] G · Desde S1, specs en rojo del corte: `content-gate.spec.ts`, `gate-view.spec.ts`, `session-gate.spec.ts` y `session-view.spec.ts` en `frontend/src/app/boot/`, y `frontend/src/features/sign-in/model/sign-out.spec.ts` (FR-003, FR-010, FR-021, FR-027 y FR-028; el token guardado y los tres casos de F11a; Review Focus 1; plan 2.1)
+- [x] T010 [US1] G · El corte en el front:
   - en `frontend/src/shared/api/content/`: `content-source.ts`, `api-content-source.ts` e `index.ts`, y el borrado de `static-content-source.ts` y su spec;
   - en `frontend/src/app/boot/`: `content-gate.ts`, `gate-view.ts`, `session-gate.ts`, `session-view.ts`, `account-stages.ts` y `content-stage.ts`;
   - `frontend/src/app/content/content.ts`, `frontend/src/index.html`, `frontend/styles.css` y `frontend/vite.config.ts`;
@@ -42,7 +42,7 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
   - el nuevo `qa/e2e/specs/content-api.spec.ts`.
 
   (FR-002, FR-005, FR-012, FR-014, FR-016, FR-019, FR-021, FR-023 a FR-026, FR-038 a FR-041; SC-002 a SC-006; plan 2.4)
-- [ ] T013 K · La documentación en `AGENTS.md`, `README.md`, `docs/architecture.md`, `qa/AGENTS.md` y `docs/refactor-roadmap.md` (FR-018 y FR-043; plan 2.5)
+- [x] T013 K · La documentación en `AGENTS.md`, `README.md`, `docs/architecture.md`, `qa/AGENTS.md` y `docs/refactor-roadmap.md` (FR-018 y FR-043; plan 2.5)
 - [ ] T014 K · Compuerta de U2, con el peso y su condición de corte, `dump-globals` y la red tres veces, y el PR (FR-031, FR-034, FR-035 y FR-038; SC-001, SC-008 y SC-009; plan 2.6; quickstart §2)
 
 ## Phase 4: Polish — U3, contra el stack y el cierre (onda 5: K)
