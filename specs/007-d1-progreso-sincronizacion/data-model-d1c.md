@@ -18,7 +18,8 @@
 | `taller-v2:<id>:cola` | `QueueRecord`: la cola y las respuestas viejas que falta volver a evaluar | El motor, en cada cambio y en cada respuesta |
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
-| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072) | La importación del v1 confirmada (201 o 200) |
+| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está | La importación del v1 confirmada (201 o 200) |
+| `taller-v1-importado-marca` | `{userId, sha256}`: la cuenta que importó un crudo cuyo archivo no se pudo escribir, y su SHA-256. Mientras el v1 siga siendo ése, no se le ofrece a otra cuenta. No es progreso | La importación del v1 confirmada, sólo si el archivo falla |
 
 Las cuatro claves v1 (`taller-learning-v1`, `taller-laboratorio-v1`, `taller-campaign-v1` y `taller-systems-v1`) y sus respaldos **no se escriben ni se borran** fuera de esa importación (FR-072 y FR-074 enmendado). Los almacenes ya no las leen: leen el espacio.
 
@@ -36,7 +37,7 @@ export interface CopyRecord {
   readonly contentVersion: string | null;
   readonly etag: string | null; // el validador de GET /api/progress
   readonly resetAt: string | null;
-  readonly clockOffsetMs: number; // serverTime − sentAt del último lote
+  readonly clockOffsetMs: number; // serverTime − sentAt del último lote: para el aviso y para comparar, nunca para sellar
   readonly areas: ProgressAreas; // http.md, sección 5
 }
 
@@ -118,7 +119,7 @@ export type OperationBody =
 export type Operation = OperationBody & { readonly id: string; readonly at: string };
 ```
 
-`id` es un UUID v4 en minúsculas hecho con `crypto.getRandomValues` (FR-062). `at` es `new Date(Date.now() + clockOffsetMs).toISOString()`.
+`id` es un UUID v4 en minúsculas hecho con `crypto.getRandomValues` (FR-062). `at` es `new Date(Date.now()).toISOString()`, el reloj crudo del dispositivo *(enmendado el 2026-12-23: sumar el desfase contradecía a FR-002, que ya lo corrige en el servidor con `ahora − sentAt`)*.
 
 ### 3.2 La clave de campo
 
@@ -146,9 +147,10 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 | --- | --- | --- |
 | Ausente, o legible con `operations` y `deferred` vacías | Ausente | **Sincronizado:** se borran todas sus claves |
 | Legible con algo pendiente, o con copia de la época | — | Si `touchedAt` tiene más de 30 días (`2 592 000 000` ms), **vencido**: se borran todas sus claves. Si no, queda |
+| Ausente | Presente | Vence igual, a los 30 días del `createdAt` de la copia; si no se puede leer, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |
 
-Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*` ni las claves v1.
+Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*`, `taller-v1-importado-marca` ni las claves v1.
 
 ## 5. La traducción de la forma v1 a operaciones
 
@@ -158,7 +160,7 @@ El motor compara el estado anterior de cada almacén (su línea base) con el nue
 | --- | --- | --- |
 | recorrido `language` | Cambió | `preference.set` `routeLanguage` |
 | recorrido `minutes` | Cambió a 15, 25 o 45 | `preference.set` `focusMinutes` |
-| recorrido `completed`, `milestones`, `favorites` | Un id entró o salió | `route.mark` con `kind` `step`, `milestone` o `favorite`, `marked` según el caso |
+| recorrido `completed`, `milestones`, `favorites` | Un id entró o salió | `route.mark` con `kind` `step`, `milestone` o `favorite`, `marked` según el caso. La salida de un id que el contenido publicado no tiene no emite nada: la descartó el almacén al leer, no el alumno |
 | recorrido `quizAnswers[paso]` | Cambió a un entero de 0 o más | `route.quiz` con la versión del contenido publicado |
 | recorrido `notes[lenguaje][campo]` | Cambió | `route.note` |
 | laboratorio `selected[lenguaje]` | Cambió a un id | `preference.set` `labSelectedRust` o `labSelectedGo` |
@@ -179,7 +181,7 @@ Los textos se envían con los sustitutos sueltos reemplazados por U+FFFD (D1a, h
 
 ## 6. La traducción de las filas a la forma v1
 
-Al recibir una foto o un delta, el motor escribe en cada almacén lo que dicen las filas, salvo un campo con una operación pendiente cuyo reloj no es más viejo que el de la fila (`incomingWins` de `merge-rules.ts`). Una fila de contenido que el catálogo publicado no tiene se salta y queda en la copia (riesgo 7 de A3).
+Al recibir una foto o un delta, el motor escribe en cada almacén lo que dicen las filas, salvo un campo con una operación pendiente cuyo reloj, llevado al del servidor (`at + clockOffsetMs`), no es más viejo que el de la fila (`incomingWins` de `merge-rules.ts`). Una fila de contenido que el catálogo publicado no tiene se salta y queda en la copia (riesgo 7 de A3).
 
 | Fila | Campo v1 |
 | --- | --- |
