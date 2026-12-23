@@ -28,10 +28,10 @@
  * THE SOFTWARE.
  */
 import { basicSetup } from 'codemirror';
-import { EditorState, Prec, type Extension } from '@codemirror/state';
+import { Annotation, EditorState, Prec, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import type { CompletionSource } from '@codemirror/autocomplete';
-import { indentWithTab } from '@codemirror/commands';
+import { indentWithTab, isolateHistory } from '@codemirror/commands';
 import {
   autocompletion,
   completeFromList,
@@ -50,21 +50,24 @@ import { go } from '@codemirror/lang-go';
 export type EditorLanguage = 'rust' | 'go';
 
 export interface CodeEditorOptions {
-  language?: string;
-  onRun?: () => void;
-  onEscape?: () => void;
+  language: EditorLanguage;
+  doc: string;
+  maxLength: number;
+  label: string;
+  onChange: (text: string) => void;
+  onRun: () => void;
+  onEscape: () => void;
 }
 
 export interface CodeEditorController {
-  view: EditorView;
   focus(): void;
+  replaceText(text: string): void;
   destroy(): void;
 }
 
 type SnippetEntry = readonly [label: string, template: string, detail: string];
 
-const DEFAULT_MAX_LENGTH = 30000;
-const active = new WeakMap<HTMLTextAreaElement, CodeEditorController>();
+const programmaticReplacement = Annotation.define<boolean>();
 const keywords: Record<EditorLanguage, string[]> = {
   rust: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while'.split(
     ' ',
@@ -213,20 +216,15 @@ const highlighting = HighlightStyle.define([
   { tag: [tags.invalid], color: '#ffb2a4', textDecoration: 'underline' },
 ]);
 
-function createExtensions(
-  language: EditorLanguage,
-  textarea: HTMLTextAreaElement,
-  maximum: number,
-  { onRun, onEscape }: CodeEditorOptions,
-  onDocChanged: (text: string) => void,
-): Extension[] {
+function createExtensions(options: CodeEditorOptions): Extension[] {
+  const { language, maxLength, label, onChange, onRun, onEscape } = options;
   return [
     Prec.highest(
       keymap.of([
         {
           key: 'Mod-Enter',
           run: () => {
-            if (onRun) onRun();
+            onRun();
             return true;
           },
           preventDefault: true,
@@ -235,8 +233,7 @@ function createExtensions(
           key: 'Escape',
           run: (editor: EditorView) => {
             closeCompletion(editor);
-            if (onEscape) onEscape();
-            else editor.contentDOM.blur();
+            onEscape();
             return true;
           },
           preventDefault: true,
@@ -267,81 +264,39 @@ function createExtensions(
     indentUnit.of(language === 'go' ? '\t' : '    '),
     EditorState.tabSize.of(4),
     EditorState.changeFilter.of(
-      (transaction) => !transaction.docChanged || transaction.newDoc.length <= maximum,
+      (transaction) => !transaction.docChanged || transaction.newDoc.length <= maxLength,
     ),
     EditorView.contentAttributes.of({
-      'aria-label':
-        textarea.getAttribute('aria-label') ||
-        'Editor de código ' + (language === 'go' ? 'Go' : 'Rust'),
+      'aria-label': label,
       'aria-multiline': 'true',
       'data-gramm': 'false',
       spellcheck: 'false',
       autocapitalize: 'off',
     }),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) onDocChanged(update.state.doc.toString());
+      const replaced = update.transactions.some((transaction) =>
+        transaction.annotation(programmaticReplacement),
+      );
+      if (update.docChanged && !replaced) onChange(update.state.doc.toString());
     }),
     theme,
     syntaxHighlighting(highlighting),
   ];
 }
 
-export function mountCodeEditor(
-  textarea: HTMLTextAreaElement | null,
-  options: CodeEditorOptions = {},
+export function createCodeEditor(
+  parent: HTMLElement,
+  options: CodeEditorOptions,
 ): CodeEditorController {
-  if (!textarea || textarea.tagName !== 'TEXTAREA' || !textarea.parentNode)
-    throw new Error('TallerEditor.mount necesita un textarea conectado.');
-  active.get(textarea)?.destroy();
-  const language: EditorLanguage = options.language === 'go' ? 'go' : 'rust';
-  const parent = textarea.parentNode as HTMLElement;
-  const previous = {
-    display: textarea.style.display,
-    ariaHidden: textarea.getAttribute('aria-hidden'),
-  };
-  const maximum = textarea.maxLength > 0 ? textarea.maxLength : DEFAULT_MAX_LENGTH;
-  let destroyed = false;
-  let syncing = false;
-  const view = new EditorView({
-    doc: textarea.value,
-    extensions: createExtensions(language, textarea, maximum, options, (text) => {
-      if (destroyed) return;
-      textarea.value = text;
-      syncing = true;
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      syncing = false;
-    }),
-  });
-  parent.insertBefore(view.dom, textarea);
-  parent.classList.add('cm-enhanced');
-  textarea.style.display = 'none';
-  textarea.setAttribute('aria-hidden', 'true');
-
-  // Keep existing reset/import flows compatible if they set and dispatch input
-  // on the original textarea instead of rebuilding the workbench.
-  const syncExternal = () => {
-    if (syncing || destroyed || textarea.value === view.state.doc.toString()) return;
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: textarea.value } });
-  };
-  textarea.addEventListener('input', syncExternal);
-  const controller: CodeEditorController = {
-    view,
-    focus() {
-      if (!destroyed) view.focus();
+  const view = new EditorView({ parent, doc: options.doc, extensions: createExtensions(options) });
+  return {
+    focus: () => view.focus(),
+    replaceText(text) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        annotations: [programmaticReplacement.of(true), isolateHistory.of('full')],
+      });
     },
-    destroy() {
-      if (destroyed) return;
-      textarea.value = view.state.doc.toString();
-      destroyed = true;
-      textarea.removeEventListener('input', syncExternal);
-      view.destroy();
-      parent.classList.remove('cm-enhanced');
-      textarea.style.display = previous.display;
-      if (previous.ariaHidden === null) textarea.removeAttribute('aria-hidden');
-      else textarea.setAttribute('aria-hidden', previous.ariaHidden);
-      active.delete(textarea);
-    },
+    destroy: () => view.destroy(),
   };
-  active.set(textarea, controller);
-  return controller;
 }

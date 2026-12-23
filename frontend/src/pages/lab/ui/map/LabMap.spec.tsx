@@ -1,0 +1,96 @@
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import type { Exercise } from '../../../../entities/exercise';
+import { createLabSession, type LabSession } from '../../model/lab-session';
+
+const fakes = vi.hoisted(() => ({ available: true, loadWarning: '' }));
+vi.mock('../../../../entities/exercise', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  labStore: {
+    getProgress: () => ({ records: {}, selected: { rust: null, go: null } }),
+    storageAvailable: () => fakes.available,
+    loadWarning: () => fakes.loadWarning,
+  },
+}));
+
+const { default: LabMap } = await import('./LabMap');
+
+const catalog = [
+  {
+    id: 'rust-01',
+    language: 'rust',
+    topicId: 'a',
+    topic: 'Memoria',
+    stage: 1,
+    title: 'Uno',
+    intro: 'memoria',
+    why: '',
+    objective: '',
+  },
+  {
+    id: 'rust-02',
+    language: 'rust',
+    topicId: 'b',
+    topic: 'Errores',
+    stage: 5,
+    title: 'Dos',
+    intro: '',
+    why: '',
+    objective: '',
+  },
+] as unknown as Exercise[];
+
+const Harness = () => {
+  const [session, setSession] = useState<LabSession>(() => createLabSession());
+  return (
+    <LabMap
+      language="rust"
+      catalog={catalog}
+      filters={session.filters}
+      selectedId={null}
+      notify={vi.fn()}
+      onSessionChange={(change) => setSession(change)}
+      onOpen={vi.fn()}
+    />
+  );
+};
+
+describe('LabMap', () => {
+  it('names the search in the same status region after a level (X1, X2)', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const status = document.getElementById('lab-filter-status');
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar ejercicios' }), 'memoria');
+    await user.click(screen.getByRole('button', { name: /^Inicial/ }));
+
+    expect(document.getElementById('lab-filter-status')).toBe(status);
+    expect(status).toHaveTextContent('1 desafíos visibles para tu búsqueda.');
+    expect(screen.getByRole('button', { name: /^Inicial/ })).toHaveFocus();
+  });
+
+  it('warns when the storage is not available', () => {
+    fakes.available = false;
+    render(<Harness />);
+
+    expect(
+      screen.getByText(
+        'El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de cerrar.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the warning of a degraded load', () => {
+    fakes.loadWarning = 'Se descartó 1 registro del laboratorio que no se pudo leer.';
+
+    render(<Harness />);
+
+    expect(
+      screen.getByText(
+        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método y notas para conservar lo que sigue.',
+      ),
+    ).toBeInTheDocument();
+  });
+});

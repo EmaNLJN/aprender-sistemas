@@ -14,8 +14,8 @@ interface Review {
   detail: string;
 }
 
-// What the student reads for each result. The texts are the Spanish copy of the lab (lab.js:
-// reviewHTML and diagnose) and of the exercise (content/<language>/exercises/<id>/exercise.yaml).
+// What the student reads for each result. The texts are the Spanish copy of the lab (Review.tsx
+// and diagnose) and of the exercise (content/<language>/exercises/<id>/exercise.yaml).
 const TRANSPORT: Review = {
   heading: 'No pude ejecutar esta vez.',
   detail: 'No se pudo conectar al Playground.',

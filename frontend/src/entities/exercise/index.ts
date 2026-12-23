@@ -4,6 +4,7 @@ export { diagnose } from './model/diagnose';
 export type { Diagnosis } from './model/diagnose';
 export { liveHint } from './model/live-hint';
 export {
+  REFLECTION_MINIMUM,
   draftOf,
   isDueForReview,
   isReflectionSolved,
