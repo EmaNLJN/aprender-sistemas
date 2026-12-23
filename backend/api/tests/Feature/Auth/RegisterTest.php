@@ -117,3 +117,9 @@ it('counts the verification of the registration against the hourly three', funct
 
     expect($statuses)->toBe([202, 202, 429]);
 });
+
+it('answers 503 without mail before looking at the body', function () {
+    config(['taller.mail.required' => true]);
+
+    $this->browser->post('/api/auth/register', ['email' => 'no-es-un-email'])->assertStatus(503)->assertJsonPath('code', 'mail_unavailable');
+});

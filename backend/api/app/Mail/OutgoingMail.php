@@ -29,14 +29,15 @@ final readonly class OutgoingMail
         return self::build(MailKind::Invitation, $invitation->email, null, $issued->link(), CarbonImmutable::instance($invitation->expires_at), $ref);
     }
 
-    public static function passwordReset(string $to, string $name, IssuedResetLink $issued): self
+    public static function passwordReset(string $to, ?string $name, IssuedResetLink $issued): self
     {
         return self::build(MailKind::PasswordReset, $to, $name, $issued->url, $issued->expiresAt);
     }
 
-    public static function emailVerification(string $to, string $name, string $link, CarbonImmutable $expiresAt): self
+    /** Nameless: until the link is used, nobody has proved the address belongs to whoever typed the name. */
+    public static function emailVerification(string $to, string $link, CarbonImmutable $expiresAt): self
     {
-        return self::build(MailKind::EmailVerification, $to, $name, $link, $expiresAt);
+        return self::build(MailKind::EmailVerification, $to, null, $link, $expiresAt);
     }
 
     /** @throws LogicException for a kind that carries a link */

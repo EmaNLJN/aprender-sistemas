@@ -1,6 +1,8 @@
 <?php
 
+use App\Auth\AccountPasswords;
 use App\Auth\PasswordResetLinks;
+use App\Auth\PlainPassword;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -81,4 +83,34 @@ it('answers as before and queues nothing without mail', function () {
     changePasswordOf($this, 'x7Kp2mQ9vL4tZ8w')->assertSuccessful();
 
     expect(DB::table('mail_jobs')->count())->toBe(0);
+});
+
+function changePasswordTimes(object $test, int $times): void
+{
+    $test->browser->signIn($test->user);
+    $current = 'the-old-password-123';
+    foreach (range(1, $times) as $number) {
+        $next = "x7Kp2mQ9vL4tZ8w{$number}";
+        $test->browser->send('PUT', '/api/me/password', ['current_password' => $current, 'password' => $next, 'password_confirmation' => $next])->assertSuccessful();
+        $current = $next;
+    }
+}
+
+it('tells nothing to an address nobody confirmed', function () {
+    $this->user->forceFill(['email_verified_at' => null])->save();
+
+    changePasswordTimes($this, 1);
+    resetPasswordOf($this)->assertOk();
+
+    expect(DB::table('mail_jobs')->count())->toBe(0);
+});
+
+it('mails one account three password notices an hour', function () {
+    changePasswordTimes($this, 5);
+    expect(DB::table('mail_jobs')->count())->toBe(3);
+
+    $this->travel(3601)->seconds();
+    app(AccountPasswords::class)->set($this->user, PlainPassword::of('x7Kp2mQ9vL4tZ8w-later'));
+
+    expect(DB::table('mail_jobs')->count())->toBe(4);
 });

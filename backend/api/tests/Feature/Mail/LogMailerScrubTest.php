@@ -34,7 +34,7 @@ it('writes the three links with their tokens and the address scrubbed when the l
     $expiresAt = CarbonImmutable::now()->addHour();
     SendMail::dispatch(OutgoingMail::invitation($invitation));
     SendMail::dispatch(OutgoingMail::passwordReset('ana@x.com', 'Ana', new IssuedResetLink("https://taller.example/#restablecer={$resetToken}&email=ana%40x.com", $expiresAt)));
-    SendMail::dispatch(OutgoingMail::emailVerification('ana@x.com', 'Ana', "https://taller.example/#verificar={$verificationToken}", $expiresAt));
+    SendMail::dispatch(OutgoingMail::emailVerification('ana@x.com', "https://taller.example/#verificar={$verificationToken}", $expiresAt));
 
     MailWorld::runWorker();
     MailWorld::runWorker();

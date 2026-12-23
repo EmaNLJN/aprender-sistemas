@@ -7,9 +7,7 @@ use App\Auth\EmailVerifications;
 use App\Http\ApiCode;
 use App\Http\ApiError;
 use App\Http\CurrentAccount;
-use App\Http\MailUnavailable;
 use App\Http\Requests\VerifyEmailRequest;
-use App\Mail\MailAvailability;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,7 +17,6 @@ final class EmailVerificationController
     public function __construct(
         private EmailVerificationLinks $links,
         private EmailVerifications $verifications,
-        private MailAvailability $mail,
     ) {}
 
     public function send(Request $request): JsonResponse|Response
@@ -27,9 +24,6 @@ final class EmailVerificationController
         $user = CurrentAccount::of($request);
         if ($user->hasVerifiedEmail()) {
             return response()->noContent(202);
-        }
-        if (! $this->mail->isAvailable()) {
-            throw new MailUnavailable;
         }
         if (! $this->verifications->send($user)) {
             return ApiError::of(ApiCode::TooManyRequests, headers: ['Retry-After' => (string) $this->verifications->availableIn($user)]);

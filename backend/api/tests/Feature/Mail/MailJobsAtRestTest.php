@@ -22,7 +22,7 @@ it('keeps every address, name, token and link out of mail_jobs', function () {
     $mailbox = app(Mailbox::class);
     $mailbox->queue(OutgoingMail::invitation($invitation));
     $mailbox->queue(OutgoingMail::passwordReset($user->email, $user->name, $reset));
-    $mailbox->queue(OutgoingMail::emailVerification($user->email, $user->name, 'https://taller.example/#verificar=12.1760000000.abcdef', CarbonImmutable::now()->addHour()));
+    $mailbox->queue(OutgoingMail::emailVerification($user->email, 'https://taller.example/#verificar=12.1760000000.abcdef', CarbonImmutable::now()->addHour()));
 
     $payloads = DB::table('mail_jobs')->pluck('payload')->all();
     preg_match('/#restablecer=([^&]+)/', $reset->url, $resetToken);

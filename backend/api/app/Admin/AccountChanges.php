@@ -44,7 +44,7 @@ final class AccountChanges
             event(new AccountRestricted($targetId, $restriction));
         }
         if ($becameAdmin) {
-            $this->mailbox->queue(OutgoingMail::notice(MailKind::AdminRole, $target->email, $target->name));
+            $this->mailbox->queue(OutgoingMail::notice(MailKind::AdminRole, $target->email, $target->confirmedName()));
         }
 
         return $target;

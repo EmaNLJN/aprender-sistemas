@@ -97,3 +97,10 @@ it('has no GET route that verifies', function () {
 
     expect($reads)->toBeEmpty();
 });
+
+it('answers 503 without mail to a verified account too', function () {
+    config(['taller.mail.required' => true]);
+    $this->user->markEmailAsVerified();
+
+    askForVerification($this)->assertStatus(503);
+});

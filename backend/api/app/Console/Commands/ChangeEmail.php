@@ -39,8 +39,8 @@ final class ChangeEmail extends Command
         }
 
         Log::info('account.email_changed', ['user_id' => $user->id, 'from_hmac' => EmailFingerprint::of($current), 'to_hmac' => EmailFingerprint::of($new)]);
-        $notified = $mailbox->queue(OutgoingMail::notice(MailKind::EmailChanged, $current, $user->name));
-        $mailbox->queue(OutgoingMail::notice(MailKind::EmailChanged, $new, $user->name));
+        $notified = $mailbox->queue(OutgoingMail::notice(MailKind::EmailChanged, $current, $user->confirmedName()));
+        $mailbox->queue(OutgoingMail::notice(MailKind::EmailChanged, $new, $user->confirmedName()));
         $outcome = $notified ? 'le avisamos a las dos direcciones' : 'no se mandaron avisos: el taller no tiene correo';
         $this->info("Email cambiado: {$current} → {$new}. Se cerraron sus sesiones y {$outcome}.");
 

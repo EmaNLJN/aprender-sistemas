@@ -89,7 +89,7 @@ final class UserController
         } catch (ResetLinkThrottled $throttled) {
             return ApiError::of(ApiCode::TooManyRequests, headers: ['Retry-After' => (string) $throttled->secondsLeft]);
         }
-        $this->mailbox->queue(OutgoingMail::passwordReset($target->email, $target->name, $issued));
+        $this->mailbox->queue(OutgoingMail::passwordReset($target->email, $target->confirmedName(), $issued));
         Log::info('admin.password_reset_requested', ['target_id' => $user]);
 
         return response()->noContent(202);

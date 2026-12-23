@@ -22,6 +22,7 @@ return [
         'retry_seconds' => (int) env('MAIL_RETRY_SECONDS', 86400),
         'backoff' => collect(explode(',', (string) env('MAIL_BACKOFF', '60,300,900,3600')))->map(fn (string $seconds) => (int) $seconds)->all(),
         'admin_daily_limit' => 300,
+        'password_notices_per_hour' => 3,
         'timezone' => 'America/Argentina/Buenos_Aires',
     ],
 

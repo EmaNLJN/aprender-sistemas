@@ -10,10 +10,8 @@ use App\Auth\PublishedUser;
 use App\Auth\Registrations;
 use App\Http\ApiCode;
 use App\Http\ApiError;
-use App\Http\MailUnavailable;
 use App\Http\PasswordRejection;
 use App\Http\Requests\RegisterRequest;
-use App\Mail\MailAvailability;
 use App\Mail\Mailbox;
 use App\Mail\MailKind;
 use App\Mail\OutgoingMail;
@@ -29,14 +27,10 @@ final class RegisterController
         private PasswordRejection $rejection,
         private EmailVerifications $verifications,
         private Mailbox $mailbox,
-        private MailAvailability $mail,
     ) {}
 
     public function __invoke(RegisterRequest $request): JsonResponse
     {
-        if (! $this->mail->isAvailable()) {
-            throw new MailUnavailable;
-        }
         $email = $request->string('email')->toString();
         $name = $request->string('name')->toString();
         if (! $this->domains->permits($email)) {
@@ -63,7 +57,7 @@ final class RegisterController
     {
         $holder = User::where('email', $email)->first();
         if ($holder !== null) {
-            $this->mailbox->queue(OutgoingMail::notice(MailKind::RegistrationAttempt, $holder->email, $holder->name));
+            $this->mailbox->queue(OutgoingMail::notice(MailKind::RegistrationAttempt, $holder->email, $holder->confirmedName()));
         }
     }
 

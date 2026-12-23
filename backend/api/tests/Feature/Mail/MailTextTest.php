@@ -32,7 +32,7 @@ function invitationMail(): OutgoingMail
 
 function verificationMail(): OutgoingMail
 {
-    return OutgoingMail::emailVerification('beto@x.com', 'Beto', 'https://taller.example/#verificar=12.1760000000.abcdef', CarbonImmutable::parse('2026-10-12 19:30:00', 'UTC'));
+    return OutgoingMail::emailVerification('beto@x.com', 'https://taller.example/#verificar=12.1760000000.abcdef', CarbonImmutable::parse('2026-10-12 19:30:00', 'UTC'));
 }
 
 it('writes the resolved example of the contract byte by byte', function () {
@@ -75,7 +75,7 @@ it('gives each kind its fixed subject, greeting, text and closing', function (st
     'password changed' => ['password_changed', 'Cambió la contraseña de tu cuenta del taller', 'Hola, Beto:', 'La contraseña de tu cuenta del Taller Rust y Go acaba de cambiar, y las demás sesiones se cerraron.', 'Si fuiste vos, no tenés que hacer nada. Si no lo hiciste, avisale enseguida a quien administra el taller.'],
     'admin role' => ['admin_role', 'Ahora administrás el Taller Rust y Go', 'Hola, Beto:', 'Tu cuenta del Taller Rust y Go ahora tiene el rol de admin: podés invitar personas y administrar las cuentas.', 'Si no esperabas este cambio, avisale a quien administra el taller.'],
     'account deleted' => ['account_deleted', 'Borramos tu cuenta del Taller Rust y Go', 'Hola, Beto:', 'Tu cuenta del Taller Rust y Go y sus datos se borraron.', 'Si no lo pediste, avisale a quien administra el taller.'],
-    'email verification' => ['email_verification', 'Confirmá tu email para el Taller Rust y Go', 'Hola, Beto:', 'Para terminar de crear tu cuenta en el Taller Rust y Go, confirmá que este email es tuyo: abrí este enlace con la sesión iniciada.', 'Si no creaste una cuenta, ignorá este correo: una cuenta sin confirmar se borra sola a los 7 días.'],
+    'email verification' => ['email_verification', 'Confirmá tu email para el Taller Rust y Go', 'Hola:', 'Para terminar de crear tu cuenta en el Taller Rust y Go, confirmá que este email es tuyo: abrí este enlace con la sesión iniciada.', 'Si no creaste una cuenta, ignorá este correo: una cuenta sin confirmar se borra sola a los 7 días.'],
     'email changed' => ['email_changed', 'Cambió el email de tu cuenta del taller', 'Hola, Beto:', 'El email de tu cuenta del Taller Rust y Go cambió. Desde ahora ingresás con la dirección nueva, y las sesiones abiertas se cerraron.', 'Si no lo pediste, avisale enseguida a quien administra el taller.'],
     'registration attempt' => ['registration_attempt', 'Alguien intentó crear una cuenta con tu email', 'Hola, Beto:', 'Alguien intentó crear una cuenta nueva en el Taller Rust y Go con este email, que ya tiene una. No se creó nada.', 'Si fuiste vos, ingresá con tu cuenta; si olvidaste la contraseña, pedí otra desde la pantalla de ingreso. Si no fuiste vos, no tenés que hacer nada.'],
 ]);
