@@ -20,7 +20,8 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
 - Los checks importan archivos de `qa/` con extensión `.ts` explícita y sólo usan
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
-  los de operación (`compose-runs-check` e `init-env-check`), que leen `backend/` o necesitan la CLI de
+  los de operación (`compose-runs-check`, `curriculum-audit-check`, `init-env-check` y
+  `go-warm-cache-check`), que leen `backend/`, revisan archivos de operación o necesitan la CLI de
   `openssl`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
   `backend/` en su contexto, así que corre sólo los web, con `QA_CHECKS=web`. Un check nuevo que lea
   algo fuera del contexto de esa imagen va al grupo de operación.
@@ -94,7 +95,8 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Importación del progreso v1 (D1b) | `node qa/import-cases-check.ts` (el fixture compartido `qa/fixtures/shared/import-cases.json`: el crudo de cada copia, el normalizado que sale de los parsers del front, sin pérdida por sección, y los conteos; no se regenera); corre en `npm test` |
 | Plantilla del harness (`content/harness/`) | `node qa/content-harness-check.ts` (sus casos en `qa/fixtures/shared/harness-cases.json`, que también corre Pest) |
 | Caché precalentado de Go (`backend/executor/images/go/warm/main.go`) o los `imports` de un ejercicio de Go | `node qa/go-warm-cache-check.ts` (lee `backend/`: corre en `npm test`, no en la imagen web) |
-| Superficie auditada o resumen de la auditoría (B3) | `node qa/audit-summary-check.ts` (los catorce escenarios del contrato `audit-summary.md`; corre en `npm test`) y, con una corrida real, `npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md` |
+| Superficie auditada o resumen de la auditoría (B3) | `node qa/audit-summary-check.ts` (los escenarios del contrato `audit-summary.md`; corre en `npm test`) y, con una corrida real, `npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md` |
+| Entrada `npm run api:audit` (`qa/curriculum-audit.ts`) | `node qa/curriculum-audit-check.ts` (con un `docker` y un `git` falsos en el `PATH`, en una copia temporal; corre en `npm test`, no en la imagen web) |
 | Compose, Nginx o `init-env.sh` de las ejecuciones | `node qa/compose-runs-check.ts`, `node qa/nginx-api-blocks-check.ts` (las ubicaciones de `/api/runs` y `/api/sync` repiten las directivas de `/api/`) y `node qa/init-env-check.ts`; los tres corren en `npm test` |
 | Lógica, almacenes y componentes del front nuevo o movido | `npm run test:unit` (Vitest; también corre dentro de `npm test`) |
 | Enlaces, recargas, arranque con progreso, puentes entre vistas y aspecto del front | `npm run build && npm run test:e2e` (Playwright contra `dist/index.html`; no forma parte de `npm test`) |

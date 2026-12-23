@@ -277,11 +277,11 @@ node qa/runtime-check.ts rust --audit-record
 node qa/runtime-check.ts go --audit-record
 ```
 
-Para recompilar soluciones de referencia con los servicios reales (requiere conexión):
+Para recompilar unas pocas soluciones de referencia con los servicios reales (requiere conexión), elegí los IDs afectados:
 
 ```sh
-node qa/runtime-check.ts rust
-node qa/runtime-check.ts go
+node qa/runtime-check.ts rust --ids=rust-113
+node qa/runtime-check.ts go --ids=go-113
 ```
 
 Desde B3 la auditoría masiva es `npm run api:audit`: estos comandos quedan para verificar pocos IDs contra los Playgrounds hasta que A4 los retire. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.

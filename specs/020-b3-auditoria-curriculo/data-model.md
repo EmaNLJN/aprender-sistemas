@@ -36,7 +36,7 @@ Todos `final`; los de datos, `readonly`. Las firmas son las que obligan; los cue
 | `AuditPlan` | `__construct(ProgramComposer $composer)`; `programs(AuditCatalog $catalog, AuditSelection $selection): list<AuditProgram>` (lee la muestra de `audit.custom_test_sample`); `const ZERO_NONCE` | Arma los programas (FR-002, FR-003, FR-034) |
 | `AuditLimits` | `__construct(int $rustCompileMs, int $goCompileMs, int $runMs, int $compileMemoryMiB, int $runMemoryMiB, float $warningRatio)`; `static fromConfig(): self`; `compileMs(RunLanguage): int`; `memoryMiB(ExecutorPhase): int`; `isNear(PhaseTiming): bool` | Los límites del ADR 0005 y el umbral del aviso |
 | `PhaseTiming` | `__construct(int $ms, int $limitMs)`; `marginMs(): int`; `ratio(): float` (tres decimales) | El tiempo de una fase contra su límite |
-| `Diagnostic` | `static excerpt(?string $stderr, ?string $stdout): ?string` | Las primeras líneas del diagnóstico, recortadas |
+| `Diagnostic` | `static excerpt(?string $stderr, ?string $stdout): ?string` | Las líneas del diagnóstico desde la primera falla, recortadas |
 | `JudgedProgram` | `static judged(...)`, `static noVerdict(AuditProgram, ExecutorReply)`; propiedades públicas (ver el plan, T006) | Un programa decidido, sin la salida cruda |
 | `ProgramJudge` | `__construct(AuditLimits $limits)`; `judge(AuditProgram, ExecutorResult, Verdict): JudgedProgram` | La regla (FR-005 a FR-007, FR-022 a FR-025) |
 | `HostStamps` | `__construct(?string $commit, ?bool $cleanTree, ?string $rustImage, ?string $goImage)`; `static fromOptions(mixed $commit, mixed $cleanTree, mixed $rustImage, mixed $goImage): self` | Los sellos que trae la entrada (FR-020) |
@@ -147,7 +147,7 @@ Cada elemento de `programs`:
 | `finding` | un valor de `FindingKind` o `null` | |
 | `warning` | booleano | |
 | `noVerdictCause` | texto o `null` | `<causa>` o `<causa>:<estado HTTP>`: `status:500`, `invalid_body:200`, `connection`, o `unavailable` si siguió ocupado o inalcanzable después de las 10 rondas |
-| `diagnostic` | texto o `null` | Sólo en hallazgos y sin veredicto: hasta ocho líneas no vacías de `stderr` (o de `stdout` si `stderr` no tiene), sin las líneas de los marcadores (`__TALLER_`), cada una recortada a 200 caracteres con `…` |
+| `diagnostic` | texto o `null` | Sólo en hallazgos y sin veredicto: hasta ocho líneas no vacías de `stderr` (o de `stdout` si `stderr` no tiene), sin las líneas de los marcadores (`__TALLER_`), cada una recortada a 200 caracteres con `…`. Empiezan en la primera línea de falla (`error…`, `thread `, `panic: `, `fatal error: `), para saltear los avisos que el compilador imprime antes; sin ninguna, en la primera |
 
 El informe no lleva el token ni la salida completa de ningún programa (FR-021).
 
