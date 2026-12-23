@@ -1,13 +1,15 @@
 import type { RouteStore } from '../../../entities/guide';
 
-export const toggleStep: (store: RouteStore, stepId: string) => void = () => {
-  throw new Error('not implemented');
-};
+export function toggleStep(store: RouteStore, stepId: string): void {
+  store.toggleMark('completed', stepId);
+}
 
-export const answerQuiz: (store: RouteStore, stepId: string, answer: number) => void = () => {
-  throw new Error('not implemented');
-};
+export function answerQuiz(store: RouteStore, stepId: string, answer: number): void {
+  store.getProgress().quizAnswers[stepId] = answer;
+  store.save();
+}
 
-export const chooseMinutes: (store: RouteStore, minutes: number) => void = () => {
-  throw new Error('not implemented');
-};
+export function chooseMinutes(store: RouteStore, minutes: number): void {
+  store.getProgress().minutes = minutes;
+  store.save();
+}
