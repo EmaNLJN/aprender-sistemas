@@ -24,7 +24,7 @@ export interface ContentRequest {
 }
 
 export interface ContentSource {
-  read(names: readonly PortionName[], request: ContentRequest): Promise<readonly SourcePortion[]>;
+  read(names: readonly PortionName[], request: ContentRequest): Promise<ContentReading>;
 }
 
 export type ContentFailureKind =
