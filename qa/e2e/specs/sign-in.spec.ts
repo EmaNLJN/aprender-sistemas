@@ -61,6 +61,37 @@ test.describe('signing in', () => {
     await expect(access.field('Contraseña')).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  test('after a wrong password, the whole new one can be typed without losing the focus', async ({
+    access,
+    api,
+    pageIssues,
+    shell,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 422/, 'the 422 of the sign-in');
+    api.reply(
+      'POST /api/auth/login',
+      { status: 422, json: errorBody('auth_failed') },
+      {
+        status: 200,
+        json: { data: STUDENT },
+      },
+    );
+    await page.goto(urls.view('recorrido'));
+    await access.signIn(STUDENT.email, 'una frase equivocada del todo');
+    await expect(access.alert()).toBeFocused();
+    await access.field('Contraseña').click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(PASSWORD);
+    await expect(access.field('Contraseña')).toHaveValue(PASSWORD);
+    await expect(access.field('Contraseña')).toBeFocused();
+    api.account = STUDENT;
+    await page.keyboard.press('Enter');
+    await expect(shell.heading('recorrido')).toBeVisible();
+    expect(api.callsTo('POST /api/auth/login')[1]?.body).toMatchObject({ password: PASSWORD });
+  });
+
   test('waits for Retry-After before letting the button send again', async ({
     access,
     api,

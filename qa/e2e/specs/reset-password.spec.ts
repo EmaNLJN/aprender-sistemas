@@ -38,6 +38,32 @@ test.describe('the reset link', () => {
     await expect(shell.heading('recorrido')).toBeVisible();
   });
 
+  test('after a failed attempt, the whole new password can be typed again without losing the focus', async ({
+    access,
+    api,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 502/, 'the 502 of the reset');
+    api.reply(
+      'POST /api/auth/reset-password',
+      { status: 502, body: '<html>', contentType: 'text/html' },
+      { status: 200, json: {} },
+    );
+    await page.goto(LINK);
+    await access.chooseNewPassword(NEW_PASSWORD);
+    await expect(access.alert()).toBeFocused();
+    const retyped = 'una frase distinta y bastante larga';
+    for (const label of ['Contraseña nueva', 'Repetí la contraseña nueva']) {
+      await access.field(label).click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.type(retyped);
+      await expect(access.field(label)).toHaveValue(retyped);
+      await expect(access.field(label)).toBeFocused();
+    }
+  });
+
   test('an invalid, an expired and an unknown link show the same text', async ({
     access,
     api,

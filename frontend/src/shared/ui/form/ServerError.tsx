@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 
 interface ServerErrorProps {
   readonly messages: readonly string[];
@@ -9,9 +9,12 @@ interface ServerErrorProps {
 const ServerError = ({ messages, takeFocus, children }: ServerErrorProps) => {
   const regionRef = useRef<HTMLDivElement>(null);
   const text = messages.join('\n');
+  const focusRegion = useEffectEvent(() => {
+    if (takeFocus) regionRef.current?.focus();
+  });
   useEffect(() => {
-    if (takeFocus && text !== '') regionRef.current?.focus();
-  }, [takeFocus, text]);
+    if (text !== '') focusRegion();
+  }, [text]);
   if (messages.length === 0) return null;
   return (
     <div ref={regionRef} className="form-server-error" role="alert" tabIndex={-1}>

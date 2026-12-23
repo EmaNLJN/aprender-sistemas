@@ -101,6 +101,22 @@ describe('ServerError', () => {
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
   });
 
+  it('takes the focus once per message, not again when a corrected field gives the permission back', () => {
+    const messages = ['El email o la contraseña no son correctos.'];
+    const view = (takeFocus: boolean) => (
+      <>
+        <ServerError messages={messages} takeFocus={takeFocus} />
+        <input aria-label="Contraseña" />
+      </>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getByRole('alert')).toHaveFocus();
+    screen.getByLabelText('Contraseña').focus();
+    rerender(view(false));
+    rerender(view(true));
+    expect(screen.getByLabelText('Contraseña')).toHaveFocus();
+  });
+
   it('leaves the focus alone when a field has an error', () => {
     render(<ServerError messages={['Hay datos que corregir.']} takeFocus={false} />);
     expect(screen.getByRole('alert')).not.toHaveFocus();
