@@ -5183,7 +5183,7 @@ function acceptedRun() {
 
 ```ts
 await testAsync(
-  'Two tabs: a run keeps writing its held record after the save that merged the other tab',
+  'Two tabs: a run keeps its attempt and its result after the save that merged the other tab',
   async () => {
     const saved = new Map<string, string>();
     const tabA = openTab(saved);

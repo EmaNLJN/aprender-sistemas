@@ -5509,7 +5509,7 @@ export function createPlaygroundTransport(runCode: RunCode = playgroundRunCode):
 | Escenarios | Qué les pasa en F7a |
 | --- | --- |
 | Los 24 de almacén, importación y carga | Sin cambios |
-| «Two tabs: a run keeps writing its held record after the save that merged the other tab» | Cambia la inyección (un `fetch` que rechaza en lugar de `window.TallerRunner`); las tres aserciones son las mismas y recorre el adaptador, `runCode` y la falla de red |
+| «Two tabs: a run keeps its attempt and its result after the save that merged the other tab» | Cambia la inyección (un `fetch` que rechaza en lugar de `window.TallerRunner`); las tres aserciones son las mismas y recorre el adaptador, `runCode` y la falla de red |
 | Los otros 12 con el DOM falso: dos pestañas, la planificación de la importación, la predicción y su XP, la reflexión, el guardado degradado y el reset | Sin cambios; pasan por las reglas nuevas a través de `lab.js` |
 | Nuevo: «Reset during a run aborts it and the late answer writes nothing» | FR-050 y US4-5 sin E2E (F8-Q1) |
 | Nuevo: «lab.js bundles the lab store once and no engine or route store» | FR-015, el aislamiento de `lab.js` |
