@@ -39,12 +39,10 @@ test.describe('nothing secret is left behind', () => {
         location.href,
       ].join('\n'),
     );
-    const history: string[] = [page.url()];
-    for (let step = 0; step < 5; step += 1) {
-      const response = await page.goBack({ waitUntil: 'commit' });
-      if (response === null) break;
-      history.push(page.url());
-    }
+    const cdp = await page.context().newCDPSession(page);
+    const { entries } = await cdp.send('Page.getNavigationHistory');
+    const history = entries.map((entry) => entry.url);
+    expect(history.length).toBeGreaterThan(1);
     for (const secret of [SIGN_UP_PASSWORD, NEW_PASSWORD, INVITATION.token, RESET_LINK.token]) {
       expect(leftovers).not.toContain(secret);
       expect(consoleTexts.join('\n')).not.toContain(secret);
