@@ -64,6 +64,8 @@ export interface V1Archive {
 }
 ```
 
+La época es desconocida mientras no haya copia ni foto: no se envía nada, y el primer cambio encolado con la época conocida guarda la copia. Al llegar la primera foto, la cola se conserva si cada operación es posterior a `resetAt` (comparando su edad en el dispositivo con `serverTime − resetAt`) y, si no, se aparta entera (FR-075).
+
 Un registro ilegible (JSON inválido, otro `format` u otra forma) se trata como ausente, salvo en la limpieza de FR-069, donde se conserva (sección 4).
 
 ### 1.3 La memoria

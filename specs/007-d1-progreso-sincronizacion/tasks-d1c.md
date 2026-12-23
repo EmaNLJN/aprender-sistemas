@@ -17,6 +17,7 @@
 - [ ] T008 La importación del v1 y la nueva corrección (`v1-import.ts`, `reevaluate.ts`)
 - [ ] T009 Compuerta de U1
 - [ ] T010 El transporte (`frontend/src/features/progress-sync/api/sync-transport.ts`)
+  - **Requisito (2026-12-23).** `sendBatch`, y la lectura de la foto fuera del arranque, necesitan un tiempo máximo: el motor manda un pedido a la vez y uno que nunca responde lo deja sin sincronizar hasta recargar. Al vencer, devuelve `offline`.
 - [ ] T011 El motor, su contexto de React y la API pública (`create-progress-sync.ts`, `index.ts`)
 - [ ] T012 Compuerta de U2
 
@@ -25,6 +26,7 @@
 - [ ] T013 [P] [US2] La vinculación del almacenamiento (`shared/lib/progress-storage.ts`, `versioned-storage.ts`)
 - [ ] T014 [US2] Las entidades exportan su clave y su parser; la guarda R4 admite el armado
 - [ ] T015 [US2] La versión publicada, el contexto real y los adaptadores (`frontend/src/app/progress-sync/`)
+  - **Requisito (2026-12-23).** `labStore.applyImport` durante una ejecución reemplaza los registros: el que `lab.js` guarda antes del `await` queda huérfano y el `solvedAt` que escribe después se pierde. El adaptador no puede aplicar así mientras hay una ejecución en curso.
 - [ ] T016 [US2] El motor único y la etapa `progressStage`
 - [ ] T017 [US2] La etapa en `main.tsx` y `load-order-check`, `afterPublish` y `boot-check`
 - [ ] T018 [US2] Compuerta de U3

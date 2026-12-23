@@ -16,6 +16,21 @@
 > - **Dónde están los archivos.** El coordinador pidió los archivos de D1c en `specs/007-d1-progreso-sincronizacion/`, con `d1c` en el nombre; los de D1a y D1b quedan como están (research-d1b.md, R23, explica por qué los scripts de Spec Kit no sirven con nombres sufijados).
 > - **El código ya corrió, en parte.** Los módulos de las unidades 1 y 2, `progress-storage`, el cambio de `versioned-storage`, el puerto de `signOut` y el envoltorio de `app/progress-backup` corrieron en una copia descartable del árbol, con TypeScript 6.0.2, Vitest 5.0.3, Zustand 5.0.15, fishery 2.4.0, el ESLint y el Prettier del repositorio: 115 pruebas en verde, `tsc` y ESLint sin avisos, y `sha256Hex` igual a los 274 `starterHash` de `build/curriculum.meta.json`. La capa `app/progress-sync` pasó `tsc` contra tipos de reemplazo de las entidades. **No corrieron:** los cambios en las entidades, `boot-check`, los E2E, la integración con `main.tsx` y nada contra la base real (F11a completa, A3, A4 y F8 no están en `master`). T001 contrasta cada firma con la base.
 
+## Correcciones del 2026-12-23
+
+Una revisión encontró pérdidas de datos en el código que dicta este plan. Los fragmentos de abajo quedan como estaban; manda el código de `frontend/src/features/progress-sync/`, con estos cambios:
+
+- **Reloj.** `at` y `sentAt` van con el reloj crudo del dispositivo; el desfase sirve sólo para el aviso y para comparar lo pendiente con las filas (FR-062 enmendado).
+- **Cambios durante un envío.** Lo pendiente de un campo que iba en el lote se vuelve a sellar al llegar la respuesta.
+- **Época.** Es desconocida hasta que la diga una copia guardada o una foto, y sin ella no se envía. El primer cambio encolado guarda la copia. Con la época desconocida, la foto decide por edades si la cola es posterior a `resetAt`.
+- **«Borrar todo» propio.** Mientras corre no se envía, las respuestas de pedidos anteriores se ignoran, se limpia todo el espacio y se olvida la época (`ownReset` ya no se emite en `true`).
+- **Línea base.** Después de proyectar es lo que los almacenes guardaron; una desmarca de algo que el contenido no tiene no se envía.
+- **Calendario de envíos.** Vive en `send-schedule.ts`: cada cambio mueve su temporizador, reintento, `online` y `resume` consultan sin cola, y `Retry-After` es un piso.
+- **`stale_content`.** Sin lista `deferred`: se vuelve a corregir desde las filas de una foto fresca.
+- **Importación del v1.** Se archiva lo que se envió; si el archivo no se puede escribir, una marca impide ofrecerlo a otra cuenta.
+- **Limpieza y respaldos.** `clear()` recorre todos los respaldos usados y un espacio con sólo la copia de una época también vence.
+- **Avisos y salidas.** Descartar la copia no cierra el aviso, una cuenta deshabilitada no es «otra cuenta», y una respuesta posterior a «Salir» no escribe.
+
 ## Summary
 
 D1c es la tercera parte de D1: la mecánica del cliente. El enfoque, con sus razones en research-d1c.md:

@@ -53,7 +53,7 @@ Cada decisión dice qué se eligió, por qué, qué se descartó y cómo se veri
 
 ## R7. Los tiempos y los topes **(propuesta del plan)**
 
-- **Decisión.** Envía 2 s después de un cambio y, con cambios seguidos, como mucho cada 10 s; al arrancar, al volver la conexión (`online`), al volver a la pestaña si pasó más de un minuto sin hablar con el servidor, y al salir. No pasa de 60 pedidos en una ventana deslizante de 60 s. Reintenta a los 5, 15, 30 y 60 s, y después cada 60 s; un `Retry-After` manda. Un lote lleva hasta 200 operaciones y 1 572 864 bytes; con `keepalive`, hasta 61 440 bytes.
+- **Decisión.** Envía 2 s después de un cambio y, con cambios seguidos, como mucho cada 10 s; al arrancar, al volver la conexión (`online`), al volver a la pestaña si pasó más de un minuto sin hablar con el servidor, y al salir. No pasa de 60 pedidos en una ventana deslizante de 60 s. Reintenta a los 5, 15, 30 y 60 s, y después cada 60 s; un `Retry-After` es un piso que ningún cambio adelanta. El reintento, `online` y `resume` consultan aunque la cola esté vacía. Un lote lleva hasta 200 operaciones y 1 572 864 bytes; con `keepalive`, hasta 61 440 bytes.
 - **Por qué.** FR-063 pide «poco después de un cambio» y no más de una consulta por minuto sin cambios. Con 1.000 cuentas activas (ADR 0006 S2), un lote cada 10 s da los 100 pedidos por segundo que la spec contrasta en SC-010. Los topes de bytes dejan margen bajo los 2 MiB de Nginx y bajo los 64 KiB de `keepalive` (MDN: «The body size for keepalive requests is limited to 64 kibibytes»). Las constantes viven en un solo módulo (`model/sync-limits.ts`) para ajustarlas con la medición de D1a.
 - **Descartado.** Un pedido por tecla: lo que FR-062 prohíbe. Un intervalo fijo sin cambios: consulta de más.
 
