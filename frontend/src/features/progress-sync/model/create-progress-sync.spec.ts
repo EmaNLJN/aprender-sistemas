@@ -5,6 +5,7 @@ import { CONTENT_VERSION } from './progress-context.fixture';
 import {
   START,
   USER_ID,
+  V1_KEYS,
   bootOptions,
   countingFill,
   fakeScheduler,
@@ -473,7 +474,7 @@ describe('importing (FR-072, FR-073)', () => {
       randomFill: countingFill(),
     });
     const { options, backing } = bootOptions();
-    backing.setItem('taller-learning-v1', candidate.texts.route!);
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
     await engine.boot({ ...options, v1: { ...options.v1, candidate } });
     expect(engine.state.getState().importQuestion).toEqual({
       source: 'storage',
@@ -492,7 +493,7 @@ describe('importing (FR-072, FR-073)', () => {
       lastImport: report,
       importNotice: IMPORTED,
     });
-    expect(backing.getItem('taller-learning-v1')).toBeNull();
+    expect(backing.getItem(V1_KEYS.route)).toBeNull();
     expect(backing.getItem('taller-v1-importado:41')).not.toBeNull();
   });
 

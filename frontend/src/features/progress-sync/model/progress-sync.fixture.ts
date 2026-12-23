@@ -16,11 +16,12 @@ import type { FillRandom } from './uuid-v4';
 
 export const USER_ID = 41;
 export const START = Date.UTC(2026, 9, 28, 12);
+// The engine receives the keys, so these are not the real v1 ones (R1 of the seams guard).
 export const V1_KEYS = {
-  route: 'taller-learning-v1',
-  lab: 'taller-laboratorio-v1',
-  campaign: 'taller-campaign-v1',
-  systems: 'taller-systems-v1',
+  route: 'v1-route',
+  lab: 'v1-lab',
+  campaign: 'v1-campaign',
+  systems: 'v1-systems',
 } as const;
 
 export function upToDate(envelope: SyncEnvelope): SendOutcome {
