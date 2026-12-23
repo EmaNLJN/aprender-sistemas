@@ -74,7 +74,8 @@ async function test(name: string, run: () => Promise<void> | void): Promise<void
 await test('arranque: main.tsx se evalúa sin excepciones y #main queda con contenido', async () => {
   const { elements, errors } = await bootApp();
   assert.deepEqual(errors, []);
-  assert.notEqual(elements['main']?.innerHTML, '');
+  const main = elements['main'];
+  assert.notEqual(main ? main.innerHTML + mountedText(main) : '', '');
 });
 
 await test('adaptadores: cada window.Taller* real publica los métodos que consume app.js', async () => {
@@ -337,7 +338,8 @@ function recordInitializations(harness: BootHarness): string[] {
     const original = target[method];
     if (!original) continue;
     target[method] = (...args) => {
-      const mainWasEmpty = harness.elements['main']?.innerHTML === '';
+      const main = harness.elements['main'];
+      const mainWasEmpty = main !== undefined && main.innerHTML + mountedText(main) === '';
       initializations.push(`${adapter}.${method}${mainWasEmpty ? '' : ' after drawing'}`);
       return original(...args);
     };
@@ -363,7 +365,8 @@ await test('startApp initializes in order and draws the first view', async () =>
     ),
   ];
   assert.deepEqual(firstReads, STORAGE_KEYS_IN_ORDER);
-  assert.notEqual(harness.elements['main']?.innerHTML, '');
+  const main = harness.elements['main'];
+  assert.notEqual(main ? main.innerHTML + mountedText(main) : '', '');
 });
 
 await test('a second startApp call fails', async () => {
@@ -378,6 +381,12 @@ await test('a second startApp call fails', async () => {
   );
   assert.equal(harness.listenerCount(), listenersBefore);
   assert.equal(harness.intervals, intervalsBefore);
+});
+
+await test('startApp registers no interval', async () => {
+  const { harness, startApp } = await evaluateWithoutStartCall();
+  startApp();
+  assert.equal(harness.intervals, 0);
 });
 
 const CONTENT_URL = `/content/curriculum.${contentVersion()}.json`;
@@ -472,7 +481,8 @@ await test('a retry that succeeds starts the views without a second boot', async
   await harness.flush();
   assert.deepEqual(harness.errors, []);
   assert.ok(publishedGlobals(harness.context).includes('TallerLab'), 'the views did not start');
-  const markup = harness.elements['main']?.innerHTML ?? '';
+  const main = harness.elements['main'];
+  const markup = main ? main.innerHTML + mountedText(main) : '';
   assert.notEqual(markup, '');
   assert.equal(markup.includes('No se pudo cargar el contenido'), false);
   assert.equal(server.requests.length, 2);
