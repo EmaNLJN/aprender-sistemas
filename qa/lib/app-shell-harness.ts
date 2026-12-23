@@ -76,8 +76,6 @@ const ids = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'lesson-dialog',
-  'lesson-content',
   'confirm-dialog',
   'cancel-reset',
   'confirm-reset',
@@ -137,12 +135,10 @@ function fakeAdapters(
       getExercises: () => [],
     },
     TallerAtlas: {},
+    TallerRoute: {},
     TallerLibrary: {},
     TallerProjectPage: {},
-    TallerCampaign: {
-      init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
-      sync: syncBehavior,
-    },
+    TallerCampaign: { sync: syncBehavior },
     TallerSystems: {
       init: () => ({ loadWarning: options.warnings?.systems ?? '' }),
       sync: () => {
@@ -151,6 +147,7 @@ function fakeAdapters(
       },
     },
     TallerCampaignEngine: {
+      init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
       exportState: () => campaignExport,
       planImport: planFor('campaign'),
       applyImport: asPromise(applyFor('campaign')),

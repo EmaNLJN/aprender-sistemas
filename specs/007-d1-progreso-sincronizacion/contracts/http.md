@@ -43,7 +43,7 @@ Un cuerpo que no es un objeto JSON, que no es JSON válido (incluidos los surrog
 
 ### 3.2 Las operaciones
 
-Cada operación lleva `id`, `type`, `at` (el reloj con que el dispositivo selló el cambio: `Date.now()` más el desfase que informó `serverTime`) y los campos de su tipo. **Un campo de más o de menos la deja `rejected` con `invalid`.** Las dieciséis:
+Cada operación lleva `id`, `type`, `at` (el reloj crudo del dispositivo al sellar el cambio, `Date.now()`, sin desfase: el mismo reloj de `sentAt`) *(enmendado el 2026-12-23: sumar el desfase contradecía a FR-002, que ya lo corrige en el servidor con `ahora − sentAt`)* y los campos de su tipo. **Un campo de más o de menos la deja `rejected` con `invalid`.** Las dieciséis:
 
 | `type` | Campos | Referencias y rangos | Escribe (tipos de campo de [merge-rules.md](./merge-rules.md)) |
 | --- | --- | --- | --- |
@@ -185,7 +185,7 @@ Ante un 409 `client_outdated` el cliente **conserva** la cola. Ante un 409 `epoc
 
 Para D1c; D1a lo fija y no lo implementa:
 
-- Sellar cada operación con `Date.now()` más el desfase de `serverTime`, juntar los cambios sucesivos de un campo en una operación y partir la cola en lotes de a lo sumo 200 operaciones y de 2 MiB (el envío al cerrar la pestaña con `fetch` y `keepalive` tiene un tope de 64 KiB por pedido del navegador, así que ese envío es de a lotes más chicos).
+- Sellar cada operación con `Date.now()`, sin desfase *(enmendado el 2026-12-23: sumar el desfase contradecía a FR-002, que ya lo corrige en el servidor con `ahora − sentAt`)*, juntar los cambios sucesivos de un campo en una operación y partir la cola en lotes de a lo sumo 200 operaciones y de 2 MiB (el envío al cerrar la pestaña con `fetch` y `keepalive` tiene un tope de 64 KiB por pedido del navegador, así que ese envío es de a lotes más chicos).
 - Mandar `knownRevision` y `knownContentVersion` en cada lote, y aplicar `changes` a su copia: con `full: true` la reemplaza; si no, fusiona fila por fila con las mismas reglas ([merge-rules.md](./merge-rules.md)), respetando lo que todavía tiene en la cola.
 - Reintentar un lote sin respuesta con las mismas operaciones y los mismos `id`.
 - Tratar los textos con surrogates sueltos antes de enviarlos: el servidor responde 422, no 500.

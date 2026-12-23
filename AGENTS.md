@@ -6,7 +6,7 @@ Taller educativo en español con ejercicios de Rust/Go y simulaciones de Sistema
 La interfaz migra por funcionalidades a **React con TypeScript/TSX**; Vite construye
 un HTML y su contenido, y Nginx los sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/`
 (ADR 0004). Los compiladores son los Playgrounds oficiales.
-Atlas, Proyecto y Sistemas ya están migradas; el resto conserva adaptadores legacy temporales.
+Atlas, Proyecto, Sistemas y Campaña ya están migradas; el resto conserva adaptadores legacy temporales.
 
 ## Organización
 
@@ -28,7 +28,7 @@ Atlas, Proyecto y Sistemas ya están migradas; el resto conserva adaptadores leg
 El repositorio se reparte en `frontend/` (la web), `backend/` (`api/` y `executor/`) y `docker/`
 (Compose y Nginx), según el ADR 0007; `content/`, `tools/`, `qa/`, `build/` y `dist/` quedan en
 la raíz. `frontend/` conserva sólo las vistas legacy que faltan migrar a React (`app.js`,
-`lab.js`, `campaign.js`, `lab-explorers.js` y `quest-explorers.js`).
+`lab.js`, `lab-explorers.js` y `quest-explorers.js`).
 El resto vive en `frontend/src/` por capas FSD (`app`, `pages`, `features`, `entities`,
 `shared`); el mapa está en `docs/architecture.md`. `qa/` reúne verificaciones e investigación; `docs/` contiene reglas
 específicas de desarrollo; `.agents/skills/` contiene las skills del proyecto.
@@ -293,8 +293,9 @@ capacidades, verificando fuente y alcance además de popularidad.
 Antes de cerrar un cambio, ejecutá los checks aplicables de `qa/AGENTS.md` y
 `git diff --check`. Informá resultados y limitaciones. En cada PR, `.github/workflows/ci.yml`
 corre los checks del front, de la API (Pint, PHPStan y Pest) y del ejecutor, gitleaks sobre
-sus commits, React Doctor y el lint de infraestructura (job `infra`): un PR se mergea con todos en
-verde. Un PR que sólo cambia Markdown fuera de `content/` saltea los tres primeros, y GitHub los
+sus commits, React Doctor y el lint de infraestructura (job `infra`); además,
+`.github/workflows/audit-summary.yml` comprueba el resumen de la auditoría del currículo cuando el
+PR toca la superficie auditada: un PR se mergea con todos en verde. Un PR que sólo cambia Markdown fuera de `content/` saltea los tres primeros, y GitHub los
 cuenta en verde (`.github/scripts/needs-full-ci.sh`); gitleaks e `infra` corren siempre. React
 Doctor corre sólo si el PR toca React (`.github/scripts/touches-react.sh`) y falla por un error
 nuevo, no por avisos. Para documentación,

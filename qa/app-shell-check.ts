@@ -619,14 +619,12 @@ await test('almacén: un guardado de otro consumidor actualiza el pie', () => {
   assert.equal(harness.elements['save-label']?.textContent, 'Exportá para conservar tu avance');
 });
 
-await test('almacén: desmarcar un paso, quitar un favorito y vaciar una nota se conservan al recargar', async () => {
+await test('almacén: quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
-  await changeField(harness, 'change', { stepCheck: 'go-save' });
   harness.toggleFavorite('rustlings');
   await changeField(harness, 'input', { note: 'learned' }, '');
   const reloaded = buildHarness({ storedRaw: harness.storage.get(STORAGE_KEY) ?? '' });
   const exported = await exportedProgress(reloaded);
-  assert.deepEqual(exported.completed, ['rust-ownership']);
   assert.deepEqual(exported.favorites, []);
   assert.deepEqual(exported.notes, {
     rust: localProgress.notes.rust,
@@ -753,7 +751,7 @@ await test('accesibilidad: aria-pressed marca el idioma activo y aria-current la
 
 await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza la barra lateral', () => {
   const harness = buildHarness({ hash: '#proyecto' });
-  assert.ok(harness.calls.includes('Campaign.init'));
+  assert.ok(harness.calls.includes('CampaignEngine.init'));
   assert.ok(harness.calls.includes('Systems.init'));
   assert.equal(harness.elements['sidebar-language']?.textContent, 'RUST');
   assert.equal(harness.elements['sidebar-completed']?.textContent, '0 de 12');
@@ -763,7 +761,13 @@ await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza 
 await test('startApp calls the adapters in order and then renders', () => {
   const harness = createHarness({ hash: '#laboratorio' });
   loadAppShell(harness.context).startApp();
-  const startup = ['Lab.init', 'Campaign.init', 'Systems.init', 'Lab.loadWarning', 'Lab.mount'];
+  const startup = [
+    'Lab.init',
+    'CampaignEngine.init',
+    'Systems.init',
+    'Lab.loadWarning',
+    'Lab.mount',
+  ];
   assert.deepEqual(
     harness.calls.filter((name) => startup.includes(name)),
     startup,

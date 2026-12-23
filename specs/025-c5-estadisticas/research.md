@@ -27,13 +27,13 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 
 ### R2. Los períodos se cortan en PHP y se cruzan con `JSON_TABLE`
 
-- **Decisión:** `Period` calcula en PHP los cortes de cada intervalo en la zona del taller (medianoche local de cada día, lunes de cada semana, día 1 de cada mes) y los pasa en UTC como un arreglo JSON. La consulta los convierte en filas con `JSON_TABLE(?, '$[*]' COLUMNS (… ERROR ON EMPTY ERROR ON ERROR))` y hace un `LEFT JOIN` por rango. Cada intervalo aparece aunque esté vacío, y `count(distinct …)` es exacto por intervalo.
+- **Decisión:** `Period` calcula en PHP los cortes de cada intervalo en la zona del taller (medianoche local de cada día, lunes de cada semana, día 1 de cada mes) y los pasa en UTC como un arreglo JSON. La consulta los convierte en filas con `JSON_TABLE(?, '$[*]' COLUMNS (… ERROR ON EMPTY ERROR ON ERROR))` y hace un `JOIN` por rango. Cada intervalo aparece aunque esté vacío, y `count(distinct …)` es exacto por intervalo.
 - **Por qué:** es exacto en cualquier zona, también con cambio de horario, y no depende de las tablas de zonas horarias de MySQL (`CONVERT_TZ` con nombres necesita `mysql_tzinfo_to_sql`, que nadie garantiza en los volúmenes existentes). `ERROR ON ERROR` hace que un corte mal formado falle en lugar de volverse `NULL`, que por omisión daría cero filas en silencio (manual, `JSON_TABLE`).
 - **Alternativas descartadas:**
   - `date(convert_tz(…, 'America/Argentina/Buenos_Aires'))`: depende de las tablas de zonas.
   - Un desfase fijo (`- interval 3 hour`): vale hoy para Buenos Aires y se rompe con una zona que cambie de hora.
   - Agrupar por hora en SQL y cortar en PHP: no permite contar alumnos distintos por día.
-- **Condición del `LEFT JOIN`:** el filtro de la población va dentro de la condición del join (`left join (attempts a join users u on … and <población>) on …`), no en el `WHERE`. Si fuera al `WHERE`, el intervalo vacío desaparecería.
+- **Una lectura por tabla (revisión de la implementación):** las series filtran primero por el período completo y recién después cruzan con los intervalos (`join`), así que un intervalo vacío no vuelve de MySQL y se completa en PHP con ceros. Los intervalos van en una tabla derivada con `limit`, que MySQL no puede fusionar: la materializa una vez y la une por hash. Con el `left join` desde los intervalos, la tabla se releía una vez por intervalo. `BucketReadsTest` lo mide con `Handler_read%`.
 
 ### R3. Las rutas por cuenta no usan caché; los agregados, 10 minutos
 
@@ -105,6 +105,14 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 - **C5-3** (tablas nuevas y permisos): C5 no crea tablas ni ubicaciones de Nginx. Las que lee ya tienen `SELECT` para `taller_app` en la matriz de C4 (`specs/008-c4-exposicion/data-model.md`, «Por tabla»), y los índices los aplica `taller_migrate`, que tiene `INDEX` y `ALTER`.
 - **C5-4** (la superficie de B3): C5 no toca `app/Runs/Execution/*`, `Program/` ni `Evidence/`. Reutiliza `QuotaPolicy` sin cambiarla. Suma una clave a `config/runs.php`, que no está en `AUDITED_SURFACE` (`impl-b3`, `qa/lib/audit-surface.ts`).
 - **Transversal:** TR-1 a TR-17 son del front y no aplican a C5.
+
+## Pendientes de T017 (revisión de la implementación)
+
+Tres límites conocidos que no salen con un cambio chico. La medición a escala de T017 dice si importan:
+
+- **`runs?since=`:** `runs` no tiene índice por `created_at`, así que la lista recorre la clave primaria desde la más nueva y, con menos filas que la página desde esa fecha, llega hasta el final (una fecha futura recorre toda la tabla, que la poda limita a 14 días). Acotar por id supondría atar el filtro a la forma del UUIDv7.
+- **`runs?user=`:** el plan lo elige el optimizador entre `runs_user_id_created_at_index`, con un `filesort` de todas las ejecuciones de la cuenta, y la clave primaria, filtrando. Falta medirlo a escala con una cuenta de pocas ejecuciones.
+- **El tope de `exercises`:** `MAX_EXECUTION_TIME` es por consulta y la ruta hace una docena larga, así que un pedido puede tardar varias veces el tope sin responder 503. Un tope por pedido necesita que `StatsRows` lleve la cuenta del tiempo gastado.
 
 ## Context7
 

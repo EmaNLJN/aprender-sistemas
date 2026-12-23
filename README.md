@@ -204,7 +204,7 @@ La importación combina el avance sin perder logros: para un ejercicio presente 
 
 ## Desarrollo
 
-El sitio migra gradualmente a React con TypeScript/TSX y Vite. Atlas, Proyecto y Sistemas ya están migradas; las demás conservan adaptadores JavaScript legacy mientras se migran por funcionalidad. El código nuevo se escribe en TypeScript con módulos ES (`export`/`import`). Rust y Go siguen siendo los lenguajes de los ejercicios. Node ejecuta las herramientas de construcción y QA, no un servidor de aplicación ni los compiladores.
+El sitio migra gradualmente a React con TypeScript/TSX y Vite. Atlas, Proyecto, Sistemas y Campaña ya están migradas; las demás conservan adaptadores JavaScript legacy mientras se migran por funcionalidad. El código nuevo se escribe en TypeScript con módulos ES (`export`/`import`). Rust y Go siguen siendo los lenguajes de los ejercicios. Node ejecuta las herramientas de construcción y QA, no un servidor de aplicación ni los compiladores.
 
 ```sh
 npm ci
@@ -215,7 +215,7 @@ Prettier formatea todo el código propio (`npm run format`). Para que `git blame
 
 Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`, y deja el currículo junto a él, en `dist/content/curriculum.<versión>.json`: el arranque lo carga antes de evaluar las vistas. Los checks validan 137 ejercicios por lenguaje (100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
 
-Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, transporte a los Playgrounds en `api/playground`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/lab.js` (aprendizaje y revisión), `frontend/lab-explorers.js` (modelos y misiones), `frontend/app.js` (shell y recorrido), `frontend/campaign.js` / `frontend/campaign.css` (interfaz de campaña).
+Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, transporte a los Playgrounds en `api/playground`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/lab.js` (aprendizaje y revisión), `frontend/lab-explorers.js` (modelos y misiones), `frontend/app.js` (shell y recorrido), `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`) y sus adaptadores `frontend/src/app/legacy/register-campaign.tsx` y `campaign-bridges.ts`.
 
 Sistemas separa los datos y modelos puros: `frontend/src/entities/systems-simulation/` define el contrato común (`defineModel`) y contiene los 25 modelos de los cuatro dominios; las fichas de los talleres están en `content/workshops/` y los núcleos Rust/Go, en la sección `systems` de `content/<lenguaje>/manifest.yaml`, con una carpeta por núcleo en `content/<lenguaje>/exercises/`. `frontend/src/entities/systems-workshop/` conserva los sellos e importa progreso, y `frontend/src/entities/campaign/` aplica las reglas de la campaña; `frontend/src/pages/systems/` (React: `ui`, con su hoja `systems.css`, y `model`) muestra el catálogo, los controles y las escenas SVG, con la selección en la URL, y `frontend/src/app/legacy/register-systems.tsx` la publica como `window.TallerSystems` para el shell legacy. `frontend/src/features/download-project-kit/` genera proyectos y archivos ZIP con `fflate`; Vite lo incluye en la aplicación sin CDN y su check lo empaqueta en memoria con esbuild.
 
@@ -277,14 +277,21 @@ node qa/runtime-check.ts rust --audit-record
 node qa/runtime-check.ts go --audit-record
 ```
 
-Para recompilar soluciones de referencia con los servicios reales (requiere conexión):
+Para recompilar unas pocas soluciones de referencia con los servicios reales (requiere conexión), elegí los IDs afectados:
 
 ```sh
-node qa/runtime-check.ts rust
-node qa/runtime-check.ts go
+node qa/runtime-check.ts rust --ids=rust-113
+node qa/runtime-check.ts go --ids=go-113
 ```
 
-Se agrupan las soluciones para reducir solicitudes y se conservan manifiestos con hashes de los programas verificados. No ejecutes verificaciones masivas repetitivas contra los servicios públicos. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
+Desde B3 la auditoría masiva es `npm run api:audit`: estos comandos quedan para verificar pocos IDs contra los Playgrounds hasta que A4 los retire. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
+
+La auditoría del currículo corre la solución y el código inicial de cada ejercicio en el sandbox propio, con runsc y una instancia del ejecutor sólo para ella, y no escribe nada en la base. Es la auditoría masiva desde B3: reemplaza a `runtime-check` para eso, que queda hasta A4 para lo que todavía usa los Playgrounds.
+
+```sh
+npm run api:audit   # con el stack levantado: soluciones que aprueban e iniciales que fallan, con su informe
+npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md   # el check del resumen, como en la CI
+```
 
 La API Laravel tiene pruebas propias, fuera de `npm test` porque necesitan Docker:
 

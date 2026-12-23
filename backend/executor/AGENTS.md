@@ -3,9 +3,12 @@
 Servicio Go del ADR 0005 (`docs/adr/0005-ejecucion-en-sandbox-propio.md`). Usa sólo la
 biblioteca estándar: no agregues módulos sin un ADR.
 
-- Pruebas: `npm run test:executor` (gofmt, vet y unitarias en contenedor, sin red y con el
-  código de sólo lectura) y `npm run test:executor:integration` (Docker real con runc;
-  `EXECUTOR_RUNTIME=runsc` después de la prueba de humo `backend/executor/scripts/smoke-gvisor.sh`).
+- Pruebas: `npm run test:executor` (unitarias en contenedor, sin red y con el código de sólo
+  lectura), `npm run lint:executor` (golangci-lint v2.15.0 en contenedor, sin red, con
+  `.golangci.yml`: el formato de gofmt, govet, staticcheck, gosec y los demás; toda supresión
+  `//nolint` lleva linter y motivo, lo exige nolintlint) y `npm run test:executor:integration` (Docker
+  real con runc; `EXECUTOR_RUNTIME=runsc` después de la prueba de humo
+  `backend/executor/scripts/smoke-gvisor.sh`).
   No forman parte de `npm test`. El host no necesita Go.
 - Invariantes de seguridad: los límites, imágenes y flags salen de
   `internal/sandbox/profile.go` y `args.go`, nunca del pedido. Todo contenedor usa
@@ -28,6 +31,7 @@ biblioteca estándar: no agregues módulos sin un ADR.
   necesita un `stop_grace_period` de 40 s o más.
 - Las imágenes base se fijan por digest con el tag delante. Las de sandbox se reconstruyen al
   menos cada semana (seguridad y caché de Go, ver la enmienda del ADR 0005); después de
-  actualizarlas, corré otra vez la integración con runc y con runsc.
+  actualizarlas, corré otra vez la integración con runc y con runsc y la auditoría del currículo (`npm run api:audit`);
+  un cambio de `images/go/warm/main.go` reconstruye la imagen de Go antes de auditar.
 - `integration.sh` monta el socket de Docker en el contenedor de pruebas: ese contenedor controla
   el daemon entero. Usa siempre `/var/run/docker.sock` e ignora `DOCKER_HOST`.
