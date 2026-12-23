@@ -92,6 +92,7 @@ const ReflectPhase = ({
       selfAssessmentPatch(confidence, currentTime()),
     );
     saveLab();
+    setTypedStatus(null);
     notify('Repaso agendado en tu mapa de aprendizaje.');
   };
 

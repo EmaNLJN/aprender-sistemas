@@ -69,6 +69,20 @@ describe('ReflectPhase', () => {
     );
   });
 
+  it('goes back to the drawn status after a self-assessment, as today', async () => {
+    const user = userEvent.setup();
+    renderPhase({});
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu explicación, en tus palabras' }), {
+      target: { value: 'x'.repeat(40) },
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Puedo explicarlo sin mirar/ }));
+
+    expect(document.getElementById('lab-reflection-status')).toHaveTextContent(
+      'Explicación guardada. No la calificamos por longitud: contrastala con el razonamiento de abajo.',
+    );
+  });
+
   it('writes an emptied reflection as an empty text (lab-state-check)', () => {
     renderPhase({ reflection: 'mi explicación' });
 
