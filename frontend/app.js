@@ -1,4 +1,4 @@
-import { routeStore } from './src/entities/guide';
+import { countCompletedSteps, routeStore, trackSteps } from './src/entities/guide';
 import {
   assertImportSize,
   createProgressBackup,
@@ -28,12 +28,8 @@ export function startApp() {
   const data = window.GUIDE_DATA;
   const $ = (query, root = document) => root.querySelector(query);
   const $$ = (query, root = document) => [...root.querySelectorAll(query)];
-  const allSteps = Object.values(data.tracks).flatMap((track) =>
-    track.modules.flatMap((module) => module.steps),
-  );
   // Nunca escribe al cargar: la primera escritura es una acción del alumno.
   routeStore.open(data);
-  routeStore.changes.subscribe(updateSaveLabel);
   const routeState = () => routeStore.getProgress();
   const filters = { query: '', language: 'all', category: 'all', cost: 'all', favorites: false };
   const campaignInit = window.TallerCampaignEngine?.init(
@@ -66,14 +62,9 @@ export function startApp() {
   }
   syncLinkedLanguage();
   let currentView = viewFromHash(location.hash);
-  let currentStepId = null;
-  let lessonOpener = null;
   let toastTimeout;
-  const timer = { running: false, remaining: routeState().minutes * 60, deadline: 0 };
   function save() {
-    const saved = routeStore.save();
-    updateSaveLabel();
-    return saved;
+    return routeStore.save();
   }
   function updateSaveLabel() {
     $('#save-label').textContent = routeStore.storageAvailable()
@@ -86,24 +77,13 @@ export function startApp() {
     $('#toast').classList.add('visible');
     toastTimeout = setTimeout(() => $('#toast').classList.remove('visible'), 4500);
   }
-  function restoreStepFocus(id, preferCheckbox = false) {
-    const element = preferCheckbox
-      ? $(`[data-step-check="${id}"]`)
-      : $(`[data-action="lesson"][data-id="${id}"]`);
-    if (!element) return;
-    const module = element.closest('details');
-    if (module && !module.open) module.open = true;
-    element.focus({ preventScroll: true });
-  }
   function toggleItem(collection, id) {
     const index = collection.indexOf(id);
     if (index === -1) collection.push(id);
     else collection.splice(index, 1);
   }
-  const stepsFor = () =>
-    data.tracks[routeState().language].modules.flatMap((module) => module.steps);
-  const completedCount = () =>
-    stepsFor().filter((step) => routeState().completed.includes(step.id)).length;
+  const stepsFor = () => trackSteps(data.tracks[routeState().language]);
+  const completedCount = () => countCompletedSteps(stepsFor(), routeState().completed);
   const languageName = () => (routeState().language === 'rust' ? 'Rust' : 'Go');
   function syncShell() {
     document.body.dataset.language = routeState().language;
@@ -130,13 +110,14 @@ export function startApp() {
   function render() {
     window.TallerLab?.unmount();
     window.TallerAtlas?.unmount();
+    window.TallerRoute?.unmount();
     window.TallerCampaign?.unmount();
     window.TallerSystems?.unmount();
     window.TallerProjectPage.unmount();
     window.TallerCampaign?.refresh();
     syncShell();
     const renderers = {
-      recorrido: renderRoute,
+      recorrido: () => '',
       campana: () => '',
       sistemas: () => '',
       atlas: () => '',
@@ -146,6 +127,8 @@ export function startApp() {
       metodo: renderMethod,
     };
     $('#main').innerHTML = renderers[currentView]();
+    if (currentView === 'recorrido')
+      window.TallerRoute.mount($('#main'), routeState().language, toast);
     if (currentView === 'campana')
       window.TallerCampaign.mount($('#main'), routeState().language, toast);
     if (currentView === 'sistemas')
@@ -156,51 +139,7 @@ export function startApp() {
     if (currentView === 'laboratorio')
       window.TallerLab.mount($('#main'), routeState().language, toast);
     if (currentView === 'biblioteca') renderResourceResults();
-    updateTimer();
   }
-  function routeCode() {
-    return routeState().language === 'rust'
-      ? '<span class="token">fn</span> main() {\n  <span class="token">let</span> curiosidad = <span class="token">true</span>;\n  <span class="comment">// Un problema a la vez.</span>\n  aprender(curiosidad);\n}'
-      : '<span class="token">func</span> main() {\n  curiosidad := <span class="token">true</span>\n  <span class="comment">// Un problema a la vez.</span>\n  aprender(curiosidad)\n}';
-  }
-  function renderRoute() {
-    const track = data.tracks[routeState().language];
-    const steps = stepsFor();
-    const next = steps.find((step) => !routeState().completed.includes(step.id));
-    const completed = completedCount();
-    let openModule = track.modules.findIndex((module) =>
-      module.steps.some((step) => !routeState().completed.includes(step.id)),
-    );
-    if (openModule === -1) openModule = track.modules.length - 1;
-    return `<section class="hero" aria-label="Bienvenida"><div><div class="eyebrow"><span class="eyebrow-line"></span> TU TALLER DE ${languageName().toUpperCase()}</div><h1>Entendé lo que<br>pasa <em>por dentro.</em></h1><p class="hero-description">Ya sabés programar. Ahora construí una comprensión más profunda, con desafíos pequeños y cosas que funcionan.</p><div class="hero-meta"><span class="pill accent">${routeState().language === 'rust' ? 'Rust · recomendado para vos' : 'Go · construir y experimentar'}</span><span>4 etapas</span><span aria-hidden="true">·</span><span>${steps.length} sesiones a tu ritmo</span></div></div><div class="code-art" aria-label="Ilustración de código, no es un ejercicio ejecutable"><div class="code-window"><div class="window-top"><div class="window-dots"><i></i><i></i><i></i></div><span>${routeState().language === 'rust' ? 'main.rs' : 'main.go'}</span></div><pre>${routeCode()}</pre></div><p class="art-caption">MENOS MIRAR. MÁS PROBAR. ↗</p></div></section>
-    ${!next ? '<div class="completion-banner">Completaste tu recorrido inicial. Elegí un proyecto, repetí un desafío con otra condición o volvé a un tema que quieras afianzar.</div>' : ''}
-    <section class="focus-card" aria-label="Sesión de hoy"><div class="focus-content"><span class="small-label">${next ? `TU PRÓXIMO PASO · ${String(steps.indexOf(next) + 1).padStart(2, '0')} / ${steps.length}` : 'TU SIGUIENTE EXPERIMENTO'}</span><h2>${escapeHtml(next?.title || 'Llevá tu idea un paso más allá')}</h2><p>${escapeHtml(next?.objective || 'Tu almacén clave-valor puede aprender a guardar archivos, medir operaciones y recibir comandos por una conexión de red.')}</p>${next ? `<button class="button" data-action="lesson" data-id="${escapeHtml(next.id)}">Empezar esta sesión <span aria-hidden="true">↗</span></button>` : '<a class="button" href="#proyecto">Continuar mi proyecto <span aria-hidden="true">↗</span></a>'}</div>${timerMarkup()}</section>
-    <section aria-labelledby="route-title"><div class="section-heading"><div><h2 id="route-title">Un camino, paso a paso.</h2></div><span class="small-label">${completed} DE ${steps.length} COMPLETADOS</span></div><p class="route-intro">${escapeHtml(track.description)} Cada sesión es orientativa: podés dividirla y volver. Marcá un paso cuando puedas demostrar su resultado.</p><div class="modules">${track.modules.map((module, index) => `<details class="module" ${index === openModule ? 'open' : ''}><summary><span class="module-number">${String(index + 1).padStart(2, '0')}</span><span class="module-title"><strong>${escapeHtml(module.title)}</strong><span>${escapeHtml(module.subtitle)}</span></span><span class="module-count">${module.steps.filter((step) => routeState().completed.includes(step.id)).length}/${module.steps.length}</span><span class="module-chevron" aria-hidden="true">+</span></summary><div class="module-steps">${module.steps.map((step) => `<div class="step-row"><input class="step-check" type="checkbox" data-step-check="${escapeHtml(step.id)}" aria-label="Marcar como completado: ${escapeHtml(step.title)}" ${routeState().completed.includes(step.id) ? 'checked' : ''}><button class="step-title" data-action="lesson" data-id="${escapeHtml(step.id)}">${escapeHtml(step.title)}<span>Una sesión orientativa · ${step.minutes} min</span></button><button class="step-open" data-action="lesson" data-id="${escapeHtml(step.id)}" aria-label="Abrir ${escapeHtml(step.title)}">↗</button></div>`).join('')}</div></details>`).join('')}</div></section>
-    <div class="recommendation-strip"><span class="strip-icon" aria-hidden="true">i</span><p><strong>Un recurso principal. Un proyecto propio.</strong><br>${routeState().language === 'rust' ? 'Usá 100 Exercises como hilo conductor y el libro de Brown para destrabar conceptos. Rustlings es otra forma de practicar; no hace falta terminar todos los cursos.' : 'Empezá con el Tour y seguí con Learn Go with Tests. Usá Exercism para practicar un concepto o Gophercises para cambiar de desafío.'} <a href="#biblioteca">Explorá la biblioteca</a>.</p></div>`;
-  }
-  function timerMarkup() {
-    return `<div class="focus-timer"><span class="small-label">UN RATO PARA VOS</span><div class="timer-options" role="group" aria-label="Duración de la sesión">${[15, 25, 45].map((minutes) => `<button data-action="duration" data-minutes="${minutes}" aria-pressed="${routeState().minutes === minutes}">${minutes} min</button>`).join('')}</div><div class="timer-digits" role="timer" aria-label="Tiempo restante">25:00</div><div class="timer-controls"><button class="text-button timer-toggle" data-action="timer">Iniciar foco</button><button class="text-button timer-reset" data-action="timer-reset" aria-label="Reiniciar temporizador">↺</button></div><p class="timer-note">El tiempo acompaña. La comprensión marca el ritmo.</p></div>`;
-  }
-  function updateTimer() {
-    if (timer.running) {
-      timer.remaining = Math.max(0, Math.ceil((timer.deadline - Date.now()) / 1000));
-      if (timer.remaining === 0) {
-        timer.running = false;
-        toast('Terminó tu rato de foco. Anotá qué entendiste y por dónde seguir.');
-      }
-    }
-    const digits = $('.timer-digits');
-    const displayTime = `${String(Math.floor(timer.remaining / 60)).padStart(2, '0')}:${String(timer.remaining % 60).padStart(2, '0')}`;
-    if (digits && digits.textContent !== displayTime) digits.textContent = displayTime;
-    const button = $('.timer-toggle');
-    const buttonText = timer.running
-      ? 'Pausar'
-      : timer.remaining === routeState().minutes * 60 || timer.remaining === 0
-        ? 'Iniciar foco'
-        : 'Continuar';
-    if (button && button.textContent !== buttonText) button.textContent = buttonText;
-  }
-  setInterval(updateTimer, 500);
   function renderLibrary() {
     return `<div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> RECURSOS CON INTENCIÓN</div><h1>Una biblioteca.<br><em>Tu propia ruta.</em></h1><p>Todo lo que revisamos, en un lugar. Elegí según lo que necesitás hoy; guardá tus favoritos para volver sin buscar de nuevo.</p></div>
     <div class="filter-bar"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="resource-search" type="search" value="${escapeHtml(filters.query)}" placeholder="Buscar un recurso, tema o formato…" aria-label="Buscar recursos"></label><select id="filter-language" aria-label="Filtrar por lenguaje"><option value="all">Todos los lenguajes</option><option value="rust" ${filters.language === 'rust' ? 'selected' : ''}>Rust</option><option value="go" ${filters.language === 'go' ? 'selected' : ''}>Go</option></select><select id="filter-cost" aria-label="Filtrar por acceso"><option value="all">Cualquier acceso</option><option value="gratis" ${filters.cost === 'gratis' ? 'selected' : ''}>Acceso gratuito</option><option value="mixto" ${filters.cost === 'mixto' ? 'selected' : ''}>Gratis + pago</option></select></div>
@@ -284,10 +223,7 @@ export function startApp() {
     },
     sessionResets: [
       () => window.TallerSystems?.resetSimulations(),
-      () => {
-        timer.running = false;
-        timer.remaining = routeState().minutes * 60;
-      },
+      () => window.TallerRoute?.resetTimer(),
     ],
   });
   function backupsPanel() {
@@ -311,72 +247,6 @@ export function startApp() {
   function renderMethod() {
     return `<div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> HACER ESPACIO PARA APRENDER</div><h1>Menos inercia.<br><em>Más curiosidad.</em></h1><p>No necesitás una tarde libre. Necesitás un problema pequeño y un lugar al que volver. Esta es una propuesta flexible, no una obligación diaria.</p></div><div class="method-grid"><section class="method-panel"><h2>Una sesión de 25 minutos.</h2><ol class="routine"><li><span class="routine-time">03′</span><span><strong>Recordá sin mirar.</strong><br>Reconstruí una idea de la sesión anterior.</span></li><li><span class="routine-time">17′</span><span><strong>Escribí, ejecutá, probá.</strong><br>Un ejercicio o una modificación pequeña. Si te trabás, buscá una pista concreta.</span></li><li><span class="routine-time">05′</span><span><strong>Dejá un hilo para volver.</strong><br>Anotá qué entendiste y el siguiente paso exacto.</span></li></ol><p style="margin:22px 0 0">¿Día complicado? Cinco minutos para un test o una pregunta también cuentan. Si elegís otra duración, adaptá los bloques sin apuro.</p></section><section class="method-panel"><h2>Aprender con intención.</h2><ul><li>Elegí un curso principal y un proyecto.</li><li>Después de resolver, cambiá una condición.</li><li>De vez en cuando, volvé a escribir algo desde cero.</li><li>Usá la IA para preguntas y pistas. Probá desactivar la generación de bloques completos durante los ejercicios.</li><li>Medí avance por lo que podés explicar y demostrar.</li></ul></section></div><section class="method-panel notes-panel"><h2>Tu bitácora de ${languageName()}.</h2><div class="notes-grid"><label><span class="field-label">Lo que entendí / lo que todavía me cuesta</span><textarea id="note-learned" data-note="learned" maxlength="20000" placeholder="Hoy entendí por qué…">${escapeHtml(routeState().notes[routeState().language].learned)}</textarea></label><label><span class="field-label">La próxima vez voy a…</span><textarea id="note-next" data-note="next" maxlength="20000" placeholder="Dejá una acción concreta: escribir un test para…">${escapeHtml(routeState().notes[routeState().language].next)}</textarea></label></div><p id="note-state" class="note-state">${routeStore.storageAvailable() ? 'Tus notas se guardan automáticamente en este navegador.' : 'El guardado no está disponible. Exportá tu avance al terminar.'}</p></section><section class="method-panel notes-panel"><h2>Un tutor que te haga pensar.</h2><p>Copiá este pedido en tu asistente. Context7 aporta documentación; el asistente acompaña con preguntas. El acceso a Context7 depende de las herramientas de ese asistente.</p><blockquote class="tutor-prompt" id="tutor-prompt">${escapeHtml(tutorPrompt())}</blockquote><button class="button secondary" data-action="copy-prompt">Copiar pedido para mi tutor <span aria-hidden="true">↗</span></button></section><section class="method-panel notes-panel"><h2>Las fuentes, a mano.</h2><p>La selección combina sitios originales y experiencias de comunidad. Los hilos son opiniones, no un consenso. Las duraciones del recorrido son propuestas de esta guía.</p><ul class="source-list">${data.sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)} ↗</a><p>${escapeHtml(source.note)}</p></li>`).join('')}</ul></section>${backupsPanel()}<section class="method-panel notes-panel"><h2>Tu progreso te pertenece.</h2><p>Pasos, favoritos, respuestas y notas se guardan en este navegador. Incluyen también XP, sellos e insignias de campaña, más los talleres, notas y etapas de Sistemas. No se sincronizan entre dispositivos. Si cambiás de navegador, movés el archivo o borrás sus datos, exportá antes una copia.</p><div class="data-actions"><button class="button secondary" data-action="export">Exportar progreso</button><button class="button secondary" data-action="import">Importar una copia</button><button class="text-button" data-action="reset">Borrar mi progreso</button></div><p class="data-explainer">Importar combina los pasos y favoritos. Para notas y respuestas del mismo tema, conserva los valores de la copia importada. El temporizador no forma parte del respaldo.</p></section>`;
   }
-  function openLesson(id, opener) {
-    const step = allSteps.find((item) => item.id === id);
-    if (!step) return;
-    currentStepId = id;
-    lessonOpener = opener || document.activeElement;
-    $('#lesson-content').innerHTML =
-      `<div class="dialog-top"><span class="small-label">${languageName().toUpperCase()} · UNA SESIÓN ORIENTATIVA</span><button class="close-dialog" data-dialog-action="close" aria-label="Cerrar sesión">×</button></div><h2 id="lesson-title">${escapeHtml(step.title)}</h2><p>${escapeHtml(step.objective)}</p><div class="lesson-block"><h3>Tu desafío</h3><p>${escapeHtml(step.task)}</p></div><div class="done-criteria"><span class="small-label">LO LOGRASTE CUANDO</span><p>${escapeHtml(step.doneWhen)}</p></div><div class="lesson-resources">${step.resourceIds
-        .map((resourceId) => data.resources.find((resource) => resource.id === resourceId))
-        .filter(Boolean)
-        .map(
-          (resource) =>
-            `<a href="${escapeHtml(resource.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(resource.title)} ↗</a>`,
-        )
-        .join(
-          '',
-        )}</div><div class="quiz"><h3>Antes de seguir: ${escapeHtml(step.quiz.question)}</h3><div class="quiz-options">${step.quiz.options.map((option, index) => `<button class="quiz-option" data-dialog-action="answer" data-answer="${index}" aria-pressed="${routeState().quizAnswers[id] === index}"><span class="option-letter">${String.fromCharCode(65 + index)}</span><span>${escapeHtml(option)}</span></button>`).join('')}</div><p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite" hidden></p></div><div class="dialog-actions"><button class="button secondary" data-dialog-action="close">Seguir después</button><button class="button" data-dialog-action="complete">${routeState().completed.includes(id) ? 'Volver a practicar' : 'Marcar como hecho'} <span aria-hidden="true">✓</span></button></div>`;
-    showQuizFeedback(step);
-    $('#lesson-dialog').showModal();
-  }
-  function showQuizFeedback(step) {
-    const answer = routeState().quizAnswers[step.id];
-    const feedback = $('#quiz-feedback');
-    if (answer === undefined) {
-      feedback.hidden = true;
-      return;
-    }
-    const correct = answer === step.quiz.answer;
-    feedback.hidden = false;
-    feedback.classList.toggle('correct', correct);
-    feedback.textContent =
-      (correct ? 'Bien pensado. ' : 'Revisemos la idea. ') + step.quiz.explanation;
-  }
-  $('#lesson-dialog').addEventListener('click', (event) => {
-    const button = event.target.closest('[data-dialog-action]');
-    if (!button) return;
-    const action = button.dataset.dialogAction;
-    if (action === 'close') $('#lesson-dialog').close();
-    if (action === 'answer') {
-      const step = allSteps.find((item) => item.id === currentStepId);
-      routeState().quizAnswers[currentStepId] = Number(button.dataset.answer);
-      save();
-      $$('.quiz-option').forEach((option) =>
-        option.setAttribute(
-          'aria-pressed',
-          String(Number(option.dataset.answer) === routeState().quizAnswers[currentStepId]),
-        ),
-      );
-      showQuizFeedback(step);
-    }
-    if (action === 'complete') {
-      const wasComplete = routeState().completed.includes(currentStepId);
-      toggleItem(routeState().completed, currentStepId);
-      save();
-      $('#lesson-dialog').close();
-      render();
-      restoreStepFocus(currentStepId);
-      toast(
-        wasComplete
-          ? 'Paso disponible para volver a practicar.'
-          : 'Un paso más. Dejá una nota para tu próxima sesión.',
-      );
-    }
-  });
-  $('#lesson-dialog').addEventListener('close', () => {
-    if (lessonOpener?.isConnected) lessonOpener.focus({ preventScroll: true });
-  });
   function exportProgress() {
     const file = progressBackup.exportProgress();
     downloadBlob(new Blob([file.text], { type: 'application/json' }), file.fileName);
@@ -416,36 +286,6 @@ export function startApp() {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     const action = button.dataset.action;
-    if (action === 'lesson') openLesson(button.dataset.id, button);
-    if (action === 'duration') {
-      routeState().minutes = Number(button.dataset.minutes);
-      timer.running = false;
-      timer.remaining = routeState().minutes * 60;
-      save();
-      $$('[data-action="duration"]').forEach((item) =>
-        item.setAttribute(
-          'aria-pressed',
-          String(Number(item.dataset.minutes) === routeState().minutes),
-        ),
-      );
-      updateTimer();
-    }
-    if (action === 'timer') {
-      if (timer.running) {
-        updateTimer();
-        timer.running = false;
-      } else {
-        if (timer.remaining <= 0) timer.remaining = routeState().minutes * 60;
-        timer.deadline = Date.now() + timer.remaining * 1000;
-        timer.running = true;
-      }
-      updateTimer();
-    }
-    if (action === 'timer-reset') {
-      timer.running = false;
-      timer.remaining = routeState().minutes * 60;
-      updateTimer();
-    }
     if (action === 'favorite') {
       toggleItem(routeState().favorites, button.dataset.id);
       save();
@@ -478,12 +318,6 @@ export function startApp() {
   });
   $('#main').addEventListener('change', (event) => {
     const target = event.target;
-    if (target.dataset.stepCheck) {
-      toggleItem(routeState().completed, target.dataset.stepCheck);
-      save();
-      render();
-      restoreStepFocus(target.dataset.stepCheck, true);
-    }
     if (target.id === 'filter-language') {
       filters.language = target.value;
       renderResourceResults();
@@ -559,7 +393,6 @@ export function startApp() {
       assertImportSize(file.size);
       const plan = progressBackup.planImport(await file.text());
       const { notice } = await progressBackup.applyImport(plan);
-      updateSaveLabel();
       render();
       toast(notice);
     } catch (error) {
@@ -567,6 +400,7 @@ export function startApp() {
     }
     event.target.value = '';
   });
+  routeStore.changes.subscribe(() => syncShell());
   render();
   if (loadNotices.length) toast(loadNotices.join(' · '));
 }

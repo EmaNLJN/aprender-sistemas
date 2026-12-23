@@ -22,7 +22,10 @@ type Constraint = [before: string, after: string, reason: string];
 const APP = 'frontend/app.js';
 const LAB = 'frontend/lab.js';
 const STYLES = 'frontend/styles.css';
+const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
+const LAB_STYLES = 'frontend/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
+const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
 const CAMPAIGN_ADAPTER = CAMPAIGN_ADAPTER_SOURCE;
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
@@ -44,6 +47,8 @@ const BEFORE_APP_REASONS: Record<string, string> = {
   [SYSTEMS_UI]: 'app.js llama a window.TallerSystems?.init() al cargar y a mount() en render()',
   [CATALOGS]:
     'app.js lee window.GUIDE_DATA al cargar; syncLinkedLanguage() lee window.RUST_CAMPAIGN/GO_CAMPAIGN y startApp() los pasa al motor de campaña',
+  [ROUTE]:
+    'render() de app.js llama a window.TallerRoute.mount() sin guarda opcional en la vista recorrido, que es la vista por omisión',
   [ATLAS]:
     'render() de app.js llama a window.TallerAtlas.mount() sin guarda opcional en la vista atlas',
   [PROJECT_PAGE]:
@@ -76,6 +81,12 @@ const CONSTRAINTS: Constraint[] = [
     APP,
     reason,
   ]),
+  [
+    STYLES,
+    ROUTE_STYLES,
+    'route.css holds rules that left styles.css: it goes after it to keep the cascade',
+  ],
+  [ROUTE_STYLES, LAB_STYLES, 'the route rules lived in styles.css, which loads before lab.css'],
 ];
 
 const STAGE_CONSTRAINTS: Constraint[] = [

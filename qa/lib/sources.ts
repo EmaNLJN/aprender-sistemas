@@ -22,6 +22,7 @@ const moduleCache = new Map<string, string>();
 
 const MODULE_GLOBAL_NAME = '__sourceModule';
 const START_CALL_STATEMENT = /^[ \t]*startApp\(\);?[ \t]*$/gm;
+const DEFERRED_START = 'globalThis.deferredStartApp = startApp;';
 
 export interface AppBundleOptions {
   withoutStartCall?: boolean;
@@ -150,7 +151,10 @@ function stripStartCall(): esbuild.Plugin {
     name: 'strip-start-call',
     setup(pluginBuild) {
       pluginBuild.onLoad({ filter: APP_SOURCE }, async (args) => ({
-        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(START_CALL_STATEMENT, ''),
+        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(
+          START_CALL_STATEMENT,
+          DEFERRED_START,
+        ),
         loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts',
       }));
     },

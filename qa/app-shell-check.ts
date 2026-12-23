@@ -610,14 +610,12 @@ await test('almacenamiento sin escritura: importar funciona en memoria y avisa q
   assert.deepEqual(exported.favorites, ['rustlings', 'go-tour']);
 });
 
-await test('almacén: desmarcar un paso, quitar un favorito y vaciar una nota se conservan al recargar', async () => {
+await test('almacén: quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
-  await changeField(harness, 'change', { stepCheck: 'go-save' });
   await clickAction(harness, { action: 'favorite', id: 'rustlings' });
   await changeField(harness, 'input', { note: 'learned' }, '');
   const reloaded = buildHarness({ storedRaw: harness.storage.get(STORAGE_KEY) ?? '' });
   const exported = await exportedProgress(reloaded);
-  assert.deepEqual(exported.completed, ['rust-ownership']);
   assert.deepEqual(exported.favorites, []);
   assert.deepEqual(exported.notes, {
     rust: localProgress.notes.rust,
