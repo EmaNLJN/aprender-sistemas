@@ -29,6 +29,7 @@ function passwordMatrixRequests(): array
         'GET stats students' => ['GET', '/api/admin/stats/students', 'never', []],
         'GET stats student' => ['GET', '/api/admin/stats/students/{student}', 'never', []],
         'GET runs' => ['GET', '/api/admin/runs', 'never', []],
+        'GET queue' => ['GET', '/api/admin/queue', 'never', []],
         'DELETE invitation' => ['DELETE', '/api/admin/invitations/{studentInvitation}', 'never', []],
         'POST invitations as student' => ['POST', '/api/admin/invitations', 'never', ['emails' => ['nuevo@x.com'], 'role' => 'student', 'delivery' => 'link']],
         'resend of a student invitation' => ['POST', '/api/admin/invitations/{studentInvitation}/resend', 'never', ['delivery' => 'link']],
