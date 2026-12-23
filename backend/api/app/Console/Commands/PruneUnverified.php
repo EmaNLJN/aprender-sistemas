@@ -7,6 +7,7 @@ use App\Admin\LastAdmin;
 use App\Auth\AccountStatus;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 
 final class PruneUnverified extends Command
@@ -28,7 +29,11 @@ final class PruneUnverified extends Command
         $requested = 0;
         foreach ($stale as $account) {
             try {
-                $deletion->request($account->id);
+                if (! $deletion->requestIfStillUnverified($account->id)) {
+                    continue;
+                }
+            } catch (ModelNotFoundException) {
+                continue;
             } catch (LastAdmin) {
                 Log::warning('account.unverified_prune_skipped', ['user_id' => $account->id, 'reason' => 'last_admin']);
 

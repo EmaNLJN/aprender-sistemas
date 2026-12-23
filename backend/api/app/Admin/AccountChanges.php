@@ -40,9 +40,7 @@ final class AccountChanges
                 'to' => ['role' => $target->role->value, 'status' => $target->status->value],
             ]);
         }
-        foreach ($restrictions as $restriction) {
-            event(new AccountRestricted($targetId, $restriction));
-        }
+        $this->announce($targetId, $restrictions);
         if ($becameAdmin) {
             $this->mailbox->queue(OutgoingMail::notice(MailKind::AdminRole, $target->email, $target->confirmedName()));
         }
@@ -56,13 +54,38 @@ final class AccountChanges
      */
     public function beginDeletion(int $targetId, bool $guardLastAdmin = true): User
     {
-        [$target, $restrictions] = WriteTransaction::run(fn () => $this->applyDeletion($targetId, $guardLastAdmin));
+        [$target, $restrictions] = WriteTransaction::run(fn () => $this->applyDeletion($this->guard->lock($targetId), $guardLastAdmin));
 
+        $this->announce($targetId, $restrictions);
+
+        return $target;
+    }
+
+    /**
+     * Null, and nothing changed, when the email was verified in the meantime: the check runs under the row lock.
+     *
+     * @throws ModelNotFoundException
+     * @throws LastAdmin
+     */
+    public function beginDeletionOfUnverified(int $targetId): ?User
+    {
+        [$target, $restrictions] = WriteTransaction::run(function () use ($targetId) {
+            $locked = $this->guard->lock($targetId);
+
+            return $locked->user->email_verified_at === null ? $this->applyDeletion($locked, true) : [null, []];
+        });
+
+        $this->announce($targetId, $restrictions);
+
+        return $target;
+    }
+
+    /** @param list<AccountRestriction> $restrictions */
+    private function announce(int $targetId, array $restrictions): void
+    {
         foreach ($restrictions as $restriction) {
             event(new AccountRestricted($targetId, $restriction));
         }
-
-        return $target;
     }
 
     private function refuseSelfRestriction(User $actor, int $targetId, ?Role $role, ?AccountStatus $status): void
@@ -116,9 +139,8 @@ final class AccountChanges
     }
 
     /** @return array{User, list<AccountRestriction>} */
-    private function applyDeletion(int $targetId, bool $guardLastAdmin): array
+    private function applyDeletion(LockedTarget $locked, bool $guardLastAdmin): array
     {
-        $locked = $this->guard->lock($targetId);
         $target = $locked->user;
         if ($target->status === AccountStatus::Deleting) {
             return [$target, []];
