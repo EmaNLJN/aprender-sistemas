@@ -1,0 +1,287 @@
+import { isPlainObject } from '../../../shared/lib/is-plain-object';
+import { sha256Hex } from '../../../shared/lib/sha256-hex';
+import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
+import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
+import type { ImportSource, V1Summary } from './types';
+import { SYNC_FORMAT } from './sync-limits';
+
+export type V1Section = 'route' | 'lab' | 'campaign' | 'systems';
+export type V1Keys = Readonly<Record<V1Section, string>>;
+export type V1Parsers = Readonly<Record<V1Section, (raw: unknown) => unknown>>;
+
+export const V1_SECTIONS: readonly V1Section[] = ['route', 'lab', 'campaign', 'systems'];
+export const ARCHIVE_PREFIX = 'taller-v1-importado:';
+export const UNARCHIVED_KEY = 'taller-v1-importado-marca';
+const EXPORT_ONLY_KEYS = ['lab', 'campaign', 'systems', 'exportedAt'];
+
+export interface V1Candidate {
+  readonly texts: Readonly<Partial<Record<V1Section, string>>>;
+  readonly summary: V1Summary;
+}
+
+export interface ImportBody {
+  readonly format: 2;
+  readonly importId: string;
+  readonly epoch: number;
+  readonly source: ImportSource;
+  readonly raw: string;
+  readonly normalized: Readonly<Partial<Record<V1Section, unknown>>>;
+  readonly confirm: boolean;
+}
+
+export interface ImportTicket {
+  readonly importId: string;
+  readonly epoch: number;
+  readonly confirm: boolean;
+}
+
+function isEmptyObject(value: unknown): boolean {
+  return isPlainObject(value) && Object.keys(value).length === 0;
+}
+
+function isEmptyList(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.length === 0);
+}
+
+function isBlankNotes(notes: unknown): boolean {
+  if (!isPlainObject(notes)) return true;
+  return Object.values(notes).every(
+    (language) =>
+      !isPlainObject(language) ||
+      Object.values(language).every((text) => text === '' || text === undefined),
+  );
+}
+
+// A blank route is what F8's «Borrar todo» leaves behind: not a v1 to import (F8 spec :917, :931).
+const BLANK: Readonly<Record<V1Section, (value: Record<string, unknown>) => boolean>> = {
+  route: (value) =>
+    isEmptyList(value.completed) &&
+    isEmptyList(value.milestones) &&
+    isEmptyList(value.favorites) &&
+    (value.quizAnswers === undefined || isEmptyObject(value.quizAnswers)) &&
+    isBlankNotes(value.notes),
+  lab: (value) => value.records === undefined || isEmptyObject(value.records),
+  campaign: (value) =>
+    (value.seals === undefined || isEmptyObject(value.seals)) &&
+    (value.checkpoints === undefined || isEmptyObject(value.checkpoints)),
+  systems: (value) => value.records === undefined || isEmptyObject(value.records),
+};
+
+function isSolved(record: Record<string, unknown>): boolean {
+  return typeof record.solvedAt === 'number' && record.solvedAt > 0;
+}
+
+function resultTimeOf(record: Record<string, unknown>): number | null {
+  const time = isPlainObject(record.result) ? record.result.time : undefined;
+  return typeof time === 'number' && !Number.isNaN(new Date(time).getTime()) ? time : null;
+}
+
+export function summarizeLab(raw: unknown): V1Summary {
+  const values = isPlainObject(raw) && isPlainObject(raw.records) ? Object.values(raw.records) : [];
+  const records = values.filter(isPlainObject);
+  const times = records.map(resultTimeOf).filter((time): time is number => time !== null);
+  const lastResultAt = times.length > 0 ? new Date(Math.max(...times)).toISOString() : null;
+  return { solvedCount: records.filter(isSolved).length, lastResultAt };
+}
+
+function readText(storage: StorageLike, key: string): string | null | undefined {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return undefined;
+  }
+}
+
+// The raw of D1b: a JSON object with the stored text of each v1 key.
+function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
+  const stored: Record<string, string> = {};
+  for (const section of V1_SECTIONS) {
+    const text = texts[section];
+    if (text !== undefined) stored[keys[section]] = wellFormed(text);
+  }
+  return JSON.stringify(stored);
+}
+
+function isImportedByOtherAccount(storage: StorageLike, raw: string, userId: number): boolean {
+  const text = readText(storage, UNARCHIVED_KEY);
+  if (typeof text !== 'string') return false;
+  try {
+    const mark: unknown = JSON.parse(text);
+    return isPlainObject(mark) && mark.userId !== userId && mark.sha256 === sha256Hex(raw);
+  } catch {
+    return false;
+  }
+}
+
+export function readV1Candidate(
+  storage: StorageLike,
+  keys: V1Keys,
+  userId: number,
+): V1Candidate | null {
+  const texts: Partial<Record<V1Section, string>> = {};
+  let somethingToImport = false;
+  for (const section of V1_SECTIONS) {
+    const text = readText(storage, keys[section]);
+    if (text === undefined) return null;
+    if (text === null) continue;
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    if (!isPlainObject(value)) return null;
+    texts[section] = text;
+    if (!BLANK[section](value)) somethingToImport = true;
+  }
+  if (!somethingToImport) return null;
+  if (isImportedByOtherAccount(storage, rawOf(texts, keys), userId)) return null;
+  const lab = texts.lab === undefined ? undefined : (JSON.parse(texts.lab) as unknown);
+  return { texts, summary: summarizeLab(lab) };
+}
+
+function normalize(
+  sections: Partial<Record<V1Section, unknown>>,
+  parsers: V1Parsers,
+): ImportBody['normalized'] {
+  const normalized: Partial<Record<V1Section, unknown>> = {};
+  for (const section of V1_SECTIONS) {
+    if (sections[section] !== undefined)
+      normalized[section] = wellFormedDeep(parsers[section](sections[section]));
+  }
+  return normalized;
+}
+
+export function storageImportBody(
+  candidate: V1Candidate,
+  keys: V1Keys,
+  parsers: V1Parsers,
+  ticket: ImportTicket,
+): ImportBody {
+  const sections: Partial<Record<V1Section, unknown>> = {};
+  for (const section of V1_SECTIONS) {
+    const text = candidate.texts[section];
+    if (text !== undefined) sections[section] = JSON.parse(text) as unknown;
+  }
+  const raw = rawOf(candidate.texts, keys);
+  return {
+    format: SYNC_FORMAT,
+    ...ticket,
+    source: 'storage',
+    raw,
+    normalized: normalize(sections, parsers),
+  };
+}
+
+export function exportImportBody(
+  text: string,
+  parsers: V1Parsers,
+  ticket: ImportTicket,
+): ImportBody {
+  const raw = wellFormed(text);
+  const file: unknown = JSON.parse(raw);
+  if (!isPlainObject(file)) throw new Error('El archivo no es una copia del progreso.');
+  const route = Object.fromEntries(
+    Object.entries(file).filter(([key]) => !EXPORT_ONLY_KEYS.includes(key)),
+  );
+  const sections = {
+    route,
+    lab: file.lab,
+    campaign: file.campaign,
+    systems: file.systems,
+  };
+  return {
+    format: SYNC_FORMAT,
+    ...ticket,
+    source: 'export',
+    raw,
+    normalized: normalize(sections, parsers),
+  };
+}
+
+export function archiveKey(userId: number): string {
+  return `${ARCHIVE_PREFIX}${userId}`;
+}
+
+// Null when there is an archive that cannot be read: writing over it would discard what it holds.
+function archivedImports(storage: StorageLike, userId: number): unknown[] | null {
+  const text = readText(storage, archiveKey(userId));
+  if (text === null) return [];
+  if (text === undefined) return null;
+  try {
+    const archive: unknown = JSON.parse(text);
+    if (!isPlainObject(archive) || archive.format !== 1) return null;
+    return Array.isArray(archive.imports) ? archive.imports : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeArchive(storage: StorageLike, userId: number, imports: unknown[]): boolean {
+  try {
+    storage.setItem(archiveKey(userId), JSON.stringify({ format: 1, imports }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// When the archive cannot be written the v1 keys stay, and this small mark keeps them from being
+// offered to another account.
+function markUnarchived(storage: StorageLike, userId: number, raw: string): void {
+  try {
+    storage.setItem(UNARCHIVED_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
+  } catch {
+    // A storage that takes not even the mark leaves nothing else to do.
+  }
+}
+
+interface ArchivedSection {
+  readonly entries: Readonly<Record<string, string>>;
+  readonly imported: readonly string[];
+}
+
+// The archive holds the text that was sent. A section that changed since then was not imported, so
+// its keys stay where they are.
+function archivedSection(
+  storage: StorageLike,
+  key: string,
+  sent: string | undefined,
+): ArchivedSection {
+  const stored = readText(storage, key);
+  const unchanged = stored === (sent ?? null);
+  const entries: Record<string, string> = {};
+  if (sent !== undefined) entries[key] = sent;
+  if (!unchanged) return { entries, imported: [] };
+  for (const backupKey of backupKeysFor(key)) {
+    const text = readText(storage, backupKey);
+    if (typeof text === 'string') entries[backupKey] = text;
+  }
+  return { entries, imported: Object.keys(entries) };
+}
+
+// FR-072: after a 201 or 200, the v1 keys and their backups move to the account's archive.
+export function archiveV1(
+  storage: StorageLike,
+  keys: V1Keys,
+  userId: number,
+  entry: { readonly importId: string; readonly importedAt: string },
+  sent: V1Candidate,
+): boolean {
+  const sections = V1_SECTIONS.map((section) =>
+    archivedSection(storage, keys[section], sent.texts[section]),
+  );
+  const entries: Record<string, string> = Object.assign(
+    {},
+    ...sections.map((section) => section.entries),
+  );
+  const imports = archivedImports(storage, userId);
+  const written =
+    imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
+  if (!written) {
+    markUnarchived(storage, userId, rawOf(sent.texts, keys));
+    return false;
+  }
+  for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
+  return true;
+}
