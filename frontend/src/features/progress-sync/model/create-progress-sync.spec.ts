@@ -846,6 +846,33 @@ describe('signing out (FR-068)', () => {
   });
 });
 
+describe('a change after «Salir»', () => {
+  it('writes nothing back into a discarded space (FR-068)', async () => {
+    const { engine, clock, network, local, backing } = await booted();
+    engine.afterSignOut('discard');
+    markStep(local, 'rust-1-1');
+    await clock.advance(60_000);
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('adds nothing to the queue that was kept', async () => {
+    const { engine, local, backing } = await booted();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('keep');
+    markStep(local, 'rust-1-2');
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+  });
+
+  it('counts nothing as lost on unload once the queue is discarded', async () => {
+    const { engine, local } = await booted();
+    await engine.enterSharedMode();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('discard');
+    expect(engine.state.getState()).toMatchObject({ unsentCount: 0, lostOnUnload: 0 });
+  });
+});
+
 describe('shared computer (FR-070, amended by F11-Q5)', () => {
   it('clears the space at once, remembers the choice and keeps the queue in memory', async () => {
     const { engine, network, local, backing, shared } = await booted();
