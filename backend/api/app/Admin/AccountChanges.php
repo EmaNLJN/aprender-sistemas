@@ -8,6 +8,9 @@ use App\Auth\Events\AccountRestricted;
 use App\Auth\Events\AccountRestriction;
 use App\Auth\Role;
 use App\Database\WriteTransaction;
+use App\Mail\Mailbox;
+use App\Mail\MailKind;
+use App\Mail\OutgoingMail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +19,7 @@ use Illuminate\Support\Str;
 
 final class AccountChanges
 {
-    public function __construct(private LastAdminGuard $guard, private AccountSessions $sessions) {}
+    public function __construct(private LastAdminGuard $guard, private AccountSessions $sessions, private Mailbox $mailbox) {}
 
     /**
      * @throws RestrictsItself
@@ -28,7 +31,7 @@ final class AccountChanges
     {
         $this->refuseSelfRestriction($actor, $targetId, $role, $status);
 
-        [$target, $restrictions, $before] = WriteTransaction::run(fn () => $this->applyChange($targetId, $role, $status));
+        [$target, $restrictions, $before, $becameAdmin] = WriteTransaction::run(fn () => $this->applyChange($targetId, $role, $status));
 
         if ($before !== null) {
             Log::info('admin.account_changed', [
@@ -39,6 +42,9 @@ final class AccountChanges
         }
         foreach ($restrictions as $restriction) {
             event(new AccountRestricted($targetId, $restriction));
+        }
+        if ($becameAdmin) {
+            $this->mailbox->queue(OutgoingMail::notice(MailKind::AdminRole, $target->email, $target->name));
         }
 
         return $target;
@@ -67,7 +73,7 @@ final class AccountChanges
         }
     }
 
-    /** @return array{User, list<AccountRestriction>, array{role: string, status: string}|null} */
+    /** @return array{User, list<AccountRestriction>, array{role: string, status: string}|null, bool} */
     private function applyChange(int $targetId, ?Role $role, ?AccountStatus $status): array
     {
         $locked = $this->guard->lock($targetId);
@@ -79,7 +85,7 @@ final class AccountChanges
         $newRole = $role ?? $target->role;
         $newStatus = $status ?? $target->status;
         if ($newRole === $target->role && $newStatus === $target->status) {
-            return [$target, [], null];
+            return [$target, [], null, false];
         }
 
         $before = ['role' => $target->role->value, 'status' => $target->status->value];
@@ -106,7 +112,7 @@ final class AccountChanges
             $this->dropInvitationsCreatedBy($target);
         }
 
-        return [$target, $this->restrictionsOf($becomesDisabled, $leavesAdmin), $before];
+        return [$target, $this->restrictionsOf($becomesDisabled, $leavesAdmin), $before, $becomesAdmin];
     }
 
     /** @return array{User, list<AccountRestriction>} */

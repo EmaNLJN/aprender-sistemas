@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Support\MailWorld;
 
 function adminAccountChanges(): AccountChanges
 {
@@ -206,4 +207,58 @@ it('announces outside the transaction of the change', function () {
     adminAccountChanges()->change($this->actor, $other->id, null, AccountStatus::Disabled);
 
     expect($levelsSeen)->toBe([[$other->id, AccountRestriction::Disabled, $levelBefore]]);
+});
+
+/** @return list<string> the subjects of the mails that wait in the queue, once sent */
+function mailsSentByTheWorker(): array
+{
+    foreach (range(1, DB::table('mail_jobs')->count()) as $ignored) {
+        MailWorld::runWorker();
+    }
+
+    return array_map(fn ($sent) => (string) $sent->getOriginalMessage()->getSubject(), MailWorld::sent());
+}
+
+it('tells a promoted student that they now administer the workshop', function () {
+    MailWorld::available();
+    MailWorld::onDatabaseQueue();
+    $admin = User::factory()->admin()->create();
+    $student = User::factory()->create(['email' => 'ana@x.com']);
+
+    adminAccountChanges()->change($admin, $student->id, Role::Admin, null);
+
+    expect(DB::table('mail_jobs')->count())->toBe(1)
+        ->and(mailsSentByTheWorker())->toBe(['Ahora administrás el Taller Rust y Go'])
+        ->and(MailWorld::sent()[0]->getOriginalMessage()->getTo()[0]->getAddress())->toBe('ana@x.com');
+});
+
+it('sends no notice for any other change', function (string $factoryState, ?Role $role, ?AccountStatus $status) {
+    MailWorld::available();
+    MailWorld::onDatabaseQueue();
+    $admin = User::factory()->admin()->create();
+    $target = $factoryState === 'student' ? User::factory()->create() : User::factory()->$factoryState()->create();
+
+    adminAccountChanges()->change($admin, $target->id, $role, $status);
+
+    expect(DB::table('mail_jobs')->count())->toBe(0);
+})->with([
+    'demote' => ['admin', Role::Student, null],
+    'disable' => ['student', null, AccountStatus::Disabled],
+    'enable' => ['disabled', null, AccountStatus::Active],
+    'no change' => ['student', Role::Student, null],
+]);
+
+it('sends nothing when the last admin guard refuses or there is no mail', function () {
+    MailWorld::onDatabaseQueue();
+    $admin = User::factory()->admin()->create();
+    $student = User::factory()->create();
+    adminAccountChanges()->change($admin, $student->id, Role::Admin, null);
+    expect(DB::table('mail_jobs')->count())->toBe(0);
+
+    MailWorld::available();
+    DB::table('users')->where('id', $student->id)->delete();
+
+    expect(fn () => adminAccountChanges()->change(User::factory()->create(), $admin->id, Role::Student, null))
+        ->toThrow(LastAdmin::class)
+        ->and(DB::table('mail_jobs')->count())->toBe(0);
 });
