@@ -99,6 +99,38 @@ describe('nextBatch', () => {
   });
 });
 
+describe('nextBatch with an operation that does not fit', () => {
+  const draft = (id: string, exerciseId: string, code: string): Operation => ({
+    id,
+    at: '2026-10-05T12:00:00.000Z',
+    type: 'exercise.draft',
+    exerciseId,
+    code,
+    starterHash: null,
+  });
+  const limits = { maxOperations: 200, maxBytes: 1_000 };
+  const idsOf = (queue: Operation[]) =>
+    nextBatch(queue, new Set(), limits).map((operation) => operation.id);
+
+  it('goes on with the ones behind it, so it does not hold the whole queue', () => {
+    const queue = [
+      draft('small', 'rust-01', 'a'),
+      draft('huge', 'rust-02', 'a'.repeat(2_000)),
+      draft('last', 'go-01', 'a'),
+    ];
+    expect(idsOf(queue)).toEqual(['small', 'last']);
+  });
+
+  it('keeps the order of each field: nothing overtakes a change of its own field', () => {
+    const queue = [
+      draft('older', 'rust-01', 'a'.repeat(2_000)),
+      draft('newer', 'rust-01', 'a'),
+      draft('other', 'go-01', 'a'),
+    ];
+    expect(idsOf(queue)).toEqual(['other']);
+  });
+});
+
 describe('settle', () => {
   it('drops applied, duplicate and rejected operations, counts rejections and returns stale ones', () => {
     const operations = enqueue(
