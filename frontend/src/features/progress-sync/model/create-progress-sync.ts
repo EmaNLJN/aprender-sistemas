@@ -615,7 +615,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     return { kind: 'sent' };
   }
 
-  function fileOf(operations: readonly Operation[]): UnsentFile | null {
+  function fileOf(operations: readonly Operation[], epoch: number): UnsentFile | null {
     if (operations.length === 0) return null;
     const exportedAt = nowIso();
     const text = JSON.stringify(
@@ -623,7 +623,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         format: UNSENT_FILE_FORMAT,
         version: 1,
         userId: opened().userId,
-        epoch: copy.epoch,
+        epoch,
         exportedAt,
         operations,
       },
@@ -840,12 +840,19 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (epochCopy !== null && state.getState().mode === 'browser')
         writeRecord(space, EPOCH_COPY_KEY, epochCopy);
     },
-    downloadUnsent: () => fileOf([...queueRecord().operations, ...(epochCopy?.operations ?? [])]),
-    downloadEpochCopy: () => fileOf(epochCopy?.operations ?? []),
+    // A file has one epoch: the one of the queue or, with an empty queue, the one of the copy.
+    downloadUnsent() {
+      const queued = queueRecord().operations;
+      const epoch = queued.length > 0 ? copy.epoch : (epochCopy?.epoch ?? copy.epoch);
+      return fileOf([...queued, ...(epochCopy?.operations ?? [])], epoch);
+    },
+    downloadEpochCopy: () =>
+      epochCopy === null ? null : fileOf(epochCopy.operations, epochCopy.epoch),
     discardEpochCopy() {
       epochCopy = null;
       removeRecord(opened().space, EPOCH_COPY_KEY);
-      patch({ epochChange: null });
+      const { epochChange } = state.getState();
+      if (epochChange !== null) patch({ epochChange: { ...epochChange, copy: null } });
       refreshCounts();
     },
     dismissEpochChange() {

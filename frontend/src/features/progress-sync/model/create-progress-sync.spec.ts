@@ -623,6 +623,38 @@ describe('after the storage filled up', () => {
   });
 });
 
+describe('the copy of an old epoch, as the screens use it', () => {
+  async function withEpochNotice() {
+    const setup = await booted();
+    setup.network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    setup.network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    markStep(setup.local, 'rust-1-1');
+    await setup.clock.advance(2_000);
+    return setup;
+  }
+
+  it('writes in the file the epoch its operations were made in', async () => {
+    const { engine } = await withEpochNotice();
+    expect(JSON.parse(engine.downloadEpochCopy()!.text).epoch).toBe(1);
+    expect(JSON.parse(engine.downloadUnsent()!.text).epoch).toBe(1);
+  });
+
+  it('discardEpochCopy() drops the copy and leaves the notice', async () => {
+    const { engine } = await withEpochNotice();
+    engine.discardEpochCopy();
+    expect(engine.downloadEpochCopy()).toBeNull();
+    expect(engine.state.getState().epochChange).toEqual({
+      resetAt: T1,
+      ownReset: false,
+      copy: null,
+    });
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();
