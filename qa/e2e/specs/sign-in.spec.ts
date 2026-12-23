@@ -26,7 +26,7 @@ test.describe('signing in', () => {
     await expect(lab.exerciseTitle()).toHaveText(curriculumIds.exercises['rust-02'].title);
     expect(await documentWasReloaded(page)).toBe(false);
     await expect(page).toHaveURL(url);
-    expect(contentRequests).toHaveLength(1);
+    expect(contentRequests).toHaveLength(17);
     expect(api.callsTo('GET /api/session')).toHaveLength(2);
     const [call] = api.callsTo('POST /api/auth/login');
     expect(call?.xsrf).toBe(xsrf);

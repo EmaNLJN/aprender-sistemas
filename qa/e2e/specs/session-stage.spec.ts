@@ -1,14 +1,14 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { INVITATION, MESSAGES, RESET_LINK, errorBody } from '../lib/api-contract';
+import { INVITATION, RESET_LINK, errorBody } from '../lib/api-contract';
 import { trackContentRequests } from '../lib/content-requests';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls } from '../lib/urls';
 
-const UNREACHABLE = 'No pudimos conectar con el taller. Revisá tu conexión y probá de nuevo.';
 const CONNECTING = 'Conectando con el taller…';
 const EXERCISE_QUERY = '?ejercicio=rust-02&paso=code';
 const EXERCISE_ADDRESS = /\/\?ejercicio=rust-02&paso=code$/;
+const PORTION_PATH = /^\/api\/(exercises|worlds|workshops|atlas|guide)$/;
 
 interface PushRecorder {
   __e2ePushes: string[];
@@ -38,7 +38,7 @@ function trackApiAndContent(page: Page): string[] {
   const seen: string[] = [];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
-    if (pathname === '/api/session' || pathname.startsWith('/content/')) seen.push(pathname);
+    if (pathname === '/api/session' || PORTION_PATH.test(pathname)) seen.push(pathname);
   });
   return seen;
 }
@@ -50,6 +50,7 @@ test.describe('every start', () => {
     await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
     expect(seen.filter((path) => path === '/api/session')).toHaveLength(1);
     expect(seen[0]).toBe('/api/session');
+    expect(seen).toHaveLength(18);
   });
 });
 
@@ -95,7 +96,7 @@ test.describe('a link with a token', () => {
 });
 
 test.describe('the session does not answer', () => {
-  test('shows the error, evaluates no legacy source and retries without reloading', async ({
+  test('shows the error of the content, evaluates no legacy source and retries without reloading', async ({
     api,
     lab,
     pageIssues,
@@ -109,7 +110,13 @@ test.describe('the session does not answer', () => {
     });
     const contentRequests = trackContentRequests(page);
     await page.goto(urls.exercise('rust-02', 'code'));
-    await expect(page.getByRole('alert')).toHaveText(UNREACHABLE);
+    await expect(page.locator('#main [data-content-gate="failed"]')).toHaveAttribute(
+      'data-failure',
+      'network',
+    );
+    await expect(page.getByRole('alert')).toContainText(
+      'Tu progreso sigue guardado en este navegador',
+    );
     expect(contentRequests).toHaveLength(0);
     expect(await legacyEvaluated(page)).toBe(false);
     const retry = page.getByRole('button', { name: 'Reintentar' });
@@ -119,33 +126,47 @@ test.describe('the session does not answer', () => {
     await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
     expect(await documentWasReloaded(page)).toBe(false);
     expect(api.callsTo('GET /api/session')).toHaveLength(2);
-    expect(contentRequests).toHaveLength(1);
+    expect(contentRequests).toHaveLength(17);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(retry).toHaveCount(0);
     await expect(page.getByText(CONNECTING)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tu cuenta', exact: true })).toBeVisible();
   });
 
-  test('with a 429 waits for Retry-After before letting retry', async ({
+  test('with a 429 whose Retry-After fits, waits and starts without an error', async ({
     api,
+    lab,
     pageIssues,
     page,
   }) => {
     pageIssues.expectIssue(/status of 429/, 'the 429 of the first session request');
-    await page.clock.install();
     api.reply('GET /api/session', {
       status: 429,
-      headers: { 'Retry-After': '120' },
+      headers: { 'Retry-After': '1' },
+      json: errorBody('too_many_requests'),
+    });
+    await page.goto(urls.exercise('rust-02', 'code'));
+    await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#main [data-content-gate="failed"]')).toHaveCount(0);
+    expect(api.callsTo('GET /api/session')).toHaveLength(2);
+  });
+
+  test('with a 429 whose Retry-After does not fit, shows the error at once', async ({
+    api,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 429/, 'the 429 of the session request');
+    api.reply('GET /api/session', {
+      status: 429,
+      headers: { 'Retry-After': '60' },
       json: errorBody('too_many_requests'),
     });
     await page.goto(urls.view('recorrido'));
-    await expect(page.getByRole('alert')).toHaveText(
-      `${MESSAGES.too_many_requests} Podés volver a intentar en 2 minutos.`,
+    await expect(page.locator('#main [data-content-gate="failed"]')).toHaveAttribute(
+      'data-failure',
+      'status',
     );
-    const retry = page.getByRole('button', { name: 'Reintentar' });
-    await expect(retry).toBeDisabled();
-    await page.clock.fastForward(110_000);
-    await expect(retry).toBeDisabled();
-    await page.clock.fastForward(10_000);
-    await expect(retry).toBeEnabled();
+    expect(api.callsTo('GET /api/session')).toHaveLength(1);
   });
 });
