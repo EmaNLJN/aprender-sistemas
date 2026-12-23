@@ -174,7 +174,8 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     columnas de texto del alumno: un instante es siempre un parámetro tomado de `Instant::now()`.
   - La población de los agregados es `StatsSql::POPULATION` (rol vigente `student`, estado `active` o `disabled`), y un
     intento cuenta con la columna `counted` de B2 (`StatsSql::ATTEMPT_COUNTS`).
-  - Los períodos se cortan en PHP, en la zona `STATS_TIMEZONE` (`Period`), y se cruzan con `JSON_TABLE` (`StatsSql::BUCKETS`).
+  - Los períodos se cortan en PHP, en la zona `STATS_TIMEZONE` (`Period`), y se cruzan con `JSON_TABLE` (`StatsSql::BUCKETS`):
+    la consulta filtra primero por el período completo, para leer cada tabla una vez, y PHP completa los intervalos en cero.
   - Sólo el resumen y el contenido usan la caché (`StatsCache`: 10 minutos, sólo arreglos). Nada que identifique a una
     cuenta se guarda, así que una supresión se ve en el pedido siguiente.
   - Mirar una cuenta (el detalle, la ficha o las ejecuciones filtradas por ella) deja `admin.student_viewed` en el log.

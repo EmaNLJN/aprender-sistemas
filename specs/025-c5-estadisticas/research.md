@@ -106,6 +106,14 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 - **C5-4** (la superficie de B3): C5 no toca `app/Runs/Execution/*`, `Program/` ni `Evidence/`. Reutiliza `QuotaPolicy` sin cambiarla. Suma una clave a `config/runs.php`, que no está en `AUDITED_SURFACE` (`impl-b3`, `qa/lib/audit-surface.ts`).
 - **Transversal:** TR-1 a TR-17 son del front y no aplican a C5.
 
+## Pendientes de T017 (revisión de la implementación)
+
+Tres límites conocidos que no salen con un cambio chico. La medición a escala de T017 dice si importan:
+
+- **`runs?since=`:** `runs` no tiene índice por `created_at`, así que la lista recorre la clave primaria desde la más nueva y, con menos filas que la página desde esa fecha, llega hasta el final (una fecha futura recorre toda la tabla, que la poda limita a 14 días). Acotar por id supondría atar el filtro a la forma del UUIDv7.
+- **`runs?user=`:** el plan lo elige el optimizador entre `runs_user_id_created_at_index`, con un `filesort` de todas las ejecuciones de la cuenta, y la clave primaria, filtrando. Falta medirlo a escala con una cuenta de pocas ejecuciones.
+- **El tope de `exercises`:** `MAX_EXECUTION_TIME` es por consulta y la ruta hace una docena larga, así que un pedido puede tardar varias veces el tope sin responder 503. Un tope por pedido necesita que `StatsRows` lleve la cuenta del tiempo gastado.
+
 ## Context7
 
 Servidor `mcp__44441c24-…` (el primero agotó la cuota). Las versiones son las de `backend/api/composer.lock`: Laravel 13.34.0, Pest 5.3.0, PHPStan 2.2.17, Larastan 3.12.3 y Carbon 3.14.2.
