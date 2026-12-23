@@ -2,6 +2,7 @@
 
 use App\Auth\Limiters;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Tests\Feature\Limits\DatabaseDrivers;
@@ -128,7 +129,7 @@ it('allows 120 admin requests a minute per account', function () {
 });
 
 it('limits forgotten passwords per minute and per hour', function () {
-    $request = Illuminate\Http\Request::create('/api/auth/forgot-password', 'POST');
+    $request = Request::create('/api/auth/forgot-password', 'POST');
 
     $limits = RateLimiter::limiter('forgot-password')($request);
 
@@ -136,7 +137,7 @@ it('limits forgotten passwords per minute and per hour', function () {
 });
 
 it('limits registrations per wide network and in total, by the hour', function () {
-    $request = Illuminate\Http\Request::create('/api/auth/register', 'POST');
+    $request = Request::create('/api/auth/register', 'POST');
 
     $limits = RateLimiter::limiter('register')($request);
 

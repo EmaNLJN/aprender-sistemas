@@ -4,6 +4,7 @@ use App\Auth\EmailVerificationLinks;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Session\ProbeRoutes;
 use Tests\Support\Browser;
 use Tests\Support\MailWorld;
@@ -17,12 +18,12 @@ beforeEach(function () {
     $this->browser = Browser::for($this)->useDatabaseDrivers()->signIn($this->user);
 });
 
-function askForVerification(object $test): Illuminate\Testing\TestResponse
+function askForVerification(object $test): TestResponse
 {
     return $test->browser->post('/api/auth/email/verification-notification');
 }
 
-function verifyWith(object $test, string $token): Illuminate\Testing\TestResponse
+function verifyWith(object $test, string $token): TestResponse
 {
     return $test->browser->post('/api/auth/email/verify', ['token' => $token]);
 }

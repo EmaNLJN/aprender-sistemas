@@ -5,6 +5,7 @@ use App\Auth\Invitations;
 use App\Auth\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Session\ProbeRoutes;
 use Tests\Support\Browser;
 use Tests\Support\MailWorld;
@@ -18,7 +19,7 @@ beforeEach(function () {
     $this->browser = Browser::for($this)->useDatabaseDrivers();
 });
 
-function register(object $test, array $overrides = []): Illuminate\Testing\TestResponse
+function register(object $test, array $overrides = []): TestResponse
 {
     return $test->browser->post('/api/auth/register', $overrides + [
         'name' => 'Ana Pérez',

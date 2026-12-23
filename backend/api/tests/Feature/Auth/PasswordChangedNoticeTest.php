@@ -3,6 +3,7 @@
 use App\Auth\PasswordResetLinks;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Browser;
 use Tests\Support\MailWorld;
 
@@ -13,7 +14,7 @@ beforeEach(function () {
     $this->user = User::factory()->withPassword('the-old-password-123')->create(['email' => 'ana@x.com', 'name' => 'Ana Pérez']);
 });
 
-function resetPasswordOf(object $test, ?string $token = null): Illuminate\Testing\TestResponse
+function resetPasswordOf(object $test, ?string $token = null): TestResponse
 {
     $url = app(PasswordResetLinks::class)->issue($test->user)->url;
     preg_match('/#restablecer=([^&]+)/', $url, $match);
@@ -26,7 +27,7 @@ function resetPasswordOf(object $test, ?string $token = null): Illuminate\Testin
     ]);
 }
 
-function changePasswordOf(object $test, string $current): Illuminate\Testing\TestResponse
+function changePasswordOf(object $test, string $current): TestResponse
 {
     $test->browser->signIn($test->user);
 

@@ -2,12 +2,12 @@
 
 use App\Admin\AdminInvitations;
 use App\Auth\Delivery;
-use App\Auth\Invitations;
 use App\Auth\PasswordResetLinks;
 use App\Auth\Role;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\Browser;
 
 // Browser drops the cookies that expire before the real clock, so these tests live in the future.
@@ -22,7 +22,7 @@ beforeEach(function () {
 
 afterEach(fn () => Carbon::setTestNow());
 
-function acceptFor(object $test, Delivery $delivery): Illuminate\Testing\TestResponse
+function acceptFor(object $test, Delivery $delivery): TestResponse
 {
     $admin = User::factory()->admin()->create();
     // The invitation exists for an address with an account only when the account appeared after it was issued.

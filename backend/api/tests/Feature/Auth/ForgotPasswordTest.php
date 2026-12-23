@@ -5,13 +5,14 @@ use App\Auth\Role;
 use App\Jobs\SendPasswordResetLink;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\MailWorld;
 
 const SENT_MESSAGE = 'Si hay una cuenta con ese email, te mandamos un enlace para elegir otra contraseña. Revisá tu correo en unos minutos.';
 
 beforeEach(fn () => Queue::fake([SendPasswordResetLink::class]));
 
-function forgot(object $test, mixed $email, string $ip = '10.0.0.1'): Illuminate\Testing\TestResponse
+function forgot(object $test, mixed $email, string $ip = '10.0.0.1'): TestResponse
 {
     return $test->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/api/auth/forgot-password', ['email' => $email]);
 }
