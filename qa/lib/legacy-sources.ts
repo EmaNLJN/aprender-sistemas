@@ -3,7 +3,7 @@
 // dependencias por window.* (ver qa/load-order-check.ts); los checks no repiten listas.
 import type vm from 'node:vm';
 import { SYSTEMS_DOMAINS, type SystemsDomain } from '../../tools/content/catalogs.ts';
-import { runModule, runSource, runSourceGroup, type RunOptions } from './sources.ts';
+import { runModuleEntry, runSource, runSourceGroup, type RunOptions } from './sources.ts';
 
 export type Language = 'rust' | 'go';
 
@@ -37,12 +37,24 @@ export function loadGuideContent(context: vm.Context): void {
   runAdapter(context, CATALOGS_SOURCE);
 }
 
-export interface AppShellModule {
-  startApp(): void;
+export interface AppShellRouteStore {
+  getProgress(): { favorites: string[]; completed: string[] };
+  save(): boolean;
+  toggleMark(collection: 'completed' | 'milestones' | 'favorites', id: string): boolean;
 }
 
+export interface AppShellModule {
+  startApp(): void;
+  routeStore: AppShellRouteStore;
+}
+
+const APP_SHELL_ENTRY = [
+  `export { startApp } from './${APP_SHELL_SOURCE}';`,
+  "export { routeStore } from './frontend/src/entities/guide';",
+].join('\n');
+
 export function loadAppShell(context: vm.Context): AppShellModule {
-  return runModule<AppShellModule>(context, APP_SHELL_SOURCE);
+  return runModuleEntry<AppShellModule>(context, 'app-shell-entry.js', APP_SHELL_ENTRY);
 }
 
 export function loadLabExercises(context: vm.Context): void {
