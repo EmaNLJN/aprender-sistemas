@@ -127,6 +127,7 @@ describe('booting', () => {
     expect(engine.state.getState().accountMismatch).toEqual({
       lostOnReload: 0,
     });
+    expect(engine.state.getState().status).toBeNull();
   });
 });
 
@@ -661,6 +662,19 @@ describe('a disabled account (403)', () => {
     network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
     markStep(local, 'rust-1-1');
     expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+  });
+
+  it('does not report «synced» when the photo at boot is refused with it', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'failed', failure: { kind: 'disabled' } });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    expect(engine.state.getState().status).toBeNull();
   });
 });
 

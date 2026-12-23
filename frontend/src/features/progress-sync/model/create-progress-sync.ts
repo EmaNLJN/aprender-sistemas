@@ -789,7 +789,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const moved = await bootPhoto(stored !== null);
     project(copy.areas, moved);
     refreshCounts();
-    if (state.getState().status === null)
+    // A boot that stopped (403, another account) has no good answer to report: the status stays.
+    if (state.getState().status === null && !stopped)
       patch({
         status: queueRecord().operations.length === 0 ? 'synced' : 'pending',
       });

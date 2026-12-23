@@ -93,7 +93,7 @@ export interface ProgressSyncState {
 
 | Valor | Cuándo |
 | --- | --- |
-| `null` | Antes de que la etapa de arranque termine |
+| `null` | Antes de que la etapa de arranque termine, y después si la foto del arranque respondió 403 `account_disabled` o fue de otra cuenta |
 | `synced` | La cola está vacía y el último pedido respondió bien |
 | `pending` | Hay operaciones en la cola o un lote en camino, y el último pedido respondió bien (o todavía no hubo ninguno) |
 | `offline` | El último envío falló por la red (`fetch` rechazó o se abortó por la espera), nunca por `navigator.onLine` |
