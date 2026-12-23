@@ -1,6 +1,6 @@
 import { fieldKeyOf, type Operation, type OperationBody } from './operations';
 import type { SyncResult } from './server-rows';
-import { ENVELOPE_OVERHEAD_BYTES } from './sync-limits';
+import { ENVELOPE_OVERHEAD_BYTES, REQUEST_TIMEOUT_MS } from './sync-limits';
 
 export interface Stamp {
   readonly id: string;
@@ -50,6 +50,53 @@ export function enqueue(
     added.push(operation);
   }
   return [...queue, ...added].filter((operation) => !replaced.has(operation));
+}
+
+// Two operations of one field: the second was made while the first travelled. The server applied the
+// first one no later than its `at` plus the limit of a request (device clock), so the second is dated
+// there at least, or it could lose to it (FR-002). Never past `stamp`, so a tab reopened days later
+// does not win over what another device wrote since. Measured from the first one, doing it again
+// never passes that limit, and once the limit is past it moves nothing. While the first one is still
+// on its way the limit itself is used, even if it is ahead of `stamp`.
+function datedAfter(
+  earlier: Operation,
+  later: Operation,
+  earlierOnItsWay: boolean,
+  stamp: () => Stamp,
+): Operation {
+  const fresh = stamp();
+  const latest = Date.parse(earlier.at) + REQUEST_TIMEOUT_MS;
+  const floor = earlierOnItsWay
+    ? latest
+    : Math.max(Date.parse(earlier.at), Math.min(Date.parse(fresh.at), latest));
+  if (floor <= Date.parse(later.at)) return later;
+  return { ...later, id: fresh.id, at: new Date(floor).toISOString() };
+}
+
+// `answered` are the operations that already left the queue; `onItsWay`, the ones that may still
+// reach the server, where a new id would add a second copy. Returns the same list when nothing moved.
+export function dateFollowers(
+  queue: readonly Operation[],
+  answered: readonly Operation[],
+  onItsWay: ReadonlySet<string>,
+  stamp: () => Stamp,
+): readonly Operation[] {
+  const earlierByField = new Map(answered.map((operation) => [fieldKeyOf(operation), operation]));
+  const answeredIds = new Set(answered.map((operation) => operation.id));
+  let moved = false;
+  const dated = queue.map((operation) => {
+    if (answeredIds.has(operation.id)) return operation;
+    const key = fieldKeyOf(operation);
+    const earlier = earlierByField.get(key);
+    const next =
+      earlier === undefined || onItsWay.has(operation.id)
+        ? operation
+        : datedAfter(earlier, operation, onItsWay.has(earlier.id), stamp);
+    moved ||= next !== operation;
+    earlierByField.set(key, next);
+    return next;
+  });
+  return moved ? dated : queue;
 }
 
 function byteLength(text: string): number {

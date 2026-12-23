@@ -44,7 +44,7 @@ export interface EpochCopyInfo {
 
 export interface EpochChange {
   readonly resetAt: string | null; // ISO de la foto nueva
-  readonly ownReset: boolean; // true: el «Borrar todo» de esta pestaña
+  readonly ownReset: boolean; // siempre false: el «Borrar todo» propio olvida la época y no deja aviso
   readonly copy: EpochCopyInfo | null; // null: no quedaba nada sin enviar
 }
 
@@ -93,7 +93,7 @@ export interface ProgressSyncState {
 
 | Valor | Cuándo |
 | --- | --- |
-| `null` | Antes de que la etapa de arranque termine |
+| `null` | Antes de que la etapa de arranque termine, y después si la foto del arranque respondió 403 `account_disabled` o fue de otra cuenta |
 | `synced` | La cola está vacía y el último pedido respondió bien |
 | `pending` | Hay operaciones en la cola o un lote en camino, y el último pedido respondió bien (o todavía no hubo ninguno) |
 | `offline` | El último envío falló por la red (`fetch` rechazó o se abortó por la espera), nunca por `navigator.onLine` |
@@ -147,11 +147,11 @@ export interface ProgressSync {
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
 | `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
-| `afterSignOut('keep')` | Deja la cola y la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días) | Se llama sólo después del 204 o del 401 del cierre |
-| `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026) | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
+| `afterSignOut('keep')` | Deja la cola y la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días) | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
+| `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |
 | `downloadEpochCopy()` | Devuelve el archivo con la copia de la época, o `null` | No la borra |
-| `discardEpochCopy()` | Borra la copia de la época y pasa `epochChange.copy` a `null` | No pide confirmación: la pide la pantalla (F13 FR-026) |
+| `discardEpochCopy()` | Borra la copia de la época y pasa `epochChange.copy` a `null`, sin cerrar el aviso | No pide confirmación: la pide la pantalla (F13 FR-026) |
 | `dismissEpochChange()` | Pasa `epochChange` a `null`, y con él la copia | — |
 | `acknowledgeRejected()` | Pasa `rejectedCount` a 0 | Los cambios rechazados siguen en los almacenes (F13 L4) |
 | `answerImport(true)` | Con `stage: 'offer'`, envía la importación sin `confirm`; con `stage: 'confirm'`, la reenvía con `confirm: true` y la misma `importId` | Sin pregunta abierta, no hace nada |
@@ -171,7 +171,7 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | El modo de guardado y si el progreso se guarda en este navegador | `mode`: se guarda sólo con `browser` | Igual |
 | Cuántos cambios se perderían si el documento se descarga | `lostOnUnload`: la cola más la copia de la época, y sólo en `shared` o `blocked` | Igual |
 | Un evento de cuenta distinta, con los cambios que se perderían al recargar; desde ahí, D1c no envía nada | `accountMismatch.lostOnReload`; el motor se detiene | Igual |
-| Un evento de época cambiada, con `resetAt`, si fue el «Borrar todo» de esta pestaña y la copia con su cantidad, «descargar» y «descartar» | `epochChange` con `resetAt`, `ownReset` y `copy.count`; `downloadEpochCopy()` y `discardEpochCopy()`. Con `ownReset: true`, `copy` siempre es `null`: el «Borrar todo» propio descarta la cola, que es parte de lo que se borra | Igual, con esa precisión |
+| Un evento de época cambiada, con `resetAt`, si fue el «Borrar todo» de esta pestaña y la copia con su cantidad, «descargar» y «descartar» | `epochChange` con `resetAt`, `ownReset` y `copy.count`; `downloadEpochCopy()` y `discardEpochCopy()`. El «Borrar todo» propio no emite el evento (2026-12-23): `ownReset` es siempre `false` | Igual, con esa precisión |
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
 | La cantidad de operaciones rechazadas de cada lote | `rejectedCount`, acumulado hasta `acknowledgeRejected()` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
@@ -251,7 +251,7 @@ Con la guarda ocupada, `applyImport` resuelve `{notice: BUSY}` y `resetAll`, `{r
 }
 ```
 
-`fileName` es `taller-cambios-sin-enviar-<AAAA-MM-DD>.json`. Las operaciones tienen la forma del cable de [http.md](./http.md), sección 3.2. **No se puede importar**: ni Método ni la API lo aceptan, y ninguna pantalla debe prometerlo (F13 FR-025).
+`epoch` es la época en que se hicieron las operaciones: la de la cola o, con la cola vacía, la de la copia. `fileName` es `taller-cambios-sin-enviar-<AAAA-MM-DD>.json`. Las operaciones tienen la forma del cable de [http.md](./http.md), sección 3.2. **No se puede importar**: ni Método ni la API lo aceptan, y ninguna pantalla debe prometerlo (F13 FR-025).
 
 ## 8. Textos que devuelve D1c
 
