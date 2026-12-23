@@ -6,6 +6,7 @@ use App\Admin\AdminInvitations;
 use App\Admin\InviteOutcome;
 use App\Admin\PageMeta;
 use App\Admin\PublishedInvitation;
+use App\Auth\Delivery;
 use App\Auth\EmailFingerprint;
 use App\Auth\IssuedInvitation;
 use App\Auth\Role;
@@ -57,11 +58,11 @@ final class InvitationController
 
         $entries = [];
         foreach ($request->emails() as $email) {
-            $result = $this->invitations->invite($email, $role, CurrentAccount::of($request)->id);
+            $result = $this->invitations->invite($email, $role, CurrentAccount::of($request)->id, Delivery::Link);
             Log::info('admin.invitation', [
                 'result' => $result->outcome->value,
                 'role' => $role->value,
-                'delivery' => $delivery,
+                'delivery' => $delivery->value,
                 'email_hmac' => EmailFingerprint::of($result->email),
             ]);
             $entries[] = $this->entryOf($result->email, $result->outcome, $result->issued);
@@ -76,9 +77,9 @@ final class InvitationController
         if ($this->lacksConfirmation($request, $found->role)) {
             return ApiError::of(ApiCode::PasswordConfirmationRequired);
         }
-        $this->requireMailDelivery($request->delivery() ?? $found->getAttribute('delivery'));
+        $this->requireMailDelivery($request->delivery() ?? Delivery::from($found->delivery));
 
-        $issued = $this->invitations->resend($found);
+        $issued = $this->invitations->resend($found, Delivery::Link);
         Log::info('admin.invitation_resent', ['invitation_id' => $invitation, 'role' => $found->role->value]);
 
         return response()->json(['data' => [
@@ -122,9 +123,9 @@ final class InvitationController
         return $role === Role::Admin && ! RequirePassword::isConfirmed($request);
     }
 
-    private function requireMailDelivery(mixed $delivery): void
+    private function requireMailDelivery(Delivery $delivery): void
     {
-        if ($delivery === 'email') {
+        if ($delivery === Delivery::Email) {
             throw new MailUnavailable;
         }
     }

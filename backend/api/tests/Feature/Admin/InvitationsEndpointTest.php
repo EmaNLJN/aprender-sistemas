@@ -1,6 +1,7 @@
 <?php
 
 use App\Admin\AdminInvitations;
+use App\Auth\Delivery;
 use App\Auth\EmailFingerprint;
 use App\Auth\Role;
 use App\Models\Invitation;
@@ -126,8 +127,8 @@ it('builds the link from APP_URL', function () {
 it('reports user_exists, invitation_pending, renewed and created in the order of the request', function () {
     ($this->confirm)();
     User::factory()->create(['email' => 'ana@x.com']);
-    app(AdminInvitations::class)->invite('vigente@x.com', Role::Student, $this->admin->id);
-    app(AdminInvitations::class)->invite('vencida@x.com', Role::Student, $this->admin->id);
+    app(AdminInvitations::class)->invite('vigente@x.com', Role::Student, $this->admin->id, Delivery::Link);
+    app(AdminInvitations::class)->invite('vencida@x.com', Role::Student, $this->admin->id, Delivery::Link);
     DB::table('invitations')->where('email', 'vencida@x.com')->update([
         'created_at' => '2026-09-01 12:00:00.000',
         'expires_at' => '2026-09-08 12:00:00.000',
@@ -167,7 +168,7 @@ it('logs one admin.invitation line per email with its HMAC and without the email
 
 function inviteAsAdmin(string $email, Role $role, int $adminId): array
 {
-    $result = app(AdminInvitations::class)->invite($email, $role, $adminId);
+    $result = app(AdminInvitations::class)->invite($email, $role, $adminId, Delivery::Link);
 
     return [Invitation::where('email', $email)->firstOrFail(), $result->issued->token];
 }

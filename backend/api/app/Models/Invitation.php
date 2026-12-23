@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $email
  * @property Role $role
+ * @property string $delivery
  * @property int|null $invited_by
  * @property Carbon $expires_at
  */
