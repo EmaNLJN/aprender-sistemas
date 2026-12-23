@@ -94,6 +94,19 @@ const BOTH: ResourceId[] = ['codecrafters', 'protohackers', 'context7'];
 const titlesOf = (ids: readonly ResourceId[]) => ids.map((id) => TITLE[id]);
 const countLabel = (shown: number) => `${shown} de 15 recursos · abrí cada uno a tu ritmo`;
 
+function savedRoute(favorites: ResourceId[]): string {
+  return JSON.stringify({
+    version: 1,
+    language: 'rust',
+    completed: [],
+    milestones: [],
+    favorites,
+    quizAnswers: {},
+    notes: { rust: { learned: '', next: '' }, go: { learned: '', next: '' } },
+    minutes: 25,
+  });
+}
+
 test.describe('(a) opening the library', () => {
   test('shows the fifteen resources in content order and the controls at rest', async ({
     shell,
@@ -333,6 +346,28 @@ test.describe('(f) Solo mis favoritos', () => {
     await library.chooseLanguage('Todos los lenguajes');
 
     await expect(library.favoriteButton(TITLE['rust-100'])).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('removing a favorite moves the focus to the card that takes its place, never to the document', async ({
+    shell,
+    library,
+    storage,
+    page,
+  }) => {
+    await storage.seed({ 'taller-learning-v1': savedRoute(['rust-100', 'go-tour', 'context7']) });
+    await shell.goto(urls.view('biblioteca'));
+    await library.favoritesOnly.check();
+    await expect(library.cardTitles).toHaveText(titlesOf(['rust-100', 'go-tour', 'context7']));
+
+    await library.toggleFavorite(TITLE['rust-100']);
+    await expect(library.favoriteButton(TITLE['go-tour'])).toBeFocused();
+
+    await library.toggleFavorite(TITLE['context7']);
+    await expect(library.favoriteButton(TITLE['go-tour'])).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(library.cardTitles).toHaveCount(0);
+    await expect(library.clearFilters).toBeFocused();
   });
 });
 

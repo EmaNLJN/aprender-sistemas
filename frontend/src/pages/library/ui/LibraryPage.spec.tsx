@@ -318,3 +318,49 @@ describe('the favorites', () => {
     expect(search()).toHaveValue('go');
   });
 });
+
+describe('the focus after a star', () => {
+  it('stays on the star while its card stays visible', async () => {
+    const { user } = await renderLibrary();
+
+    await user.click(screen.getByRole('button', { name: 'Guardar en favoritos: A Tour of Go' }));
+
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' })).toHaveFocus();
+  });
+
+  it('moves to the star of the card that takes the place of the removed favorite', async () => {
+    const { user } = await renderLibrary({
+      favorites: ['rust-100', 'go-tour', 'context7'],
+      filters: { favoritesOnly: true },
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Quitar de favoritos: 100 Exercises to Learn Rust' }),
+    );
+
+    expect(titles()).toEqual(['A Tour of Go', 'Context7']);
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' })).toHaveFocus();
+  });
+
+  it('moves to the previous star when the removed favorite was the last one', async () => {
+    const { user } = await renderLibrary({
+      favorites: ['rust-100', 'go-tour', 'context7'],
+      filters: { favoritesOnly: true },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: Context7' }));
+
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' })).toHaveFocus();
+  });
+
+  it('moves to Limpiar filtros when no favorite is left', async () => {
+    const { user } = await renderLibrary({
+      favorites: ['go-tour'],
+      filters: { favoritesOnly: true },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' }));
+
+    expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toHaveFocus();
+  });
+});
