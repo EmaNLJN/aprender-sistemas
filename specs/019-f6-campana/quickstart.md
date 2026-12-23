@@ -376,7 +376,7 @@ for (const sample of samples) console.log(sample);
 
 ### 3.4 El control negativo del barrido (T018)
 
-En una copia descartable de F6, `import '../pages/campaign/ui/campaign-page.css';` pasa a ir antes de `import '../../lab.css';` en `main.tsx`. Con `npm run build` y `STATES=S01,S05 WIDTHS=1280,650 node campaign-compare.mjs …`, `differences` tiene que ser mayor que 0. El multiconjunto (§3.1 a) sigue en 0: es la prueba de que el barrido ve la cascada y el multiconjunto no.
+En una copia descartable de F6, los tres bloques `@media` de `campaign-page.css` pasan al principio del archivo. (Mover el `import` de la hoja antes del de `lab.css` no sirve: no comparte ningún par de selector y propiedad con las otras hojas, y da 0.) Con `npm run build` y `STATES=S01,S05 WIDTHS=1280,650 node campaign-compare.mjs …`, `differences` tiene que ser mayor que 0. El multiconjunto (§3.1 a) sigue en 0: es la prueba de que el barrido ve la cascada y el multiconjunto no.
 
 ## 4. Las roturas deliberadas (T019)
 
@@ -392,12 +392,12 @@ Cada una se hace en una copia de trabajo y se deshace con `git checkout -- <arch
 | FR-035 | `Ver mi mapa →` sin la flecha en `lockedExerciseHTML` | `lab-bridge-check`, escenario 7, y la comparación de §3.3 |
 | FR-019 | `key={index}` en lugar de `key={mission.id}` en `OpenWorld` | `CampaignPage.spec.tsx` (10) y `campaign-kept-state.spec.ts` («the requirements…») |
 | FR-018 | El `status` de la retroalimentación con `key={answer ?? 'none'}` | `CampaignPage.spec.tsx` (9) y `campaign-kept-state.spec.ts` («the checkpoint feedback…») |
-| FR-016 | `chooseWorld` sin `flushSync` | `CampaignPage.spec.tsx` (4) y el flujo (c) |
+| FR-016 | `chooseWorld` sin `flushSync` | `CampaignPage.spec.tsx` (4) |
 | FR-017 y R10 | `unmount` sin `stop()` | `register-campaign.spec.tsx` («unmount stops…») |
 | R4 | `missionTypeLabel` importado de `../../entities/campaign` en `campaign-bridges.ts` | `seams-guard-check` en el árbol real |
 | FR-031 | «Seis misiones» cambiado por «Siete misiones» en `OpenWorld.tsx` | `CampaignPage.editorial.spec.tsx`, con el mensaje que nombra el archivo |
 | FR-032 | `{counts.worlds}` cambiado por `{4}` en `CampaignHero.tsx` | `CampaignPage.catalog.spec.tsx` («5 mundos») |
-| FR-013 | `mount` que no guarda el resultado de `openCampaignSession` en `session` | `register-campaign.spec.tsx` («a second mount … keeps the chosen world») |
+| FR-013 | `mount` que no guarda el resultado de `openCampaignSession` en `session` | `register-campaign.spec.tsx` («a linked world stays remembered…») |
 
 ## 5. Lo que va en la descripción del PR (T022)
 
