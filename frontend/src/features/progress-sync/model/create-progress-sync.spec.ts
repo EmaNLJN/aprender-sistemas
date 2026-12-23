@@ -406,6 +406,57 @@ describe('what the server answers', () => {
   });
 });
 
+describe('a store that drops what it is given', () => {
+  // The route store parses on apply and discards what the published content does not have.
+  it('does not send the dropped items back as unmarked (FR-005)', async () => {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const route = local.stores.route;
+    const stores = {
+      ...local.stores,
+      route: {
+        ...route,
+        apply: (state: ReturnType<typeof route.read>) =>
+          route.apply({ ...state, completed: state.completed.filter((id) => id !== 'rust-1-2') }),
+      },
+    };
+    network.reads.push({
+      kind: 'photo',
+      etag: null,
+      photo: photoFactory.build({
+        revision: 5,
+        areas: areasWith({
+          route: {
+            marks: ['rust-1-1', 'rust-1-2'].map((itemKey) => ({
+              kind: 'step' as const,
+              itemKey,
+              marked: true,
+              at: T1,
+              revision: 5,
+            })),
+            quiz: [],
+            notes: [],
+          },
+        }),
+      }),
+    });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    engine.start();
+    markStep(local, 'rust-1-3');
+    await clock.advance(2_000);
+    expect(network.calls.sends.flatMap((envelope) => envelope.operations)).toMatchObject([
+      { itemKey: 'rust-1-3', marked: true },
+    ]);
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();

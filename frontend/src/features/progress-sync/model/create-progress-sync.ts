@@ -321,7 +321,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     } finally {
       suppressed -= 1;
     }
-    baseline = next;
+    // What the stores kept, not what they were given: a store drops what the content lacks.
+    baseline = readAll();
   }
 
   function clearTimer(): void {
