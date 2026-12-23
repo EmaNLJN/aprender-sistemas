@@ -4,7 +4,7 @@ import MissionContext from './MissionContext';
 
 const hostileTitle = 'Caché <b>"rápida"</b> & cía';
 
-describe('MissionContext (the escape scenarios of lab-bridge-check)', () => {
+describe('MissionContext', () => {
   it('shows a hostile workshop title as text, never as markup', () => {
     const { container } = render(
       <MissionContext

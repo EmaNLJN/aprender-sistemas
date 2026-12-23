@@ -31,5 +31,5 @@ description: "Tareas de F7b, la vista del laboratorio: un registro liviano; el d
 ## Phase N: Polish
 
 - [ ] T028 Las comparaciones únicas: el DOM, las trazas de los exploradores, el barrido de estilo y el control negativo (plan §4.1 y quickstart-f7b.md §3)
-- [ ] T029 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md` (plan §4.2)
+- [x] T029 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md` (plan §4.2)
 - [ ] T030 Compuerta final, comprobación con lector de pantalla y PR (plan §4.3 y quickstart-f7b.md §5)
