@@ -1,0 +1,232 @@
+import { wait } from '../../lib/wait';
+import {
+  readingOf,
+  usableCopy,
+  type ContentCopy,
+  type ContentCopyStore,
+  type CopiedPortion,
+} from './content-copy';
+import {
+  ContentLoadError,
+  type ContentFailureKind,
+  type ContentReading,
+  type ContentRequest,
+  type ServedPortion,
+} from './content-source';
+import { PORTION_RESOURCES } from './portion-resources';
+import { findPortionProblem, type PortionName } from './portions';
+
+export type SessionRead =
+  | { readonly kind: 'ready'; readonly contentVersion: string | null }
+  | { readonly kind: 'unreachable'; readonly failure: 'network' | 'timeout' | 'status' };
+
+export interface ContentResponse {
+  readonly status: number;
+  readonly headers: { get(name: string): string | null };
+  text(): Promise<string>;
+}
+
+export type ContentFetch = (input: string, init: RequestInit) => Promise<ContentResponse>;
+
+export interface ApiContentSourceOptions {
+  readonly fetch: ContentFetch;
+  readonly readSession: (request: ContentRequest) => Promise<SessionRead>;
+  readonly requestAccess: () => Promise<void>;
+  readonly copies: ContentCopyStore;
+  readonly mayUseCopy: () => boolean;
+  readonly remainingMs: () => number;
+  readonly now: () => Date;
+}
+
+type PortionAnswer =
+  | { readonly kind: 'portion'; readonly portion: ServedPortion }
+  | { readonly kind: 'unauthorized' }
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'failed'; readonly failure: ContentFailureKind };
+
+type Problem = Exclude<PortionAnswer, { kind: 'portion' }>;
+
+type RoundOutcome =
+  | { readonly kind: 'complete'; readonly portions: readonly ServedPortion[] }
+  | { readonly kind: 'version-changed' }
+  | Problem;
+
+interface AttemptState {
+  rounds: number;
+  signedInAgain: boolean;
+}
+
+export const MAX_ROUNDS = 3;
+const OK = 200;
+const NOT_MODIFIED = 304;
+const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
+const WAIT_STATUSES = new Set([429, 503]);
+const PROBLEM_ORDER = ['unauthorized', 'forbidden', 'failed'] as const;
+
+function failed(failure: ContentFailureKind): PortionAnswer {
+  return { kind: 'failed', failure };
+}
+
+function requestFor(copied: CopiedPortion | undefined, signal: AbortSignal): RequestInit {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (copied !== undefined) headers['If-None-Match'] = copied.etag;
+  return { method: 'GET', credentials: 'same-origin', headers, signal };
+}
+
+function retryAfterMs(response: ContentResponse): number | null {
+  if (!WAIT_STATUSES.has(response.status)) return null;
+  const value = response.headers.get('Retry-After')?.trim() ?? '';
+  return /^\d+$/.test(value) ? Number(value) * 1000 : null;
+}
+
+function notModifiedAnswer(
+  name: PortionName,
+  version: string | null,
+  copied: CopiedPortion | undefined,
+): PortionAnswer {
+  if (copied === undefined) return failed('status');
+  if (version === null) return failed('body');
+  return { kind: 'portion', portion: { name, version, etag: copied.etag, data: copied.data } };
+}
+
+async function servedAnswer(
+  name: PortionName,
+  response: ContentResponse,
+  version: string | null,
+  signal: AbortSignal,
+): Promise<PortionAnswer> {
+  let data: unknown;
+  try {
+    data = JSON.parse(await response.text());
+  } catch {
+    return failed(signal.aborted ? 'timeout' : 'body');
+  }
+  const etag = response.headers.get('ETag');
+  if (version === null || etag === null) return failed('body');
+  if (findPortionProblem(name, data) !== null) return failed('shape');
+  return { kind: 'portion', portion: { name, version, etag, data } };
+}
+
+async function answerOf(
+  name: PortionName,
+  response: ContentResponse,
+  copied: CopiedPortion | undefined,
+  signal: AbortSignal,
+): Promise<PortionAnswer> {
+  if (response.status === UNAUTHORIZED) return { kind: 'unauthorized' };
+  if (response.status === FORBIDDEN) return { kind: 'forbidden' };
+  const version = response.headers.get('Content-Version');
+  if (response.status === NOT_MODIFIED) return notModifiedAnswer(name, version, copied);
+  if (response.status !== OK) return failed('status');
+  return servedAnswer(name, response, version, signal);
+}
+
+function firstProblem(answers: readonly PortionAnswer[]): Problem | null {
+  for (const kind of PROBLEM_ORDER) {
+    const answer = answers.find((item) => item.kind === kind);
+    if (answer !== undefined && answer.kind !== 'portion') return answer;
+  }
+  return null;
+}
+
+export interface ApiContentSource {
+  read(names: readonly PortionName[], request: ContentRequest): Promise<ContentReading>;
+}
+
+export function createApiContentSource(options: ApiContentSourceOptions): ApiContentSource {
+  const stamp = (): string => options.now().toISOString();
+
+  async function fetchPortion(
+    name: PortionName,
+    copied: CopiedPortion | undefined,
+    signal: AbortSignal,
+  ): Promise<PortionAnswer> {
+    for (;;) {
+      let response: ContentResponse;
+      try {
+        response = await options.fetch(PORTION_RESOURCES[name], requestFor(copied, signal));
+      } catch {
+        return failed(signal.aborted ? 'timeout' : 'network');
+      }
+      const waitMs = retryAfterMs(response);
+      if (waitMs === null) return answerOf(name, response, copied, signal);
+      if (waitMs > options.remainingMs()) return failed('status');
+      await wait(waitMs, signal);
+    }
+  }
+
+  async function fetchRound(
+    names: readonly PortionName[],
+    version: string,
+    copy: ContentCopy | null,
+    signal: AbortSignal,
+  ): Promise<RoundOutcome> {
+    const answers = await Promise.all(
+      names.map((name) => fetchPortion(name, copy?.portions[name], signal)),
+    );
+    const problem = firstProblem(answers);
+    if (problem !== null) return problem;
+    const portions = answers.flatMap((answer) =>
+      answer.kind === 'portion' ? [answer.portion] : [],
+    );
+    if (portions.some((portion) => portion.version !== version)) return { kind: 'version-changed' };
+    return { kind: 'complete', portions };
+  }
+
+  async function readStoredCopy(): Promise<ContentCopy | null> {
+    const record = await options.copies.read();
+    if (record === null) return null;
+    const copy = usableCopy(record);
+    if (copy === null) await options.copies.clear();
+    return copy;
+  }
+
+  function fallBack(copy: ContentCopy | null, failure: ContentFailureKind): ContentReading {
+    if (copy === null || !options.mayUseCopy()) throw new ContentLoadError(failure);
+    return readingOf(copy, 'offline-copy', copy.confirmedAt);
+  }
+
+  async function settleRound(
+    round: RoundOutcome,
+    version: string,
+    copy: ContentCopy | null,
+    state: AttemptState,
+  ): Promise<ContentReading | null> {
+    switch (round.kind) {
+      case 'complete':
+        await options.copies.clear();
+        return { version, origin: 'server', confirmedAt: stamp(), portions: round.portions };
+      case 'unauthorized':
+        if (state.signedInAgain) throw new ContentLoadError('status', '401');
+        state.signedInAgain = true;
+        await options.requestAccess();
+        return null;
+      case 'forbidden':
+        throw new ContentLoadError('access', '403');
+      case 'failed':
+        return fallBack(copy, round.failure);
+      case 'version-changed':
+        state.rounds += 1;
+        return state.rounds < MAX_ROUNDS ? null : fallBack(copy, 'version');
+    }
+  }
+
+  return {
+    async read(names, { signal }) {
+      const storedCopy = readStoredCopy();
+      const state: AttemptState = { rounds: 0, signedInAgain: false };
+      for (;;) {
+        const session = await options.readSession({ signal });
+        const copy = await storedCopy;
+        if (session.kind === 'unreachable') return fallBack(copy, session.failure);
+        if (session.contentVersion === null) return fallBack(copy, 'status');
+        if (copy?.version === session.contentVersion)
+          return readingOf(copy, 'confirmed-copy', stamp());
+        const round = await fetchRound(names, session.contentVersion, copy, signal);
+        const reading = await settleRound(round, session.contentVersion, copy, state);
+        if (reading !== null) return reading;
+      }
+    },
+  };
+}
