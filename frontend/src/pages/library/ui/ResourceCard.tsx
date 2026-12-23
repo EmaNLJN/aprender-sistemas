@@ -1,5 +1,5 @@
-import type { FunctionComponent } from 'react';
 import type { GuideResource } from '../../../entities/guide';
+import { costLabel, favoriteLabel, languageLabel } from '../model/resource-labels';
 
 interface ResourceCardProps {
   resource: GuideResource;
@@ -7,6 +7,42 @@ interface ResourceCardProps {
   onToggleFavorite: (id: string) => void;
 }
 
-const ResourceCard: FunctionComponent<ResourceCardProps> = () => null;
+const ResourceCard = ({ resource, isFavorite, onToggleFavorite }: ResourceCardProps) => (
+  <article className="resource-card">
+    <div className="resource-top">
+      <div className="resource-tags">
+        <span className={resource.featured ? 'pill accent' : 'pill'}>
+          {languageLabel(resource.languages)}
+        </span>
+        <span className="pill">{costLabel(resource.cost)}</span>
+        {resource.featured && <span className="pill accent">Elegido para vos</span>}
+      </div>
+      <button
+        className="favorite-button"
+        aria-label={favoriteLabel(resource.title, isFavorite)}
+        aria-pressed={isFavorite}
+        onClick={() => onToggleFavorite(resource.id)}
+      >
+        {isFavorite ? '★' : '☆'}
+      </button>
+    </div>
+    <h2>{resource.title}</h2>
+    <div className="resource-format">{resource.format}</div>
+    <p>{resource.description}</p>
+    <p className="resource-fit">
+      <strong>Para vos:</strong>
+      {` ${resource.why}`}
+    </p>
+    <details>
+      <summary>Antes de empezar</summary>
+      <p>{resource.caveat}</p>
+    </details>
+    <a className="resource-link" href={resource.url} target="_blank" rel="noopener noreferrer">
+      {'Explorar recurso '}
+      <span aria-hidden="true">↗</span>
+      <span className="sr-only" />
+    </a>
+  </article>
+);
 
 export default ResourceCard;
