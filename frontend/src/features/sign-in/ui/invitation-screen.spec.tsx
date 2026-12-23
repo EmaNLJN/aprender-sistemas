@@ -1,5 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FetchLike } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import type { SignInOptions } from '../model/access-request';
@@ -25,6 +25,10 @@ beforeAll(stubDialogs);
 
 beforeEach(() => {
   resetSession();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 const LOOKUP: FakeReply = {
@@ -198,6 +202,7 @@ describe('the invitation', () => {
       expect(alert).toHaveTextContent(message);
       if (next !== null) expect(alert).toHaveTextContent(next);
       expect(screen.queryByLabelText('Tu nombre')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
       await user.click(screen.getByRole('button', { name: 'Ir al ingreso' }));
       expect(screen.getByRole('heading', { name: 'Ingresá al taller' })).toBeInTheDocument();
     },
@@ -216,6 +221,41 @@ describe('the invitation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Algo salió mal de nuestro lado. Probá de nuevo en un rato.',
     );
+  });
+
+  it.each<[string, FakeReply | 'network-error']>([
+    ['a server error', { status: 502, text: '<html>Bad Gateway</html>' }],
+    ['a network failure', 'network-error'],
+  ])('asks again on «Reintentar» after %s of the lookup', async (_, failure) => {
+    const fake = createFakeFetch([failure, LOOKUP]);
+    const { user } = renderAccess(fake.fetch, INVITED);
+    expect(await screen.findByRole('alert')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Te invitaron con bruno@x.com.')).toBeInTheDocument();
+    expect(fake.calls.map((call) => call.body)).toEqual([{ token: 'k3J8' }, { token: 'k3J8' }]);
+  });
+
+  it('holds «Reintentar» until the Retry-After of a rate limit has passed', async () => {
+    vi.useFakeTimers();
+    const fake = createFakeFetch([
+      {
+        status: 429,
+        headers: { 'Retry-After': '60' },
+        json: { message: 'Demasiados intentos.', code: 'too_many_requests' },
+      },
+      LOOKUP,
+    ]);
+    renderAccess(fake.fetch, INVITED);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const retry = screen.getByRole('button', { name: 'Reintentar' });
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(retry).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText('Te invitaron con bruno@x.com.')).toBeInTheDocument();
+    expect(fake.calls).toHaveLength(2);
   });
 
   it('offers the sign-in when the email was taken in the meantime', async () => {

@@ -8,6 +8,26 @@ const LINK = `/#invitacion=${INVITATION.token}`;
 test.describe('a person without an account and an invitation link', () => {
   test.use({ sessionAccount: null });
 
+  test('retries the lookup that failed, without opening the link again', async ({
+    access,
+    api,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 502/, 'the 502 of the lookup');
+    api.reply(
+      'POST /api/auth/invitations/lookup',
+      { status: 502, body: '<html>', contentType: 'text/html' },
+      {
+        status: 200,
+        json: { email: INVITATION.email, role: 'student', expiresAt: INVITATION.expiresAt },
+      },
+    );
+    await page.goto(LINK);
+    await access.button('Reintentar').click();
+    await expect(page.getByText(`Te invitaron con ${INVITATION.email}.`)).toBeVisible();
+  });
+
   test('creates the account and starts the workshop in «Mi recorrido» without reloading', async ({
     access,
     api,
