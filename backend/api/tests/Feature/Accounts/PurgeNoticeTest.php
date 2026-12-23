@@ -83,3 +83,15 @@ it('keeps the address and the name out of the queued purge', function () {
         ->not->toContain('secreta@x.com')
         ->not->toContain('Ana P');
 });
+
+it('sends no notice when the deletion ledger is reapplied', function () {
+    $user = User::factory()->create(['email' => 'ana@x.com']);
+    $ledger = tempnam(sys_get_temp_dir(), 'ledger');
+    file_put_contents($ledger, "user_id\tuser_created_at\tdeleted_at\n{$user->id}\t".$user->fresh()->created_at->format('Y-m-d H:i:s.v')."\t2026-10-06 08:30:00.000\n");
+
+    Artisan::call('taller:reapply-deletions', ['archivo' => $ledger]);
+    @unlink($ledger);
+
+    expect(DB::table('users')->where('id', $user->id)->exists())->toBeFalse()
+        ->and(DB::table('mail_jobs')->count())->toBe(0);
+});
