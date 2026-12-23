@@ -321,6 +321,39 @@ El plan no inventa el código de A4: sus textos y sus nombres salen de `lab.js` 
 
 **Lo que no aplica a F7b,** con el motivo: TR-1 (F7b no usa nuqs, decisión 1 y F7b-8, y ninguna de sus E2E recarga después de una escritura de nuqs), TR-9 y TR-10 (F11a), TR-11 y TR-12 (F7b no llama a la API; si F11a entra antes, el doble de la API es un fixture automático y las E2E de F7b corren con la sesión simulada), TR-16 (el quickstart no cuenta `<script`) y TR-17 (`window.TallerLab` no se congela desde el plan original).
 
+## Línea base de la implementación
+
+T018, medida el 2026-12-23 sobre `master` f2c9f08 (con F5, F6, F7a y F9), con Node 22.24.0. Después del corte es una prueba de T027 sobre una copia descartable (T020 a T024 más las E2E de T019 y T026), no un commit.
+
+| Qué | En la base | Después del corte |
+| --- | --- | --- |
+| `npm run lint` | 0 errores, 41 avisos (13 de los tres archivos) | 0 errores, 28 |
+| E2E | N = 337 (62 de F7a) | 346 (N + 9) |
+| `npm test` | 42 checks; 82 archivos y 1179 pruebas de Vitest | 40 checks; 96 archivos y 1241 pruebas |
+| `lab-state-check` | 39 | 33 |
+| `html.length` | 1 181 930 | 1 196 415 (+14 485) |
+| `importMeta` y `dynamicImports` | 22 y 0 | 19 y 0 |
+| Aporte al paquete | vistas legacy del laboratorio: 66 779 bytes | `pages/lab` 82 703 y el adaptador 1 985 (+17 909) |
+
+**Predicados.**
+
+- Rama A de C4: `lab.js` tiene una llamada a `createPlaygroundTransport(`. A4 no entró y T025 no se hace.
+- `RunOutcome.result` todavía no es `LabResultV1`: la página consume las formas de F7a y el PR lo declara.
+- El arnés de componentes está, la guarda de `useStore` también, `lab.css` tiene 5 reglas `.quest-direct-lock` y `BOOT_SIZE_LIMIT` es 1 500 000.
+- F5 y F6 dejaron nueve métodos en `TallerSystems`, `campaign-bridges.ts` y siete en `TallerCampaign`. `REACT_VIEWS` tiene `recorrido`, `atlas`, `proyecto`, `sistemas` y `campana`.
+
+**Lo que difiere de los diffs de T027 de este plan.**
+
+- `main.tsx` y `legacy-views.ts` traen las hojas y los adaptadores de F5, F6 y F9. Cambian las mismas líneas del laboratorio.
+- `register-lab.tsx` necesita desactivar `@eslint-react/dom-no-flush-sync` en la línea de `flushSync`, con su motivo (la regla llegó con #102).
+- `load-order-check.ts`: `LAB_STYLES` pasa a `pages/lab/ui/lab.css` (F9 sumó la restricción `route.css` antes de `lab.css`).
+- `lab-state-check.ts`: el diff del plan no se aplica sobre el F7a integrado. Salen los mismos 6 escenarios.
+- `boot-check.ts`: `register-lab.tsx` se suma a la evaluación con `bundleApp` que ya usa el adaptador de campaña, y el escenario de siete métodos pasa a cuatro.
+- `qa/lib/sources.ts` pierde `runSourceGroup` y `bundleSourceGroup`, sin lectores. `register-campaign.spec.tsx` pierde la prueba de `returnURL`.
+- Los `grep` de quickstart-f7b.md §2 todavía nombran lo retirado en `qa/AGENTS.md` (T029), en `qa/fixtures/shared/import-cases.json` (`parseSaved (frontend/lab.js)`) y en el título del `describe` de `MissionContext.spec.tsx`.
+
+**F3 (Biblioteca, #113), todavía sin integrar,** cambia `app.js`, `legacy-views.ts`, `main.tsx`, `boot-check.ts`, `load-order-check.ts`, `app-adapters.ts`, `legacy-sources.ts` y `sources.ts`. Si entra antes, el corte necesita `'biblioteca'` junto a `'laboratorio'` en `REACT_VIEWS`, e importar `runModuleEntry` y no `runSourceGroup` en `legacy-sources.ts`. Probado sobre la rama de F3 de esa fecha: 40 checks, 26 avisos y 383 E2E en verde.
+
 ## Las consultas a Context7
 
 Se usó el segundo servidor (`mcp__44441c24-…`), porque el primero agotó la cuota del mes.

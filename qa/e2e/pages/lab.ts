@@ -309,4 +309,16 @@ export class LabPage {
   explorerSelect(label: string): Locator {
     return this.page.getByRole('combobox', { name: startsWith(label) });
   }
+
+  // A folding panel has no accessible name: its summary text is its contract (ADR 0008).
+  panel(summary: string): Locator {
+    return this.page
+      .locator('details')
+      .filter({ has: this.page.getByText(summary, { exact: true }) })
+      .last();
+  }
+
+  panelToggle(summary: string): Locator {
+    return this.page.getByText(summary, { exact: true });
+  }
 }
