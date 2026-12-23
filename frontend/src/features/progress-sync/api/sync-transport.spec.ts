@@ -144,7 +144,7 @@ describe('an answer that cannot be read', () => {
   it.each<[string, FakeReply]>([
     ['a page instead of JSON', { status: 200, text: '<html></html>' }],
     ['JSON that is not a photo', { status: 200, json: { userId: 41 } }],
-    ['a refusal without its code', { status: 403, json: { message: 'm' } }],
+    ['a refusal without its message', { status: 403, json: { code: 'account_disabled' } }],
     ['a 502 of Nginx', { status: 502, text: '<html></html>' }],
   ])('reads %s as an error of the server, not as a photo', async (_name, reply) => {
     expect(await transportWith([reply]).transport.readProgress(null, signal())).toEqual(UNREADABLE);

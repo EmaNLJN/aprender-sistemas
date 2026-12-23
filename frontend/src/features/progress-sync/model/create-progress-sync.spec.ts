@@ -923,6 +923,7 @@ describe('a change after «Salir»', () => {
     await engine.enterSharedMode();
     markStep(local, 'rust-1-1');
     engine.afterSignOut('discard');
+    markStep(local, 'rust-1-2');
     expect(engine.state.getState()).toMatchObject({ unsentCount: 0, lostOnUnload: 0 });
   });
 });
