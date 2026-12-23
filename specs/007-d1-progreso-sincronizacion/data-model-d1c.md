@@ -147,6 +147,7 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 | --- | --- | --- |
 | Ausente, o legible con `operations` y `deferred` vacías | Ausente | **Sincronizado:** se borran todas sus claves |
 | Legible con algo pendiente, o con copia de la época | — | Si `touchedAt` tiene más de 30 días (`2 592 000 000` ms), **vencido**: se borran todas sus claves. Si no, queda |
+| Ausente | Presente | Vence igual, a los 30 días del `createdAt` de la copia; si no se puede leer, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |
 
 Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*`, `taller-v1-importado-marca` ni las claves v1.

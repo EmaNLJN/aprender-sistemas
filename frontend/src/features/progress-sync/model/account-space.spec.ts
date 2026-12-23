@@ -98,6 +98,17 @@ describe('sweepSpaces (FR-069)', () => {
     expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
   });
 
+  it('expires a space that only holds the copy of an older epoch, by its createdAt', () => {
+    const epochCopy = (createdAt: number) =>
+      JSON.stringify({ format: 1, epoch: 1, createdAt: new Date(createdAt).toISOString() });
+    const storage = storageWith({
+      'taller-v2:7:copia-epoca': epochCopy(NOW - 29 * DAY),
+      'taller-v2:8:copia-epoca': epochCopy(NOW - 31 * DAY),
+      'taller-v2:9:copia-epoca': '{roto',
+    });
+    expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
+  });
+
   it('keeps a space whose queue it cannot read', () => {
     const storage = storageWith({ 'taller-v2:7:cola': '{roto' });
     expect(sweepSpaces(storage, 41, NOW)).toEqual([]);
