@@ -109,6 +109,17 @@ it('keeps the first eight lines of the diagnostic, without the markers, cut to 2
         ->and(Diagnostic::excerpt(str_repeat('x', 300), null))->toBe(str_repeat('x', 199).'…');
 });
 
+it('starts the diagnostic at the failure, not at the warnings that rustc prints before it (FR-018)', function (string $stderr, string $first) {
+    $warnings = implode("\n", ['warning: unreachable expression', ' --> /tmp/main.rs:9:73', '  |', '3 |         todo!("expandir cada expresión")', '  |', '...', '9 |     let passed = false;', '  |', '  = note: in this macro', '']);
+
+    expect(explode("\n", (string) Diagnostic::excerpt($warnings."\n".$stderr, null))[0])->toBe($first);
+})->with([
+    'a compile error' => ["error[E0277]: can't compare `!` with `i32`\n --> /tmp/main.rs:9:73\n", "error[E0277]: can't compare `!` with `i32`"],
+    'an error without a code' => ["error: linking with `cc` failed\n", 'error: linking with `cc` failed'],
+    'an abort of the run' => ["thread caused non-unwinding panic. aborting.\n", 'thread caused non-unwinding panic. aborting.'],
+    'only warnings' => ['', 'warning: unreachable expression'],
+]);
+
 it('measures a Go program against the Go compile limit', function () {
     $program = new AuditProgram(AuditCases::exercise('go-01', language: RunLanguage::Go), ProgramRole::Solution, null, new ComposedProgram('program', ['t1', 't2'], false, str_repeat('a', 32)), str_repeat('3', 64));
 
