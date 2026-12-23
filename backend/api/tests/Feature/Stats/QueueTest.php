@@ -1,9 +1,12 @@
 <?php
 
 use App\Models\User;
+use App\Stats\Operations\QueueReader;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Browser;
+use Tests\Support\RowReads;
+use Tests\Support\RunWorld;
 use Tests\Support\StatsWorld;
 
 beforeEach(function () {
@@ -24,6 +27,31 @@ it('shows the queue now and the last day of runs, counted by hand', function () 
             'infraErrors' => [['reason' => 'executor_busy', 'runs' => 1]],
         ],
     ])->and($response->json('meta.generatedAt'))->toBe('2026-10-20T15:00:00.000Z');
+});
+
+/** A run that finished before the last day, with a wait and a duration that would move every figure. */
+function oldRun(User $user): void
+{
+    RunWorld::run($user, ['status' => 'infra_error', 'reason' => 'executor_busy', 'program' => null, 'expires_at' => null,
+        'created_at' => '2026-10-19 14:59:59.000', 'started_at' => '2026-10-19 15:10:00.000', 'finished_at' => '2026-10-19 15:20:00.000']);
+}
+
+it('leaves out of the last day a run created before it', function () {
+    $before = $this->browser->get('/api/admin/queue')->assertOk()->json('data.lastDay');
+
+    oldRun(User::findOrFail($this->ids['ana']));
+
+    expect($this->browser->get('/api/admin/queue')->assertOk()->json('data.lastDay'))->toBe($before);
+});
+
+it('does not read the finished runs that are older than the last day', function () {
+    $read = fn () => RowReads::during(fn () => app(QueueReader::class)->read(CarbonImmutable::parse(StatsWorld::NOW, 'UTC')));
+    $without = $read();
+    for ($n = 0; $n < 100; $n++) {
+        oldRun(User::findOrFail($this->ids['ana']));
+    }
+
+    expect($read() - $without)->toBeLessThan(100);
 });
 
 it('reports the slots that the deployment configures', function () {

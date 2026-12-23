@@ -3,8 +3,10 @@
 namespace App\Stats\Operations;
 
 use App\Runs\Record\Instant;
+use App\Runs\RunStatus;
 use App\Stats\Percentile;
 use App\Stats\StatsRows;
+use App\Stats\StatsSql;
 use Carbon\CarbonImmutable;
 
 final class QueueReader
@@ -21,14 +23,14 @@ final class QueueReader
     private const FINISHED_SQL = <<<'SQL'
         select count(*) as `finished`
         from `runs` as `r`
-        where `r`.`created_at` >= ? and `r`.`status` not in ('queued', 'running')
+        where `r`.`created_at` >= ? and `r`.`status` in ({finished})
         SQL;
 
     private const TIMES_SQL = <<<'SQL'
         select timestampdiff(microsecond, `r`.`created_at`, `r`.`started_at`) div 1000 as `wait_ms`,
           case when `r`.`finished_at` is null then null else timestampdiff(microsecond, `r`.`started_at`, `r`.`finished_at`) div 1000 end as `duration_ms`
         from `runs` as `r`
-        where `r`.`created_at` >= ? and `r`.`started_at` is not null and `r`.`status` not in ('queued', 'running')
+        where `r`.`created_at` >= ? and `r`.`started_at` is not null and `r`.`status` in ({finished})
         SQL;
 
     private const INFRA_SQL = <<<'SQL'
@@ -49,7 +51,7 @@ final class QueueReader
         $since = Instant::format($now->subDay());
         $waits = [];
         $durations = [];
-        foreach ($this->rows->select(self::TIMES_SQL, [$since], 'runs') as $row) {
+        foreach ($this->rows->select(self::amongFinished(self::TIMES_SQL), [$since], 'runs') as $row) {
             $waits[] = $row->int('wait_ms');
             $duration = $row->nullableInt('duration_ms');
             if ($duration !== null) {
@@ -70,11 +72,19 @@ final class QueueReader
                 'slots' => config()->integer('runs.executor.slots'),
             ],
             'lastDay' => [
-                'finished' => $this->rows->one(self::FINISHED_SQL, [$since], 'runs')->int('finished'),
+                'finished' => $this->rows->one(self::amongFinished(self::FINISHED_SQL), [$since], 'runs')->int('finished'),
                 'waitMs' => ['p50' => Percentile::of($waits, 50), 'p95' => Percentile::of($waits, 95)],
                 'durationMs' => ['p50' => Percentile::of($durations, 50), 'p95' => Percentile::of($durations, 95)],
                 'infraErrors' => $infraErrors,
             ],
         ];
+    }
+
+    // Naming the final statuses, instead of excluding the active ones, gives (status, created_at) one range per status.
+    private static function amongFinished(string $sql): string
+    {
+        $finished = array_filter(RunStatus::cases(), fn (RunStatus $status): bool => ! $status->isActive());
+
+        return StatsSql::fill($sql, ['{finished}' => implode(', ', array_map(fn (RunStatus $status): string => "'{$status->value}'", $finished))]);
     }
 }
