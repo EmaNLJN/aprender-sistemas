@@ -55,8 +55,9 @@ export function enqueue(
 // Two operations of one field: the second was made while the first travelled. The server applied the
 // first one no later than its `at` plus the limit of a request (device clock), so the second is dated
 // there at least, or it could lose to it (FR-002). Never past `stamp`, so a tab reopened days later
-// does not win over what another device wrote since; and measured from the first one, so doing it
-// again moves nothing.
+// does not win over what another device wrote since. Measured from the first one, doing it again
+// never passes that limit, and once the limit is past it moves nothing. While the first one is still
+// on its way the limit itself is used, even if it is ahead of `stamp`.
 function datedAfter(
   earlier: Operation,
   later: Operation,

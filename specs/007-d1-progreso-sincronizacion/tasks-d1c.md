@@ -23,7 +23,7 @@
   - **No es un defecto: un cambio adelanta un reintento sin `Retry-After`.** R7 sólo declara piso al `Retry-After` (FR-076), FR-063 pide enviar poco después de un cambio y el ritmo queda dentro del de un taller sano: la pausa de 2 s, el máximo de 10 s y los 60 pedidos por minuto. Lo afirma `send-schedule.spec.ts`.
   - **Anotado (revisión de U2).** `MAX_BATCH_BYTES` sigue en 1,5 MiB: bajarlo a 256 KiB acortaría los envíos en una red lenta, pero `nextBatch` nunca manda una operación que sola pasa el tope, y habría que permitirlo antes. `refusalOf` y `retryAfterOf` de `sync-transport.ts` repiten a `shared/api/http/api-client.ts`: exportarlos cuando F11a esté en `master`.
   - **Límite: pedidos de más de 60 s.** Las reglas de R5 suponen que un pedido llega o se pierde dentro de `REQUEST_TIMEOUT_MS`. No vale para un envío con `keepalive` (`pagehide`) ni si el servidor sigue procesando un pedido que el cliente abandonó. Ventana: que ese pedido se aplique más de 60 s después de salir, o después de que la pestaña supo que falló; entonces puede pisar lo escrito después.
-  - **Para F13.** `status` puede quedar en `null` después del arranque (403 `account_disabled` u otra cuenta). «Salir» puede esperar hasta 60 s el pedido en curso o el que envía la cola.
+  - **Para F13.** `status` puede quedar en `null` después del arranque (403 `account_disabled` u otra cuenta). «Salir» puede tardar hasta 120 s: espera el pedido en curso (hasta 60 s) y, si respondió, envía lo que queda (otros 60 s por lote).
 - [ ] T012 Compuerta de U2
 
 ## Phase 3: User Story 2 - Trabajo en dos dispositivos y todo converge (Priority: P1)
@@ -33,6 +33,8 @@
 - [ ] T015 [US2] La versión publicada, el contexto real y los adaptadores (`frontend/src/app/progress-sync/`)
   - **Requisito (2026-12-23).** `labStore.applyImport` durante una ejecución reemplaza los registros: el que `lab.js` guarda antes del `await` queda huérfano y el `solvedAt` que escribe después se pierde. El adaptador no puede aplicar así mientras hay una ejecución en curso.
 - [ ] T016 [US2] El motor único y la etapa `progressStage`
+  - **Pendiente para esta unidad (revisión de U2).** Después de cada respuesta hay que proyectar en los almacenes las filas de los campos que salieron de la cola, aunque la respuesta no las traiga de nuevo: un dispositivo que perdió una fusión puede seguir mostrando su texto hasta el próximo arranque. Sin pisar lo rechazado, que F13 conserva en los almacenes.
+  - **Pendiente para esta unidad (revisión de U2).** Dos documentos de la misma cuenta importando el v1: si el que puso la marca recibe una negativa segura (un 429, por ejemplo) después de que el otro ya importó, la quita. Sólo importa si además quedó algo en las claves v1.
 - [ ] T017 [US2] La etapa en `main.tsx` y `load-order-check`, `afterPublish` y `boot-check`
 - [ ] T018 [US2] Compuerta de U3
 
