@@ -25,13 +25,18 @@ for role in MAIL; do
     exit 64
   fi
 done
+[ -r "$sql" ] || { echo "no se puede leer $sql" >&2; exit 66; }
+# The password travels in the environment: an argument of awk or sed would show in ps.
 section() {
-  awk -v want="$1" '/^-- @phase /{ on = (want == "all" || $3 == want); next } on { print }' "$sql"
+  MAIL_DB_PASSWORD=$MAIL_DB_PASSWORD awk -v want="$1" '
+    /^-- @phase /{ on = (want == "all" || $3 == want); next }
+    on { gsub(/@@MAIL_DB_PASSWORD@@/, ENVIRON["MAIL_DB_PASSWORD"]); print }
+  ' "$sql"
 }
 render() {
   echo 'SET SESSION sql_log_bin = 0;'
   echo 'SET SESSION lock_wait_timeout = 5;'
-  section "$phase" | sed -e "s/@@MAIL_DB_PASSWORD@@/$MAIL_DB_PASSWORD/g"
+  section "$phase"
 }
 root=${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD}
 case "$root" in

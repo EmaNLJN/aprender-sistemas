@@ -35,6 +35,15 @@ cp -p "$file" "$RECORD/options"
 ls -l "$file" | cut -c1-10 > "$RECORD/mode"
 `;
 
+// Keeps the arguments of every text tool the script runs, then runs the real one: arguments show in ps.
+function spyOn(root: string, tool: string): void {
+  writeFileSync(
+    path.join(root, tool),
+    `#!/bin/sh\nprintf '%s\\n' "$@" >> "$RECORD/tool-arguments"\nPATH=\${PATH#*:} exec ${tool} "$@"\n`,
+  );
+  chmodSync(path.join(root, tool), 0o755);
+}
+
 interface Call {
   status: number | null;
   stderr: string;
@@ -42,6 +51,7 @@ interface Call {
   input: string;
   options: string;
   mode: string;
+  toolArguments: string;
 }
 
 function workspace(): string {
@@ -49,6 +59,8 @@ function workspace(): string {
   workspaces.push(root);
   writeFileSync(path.join(root, 'mysql'), FAKE_MYSQL);
   chmodSync(path.join(root, 'mysql'), 0o755);
+  spyOn(root, 'sed');
+  spyOn(root, 'awk');
   return root;
 }
 
@@ -78,6 +90,7 @@ function call(
     input: recorded('input'),
     options: recorded('options'),
     mode: recorded('mode').trim(),
+    toolArguments: recorded('tool-arguments'),
   };
 }
 
@@ -106,6 +119,20 @@ test('no password reaches the arguments, and root only through a private file th
   assert.equal(recorded.options, `[client]\npassword=${ROOT_PASSWORD}\n`);
   assert.equal(recorded.mode, '-rw-------');
   assert.ok(!existsSync(optionFileOf(recorded)));
+});
+
+test('the mail password is not an argument of any tool the script runs', () => {
+  const recorded = call([]);
+  assert.equal(recorded.status, 0, recorded.stderr);
+  assert.ok(recorded.toolArguments.length > 0);
+  assert.ok(!recorded.toolArguments.includes(MAIL_PASSWORD));
+});
+
+test('without the SQL file it fails without calling mysql', () => {
+  const recorded = call([], { DB_GRANTS_SQL: '/nonexistent/db-grants.sql' });
+  assert.equal(recorded.status, 66);
+  assert.match(recorded.stderr, /no se puede leer \/nonexistent\/db-grants\.sql/);
+  assert.equal(recorded.input, '');
 });
 
 test('each phase sends only its own statements and all sends both', () => {
