@@ -216,6 +216,7 @@ services:
       AUDIT_CONCURRENCY: '${AUDIT_CONCURRENCY:-4}'
       AUDIT_REPORT_DIRECTORY: /audit
     user: '${AUDIT_UID:-82}:${AUDIT_GID:-82}'
+    init: true
     command: ['php', 'artisan', 'curriculum:audit']
     networks: [app, audit]
     volumes:

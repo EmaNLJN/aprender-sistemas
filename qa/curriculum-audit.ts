@@ -13,6 +13,7 @@ interface EntryOptions {
 const REPORTS = path.join(repoRoot, 'qa', 'curriculum-audit');
 const REPORT = path.join(REPORTS, 'report.json');
 const SUMMARY = path.join(REPORTS, 'summary.md');
+const OUTPUTS = [REPORT, path.join(REPORTS, 'report.txt'), SUMMARY];
 const IMAGES = { rust: 'taller-sandbox-rust:local', go: 'taller-sandbox-go:local' } as const;
 
 function refuse(message: string): never {
@@ -70,6 +71,8 @@ function hostStamps(): string[] {
   ];
 }
 
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => undefined);
+
 const options = parseOptions(process.argv.slice(2));
 const stamps = hostStamps();
 const env: NodeJS.ProcessEnv = {
@@ -79,19 +82,20 @@ const env: NodeJS.ProcessEnv = {
   AUDIT_CONCURRENCY: options.concurrency,
   AUDIT_RUNTIME: options.runtime,
 };
-if (
-  run(
-    'docker',
-    ['compose', '--profile', 'audit', 'ps', '--status', 'running', '--quiet', 'executor-audit'],
-    env,
-  ).trim() !== ''
-) {
+const running = run('docker', [
+  'ps',
+  '--filter',
+  'label=com.docker.compose.service=executor-audit',
+  '--format',
+  '{{.Label "com.docker.compose.project"}}',
+]).trim();
+if (running !== '') {
   refuse(
-    'api:audit: ya hay otra corrida de auditoría en curso (executor-audit está arriba). Si quedó de una corrida cortada, apagala con «docker compose --profile audit rm --stop --force executor-audit».',
+    `api:audit: ya hay otra corrida de auditoría en curso (executor-audit está arriba en el proyecto ${running}). Si quedó de una corrida cortada, apagala desde ese proyecto con «docker compose --profile audit rm --stop --force executor-audit».`,
   );
 }
 mkdirSync(REPORTS, { recursive: true });
-rmSync(REPORT, { force: true });
+for (const output of OUTPUTS) rmSync(output, { force: true });
 
 let status: number;
 try {
@@ -118,15 +122,25 @@ try {
   );
   status = audit.status ?? 1;
 } finally {
-  spawnSync(
-    'docker',
-    ['compose', '--profile', 'audit', 'rm', '--stop', '--force', 'executor-audit'],
-    {
-      cwd: repoRoot,
-      env,
-      stdio: 'inherit',
-    },
+  const others = run('docker', [
+    'ps',
+    '--quiet',
+    '--filter',
+    'label=com.docker.compose.service=audit',
+  ]).trim();
+  if (others === '') {
+    spawnSync(
+      'docker',
+      ['compose', '--profile', 'audit', 'rm', '--stop', '--force', 'executor-audit'],
+      { cwd: repoRoot, env, stdio: 'inherit' },
+    );
+  }
+}
+if (!existsSync(REPORT)) {
+  console.error(
+    `api:audit: la auditoría no dejó informe (código ${status}): no vale como corrida.`,
   );
+  if (status < 2) status = 2;
 }
 if (existsSync(REPORT)) {
   const summary = formatAuditSummary(JSON.parse(readFileSync(REPORT, 'utf8')) as AuditReportJson);
