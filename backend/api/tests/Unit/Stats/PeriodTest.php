@@ -26,8 +26,7 @@ it('cuts each day at the local midnight', function () {
     expect($period->buckets())->toBe([
         ['start' => '2026-10-05', 'startsUtc' => '2026-10-05 03:00:00.000', 'endsUtc' => '2026-10-06 03:00:00.000'],
         ['start' => '2026-10-06', 'startsUtc' => '2026-10-06 03:00:00.000', 'endsUtc' => '2026-10-07 03:00:00.000'],
-    ])->and($period->bucketsJson())->toBe('[[0,"2026-10-05 03:00:00.000","2026-10-06 03:00:00.000"],[1,"2026-10-06 03:00:00.000","2026-10-07 03:00:00.000"]]')
-        ->and($period->wholeJson())->toBe('[[0,"2026-10-05 03:00:00.000","2026-10-07 03:00:00.000"]]');
+    ])->and($period->bucketsJson())->toBe('[[0,"2026-10-05 03:00:00.000","2026-10-06 03:00:00.000"],[1,"2026-10-06 03:00:00.000","2026-10-07 03:00:00.000"]]');
 });
 
 it('starts each week on Monday and clips the first and the last one to the period', function () {

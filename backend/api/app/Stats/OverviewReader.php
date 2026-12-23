@@ -10,6 +10,9 @@ use Carbon\CarbonImmutable;
 
 final class OverviewReader
 {
+    /** The key of the row that WITH ROLLUP adds, whose bucket is NULL: the figures of the whole period. */
+    private const WHOLE_PERIOD = -1;
+
     // The period narrows the table before STRAIGHT_JOIN matches it with the buckets, so it is read once; empty buckets are filled in PHP.
     private const ATTEMPTS_SQL = <<<'SQL'
         select `b`.`bucket`, {attempt_counts},
@@ -18,7 +21,7 @@ final class OverviewReader
         join `users` as `u` on `u`.`id` = `a`.`user_id` and {population}
         straight_join {buckets} on `a`.`attempted_at` >= `b`.`starts` and `a`.`attempted_at` < `b`.`ends`
         where `a`.`attempted_at` >= ? and `a`.`attempted_at` < ?
-        group by `b`.`bucket`
+        group by `b`.`bucket` with rollup
         SQL;
 
     private const SOLVES_SQL = <<<'SQL'
@@ -29,7 +32,7 @@ final class OverviewReader
         join `users` as `u` on `u`.`id` = `p`.`user_id` and {population}
         straight_join {buckets} on `p`.`solved_at` >= `b`.`starts` and `p`.`solved_at` < `b`.`ends`
         where `p`.`solved_at` >= ? and `p`.`solved_at` < ?
-        group by `b`.`bucket`
+        group by `b`.`bucket` with rollup
         SQL;
 
     private const NEW_STUDENTS_SQL = <<<'SQL'
@@ -37,7 +40,7 @@ final class OverviewReader
         from `users` as `u`
         straight_join {buckets} on `u`.`created_at` >= `b`.`starts` and `u`.`created_at` < `b`.`ends`
         where {population} and `u`.`created_at` >= ? and `u`.`created_at` < ?
-        group by `b`.`bucket`
+        group by `b`.`bucket` with rollup
         SQL;
 
     private const IMPORTS_SQL = <<<'SQL'
@@ -46,7 +49,7 @@ final class OverviewReader
         join `users` as `u` on `u`.`id` = `i`.`user_id` and {population}
         straight_join {buckets} on `i`.`imported_at` >= `b`.`starts` and `i`.`imported_at` < `b`.`ends`
         where `i`.`imported_at` >= ? and `i`.`imported_at` < ?
-        group by `b`.`bucket`
+        group by `b`.`bucket` with rollup
         SQL;
 
     private const ACCOUNTS_SQL = 'select `role`, `status`, count(*) as `accounts` from `users` group by `role`, `status`';
@@ -83,7 +86,7 @@ final class OverviewReader
     public function read(Period $period, CarbonImmutable $now): array
     {
         $buckets = $period->buckets();
-        $figures = $this->figures($period, $period->bucketsJson(), count($buckets));
+        $figures = $this->figures($period, count($buckets));
         $series = [];
         foreach ($buckets as $index => $bucket) {
             $series[] = ['start' => $bucket['start'], ...$figures[$index]];
@@ -94,24 +97,24 @@ final class OverviewReader
             'activeStudents' => $this->activeStudents($now),
             'invitations' => $this->invitations($now),
             'resetStudents' => $this->rows->one(StatsSql::fill(self::RESETS_SQL), [], 'progress_heads')->int('students'),
-            'totals' => $this->figures($period, $period->wholeJson(), 1)[0],
+            'totals' => $figures[self::WHOLE_PERIOD],
             'series' => $series,
         ];
     }
 
-    /** @return list<array<string, mixed>> one entry per bucket of the JSON, empty ones included */
-    private function figures(Period $period, string $bucketsJson, int $buckets): array
+    /** @return array<int, array<string, mixed>> by bucket, empty ones included, plus the whole period */
+    private function figures(Period $period, int $buckets): array
     {
-        $bindings = [$bucketsJson, $period->startsUtc(), $period->endsUtc()];
+        $bindings = [$period->bucketsJson(), $period->startsUtc(), $period->endsUtc()];
         $attempts = $this->byBucket(self::ATTEMPTS_SQL, $bindings, 'attempts');
         $solves = $this->byBucket(self::SOLVES_SQL, $bindings, 'exercise_progress');
         $students = $this->byBucket(self::NEW_STUDENTS_SQL, $bindings, 'users');
         $imports = $this->byBucket(self::IMPORTS_SQL, $bindings, 'progress_imports');
         $figures = [];
-        for ($index = 0; $index < $buckets; $index++) {
+        foreach ([...range(0, $buckets - 1), self::WHOLE_PERIOD] as $index) {
             $row = $attempts[$index] ?? null;
             $solved = $solves[$index] ?? null;
-            $figures[] = [
+            $figures[$index] = [
                 ...($row === null ? AttemptCounts::zero() : AttemptCounts::from($row)),
                 'firstSolves' => ['server' => $solved?->int('server') ?? 0, 'imported' => $solved?->int('imported') ?? 0],
                 'newStudents' => ($students[$index] ?? null)?->int('students') ?? 0,
@@ -131,7 +134,7 @@ final class OverviewReader
     {
         $rows = [];
         foreach ($this->rows->select(StatsSql::fill($sql), $bindings, $source) as $row) {
-            $rows[$row->int('bucket')] = $row;
+            $rows[$row->nullableInt('bucket') ?? self::WHOLE_PERIOD] = $row;
         }
 
         return $rows;

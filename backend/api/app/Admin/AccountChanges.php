@@ -8,6 +8,9 @@ use App\Auth\Events\AccountRestricted;
 use App\Auth\Events\AccountRestriction;
 use App\Auth\Role;
 use App\Database\WriteTransaction;
+use App\Mail\Mailbox;
+use App\Mail\MailKind;
+use App\Mail\OutgoingMail;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +19,7 @@ use Illuminate\Support\Str;
 
 final class AccountChanges
 {
-    public function __construct(private LastAdminGuard $guard, private AccountSessions $sessions) {}
+    public function __construct(private LastAdminGuard $guard, private AccountSessions $sessions, private Mailbox $mailbox) {}
 
     /**
      * @throws RestrictsItself
@@ -28,7 +31,7 @@ final class AccountChanges
     {
         $this->refuseSelfRestriction($actor, $targetId, $role, $status);
 
-        [$target, $restrictions, $before] = WriteTransaction::run(fn () => $this->applyChange($targetId, $role, $status));
+        [$target, $restrictions, $before, $becameAdmin] = WriteTransaction::run(fn () => $this->applyChange($targetId, $role, $status));
 
         if ($before !== null) {
             Log::info('admin.account_changed', [
@@ -37,8 +40,9 @@ final class AccountChanges
                 'to' => ['role' => $target->role->value, 'status' => $target->status->value],
             ]);
         }
-        foreach ($restrictions as $restriction) {
-            event(new AccountRestricted($targetId, $restriction));
+        $this->announce($targetId, $restrictions);
+        if ($becameAdmin) {
+            $this->mailbox->queue(OutgoingMail::notice(MailKind::AdminRole, $target->email, $target->confirmedName()));
         }
 
         return $target;
@@ -50,13 +54,38 @@ final class AccountChanges
      */
     public function beginDeletion(int $targetId, bool $guardLastAdmin = true): User
     {
-        [$target, $restrictions] = WriteTransaction::run(fn () => $this->applyDeletion($targetId, $guardLastAdmin));
+        [$target, $restrictions] = WriteTransaction::run(fn () => $this->applyDeletion($this->guard->lock($targetId), $guardLastAdmin));
 
+        $this->announce($targetId, $restrictions);
+
+        return $target;
+    }
+
+    /**
+     * Null, and nothing changed, when the email was verified in the meantime: the check runs under the row lock.
+     *
+     * @throws ModelNotFoundException
+     * @throws LastAdmin
+     */
+    public function beginDeletionOfUnverified(int $targetId): ?User
+    {
+        [$target, $restrictions] = WriteTransaction::run(function () use ($targetId) {
+            $locked = $this->guard->lock($targetId);
+
+            return $locked->user->email_verified_at === null ? $this->applyDeletion($locked, true) : [null, []];
+        });
+
+        $this->announce($targetId, $restrictions);
+
+        return $target;
+    }
+
+    /** @param list<AccountRestriction> $restrictions */
+    private function announce(int $targetId, array $restrictions): void
+    {
         foreach ($restrictions as $restriction) {
             event(new AccountRestricted($targetId, $restriction));
         }
-
-        return $target;
     }
 
     private function refuseSelfRestriction(User $actor, int $targetId, ?Role $role, ?AccountStatus $status): void
@@ -67,7 +96,7 @@ final class AccountChanges
         }
     }
 
-    /** @return array{User, list<AccountRestriction>, array{role: string, status: string}|null} */
+    /** @return array{User, list<AccountRestriction>, array{role: string, status: string}|null, bool} */
     private function applyChange(int $targetId, ?Role $role, ?AccountStatus $status): array
     {
         $locked = $this->guard->lock($targetId);
@@ -79,7 +108,7 @@ final class AccountChanges
         $newRole = $role ?? $target->role;
         $newStatus = $status ?? $target->status;
         if ($newRole === $target->role && $newStatus === $target->status) {
-            return [$target, [], null];
+            return [$target, [], null, false];
         }
 
         $before = ['role' => $target->role->value, 'status' => $target->status->value];
@@ -106,13 +135,12 @@ final class AccountChanges
             $this->dropInvitationsCreatedBy($target);
         }
 
-        return [$target, $this->restrictionsOf($becomesDisabled, $leavesAdmin), $before];
+        return [$target, $this->restrictionsOf($becomesDisabled, $leavesAdmin), $before, $becomesAdmin];
     }
 
     /** @return array{User, list<AccountRestriction>} */
-    private function applyDeletion(int $targetId, bool $guardLastAdmin): array
+    private function applyDeletion(LockedTarget $locked, bool $guardLastAdmin): array
     {
-        $locked = $this->guard->lock($targetId);
         $target = $locked->user;
         if ($target->status === AccountStatus::Deleting) {
             return [$target, []];
@@ -128,7 +156,7 @@ final class AccountChanges
         $this->sessions->endAll($target);
         $this->dropRecoveryToken($target);
         $this->dropInvitationsCreatedBy($target);
-        DB::table('invitations')->where('email', $target->email)->delete();
+        $this->dropInvitationsFor($target);
 
         return [$target, [AccountRestriction::Deleting]];
     }
@@ -150,6 +178,14 @@ final class AccountChanges
     private function dropRecoveryToken(User $target): void
     {
         DB::table('password_reset_tokens')->where('email', $target->email)->delete();
+    }
+
+    /** Only a verified account proves the address was its holder's: anyone can register with the address of an invited one. */
+    private function dropInvitationsFor(User $target): void
+    {
+        if ($target->email_verified_at !== null) {
+            DB::table('invitations')->where('email', $target->email)->delete();
+        }
     }
 
     private function dropInvitationsCreatedBy(User $target): void

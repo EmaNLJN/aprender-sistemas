@@ -32,7 +32,8 @@ Taller Rust y Go
 Este correo se mandó solo: no respondas a esta dirección.
 ```
 
-- **El saludo** es `Hola, <nombre>:` si se conoce el nombre, y `Hola:` si no. La invitación siempre usa `Hola:`.
+- **El saludo** es `Hola, <nombre>:` sólo cuando la dirección está confirmada. Todo correo a una dirección sin confirmar usa `Hola:`, sin el nombre, porque lo escribió quien registró la cuenta, que puede no ser dueño de la dirección: la verificación (`email_verification`) siempre, y la recuperación, el aviso de rol de admin, el de cambio de email y el de intento de registro (`registration_attempt`) cuando la cuenta nunca se verificó. La invitación siempre usa `Hola:`.
+- **El aviso de contraseña cambiada** sale sólo para una cuenta con el email verificado (el criterio del aviso de cuenta borrada) y como mucho 3 por hora y por cuenta, contados de forma atómica. Pasado el tope, la contraseña cambia igual y no sale nada.
 - **Entre bloques** va una línea en blanco, y el texto termina con un salto de línea.
 
 ## Los ocho correos

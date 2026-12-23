@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\CurrentSession;
 use App\Auth\EmailTaken;
 use App\Auth\InvitationExpired;
 use App\Auth\InvitationNotFound;
@@ -16,12 +17,9 @@ use App\Http\Requests\InvitationTokenRequest;
 use App\Models\User;
 use App\Support\Iso8601;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 
 final class InvitationController
 {
-    private const AUTHENTICATED_AT_KEY = 'taller.authenticated_at';
-
     public function __construct(private Invitations $invitations, private PasswordRejection $rejection) {}
 
     public function lookup(InvitationTokenRequest $request): JsonResponse
@@ -49,7 +47,7 @@ final class InvitationController
             return ApiError::of(ApiCode::EmailTaken);
         }
 
-        $this->signIn($user);
+        CurrentSession::start($user);
 
         return response()->json(['data' => PublishedUser::from($user)->toPublished()], 201);
     }
@@ -64,12 +62,6 @@ final class InvitationController
         $this->rejection->assertAcceptable($password, $name, $invitation->email);
 
         return $this->invitations->accept($token, $name, $password, $request->string('privacyVersion')->toString());
-    }
-
-    private function signIn(User $user): void
-    {
-        Auth::guard('web')->login($user);
-        session()->put(self::AUTHENTICATED_AT_KEY, now()->getTimestamp());
     }
 
     private function unusable(InvitationNotFound|InvitationExpired $reason): JsonResponse

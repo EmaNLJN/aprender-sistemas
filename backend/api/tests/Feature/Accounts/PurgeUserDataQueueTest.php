@@ -41,7 +41,7 @@ it('declares the retry, timeout, backoff and uniqueness of the contract', functi
         ->and($uniqueFor->uniqueFor)->toBe(18000)
         ->and($backoff->backoff)->toBe([60, 300, 900, 1800, 3600])
         ->and((new PurgeUserData(5))->uniqueId())->toBe('5')
-        ->and(new PurgeUserData(5))->not->toBeInstanceOf(ShouldBeEncrypted::class);
+        ->and(new PurgeUserData(5))->toBeInstanceOf(ShouldBeEncrypted::class);
 });
 
 it('stores only the account id in the payload of the database queue', function () {
@@ -51,7 +51,7 @@ it('stores only the account id in the payload of the database queue', function (
     PurgeUserData::dispatch($user->id);
 
     $payload = json_decode((string) DB::table('jobs')->latest('id')->value('payload'), true, flags: JSON_THROW_ON_ERROR);
-    $command = unserialize($payload['data']['command']);
+    $command = unserialize(decrypt($payload['data']['command']));
     expect($command)->toBeInstanceOf(PurgeUserData::class)
         ->and($command->userId)->toBe($user->id)
         ->and(json_encode($payload, JSON_THROW_ON_ERROR))->not->toContain('secreta@example.test');

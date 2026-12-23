@@ -56,6 +56,11 @@ it('redacts the invitation and reset fragments by name', function () {
         ->toBe('http://localhost:8080/#invitacion=[redactado] y http://localhost:8080/#restablecer=[redactado] fin');
 });
 
+it('redacts the verification fragment by name', function () {
+    expect(scrub('https://t.example/#verificar=12.1760000000.abcdef fin')->message)
+        ->toBe('https://t.example/#verificar=[redactado] fin');
+});
+
 it('replaces the id of the current session', function () {
     $id = Str::random(40);
     withSession($id);
@@ -81,5 +86,13 @@ it('keeps the email and the session id out of a QueryException, which carries th
 
     $line = (new JsonFormatter)->format($record);
 
-    expect($line)->not->toContain($id)->not->toContain('ana@x.com')->toContain('email:8a7122f355ddfdc8');
+    expect($line)->not->toContain($id)->not->toContain('ana@x.com')->toContain('from `sessions`');
+});
+
+it('keeps every value of a QueryException out, in the message and in the context', function () {
+    $error = new QueryException('mysql', 'insert into `users` (`name`, `password`) values (?, ?)', ['Ana Secreta', '$2y$04$abcdefghij'], new PDOException("Duplicate entry 'Ana Secreta'"));
+
+    $line = (new JsonFormatter)->format(scrub($error->getMessage(), ['exception' => $error]));
+
+    expect($line)->not->toContain('Secreta')->not->toContain('$2y$')->toContain('insert into `users`');
 });

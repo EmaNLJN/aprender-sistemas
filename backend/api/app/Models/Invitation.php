@@ -11,8 +11,10 @@ use Illuminate\Support\Carbon;
 /**
  * Larastan reads columns from Schema calls only, and these come from raw DDL.
  *
+ * @property int $id
  * @property string $email
  * @property Role $role
+ * @property string $delivery
  * @property int|null $invited_by
  * @property Carbon $expires_at
  */

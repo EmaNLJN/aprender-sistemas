@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Auth\Delivery;
 use App\Auth\Email;
 use App\Auth\Role;
 use Illuminate\Foundation\Http\FormRequest;
@@ -56,9 +57,9 @@ final class InviteRequest extends FormRequest
         return Role::from($this->string('role')->toString());
     }
 
-    public function delivery(): string
+    public function delivery(): Delivery
     {
-        return $this->string('delivery')->toString();
+        return Delivery::from($this->string('delivery')->toString());
     }
 
     protected function prepareForValidation(): void

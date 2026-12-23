@@ -5,10 +5,15 @@ namespace App\Jobs;
 use App\Accounts\PurgeLog;
 use App\Accounts\UserPurge;
 use App\Auth\AccountStatus;
+use App\Mail\DeletionNotice;
+use App\Mail\Mailbox;
+use App\Mail\MailKind;
+use App\Mail\OutgoingMail;
 use App\Progress\AccountGone;
 use App\Progress\AccountLock;
 use App\Runs\Execution\ActiveRuns;
 use App\Runs\Record\Instant;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -23,11 +28,17 @@ use Throwable;
 #[Timeout(300)]
 #[Backoff(60, 300, 900, 1800, 3600)]
 #[UniqueFor(18000)]
-final class PurgeUserData implements ShouldBeUnique, ShouldQueue
+final class PurgeUserData implements ShouldBeEncrypted, ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public readonly int $userId) {}
+    /** A property with a default, so a purge queued before the notice existed still unserializes. */
+    public ?DeletionNotice $notice = null;
+
+    public function __construct(public readonly int $userId, ?DeletionNotice $notice = null)
+    {
+        $this->notice = $notice;
+    }
 
     public function uniqueId(): string
     {
@@ -97,6 +108,11 @@ final class PurgeUserData implements ShouldBeUnique, ShouldQueue
             'deleted_at' => Instant::format(Instant::now()),
         ]);
         DB::delete('delete from `users` where `id` = ?', [$this->userId]);
-        DB::afterCommit(fn () => PurgeLog::done($this->userId, $batchRows + 1));
+        DB::afterCommit(function () use ($batchRows) {
+            PurgeLog::done($this->userId, $batchRows + 1);
+            if ($this->notice !== null) {
+                app(Mailbox::class)->queue(OutgoingMail::notice(MailKind::AccountDeleted, $this->notice->to, $this->notice->name));
+            }
+        });
     }
 }
