@@ -3,6 +3,7 @@
 use App\Auth\AccountStatus;
 use App\Auth\Role;
 use App\Jobs\SendPasswordResetLink;
+use App\Mail\MailNotSent;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MailWorld;
@@ -86,4 +87,17 @@ it('keeps the address out of the queued job', function () {
     expect(DB::table('jobs')->count())->toBe(1)
         ->and(DB::table('jobs')->value('payload'))->not->toContain('ana@x.com')
         ->and(DB::table('jobs')->value('queue'))->toBe('default');
+});
+
+it('fails without the address in the exception, which failed_jobs keeps verbatim', function () {
+    DB::listen(function ($query) {
+        if (str_contains($query->sql, '`users`')) {
+            throw new RuntimeException('select * from users where email = ana@x.com');
+        }
+    });
+
+    expect(fn () => SendPasswordResetLink::dispatchSync('ana@x.com'))
+        ->toThrow(fn (MailNotSent $error) => expect($error->getMessage())->not->toContain('ana@x.com')
+            ->and($error->getPrevious())->toBeNull()
+            ->and($error->cause())->toBe('RuntimeException 0'));
 });
