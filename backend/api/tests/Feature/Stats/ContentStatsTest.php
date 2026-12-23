@@ -125,6 +125,7 @@ it('rejects an unknown catalog, language or level', function (string $query, str
     $this->browser->get("/api/admin/stats/exercises?{$query}")->assertStatus(422)->assertJsonValidationErrorFor($field, 'errors');
 })->with([
     'catalog' => ['catalog=nope', 'catalog'],
+    'catalog outside ascii' => ['catalog=%C3%B1', 'catalog'],
     'language' => ['language=python', 'language'],
     'level' => ['level=master', 'level'],
 ]);

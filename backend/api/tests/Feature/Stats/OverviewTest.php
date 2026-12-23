@@ -102,6 +102,7 @@ it('rejects a period that is reversed, too long, incomplete or with an unknown g
     'without from' => ['to=2026-10-01', 'from'],
     'an impossible date' => ['from=2026-02-30&to=2026-03-01', 'from'],
     'a year granularity' => ['granularity=year', 'granularity'],
+    'a day whose end does not fit in MySQL' => ['from=9999-12-31&to=9999-12-31', 'to'],
 ]);
 
 it('shows no text of a student', function () {

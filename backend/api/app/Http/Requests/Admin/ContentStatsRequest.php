@@ -13,7 +13,7 @@ final class ContentStatsRequest extends StatsPeriodRequest
     {
         return [
             ...parent::rules(),
-            'catalog' => ['nullable', 'string', 'max:32', Rule::exists('catalogs', 'code')],
+            'catalog' => ['nullable', 'bail', 'string', 'regex:/^[a-z0-9-]{1,32}$/', Rule::exists('catalogs', 'code')],
             'language' => ['nullable', Rule::enum(RunLanguage::class)],
             'level' => ['nullable', Rule::in(['beginner', 'medium', 'advanced', 'expert'])],
         ];

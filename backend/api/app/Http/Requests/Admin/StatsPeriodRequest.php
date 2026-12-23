@@ -12,12 +12,15 @@ use Illuminate\Validation\Validator;
 
 class StatsPeriodRequest extends FormRequest
 {
+    /** A period ends at the midnight after `to`, and MySQL has no DATETIME after the year 9999. */
+    private const FIRST_DATE_WITHOUT_NEXT_DAY = '9999-12-31';
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         return [
-            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to'],
-            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'required_with:to', 'before:'.self::FIRST_DATE_WITHOUT_NEXT_DAY],
+            'to' => ['nullable', 'date_format:Y-m-d', 'required_with:from', 'after_or_equal:from', 'before:'.self::FIRST_DATE_WITHOUT_NEXT_DAY],
             'granularity' => ['nullable', Rule::enum(Granularity::class)],
         ];
     }

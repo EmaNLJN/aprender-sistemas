@@ -44,8 +44,8 @@ Valen para `stats/overview`, `stats/exercises` y `stats/students/{user}`.
 
 | Parámetro | Forma | Por omisión | 422 si |
 | --- | --- | --- | --- |
-| `from` | `AAAA-MM-DD` | `to` menos 29 días | no es una fecha válida, o falta habiendo `to` |
-| `to` | `AAAA-MM-DD` | hoy en la zona del taller | no es una fecha válida, es anterior a `from` o falta habiendo `from` |
+| `from` | `AAAA-MM-DD` | `to` menos 29 días | no es una fecha válida, es `9999-12-31` o falta habiendo `to` |
+| `to` | `AAAA-MM-DD` | hoy en la zona del taller | no es una fecha válida, es anterior a `from`, es `9999-12-31` o falta habiendo `from` |
 | `granularity` | `day`, `week` o `month` | `day` | otro valor |
 | — | — | — | el período tiene más de 366 días (`errors.to`) |
 
