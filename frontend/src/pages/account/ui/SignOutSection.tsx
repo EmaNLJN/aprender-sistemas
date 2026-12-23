@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { signOut } from '../../../features/sign-in';
+import { signOut, signOutFailureMessages } from '../../../features/sign-in';
 import { useApiClient } from '../../../shared/api/http';
 import {
   ServerError,
@@ -15,14 +15,6 @@ interface SignOutSectionProps {
 }
 
 const NOTE = 'Tu progreso se guarda en este navegador, no en tu cuenta: queda acá aunque salgas.';
-const SIGN_OUT_FAILED = 'No pudimos cerrar la sesión.';
-
-function messagesFor(failure: FailureDescription | null): readonly string[] {
-  if (failure === null) return [];
-  if (failure.offerReload || failure.retryAfterSeconds !== null) return failure.generalMessages;
-  return [SIGN_OUT_FAILED];
-}
-
 function buttonLabel(pending: boolean, failure: FailureDescription | null): string {
   if (pending) return 'Saliendo…';
   return failure === null ? 'Salir' : 'Reintentar';
@@ -50,7 +42,7 @@ const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
   return (
     <div className="account-sign-out">
       <p className="form-hint">{NOTE}</p>
-      <ServerError messages={messagesFor(failure)} takeFocus>
+      <ServerError messages={failure === null ? [] : signOutFailureMessages(failure)} takeFocus>
         {offerReload ? (
           <button className="button secondary" type="button" onClick={reloadDocument}>
             Recargar

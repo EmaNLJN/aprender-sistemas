@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { PRIVACY_NOTICE, PrivacyNoticeText } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
-import { ServerError, describeFailure, useGuardedSubmit } from '../../../shared/ui/form';
+import {
+  ServerError,
+  describeFailure,
+  useGuardedSubmit,
+  useRetryCountdown,
+  type FailureDescription,
+} from '../../../shared/ui/form';
 import { acceptPrivacy } from '../api/access-endpoints';
 import { VERSION_CHANGED, versionChanged } from '../model/privacy-version';
-import { signOut } from '../model/sign-out';
+import { signOut, signOutFailureMessages } from '../model/sign-out';
 import AccessHeading from './AccessHeading';
 
 interface PrivacyReacceptanceProps {
@@ -23,9 +29,8 @@ interface Problem {
 
 const NOTICE_CHANGED =
   'El aviso de privacidad cambió desde la última vez que lo aceptaste. Leelo y aceptalo para seguir.';
-function problemOf(failure: ApiFailure): Problem {
+function acceptProblem(failure: ApiFailure, description: FailureDescription): Problem {
   if (versionChanged(failure)) return { messages: [VERSION_CHANGED], offerReload: true };
-  const description = describeFailure(failure, []);
   return { messages: description.generalMessages, offerReload: description.offerReload };
 }
 
@@ -37,6 +42,7 @@ const PrivacyReacceptance = ({
   reloadDocument,
 }: PrivacyReacceptanceProps) => {
   const client = useApiClient();
+  const { waiting, start } = useRetryCountdown();
   const [pending, setPending] = useState<'accept' | 'leave' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -49,11 +55,13 @@ const PrivacyReacceptance = ({
       return;
     }
     setPending(null);
-    if (describeFailure(result.failure, []).signedOut) {
+    const description = describeFailure(result.failure, []);
+    if (description.signedOut) {
       onSessionLost();
       return;
     }
-    setProblem(problemOf(result.failure));
+    setProblem(acceptProblem(result.failure, description));
+    start(description.retryAfterSeconds ?? 0);
   });
 
   const leave = useGuardedSubmit(async () => {
@@ -65,7 +73,12 @@ const PrivacyReacceptance = ({
       return;
     }
     setPending(null);
-    setProblem(problemOf(outcome.failure));
+    const description = describeFailure(outcome.failure, []);
+    setProblem({
+      messages: signOutFailureMessages(description),
+      offerReload: description.offerReload,
+    });
+    start(description.retryAfterSeconds ?? 0);
   });
 
   return (
@@ -86,7 +99,7 @@ const PrivacyReacceptance = ({
         <button
           className="button"
           type="button"
-          disabled={pending !== null}
+          disabled={pending !== null || waiting}
           onClick={() => void accept()}
         >
           {pending === 'accept' ? 'Guardando…' : 'Acepto'}
@@ -94,7 +107,7 @@ const PrivacyReacceptance = ({
         <button
           className="button secondary"
           type="button"
-          disabled={pending !== null}
+          disabled={pending !== null || waiting}
           onClick={() => void leave()}
         >
           {pending === 'leave' ? 'Saliendo…' : 'Salir'}

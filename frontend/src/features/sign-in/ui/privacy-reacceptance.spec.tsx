@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedUser } from '../../../entities/session';
-import { resetSession, stubDialogs, withReplies } from './render-access';
+import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
+import { renderAccess, resetSession, stubDialogs, withReplies } from './render-access';
 
 const ANA_BEFORE: PublishedUser = {
   id: 41,
@@ -18,6 +19,17 @@ beforeAll(stubDialogs);
 beforeEach(() => {
   resetSession(ANA_BEFORE);
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const RATE_LIMIT = {
+  status: 429,
+  headers: { 'Retry-After': '60' },
+  json: { message: 'Demasiados intentos.', code: 'too_many_requests' },
+};
+const unanswered = () => new Promise<Response>(() => {});
 
 describe('accepting the notice again', () => {
   it('shows the current notice and accepts it with its version and X-Taller-User', async () => {
@@ -95,4 +107,60 @@ describe('accepting the notice again', () => {
     await user.click(screen.getByRole('button', { name: 'Acepto' }));
     await expect(signedIn).resolves.toEqual({ ...ANA_BEFORE, privacyAccepted: true });
   });
+
+  it('keeps both buttons busy while the notice is accepted', async () => {
+    const { user } = renderAccess(unanswered);
+    await user.click(screen.getByRole('button', { name: 'Acepto' }));
+    expect(screen.getByRole('button', { name: 'Guardando…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeDisabled();
+  });
+
+  it('keeps both buttons busy while it signs out', async () => {
+    const { user } = renderAccess(unanswered);
+    await user.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(screen.getByRole('button', { name: 'Saliendo…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Acepto' })).toBeDisabled();
+  });
+
+  it.each(['Acepto', 'Salir'])(
+    'holds both buttons until the Retry-After of a rate limit on «%s» has passed',
+    async (button) => {
+      vi.useFakeTimers();
+      renderAccess(createFakeFetch([RATE_LIMIT]).fetch);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(screen.getByRole('alert')).toHaveTextContent('Podés volver a intentar en 1 minuto.');
+      await act(() => vi.advanceTimersByTimeAsync(59_000));
+      expect(screen.getByRole('button', { name: 'Acepto' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Salir' })).toBeDisabled();
+      await act(() => vi.advanceTimersByTimeAsync(1_000));
+      expect(screen.getByRole('button', { name: 'Acepto' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Salir' })).toBeEnabled();
+    },
+  );
+
+  it('says the session could not be closed when «Salir» fails', async () => {
+    const { user, reloadDocument } = withReplies([{ status: 502, text: '<html>' }]);
+    await user.click(screen.getByRole('button', { name: 'Salir' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cerrar la sesión.');
+    expect(reloadDocument).not.toHaveBeenCalled();
+  });
+
+  it.each(['Acepto', 'Salir'])(
+    'offers to reload when «%s» finds the session of another account',
+    async (button) => {
+      const { user, reloadDocument } = withReplies([
+        {
+          status: 409,
+          json: {
+            message: 'La sesión cambió de cuenta: recargá la página.',
+            code: 'account_mismatch',
+          },
+        },
+      ]);
+      await user.click(screen.getByRole('button', { name: button }));
+      await user.click(await screen.findByRole('button', { name: 'Recargar' }));
+      expect(reloadDocument).toHaveBeenCalledOnce();
+    },
+  );
 });
