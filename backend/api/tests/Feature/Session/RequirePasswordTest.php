@@ -5,6 +5,7 @@ use Tests\Feature\Session\ProbeRoutes;
 use Tests\Support\Browser;
 
 beforeEach(function () {
+    $this->freezeTime();
     ProbeRoutes::register();
     $this->browser = Browser::for($this)->useDatabaseDrivers()->signIn(User::factory()->create());
 });
