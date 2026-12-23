@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApiClient, type FetchLike } from '../../../shared/api/http';
+import { createSyncTransport, type SyncEnvelope } from '../api/sync-transport';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
 import type { ProgressSnapshot } from './progress-snapshot';
@@ -317,5 +319,66 @@ describe('a batch whose answer is lost', () => {
     await clock.advance(MINUTE);
     expect(reflectionKept()).toBe('escrito ayer en el teléfono');
     expect(local.snapshot.lab.records['rust-01']?.reflection).toBe('escrito ayer en el teléfono');
+  });
+});
+
+// The same loss with the real transport and ApiClient: the 60 s limit is what gives the batch up.
+describe('a batch given up by the time limit of the transport', () => {
+  const start = Date.UTC(2026, 9, 28, 12);
+  beforeEach(() => void vi.useFakeTimers({ now: start }));
+  afterEach(() => void vi.useRealTimers());
+
+  it('keeps the newest text when the server had applied it', async () => {
+    const server = createSyncServer(Date.now);
+    let batches = 0;
+    const fetch: FetchLike = async (path, init) => {
+      if (path === '/api/progress') {
+        const read = server.read(null);
+        if (read.kind !== 'photo') throw new Error('the server has a photo');
+        const { areas, ...head } = read.photo;
+        return Response.json({ ...head, full: true, ...areas });
+      }
+      const envelope = JSON.parse(String(init.body)) as SyncEnvelope;
+      batches += 1;
+      if (batches === 1) {
+        setTimeout(() => server.sync(envelope), 30_000);
+        return new Promise((_resolve, reject) =>
+          init.signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+        );
+      }
+      const outcome = server.sync(envelope);
+      if (outcome.kind !== 'answered') throw new Error('the server answers');
+      const { full, changes, ...answer } = outcome.response;
+      return Response.json({ ...answer, changes: { full, ...changes } });
+    };
+    const readCookies = () => 'XSRF-TOKEN=t';
+    const local = fakeStores();
+    const engine = createProgressSync({
+      transport: createSyncTransport({
+        client: createApiClient({ fetch, readCookies }),
+        fetch,
+        readCookies,
+      }),
+      stores: local.stores,
+      scheduler: {
+        now: Date.now,
+        setTimeout: (run, ms) => setTimeout(run, ms),
+        clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+      },
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    engine.start();
+    const reflect = (text: string) =>
+      local.edit('lab', (lab) => {
+        lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: text };
+      });
+    reflect('Hola');
+    await vi.advanceTimersByTimeAsync(12_000);
+    reflect('Hola mundo');
+    await vi.advanceTimersByTimeAsync(3 * MINUTE);
+    expect(server.areas().exercises[0]?.reflection?.text).toBe('Hola mundo');
+    expect(local.snapshot.lab.records['rust-01']?.reflection).toBe('Hola mundo');
+    expect(engine.state.getState()).toMatchObject({ status: 'synced', unsentCount: 0 });
   });
 });

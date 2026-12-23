@@ -231,13 +231,24 @@ function writeArchive(storage: StorageLike, userId: number, imports: unknown[]):
 }
 
 // From the first import that may have reached the server, the v1 keys belong to that account: a tab
-// opened before D1c keeps saving its whole progress there.
-export function markAsImported(storage: StorageLike, userId: number): void {
-  if (accountThatImported(storage) !== null) return;
+// opened before D1c keeps saving its whole progress there. True when this call wrote the mark, so
+// only that attempt may take it back.
+export function markAsImported(storage: StorageLike, userId: number): boolean {
+  if (accountThatImported(storage) !== null) return false;
   try {
     storage.setItem(IMPORTED_MARK_KEY, JSON.stringify({ userId }));
+    return true;
   } catch {
     // A storage that takes not even the mark leaves nothing else to do.
+    return false;
+  }
+}
+
+export function removeImportedMark(storage: StorageLike): void {
+  try {
+    storage.removeItem(IMPORTED_MARK_KEY);
+  } catch {
+    // The mark stays: the v1 is then kept from other accounts, which loses nothing.
   }
 }
 

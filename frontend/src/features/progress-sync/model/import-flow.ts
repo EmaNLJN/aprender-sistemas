@@ -21,10 +21,12 @@ import {
   archiveV1,
   exportImportBody,
   markAsImported,
+  removeImportedMark,
   storageImportBody,
   summarizeLab,
   type ImportBody,
   type ImportTicket,
+  type V1Candidate,
 } from './v1-import';
 
 // What the engine lends to an import.
@@ -49,6 +51,25 @@ const CHANGES_THE_ENGINE: ReadonlySet<SyncFailure['kind']> = new Set([
   'disabled',
   'outdated',
 ]);
+
+// Without one of these, the server may have applied the import.
+function mayHaveApplied(failure: SyncFailure): boolean {
+  return failure.kind === 'offline' || failure.kind === 'error';
+}
+
+// What each way of importing does around the request.
+interface ImportSteps {
+  // Before each send: the page may be closed before an answer comes.
+  sending(): void;
+  notApplied(): void;
+  imported(ticket: ImportTicket): void;
+}
+
+const FILE_STEPS: ImportSteps = {
+  sending: () => undefined,
+  notApplied: () => undefined,
+  imported: () => undefined,
+};
 
 // A file that is not JSON has no lab to summarize: building the body says it cannot be read.
 function labOf(text: string): unknown {
@@ -90,9 +111,8 @@ export function createImportFlow(dependencies: ImportHost) {
     }
   }
 
-  async function afterFailedImport(failure: SyncFailure, uncertain: () => void): Promise<void> {
-    if (failure.kind === 'offline' || failure.kind === 'error') {
-      uncertain();
+  async function afterFailedImport(failure: SyncFailure): Promise<void> {
+    if (mayHaveApplied(failure)) {
       // Not awaited: with the network down it would hold the notice.
       void dependencies.askForNews();
       return;
@@ -104,11 +124,7 @@ export function createImportFlow(dependencies: ImportHost) {
     build: (ticket: ImportTicket) => ImportBody,
     source: ImportSource,
     summary: V1Summary,
-    settled: {
-      imported(ticket: ImportTicket): void;
-      // The request may have reached the server: nobody knows whether it was applied.
-      uncertain(): void;
-    },
+    steps: ImportSteps,
   ): Promise<string> {
     const { userId } = dependencies.opened();
     const epoch = dependencies.epoch();
@@ -124,24 +140,47 @@ export function createImportFlow(dependencies: ImportHost) {
     } catch {
       return IMPORT_UNREADABLE;
     }
-    let outcome = await transport.importProgress(body, userId);
+    const send = async (sent: ImportBody) => {
+      steps.sending();
+      const outcome = await transport.importProgress(sent, userId);
+      if (outcome.kind === 'failed' && !mayHaveApplied(outcome.failure)) steps.notApplied();
+      return outcome;
+    };
+    let outcome = await send(body);
     if (outcome.kind === 'failed' && outcome.failure.kind === 'needs-confirmation') {
       const yes = await askAgain({ source, summary, stage: 'confirm' });
       if (!yes) return NOT_IMPORTED;
-      outcome = await transport.importProgress(build({ ...ticket, confirm: true }), userId);
+      outcome = await send(build({ ...ticket, confirm: true }));
     }
     if (outcome.kind === 'imported') {
       state.setState({ lastImport: outcome.report });
-      settled.imported(ticket);
+      steps.imported(ticket);
       await dependencies.askForNews();
       return IMPORTED;
     }
-    await afterFailedImport(outcome.failure, settled.uncertain);
+    await afterFailedImport(outcome.failure);
     return failureNotice(outcome.failure);
   }
 
-  async function importV1(): Promise<void> {
+  function storageSteps(candidate: V1Candidate): ImportSteps {
     const { v1, userId } = dependencies.opened();
+    let markedNow = false;
+    return {
+      sending: () => {
+        markedNow = markAsImported(v1.storage, userId);
+      },
+      notApplied: () => {
+        if (markedNow) removeImportedMark(v1.storage);
+      },
+      imported: (ticket) => {
+        const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
+        archiveV1(v1.storage, v1.keys, userId, entry, candidate);
+      },
+    };
+  }
+
+  async function importV1(): Promise<void> {
+    const { v1 } = dependencies.opened();
     const candidate = v1.candidate;
     if (candidate === null) return;
     const notice = await dependencies.exclusive(
@@ -151,13 +190,7 @@ export function createImportFlow(dependencies: ImportHost) {
           (ticket) => storageImportBody(candidate, v1.keys, v1.parsers, ticket),
           'storage',
           candidate.summary,
-          {
-            imported: (ticket) => {
-              const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
-              archiveV1(v1.storage, v1.keys, userId, entry, candidate);
-            },
-            uncertain: () => markAsImported(v1.storage, userId),
-          },
+          storageSteps(candidate),
         ),
       () => BUSY,
     );
@@ -190,7 +223,7 @@ export function createImportFlow(dependencies: ImportHost) {
           (ticket) => exportImportBody(text, v1.parsers, ticket),
           'export',
           summarizeLab(labOf(text)),
-          { imported: () => undefined, uncertain: () => undefined },
+          FILE_STEPS,
         );
         state.setState({ importNotice: notice });
         return notice;

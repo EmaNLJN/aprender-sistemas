@@ -1170,15 +1170,6 @@ describe('an import whose outcome is unknown', () => {
     },
   );
 
-  it.each<SyncFailure>([
-    { kind: 'refused', message: 'm', retryAfterSeconds: null },
-    { kind: 'too-large' },
-    { kind: 'signed-out' },
-  ])('leaves no mark when the server did not take it (%o)', async (failure) => {
-    const { backing } = await importedV1With(failure);
-    expect(readV1Candidate(backing, V1_KEYS, 7)).not.toBeNull();
-  });
-
   it('asks for news too after a file, without marking the v1 of the browser', async () => {
     const { engine, network, backing } = await booted();
     backing.setItem(V1_KEYS.route, candidate.texts.route!);
@@ -1228,6 +1219,122 @@ describe('what an import learns about the account', () => {
     const { engine, network } = await importRefusedWith({ kind: 'account-mismatch' });
     expect(engine.state.getState().accountMismatch).not.toBeNull();
     expect(network.calls.sends).toEqual([]);
+  });
+});
+
+// The mark goes in before the copy leaves: a tab closed meanwhile never learns what happened.
+describe('the mark of the v1 around its import', () => {
+  const MARK = 'taller-v1-importado-marca';
+  const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
+  const candidate: V1Candidate = {
+    texts: { route: ROUTE },
+    summary: { solvedCount: 0, lastResultAt: null },
+  };
+  const imported = {
+    kind: 'imported',
+    report: { written: {}, omitted: [], replaced: [], conflicts: [] },
+    replayed: false,
+  } as const;
+  const NOT_APPLIED: SyncFailure[] = [
+    { kind: 'refused', message: 'm', retryAfterSeconds: null },
+    { kind: 'too-large' },
+    { kind: 'needs-confirmation' },
+    { kind: 'signed-out' },
+    { kind: 'account-mismatch' },
+    { kind: 'epoch-mismatch' },
+    { kind: 'outdated' },
+    { kind: 'disabled' },
+  ];
+
+  async function offeredV1(earlierMark?: string, markFits = true) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    backing.setItem(V1_KEYS.route, ROUTE);
+    if (earlierMark !== undefined) backing.setItem(MARK, earlierMark);
+    if (!markFits) {
+      const write = backing.setItem;
+      backing.setItem = (key, value) => {
+        if (key === MARK) throw new Error('QuotaExceededError');
+        write(key, value);
+      };
+    }
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    return { engine, network, backing };
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('keeps the v1 from another account when the tab dies with the import on its way', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.transport.importProgress = () => new Promise(() => undefined);
+    void engine.answerImport(true);
+    await settle();
+    expect(readV1Candidate(backing, V1_KEYS, 7)).toBeNull();
+    expect(readV1Candidate(backing, V1_KEYS, 41)).not.toBeNull();
+  });
+
+  it.each(NOT_APPLIED)(
+    'leaves no mark after a refusal that applied nothing (%o)',
+    async (failure) => {
+      const { engine, network, backing } = await offeredV1();
+      network.imports.push({ kind: 'failed', failure });
+      void engine.answerImport(true);
+      await settle();
+      expect(backing.getItem(MARK)).toBeNull();
+      expect(backing.getItem(V1_KEYS.route)).toBe(ROUTE);
+    },
+  );
+
+  it('marks again before resending what the student confirmed', async () => {
+    const { engine, network, backing } = await offeredV1();
+    const marks: (string | null)[] = [];
+    const send = network.transport.importProgress.bind(network.transport);
+    network.transport.importProgress = (...args) => {
+      marks.push(backing.getItem(MARK));
+      return send(...args);
+    };
+    network.imports.push(
+      { kind: 'failed', failure: { kind: 'needs-confirmation' } },
+      { kind: 'failed', failure: { kind: 'offline' } },
+    );
+    const answered = engine.answerImport(true);
+    await settle();
+    await engine.answerImport(true);
+    await answered;
+    expect(marks).toEqual(['{"userId":41}', '{"userId":41}']);
+    expect(backing.getItem(MARK)).toBe('{"userId":41}');
+  });
+
+  it.each(['{"userId":7}', '{"userId":41}'])(
+    'never removes a mark that was there before (%s)',
+    async (earlier) => {
+      for (const failure of [...NOT_APPLIED, { kind: 'offline' } as const]) {
+        const { engine, network, backing } = await offeredV1(earlier);
+        network.imports.push({ kind: 'failed', failure });
+        void engine.answerImport(true);
+        await settle();
+        expect(backing.getItem(MARK)).toBe(earlier);
+      }
+      const { engine, network, backing } = await offeredV1(earlier);
+      network.imports.push(imported);
+      await engine.answerImport(true);
+      expect(backing.getItem(MARK)).toBe(earlier);
+    },
+  );
+
+  it('imports all the same when the storage takes no mark', async () => {
+    const { engine, network, backing } = await offeredV1(undefined, false);
+    network.imports.push(imported);
+    await engine.answerImport(true);
+    expect(engine.state.getState().importNotice).toBe(IMPORTED);
+    expect(backing.getItem(V1_KEYS.route)).toBeNull();
   });
 });
 
