@@ -7,7 +7,8 @@ export type {
   Scheduler,
   V1Source,
 } from './model/create-progress-sync';
-export type { SyncTransport } from './api/sync-transport';
+export { createSyncTransport } from './api/sync-transport';
+export type { ProgressFetch, SyncTransport } from './api/sync-transport';
 export {
   createMemoryStorage,
   createSpaceStorage,

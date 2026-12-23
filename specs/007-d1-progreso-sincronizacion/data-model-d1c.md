@@ -219,6 +219,7 @@ Una fila ausente no borra nada: sólo «Borrar todo» borra, y lo informa la ép
 | Espera después de un cambio | 2 000 ms, con un máximo de 10 000 ms de cambios seguidos | research-d1c.md, R7 |
 | Consultas sin cambios | Una por minuto como mucho, al volver a la pestaña | FR-063 |
 | Reintentos | 5 s, 15 s, 30 s y 60 s, y después cada 60 s; `Retry-After` manda | research-d1c.md, R7 |
+| Tiempo máximo de un lote o de una lectura de la foto | 60 000 ms; vencido, es un fallo de red (`offline`) y se reintenta. `keepalive` no lo lleva | El `fastcgi_read_timeout` por omisión de Nginx |
 | Espera de la foto al arrancar | 3 000 ms con una copia local; 10 000 ms sin ella | research-d1c.md, R8 |
 | Vencimiento de un espacio | 30 días | FR-069 |
 | Aviso del reloj | más de 120 000 ms | FR-078 |
