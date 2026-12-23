@@ -50,15 +50,18 @@ export function createMemoryStorage(): EnumerableStorage {
 export function createSpaceStorage(userId: number, initial: EnumerableStorage): SpaceStorage {
   const prefix = spacePrefix(userId);
   let backing = initial;
+  const backings = new Set([initial]);
   return {
     getItem: (key) => backing.getItem(prefix + key),
     setItem: (key, value) => backing.setItem(prefix + key, value),
     removeItem: (key) => backing.removeItem(prefix + key),
     switchBacking(next) {
       backing = next;
+      backings.add(next);
     },
     clear() {
-      for (const key of keysWithPrefix(backing, prefix)) backing.removeItem(key);
+      for (const used of backings)
+        for (const key of keysWithPrefix(used, prefix)) used.removeItem(key);
     },
   };
 }

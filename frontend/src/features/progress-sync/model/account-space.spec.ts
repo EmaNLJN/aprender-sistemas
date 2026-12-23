@@ -50,6 +50,20 @@ describe('the account space', () => {
   });
 });
 
+describe('clearing a space that moved', () => {
+  it('cleans every backing it used, so nothing of the account stays in the browser (FR-068)', () => {
+    const backing = createMemoryStorage();
+    const space = createSpaceStorage(41, backing);
+    space.setItem('cola', 'left in the browser');
+    const memory = createMemoryStorage();
+    space.switchBacking(memory);
+    space.setItem('cola', 'in memory');
+    space.clear();
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+    expect(keysWithPrefix(memory, '')).toEqual([]);
+  });
+});
+
 describe('sweepSpaces (FR-069)', () => {
   function storageWith(entries: Record<string, string>) {
     const storage = createMemoryStorage();
