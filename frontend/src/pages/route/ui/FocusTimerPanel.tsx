@@ -5,11 +5,11 @@ const DURATIONS = [15, 25, 45] as const;
 
 interface FocusTimerPanelProps {
   minutes: number;
-  notify: (message: string) => void;
+  onToggle: () => void;
   onChooseMinutes: (minutes: number) => void;
 }
 
-const FocusTimerPanel = ({ minutes, notify, onChooseMinutes }: FocusTimerPanelProps) => {
+const FocusTimerPanel = ({ minutes, onToggle, onChooseMinutes }: FocusTimerPanelProps) => {
   const phase = useStore(focusTimer.state, (state) => state.phase);
   const remaining = useStore(focusTimer.state, (state) => state.remaining);
   const seconds = displayedSeconds({ phase, remaining }, minutes);
@@ -31,10 +31,7 @@ const FocusTimerPanel = ({ minutes, notify, onChooseMinutes }: FocusTimerPanelPr
         {timerDigits(seconds)}
       </div>
       <div className="timer-controls">
-        <button
-          className="text-button timer-toggle"
-          onClick={() => focusTimer.toggle(minutes, notify)}
-        >
+        <button className="text-button timer-toggle" onClick={onToggle}>
           {timerButtonLabel(phase, seconds, minutes)}
         </button>
         <button

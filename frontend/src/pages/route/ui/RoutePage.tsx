@@ -82,7 +82,7 @@ const RoutePage = ({ guide, language, notify, store = routeStore }: RoutePagePro
       >
         <FocusTimerPanel
           minutes={progress.minutes}
-          notify={notify}
+          onToggle={() => focusTimer.toggle(store.getProgress().minutes, notify)}
           onChooseMinutes={chooseDuration}
         />
       </FocusCard>

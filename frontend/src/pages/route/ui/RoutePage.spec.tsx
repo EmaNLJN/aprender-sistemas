@@ -75,11 +75,10 @@ function moduleTitled(title: string): HTMLDetailsElement {
   return module;
 }
 
-// Testing Library only drives fake timers it can reach through a `jest` global.
+// setTimeout stays real: Testing Library and user-event wait on it between events.
 function useFocusClock(): void {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
   vi.setSystemTime(new Date('2026-10-05T15:00:00.000Z'));
-  vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime.bind(vi) });
 }
 
 beforeAll(() => {
@@ -93,9 +92,9 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   focusTimer.reset();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('the steps', () => {
@@ -305,7 +304,7 @@ describe('the lesson', () => {
 describe('the focus timer', () => {
   it('starts, counts down and a duration stops it with one write', async () => {
     useFocusClock();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const user = userEvent.setup();
     const storage = recordingStorage();
     renderPage(openStore(storage));
     const digits = screen.getByRole('timer', { name: 'Tiempo restante' });
@@ -327,7 +326,7 @@ describe('the focus timer', () => {
 
   it('the reset button stops it without writing', async () => {
     useFocusClock();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const user = userEvent.setup();
     const storage = recordingStorage();
     renderPage(openStore(storage));
 
@@ -342,20 +341,27 @@ describe('the focus timer', () => {
     expect(storage.writes).toEqual([]);
   });
 
-  it('keeps running after the page unmounts and updates nothing there', async () => {
+  it('keeps running after the page unmounts, which leaves no listener on the timer', async () => {
     useFocusClock();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const subscribe = focusTimer.state.subscribe;
+    let listening = 0;
+    vi.spyOn(focusTimer.state, 'subscribe').mockImplementation((listener) => {
+      const unsubscribe = subscribe(listener);
+      listening += 1;
+      return () => {
+        listening -= 1;
+        unsubscribe();
+      };
+    });
     const { unmount } = renderPage(openStore(recordingStorage()));
 
     await user.click(screen.getByRole('button', { name: 'Iniciar foco' }));
+    expect(listening).toBeGreaterThan(0);
     unmount();
-    act(() => {
-      vi.advanceTimersByTime(60_000);
-    });
+    vi.advanceTimersByTime(60_000);
 
+    expect(listening).toBe(0);
     expect(focusTimer.state.getState()).toMatchObject({ phase: 'running', remaining: 1440 });
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
   });
 });

@@ -324,6 +324,10 @@ await test('each legacy source evaluated alone neither throws nor touches the st
   assert.deepEqual(problems, []);
 });
 
+interface GuideWithBrokenTitle {
+  tracks: { rust: { modules: [{ title: unknown }] } };
+}
+
 interface UnstartedApp {
   harness: BootHarness;
   startApp: AppShellModule['startApp'];
@@ -427,6 +431,16 @@ await test('startApp registers no interval', async () => {
   const { harness, startApp } = await evaluateWithoutStartCall();
   startApp();
   assert.equal(harness.intervals, 0);
+});
+
+await test('a route that throws while drawing is reported in Spanish and the shell keeps navigating', async () => {
+  const document = structuredClone(curriculumDocument<{ guide: GuideWithBrokenTitle }>());
+  document.guide.tracks.rust.modules[0].title = { broken: true };
+  const harness = await boot({}, createContentServer([{ kind: 'document', document }]));
+  assert.equal(harness.errors.length, 1);
+  assert.ok(harness.errors[0]?.startsWith('No se pudo mostrar el recorrido.'), harness.errors[0]);
+  harness.navigate('biblioteca');
+  assert.ok(harness.elements['main']?.innerHTML.includes(VIEW_HEADINGS['biblioteca']));
 });
 
 const CONTENT_URL = `/content/curriculum.${contentVersion()}.json`;
