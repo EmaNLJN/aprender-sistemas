@@ -18,16 +18,26 @@ it('synthesizes a tiny population and measures every reader over it', function (
     DB::connection()->getPdo();
     config(['database.connections.mysql.host' => 'mysql-bench', 'database.connections.mysql.database' => 'taller_stats_bench']);
 
+    // A limit that would cut the readers: the measurement has to lift it, and mark what exceeds it.
+    config(['stats.max_execution_ms' => 1]);
+
     $synthesized = Artisan::call('stats:synthesize', ['--students' => 40, '--days' => 35, '--per-day' => 60]);
 
     expect($synthesized)->toBe(0)
         ->and(DB::table('attempts')->count())->toBe(2100)
-        ->and(DB::table('runs')->count())->toBe(14 * 60);
+        ->and(DB::table('runs')->count())->toBe(14 * 60)
+        ->and((int) DB::table('runs')->min(DB::raw('length(`code`)')))->toBeGreaterThanOrEqual(1500);
 
     $measured = Artisan::call('stats:measure');
     $report = Artisan::output();
 
     expect($measured)->toBe(0)
-        ->and(substr_count($report, ' ms (ok)'))->toBe(7)
-        ->and($report)->not->toContain('stats_timeout');
+        ->and(substr_count($report, ' ms (ok)'))->toBe(8)
+        ->and($report)->not->toContain('stats_timeout')
+        ->and($report)->toContain('supera el tope de 1 ms');
+    $cases = array_slice(explode("\n## ", $report), 1);
+    expect($cases)->toHaveCount(8);
+    foreach ($cases as $case) {
+        expect($case)->toMatch('/table [a-z<][^,]*, type [A-Za-z]/');
+    }
 });

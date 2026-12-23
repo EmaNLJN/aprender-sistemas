@@ -53,7 +53,7 @@ final class SynthesizeStats extends Command
     private const RUNS_SQL = <<<'SQL'
         insert into `runs` (`id`, `user_id`, `client_run_id`, `exercise_id`, `language`, `epoch`, `grading_hash`, `expected_tests`, `nonce`, `code`,
           `status`, `compile_ms`, `run_ms`, `created_at`, `started_at`, `finished_at`, `attempt_id`)
-        select uuid(), `a`.`user_id`, uuid(), `a`.`exercise_id`, `e`.`language`, 1, `a`.`grading_hash`, '[]', left(sha2(`a`.`id`, 256), 32), 'bench',
+        select uuid(), `a`.`user_id`, uuid(), `a`.`exercise_id`, `e`.`language`, 1, `a`.`grading_hash`, '[]', left(sha2(`a`.`id`, 256), 32), repeat('fn main() {}\n', 160),
           `a`.`outcome`, 400, 100, `a`.`attempted_at`, `a`.`started_at`, `a`.`finished_at`, `a`.`id`
         from `attempts` as `a` join `exercises` as `e` on `e`.`id` = `a`.`exercise_id`
         where `a`.`attempted_at` >= ?
