@@ -284,6 +284,37 @@ describe('the content source of the API', () => {
     expect(api.calls).toHaveLength(18);
   });
 
+  it('waits a second at least, even when the server says Retry-After: 0', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1
+          ? { status: 429, body: '{}', headers: { 'Retry-After': '0' } }
+          : served(name),
+    });
+    const reading = read();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(api.calls).toHaveLength(17);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await reading).origin).toBe('server');
+    expect(api.calls).toHaveLength(18);
+  });
+
+  it('does not use a copy that was forgotten while the session was read again (FR-021)', async () => {
+    const copies = createFakeCopyStore(storedCopy(OLD));
+    const { api, requestAccess, read } = setup({
+      copies,
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1 ? { status: 401, body: '{}' } : served(name),
+    });
+    requestAccess.mockImplementation(async () => {
+      await copies.clear();
+    });
+    expect((await read()).origin).toBe('server');
+    const secondRound = api.calls.slice(17);
+    expect(secondRound).toHaveLength(17);
+    expect(secondRound.every((call) => call.headers['If-None-Match'] === undefined)).toBe(true);
+  });
+
   it('fails at once with status when the Retry-After does not fit, like the 60 s of content_not_imported', async () => {
     const { api, read } = setup({
       remainingMs: () => 12_000,

@@ -1,7 +1,7 @@
 import type { SessionOutcome, SessionSnapshot } from '../../entities/session';
 import type { AccessToken, RequestSignIn } from '../../features/sign-in';
 import type { SessionRead } from '../../shared/api/content';
-import { wait } from '../../shared/lib/wait';
+import { retryDelayMs, wait } from '../../shared/lib/wait';
 import type { AttemptBudget } from './attempt-budget';
 
 export interface SessionReaderOptions {
@@ -31,7 +31,7 @@ async function waitToAskAgain(
   signal: AbortSignal,
   budget: AttemptBudget,
 ): Promise<SessionRead | null> {
-  const waitMs = retryAfterSeconds === null ? null : retryAfterSeconds * 1000;
+  const waitMs = retryAfterSeconds === null ? null : retryDelayMs(retryAfterSeconds);
   if (waitMs === null || waitMs > budget.remainingMs()) {
     return { kind: 'unreachable', failure: 'status' };
   }

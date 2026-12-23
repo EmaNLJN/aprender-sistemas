@@ -43,6 +43,7 @@ describe('usableCopy', () => {
     ['another format', { format: 2 }],
     ['no version', { version: 7 }],
     ['no date', { confirmedAt: null }],
+    ['a date that is not one', { confirmedAt: 'ayer' }],
     ['no portions', { portions: [] }],
   ])('rejects a record with %s', (_case, change) => {
     expect(usableCopy({ ...storedRecord(), ...change })).toBeNull();

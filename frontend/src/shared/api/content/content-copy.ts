@@ -33,6 +33,7 @@ export function usableCopy(record: unknown): ContentCopy | null {
   if (!isPlainObject(record) || record.format !== COPY_FORMAT) return null;
   const { version, confirmedAt, portions } = record;
   if (typeof version !== 'string' || typeof confirmedAt !== 'string') return null;
+  if (Number.isNaN(Date.parse(confirmedAt))) return null;
   if (!isPlainObject(portions)) return null;
   const copied: Partial<Record<PortionName, CopiedPortion>> = {};
   for (const name of PORTION_NAMES) {

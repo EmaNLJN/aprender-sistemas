@@ -136,6 +136,16 @@ describe('the session reader', () => {
     expect(result).toEqual({ kind: 'ready', contentVersion: VERSION });
   });
 
+  it('waits a second at least, even when the server says Retry-After: 0', async () => {
+    const { fetchSession, read } = setup([rateLimited(0), sessionOf(ANA)]);
+    const result = read({ signal: new AbortController().signal });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetchSession).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toEqual({ kind: 'ready', contentVersion: VERSION });
+    expect(fetchSession).toHaveBeenCalledTimes(2);
+  });
+
   it.each([60, null])('is unreachable with status when Retry-After is %s', async (seconds) => {
     const { fetchSession, read } = setup([rateLimited(seconds)]);
     expect(await read({ signal: new AbortController().signal })).toEqual({

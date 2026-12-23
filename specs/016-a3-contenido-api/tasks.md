@@ -15,13 +15,13 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
 
 ## Phase 2: Foundational — U1, los módulos nuevos sin cablear (onda 1: S y B; onda 2: K)
 
-- [ ] T002 [P] [US2] S · Specs en rojo de `frontend/src/shared/lib/wait.ts` y `frontend/src/shared/api/content/content-copy.ts`, con `fake-copy-store.ts`, `portion-resources.ts` y los tipos nuevos de `content-source.ts` (FR-015, FR-017 y FR-018; plan 1.1)
-- [ ] T003 [US2] S · `wait.ts` y `content-copy.ts` (FR-015, FR-017 y FR-018; plan 1.2)
-- [ ] T004 [P] [US4] B · Specs en rojo de `attempt-budget.ts`, `session-reader.ts` y `copy-notice.ts` en `frontend/src/app/boot/`, y de `frontend/src/shared/lib/format-long-date.ts` (FR-001, FR-002, FR-009, FR-010, FR-021 y FR-025; Review Focus 1; plan 1.3)
-- [ ] T005 [US4] B · `attempt-budget.ts`, `session-reader.ts`, `copy-notice.ts` y `format-long-date.ts` (FR-001, FR-002, FR-009, FR-010, FR-021, FR-025 y FR-026; plan 1.4)
-- [ ] T006 [US3] S · Desde T003, specs en rojo de `api-content-source.ts` e `indexeddb-copy-store.ts` en `frontend/src/shared/api/content/`, con `fake-content-api.ts` y `fake-indexed-db.ts` (FR-004 a FR-009, FR-011, FR-012, FR-014, FR-016, FR-019, FR-022 a FR-024; SC-002, SC-003 y SC-006; Review Focus 2 a 5; plan 1.5)
-- [ ] T007 [US3] S · `api-content-source.ts`, `indexeddb-copy-store.ts`, `content-copies.ts` e `index.ts` de `frontend/src/shared/api/content/` (FR-004 a FR-009, FR-011, FR-012, FR-014 a FR-019 y FR-021 a FR-024; plan 1.6)
-- [ ] T008 K · Compuerta y PR de U1 contra `a3/base` (FR-031 y FR-034; plan 1.7)
+- [x] T002 [P] [US2] S · Specs en rojo de `frontend/src/shared/lib/wait.ts` y `frontend/src/shared/api/content/content-copy.ts`, con `fake-copy-store.ts`, `portion-resources.ts` y los tipos nuevos de `content-source.ts` (FR-015, FR-017 y FR-018; plan 1.1)
+- [x] T003 [US2] S · `wait.ts` y `content-copy.ts` (FR-015, FR-017 y FR-018; plan 1.2)
+- [x] T004 [P] [US4] B · Specs en rojo de `attempt-budget.ts`, `session-reader.ts` y `copy-notice.ts` en `frontend/src/app/boot/`, y de `frontend/src/shared/lib/format-long-date.ts` (FR-001, FR-002, FR-009, FR-010, FR-021 y FR-025; Review Focus 1; plan 1.3)
+- [x] T005 [US4] B · `attempt-budget.ts`, `session-reader.ts`, `copy-notice.ts` y `format-long-date.ts` (FR-001, FR-002, FR-009, FR-010, FR-021, FR-025 y FR-026; plan 1.4)
+- [x] T006 [US3] S · Desde T003, specs en rojo de `api-content-source.ts` e `indexeddb-copy-store.ts` en `frontend/src/shared/api/content/`, con `fake-content-api.ts` y `fake-indexed-db.ts` (FR-004 a FR-009, FR-011, FR-012, FR-014, FR-016, FR-019, FR-022 a FR-024; SC-002, SC-003 y SC-006; Review Focus 2 a 5; plan 1.5)
+- [x] T007 [US3] S · `api-content-source.ts`, `indexeddb-copy-store.ts`, `content-copies.ts` e `index.ts` de `frontend/src/shared/api/content/` (FR-004 a FR-009, FR-011, FR-012, FR-014 a FR-019 y FR-021 a FR-024; plan 1.6)
+- [x] T008 K · Compuerta y PR de U1 contra `a3/base` (FR-031 y FR-034; plan 1.7)
 
 ## Phase 3: User Story 1 - El taller abre con el contenido de la API (Priority: P1), con las historias 2 a 6 en el corte — U2 (onda 3: G, Q, E y K; onda 4: K)
 

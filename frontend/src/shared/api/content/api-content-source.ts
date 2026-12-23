@@ -1,4 +1,4 @@
-import { wait } from '../../lib/wait';
+import { retryDelayMs, wait } from '../../lib/wait';
 import {
   readingOf,
   usableCopy,
@@ -77,7 +77,7 @@ function requestFor(copied: CopiedPortion | undefined, signal: AbortSignal): Req
 function retryAfterMs(response: ContentResponse): number | null {
   if (!WAIT_STATUSES.has(response.status)) return null;
   const value = response.headers.get('Retry-After')?.trim() ?? '';
-  return /^\d+$/.test(value) ? Number(value) * 1000 : null;
+  return /^\d+$/.test(value) ? retryDelayMs(Number(value)) : null;
 }
 
 function notModifiedAnswer(
@@ -214,7 +214,7 @@ export function createApiContentSource(options: ApiContentSourceOptions): ApiCon
 
   return {
     async read(names, { signal }) {
-      const storedCopy = readStoredCopy();
+      let storedCopy = readStoredCopy();
       const state: AttemptState = { rounds: 0, signedInAgain: false };
       for (;;) {
         const session = await options.readSession({ signal });
@@ -226,6 +226,8 @@ export function createApiContentSource(options: ApiContentSourceOptions): ApiCon
         const round = await fetchRound(names, session.contentVersion, copy, signal);
         const reading = await settleRound(round, session.contentVersion, copy, state);
         if (reading !== null) return reading;
+        // Read again: the session that follows may have forgotten it (FR-021).
+        storedCopy = readStoredCopy();
       }
     },
   };
