@@ -1,14 +1,29 @@
-export const refreshMissionEngines: () => void = () => {
-  throw new Error('not implemented');
-};
+import { campaignEngine } from '../../../entities/campaign';
+import { labStore, syncAfterRun } from '../../../entities/exercise';
+import { systemsEngine } from '../../../entities/systems-workshop';
 
-export const saveLab: () => boolean = () => {
-  throw new Error('not implemented');
-};
+export function refreshMissionEngines(): void {
+  campaignEngine.refreshFromLab(labStore.exportState());
+  systemsEngine.refreshFromLab(labStore.exportState());
+}
 
-export const syncAfterPrediction: (
+export function saveLab(): boolean {
+  const saved = labStore.save();
+  refreshMissionEngines();
+  return saved;
+}
+
+export function syncAfterPrediction(
   exercise: { id: string; language: string },
   notify: (message: string) => void,
-) => void = () => {
-  throw new Error('not implemented');
-};
+): void {
+  syncAfterRun({
+    syncSystems: () => systemsEngine.syncLab(labStore.exportState()),
+    syncCampaign: () => campaignEngine.syncLab(labStore.exportState()),
+    isCampaignMission: () =>
+      Boolean(campaignEngine.canAttempt(exercise.id, exercise.language).worldId),
+    notify,
+    logError: (error) => console.error(error),
+    formatXp: (xp) => `+${xp} XP por razonar tu predicción.`,
+  });
+}
