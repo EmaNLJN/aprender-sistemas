@@ -15,6 +15,9 @@
   letter-spacing: -1px;
   margin-bottom: 12px;
 }
+.access-main p {
+  overflow-wrap: anywhere;
+}
 .access-notice {
   color: var(--green);
 }

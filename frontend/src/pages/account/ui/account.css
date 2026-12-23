@@ -17,6 +17,7 @@
 .account-identity {
   color: var(--ink);
   font-weight: 550;
+  overflow-wrap: anywhere;
 }
 .account-sign-out {
   display: grid;
