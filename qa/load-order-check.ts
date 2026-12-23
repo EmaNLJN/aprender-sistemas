@@ -26,6 +26,7 @@ const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
 const LAB_STYLES = 'frontend/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
+const LIBRARY = 'frontend/src/app/legacy/register-library.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
 const CAMPAIGN_ADAPTER = CAMPAIGN_ADAPTER_SOURCE;
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
@@ -51,6 +52,8 @@ const BEFORE_APP_REASONS: Record<string, string> = {
     'render() de app.js llama a window.TallerRoute.mount() sin guarda opcional en la vista recorrido, que es la vista por omisión',
   [ATLAS]:
     'render() de app.js llama a window.TallerAtlas.mount() sin guarda opcional en la vista atlas',
+  [LIBRARY]:
+    'render() de app.js llama a window.TallerLibrary.mount() sin guarda opcional en la vista biblioteca',
   [PROJECT_PAGE]:
     'render() de app.js llama a window.TallerProjectPage.unmount() y mount() sin guarda opcional',
 };

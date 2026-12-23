@@ -18,6 +18,7 @@ export const APP_ADAPTER_METHODS = {
   ],
   TallerAtlas: ['mount', 'unmount'],
   TallerRoute: ['mount', 'unmount', 'resetTimer'],
+  TallerLibrary: ['mount', 'unmount'],
   TallerProjectPage: ['mount', 'unmount'],
   TallerCampaign: ['refresh', 'sync', 'mount', 'unmount'],
   TallerSystems: ['init', 'sync', 'mount', 'unmount', 'resetSimulations'],

@@ -102,6 +102,7 @@ const REACT_VIEWS: ReadonlySet<string> = new Set([
   'proyecto',
   'sistemas',
   'campana',
+  'biblioteca',
 ]);
 
 function mountedText(node: FakeNode): string {
@@ -440,7 +441,9 @@ await test('a route that throws while drawing is reported in Spanish and the she
   assert.equal(harness.errors.length, 1);
   assert.ok(harness.errors[0]?.startsWith('No se pudo mostrar el recorrido.'), harness.errors[0]);
   harness.navigate('biblioteca');
-  assert.ok(harness.elements['main']?.innerHTML.includes(VIEW_HEADINGS['biblioteca']));
+  await harness.flush();
+  const main = harness.elements['main'];
+  assert.ok(main && mountedText(main).includes(VIEW_HEADINGS['biblioteca']));
 });
 
 const CONTENT_URL = `/content/curriculum.${contentVersion()}.json`;
