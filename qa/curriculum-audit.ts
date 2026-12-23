@@ -71,6 +71,36 @@ function hostStamps(): string[] {
   ];
 }
 
+function compose(args: string[], env: NodeJS.ProcessEnv): number | null {
+  return spawnSync('docker', ['compose', '--profile', 'audit', ...args], {
+    cwd: repoRoot,
+    env,
+    stdio: 'inherit',
+  }).status;
+}
+
+function startInstance(env: NodeJS.ProcessEnv): boolean {
+  const up = ['up', '--detach', '--wait', '--pull', 'never', '--build', 'executor-audit'];
+  if (compose(up, env) === 0) return true;
+  compose(['logs', '--tail', '20', 'executor-audit'], env);
+  return false;
+}
+
+function runAudit(env: NodeJS.ProcessEnv, commandOptions: readonly string[]): number {
+  const command = ['audit', 'php', 'artisan', 'curriculum:audit', ...commandOptions];
+  return compose(['run', '--rm', '--pull', 'never', '--build', '-T', ...command], env) ?? 1;
+}
+
+function stopInstance(env: NodeJS.ProcessEnv): void {
+  const others = run('docker', [
+    'ps',
+    '--quiet',
+    '--filter',
+    'label=com.docker.compose.service=audit',
+  ]).trim();
+  if (others === '') compose(['rm', '--stop', '--force', 'executor-audit'], env);
+}
+
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => undefined);
 
 const options = parseOptions(process.argv.slice(2));
@@ -97,55 +127,26 @@ if (running !== '') {
 mkdirSync(REPORTS, { recursive: true });
 for (const output of OUTPUTS) rmSync(output, { force: true });
 
-let status: number;
+let status: number | undefined;
 try {
-  const audit = spawnSync(
-    'docker',
-    [
-      'compose',
-      '--profile',
-      'audit',
-      'run',
-      '--rm',
-      '--pull',
-      'never',
-      '--build',
-      '-T',
-      'audit',
-      'php',
-      'artisan',
-      'curriculum:audit',
-      ...stamps,
-      ...options.forwarded,
-    ],
-    { cwd: repoRoot, env, stdio: 'inherit' },
-  );
-  status = audit.status ?? 1;
+  if (startInstance(env)) status = runAudit(env, [...stamps, ...options.forwarded]);
 } finally {
-  const others = run('docker', [
-    'ps',
-    '--quiet',
-    '--filter',
-    'label=com.docker.compose.service=audit',
-  ]).trim();
-  if (others === '') {
-    spawnSync(
-      'docker',
-      ['compose', '--profile', 'audit', 'rm', '--stop', '--force', 'executor-audit'],
-      { cwd: repoRoot, env, stdio: 'inherit' },
-    );
-  }
+  stopInstance(env);
 }
-if (!existsSync(REPORT)) {
-  console.error(
-    `api:audit: la auditoría no dejó informe (código ${status}): no vale como corrida.`,
+if (status === undefined) {
+  refuse(
+    'api:audit: Compose no levantó la instancia de auditoría (executor-audit): mirá la salida de arriba. No se auditó nada.',
   );
-  if (status < 2) status = 2;
 }
 if (existsSync(REPORT)) {
   const summary = formatAuditSummary(JSON.parse(readFileSync(REPORT, 'utf8')) as AuditReportJson);
   writeFileSync(SUMMARY, summary);
   console.log('\nResumen para la descripción del PR (qa/curriculum-audit/summary.md):\n');
   console.log(summary);
+} else {
+  console.error(
+    `api:audit: la auditoría no dejó informe (código ${status}): no vale como corrida.`,
+  );
+  status = Math.max(status, 2);
 }
 process.exit(status);

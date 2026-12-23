@@ -158,4 +158,16 @@ test('it leaves the instance up while another audit container still uses it', ()
   assert.equal(run.dockerCalls.includes(STOP_INSTANCE), false);
 });
 
+test('when Compose cannot start the instance it says so, exits 2 and runs no audit', () => {
+  const run = runEntry({ FAKE_UP_EXIT: '1' });
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /Compose no levantó la instancia de auditoría \(executor-audit\)/);
+  assert.equal(
+    run.dockerCalls.some((call) => / run /.test(call)),
+    false,
+  );
+  assert.deepEqual(run.outputs, NO_OUTPUTS);
+  assert.equal(run.dockerCalls.at(-1), STOP_INSTANCE);
+});
+
 done();
