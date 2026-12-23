@@ -37,7 +37,7 @@ Las tareas son secuenciales: comparten las rutas, los controladores y cuatro pru
 
 - [ ] T015 [US6] `BenchDatabase`, `SyntheticPopulation` y `stats:synthesize`, en la imagen y con su guarda (D2) (FR-038; plan T015)
 - [ ] T016 [US6] `stats:measure`, `backend/api/scripts/stats-bench.sh`, el perfil `stats-bench` de Compose y `api:stats:bench` (FR-038; plan T016)
-- [ ] T017 [US6] Correr la medición a escala completa si el disco lo permite, o con `--per-day=7500` extrapolando (D1), después del permiso de disco y de tiempo del usuario; y, si el criterio lo pide, los índices de `attempts` con `SchemaTest` (FR-005, FR-039, FR-040; SC-008; plan T017)
+- [x] T017 [US6] Correr la medición a escala completa si el disco lo permite, o con `--per-day=7500` extrapolando (D1), después del permiso de disco y de tiempo del usuario; y, si el criterio lo pide, los índices de `attempts` con `SchemaTest` (FR-005, FR-039, FR-040; SC-008; plan T017)
 
 ## Phase 7: Polish
 

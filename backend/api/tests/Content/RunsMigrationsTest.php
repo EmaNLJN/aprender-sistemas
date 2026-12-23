@@ -13,6 +13,12 @@ const RUN_MIGRATIONS = [
     'exercise_progress' => '2026_10_05_300007_create_exercise_progress_table.php',
 ];
 
+/** The later migrations that alter a run table: dropping the table takes their changes with it. */
+const RUN_ALTER_MIGRATIONS = [
+    '2026_10_29_500001_add_attempts_attempted_at_outcome_index.php',
+    '2026_10_29_500002_add_attempts_attempted_at_user_outcome_index.php',
+];
+
 /** @return array<string, string> the CREATE TABLE of each run table, without its AUTO_INCREMENT counter */
 function runCreateStatements(): array
 {
@@ -42,6 +48,9 @@ it('I: down() in reverse order drops the seven tables and up() in order recreate
             if (! Schema::hasTable(array_search($migration, $migrations, true))) {
                 $migration->up();
             }
+        }
+        foreach (RUN_ALTER_MIGRATIONS as $file) {
+            (require database_path("migrations/{$file}"))->up();
         }
     }
 
