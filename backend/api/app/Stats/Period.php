@@ -70,11 +70,6 @@ final readonly class Period
         return json_encode($rows, JSON_THROW_ON_ERROR);
     }
 
-    public function wholeJson(): string
-    {
-        return json_encode([[0, $this->startsUtc(), $this->endsUtc()]], JSON_THROW_ON_ERROR);
-    }
-
     /** @return array{from: string, to: string, granularity: string, timezone: string} */
     public function toMeta(): array
     {

@@ -91,3 +91,16 @@ it('reads the verdicts per test from the attempts of the period, not from every 
     // Three verdicts per attempt before the period: reading them by exercise would cost at least this many reads.
     expect($read() - $before)->toBeLessThan(3 * EXTRA_ROWS);
 });
+
+it('reads the attempts of the period once for both the series and the totals of the overview', function () {
+    $read = fn () => RowReads::during(
+        fn () => app(OverviewReader::class)->read(octoberPeriod(Granularity::Day), CarbonImmutable::parse(StatsWorld::NOW, 'UTC')),
+    );
+    $before = $read();
+    for ($n = 0; $n < EXTRA_ROWS; $n++) {
+        insertPassedAttempt($this->ids['ana'], '2026-10-10 12:00:00.000');
+    }
+
+    // A second statement for the totals would read every extra attempt again.
+    expect($read() - $before)->toBeLessThan((int) (1.5 * EXTRA_ROWS));
+});
