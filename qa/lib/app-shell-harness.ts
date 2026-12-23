@@ -83,9 +83,7 @@ const ids = [
   'confirm-reset',
   'import-file',
   'export-progress',
-  // Los usan la biblioteca (favoritos) y la bitácora (notas) al guardar.
-  'resource-results-label',
-  'resource-grid',
+  // La bitácora (notas) los usa al guardar.
   'note-state',
   'tutor-prompt',
 ];
@@ -139,6 +137,7 @@ function fakeAdapters(
       getExercises: () => [],
     },
     TallerAtlas: {},
+    TallerLibrary: {},
     TallerProjectPage: {},
     TallerCampaign: {
       init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),

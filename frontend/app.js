@@ -12,7 +12,6 @@ import {
 } from './src/shared/config/url-grammar';
 import { downloadBlob } from './src/shared/lib/download-file';
 import { escapeHtml } from './src/shared/lib/escape-html';
-import { normalizeSearchText } from './src/shared/lib/normalize-search-text';
 let started = false;
 export function startApp() {
   if (started) throw new Error('startApp ya se llamó: el arranque corre una sola vez.');
@@ -28,7 +27,6 @@ export function startApp() {
   routeStore.open(data);
   routeStore.changes.subscribe(updateSaveLabel);
   const routeState = () => routeStore.getProgress();
-  const filters = { query: '', language: 'all', category: 'all', cost: 'all', favorites: false };
   const campaignInit = window.TallerCampaign?.init();
   const systemsInit = window.TallerSystems?.init();
   // Los avisos de todos los almacenes se muestran juntos; ninguno pisa a otro.
@@ -120,6 +118,7 @@ export function startApp() {
   function render() {
     window.TallerLab?.unmount();
     window.TallerAtlas?.unmount();
+    window.TallerLibrary?.unmount();
     window.TallerCampaign?.unmount();
     window.TallerSystems?.unmount();
     window.TallerProjectPage.unmount();
@@ -131,7 +130,7 @@ export function startApp() {
       sistemas: () => '',
       atlas: () => '',
       laboratorio: () => '',
-      biblioteca: renderLibrary,
+      biblioteca: () => '',
       proyecto: () => '',
       metodo: renderMethod,
     };
@@ -145,7 +144,7 @@ export function startApp() {
       window.TallerProjectPage.mount($('#main'), routeState().language);
     if (currentView === 'laboratorio')
       window.TallerLab.mount($('#main'), routeState().language, toast);
-    if (currentView === 'biblioteca') renderResourceResults();
+    if (currentView === 'biblioteca') window.TallerLibrary.mount($('#main'));
     updateTimer();
   }
   function routeCode() {
@@ -191,56 +190,6 @@ export function startApp() {
     if (button && button.textContent !== buttonText) button.textContent = buttonText;
   }
   setInterval(updateTimer, 500);
-  function renderLibrary() {
-    return `<div class="page-heading"><div class="eyebrow"><span class="eyebrow-line"></span> RECURSOS CON INTENCIÓN</div><h1>Una biblioteca.<br><em>Tu propia ruta.</em></h1><p>Todo lo que revisamos, en un lugar. Elegí según lo que necesitás hoy; guardá tus favoritos para volver sin buscar de nuevo.</p></div>
-    <div class="filter-bar"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="resource-search" type="search" value="${escapeHtml(filters.query)}" placeholder="Buscar un recurso, tema o formato…" aria-label="Buscar recursos"></label><select id="filter-language" aria-label="Filtrar por lenguaje"><option value="all">Todos los lenguajes</option><option value="rust" ${filters.language === 'rust' ? 'selected' : ''}>Rust</option><option value="go" ${filters.language === 'go' ? 'selected' : ''}>Go</option></select><select id="filter-cost" aria-label="Filtrar por acceso"><option value="all">Cualquier acceso</option><option value="gratis" ${filters.cost === 'gratis' ? 'selected' : ''}>Acceso gratuito</option><option value="mixto" ${filters.cost === 'mixto' ? 'selected' : ''}>Gratis + pago</option></select></div>
-    <div class="filter-secondary"><div class="filter-chips" role="group" aria-label="Tipo de recurso">${[
-      ['all', 'Todos'],
-      ['ejercicios', 'Ejercicios'],
-      ['proyectos', 'Proyectos'],
-      ['lectura', 'Lectura'],
-      ['herramientas', 'Herramientas'],
-    ]
-      .map(
-        ([value, label]) =>
-          `<button class="filter-chip" data-action="category" data-category="${value}" aria-pressed="${filters.category === value}">${label}</button>`,
-      )
-      .join(
-        '',
-      )}</div><label class="favorite-filter"><input id="filter-favorites" type="checkbox" ${filters.favorites ? 'checked' : ''}> Solo mis favoritos</label></div><p id="resource-results-label" class="resource-results-label" role="status" aria-live="polite"></p><div id="resource-grid" class="resource-grid"></div><p class="resource-notice">Accesos y modalidades revisados el 2 de octubre de 2026. Los recursos externos necesitan conexión y pueden cambiar. Los precios no se fijan aquí: revisá las condiciones de cada sitio.</p>`;
-  }
-  function renderResourceResults() {
-    const query = normalizeSearchText(filters.query.trim());
-    const resources = data.resources.filter(
-      (resource) =>
-        (!query ||
-          normalizeSearchText(
-            [
-              resource.title,
-              resource.description,
-              resource.why,
-              resource.format,
-              ...resource.languages,
-            ].join(' '),
-          ).includes(query)) &&
-        (filters.language === 'all' ||
-          resource.languages.includes(filters.language) ||
-          resource.languages.includes('both')) &&
-        (filters.category === 'all' || resource.category === filters.category) &&
-        (filters.cost === 'all' || resource.cost === filters.cost) &&
-        (!filters.favorites || routeState().favorites.includes(resource.id)),
-    );
-    $('#resource-results-label').textContent =
-      `${resources.length} de ${data.resources.length} recursos · abrí cada uno a tu ritmo`;
-    $('#resource-grid').innerHTML = resources.length
-      ? resources
-          .map(
-            (resource) =>
-              `<article class="resource-card"><div class="resource-top"><div class="resource-tags"><span class="pill ${resource.featured ? 'accent' : ''}">${resource.languages.includes('both') ? 'Go + Rust' : resource.languages.map((language) => (language === 'rust' ? 'Rust' : 'Go')).join(' + ')}</span><span class="pill">${resource.cost === 'gratis' ? 'Gratis' : 'Gratis + pago'}</span>${resource.featured ? '<span class="pill accent">Elegido para vos</span>' : ''}</div><button class="favorite-button" data-action="favorite" data-id="${escapeHtml(resource.id)}" aria-label="${routeState().favorites.includes(resource.id) ? 'Quitar de' : 'Guardar en'} favoritos: ${escapeHtml(resource.title)}" aria-pressed="${routeState().favorites.includes(resource.id)}">${routeState().favorites.includes(resource.id) ? '★' : '☆'}</button></div><h2>${escapeHtml(resource.title)}</h2><div class="resource-format">${escapeHtml(resource.format)}</div><p>${escapeHtml(resource.description)}</p><p class="resource-fit"><strong>Para vos:</strong> ${escapeHtml(resource.why)}</p><details><summary>Antes de empezar</summary><p>${escapeHtml(resource.caveat)}</p></details><a class="resource-link" href="${escapeHtml(resource.url)}" target="_blank" rel="noopener noreferrer">Explorar recurso <span aria-hidden="true">↗</span><span class="sr-only"></span></a></article>`,
-          )
-          .join('')
-      : '<div class="empty-state"><h2>Ningún recurso con esos filtros.</h2><p>Probá otro término o volvé a ver la biblioteca completa.</p><button class="button secondary" data-action="clear-filters">Limpiar filtros</button></div>';
-  }
   function tutorPrompt() {
     return `Estoy aprendiendo ${languageName()} y ya sé programar. Me interesan los sistemas y el rendimiento. Tengo ${routeState().minutes} minutos. Trabajemos un concepto con un ejercicio pequeño relacionado con archivos, memoria o redes.\n\nPrimero pedime predecir qué va a pasar y justificarlo. Esperá mi intento. Después dame una pista por vez, sin escribir ni modificar mi solución.\n\nCuando aparezca una duda de API, consultá Context7 o documentación oficial y enlazá la fuente. Si no tenés acceso, decímelo. Al terminar, pedime resolver una variante y explicar qué aprendí.\n\nMi próximo paso: ${routeState().notes[routeState().language].next || 'elegir un desafío pequeño del recorrido.'}`;
   }
@@ -436,30 +385,6 @@ export function startApp() {
       timer.remaining = routeState().minutes * 60;
       updateTimer();
     }
-    if (action === 'favorite') {
-      toggleItem(routeState().favorites, button.dataset.id);
-      save();
-      renderResourceResults();
-      $(`[data-action="favorite"][data-id="${button.dataset.id}"]`)?.focus({ preventScroll: true });
-    }
-    if (action === 'category') {
-      filters.category = button.dataset.category;
-      $$('[data-action="category"]').forEach((item) =>
-        item.setAttribute('aria-pressed', String(item.dataset.category === filters.category)),
-      );
-      renderResourceResults();
-    }
-    if (action === 'clear-filters') {
-      Object.assign(filters, {
-        query: '',
-        language: 'all',
-        category: 'all',
-        cost: 'all',
-        favorites: false,
-      });
-      render();
-      $('#resource-search').focus();
-    }
     if (action === 'copy-prompt') copyPrompt();
     if (action === 'download-backup') downloadBackup(button.dataset.key);
     if (action === 'export') exportProgress();
@@ -474,25 +399,9 @@ export function startApp() {
       render();
       restoreStepFocus(target.dataset.stepCheck, true);
     }
-    if (target.id === 'filter-language') {
-      filters.language = target.value;
-      renderResourceResults();
-    }
-    if (target.id === 'filter-cost') {
-      filters.cost = target.value;
-      renderResourceResults();
-    }
-    if (target.id === 'filter-favorites') {
-      filters.favorites = target.checked;
-      renderResourceResults();
-    }
   });
   $('#main').addEventListener('input', (event) => {
     const target = event.target;
-    if (target.id === 'resource-search') {
-      filters.query = target.value;
-      renderResourceResults();
-    }
     if (target.dataset.note) {
       routeState().notes[routeState().language][target.dataset.note] = target.value;
       save();

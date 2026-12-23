@@ -82,7 +82,7 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-const REACT_VIEWS: ReadonlySet<string> = new Set(['atlas', 'proyecto', 'sistemas']);
+const REACT_VIEWS: ReadonlySet<string> = new Set(['atlas', 'proyecto', 'sistemas', 'biblioteca']);
 
 function mountedText(node: FakeNode): string {
   if (node instanceof FakeText) return node.nodeValue;
