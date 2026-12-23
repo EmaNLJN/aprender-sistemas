@@ -21,11 +21,11 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
 - Los checks importan archivos de `qa/` con extensión `.ts` explícita y sólo usan
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
-  los de operación (`compose-runs-check`, `compose-mail-check`, `curriculum-audit-check`,
-  `init-env-check`, `apply-grants-check` y `go-warm-cache-check`), que leen `backend/` o `docker/`,
-  revisan archivos de operación o necesitan la CLI de `openssl`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
+  los de operación (`audit-summary-check`, `compose-runs-check`, `compose-mail-check`,
+  `curriculum-audit-check`, `init-env-check`, `apply-grants-check` y `go-warm-cache-check`), que leen
+  `backend/` o `docker/`, revisan archivos de operación o necesitan la CLI de `openssl` o de `git`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
   `backend/` en su contexto, así que corre sólo los web, con `QA_CHECKS=web`. Un check nuevo que lea
-  algo fuera del contexto de esa imagen va al grupo de operación.
+  algo fuera del contexto de esa imagen, o use una CLI que `node:24-alpine` no trae, va al grupo de operación.
 - `qa/lib/legacy-sources.ts` concentra las rutas y el orden de carga de las fuentes
   del navegador; al mover o portar un archivo, cambiá su ruta ahí y no en cada check.
 - Los catálogos se publican desde el contenido que carga la compuerta de arranque: `build/curriculum.json`,
