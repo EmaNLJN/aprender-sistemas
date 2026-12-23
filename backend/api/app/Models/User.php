@@ -50,4 +50,10 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
         ];
     }
+
+    /** The name is only used to greet an address its holder has confirmed. */
+    public function confirmedName(): ?string
+    {
+        return $this->email_verified_at === null ? null : $this->name;
+    }
 }

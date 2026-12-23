@@ -13,6 +13,7 @@ use App\Mail\MailLog;
 use App\Mail\MailNotSent;
 use App\Mail\OutgoingMail;
 use App\Models\User;
+use App\Support\Quota;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -63,13 +64,29 @@ final class SendPasswordResetLink implements ShouldBeEncrypted, ShouldQueue
             return;
         }
 
-        try {
-            $issued = $links->issue($user);
-        } catch (ResetLinkThrottled|AccountNotActive) {
+        $this->mailWithinHourlyCap($user, $links, $mailbox);
+    }
+
+    /** The request limits by the address as typed; the account is only known here, whatever its spelling. */
+    private function mailWithinHourlyCap(User $user, PasswordResetLinks $links, Mailbox $mailbox): void
+    {
+        $quota = app(Quota::class);
+        $key = 'recovery-mail:'.$user->id;
+        if (! $quota->take($key, config()->integer('taller.forgot_password.per_hour_email'), 3600)) {
             MailLog::resetSkipped('throttled');
 
             return;
         }
-        $mailbox->queue(OutgoingMail::passwordReset($user->email, $user->name, $issued));
+
+        try {
+            $mailbox->queue(OutgoingMail::passwordReset($user->email, $user->confirmedName(), $links->issue($user)));
+        } catch (ResetLinkThrottled|AccountNotActive) {
+            $quota->release($key);
+            MailLog::resetSkipped('throttled');
+        } catch (Throwable $error) {
+            $quota->release($key);
+
+            throw $error;
+        }
     }
 }
