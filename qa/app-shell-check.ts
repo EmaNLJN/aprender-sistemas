@@ -610,14 +610,21 @@ await test('almacenamiento sin escritura: importar funciona en memoria y avisa q
   assert.deepEqual(exported.favorites, ['rustlings', 'go-tour']);
 });
 
-await test('almacén: desmarcar un paso, quitar un favorito y vaciar una nota se conservan al recargar', async () => {
+await test('almacén: un guardado de otro consumidor actualiza el pie', () => {
+  const harness = buildHarness({ stored: localProgress, writesBlocked: true });
+  assert.equal(harness.elements['save-label']?.textContent, 'Guardado en este navegador');
+
+  harness.toggleFavorite('go-tour');
+
+  assert.equal(harness.elements['save-label']?.textContent, 'Exportá para conservar tu avance');
+});
+
+await test('almacén: quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
-  await changeField(harness, 'change', { stepCheck: 'go-save' });
-  await clickAction(harness, { action: 'favorite', id: 'rustlings' });
+  harness.toggleFavorite('rustlings');
   await changeField(harness, 'input', { note: 'learned' }, '');
   const reloaded = buildHarness({ storedRaw: harness.storage.get(STORAGE_KEY) ?? '' });
   const exported = await exportedProgress(reloaded);
-  assert.deepEqual(exported.completed, ['rust-ownership']);
   assert.deepEqual(exported.favorites, []);
   assert.deepEqual(exported.notes, {
     rust: localProgress.notes.rust,
@@ -635,7 +642,7 @@ await test('almacén: un cambio de otra pestaña se fusiona y gana el idioma y l
     completed: [...localProgress.completed, 'rust-first-session'],
   };
   harness.storage.set(STORAGE_KEY, JSON.stringify(otherTab));
-  await clickAction(harness, { action: 'favorite', id: 'go-tour' });
+  harness.toggleFavorite('go-tour');
   const saved = harness.storedState();
   assert.deepEqual(saved.completed, ['rust-ownership', 'go-save', 'rust-first-session']);
   assert.deepEqual(saved.favorites, ['rustlings', 'go-tour']);
@@ -744,7 +751,7 @@ await test('accesibilidad: aria-pressed marca el idioma activo y aria-current la
 
 await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza la barra lateral', () => {
   const harness = buildHarness({ hash: '#proyecto' });
-  assert.ok(harness.calls.includes('Campaign.init'));
+  assert.ok(harness.calls.includes('CampaignEngine.init'));
   assert.ok(harness.calls.includes('Systems.init'));
   assert.equal(harness.elements['sidebar-language']?.textContent, 'RUST');
   assert.equal(harness.elements['sidebar-completed']?.textContent, '0 de 12');
@@ -754,7 +761,13 @@ await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza 
 await test('startApp calls the adapters in order and then renders', () => {
   const harness = createHarness({ hash: '#laboratorio' });
   loadAppShell(harness.context).startApp();
-  const startup = ['Lab.init', 'Campaign.init', 'Systems.init', 'Lab.loadWarning', 'Lab.mount'];
+  const startup = [
+    'Lab.init',
+    'CampaignEngine.init',
+    'Systems.init',
+    'Lab.loadWarning',
+    'Lab.mount',
+  ];
   assert.deepEqual(
     harness.calls.filter((name) => startup.includes(name)),
     startup,

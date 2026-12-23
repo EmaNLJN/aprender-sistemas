@@ -1,5 +1,7 @@
 # Contrato de consola y de operación de C3c
 
+**Estado**: en implementación.
+
 **Input**: [spec.md](../spec.md), el contrato de consola de C3a ([004](../../004-c3-identidad-acceso/contracts/console.md)) y el de C3b ([010](../../010-c3b-admin-ciclo-de-vida/contracts/console.md)), el de C4 ([008](../../008-c4-exposicion/contracts/console.md), «`grants` y `db-grants`») y [research.md](../research.md).
 
 Cada comando de Docker que nombra este contrato lleva **en su misma línea** `COMPOSE_PROJECT_NAME=<proyecto>`. El `compose.yaml` de la raíz fija `name: taller-rust-go`, que es el stack del usuario: sin esa variable, Compose actúa sobre ese stack y su volumen. Los ejemplos usan `taller-c3c`.
@@ -88,6 +90,8 @@ Es el mecanismo del plan de C4, sólo con `taller_mail`. C4 suma sus cuatro cuen
 
 - **El archivo que lee.** `docker/mysql/db-grants.sql`, o el de `DB_GRANTS_SQL`, con dos secciones: `-- @phase users` y `-- @phase tables`.
 - **La contraseña.** Valida que `MAIL_DB_PASSWORD` cumpla `[A-Za-z0-9._~-]{24,128}`. Si falta o no cumple, sale con 64 y el mensaje `MAIL_DB_PASSWORD falta o no tiene de 24 a 128 caracteres de [A-Za-z0-9._~-] (sh backend/api/scripts/init-env.sh)`.
+- **La sustitución** la hace `awk`, que toma la contraseña del entorno (`ENVIRON`): tampoco va en los argumentos de ninguna herramienta.
+- **El archivo que falta.** Si no puede leer el SQL, sale con 66 sin llamar a `mysql`.
 - **Las fases.** Una fase que no sea `users`, `tables` ni `all` sale con 64 y `fase inválida: <fase>`. Un argumento desconocido sale con 64 y el uso.
 - **Lo que manda a `mysql`.** Reemplaza `@@MAIL_DB_PASSWORD@@` en la sección pedida y antepone `SET SESSION sql_log_bin = 0;` y `SET SESSION lock_wait_timeout = 5;`. Entrega el SQL **por la entrada estándar** a `mysql --defaults-extra-file=<archivo> -uroot --batch`. Ese archivo es un archivo de opciones temporal (`umask 077`, borrado al salir) con `MYSQL_ROOT_PASSWORD`, que tiene que cumplir el mismo `[A-Za-z0-9._~-]`: ninguna contraseña aparece en los argumentos ni en `MYSQL_PWD`, desaconsejada desde MySQL 8.0. Sin `--host` usa el socket, que es lo que hace el inicio de un volumen nuevo.
 - **Errores.** Sale con el estado de `mysql` y se detiene en el primer error de SQL.
@@ -107,6 +111,8 @@ add_missing MAIL_DB_PASSWORD "$(openssl rand -hex 24)"
 ```
 
 **Las credenciales del proveedor no las genera el script.** Son `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` y `MAIL_EHLO_DOMAIN`: las escribe en `.env` quien opera. `MAIL_REQUIRED` vale `true` por omisión en `docker/compose.yaml`.
+
+**Rotar la contraseña de `taller_mail`:** cambiá `MAIL_DB_PASSWORD` en `.env` y corré `docker compose up -d`. `grants` aplica la nueva y `worker-mail` vuelve a conectarse. `mysql` también se recrea, porque la recibe en su entorno: hay un corte breve de toda la API.
 
 **Un `.env` de antes de C3c** no tiene `MAIL_DB_PASSWORD`, y todo comando de Compose falla en la interpolación (`falta MAIL_DB_PASSWORD en .env`). Hay que correr el script otra vez.
 

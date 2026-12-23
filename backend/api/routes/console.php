@@ -22,3 +22,4 @@ Schedule::command('model:prune', ['--model' => DeletedAccount::class])->daily()-
 Schedule::command('taller:resume-purges')->everyFiveMinutes()->withoutOverlapping()->appendOutputTo('/proc/1/fd/2');
 Schedule::command('progress:prune-sync-operations')->hourly()->withoutOverlapping()->appendOutputTo('/proc/1/fd/2');
 Schedule::command('progress:prune-import-payloads')->hourly()->withoutOverlapping()->appendOutputTo('/proc/1/fd/2');
+Schedule::command('taller:prune-unverified')->hourly()->withoutOverlapping()->appendOutputTo('/proc/1/fd/2');

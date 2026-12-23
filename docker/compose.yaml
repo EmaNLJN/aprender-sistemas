@@ -2,6 +2,8 @@ x-mysql-password: &mysql-password '${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .en
 
 x-executor-token: &executor-token '${EXECUTOR_TOKEN:?falta EXECUTOR_TOKEN en .env (sh backend/api/scripts/init-env.sh)}'
 
+x-mail-db-password: &mail-db-password '${MAIL_DB_PASSWORD:?falta MAIL_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
 x-laravel-base-env: &laravel-base-env
   APP_NAME: Taller
   APP_ENV: production
@@ -31,6 +33,17 @@ x-laravel-env: &laravel-env
   RUNS_EXPIRY_RUNNING_SECONDS: '${RUNS_EXPIRY_RUNNING_SECONDS:-140}'
   RUNS_QUEUE_RETRY_AFTER: '${RUNS_QUEUE_RETRY_AFTER:-140}'
   PRIVACY_VERSION: '${PRIVACY_VERSION:-2026-10-dev}'
+  MAIL_MAILER: '${MAIL_MAILER:-log}'
+  MAIL_REQUIRED: '${MAIL_REQUIRED:-true}'
+  MAIL_RETRY_SECONDS: '${MAIL_RETRY_SECONDS:-86400}'
+  MAIL_BACKOFF: '${MAIL_BACKOFF:-60,300,900,3600}'
+  REGISTRATION_OPEN: '${REGISTRATION_OPEN:-false}'
+  REGISTRATION_ALLOWED_DOMAINS: '${REGISTRATION_ALLOWED_DOMAINS:-}'
+  EXECUTOR_MAX_CONCURRENT: '${EXECUTOR_MAX_CONCURRENT:-4}'
+  STATS_TIMEZONE: '${STATS_TIMEZONE:-America/Argentina/Buenos_Aires}'
+  STATS_CACHE_SECONDS: '${STATS_CACHE_SECONDS:-600}'
+  STATS_MAX_EXECUTION_MS: '${STATS_MAX_EXECUTION_MS:-5000}'
+  STATS_RETRY_AFTER_SECONDS: '${STATS_RETRY_AFTER_SECONDS:-30}'
 
 x-laravel-test-env: &laravel-test-env
   <<: *laravel-base-env
@@ -81,6 +94,46 @@ x-mysql-healthcheck: &mysql-healthcheck
   retries: 30
   start_period: 60s
   start_interval: 2s
+
+x-grants: &grants
+  image: *mysql-image
+  entrypoint: ['sh', '/usr/local/bin/apply-grants.sh', '--phase', 'all', '--host', 'mysql']
+  environment:
+    MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+    MAIL_DB_PASSWORD: *mail-db-password
+  volumes:
+    - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
+    - ./docker/mysql/apply-grants.sh:/usr/local/bin/apply-grants.sh:ro
+  networks: [app]
+  dns: ['127.0.0.1']
+  restart: 'no'
+
+x-executor-base: &executor-base
+  build:
+    context: ./backend/executor
+    target: runtime
+  volumes:
+    - /var/run/docker.sock:/var/run/docker.sock
+  group_add:
+    - '${EXECUTOR_DOCKER_GID:?falta EXECUTOR_DOCKER_GID en .env (sh backend/api/scripts/init-env.sh)}'
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=16m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  dns: ['127.0.0.1']
+  mem_limit: 256m
+  pids_limit: 128
+  stop_grace_period: 45s
+  healthcheck:
+    test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/healthz']
+    interval: 10s
+    timeout: 3s
+    retries: 3
+    start_period: 5s
+    start_interval: 1s
 
 services:
   taller:
@@ -149,9 +202,7 @@ services:
     restart: unless-stopped
 
   executor:
-    build:
-      context: ./backend/executor
-      target: runtime
+    <<: *executor-base
     environment:
       EXECUTOR_TOKEN: *executor-token
       EXECUTOR_RUNTIME: '${EXECUTOR_RUNTIME:-runsc}'
@@ -161,29 +212,48 @@ services:
       GOMAXPROCS: '2'
       HOME: /tmp
     networks: [sandbox]
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    group_add:
-      - '${EXECUTOR_DOCKER_GID:?falta EXECUTOR_DOCKER_GID en .env (sh backend/api/scripts/init-env.sh)}'
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,size=16m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    dns: ['127.0.0.1']
-    mem_limit: 256m
-    pids_limit: 128
-    stop_grace_period: 45s
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/healthz']
-      interval: 10s
-      timeout: 3s
-      retries: 3
-      start_period: 5s
-      start_interval: 1s
     restart: unless-stopped
+
+  executor-audit:
+    <<: *executor-base
+    profiles: [audit]
+    environment:
+      EXECUTOR_TOKEN: *executor-token
+      EXECUTOR_RUNTIME: '${AUDIT_RUNTIME:-runsc}'
+      EXECUTOR_MAX_CONCURRENT: '${AUDIT_CONCURRENCY:-4}'
+      EXECUTOR_INSTANCE: auditoria
+      EXECUTOR_RUST_IMAGE: taller-sandbox-rust:local
+      EXECUTOR_GO_IMAGE: taller-sandbox-go:local
+      GOMAXPROCS: '2'
+      HOME: /tmp
+    networks: [audit]
+    restart: 'no'
+
+  audit:
+    <<: *laravel-runtime
+    profiles: [audit]
+    environment:
+      <<: *laravel-base-env
+      DB_USERNAME: '${AUDIT_DB_USERNAME:-taller}'
+      DB_PASSWORD: '${AUDIT_DB_PASSWORD:-${MYSQL_PASSWORD}}'
+      EXECUTOR_URL: http://executor-audit:8080
+      EXECUTOR_TOKEN: *executor-token
+      EXECUTOR_RUNTIME: '${AUDIT_RUNTIME:-runsc}'
+      AUDIT_INSTANCE: auditoria
+      AUDIT_CONCURRENCY: '${AUDIT_CONCURRENCY:-4}'
+      AUDIT_REPORT_DIRECTORY: /audit
+    user: '${AUDIT_UID:-82}:${AUDIT_GID:-82}'
+    init: true
+    command: ['php', 'artisan', 'curriculum:audit']
+    networks: [app, audit]
+    volumes:
+      - ./qa/curriculum-audit:/audit
+    depends_on:
+      mysql:
+        condition: service_healthy
+      executor-audit:
+        condition: service_healthy
+    restart: 'no'
 
   worker-runs:
     <<: *laravel-runtime
@@ -231,21 +301,88 @@ services:
       context: ./backend/executor/images/go
     image: taller-sandbox-go:local
 
-  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. A volume that already exists
-  # takes it with `docker compose --profile ops run --rm db-grants`; a new one takes it from the init directory.
-  db-grants:
-    profiles: [ops]
-    image: *mysql-image
-    entrypoint: ['sh', '-c', 'mysql -h mysql -uroot -p"$$MYSQL_ROOT_PASSWORD" < /db-grants.sql']
+  # The only process that talks to the mail provider: the one exception to the closed DNS.
+  worker-mail:
+    <<: *laravel-runtime
     environment:
-      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
-    volumes:
-      - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
-    networks: [app]
-    dns: ['127.0.0.1']
+      <<: *laravel-env
+      DB_USERNAME: taller_mail
+      DB_PASSWORD: *mail-db-password
+      CACHE_STORE: array
+      MAIL_HOST: '${MAIL_HOST:-}'
+      MAIL_PORT: '${MAIL_PORT:-587}'
+      MAIL_SCHEME: '${MAIL_SCHEME:-}'
+      MAIL_USERNAME: '${MAIL_USERNAME:-}'
+      MAIL_PASSWORD: '${MAIL_PASSWORD:-}'
+      MAIL_REQUIRE_TLS: '${MAIL_REQUIRE_TLS:-true}'
+      MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS:-taller@taller.invalid}'
+      MAIL_FROM_NAME: '${MAIL_FROM_NAME:-Taller Rust y Go}'
+      MAIL_EHLO_DOMAIN: '${MAIL_EHLO_DOMAIN:-}'
+    command:
+      [
+        'php',
+        'artisan',
+        'queue:work',
+        'mail',
+        '--queue=mail',
+        '--sleep=3',
+        '--timeout=60',
+        '--max-jobs=500',
+        '--max-time=3600',
+      ]
+    networks: [mail, egress]
+    dns: []
     depends_on:
       mysql:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      grants:
+        condition: service_completed_successfully
+    stop_grace_period: 150s
+    restart: unless-stopped
+
+  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. grants applies it on every start;
+  # db-grants does the same on demand, on a volume that already exists.
+  grants:
+    <<: *grants
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  db-grants:
+    <<: *grants
+    profiles: [ops]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Local inbox for check-mail.sh. To deliver here: MAIL_MAILER=smtp MAIL_HOST=mailpit MAIL_PORT=1025 MAIL_REQUIRE_TLS=false.
+  mailpit:
+    profiles: [dev]
+    image: axllent/mailpit:v1.31.4@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48
+    environment:
+      MP_DISABLE_VERSION_CHECK: 'true'
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+      MP_MAX_MESSAGES: '500'
+    networks: [egress]
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: 'no'
 
   mysql:
@@ -256,10 +393,13 @@ services:
       MYSQL_USER: taller
       MYSQL_PASSWORD: *mysql-password
       MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+      MAIL_DB_PASSWORD: *mail-db-password
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./docker/mysql/db-grants.sql:/docker-entrypoint-initdb.d/10-db-grants.sql:ro
-    networks: [app]
+      - ./docker/mysql/10-db-grants.sh:/docker-entrypoint-initdb.d/10-db-grants.sh:ro
+      - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
+      - ./docker/mysql/apply-grants.sh:/usr/local/bin/apply-grants.sh:ro
+    networks: [app, mail]
     dns: ['127.0.0.1']
     healthcheck: *mysql-healthcheck
     # No cap_drop: the entrypoint needs chown on the volume before dropping privileges.
@@ -305,6 +445,50 @@ services:
       mysql-test:
         condition: service_healthy
 
+  mysql-bench:
+    profiles: [stats-bench]
+    image: *mysql-image
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_es_0900_ai_ci
+      - --skip-log-bin
+      - --innodb-buffer-pool-size=1G
+      - --innodb-buffer-pool-load-at-startup=OFF
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+      MYSQL_DATABASE: taller_stats_bench
+    volumes:
+      - mysql-bench-data:/var/lib/mysql
+    networks: [bench]
+    dns: ['127.0.0.1']
+    healthcheck: *mysql-healthcheck
+    security_opt:
+      - no-new-privileges:true
+
+  bench:
+    profiles: [stats-bench]
+    build:
+      context: ./backend/api
+      target: dev
+      additional_contexts:
+        repo: .
+    entrypoint: ['php', 'artisan']
+    environment:
+      <<: *laravel-test-env
+      DB_HOST: mysql-bench
+      DB_DATABASE: taller_stats_bench
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+    networks: [bench]
+    dns: ['127.0.0.1']
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      mysql-bench:
+        condition: service_healthy
+
 networks:
   edge: {}
   web:
@@ -313,8 +497,16 @@ networks:
     internal: true
   testing:
     internal: true
+  bench:
+    internal: true
   sandbox:
+    internal: true
+  mail:
+    internal: true
+  egress: {}
+  audit:
     internal: true
 
 volumes:
   mysql-data: {}
+  mysql-bench-data: {}

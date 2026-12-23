@@ -432,3 +432,68 @@ Se pasó el criterio de `/speckit-analyze` sobre la spec, el plan, `tasks.md` y 
 | A9 | Baja | Los nombres de módulos de la spec eran provisionales (`register-campaign.tsx` y el del puente) | El plan los fija: `register-campaign.tsx` y `campaign-bridges.ts`, más la hoja `campaign-page.css` (R11) |
 
 **Contra la constitución.** No hay conflictos. Las cuatro decisiones de Complexity Tracking del plan no contradicen ningún principio.
+
+## Línea base de la implementación
+
+Medida el 2026-10-28 sobre `24ba9d3de2353e010661016607498571aab597e6` (`master` con F2a, A2 y F2b; Node 24.21.0), en un worktree limpio. `npm ci --offline`, `npm run build`, `npm test`, `npm run lint` (0 errores), `npm run format:check` y `E2E_PORT=4186 npm run test:e2e` (123 pasan) dan verde.
+
+| Valor | Medida |
+| --- | --- |
+| `build/curriculum.json` | `4555e8500e6ef5bd38cdaf46010d3f14e3345d7ec0c69aea983acfe67f62fbb6` |
+| `dump-globals` | `859771e276be9dc757c25388fd617df7d8667ffab176992e82d79cf6e1dd6fa1` |
+| `frontend/src/index.html` | `6c3b7e6a81500f0067fa6932b841027773f8603ed7ea2bd363edf03e57a82179` |
+| `dist/index.html`, `chars` / `bytes` | 1 141 337 / 1 143 852 |
+| `script` | `a0d182f082b6a0b9af30ab39a821a171001badabac4fba0e9c66f231c0d9be94` |
+| `style` | `ae2971b09f63ae91d69f77007777d555159b8be1df652feb145535a963327b79` |
+| `markup` | `562c5364481ca6138bc41a18c3c5318083bdca479e087ac32461755081ac81d0` |
+| Etiquetas `<script` / `<style` | 2 (un `type="module"` y uno sin tipo) / 1 |
+| Multiconjunto del CSS | `base` 4319, `distinctBase` 4315, `onlyBase` 0, `onlyUnit` 0 |
+| Avisos de `npm run lint` (`complexity`) | 35, con `missionHTML` (15) y `onClick` (12) de `campaign.js` |
+| Escenarios | `boot-check` 25, `app-shell-check` 58, `lab-bridge-check` 21, `campaign-check` 34, `seams-guard-check` 25 |
+| `load-order-check` | OK: 24 imports, 16 restricciones de orden y 1 de etapas |
+| E2E | 123 en 9 archivos |
+| Pruebas unitarias | 719 en 29 archivos |
+
+**Predicados de R13 y R12.**
+
+- El arnés está: `jsdom` 30.1.2, Testing Library, `fishery` 2.4.0 y los proyectos `node` y `dom` de Vitest, desde `7aa96018` (#67).
+- `frontend/systems.js` existe y lee `TallerEffects` (líneas 72, 301 y 320): `register-effects.ts` se queda.
+- `qa/lib/legacy-sources.ts` todavía carga `SYSTEMS_UI_SOURCE = 'frontend/systems.js'`: F5 no entró.
+
+## Verificación del corte (T018 a T020)
+
+Medida el 2026-12-23. La base de las comparaciones es `master` en `254fbb9` (ya mergeado en la rama), no el commit de la línea base: `master` sumó desde entonces el port de Sistemas y las reglas nuevas de ESLint.
+
+**Comparaciones (quickstart.md §3).**
+
+| Comparación | Resultado |
+| --- | --- |
+| Multiconjunto del CSS | `base` 4319, `onlyBase` 0, `onlyUnit` 0 |
+| DOM, accesibilidad y estilo computado | 21 estados, 21 DOM, 21 árboles, 252 capturas, 30 777 990 valores, `differences` 0 |
+| Puentes | `compared` 24 486, `different` 0 |
+
+La comparación de estilo encontró una diferencia real: el JSX que mezclaba literales y expresiones partía cada frase en varios nodos de texto, y los anchos cambiaban en fracciones de píxel (996 diferencias en S01 y S14 a 1 280 y 375 px). Se corrigió uniendo cada frase en un solo nodo.
+
+**Control negativo.** El de quickstart.md §3.4 (la hoja de la página antes de `lab.css`) no sirve: da `differences` 0, también con la hoja antes de `styles.css`, porque `campaign-page.css` no comparte ningún par de selector y propiedad con las otras hojas. Lo reemplaza mover los tres bloques `@media` de `campaign-page.css` al principio del archivo: el multiconjunto sigue en 0 y el barrido de S01 y S05 a 1 280 y 650 px da 3 138 diferencias.
+
+**Roturas (quickstart.md §4).** Las catorce se hicieron de a una en una copia descartable y las catorce se detectan, 14 de 14. Tres difieren de lo que decía la tabla, que ya está corregida:
+
+- Sin las reglas de `.quest-direct-lock` en `lab.css`, falla R10 de `css-contract` (el `h1` mide 30px en lugar de 40px).
+- Con un `mount` que no guarda en `session` el resultado de `openCampaignSession`, falla en `register-campaign.spec.tsx` «a linked world stays remembered after its query is removed before a second mount», no la prueba «keeps the chosen world» que nombra la tabla: en esa, el clic ya guarda la sesión.
+- `chooseWorld` sin `flushSync` la detecta sólo `CampaignPage.spec.tsx`: el flujo (c) de los E2E pasa igual.
+- `campaignBridges.sync()` en `mount` la detectan también las dos pruebas de integridad de `boot-check`.
+
+**Las claves de las listas fijas.** El plan (§3.1) pedía `key={index}` en las opciones, los motivos, los conceptos y la guía. ESLint lo avisa desde #102, así que la clave es el propio texto: no se repite en ninguna lista del contenido, no cambia al responder y X1 y X2 se mantienen.
+
+**Compuerta.**
+
+| Valor | Base | F6 |
+| --- | --- | --- |
+| `dist/index.html`, caracteres | 1 169 093 | 1 174 246 (+5 153) |
+| `markup`, `curriculum.json`, `dump-globals` y `frontend/src/index.html` | — | iguales |
+| Avisos de `complexity` | 33 | 31 |
+| Avisos de `npm run lint` | 47 | 51 |
+| Escenarios de `boot-check` / `seams-guard-check` | 25 / 25 | 26 / 28 |
+| Escenarios de `app-shell-check`, `lab-bridge-check` y `campaign-check` | 56, 21 y 34 | igual |
+
+`npm run build`, `npm test` (39 checks y 897 pruebas de Vitest), `npm run lint` (0 errores), `npm run format:check`, `git diff --check` y los 229 E2E dan verde. Los avisos que suma F6 son seis de `@eslint-react/no-array-index-key`, en listas fijas del contenido cuya clave por índice pide el plan (§3.1).

@@ -187,3 +187,17 @@ test.describe('the language switch writes the query', () => {
     });
   }
 });
+
+test.describe('?buscar=&en=&acceso=&tipo=&favoritos=#biblioteca', () => {
+  test('a link with filters opens the library with them applied', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto('/?buscar=tour+of&en=go&acceso=gratis#biblioteca');
+
+    await expect(shell.menuLink('biblioteca')).toHaveAttribute('aria-current', 'page');
+    await expect(library.cardTitles).toHaveText(['A Tour of Go']);
+    await expect(page).toHaveURL('/?buscar=tour+of&en=go&acceso=gratis#biblioteca');
+  });
+});

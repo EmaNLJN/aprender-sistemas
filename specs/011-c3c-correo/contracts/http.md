@@ -47,7 +47,7 @@ Pública; CSRF; sin `X-Taller-User`.
      {"message": "Si hay una cuenta con ese email, te mandamos un enlace para elegir otra contraseña. Revisá tu correo en unos minutos."}
      ```
 
-- **Lo que no se ve.** El pedido no consulta la cuenta: el 202 es el mismo para un email con cuenta, uno sin cuenta, una cuenta `disabled` o `deleting` y la de un admin, con las mismas consultas. Desde el cuarto pedido de una hora para el mismo email, el 202 es el mismo pero no se encola nada.
+- **Lo que no se ve.** El pedido no consulta la cuenta: el 202 es el mismo para un email con cuenta, uno sin cuenta, una cuenta `disabled` o `deleting` y la de un admin, con las mismas consultas. Desde el cuarto pedido de una hora para el mismo email, el 202 es el mismo pero no se encola nada. Como otras grafías de una dirección (las letras de ancho completo, por ejemplo) llegan a la misma cuenta, el trabajo aplica además un tope de 3 correos por hora por cuenta, sin cambiar la respuesta.
 - **Lo que pasa después,** fuera del pedido, en la cola `default`, que el `scheduler` procesa cada minuto:
   - si la cuenta existe, está `active` y no es de un admin, recibe el correo de recuperación;
   - si ya se emitió un link hace menos de 60 segundos, no sale otro;
@@ -56,7 +56,7 @@ Pública; CSRF; sin `X-Taller-User`.
 
 ## `POST /api/auth/reset-password` y `PUT /api/me/password` (C3a)
 
-Sin cambios de contrato. Con correo, al confirmar la contraseña nueva sale el aviso «Cambió la contraseña de tu cuenta» al titular. Sin correo, no sale nada y la respuesta es la misma.
+Sin cambios de contrato. Con correo, al confirmar la contraseña nueva sale el aviso «Cambió la contraseña de tu cuenta» al titular, sólo si su email está verificado y como mucho 3 veces por hora y por cuenta. Sin correo, sin verificar o pasado el tope, no sale nada y la respuesta es la misma. El saludo de cada correo está en [mail.md](./mail.md).
 
 ## `POST /api/auth/register`
 
@@ -82,7 +82,7 @@ Pública; CSRF; sin `X-Taller-User`.
 Grupo `account`, sin `verified`. Sin cuerpo.
 
 - **404** `not_found` con el registro apagado, antes que la sesión.
-- **503** `mail_unavailable` en modo sólo link.
+- **503** `mail_unavailable` en modo sólo link, después de la sesión y para cualquier cuenta, verificada o no.
 - **429** `too_many_requests` con `Retry-After`: el cuarto correo de verificación de una hora para la cuenta, contando el del registro.
 - **202** sin cuerpo: sale un correo nuevo. Si la cuenta ya está verificada, también 202, pero no sale nada.
 
@@ -149,7 +149,7 @@ Cuerpo `{delivery?: "link" | "email"}`. Sin `delivery`, se usa el que tiene la i
   2. 404 si la invitación no existe;
   3. 423 si es de admin y la contraseña no está reconfirmada;
   4. 503 si la entrega es `email` y no hay correo;
-  5. **429** `too_many_requests` con `Retry-After` si la entrega es `email` y el admin llegó a su tope. Es **antes** de rotar nada: el link anterior sigue valiendo.
+  5. **429** `too_many_requests` con `Retry-After` si la entrega es `email` y el admin llegó a su tope. Es **antes** de rotar nada: el link anterior sigue valiendo. Si la invitación desaparece antes de rotarla (404), el correo reservado vuelve al tope.
 - **Con `delivery: "email"`:** **200** `{"data": {"id": 5, "email": "beto@x.com", "role": "student", "delivery": "email", "expiresAt": "…Z"}}`, sin `url`. El token y el vencimiento rotan, el link anterior responde 404 `invitation_not_found` y el correo nuevo sale al confirmar. Un correo del link anterior que todavía esté reintentando no se manda.
 - **Con `delivery: "link"`:** como en C3b. Sobre una invitación que salió por correo, la **pasa a link**: `delivery = link`, `sentAt` y `sendFailedAt` en `null`, y el `url` en la respuesta, una sola vez.
 
@@ -190,6 +190,8 @@ Las dos rutas de verificación de email están en el grupo `account`, sin `verif
 | --- | --- | --- |
 | `forgot-password`, por red | 5 por minuto y 20 por hora | 429 con `Retry-After` |
 | `forgot-password`, por email | 3 por hora | 202 igual, sin encolar |
+| Correos de recuperación pedidos por `forgot-password`, por cuenta | 3 por hora | 202 igual, sin correo |
+| Avisos de contraseña cambiada | 3 por hora y cuenta | No sale el aviso |
 | `register`, por red | 5 por hora (IPv4, o /48 en IPv6) | 429 con `Retry-After` |
 | `register`, en total | 100 por hora | 429 con `Retry-After` |
 | Correos de verificación | 3 por hora y cuenta | 429 con `Retry-After` |

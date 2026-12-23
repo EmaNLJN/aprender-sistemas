@@ -141,6 +141,7 @@ it('D: primary keys and indexes by name and columns', function () {
         'runs.runs_exercise_id_index' => [1, 'exercise_id'],
         'attempts.attempts_user_id_exercise_id_attempted_at_index' => [1, 'user_id,exercise_id,attempted_at'],
         'attempts.attempts_exercise_id_attempted_at_outcome_index' => [1, 'exercise_id,attempted_at,outcome'],
+        'attempts.attempts_attempted_at_user_outcome_index' => [1, 'attempted_at,user_id,outcome,legacy,counted'],
         'attempt_tests.attempt_tests_exercise_id_test_key_outcome_index' => [1, 'exercise_id,test_key,outcome'],
         'attempt_payloads.attempt_payloads_created_at_index' => [1, 'created_at'],
         'exercise_progress.exercise_progress_exercise_id_solved_at_index' => [1, 'exercise_id,solved_at'],

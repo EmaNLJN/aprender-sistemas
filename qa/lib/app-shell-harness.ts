@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { loadAppShell, loadGuideContent } from './legacy-sources.ts';
+import { loadAppShell, loadGuideContent, type AppShellRouteStore } from './legacy-sources.ts';
 import { APP_ADAPTER_METHODS, APP_ADAPTER_NAMES, type AdapterName } from './app-adapters.ts';
 import { FakeBlob, FakeElement } from './fake-dom.ts';
 
@@ -76,16 +76,12 @@ const ids = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'lesson-dialog',
-  'lesson-content',
   'confirm-dialog',
   'cancel-reset',
   'confirm-reset',
   'import-file',
   'export-progress',
-  // Los usan la biblioteca (favoritos) y la bitácora (notas) al guardar.
-  'resource-results-label',
-  'resource-grid',
+  // La bitácora (notas) los usa al guardar.
   'note-state',
   'tutor-prompt',
 ];
@@ -139,11 +135,10 @@ function fakeAdapters(
       getExercises: () => [],
     },
     TallerAtlas: {},
+    TallerRoute: {},
+    TallerLibrary: {},
     TallerProjectPage: {},
-    TallerCampaign: {
-      init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
-      sync: syncBehavior,
-    },
+    TallerCampaign: { sync: syncBehavior },
     TallerSystems: {
       init: () => ({ loadWarning: options.warnings?.systems ?? '' }),
       sync: () => {
@@ -152,6 +147,7 @@ function fakeAdapters(
       },
     },
     TallerCampaignEngine: {
+      init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
       exportState: () => campaignExport,
       planImport: planFor('campaign'),
       applyImport: asPromise(applyFor('campaign')),
@@ -334,10 +330,23 @@ export function createHarness(options: HarnessOptions = {}): Harness {
   };
 }
 
-export function buildHarness(options: HarnessOptions = {}): Harness {
+export interface LoadedHarness extends Harness {
+  routeStore: AppShellRouteStore;
+  // The library page saves this way: routeStore.toggleMark('favorites', id).
+  toggleFavorite(id: string): void;
+}
+
+export function buildHarness(options: HarnessOptions = {}): LoadedHarness {
   const harness = createHarness(options);
-  loadAppShell(harness.context).startApp();
-  return harness;
+  const shell = loadAppShell(harness.context);
+  shell.startApp();
+  return {
+    ...harness,
+    routeStore: shell.routeStore,
+    toggleFavorite(id) {
+      shell.routeStore.toggleMark('favorites', id);
+    },
+  };
 }
 
 export function importFile(harness: Harness, text: string): Promise<void> {

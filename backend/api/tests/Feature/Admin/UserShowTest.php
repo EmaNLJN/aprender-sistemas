@@ -8,12 +8,12 @@ beforeEach(function () {
     $this->browser = Browser::for($this)->useDatabaseDrivers()->signIn($this->admin);
 });
 
-it('shows exactly the nine AdminUser keys in order', function () {
+it('shows exactly the nine AdminUser keys in order, then the usage', function () {
     $ana = User::factory()->create(['name' => 'Ana Pérez', 'email' => 'ana@x.com', 'privacy_version' => '2026-10-dev', 'privacy_accepted_at' => now()]);
 
     $response = $this->browser->get("/api/admin/users/{$ana->id}")->assertOk();
 
-    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'email', 'role', 'status', 'emailVerified', 'privacyVersion', 'createdAt', 'updatedAt'])
+    expect(array_keys($response->json('data')))->toBe(['id', 'name', 'email', 'role', 'status', 'emailVerified', 'privacyVersion', 'createdAt', 'updatedAt', 'usage'])
         ->and($response->json('data.id'))->toBe($ana->id)
         ->and($response->json('data.role'))->toBe('student')
         ->and($response->json('data.status'))->toBe('active')

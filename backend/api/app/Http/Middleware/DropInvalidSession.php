@@ -23,8 +23,6 @@ final class DropInvalidSession
 {
     public const DROPPED_ATTRIBUTE = 'session.dropped';
 
-    private const AUTHENTICATED_AT_KEY = 'taller.authenticated_at';
-
     public function __construct(private AuthenticateSession $passwordHashProbe) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -73,9 +71,9 @@ final class DropInvalidSession
 
     private function exceededMaximumAge(Request $request): bool
     {
-        $startedAt = $request->session()->get(self::AUTHENTICATED_AT_KEY);
+        $startedAt = $request->session()->get(CurrentSession::AUTHENTICATED_AT_KEY);
         if (! is_int($startedAt)) {
-            $request->session()->put(self::AUTHENTICATED_AT_KEY, now()->getTimestamp());
+            $request->session()->put(CurrentSession::AUTHENTICATED_AT_KEY, now()->getTimestamp());
 
             return false;
         }

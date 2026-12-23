@@ -20,8 +20,6 @@ const ELEMENT_IDS = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'lesson-dialog',
-  'lesson-content',
   'confirm-dialog',
   'cancel-reset',
   'confirm-reset',

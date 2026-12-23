@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Auth\Delivery;
 use App\Auth\Email;
 use App\Auth\InvitationToken;
 use App\Auth\IssuedInvitation;
@@ -16,23 +17,23 @@ use Illuminate\Support\Facades\Date;
 
 final class AdminInvitations
 {
-    public function invite(string $email, Role $role, int $adminId): InviteResult
+    public function invite(string $email, Role $role, int $adminId, Delivery $delivery): InviteResult
     {
         $canonical = Email::canonical($email);
 
         try {
-            return $this->classify($canonical, $role, $adminId);
+            return $this->classify($canonical, $role, $adminId, $delivery);
         } catch (UniqueConstraintViolationException) {
-            return $this->classify($canonical, $role, $adminId);
+            return $this->classify($canonical, $role, $adminId, $delivery);
         }
     }
 
-    public function resend(Invitation $invitation): IssuedInvitation
+    public function resend(Invitation $invitation, Delivery $delivery): IssuedInvitation
     {
-        return WriteTransaction::run(function () use ($invitation) {
+        return WriteTransaction::run(function () use ($invitation, $delivery) {
             $locked = Invitation::whereKey($invitation->getKey())->lockForUpdate()->firstOrFail();
 
-            return $this->rotate($locked, $locked->role);
+            return $this->rotate($locked, $locked->role, $delivery);
         });
     }
 
@@ -47,39 +48,39 @@ final class AdminInvitations
         return Invitation::findOrFail($id);
     }
 
-    private function classify(string $email, Role $role, int $adminId): InviteResult
+    private function classify(string $email, Role $role, int $adminId, Delivery $delivery): InviteResult
     {
-        return WriteTransaction::run(function () use ($email, $role, $adminId) {
+        return WriteTransaction::run(function () use ($email, $role, $adminId, $delivery) {
             if (User::where('email', $email)->exists()) {
                 return new InviteResult($email, InviteOutcome::UserExists, null);
             }
 
             $invitation = Invitation::where('email', $email)->lockForUpdate()->first();
             if ($invitation === null) {
-                return $this->create($email, $role, $adminId);
+                return $this->create($email, $role, $adminId, $delivery);
             }
             if ($invitation->expires_at->isFuture()) {
                 return new InviteResult($email, InviteOutcome::Pending, null);
             }
 
-            return new InviteResult($email, InviteOutcome::Renewed, $this->rotate($invitation, $role));
+            return new InviteResult($email, InviteOutcome::Renewed, $this->rotate($invitation, $role, $delivery));
         });
     }
 
-    private function create(string $email, Role $role, int $adminId): InviteResult
+    private function create(string $email, Role $role, int $adminId, Delivery $delivery): InviteResult
     {
         $invitation = (new Invitation)->forceFill(['email' => $email, 'invited_by' => $adminId]);
-        $issued = $this->rotate($invitation, $role);
+        $issued = $this->rotate($invitation, $role, $delivery);
 
         return new InviteResult($email, InviteOutcome::Created, $issued);
     }
 
-    private function rotate(Invitation $invitation, Role $role): IssuedInvitation
+    private function rotate(Invitation $invitation, Role $role, Delivery $delivery): IssuedInvitation
     {
         $token = InvitationToken::generate();
         $invitation->forceFill([
             'role' => $role,
-            'delivery' => 'link',
+            'delivery' => $delivery->value,
             'token_hash' => InvitationToken::hash($token),
             'expires_at' => $this->expiryOf($role),
             'sent_at' => null,

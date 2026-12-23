@@ -50,5 +50,6 @@ FROM base AS dev
 COPY --from=dev-vendor /app /var/www/html
 COPY --from=curriculum /app/build/curriculum.json /app/build/curriculum.meta.json /app/build/harness.json resources/content/
 COPY --from=repo qa/fixtures/shared tests/Fixtures/shared
+COPY --from=repo docker/mysql/db-grants.sql tests/Fixtures/db-grants.sql
 # Without a .env, phpdotenv warns and Pest records it on every run. Empty: Compose provides the environment.
 RUN touch .env

@@ -22,7 +22,7 @@ La primera vez, desde esta carpeta, creá el archivo `.env` con los secretos de 
 sh backend/api/scripts/init-env.sh
 ```
 
-El script agrega `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `LOG_HMAC_KEY` y `EXECUTOR_TOKEN` aleatorios sin tocar lo que el archivo ya tenga. También agrega `EXECUTOR_DOCKER_GID`, el grupo del socket de Docker con el que el ejecutor crea los sandboxes. Si el socket no está en `/var/run/docker.sock`, indicá su ruta con `DOCKER_SOCKET=<ruta>`. Sin socket, el script falla y no deja la variable vacía. Un `.env` creado antes de la API de ejecuciones necesita correr el script otra vez, porque Compose exige esas dos variables. `.env` queda fuera de Git y de las imágenes.
+El script agrega `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `MAIL_DB_PASSWORD` aleatorios sin tocar lo que el archivo ya tenga. También agrega `EXECUTOR_DOCKER_GID`, el grupo del socket de Docker con el que el ejecutor crea los sandboxes. Si el socket no está en `/var/run/docker.sock`, indicá su ruta con `DOCKER_SOCKET=<ruta>`. Sin socket, el script falla y no deja la variable vacía. Un `.env` creado antes de la API de ejecuciones o del correo necesita correr el script otra vez, porque Compose exige esas variables. `.env` queda fuera de Git y de las imágenes.
 
 El código del alumno corre en dos imágenes de sandbox, una de Rust y otra de Go, que Compose no construye con el resto. Sin ellas, el ejecutor no arranca. Construilas la primera vez y reconstruilas al menos una vez por semana: el caché precalentado de Go se recorta a los cinco días sin uso (ADR 0005).
 
@@ -179,7 +179,7 @@ Las 12 misiones de proyecto amplían Cargo, módulos, dependencias, CLI, archivo
 
 ## Cuentas
 
-Las cuentas son por invitación: no hay registro abierto. Con el stack levantado, desde esta carpeta:
+Las cuentas son por invitación: el registro abierto existe, pero viene apagado y necesita correo. Con el stack levantado, desde esta carpeta:
 
 - **Alta:** `docker compose exec php php artisan taller:invite ana@example.com` imprime el link de aceptación; para el primer administrador, agregá `--role=admin`. Repetirlo renueva la invitación.
 - **Recuperación:** `docker compose exec php php artisan taller:password-reset-link ana@example.com` imprime el link para elegir una contraseña nueva.
@@ -189,9 +189,32 @@ Las cuentas son por invitación: no hay registro abierto. Con el stack levantado
 - **Administración:** un admin gestiona usuarios e invitaciones por la API (`/api/admin`): el rol, el estado, la recuperación y las invitaciones, sin `tinker`.
 - **Exportar y suprimir:** `POST /api/me/export` descarga un JSON con todo lo que la cuenta guardó (hasta tres veces por día). `DELETE /api/me` (la propia) o `DELETE /api/admin/users/{id}` (un admin) borra la cuenta entera en segundo plano: el progreso, los intentos, el código y las importaciones. Las dos piden la contraseña reconfirmada.
 - **Respaldos:** cada supresión deja una fila en el libro `account_deletions` durante 35 días. Guardá una copia del libro junto a cada respaldo de la base. Al restaurar, después del volcado y del binlog y antes de abrir el tráfico, `docker compose exec -T php php artisan taller:reapply-deletions - < libro.tsv` vuelve a borrar las cuentas suprimidas desde ese respaldo. El formato del libro está en `specs/010-c3b-admin-ciclo-de-vida/contracts/console.md`.
-- **Volumen existente:** los privilegios de MySQL de `docker/mysql/db-grants.sql` se aplican solos al crear el volumen; en uno que ya tenías, corré `docker compose --profile ops run --rm db-grants` una vez. Sin ese permiso, el chequeo de transacciones abiertas de las migraciones falla.
+- **Volumen existente:** los usuarios y privilegios de MySQL de `docker/mysql/db-grants.sql` los aplica el servicio `grants` en cada arranque; `docker compose --profile ops run --rm db-grants` los vuelve a aplicar sin reiniciar nada, y `deploy.sh` lo corre solo. Sin ellos, el chequeo de transacciones abiertas de las migraciones falla y el correo no sale.
 
 Los contratos están en `specs/004-c3-identidad-acceso/contracts/` y, para la administración y el ciclo de vida, en `specs/010-c3b-admin-ciclo-de-vida/contracts/`.
+
+## Correo
+
+Sin configurar nada, el taller queda en **modo sólo link**: no manda correos, los links salen por consola y lo que pediría un correo responde 503 `mail_unavailable`. El correo lo manda un único servicio, `worker-mail`, por SMTP.
+
+Para prenderlo, escribí en `.env` las credenciales de tu proveedor y desplegá otra vez:
+
+- `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` y `MAIL_PASSWORD`, las del relay SMTP;
+- `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` y `MAIL_EHLO_DOMAIN`, el remitente de tu dominio;
+- `MAIL_MAILER=smtp`.
+
+Poné `MAIL_MAILER=smtp` sólo cuando `APP_URL` sea público: con `localhost`, los links de los correos no abren fuera de tu equipo y `worker-mail` lo advierte al arrancar. El registro abierto se prende aparte, con `REGISTRATION_OPEN=true`; limitalo con `REGISTRATION_ALLOWED_DOMAINS` (dominios separados por comas), porque vacío acepta cualquiera.
+
+Para probarlo sin proveedor, el perfil `dev` suma Mailpit, un buzón local que se ve en http://127.0.0.1:8025:
+
+```sh
+MAIL_MAILER=smtp MAIL_HOST=mailpit MAIL_PORT=1025 MAIL_REQUIRE_TLS=false docker compose --profile dev up --build -d --wait
+sh backend/api/scripts/check-mail.sh
+```
+
+`MYSQL_ROOT_PASSWORD` sólo puede tener letras, números, `.`, `_`, `~` y `-`: con otros símbolos, el servicio `grants` falla y `worker-mail` no arranca. `init-env.sh` la genera así; si tu `.env` tiene una escrita a mano con símbolos, cambiá la contraseña de `root` en MySQL y después en `.env`.
+
+El email de una cuenta se cambia sólo por consola: `docker compose exec php php artisan taller:change-email <actual> <nuevo>`.
 
 ## Guardado y cambio de PC
 
@@ -207,7 +230,7 @@ La importación combina el avance sin perder logros: para un ejercicio presente 
 
 ## Desarrollo
 
-El sitio migra gradualmente a React con TypeScript/TSX y Vite. Atlas, Proyecto y Sistemas ya están migradas; las demás conservan adaptadores JavaScript legacy mientras se migran por funcionalidad. El código nuevo se escribe en TypeScript con módulos ES (`export`/`import`). Rust y Go siguen siendo los lenguajes de los ejercicios. Node ejecuta las herramientas de construcción y QA, no un servidor de aplicación ni los compiladores.
+El sitio migra gradualmente a React con TypeScript/TSX y Vite. Atlas, Proyecto, Sistemas y Campaña ya están migradas; las demás conservan adaptadores JavaScript legacy mientras se migran por funcionalidad. El código nuevo se escribe en TypeScript con módulos ES (`export`/`import`). Rust y Go siguen siendo los lenguajes de los ejercicios. Node ejecuta las herramientas de construcción y QA, no un servidor de aplicación ni los compiladores.
 
 ```sh
 npm ci
@@ -218,7 +241,7 @@ Prettier formatea todo el código propio (`npm run format`). Para que `git blame
 
 Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`, y deja el currículo junto a él, en `dist/content/curriculum.<versión>.json`: el arranque lo carga antes de evaluar las vistas. Los checks validan 137 ejercicios por lenguaje (100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
 
-Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, transporte a los Playgrounds en `api/playground`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/lab.js` (aprendizaje y revisión), `frontend/lab-explorers.js` (modelos y misiones), `frontend/app.js` (shell y recorrido), `frontend/campaign.js` / `frontend/campaign.css` (interfaz de campaña).
+Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, transporte a los Playgrounds en `api/playground`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/lab.js` (aprendizaje y revisión), `frontend/lab-explorers.js` (modelos y misiones), `frontend/app.js` (shell y recorrido), `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`) y sus adaptadores `frontend/src/app/legacy/register-campaign.tsx` y `campaign-bridges.ts`.
 
 Sistemas separa los datos y modelos puros: `frontend/src/entities/systems-simulation/` define el contrato común (`defineModel`) y contiene los 25 modelos de los cuatro dominios; las fichas de los talleres están en `content/workshops/` y los núcleos Rust/Go, en la sección `systems` de `content/<lenguaje>/manifest.yaml`, con una carpeta por núcleo en `content/<lenguaje>/exercises/`. `frontend/src/entities/systems-workshop/` conserva los sellos e importa progreso, y `frontend/src/entities/campaign/` aplica las reglas de la campaña; `frontend/src/pages/systems/` (React: `ui`, con su hoja `systems.css`, y `model`) muestra el catálogo, los controles y las escenas SVG, con la selección en la URL, y `frontend/src/app/legacy/register-systems.tsx` la publica como `window.TallerSystems` para el shell legacy. `frontend/src/features/download-project-kit/` genera proyectos y archivos ZIP con `fflate`; Vite lo incluye en la aplicación sin CDN y su check lo empaqueta en memoria con esbuild.
 
@@ -280,14 +303,21 @@ node qa/runtime-check.ts rust --audit-record
 node qa/runtime-check.ts go --audit-record
 ```
 
-Para recompilar soluciones de referencia con los servicios reales (requiere conexión):
+Para recompilar unas pocas soluciones de referencia con los servicios reales (requiere conexión), elegí los IDs afectados:
 
 ```sh
-node qa/runtime-check.ts rust
-node qa/runtime-check.ts go
+node qa/runtime-check.ts rust --ids=rust-113
+node qa/runtime-check.ts go --ids=go-113
 ```
 
-Se agrupan las soluciones para reducir solicitudes y se conservan manifiestos con hashes de los programas verificados. No ejecutes verificaciones masivas repetitivas contra los servicios públicos. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
+Desde B3 la auditoría masiva es `npm run api:audit`: estos comandos quedan para verificar pocos IDs contra los Playgrounds hasta que A4 los retire. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
+
+La auditoría del currículo corre la solución y el código inicial de cada ejercicio en el sandbox propio, con runsc y una instancia del ejecutor sólo para ella, y no escribe nada en la base. Es la auditoría masiva desde B3: reemplaza a `runtime-check` para eso, que queda hasta A4 para lo que todavía usa los Playgrounds.
+
+```sh
+npm run api:audit   # con el stack levantado: soluciones que aprueban e iniciales que fallan, con su informe
+npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md   # el check del resumen, como en la CI
+```
 
 La API Laravel tiene pruebas propias, fuera de `npm test` porque necesitan Docker:
 

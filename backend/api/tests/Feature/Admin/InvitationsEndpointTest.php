@@ -1,6 +1,7 @@
 <?php
 
 use App\Admin\AdminInvitations;
+use App\Auth\Delivery;
 use App\Auth\EmailFingerprint;
 use App\Auth\Role;
 use App\Models\Invitation;
@@ -75,7 +76,7 @@ it('validates the body before it asks for the confirmation', function () {
         ->assertStatus(422);
 });
 
-it('answers 503 mail_unavailable with Retry-After to an email delivery and creates nothing', function () {
+it('answers 503 mail_unavailable with Retry-After to an email delivery in link-only mode and creates nothing', function () {
     $this->browser->post('/api/admin/invitations', ['emails' => ['beto@x.com'], 'role' => 'student', 'delivery' => 'email'])
         ->assertStatus(503)
         ->assertHeader('Retry-After', '3600')
@@ -126,8 +127,8 @@ it('builds the link from APP_URL', function () {
 it('reports user_exists, invitation_pending, renewed and created in the order of the request', function () {
     ($this->confirm)();
     User::factory()->create(['email' => 'ana@x.com']);
-    app(AdminInvitations::class)->invite('vigente@x.com', Role::Student, $this->admin->id);
-    app(AdminInvitations::class)->invite('vencida@x.com', Role::Student, $this->admin->id);
+    app(AdminInvitations::class)->invite('vigente@x.com', Role::Student, $this->admin->id, Delivery::Link);
+    app(AdminInvitations::class)->invite('vencida@x.com', Role::Student, $this->admin->id, Delivery::Link);
     DB::table('invitations')->where('email', 'vencida@x.com')->update([
         'created_at' => '2026-09-01 12:00:00.000',
         'expires_at' => '2026-09-08 12:00:00.000',
@@ -167,7 +168,7 @@ it('logs one admin.invitation line per email with its HMAC and without the email
 
 function inviteAsAdmin(string $email, Role $role, int $adminId): array
 {
-    $result = app(AdminInvitations::class)->invite($email, $role, $adminId);
+    $result = app(AdminInvitations::class)->invite($email, $role, $adminId, Delivery::Link);
 
     return [Invitation::where('email', $email)->firstOrFail(), $result->issued->token];
 }
@@ -261,6 +262,6 @@ it('logs the resend and the revocation with the id and without the email or the 
     $this->browser->send('DELETE', "/api/admin/invitations/{$invitation->id}")->assertNoContent();
 
     $contexts = collect($handler->getRecords())->mapWithKeys(fn (LogRecord $record) => [$record->message => $record->context]);
-    expect($contexts['admin.invitation_resent'])->toBe(['invitation_id' => $invitation->id, 'role' => 'student'])
+    expect($contexts['admin.invitation_resent'])->toBe(['invitation_id' => $invitation->id, 'role' => 'student', 'delivery' => 'link'])
         ->and($contexts['admin.invitation_revoked'])->toBe(['invitation_id' => $invitation->id]);
 });

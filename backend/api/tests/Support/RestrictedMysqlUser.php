@@ -13,8 +13,11 @@ final class RestrictedMysqlUser
         public readonly Connection $connection,
     ) {}
 
-    /** @param list<string> $grants privilege clauses such as "SELECT ON performance_schema.events_transactions_current" */
-    public static function create(array $grants): self
+    /**
+     * @param  list<string>  $grants  privilege clauses such as "SELECT ON performance_schema.events_transactions_current"
+     * @param  string|null  $database  the default database of the connection; none when omitted
+     */
+    public static function create(array $grants, ?string $database = null): self
     {
         $name = 'taller_j_'.bin2hex(random_bytes(4));
         $password = bin2hex(random_bytes(8));
@@ -24,7 +27,7 @@ final class RestrictedMysqlUser
         }
         $config = array_merge(
             DB::connection()->getConfig(),
-            ['username' => $name, 'password' => $password, 'database' => ''],
+            ['username' => $name, 'password' => $password, 'database' => $database ?? ''],
         );
 
         return new self($name, DB::connectUsing("restricted_{$name}", $config, true));
