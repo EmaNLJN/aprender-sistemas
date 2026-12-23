@@ -101,10 +101,10 @@ test('mail is off by default and no sender setting defaults to an empty string',
     key.startsWith('MAIL_'),
   );
   assert.deepEqual(inBase, []);
-  // env() keeps an empty string instead of the config default: an empty sender or EHLO name
-  // makes every mail fail, the log mailer included.
+  // env() keeps an empty string instead of the config default: an empty sender makes every mail
+  // fail, the log mailer included. config/mail.php takes an empty EHLO name as the host of APP_URL.
   assert.match(worker?.environment?.MAIL_FROM_ADDRESS ?? '', /^\$\{MAIL_FROM_ADDRESS:-.+\}$/);
-  assert.match(worker?.environment?.MAIL_EHLO_DOMAIN ?? '', /^\$\{MAIL_EHLO_DOMAIN:-.+\}$/);
+  assert.equal(worker?.environment?.MAIL_EHLO_DOMAIN, '${MAIL_EHLO_DOMAIN:-}');
 });
 
 test('grants runs both phases at start and db-grants does the same on demand', () => {

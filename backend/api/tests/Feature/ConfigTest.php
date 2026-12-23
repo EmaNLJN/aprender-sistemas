@@ -97,3 +97,23 @@ it('sets the ledger, purge and export sizes', function () {
         ->and(config()->integer('taller.purge.stuck_minutes'))->toBe(15)
         ->and(config()->integer('taller.export.chunk'))->toBe(100);
 });
+
+it('says EHLO with the host of APP_URL when MAIL_EHLO_DOMAIN is empty', function () {
+    // Laravel's env() reads $_SERVER first, where the container leaves APP_URL.
+    $previous = $_SERVER['APP_URL'] ?? null;
+    $_SERVER['APP_URL'] = 'https://taller.example';
+    $_SERVER['MAIL_EHLO_DOMAIN'] = '';
+
+    try {
+        $this->refreshApplication();
+
+        expect(config('mail.mailers.smtp.local_domain'))->toBe('taller.example');
+    } finally {
+        $_SERVER['APP_URL'] = $previous;
+        if ($previous === null) {
+            unset($_SERVER['APP_URL']);
+        }
+        unset($_SERVER['MAIL_EHLO_DOMAIN']);
+        $this->refreshApplication();
+    }
+});

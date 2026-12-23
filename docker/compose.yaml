@@ -267,7 +267,7 @@ services:
       MAIL_REQUIRE_TLS: '${MAIL_REQUIRE_TLS:-true}'
       MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS:-taller@taller.invalid}'
       MAIL_FROM_NAME: '${MAIL_FROM_NAME:-Taller Rust y Go}'
-      MAIL_EHLO_DOMAIN: '${MAIL_EHLO_DOMAIN:-localhost}'
+      MAIL_EHLO_DOMAIN: '${MAIL_EHLO_DOMAIN:-}'
     command:
       [
         'php',
