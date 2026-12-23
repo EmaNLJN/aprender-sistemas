@@ -123,3 +123,13 @@ it('answers 503 without mail before looking at the body', function () {
 
     $this->browser->post('/api/auth/register', ['email' => 'no-es-un-email'])->assertStatus(503)->assertJsonPath('code', 'mail_unavailable');
 });
+
+it('dates the session it opens, which is what limits its age', function () {
+    $this->travelTo('2026-10-12 12:00:00');
+    register($this)->assertCreated();
+    $this->travel(5)->minutes();
+
+    $this->browser->signedInAs(User::where('email', 'ana@x.com')->firstOrFail())
+        ->get('/api/probe/authenticated-at')
+        ->assertJsonPath('at', now()->subMinutes(5)->getTimestamp());
+});

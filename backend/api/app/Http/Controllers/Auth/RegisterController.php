@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Auth\AllowedDomains;
+use App\Auth\CurrentSession;
 use App\Auth\EmailTaken;
 use App\Auth\EmailVerifications;
 use App\Auth\PlainPassword;
@@ -17,7 +18,6 @@ use App\Mail\MailKind;
 use App\Mail\OutgoingMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 
 final class RegisterController
 {
@@ -47,7 +47,7 @@ final class RegisterController
             return $this->invalidEmail(__('registration.email_taken'));
         }
 
-        $this->signIn($user);
+        CurrentSession::start($user);
         $this->verifications->send($user);
 
         return response()->json(['data' => PublishedUser::from($user)->toPublished()], 201);
@@ -59,12 +59,6 @@ final class RegisterController
         if ($holder !== null) {
             $this->mailbox->queue(OutgoingMail::notice(MailKind::RegistrationAttempt, $holder->email, $holder->confirmedName()));
         }
-    }
-
-    private function signIn(User $user): void
-    {
-        Auth::guard('web')->login($user);
-        session()->put('taller.authenticated_at', now()->getTimestamp());
     }
 
     private function invalidEmail(string $message): JsonResponse
