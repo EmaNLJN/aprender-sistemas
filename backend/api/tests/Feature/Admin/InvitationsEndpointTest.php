@@ -76,7 +76,7 @@ it('validates the body before it asks for the confirmation', function () {
         ->assertStatus(422);
 });
 
-it('answers 503 mail_unavailable with Retry-After to an email delivery and creates nothing', function () {
+it('answers 503 mail_unavailable with Retry-After to an email delivery in link-only mode and creates nothing', function () {
     $this->browser->post('/api/admin/invitations', ['emails' => ['beto@x.com'], 'role' => 'student', 'delivery' => 'email'])
         ->assertStatus(503)
         ->assertHeader('Retry-After', '3600')
@@ -262,6 +262,6 @@ it('logs the resend and the revocation with the id and without the email or the 
     $this->browser->send('DELETE', "/api/admin/invitations/{$invitation->id}")->assertNoContent();
 
     $contexts = collect($handler->getRecords())->mapWithKeys(fn (LogRecord $record) => [$record->message => $record->context]);
-    expect($contexts['admin.invitation_resent'])->toBe(['invitation_id' => $invitation->id, 'role' => 'student'])
+    expect($contexts['admin.invitation_resent'])->toBe(['invitation_id' => $invitation->id, 'role' => 'student', 'delivery' => 'link'])
         ->and($contexts['admin.invitation_revoked'])->toBe(['invitation_id' => $invitation->id]);
 });
