@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedUser, SessionOutcome, SessionSnapshot } from '../../entities/session';
 import type { AccessToken, RequestSignIn } from '../../features/sign-in';
+import { createAttemptBudget } from './attempt-budget';
 import { createSessionGate, type SessionGateOptions } from './session-gate';
 import type { SessionView } from './session-view';
 
@@ -29,17 +30,6 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function answerThenHang(first: SessionOutcome) {
-  let calls = 0;
-  return vi.fn(({ signal }: { readonly signal: AbortSignal }) => {
-    calls += 1;
-    if (calls === 1) return Promise.resolve(first);
-    return new Promise<SessionOutcome>((resolve) => {
-      signal.addEventListener('abort', () => resolve({ kind: 'unreachable' }));
-    });
-  });
-}
-
 function setup(
   outcomes: readonly (SessionOutcome | Promise<SessionOutcome>)[],
   overrides: Partial<SessionGateOptions> = {},
@@ -54,27 +44,27 @@ function setup(
   const signIn = deferred<PublishedUser>();
   const view = {
     showLoading: vi.fn<SessionView['showLoading']>(),
-    showFailure: vi.fn<SessionView['showFailure']>(),
     clear: vi.fn<SessionView['clear']>(),
   };
+  const budget = createAttemptBudget({ totalMs: 20_000, now: () => Date.now() });
   const options: SessionGateOptions = {
     fetchSession,
     storeSession: vi.fn(),
     takeAccessToken: vi.fn(() => null),
     requestSignIn: vi.fn<RequestSignIn>(() => signIn.promise),
+    forgetContentCopy: vi.fn(async () => {}),
     onReady: vi.fn(),
     view,
-    timeoutMs: 20_000,
+    budget,
     loadingDelayMs: 400,
     ...overrides,
   };
+  const stage = createSessionGate(options);
   let resolved = false;
-  const finished = createSessionGate(options)
-    .run()
-    .then(() => {
-      resolved = true;
-    });
-  return { options, view, fetchSession, signIn, finished, isResolved: () => resolved };
+  const finished = stage.run().then(() => {
+    resolved = true;
+  });
+  return { options, view, fetchSession, signIn, stage, finished, isResolved: () => resolved };
 }
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
@@ -89,13 +79,15 @@ describe('the session stage', () => {
     vi.useRealTimers();
   });
 
-  it('asks for the session once and resolves when the account is ready', async () => {
-    const { options, fetchSession, finished } = setup([sessionOf(ANA)]);
+  it('asks for the session once, resolves when the account is ready and leaves its read once', async () => {
+    const { options, fetchSession, stage, finished } = setup([sessionOf(ANA)]);
     await finished;
     expect(fetchSession).toHaveBeenCalledOnce();
     expect(options.storeSession).toHaveBeenCalledWith(snapshotOf(ANA));
     expect(options.onReady).toHaveBeenCalledOnce();
     expect(options.requestSignIn).not.toHaveBeenCalled();
+    expect(stage.takeRead()).toEqual({ kind: 'ready', contentVersion: 'v1' });
+    expect(stage.takeRead()).toBeNull();
   });
 
   it('leaves no timer acting after a fast answer, even where clearTimeout cancels nothing', async () => {
@@ -104,7 +96,6 @@ describe('the session stage', () => {
     await finished;
     await vi.advanceTimersByTimeAsync(30_000);
     expect(view.showLoading).not.toHaveBeenCalled();
-    expect(view.showFailure).not.toHaveBeenCalled();
   });
 
   it('says it is connecting after 400 ms, and clears it when the session arrives', async () => {
@@ -119,12 +110,13 @@ describe('the session stage', () => {
     expect(view.clear).toHaveBeenCalledOnce();
   });
 
-  it('without an account asks for the sign-in as a page and then asks for the session once more', async () => {
+  it('without an account forgets the copy, asks for the sign-in as a page and asks for the session once more', async () => {
     const { options, fetchSession, signIn, finished, isResolved } = setup([
       sessionOf(null),
       sessionOf(ANA),
     ]);
     await flush();
+    expect(options.forgetContentCopy).toHaveBeenCalledOnce();
     expect(options.requestSignIn).toHaveBeenCalledWith({
       presentation: 'page',
       reason: 'boot',
@@ -137,37 +129,28 @@ describe('the session stage', () => {
     expect(options.onReady).toHaveBeenCalledOnce();
   });
 
-  it('fires no cap while a sign-in lasts longer than the cap', async () => {
-    const { options, view, fetchSession, signIn, finished, isResolved } = setup([
+  it('fires no cap and shows no wait while a sign-in lasts longer than the cap', async () => {
+    const { view, fetchSession, signIn, stage, finished } = setup([
       sessionOf(null),
       sessionOf(ANA),
     ]);
     await flush();
     await vi.advanceTimersByTimeAsync(120_000);
-    expect(isResolved()).toBe(false);
-    expect(options.onReady).not.toHaveBeenCalled();
-    expect(view.showFailure).not.toHaveBeenCalled();
     expect(view.showLoading).not.toHaveBeenCalled();
     expect(fetchSession).toHaveBeenCalledOnce();
     signIn.resolve(ANA);
     await finished;
-    expect(options.onReady).toHaveBeenCalledOnce();
+    expect(stage.takeRead()).toEqual({ kind: 'ready', contentVersion: 'v1' });
   });
 
-  it('gives the request after a long sign-in its own wait and its whole cap', async () => {
-    const fetchSession = answerThenHang(sessionOf(null));
-    const { view, signIn } = setup([], { fetchSession });
-    await flush();
-    await vi.advanceTimersByTimeAsync(120_000);
-    signIn.resolve(ANA);
-    await flush();
-    expect(fetchSession).toHaveBeenCalledTimes(2);
+  it('takes its wait down before asking for the sign-in', async () => {
+    const pending = deferred<SessionOutcome>();
+    const { view, options } = setup([pending.promise, sessionOf(ANA)]);
     await vi.advanceTimersByTimeAsync(400);
-    expect(view.showLoading).toHaveBeenCalledOnce();
-    await vi.advanceTimersByTimeAsync(19_599);
-    expect(view.showFailure).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(view.showFailure).toHaveBeenCalledWith({ kind: 'unreachable' }, expect.any(Function));
+    pending.resolve(sessionOf(null));
+    await flush();
+    expect(options.requestSignIn).toHaveBeenCalledOnce();
+    expect(view.clear).toHaveBeenCalledOnce();
   });
 
   it('with a token asks for the access even with a live session, and only once', async () => {
@@ -189,23 +172,62 @@ describe('the session stage', () => {
     expect(options.requestSignIn).toHaveBeenCalledOnce();
   });
 
-  it('keeps the token of the link through a failure and a retry', async () => {
+  it('keeps the token of the link through an unreachable read and hands it to the next read', async () => {
     const takeAccessToken = vi
       .fn<() => AccessToken | null>()
       .mockReturnValueOnce(INVITATION)
       .mockReturnValue(null);
-    const { options, view } = setup([{ kind: 'unreachable' }, sessionOf(ANA)], {
-      takeAccessToken,
+    const { options, stage, finished } = setup(
+      [{ kind: 'unreachable' }, { kind: 'unreachable' }, sessionOf(ANA)],
+      { takeAccessToken },
+    );
+    await finished;
+    expect(stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'network' });
+    expect(await stage.readAgain({ signal: new AbortController().signal })).toEqual({
+      kind: 'unreachable',
+      failure: 'network',
     });
+    void stage.readAgain({ signal: new AbortController().signal });
     await flush();
-    const retry = view.showFailure.mock.calls[0]?.[1];
-    retry?.();
-    await flush();
+    expect(options.requestSignIn).toHaveBeenCalledOnce();
     expect(options.requestSignIn).toHaveBeenCalledWith({
       presentation: 'page',
       reason: 'boot',
       token: INVITATION,
     });
+    expect(takeAccessToken).toHaveBeenCalledOnce();
+  });
+
+  it('spends the token once a session answered, even if a later read fails', async () => {
+    const takeAccessToken = vi
+      .fn<() => AccessToken | null>()
+      .mockReturnValueOnce(INVITATION)
+      .mockReturnValue(null);
+    const { options, signIn, stage, finished } = setup(
+      [sessionOf(ANA), { kind: 'unreachable' }, sessionOf(ANA)],
+      { takeAccessToken },
+    );
+    await flush();
+    signIn.resolve(ANA);
+    await finished;
+    expect(stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'network' });
+    expect(await stage.readAgain({ signal: new AbortController().signal })).toEqual({
+      kind: 'ready',
+      contentVersion: 'v1',
+    });
+    expect(options.requestSignIn).toHaveBeenCalledOnce();
+  });
+
+  it('reads again without the wait of the stage and leaves its view alone', async () => {
+    const pending = deferred<SessionOutcome>();
+    const { view, stage, finished } = setup([{ kind: 'unreachable' }, pending.promise]);
+    await finished;
+    const again = stage.readAgain({ signal: new AbortController().signal });
+    await vi.advanceTimersByTimeAsync(1_000);
+    pending.resolve(sessionOf(ANA));
+    expect(await again).toEqual({ kind: 'ready', contentVersion: 'v1' });
+    expect(view.showLoading).not.toHaveBeenCalled();
+    expect(view.clear).toHaveBeenCalledOnce();
   });
 
   it('asks for the access when the account has not accepted the current notice', async () => {
@@ -222,49 +244,42 @@ describe('the session stage', () => {
     expect(options.onReady).toHaveBeenCalledOnce();
   });
 
-  it('shows the failure when the session does not answer, and retries on demand', async () => {
-    const { view, fetchSession, finished } = setup([{ kind: 'unreachable' }, sessionOf(ANA)]);
-    await flush();
-    expect(view.showFailure).toHaveBeenCalledWith({ kind: 'unreachable' }, expect.any(Function));
-    const retry = view.showFailure.mock.calls[0]?.[1];
-    retry?.();
-    expect(view.showLoading).toHaveBeenCalledOnce();
+  it('resolves without the account when the session does not answer, and leaves the failure to the content', async () => {
+    const { options, view, stage, finished } = setup([{ kind: 'unreachable' }]);
     await finished;
-    expect(fetchSession).toHaveBeenCalledTimes(2);
+    expect(options.onReady).not.toHaveBeenCalled();
+    expect(view.clear).toHaveBeenCalledOnce();
+    expect(stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'network' });
   });
 
-  it('aborts the request and fails after the 20 s cap', async () => {
+  it('aborts the request at the 20 s of the attempt and leaves a timeout', async () => {
     const fetchSession = vi.fn(
       ({ signal }: { readonly signal: AbortSignal }) =>
         new Promise<SessionOutcome>((resolve) => {
           signal.addEventListener('abort', () => resolve({ kind: 'unreachable' }));
         }),
     );
-    const { view } = setup([], { fetchSession });
+    const { stage, isResolved } = setup([], { fetchSession });
     await vi.advanceTimersByTimeAsync(19_999);
-    expect(view.showFailure).not.toHaveBeenCalled();
+    expect(isResolved()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(view.showFailure).toHaveBeenCalledWith({ kind: 'unreachable' }, expect.any(Function));
+    expect(isResolved()).toBe(true);
+    expect(stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'timeout' });
   });
 
-  it('passes a rate limit to the view', async () => {
-    const limited: SessionOutcome = {
+  it('waits a Retry-After that fits and asks again; one that does not fit leaves status', async () => {
+    const limited = (seconds: number): SessionOutcome => ({
       kind: 'rate-limited',
       message: 'Demasiados intentos. Esperá un momento antes de volver a probar.',
-      retryAfterSeconds: 30,
-    };
-    const { view } = setup([limited]);
-    await flush();
-    expect(view.showFailure).toHaveBeenCalledWith(limited, expect.any(Function));
-  });
-
-  it('makes a single request for two retries at once', async () => {
-    const { view, fetchSession } = setup([{ kind: 'unreachable' }, sessionOf(ANA)]);
-    await flush();
-    const retry = view.showFailure.mock.calls[0]?.[1];
-    retry?.();
-    retry?.();
-    await flush();
-    expect(fetchSession).toHaveBeenCalledTimes(2);
+      retryAfterSeconds: seconds,
+    });
+    const fits = setup([limited(2), sessionOf(ANA)]);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await fits.finished;
+    expect(fits.fetchSession).toHaveBeenCalledTimes(2);
+    expect(fits.stage.takeRead()).toEqual({ kind: 'ready', contentVersion: 'v1' });
+    const tooLong = setup([limited(30)]);
+    await tooLong.finished;
+    expect(tooLong.stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'status' });
   });
 });
