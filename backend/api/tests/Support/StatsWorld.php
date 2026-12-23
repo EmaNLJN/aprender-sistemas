@@ -40,6 +40,21 @@ final class StatsWorld
         return $ids;
     }
 
+    /**
+     * The figures that the base population leaves at zero, with a different amount each so that two of them cannot be swapped:
+     * three attempts of Ana in the last week (one runtime error, two timeouts), her seen solution and Caro's "practice".
+     *
+     * @param  array<string, int>  $ids
+     */
+    public static function addRecentPractice(array $ids): void
+    {
+        self::attempt($ids['ana'], 'rust-01', 'runtime_error', '2026-10-17 12:00:00.000');
+        self::attempt($ids['ana'], 'rust-01', 'timeout', '2026-10-18 12:00:00.000');
+        self::attempt($ids['ana'], 'rust-01', 'timeout', '2026-10-18 13:00:00.000');
+        DB::table('exercise_progress')->where(['user_id' => $ids['ana'], 'exercise_id' => 'rust-01'])->update(['solution_seen' => 1]);
+        DB::table('exercise_progress')->where(['user_id' => $ids['caro'], 'exercise_id' => 'rust-01'])->update(['confidence' => 'practice', 'review_set_at' => self::STAMP]);
+    }
+
     private static function content(): void
     {
         $at = '2026-08-01 00:00:00.000';

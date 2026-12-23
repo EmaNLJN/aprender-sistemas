@@ -117,8 +117,10 @@ beforeEach(function () {
     $this->admin = User::factory()->admin()->create();
     $student = PopulatedAccount::create();
     DB::table('exercise_progress')->where('user_id', $student->id)->update(['reflection' => 'mi reflexión privada', 'custom_test' => 'assert!(true)']);
-    DB::table('attempt_payloads')->update(['custom_test' => 'assert!(false)', 'stdout' => 'salida privada']);
-    DB::table('runs')->update(['code' => 'código privado', 'stdout' => 'salida privada', 'stderr' => 'salida privada', 'custom_test' => 'assert!(false)']);
+    DB::table('attempt_payloads')->update(['code' => 'código privado', 'custom_test' => 'assert!(false)', 'stdout' => 'salida privada']);
+    DB::table('runs')->update([
+        'code' => 'código privado', 'program' => 'programa privado', 'nonce' => str_repeat('9', 32), 'stdout' => 'salida privada', 'stderr' => 'salida privada', 'custom_test' => 'assert!(false)',
+    ]);
     DB::table('drafts')->update(['code' => 'borrador privado']);
     DB::table('route_notes')->update(['body' => 'nota privada']);
     DB::table('workshop_progress')->update(['note' => 'nota privada']);
@@ -139,7 +141,7 @@ it('shows no text of a student at any depth in the successful answer of any admi
 
     expect(studentTextProblemsIn($walked))->toBe([]);
     foreach ($walked as $response) {
-        expect((string) $response->getContent())->not->toContain('mi reflexión privada')->not->toContain('assert!(')->not->toContain('salida privada')->not->toContain('código privado')->not->toContain('borrador privado')->not->toContain('nota privada')->not->toContain('crudo privado')->not->toContain(str_repeat('b', 64))->not->toContain(str_repeat('d', 64));
+        expect((string) $response->getContent())->not->toContain('mi reflexión privada')->not->toContain('assert!(')->not->toContain('salida privada')->not->toContain('código privado')->not->toContain('borrador privado')->not->toContain('nota privada')->not->toContain('crudo privado')->not->toContain('programa privado')->not->toContain(str_repeat('9', 32))->not->toContain(str_repeat('b', 64))->not->toContain(str_repeat('d', 64));
     }
 });
 

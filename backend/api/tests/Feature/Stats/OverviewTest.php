@@ -65,6 +65,15 @@ it('cuts the days at the local midnight and keeps the empty ones', function () {
         ->and($series[5])->toBe(['start' => '2026-10-06', ...overviewFigures()]);
 });
 
+it('cuts each calendar month of the period', function () {
+    $series = $this->browser->get('/api/admin/stats/overview?from=2026-09-01&to=2026-10-20&granularity=month')->assertOk()->json('data.series');
+
+    expect($series)->toBe([
+        ['start' => '2026-09-01', ...overviewFigures(newStudents: 3)],
+        ['start' => '2026-10-01', ...overviewFigures(['passed' => 4, 'failed' => 1, 'compileError' => 1], ['infraError' => 1, 'canceled' => 1], 1, ['server' => 3, 'imported' => 1], 2, 1, 4)],
+    ]);
+});
+
 it('takes the last thirty local days when no period comes', function () {
     $response = $this->browser->get('/api/admin/stats/overview')->assertOk();
 

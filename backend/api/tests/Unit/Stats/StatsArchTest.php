@@ -3,7 +3,14 @@
 use App\Stats\StatsRows;
 use Illuminate\Support\Facades\DB;
 
-const STATS_SOURCES = ['app/Stats', 'app/Http/Controllers/Admin/StatsController.php', 'app/Http/Controllers/Admin/OperationsController.php'];
+const STATS_SOURCES = [
+    'app/Stats', 'app/Http/Controllers/Admin/StatsController.php', 'app/Http/Controllers/Admin/OperationsController.php',
+    'app/Http/Requests/Admin/StatsPeriodRequest.php', 'app/Http/Requests/Admin/ContentStatsRequest.php',
+    'app/Http/Requests/Admin/ListStudentsRequest.php', 'app/Http/Requests/Admin/ListRunsRequest.php',
+];
+
+// The key of a catalog, which a FormRequest names to check that it exists.
+const CATALOG_KEY_RULE = "Rule::exists('catalogs', 'code')";
 
 const STATS_FORBIDDEN_WORDS = [
     'drafts', 'attempt_payloads', 'route_notes', 'sync_operations', 'sessions',
@@ -14,6 +21,7 @@ const STATS_FORBIDDEN_WORDS = [
 /** @return list<string> */
 function statsSourceProblems(string $source): array
 {
+    $source = str_replace(CATALOG_KEY_RULE, '', $source);
     $problems = [];
     foreach (STATS_FORBIDDEN_WORDS as $word) {
         if (preg_match('/(?<![\w$])'.preg_quote($word, '/').'(?!\w)/', $source) === 1) {
@@ -77,7 +85,7 @@ it('recognizes each kind of forbidden source', function (string $source, array $
 ]);
 
 it('lets through the catalog code, the flags that contain code and the clock of PHP', function () {
-    expect(statsSourceProblems('select `c`.`code` as `catalog`, `r`.`exit_code`, `w`.`code_sealed`, $note, Instant::now()'))->toBe([]);
+    expect(statsSourceProblems('select `c`.`code` as `catalog`, `r`.`exit_code`, `w`.`code_sealed`, $note, Instant::now(), Rule::exists(\'catalogs\', \'code\')'))->toBe([]);
 });
 
 it('finds no forbidden name, clock or lock in the code of C5 (FR-006, FR-014, FR-004)', function () {
