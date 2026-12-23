@@ -459,3 +459,39 @@ Medida el 2026-10-28 sobre `24ba9d3de2353e010661016607498571aab597e6` (`master` 
 - El arnés está: `jsdom` 30.1.2, Testing Library, `fishery` 2.4.0 y los proyectos `node` y `dom` de Vitest, desde `7aa96018` (#67).
 - `frontend/systems.js` existe y lee `TallerEffects` (líneas 72, 301 y 320): `register-effects.ts` se queda.
 - `qa/lib/legacy-sources.ts` todavía carga `SYSTEMS_UI_SOURCE = 'frontend/systems.js'`: F5 no entró.
+
+## Verificación del corte (T018 a T020)
+
+Medida el 2026-12-23. La base de las comparaciones es `master` en `254fbb9` (ya mergeado en la rama), no el commit de la línea base: `master` sumó desde entonces el port de Sistemas y las reglas nuevas de ESLint.
+
+**Comparaciones (quickstart.md §3).**
+
+| Comparación | Resultado |
+| --- | --- |
+| Multiconjunto del CSS | `base` 4319, `onlyBase` 0, `onlyUnit` 0 |
+| DOM, accesibilidad y estilo computado | 21 estados, 21 DOM, 21 árboles, 252 capturas, 30 777 990 valores, `differences` 0 |
+| Puentes | `compared` 24 486, `different` 0 |
+
+La comparación de estilo encontró una diferencia real: el JSX que mezclaba literales y expresiones partía cada frase en varios nodos de texto, y los anchos cambiaban en fracciones de píxel (996 diferencias en S01 y S14 a 1 280 y 375 px). Se corrigió uniendo cada frase en un solo nodo.
+
+**Control negativo.** El de quickstart.md §3.4 (la hoja de la página antes de `lab.css`) no sirve: da `differences` 0, también con la hoja antes de `styles.css`, porque `campaign-page.css` no comparte ningún par de selector y propiedad con las otras hojas. Lo reemplaza mover los tres bloques `@media` de `campaign-page.css` al principio del archivo: el multiconjunto sigue en 0 y el barrido de S01 y S05 a 1 280 y 650 px da 3 138 diferencias.
+
+**Roturas (quickstart.md §4).** Las dos que faltaban se detectan y se revirtieron:
+
+- Sin las reglas de `.quest-direct-lock` en `lab.css`, falla R10 de `css-contract` (el `h1` mide 30px en lugar de 40px).
+- Con un `mount` que no guarda en `session` el resultado de `openCampaignSession`, falla en `register-campaign.spec.tsx` «a linked world stays remembered after its query is removed before a second mount», no la prueba «keeps the chosen world» que nombra la tabla: en esa, el clic ya guarda la sesión.
+
+Las otras doce quedaron comprobadas en la tanda anterior y no se repitieron.
+
+**Compuerta.**
+
+| Valor | Base | F6 |
+| --- | --- | --- |
+| `dist/index.html`, caracteres | 1 169 093 | 1 174 246 (+5 153) |
+| `markup`, `curriculum.json`, `dump-globals` y `frontend/src/index.html` | — | iguales |
+| Avisos de `complexity` | 33 | 31 |
+| Avisos de `npm run lint` | 47 | 51 |
+| Escenarios de `boot-check` / `seams-guard-check` | 25 / 25 | 26 / 28 |
+| Escenarios de `app-shell-check`, `lab-bridge-check` y `campaign-check` | 56, 21 y 34 | igual |
+
+`npm run build`, `npm test` (39 checks y 897 pruebas de Vitest), `npm run lint` (0 errores), `npm run format:check`, `git diff --check` y los 229 E2E dan verde. Los avisos que suma F6 son seis de `@eslint-react/no-array-index-key`, en listas fijas del contenido cuya clave por índice pide el plan (§3.1).
