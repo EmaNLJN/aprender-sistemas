@@ -1,11 +1,8 @@
 import type { SessionOutcome, SessionSnapshot } from '../../entities/session';
 import type { AccessToken, RequestSignIn } from '../../features/sign-in';
+import type { SessionRead } from '../../shared/api/content';
 import { wait } from '../../shared/lib/wait';
 import type { AttemptBudget } from './attempt-budget';
-
-type SessionRead =
-  | { readonly kind: 'ready'; readonly contentVersion: string | null }
-  | { readonly kind: 'unreachable'; readonly failure: 'network' | 'timeout' | 'status' };
 
 export interface SessionReaderOptions {
   readonly fetchSession: (request: { readonly signal: AbortSignal }) => Promise<SessionOutcome>;
