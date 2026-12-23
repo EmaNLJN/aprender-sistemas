@@ -12,8 +12,9 @@ function account() {
   const clock = fakeScheduler();
   const server = createSyncServer(clock.scheduler.now);
   let devices = 0;
-  async function device(skewMs = 0) {
+  async function device(skewMs = 0, { online = true } = {}) {
     const link = connectTo(server, clock.scheduler);
+    link.network.online = online;
     const local = fakeStores();
     const scheduler = { ...clock.scheduler, now: () => clock.scheduler.now() + skewMs };
     const fill = countingFill();
@@ -104,5 +105,64 @@ describe('two devices of one account', () => {
     await clock.advance(MINUTE);
     expect(reflectionKept()).toBe('Hola mundo');
     expect(laptop.reflection()).toBe('Hola mundo');
+  });
+});
+
+describe('a device that does not know the epoch of the account', () => {
+  const SKEWS = [
+    { device: 'on time', skewMs: 0 },
+    { device: 'one hour slow', skewMs: -60 * MINUTE },
+    { device: 'one hour fast', skewMs: 60 * MINUTE },
+  ];
+
+  it.each(SKEWS)(
+    'keeps and sends what was written after the last «Borrar todo», $device',
+    async ({ skewMs }) => {
+      const { clock, server, device, reflectionKept } = account();
+      server.reset();
+      await clock.advance(60 * MINUTE);
+      const phone = await device(skewMs, { online: false });
+      phone.reflect('dos horas de trabajo');
+      await clock.advance(MINUTE);
+      phone.link.network.online = true;
+      phone.engine.onOnline();
+      await clock.advance(MINUTE);
+      expect(reflectionKept()).toBe('dos horas de trabajo');
+      expect(phone.reflection()).toBe('dos horas de trabajo');
+      expect(phone.engine.state.getState().epochChange).toBeNull();
+    },
+  );
+
+  it.each(SKEWS)(
+    'sets aside what was written before it and never sends it, $device (FR-075)',
+    async ({ skewMs }) => {
+      const { clock, server, device, reflectionKept } = account();
+      const phone = await device(skewMs, { online: false });
+      phone.reflect('lo que después borré');
+      await clock.advance(MINUTE);
+      server.reset();
+      await clock.advance(MINUTE);
+      phone.link.network.online = true;
+      phone.engine.onOnline();
+      await clock.advance(MINUTE);
+      expect(reflectionKept()).toBeUndefined();
+      expect(phone.engine.state.getState().epochChange?.copy?.count).toBe(1);
+    },
+  );
+
+  // A quiet boot writes no copy: without one saved by the first change, a reload would forget the
+  // epoch the queue was made in.
+  it('remembers the epoch of the first queued change across a reload', async () => {
+    const { clock, server, device, reflectionKept } = account();
+    const laptop = await device();
+    laptop.link.network.online = false;
+    laptop.reflect('lo que después borré');
+    await clock.advance(MINUTE);
+    server.reset();
+    laptop.link.network.online = true;
+    await laptop.open(laptop.local.snapshot);
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBeUndefined();
+    expect(laptop.link.sends.every((envelope) => envelope.epoch === 1)).toBe(true);
   });
 });

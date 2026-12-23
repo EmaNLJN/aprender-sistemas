@@ -120,7 +120,7 @@ export function createSyncServer(now: () => number) {
     return {
       kind: 'photo',
       etag,
-      photo: { userId: USER_ID, ...head, contentVersion, areas: areas(0) },
+      photo: { userId: USER_ID, ...head, contentVersion, serverTime: iso(now()), areas: areas(0) },
     };
   }
 

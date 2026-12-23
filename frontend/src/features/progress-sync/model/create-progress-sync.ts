@@ -188,8 +188,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let stopped = false;
   let waitingForSignIn = false;
   let outdated = false;
-  let epochPending = false;
-  let ownReset = false;
+  // The epoch comes from a stored copy or from a photo: nothing is sent before one of them says it.
+  let epochKnown = false;
+  let copyStored = false;
+  let epochMovedWithoutPhoto = false;
   let timer: unknown = null;
   let timerAt = Infinity;
   let firstChangeAt: number | null = null;
@@ -243,13 +245,21 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     refreshCounts();
   }
 
-  // A new account with an empty photo has nothing to remember: a quiet boot writes nothing. A later
-  // epoch is remembered, or the next boot would send as if «Borrar todo» had never happened.
+  // A new account with an empty photo and nothing queued has nothing to remember: a quiet boot
+  // writes nothing. The first queued change saves the epoch it was made in.
   function writeCopy(): void {
-    const { space, userId } = opened();
+    if (!epochKnown) return;
     const untouched = copy.epoch === 1 && copy.revision === 0 && isEmptyAreas(copy.areas);
-    if (untouched && readCopy(space, userId) === null) return;
-    if (!writeRecord(space, COPY_KEY, copy)) moveToMemory('blocked');
+    if (untouched && !copyStored && queueRecord().operations.length === 0) return;
+    copyStored = true;
+    if (!writeRecord(opened().space, COPY_KEY, copy)) moveToMemory('blocked');
+  }
+
+  function forgetEpoch(): void {
+    copy = { ...blankCopy(copy.userId), clockOffsetMs: copy.clockOffsetMs };
+    epochKnown = false;
+    copyStored = false;
+    removeRecord(opened().space, COPY_KEY);
   }
 
   function readAll(): ProgressSnapshot {
@@ -269,6 +279,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       operations: enqueue(record.operations, bodies, inFlight, stamp),
       deferred: record.deferred.filter((operation) => !changed.has(fieldKeyOf(operation))),
     }));
+    if (!copyStored) writeCopy();
     if (state.getState().status === 'synced') patch({ status: 'pending' });
     scheduleAfterChange();
   }
@@ -380,13 +391,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   // FR-075: the copy adds to what an earlier reset, or another tab, already left there.
-  function keepEpochCopy(operations: readonly Operation[]): void {
+  function keepEpochCopy(operations: readonly Operation[], epoch: number): void {
     if (operations.length === 0) return;
     const kept = readEpochCopy(opened().space)?.operations ?? epochCopy?.operations ?? [];
     const keptIds = new Set(kept.map((operation) => operation.id));
     epochCopy = {
       format: 1,
-      epoch: copy.epoch,
+      epoch,
       createdAt: nowIso(),
       operations: [...kept, ...operations.filter((operation) => !keptIds.has(operation.id))],
     };
@@ -394,17 +405,17 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   // The copy is written before the queue is emptied: a failed write leaves the stored queue whole.
-  function setQueueAside(): void {
-    keepEpochCopy(queueRecord().operations);
+  function setQueueAside(epoch = copy.epoch): void {
+    keepEpochCopy(queueRecord().operations, epoch);
     updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
   }
 
   function epochNotice(resetAt: string | null): void {
     const persisted = state.getState().mode === 'browser';
     const count = epochCopy?.operations.length ?? 0;
-    const copyInfo = count > 0 && !ownReset ? { count, persisted } : null;
-    patch({ epochChange: { resetAt, ownReset, copy: copyInfo } });
-    ownReset = false;
+    const copyInfo = count > 0 ? { count, persisted } : null;
+    // This tab's own «Borrar todo» forgets the epoch instead: the change it sees is never its own.
+    patch({ epochChange: { resetAt, ownReset: false, copy: copyInfo } });
     refreshCounts();
   }
 
@@ -420,11 +431,29 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     });
   }
 
-  async function epochMoved(): Promise<void> {
-    epochPending = true;
-    // After this tab's own reset the queue only holds later changes: they belong to the new epoch.
-    const afterOwn = ownReset;
-    if (!afterOwn) setQueueAside();
+  // Each age is measured on one clock, so the skew of the device does not matter.
+  function queueOutlivedReset(photo: ProgressPhoto): boolean {
+    if (photo.resetAt === null) return true;
+    const sinceReset = Date.parse(photo.serverTime) - Date.parse(photo.resetAt);
+    return queueRecord().operations.every(
+      (operation) => scheduler.now() - Date.parse(operation.at) <= sinceReset,
+    );
+  }
+
+  // FR-075: a queue of an older epoch is set aside; one of an unknown epoch, only when it holds
+  // something older than the last reset.
+  function adoptEpoch(photo: ProgressPhoto, etag: string | null): boolean {
+    const moved = epochKnown ? photo.epoch !== copy.epoch : !queueOutlivedReset(photo);
+    if (moved) setQueueAside(epochKnown ? copy.epoch : photo.epoch - 1);
+    epochKnown = true;
+    epochMovedWithoutPhoto = false;
+    adoptPhoto(photo, etag);
+    lastContactAt = scheduler.now();
+    if (moved) epochNotice(photo.resetAt);
+    return moved;
+  }
+
+  async function loadPhoto(): Promise<void> {
     const read = await transport.readProgress(null, new AbortController().signal);
     if (read.kind !== 'photo') {
       await handleFailure(
@@ -436,13 +465,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       mismatch();
       return;
     }
-    epochPending = false;
-    adoptPhoto(read.photo, read.etag);
-    project(read.photo.areas, !afterOwn);
-    epochNotice(read.photo.resetAt);
+    const moved = adoptEpoch(read.photo, read.etag);
+    retryIndex = 0;
+    project(copy.areas, moved);
     const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
     patch({ status });
     if (status === 'pending') schedule(0);
+  }
+
+  async function epochMoved(): Promise<void> {
+    setQueueAside();
+    epochMovedWithoutPhoto = true;
+    await loadPhoto();
   }
 
   async function handleFailure(failure: SyncFailure): Promise<void> {
@@ -570,8 +604,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   async function flush(poll: boolean): Promise<void> {
     if (!canSend()) return;
-    if (epochPending) {
-      sending = epochMoved();
+    if (epochMovedWithoutPhoto || !epochKnown) {
+      sending = epochMovedWithoutPhoto ? epochMoved() : loadPhoto();
       await sending.finally(() => (sending = null));
       return;
     }
@@ -607,10 +641,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     while (queueRecord().operations.length > 0) {
       if (!canSend()) return leftReason();
       const before = queueRecord().operations.length;
+      const knewEpoch = epochKnown;
       await flush(false);
       const { status } = state.getState();
       if (status !== 'synced' && status !== 'pending') return leftReason();
-      if (queueRecord().operations.length >= before) return leftReason();
+      const learnedEpoch = !knewEpoch && epochKnown;
+      if (!learnedEpoch && queueRecord().operations.length >= before) return leftReason();
     }
     return { kind: 'sent' };
   }
@@ -669,6 +705,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterImported: (ticket: ImportTicket) => void,
   ): Promise<string> {
     const { userId } = opened();
+    if (!epochKnown) return IMPORT_UNREACHABLE;
     const ticket = {
       importId: uuidV4(dependencies.randomFill),
       epoch: copy.epoch,
@@ -753,12 +790,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       mismatch();
       return false;
     }
-    const moved = hadCopy && read.photo.epoch !== copy.epoch;
-    if (moved) setQueueAside();
-    adoptPhoto(read.photo, read.etag);
-    lastContactAt = scheduler.now();
-    if (moved) epochNotice(read.photo.resetAt);
-    return moved;
+    return adoptEpoch(read.photo, read.etag);
   }
 
   async function boot(options: BootOptions): Promise<void> {
@@ -766,6 +798,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     patch({ mode: options.mode });
     const stored = readCopy(options.space, options.userId);
     copy = stored ?? blankCopy(options.userId);
+    epochKnown = stored !== null;
+    copyStored = stored !== null;
     epochCopy = readEpochCopy(options.space);
     if (epochCopy !== null) epochNotice(copy.resetAt);
     const candidate = options.v1.candidate;
@@ -816,6 +850,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     },
     onPageHide() {
       if (session === null || stopped || outdated || waitingForSignIn) return;
+      if (!epochKnown || epochMovedWithoutPhoto) return;
       const batch = nextBatch(queueRecord().operations, new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
@@ -931,24 +966,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
       epochCopy = null;
       removeRecord(opened().space, EPOCH_COPY_KEY);
-      const read = await transport.readProgress(null, new AbortController().signal);
-      if (read.kind === 'photo' && read.photo.userId === opened().userId) {
-        adoptPhoto(read.photo, read.etag);
-        project(read.photo.areas, true);
-        patch({ status: 'synced' });
-      } else {
-        copy = {
-          ...copy,
-          revision: 0,
-          etag: null,
-          areas: blankCopy(copy.userId).areas,
-        };
-        writeCopy();
-        ownReset = true;
-        epochPending = true;
-        schedule(0);
-      }
-      if (!epochPending) patch({ epochChange: null });
+      forgetEpoch();
+      patch({ epochChange: null });
+      await loadPhoto();
       refreshCounts();
     },
   };
