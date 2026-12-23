@@ -133,22 +133,125 @@ describe('sendBatch', () => {
   });
 });
 
+const UNREADABLE = {
+  kind: 'failed',
+  failure: { kind: 'error', retryAfterSeconds: null },
+} as const;
+
+describe('an answer that cannot be read', () => {
+  const signal = () => new AbortController().signal;
+
+  it.each<[string, FakeReply]>([
+    ['a page instead of JSON', { status: 200, text: '<html></html>' }],
+    ['JSON that is not a photo', { status: 200, json: { userId: 41 } }],
+    ['a refusal without its code', { status: 403, json: { message: 'm' } }],
+    ['a 502 of Nginx', { status: 502, text: '<html></html>' }],
+  ])('reads %s as an error of the server, not as a photo', async (_name, reply) => {
+    expect(await transportWith([reply]).transport.readProgress(null, signal())).toEqual(UNREADABLE);
+  });
+
+  it.each<[string, FakeReply]>([
+    ['a page instead of JSON', { status: 200, text: '<html></html>' }],
+    ['a body without results', { status: 200, json: { epoch: 1 } }],
+  ])('reads %s to a batch as an error', async (_name, reply) => {
+    expect(await transportWith([reply]).transport.sendBatch(ENVELOPE, 41)).toEqual(UNREADABLE);
+  });
+
+  // A date in Retry-After is valid HTTP; the API never sends one, and it must not become NaN.
+  it('ignores a Retry-After that is a date, on the read and on the batch', async () => {
+    const reply = {
+      status: 503,
+      json: { message: 'm', code: 'content_not_imported' },
+      headers: { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' },
+    };
+    expect(await transportWith([reply]).transport.readProgress(null, signal())).toEqual(UNREADABLE);
+    expect(await transportWith([reply]).transport.sendBatch(ENVELOPE, 41)).toEqual(UNREADABLE);
+  });
+});
+
+describe('importProgress', () => {
+  const BODY = { format: 2, importId: 'i', epoch: 1 } as unknown as ImportBody;
+  const REPORT = { written: { routeMarks: 1 }, omitted: [], replaced: [], conflicts: [] };
+  const importing = (reply: FakeReply) => transportWith([reply]).transport.importProgress(BODY, 41);
+
+  it('posts the copy with the expected account and the CSRF token', async () => {
+    const { transport, calls } = transportWith([{ status: 201, json: { report: REPORT } }]);
+    expect(await transport.importProgress(BODY, 41)).toEqual({
+      kind: 'imported',
+      report: REPORT,
+      replayed: false,
+    });
+    expect(calls[0]).toMatchObject({
+      path: '/api/progress/import',
+      method: 'POST',
+      credentials: 'same-origin',
+      body: BODY,
+    });
+    expect(calls[0].headers['x-taller-user']).toBe('41');
+    expect(calls[0].headers['x-xsrf-token']).toBe('e2e-xsrf=');
+  });
+
+  it('tells a 200 apart as a copy that was already imported', async () => {
+    expect(await importing({ status: 200, json: { report: REPORT } })).toMatchObject({
+      replayed: true,
+    });
+  });
+
+  it.each<[string, unknown]>([
+    ['no body', undefined],
+    ['no report', {}],
+    ['a report that is not an object', { report: 'ok' }],
+    ['no written counts', { report: { ...REPORT, written: null } }],
+    ['no omitted list', { report: { ...REPORT, omitted: {} } }],
+    ['no replaced list', { report: { ...REPORT, replaced: undefined } }],
+    ['no conflicts list', { report: { ...REPORT, conflicts: 0 } }],
+  ])('does not take an answer with %s as imported', async (_name, json) => {
+    expect(await importing({ status: 201, json })).toEqual(UNREADABLE);
+  });
+
+  it.each<[number, string, object]>([
+    [409, 'import_needs_confirmation', { kind: 'needs-confirmation' }],
+    [409, 'epoch_mismatch', { kind: 'epoch-mismatch' }],
+    [403, 'account_disabled', { kind: 'disabled' }],
+    [422, 'validation_failed', { kind: 'refused', message: 'm', retryAfterSeconds: null }],
+    [500, 'server_error', { kind: 'error', retryAfterSeconds: null }],
+  ])('reads a %i %s', async (status, code, failure) => {
+    expect(await importing({ status, json: { message: 'm', code } })).toEqual({
+      kind: 'failed',
+      failure,
+    });
+  });
+
+  it('reads the page of the 413 of Nginx as too large', async () => {
+    expect(await importing({ status: 413, text: '<html></html>' })).toEqual({
+      kind: 'failed',
+      failure: { kind: 'too-large' },
+    });
+  });
+});
+
 describe('sendOnUnload', () => {
   it('sends with keepalive and does not wait for the answer', () => {
     const sent: RequestInit[] = [];
+    const paths: string[] = [];
     const transport = createSyncTransport({
       client: createApiClient({
         fetch: async () => new Response(null, { status: 204 }),
         readCookies: () => COOKIES,
       }),
-      fetch: async (_input, init) => {
+      fetch: async (input, init) => {
+        paths.push(input);
         sent.push(init);
         return new Response(null, { status: 200 });
       },
       readCookies: () => COOKIES,
     });
     transport.sendOnUnload(ENVELOPE, 41);
+    expect(paths).toEqual(['/api/sync']);
+    expect(new Headers(sent[0].headers).get('Content-Type')).toBe('application/json');
+    expect(new Headers(sent[0].headers).get('X-XSRF-TOKEN')).toBe('e2e-xsrf=');
     expect(sent[0]).toMatchObject({
+      credentials: 'same-origin',
       method: 'POST',
       keepalive: true,
       body: JSON.stringify(ENVELOPE),
@@ -239,9 +342,15 @@ describe('a request that never answers', () => {
     expect(await settledAfter(pending, 0)).toEqual(offline);
   });
 
-  it('does not even start a photo that was already cancelled', async () => {
-    const pending = transportOver(silent).readProgress(null, AbortSignal.abort());
+  it('gives up at once on a photo that was already cancelled', async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const fetch: FetchLike = (input, init) => {
+      signals.push(init.signal);
+      return silent(input, init);
+    };
+    const pending = transportOver(fetch).readProgress(null, AbortSignal.abort());
     expect(await settledAfter(pending, 0)).toEqual(offline);
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true]);
   });
 
   it('leaves no timer behind once answered', async () => {
@@ -253,7 +362,27 @@ describe('a request that never answers', () => {
   });
 });
 
+describe('a keepalive send that fails', () => {
+  // Vitest fails the run on an unhandled rejection.
+  it('is left to the next document, without an unhandled rejection', async () => {
+    const transport = createSyncTransport({
+      client: createApiClient({ fetch: createFakeFetch([]).fetch, readCookies: () => COOKIES }),
+      fetch: () => Promise.reject(new TypeError('Failed to fetch')),
+      readCookies: () => COOKIES,
+    });
+    expect(() => transport.sendOnUnload(ENVELOPE, 41)).not.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+});
+
 describe('failureOfApi', () => {
+  it.each([
+    [{ kind: 'signed-out' } as const, { kind: 'signed-out' }],
+    [{ kind: 'unexpected', status: 502 } as const, { kind: 'error', retryAfterSeconds: null }],
+  ])('maps %o to %o', (failure, expected) => {
+    expect(failureOfApi(failure)).toEqual(expected);
+  });
+
   const response = (status: number, code: string) =>
     ({
       kind: 'response',
@@ -275,6 +404,8 @@ describe('failureOfApi', () => {
     [response(401, 'unauthenticated'), { kind: 'signed-out' }],
     [response(429, 'too_many_requests'), { kind: 'refused', message: 'm', retryAfterSeconds: 7 }],
     [response(503, 'content_not_imported'), { kind: 'error', retryAfterSeconds: 7 }],
+    [response(422, 'validation_failed'), { kind: 'refused', message: 'm', retryAfterSeconds: 7 }],
+    [response(500, 'server_error'), { kind: 'error', retryAfterSeconds: 7 }],
     [{ kind: 'unexpected', status: 413 } as const, { kind: 'too-large' }],
   ])('maps %o to %o (research-d1c.md, R10)', (failure, expected) => {
     expect(failureOfApi(failure)).toEqual(expected);

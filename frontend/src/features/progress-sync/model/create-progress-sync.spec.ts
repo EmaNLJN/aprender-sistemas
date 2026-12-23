@@ -927,6 +927,68 @@ describe('a change after «Salir»', () => {
   });
 });
 
+describe('what «Salir» leaves behind', () => {
+  it('dates a kept queue with the moment of leaving, so its 30 days start there', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    await clock.advance(1_000);
+    engine.afterSignOut('keep');
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).touchedAt).toBe(
+      new Date(START + 3_000).toISOString(),
+    );
+  });
+
+  it('forgets the copy of an old epoch held in memory on discard', async () => {
+    const { engine, network, clock, local } = await booted();
+    await engine.enterSharedMode();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    network.reads.push({ kind: 'photo', photo: photoFactory.build({ epoch: 2 }), etag: null });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.downloadEpochCopy()).not.toBeNull();
+    engine.afterSignOut('discard');
+    expect(engine.downloadEpochCopy()).toBeNull();
+    expect(engine.downloadUnsent()).toBeNull();
+  });
+});
+
+describe('the page is hidden or goes away (FR-063)', () => {
+  it('sends the queue at once when hidden', async () => {
+    const { engine, network, clock, local } = await booted();
+    markStep(local, 'rust-1-1');
+    engine.onHidden();
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('sends on pagehide what fits in a keepalive request, and keeps the queue', async () => {
+    const { engine, network, local } = await booted();
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: 'a'.repeat(9_000) };
+    });
+    local.edit('route', (route) => {
+      route.notes.rust = { learned: 'b'.repeat(19_000), next: 'c'.repeat(19_000) };
+      route.notes.go = { learned: 'd'.repeat(19_000), next: '' };
+    });
+    engine.onPageHide();
+    const [unload] = network.calls.unloads;
+    expect(JSON.stringify(unload).length).toBeLessThanOrEqual(61_440);
+    expect(unload.operations.length).toBeGreaterThan(0);
+    expect(unload.operations.length).toBeLessThan(engine.state.getState().unsentCount);
+  });
+
+  it('sends nothing on pagehide without a queue, or after «Salir»', async () => {
+    const { engine, network, local } = await booted();
+    engine.onPageHide();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('keep');
+    engine.onPageHide();
+    expect(network.calls.unloads).toEqual([]);
+  });
+});
+
 describe('«Salir» while a batch that will fail is on its way', () => {
   it('tells what was left without making another request wait', async () => {
     const { engine, network, clock, local } = await booted();
