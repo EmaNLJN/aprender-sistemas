@@ -20,13 +20,15 @@ const bodyFile = option('body-file');
 const body = bodyFile === undefined ? (process.env.PR_BODY ?? '') : readFileSync(bodyFile, 'utf8');
 const base = option('base') ?? process.env.BASE_SHA ?? 'origin/master';
 const head = option('head') ?? process.env.HEAD_SHA ?? 'HEAD';
-const changedPaths = git(['diff', '--name-only', '--no-renames', `${base}...${head}`])
-  .split('\n')
-  .filter((line) => line !== '');
+const changedPaths = git(['diff', '-z', '--name-only', '--no-renames', `${base}...${head}`])
+  .split('\0')
+  .filter((changed) => changed !== '');
 const result = evaluateAuditGate({
   body,
   changedPaths,
-  expected: currentContentStamps(repoRoot),
+  get expected() {
+    return currentContentStamps(repoRoot);
+  },
   headSha: git(['rev-parse', head]).trim(),
 });
 

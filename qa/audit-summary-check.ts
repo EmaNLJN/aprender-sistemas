@@ -28,6 +28,7 @@ interface ReportChanges {
   verdict?: string;
   runtime?: string;
   findings?: number;
+  noVerdict?: number;
   documentHash?: string;
   harnessHash?: string;
 }
@@ -47,7 +48,11 @@ function recordReport(changes: ReportChanges = {}): AuditReportJson {
       documentHash: changes.documentHash ?? DOCUMENT,
       harnessHash: changes.harnessHash ?? HARNESS,
     },
-    totals: { ...example.totals, findings: changes.findings ?? 0, noVerdict: 0 },
+    totals: {
+      ...example.totals,
+      findings: changes.findings ?? 0,
+      noVerdict: changes.noVerdict ?? 0,
+    },
   };
 }
 
@@ -202,6 +207,81 @@ test('14. computes the stamps of the working tree as the generator writes them',
     documentHash: meta.documentHash,
     harnessHash: meta.portions.harness,
   });
+});
+
+test('15. each red sign fails on its own: the verdict, a finding or a program without a verdict', () => {
+  const signs: ReportChanges[] = [{ verdict: 'red' }, { findings: 1 }, { noVerdict: 2 }];
+  assert.deepEqual(
+    signs.map((changes) => gate(formatAuditSummary(recordReport(changes))).errors),
+    [
+      [
+        'El veredicto está en rojo (verdict: red, findings: 0, noVerdict: 0): corregí los hallazgos y volvé a auditar.',
+      ],
+      [
+        'El veredicto está en rojo (verdict: green, findings: 1, noVerdict: 0): corregí los hallazgos y volvé a auditar.',
+      ],
+      [
+        'El veredicto está en rojo (verdict: green, findings: 0, noVerdict: 2): corregí los hallazgos y volvé a auditar.',
+      ],
+    ],
+  );
+});
+
+test('16. names each broken rule of the block', () => {
+  const block = formatAuditSummary(recordReport());
+  const problems = (body: string) => {
+    const parsed = parseAuditSummary(body);
+    return parsed.kind === 'invalid' ? parsed.problems : [parsed.kind];
+  };
+  assert.deepEqual(problems(block.replace('scope: full', 'scope: full\nscope: full')), [
+    'scope está repetida',
+  ]);
+  assert.deepEqual(problems(block.replace('scope: full', 'scope full')), [
+    'la línea «scope full» no es clave: valor',
+    'falta scope',
+  ]);
+  assert.deepEqual(problems(block.trimEnd().slice(0, -3)), ['el bloque no se cierra con ```']);
+  assert.deepEqual(problems(block.replace('concurrency: 4', 'concurrency: 9')), [
+    'concurrency: «9» no es válido',
+  ]);
+  assert.deepEqual(problems(block.replace(DOCUMENT, DOCUMENT.toUpperCase())), [
+    `documentHash: «${DOCUMENT.toUpperCase()}» no es válido`,
+  ]);
+  assert.deepEqual(problems(block.replace('taller-audit-summary-1', 'taller-audit-summary-0')), [
+    'el bloque es del formato taller-audit-summary-0 y este check lee taller-audit-summary-1: volvé a correr npm run api:audit',
+  ]);
+});
+
+test('17. the note tells the reviewer about another commit and a dirty tree', () => {
+  const result = evaluateAuditGate({
+    body: formatAuditSummary(recordReport()).replace('cleanTree: true', 'cleanTree: false'),
+    changedPaths: CONTENT_CHANGE,
+    expected: { documentHash: DOCUMENT, harnessHash: HARNESS },
+    headSha: 'a'.repeat(40),
+  });
+  assert.match(
+    result.notes[0],
+    /, distinto: comprobá que lo posterior no toca la superficie; árbol limpio: no;/,
+  );
+});
+
+test('18. each clause of FR-032 is in the surface and what R12 leaves out is not', () => {
+  const audited = [
+    'content/rust/exercises/rust-01/solution.rs',
+    'content/go/manifest.yaml',
+    'content/harness/rust.tpl',
+    'backend/executor/images/go/warm/main.go',
+    'backend/executor/internal/sandbox/profile.go',
+    'backend/api/app/Runs/Program/ProgramRenderer.php',
+    'backend/api/app/Runs/Evidence/ResultClassifier.php',
+    'backend/api/app/Runs/Execution/ReplyKind.php',
+  ];
+  const free = [
+    'content/campaign/rust.yaml',
+    'docker/compose.yaml',
+    'backend/api/config/audit.php.bak',
+  ];
+  assert.deepEqual(auditedPaths([...audited, ...free]), audited);
 });
 
 done();
