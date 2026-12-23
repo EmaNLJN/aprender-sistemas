@@ -26,7 +26,7 @@ function importCreateStatements(array $tables): array
     return $statements;
 }
 
-it('migrates, rolls back from the first import migration and migrates again leaving the same tables and touching no other', function () {
+it('migrates, rolls back from the first migration of D1b and migrates again leaving the same tables and touching no other', function () {
     foreach (IMPORT_MIGRATION_TABLES as $table) {
         expect(Schema::hasTable($table))->toBeTrue();
     }

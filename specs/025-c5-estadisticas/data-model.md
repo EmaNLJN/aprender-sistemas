@@ -47,7 +47,7 @@ C5 no crea tablas ni columnas (spec, FR-005). Este documento fija qué lee, la c
 
 ## Índices candidatos (FR-039)
 
-Entran sólo si la medición de T017 cumple el criterio de [research.md](./research.md), R8. Cada uno va en su propia migración, con `ALGORITHM=INPLACE, LOCK=NONE` y su `down()` (ADR 0006 §10). Se aplican con `taller_migrate`, que tiene `INDEX` y `ALTER`, en horario de poca escritura.
+Entraron los dos: la medición de T017 cumplió el criterio de [research.md](./research.md), R8. Cada uno va en su propia migración, con `ALGORITHM=INPLACE, LOCK=NONE` y su `down()` (ADR 0006 §10). Se aplican con `taller_migrate`, que tiene `INDEX` y `ALTER`, en horario de poca escritura.
 
 ```sql
 -- 2026_10_29_500001_add_attempts_attempted_at_outcome_index.php: el primer candidato.
@@ -58,10 +58,10 @@ ALTER TABLE `attempts` DROP INDEX `attempts_attempted_at_outcome_index`, ALGORIT
 -- 2026_10_29_500002_add_attempts_attempted_at_user_outcome_index.php: el cubriente, si el primero no alcanza.
 -- Reemplaza al anterior, que esta migración borra en su up().
 ALTER TABLE `attempts` DROP INDEX `attempts_attempted_at_outcome_index`,
-  ADD INDEX `attempts_attempted_at_user_outcome_index` (`attempted_at`, `user_id`, `outcome`, `legacy`), ALGORITHM=INPLACE, LOCK=NONE;
+  ADD INDEX `attempts_attempted_at_user_outcome_index` (`attempted_at`, `user_id`, `outcome`, `legacy`, `counted`), ALGORITHM=INPLACE, LOCK=NONE;
 -- down()
 ALTER TABLE `attempts` DROP INDEX `attempts_attempted_at_user_outcome_index`,
   ADD INDEX `attempts_attempted_at_outcome_index` (`attempted_at`, `outcome`), ALGORITHM=INPLACE, LOCK=NONE;
 ```
 
-`counted` es una columna virtual que las consultas leen y que el índice 500002 no guarda: con ella, ese índice **no** es cubriente. Sólo lo sería si las consultas filtraran con `legacy = 0` (y `outcome`), que es lo que la define. T017 lo tiene en cuenta: si el `EXPLAIN` no dice `Using index`, o cambia la consulta o cambia el índice.
+`counted` es una columna virtual que las consultas leen: por eso el índice 500002 la guarda. Sin ella no era cubriente (R8, resultado de T017).
