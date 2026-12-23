@@ -19,8 +19,10 @@
 - [ ] T010 El transporte (`frontend/src/features/progress-sync/api/sync-transport.ts`)
   - **Requisito (2026-12-23).** `sendBatch`, y la lectura de la foto fuera del arranque, necesitan un tiempo máximo: el motor manda un pedido a la vez y uno que nunca responde lo deja sin sincronizar hasta recargar. Al vencer, devuelve `offline`.
 - [ ] T011 El motor, su contexto de React y la API pública (`create-progress-sync.ts`, `index.ts`)
-  - **Pendientes resueltos (2026-12-23).** (1) Si la foto del arranque responde 403 `account_disabled`, o es de otra cuenta, `status` queda en `null` y no en `synced`. (2) `discardEpochCopy()` y `dismissEpochChange()` antes del arranque no hacen nada. (3) Después de `afterSignOut` los cambios de los almacenes no se encolan. (4) Lo que queda en las claves v1 después de importar (una clave que cambió tras el envío) se marca y no se le ofrece a otra cuenta.
+  - **Pendientes resueltos (2026-12-23).** (1) Si la foto del arranque responde 403 `account_disabled`, o es de otra cuenta, `status` queda en `null` y no en `synced`. (2) `discardEpochCopy()` y `dismissEpochChange()` antes del arranque no hacen nada. (3) Después de `afterSignOut('discard')` los cambios no se encolan y lo que escriben los almacenes queda en memoria; con `keep` se siguen encolando. (4) Desde la primera importación del v1 que pudo llegar al servidor, las claves v1 no se le ofrecen a otra cuenta.
   - **No es un defecto: un cambio adelanta un reintento sin `Retry-After`.** R7 sólo declara piso al `Retry-After` (FR-076), FR-063 pide enviar poco después de un cambio y el ritmo queda dentro del de un taller sano: la pausa de 2 s, el máximo de 10 s y los 60 pedidos por minuto. Lo afirma `send-schedule.spec.ts`.
+  - **Anotado (revisión de U2).** `MAX_BATCH_BYTES` sigue en 1,5 MiB: bajarlo a 256 KiB acortaría los envíos en una red lenta, pero `nextBatch` nunca manda una operación que sola pasa el tope, y habría que permitirlo antes. `refusalOf` y `retryAfterOf` de `sync-transport.ts` repiten a `shared/api/http/api-client.ts`: exportarlos cuando F11a esté en `master`.
+  - **Para F13.** `status` puede quedar en `null` después del arranque (403 `account_disabled` u otra cuenta). «Salir» puede esperar hasta 60 s el pedido en curso o el que envía la cola.
 - [ ] T012 Compuerta de U2
 
 ## Phase 3: User Story 2 - Trabajo en dos dispositivos y todo converge (Priority: P1)
@@ -40,6 +42,7 @@
 ## Phase 5: User Story 3 - En una computadora compartida no se mezclan las cuentas (Priority: P1)
 
 - [ ] T020 [US3] El puerto de «Salir» (`frontend/src/features/sign-in/model/sign-out.ts`, sus dos llamadores y `AccountRoot`)
+  - **Anotado (revisión de U2).** Lo que se escribe mientras viaja `POST /api/auth/logout`, después de un envío completo, lo borra el `discard` automático sin avisar.
 - [ ] T021 [US3] El número de intentos vuelve a la revisión (D1c-6)
 - [ ] T022 [US3] Compuerta de U4
 
