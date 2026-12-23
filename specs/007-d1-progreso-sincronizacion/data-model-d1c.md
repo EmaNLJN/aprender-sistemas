@@ -158,7 +158,7 @@ El motor compara el estado anterior de cada almacén (su línea base) con el nue
 | --- | --- | --- |
 | recorrido `language` | Cambió | `preference.set` `routeLanguage` |
 | recorrido `minutes` | Cambió a 15, 25 o 45 | `preference.set` `focusMinutes` |
-| recorrido `completed`, `milestones`, `favorites` | Un id entró o salió | `route.mark` con `kind` `step`, `milestone` o `favorite`, `marked` según el caso |
+| recorrido `completed`, `milestones`, `favorites` | Un id entró o salió | `route.mark` con `kind` `step`, `milestone` o `favorite`, `marked` según el caso. La salida de un id que el contenido publicado no tiene no emite nada: la descartó el almacén al leer, no el alumno |
 | recorrido `quizAnswers[paso]` | Cambió a un entero de 0 o más | `route.quiz` con la versión del contenido publicado |
 | recorrido `notes[lenguaje][campo]` | Cambió | `route.note` |
 | laboratorio `selected[lenguaje]` | Cambió a un id | `preference.set` `labSelectedRust` o `labSelectedGo` |
