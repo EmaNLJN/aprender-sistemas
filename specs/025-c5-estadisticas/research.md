@@ -92,6 +92,86 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 
   Las dos cosas juntas suman `attempts_attempted_at_outcome_index`. Si sigue arriba de 2 s y el `EXPLAIN` no dice `Using index`, se reemplaza por el cubriente `attempts_attempted_at_user_outcome_index (attempted_at, user_id, outcome, legacy)`. Las dos migraciones están en T017.
 
+#### Resultado de T017 (2026-12-23)
+
+**Condiciones.** Máquina compartida de 4 núcleos y 15 GB, con carga entre 4 y 13 durante las corridas (las dos finales, entre 4 y 8). MySQL 9.7.2 con 1 GiB de buffer pool, reiniciado antes de cada corrida de `stats:measure` (en frío; dentro de una corrida, cada lector aprovecha lo que dejaron los anteriores). Escala reducida (D1): 5 000 alumnos, 730 días y 7 500 intentos por día.
+
+| Dato | Valor |
+|---|---|
+| `attempts` | 5 475 000 (5 310 210 cuentan) |
+| `attempt_tests` | 11 491 734 |
+| `exercise_progress` | 1 344 683 |
+| `runs` | 105 000 |
+| Carga sintética | 15 min 55 s |
+| Volumen de MySQL | 3,67 GB antes de los índices; 4,14 GB después |
+
+**Los lectores** (milisegundos). «Original» es el código de C5 sin índices nuevos. «Consultas» corrige las consultas, también sin índices. «500001» suma el primer índice. «Final» es el cubriente 500002, en dos corridas.
+
+| Lector | Original | Consultas | 500001 | Final | Final (2) |
+|---|---|---|---|---|---|
+| `overview`, 30 días por día | 7 527 | 3 413 | 3 088 | 1 995 | 2 274 |
+| `overview`, 366 días por mes | 42 525 | 19 235 | 26 645 | 19 406 | 20 386 |
+| `exercises`, 30 días | 301 529 | 26 719 | 26 419 | 20 890 | 21 313 |
+| `students`, 100 por página | 4 439 | 4 077 | 4 021 | 3 423 | 3 442 |
+| Detalle del alumno, 366 días | 446 | 344 | 434 | 436 | 460 |
+| Ficha | 1 | 1 | 2 | 2 | 1 |
+| `runs`, 50 | 2 | 2 | 3 | 3 | 4 |
+| `queue` | 223 | 223 | 254 | 216 | 184 |
+
+Donde el índice nuevo no interviene, las diferencias entre columnas son carga de la máquina (`overview` de 366 días, de 19 a 27 s).
+
+**Defectos de las consultas** (sin cambiar ningún número; `BucketReadsTest` los cuida):
+
+- Los veredictos por prueba de `exercises` se leían por ejercicio: todo `attempt_tests` y, por cada fila, su intento (268 s). Ahora parten de los intentos del período, con `straight_join`.
+- `overview` leía `attempts`, `exercise_progress`, `users` y `progress_imports` dos veces, para la serie y para los totales. Ahora es una lectura con `WITH ROLLUP`.
+- `exercises` recorría el progreso cuatro veces (sumas, pistas, predicciones y medianas). Ahora son dos.
+
+**Los planes de los lentos, con el índice final:**
+
+| Consulta | Tiempo | Plan |
+|---|---|---|
+| Intentos de `overview`, 30 días | 1,4 a 1,6 s | `a`: `range` sobre el cubriente, `Using index`; `u`: `eq_ref`; `Using temporary; Using filesort` por el `count(distinct)` |
+| Intentos de `overview`, 366 días | 18 a 19 s | El optimizador parte de `u` y lee `a` por `(user_id, exercise_id, attempted_at)`: 2,7 millones de filas. Forzar el cubriente dio 17 s, así que no se fuerza |
+| Alumnos por catálogo (`exercises`) | 6,5 s | `u` y `p` enteros, y una tabla temporal de unos 130 000 grupos (alumno, catálogo, lenguaje y nivel) |
+| Sumas y medianas del progreso | 5,0 a 5,2 s | `u`, y `p` por `eq_ref`: 1,34 millones de filas |
+| Intentos por ejercicio | 3,4 a 3,6 s | `a`: `ref` sobre `(exercise_id, attempted_at, outcome)` |
+| Pistas y predicciones | 3,2 a 3,6 s | Como las sumas |
+| Veredictos por prueba | 1,8 a 1,9 s | `a`: `range` sobre el cubriente, `Using index`; `t`: `ref` por la clave primaria |
+| Intentos de la lista de alumnos | 3,4 s | `a`: `range` sobre `(user_id, …)`, 109 000 filas con su fila completa (`Using index condition`) |
+
+**La decisión sobre los índices: entran 500001 y 500002.**
+
+- Con las consultas corregidas, `overview` de 30 días tardaba 3,4 s y los veredictos 5,5 s, los dos con `a` en `type ALL` (4,8 millones de filas estimadas): el criterio pide 500001.
+- Con 500001, `overview` de 30 días seguía en 3,1 s y sin `Using index`: el criterio pide 500002.
+- El 500002 del plan, `(attempted_at, user_id, outcome, legacy)`, no es cubriente (2,8 s, `Using index condition`). La migración suma `counted`, la columna virtual que las consultas leen: así dice `Using index`, y los veredictos pasan de 2,5 a 1,9 s.
+
+| Costo | 500001 | 500002 del plan | 500002 con `counted` |
+|---|---|---|---|
+| Tamaño | 130 MB | 185 MB | 197 MB |
+| `ALTER … INPLACE, LOCK=NONE` | 14 a 17 s | 13 s | 20 a 23 s |
+
+Escritura: insertar 100 000 intentos en un lote (y deshacerlo) tardó una mediana de 3,7 s sin el índice y 3,6 s con el final, en tres rondas alternadas de tres medidas cada una, con valores de 2,4 a 7,9 s. El costo no se distingue del ruido de la máquina.
+
+**El disparador del §9 salta (FR-040).** Con los índices siguen por encima de 2 s `overview` (366 días, y 30 días al límite), `exercises` y la lista de alumnos. Además, hay consultas que pasan el tope de 5 s (`STATS_MAX_EXECUTION_MS`): a esta escala, `overview` de 366 días y `exercises` responderían 503 `stats_timeout`, y como un error no se guarda, la caché no ayuda.
+
+**Extrapolación a la escala completa** (30 000 intentos por día). Es una estimación, no una medición: los intentos son cuatro veces más y el progreso no crece (ya está casi completo, 5 000 alumnos por 274 ejercicios). Se supone que el tiempo crece en proporción, y es optimista, porque los datos dejan de entrar en el buffer pool.
+
+| Lector | Medido | Estimado |
+|---|---|---|
+| `overview`, 30 días | 2,0 a 2,3 s | 8 a 9 s |
+| `overview`, 366 días | 19 a 20 s | 80 s |
+| `exercises`, 30 días | 21 s | 40 s |
+| `students`, 100 por página | 3,4 s | 14 s |
+| Detalle del alumno | 0,45 s | 2 s |
+
+El volumen rondaría 14 GB (unos 0,8 GB del índice nuevo) y la carga sintética, más de una hora.
+
+**Recomendación (no se construye en C5; decide el usuario):**
+
+1. Rollups diarios (§9), que llena el `scheduler`: uno de intentos y veredictos por día y ejercicio, para `overview` y `exercises`, más uno de días por alumno para «alumnos que ejecutaron» (un `count(distinct)` no se suma entre días). Las cifras del progreso actual (catálogos, sumas, pistas y predicciones) necesitan su propio resumen por ejercicio.
+2. Una réplica de lectura sola no acorta estos tiempos: aísla a los alumnos de la carga, pero las consultas tardan lo mismo y siguen chocando con el tope.
+3. Para la lista de alumnos, un índice cubriente por alumno (el ejemplo de FR-039) sí alcanza: con `(user_id, attempted_at, legacy, counted)` el lector bajó de 4,5 s a 0,15 s. **No entró:** no cumple el criterio de arriba (su plan es `range`, no `ALL` ni `index`) y no está entre los candidatos del plan. Ocupa 191 MB y la escritura en lote fue de una mediana de 4,2 s a 5,8 s, con mucho ruido.
+
 ### R10. Las habilidades `viewStats` y `viewRunMetadata` del §4.5
 
 - **Decisión:** las cubre el grupo `admin` de C3b (`account.admin` y `throttle:admin`), sin Gates propios.
@@ -108,11 +188,11 @@ El usuario respondió las tres decisiones del plan con la opción recomendada:
 
 ## Pendientes de T017 (revisión de la implementación)
 
-Tres límites conocidos que no salen con un cambio chico. La medición a escala de T017 dice si importan:
+Tres límites que la revisión dejó para medir a escala. Los tres quedan como están, con su número (105 000 ejecuciones, 14 días):
 
-- **`runs?since=`:** `runs` no tiene índice por `created_at`, así que la lista recorre la clave primaria desde la más nueva y, con menos filas que la página desde esa fecha, llega hasta el final (una fecha futura recorre toda la tabla, que la poda limita a 14 días). Acotar por id supondría atar el filtro a la forma del UUIDv7.
-- **`runs?user=`:** el plan lo elige el optimizador entre `runs_user_id_created_at_index`, con un `filesort` de todas las ejecuciones de la cuenta, y la clave primaria, filtrando. Falta medirlo a escala con una cuenta de pocas ejecuciones.
-- **El tope de `exercises`:** `MAX_EXECUTION_TIME` es por consulta y la ruta hace una docena larga, así que un pedido puede tardar varias veces el tope sin responder 503. Un tope por pedido necesita que `StatsRows` lleve la cuenta del tiempo gastado.
+- **`runs?since=`:** `runs` no tiene índice por `created_at`, así que la lista recorre la clave primaria desde la más nueva y, con menos filas que la página desde esa fecha, llega hasta el final. Una fecha futura recorre las 105 000 filas en 0,15 s; a la escala completa serían unas cuatro veces más, por debajo de 2 s. Acotar por id supondría atar el filtro a la forma del UUIDv7.
+- **`runs?user=`:** el optimizador elige la clave primaria, filtrando: 0,14 s para una cuenta con 7 ejecuciones y 0,25 s para una con 40. No hace falta forzar el índice.
+- **El tope de `exercises`:** `MAX_EXECUTION_TIME` es por consulta y la ruta hace una docena larga: a esta escala suma unos 21 s con consultas de hasta 6,5 s. Las que pasan los 5 s ya cortan con 503; un tope por pedido necesitaría que `StatsRows` lleve la cuenta del tiempo gastado, y conviene decidirlo junto con los rollups.
 
 ## Context7
 
