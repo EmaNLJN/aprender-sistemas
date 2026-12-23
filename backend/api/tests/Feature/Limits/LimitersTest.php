@@ -126,3 +126,11 @@ it('allows 120 admin requests a minute per account', function () {
 
     $this->actingAs($account)->postJson('/api/probe/admin')->assertStatus(429);
 });
+
+it('limits forgotten passwords per minute and per hour', function () {
+    $request = Illuminate\Http\Request::create('/api/auth/forgot-password', 'POST');
+
+    $limits = RateLimiter::limiter('forgot-password')($request);
+
+    expect(collect($limits)->map(fn ($limit) => [$limit->maxAttempts, $limit->decaySeconds])->all())->toBe([[5, 60], [20, 3600]]);
+});

@@ -12,6 +12,7 @@ const OPEN_ROUTES = [
     'api/auth/invitations/lookup',
     'api/auth/invitations/accept',
     'api/auth/reset-password',
+    'api/auth/forgot-password',
 ];
 
 /** @return list<array{string, string}> the method and path of every protected route that modifies */

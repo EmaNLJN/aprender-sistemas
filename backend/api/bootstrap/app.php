@@ -5,6 +5,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\DropInvalidSession;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureExpectedAccount;
+use App\Http\Middleware\EnsureMailAvailable;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\RequirePassword;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/api/deletion.php',
             __DIR__.'/../routes/api/progress-import.php',
             __DIR__.'/../routes/api/progress-reset.php',
+            __DIR__.'/../routes/api/recovery.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/api/up',
@@ -63,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'account.active' => EnsureUserIsActive::class,
             'account.expected' => EnsureExpectedAccount::class,
             'account.admin' => EnsureUserIsAdmin::class,
+            'mail.available' => EnsureMailAvailable::class,
         ]);
         // Laravel's default list without ThrottleRequests: a throttle runs where the route declares it, as the
         // C3b contract orders (throttle:admin after account.admin, password.confirm before throttle:export).
