@@ -367,7 +367,7 @@ describe('when it talks to the server (R7)', () => {
     };
     backing.setItem(
       'taller-v2:41:cola',
-      JSON.stringify({ format: 1, touchedAt: T1, deferred: [], operations: [operation] }),
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [operation] }),
     );
     await engine.boot(options);
     engine.start();

@@ -86,10 +86,10 @@ function storedQueueOf(text: string): StoredQueue | null {
   } catch {
     return null;
   }
-  const record = value as { operations?: unknown; deferred?: unknown; touchedAt?: unknown };
-  if (!Array.isArray(record.operations) || !Array.isArray(record.deferred)) return null;
+  const record = value as { operations?: unknown; touchedAt?: unknown };
+  if (!Array.isArray(record.operations)) return null;
   const touchedAt = typeof record.touchedAt === 'string' ? Date.parse(record.touchedAt) : NaN;
-  return { pending: record.operations.length + record.deferred.length, touchedAt };
+  return { pending: record.operations.length, touchedAt };
 }
 
 function createdAtOf(text: string): number {

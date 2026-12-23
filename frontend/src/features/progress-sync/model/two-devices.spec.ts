@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProgressSync } from './create-progress-sync';
+import { CONTENT_VERSION } from './progress-context.fixture';
 import type { ProgressSnapshot } from './progress-snapshot';
 import { bootOptions, countingFill, fakeScheduler, fakeStores } from './progress-sync.fixture';
 import { connectTo, createSyncServer, type SyncServer } from './sync-server.fixture';
@@ -220,5 +221,24 @@ describe('«Borrar todo» with requests on their way', () => {
     await clock.advance(MINUTE);
     await done;
     expect(laptop.link.sends).toEqual([]);
+  });
+});
+
+describe('an answer given with an older content than the server has (FR-007)', () => {
+  it('earns its flag after signing out and in again with the new content', async () => {
+    const { clock, server, device } = account();
+    server.publish('f'.repeat(32));
+    const school = await device();
+    school.local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { prediction: 2, predictionCorrect: true };
+    });
+    await clock.advance(MINUTE);
+    expect(server.areas().exercises[0].predictionCorrect.value).toBe(false);
+    await school.engine.flushNow();
+    school.engine.afterSignOut('discard');
+    server.publish(CONTENT_VERSION);
+    await school.open();
+    await clock.advance(MINUTE);
+    expect(server.areas().exercises[0].predictionCorrect.value).toBe(true);
   });
 });

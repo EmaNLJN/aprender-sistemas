@@ -20,7 +20,7 @@ import {
   type ProgressSnapshot,
 } from './progress-snapshot';
 import { enqueue, nextBatch, settle, type Stamp } from './queue';
-import { reevaluate } from './reevaluate';
+import { reevaluate, unflaggedAnswers } from './reevaluate';
 import {
   emptyAreas,
   type ProgressAreas,
@@ -264,11 +264,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function enqueueBodies(bodies: readonly OperationBody[]): void {
     if (bodies.length === 0) return;
-    const changed = new Set(bodies.map(fieldKeyOf));
     updateQueue((record) => ({
       ...record,
       operations: enqueue(record.operations, bodies, inFlight, stamp),
-      deferred: record.deferred.filter((operation) => !changed.has(fieldKeyOf(operation))),
     }));
     if (!copyStored) writeCopy();
     if (state.getState().status === 'synced') patch({ status: 'pending' });
@@ -360,7 +358,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The copy is written before the queue is emptied: a failed write leaves the stored queue whole.
   function setQueueAside(epoch = copy.epoch): void {
     keepEpochCopy(queueRecord().operations, epoch);
-    updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
+    updateQueue((record) => ({ ...record, operations: [] }));
   }
 
   function epochNotice(resetAt: string | null): void {
@@ -403,6 +401,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     adoptPhoto(photo, etag);
     lastContactAt = scheduler.now();
     if (moved) epochNotice(photo.resetAt);
+    regradeFromRows();
     return moved;
   }
 
@@ -463,7 +462,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
   }
 
-  function regrade(stale: readonly Operation[], waiting: readonly Operation[]): OperationBody[] {
+  function regrade(
+    stale: readonly OperationBody[],
+    waiting: readonly Operation[],
+  ): OperationBody[] {
     const { context } = opened();
     const answeredAgain = new Set(waiting.map(fieldKeyOf));
     return stale
@@ -471,14 +473,15 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       .filter((body) => !answeredAgain.has(fieldKeyOf(body)));
   }
 
-  // R11: a deferred answer waits until this document has the content the server grades with.
-  function regradeDeferred(): void {
-    const { deferred } = queueRecord();
-    if (deferred.length === 0 || copy.contentVersion !== opened().context.contentVersion) return;
+  // R11: an answer stored without its flag is graded again once this document has the content the
+  // server grades with. Only fresh rows: stale ones could answer over another device.
+  function regradeFromRows(): void {
+    if (copy.contentVersion !== opened().context.contentVersion) return;
+    const bodies = regrade(unflaggedAnswers(copy.areas), queueRecord().operations);
+    if (bodies.length === 0) return;
     updateQueue((record) => ({
       ...record,
-      operations: enqueue(record.operations, regrade(deferred, record.operations), inFlight, stamp),
-      deferred: [],
+      operations: enqueue(record.operations, bodies, inFlight, stamp),
     }));
   }
 
@@ -522,12 +525,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       const remaining = restamped(settlement.remaining, batch);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       regradedCount = regraded.length;
-      const deferred = sameContent ? record.deferred : [...record.deferred, ...settlement.stale];
-      return {
-        ...record,
-        operations: enqueue(remaining, regraded, inFlight, stamp),
-        deferred,
-      };
+      return { ...record, operations: enqueue(remaining, regraded, inFlight, stamp) };
     });
     project(response.changes, false);
     const rejectedCount = state.getState().rejectedCount + rejected;
@@ -750,7 +748,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const handle = scheduler.setTimeout(() => controller.abort(), wait);
     const read = await transport.readProgress(hadCopy ? copy.etag : null, controller.signal);
     scheduler.clearTimeout(handle);
-    if (read.kind === 'not-modified') return false;
+    if (read.kind === 'not-modified') {
+      regradeFromRows();
+      return false;
+    }
     if (read.kind === 'failed') {
       await handleFailure(read.failure);
       return false;
@@ -782,7 +783,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       });
     baseline = readAll();
     const moved = await bootPhoto(stored !== null);
-    regradeDeferred();
     project(copy.areas, moved);
     refreshCounts();
     if (state.getState().status === null)

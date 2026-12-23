@@ -15,7 +15,7 @@
 | `taller-v2:<id>:taller-campaign-v1` (y respaldos) | La campaña en su forma v1 | `campaignEngine`; la etapa, sólo la proyección |
 | `taller-v2:<id>:taller-systems-v1` (y respaldos) | Sistemas en su forma v1 | `systemsEngine`; la etapa, sólo la proyección |
 | `taller-v2:<id>:copia` | `CopyRecord`: la copia del servidor, con el reloj de cada campo y sus lápidas, y lo último que supo de él | El motor de D1c, al recibir una foto o un delta. Una cuenta nueva con la foto vacía (revisión 0, sin filas) no la escribe: un arranque sin progreso no escribe nada (FR-072) |
-| `taller-v2:<id>:cola` | `QueueRecord`: la cola y las respuestas viejas que falta volver a evaluar | El motor, en cada cambio y en cada respuesta |
+| `taller-v2:<id>:cola` | `QueueRecord`: la cola | El motor, en cada cambio y en cada respuesta |
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
 | `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está | La importación del v1 confirmada (201 o 200) |
@@ -45,7 +45,6 @@ export interface QueueRecord {
   readonly format: 1;
   readonly touchedAt: string; // ISO: el último cambio, respuesta o salida
   readonly operations: readonly Operation[];
-  readonly deferred: readonly Operation[]; // stale_content que se reevalúa con el contenido nuevo
 }
 
 export interface EpochCopyRecord {
@@ -145,7 +144,7 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 
 | `taller-v2:<otro>:cola` | `taller-v2:<otro>:copia-epoca` | Qué pasa |
 | --- | --- | --- |
-| Ausente, o legible con `operations` y `deferred` vacías | Ausente | **Sincronizado:** se borran todas sus claves |
+| Ausente, o legible con `operations` vacía | Ausente | **Sincronizado:** se borran todas sus claves |
 | Legible con algo pendiente, o con copia de la época | — | Si `touchedAt` tiene más de 30 días (`2 592 000 000` ms), **vencido**: se borran todas sus claves. Si no, queda |
 | Ausente | Presente | Vence igual, a los 30 días del `createdAt` de la copia; si no se puede leer, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |

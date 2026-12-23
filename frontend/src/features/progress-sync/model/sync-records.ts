@@ -22,7 +22,6 @@ export interface QueueRecord {
   readonly format: 1;
   readonly touchedAt: string;
   readonly operations: readonly Operation[];
-  readonly deferred: readonly Operation[];
 }
 
 export interface EpochCopyRecord {
@@ -86,14 +85,13 @@ export function blankQueue(now: Date): QueueRecord {
     format: 1,
     touchedAt: now.toISOString(),
     operations: [],
-    deferred: [],
   };
 }
 
 export function readQueue(storage: StorageLike): QueueRecord | null {
   const value = parsed(storage, QUEUE_KEY);
   if (value === null || typeof value.touchedAt !== 'string') return null;
-  if (!Array.isArray(value.operations) || !Array.isArray(value.deferred)) return null;
+  if (!Array.isArray(value.operations)) return null;
   return value as unknown as QueueRecord;
 }
 

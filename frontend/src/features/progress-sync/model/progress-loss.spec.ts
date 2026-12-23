@@ -11,7 +11,7 @@ import {
   fakeTransport,
   upToDate,
 } from './progress-sync.fixture';
-import { photoFactory } from './server-rows.factory';
+import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
 
 const T1 = '2026-10-28T11:00:00.000Z';
 const NEWER_CONTENT = 'fedcba9876543210fedcba9876543210';
@@ -74,15 +74,8 @@ function predict(local: ReturnType<typeof fakeStores>, prediction: number): void
   });
 }
 
-function storedQueue(answers: {
-  operations?: readonly Operation[];
-  deferred?: readonly Operation[];
-}): string {
-  return JSON.stringify({ format: 1, touchedAt: T1, operations: [], deferred: [], ...answers });
-}
-
-const deferredPrediction: Operation = {
-  id: 'deferred-1',
+const fromAnotherTab: Operation = {
+  id: 'other-tab',
   at: T1,
   type: 'exercise.prediction',
   exerciseId: 'rust-01',
@@ -108,10 +101,9 @@ describe('the copy of an old epoch (FR-071, FR-075)', () => {
 
   it('adds to the copy another tab left instead of replacing it', async () => {
     const { engine, network, clock, local, backing } = await booted();
-    const fromOtherTab = { ...deferredPrediction, id: 'other-tab' };
     backing.setItem(
       'taller-v2:41:copia-epoca',
-      JSON.stringify({ format: 1, epoch: 1, createdAt: T1, operations: [fromOtherTab] }),
+      JSON.stringify({ format: 1, epoch: 1, createdAt: T1, operations: [fromAnotherTab] }),
     );
     network.sends.push(epochMismatch);
     network.reads.push(emptyEpoch(2));
@@ -142,10 +134,9 @@ describe('the copy of an old epoch (FR-071, FR-075)', () => {
 
   it.each(['discard', 'shared'])('does not drop the copy another tab left (%s)', async (path) => {
     const { engine, backing } = await booted();
-    const fromOtherTab = { ...deferredPrediction, id: 'other-tab' };
     backing.setItem(
       'taller-v2:41:copia-epoca',
-      JSON.stringify({ format: 1, epoch: 1, createdAt: T1, operations: [fromOtherTab] }),
+      JSON.stringify({ format: 1, epoch: 1, createdAt: T1, operations: [fromAnotherTab] }),
     );
     if (path === 'discard') engine.afterSignOut('discard');
     else await engine.enterSharedMode();
@@ -190,42 +181,35 @@ describe('grading a stale answer again (FR-007, FR-064)', () => {
     expect(network.calls.sends[1].operations).toMatchObject([{ answer: 0 }]);
   });
 
-  it('forgets a deferred answer once the question is answered again', async () => {
-    const { network, clock, local, backing } = await booted();
-    network.sends.push((envelope) => {
-      const answer = staleAnswer(envelope);
-      if (answer.kind !== 'answered') return answer;
-      return { ...answer, response: { ...answer.response, contentVersion: NEWER_CONTENT } };
-    });
-    predict(local, 2);
-    await clock.advance(2_000);
-    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).deferred).toHaveLength(1);
-    predict(local, 0);
-    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).deferred).toEqual([]);
-  });
-
-  async function bootedWithDeferred(serverContent: string) {
+  async function bootedWithStoredAnswer(serverContent: string, answer = 2) {
     const setup = engineWith();
+    const row = exerciseRowFactory.build({ prediction: { answer, at: T1 } });
     setup.network.reads.push({
       kind: 'photo',
-      photo: photoFactory.build({ contentVersion: serverContent }),
+      photo: photoFactory.build({
+        revision: 1,
+        contentVersion: serverContent,
+        areas: areasWith({ exercises: [row] }),
+      }),
       etag: null,
     });
-    const { options, backing } = bootOptions();
-    backing.setItem('taller-v2:41:cola', storedQueue({ deferred: [deferredPrediction] }));
-    await setup.engine.boot(options);
-    return JSON.parse(backing.getItem('taller-v2:41:cola')!);
+    await setup.engine.boot(bootOptions().options);
+    setup.engine.start();
+    await setup.clock.advance(0);
+    return setup.network.calls.sends.flatMap((envelope) => envelope.operations);
   }
 
-  it('keeps it deferred while the document is older than the server content', async () => {
-    const queue = await bootedWithDeferred(NEWER_CONTENT);
-    expect(queue.deferred).toHaveLength(1);
-    expect(queue.operations).toEqual([]);
+  it('leaves a stored answer alone while the document is older than the server content', async () => {
+    expect(await bootedWithStoredAnswer(NEWER_CONTENT)).toEqual([]);
   });
 
   it('grades it at boot once the document has the server content', async () => {
-    const queue = await bootedWithDeferred(CONTENT_VERSION);
-    expect(queue.deferred).toEqual([]);
-    expect(queue.operations).toMatchObject([{ answer: 2, correct: true }]);
+    expect(await bootedWithStoredAnswer(CONTENT_VERSION)).toMatchObject([
+      { type: 'exercise.prediction', answer: 2, correct: true },
+    ]);
+  });
+
+  it('sends nothing for a stored answer that is wrong', async () => {
+    expect(await bootedWithStoredAnswer(CONTENT_VERSION, 0)).toEqual([]);
   });
 });

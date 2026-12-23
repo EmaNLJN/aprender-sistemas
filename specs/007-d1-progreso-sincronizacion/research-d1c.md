@@ -43,7 +43,7 @@ Cada decisión dice qué se eligió, por qué, qué se descartó y cómo se veri
 
 - **Decisión.** La cola vive en `taller-v2:<id>:cola` y cada cambio la lee, la modifica y la escribe en el mismo turno. Una operación nueva reemplaza a la que espera con la misma clave de campo (data-model-d1c.md §3.2) **con un `id` nuevo**. Lo que está en camino lo lleva cada pestaña en memoria y nunca se reemplaza.
 - **Por qué.** La spec acepta que dos pestañas manden la misma operación y que la segunda reciba `duplicate` (Edge Cases). Si se juntara conservando el `id`, una pestaña podría mandar el valor viejo con ese `id` mientras la otra manda el nuevo con el mismo: `uuid_reused`, y el valor nuevo no se aplica (FR-014). Con un `id` nuevo, en el peor caso llegan los dos y gana el reloj más nuevo. Un lote sin respuesta se reenvía con los mismos `id` (FR-064) porque esas operaciones siguen en la cola.
-- **Verificación.** Una spec de la cola junta tres escrituras de una reflexión en una operación con el último texto; otra no reemplaza una operación en camino; otra resuelve `applied`, `duplicate` y `rejected` y conserva `stale_content` en `deferred`.
+- **Verificación.** Una spec de la cola junta tres escrituras de una reflexión en una operación con el último texto; otra no reemplaza una operación en camino; otra resuelve `applied`, `duplicate` y `rejected` y devuelve las `stale_content`.
 
 ## R6. Aplicar filas: una fila ausente no borra, y un cambio pendiente gana si es más nuevo
 
@@ -88,7 +88,7 @@ Cada decisión dice qué se eligió, por qué, qué se descartó y cómo se veri
 
 ## R11. `stale_content`: se vuelve a evaluar con el contenido que corresponde
 
-- **Decisión.** Una respuesta `stale_content` (o `duplicate` con ese motivo) sale de la cola. Si la `contentVersion` de la respuesta es la publicada en este documento, el motor vuelve a corregir la respuesta con ese contenido y, si da correcta, encola una operación nueva con esa versión; si la versión es otra, la guarda en `deferred` y la evalúa el próximo arranque, con el contenido nuevo. `route.quiz` no tiene bandera: sale de la cola sin más.
+- **Decisión.** Una respuesta `stale_content` (o `duplicate` con ese motivo) sale de la cola. Si la `contentVersion` de la respuesta es la publicada en este documento, el motor vuelve a corregir la respuesta con ese contenido y, si da correcta, encola una operación nueva con esa versión; si la versión es otra, no guarda nada: la respuesta queda en la fila, sin bandera, y el arranque que tenga el contenido del servidor la vuelve a corregir desde las filas, con una foto fresca. *(Cambiado el 2026-12-23: la lista `deferred` se perdía al salir con descarte.)* `route.quiz` no tiene bandera: sale de la cola sin más.
 - **Por qué.** FR-064 y FR-007: el servidor guardó la respuesta por su reloj y sólo falta la bandera, que decide el cliente con el contenido vigente (D39). Corregir con un contenido viejo repetiría el error.
 
 ## R12. La importación del v1 del navegador
