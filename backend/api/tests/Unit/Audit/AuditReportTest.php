@@ -1,5 +1,6 @@
 <?php
 
+use App\Audit\AuditProgram;
 use App\Audit\AuditRefused;
 use App\Audit\AuditReportText;
 use App\Audit\HostStamps;
@@ -8,6 +9,7 @@ use App\Audit\ProgramRole;
 use App\Runs\Evidence\TestVerdict;
 use App\Runs\Evidence\Verdict;
 use App\Runs\ExecutorPhase;
+use App\Runs\Program\ComposedProgram;
 use App\Runs\RunLanguage;
 use App\Runs\RunReason;
 use App\Runs\RunStatus;
@@ -88,4 +90,44 @@ it('rejects host stamps that are not a commit, yes or no, or an image id (FR-020
     'a short commit' => [['dd870a9c', null, null, null], '--commit tiene que ser el hash completo de un commit y llegó «dd870a9c».'],
     'a clean tree that is not yes or no' => [[null, 'si', null, null], '--clean-tree admite yes o no y llegó «si».'],
     'an image tag' => [[null, null, 'taller-sandbox-rust:local', null], '--rust-image tiene que ser «sha256:» y 64 hexadecimales y llegó «taller-sandbox-rust:local».'],
+    'a Go image tag' => [[null, null, null, 'taller-sandbox-go:local'], '--go-image tiene que ser «sha256:» y 64 hexadecimales y llegó «taller-sandbox-go:local».'],
+    'a commit with a line break' => [[str_repeat('a', 40)."\n", null, null, null], '--commit tiene que ser el hash completo de un commit'],
+    'an image with a line break' => [[null, null, 'sha256:'.str_repeat('1', 64)."\n", null], '--rust-image tiene que ser «sha256:» y 64 hexadecimales'],
 ]);
+
+it('keeps the host stamps it receives: a commit of 40 or 64 digits, yes or no, and each image apart (FR-020)', function (?string $commit, ?string $option, ?bool $cleanTree) {
+    $rust = 'sha256:'.str_repeat('1', 64);
+    $go = 'sha256:'.str_repeat('2', 64);
+
+    $stamps = HostStamps::fromOptions($commit, $option, $rust, $go);
+
+    expect([$stamps->commit, $stamps->cleanTree, $stamps->rustImage, $stamps->goImage])->toBe([$commit, $cleanTree, $rust, $go]);
+})->with([
+    'a clean tree and a SHA-1 commit' => [str_repeat('a', 40), 'yes', true],
+    'a dirty tree and a SHA-256 commit' => [str_repeat('b', 64), 'no', false],
+    'without the npm entry' => [null, null, null],
+]);
+
+it('measures each language against its own compile limit, in the JSON and in the text (FR-022)', function () {
+    $judge = new ProgramJudge(AuditCases::limits());
+    $go = new AuditProgram(AuditCases::exercise('go-01', language: RunLanguage::Go), ProgramRole::Solution, null, new ComposedProgram('program', ['t1', 't2'], false, str_repeat('a', 32)), str_repeat('3', 64));
+    $report = AuditCases::reportWith([
+        $judge->judge(AuditCases::program(), AuditCases::result(compileMs: 7600), AuditCases::verdict(RunStatus::Passed)),
+        $judge->judge($go, AuditCases::result(compileMs: 7600), AuditCases::verdict(RunStatus::Passed)),
+    ]);
+    $json = json_decode($report->json(), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($json['totals']['timing']['rust']['compile'])->toBe(['programs' => 1, 'medianMs' => 7600, 'maxMs' => 7600, 'minMarginMs' => 12400, 'limitMs' => 20000])
+        ->and($json['totals']['timing']['go']['compile'])->toBe(['programs' => 1, 'medianMs' => 7600, 'maxMs' => 7600, 'minMarginMs' => 7400, 'limitMs' => 15000])
+        ->and($json['programs'][1]['compile'])->toBe(['ms' => 7600, 'limitMs' => 15000, 'marginMs' => 7400, 'ratio' => 0.507])
+        ->and((new AuditReportText($report, AuditCases::limits()))->lines())->toContain('  go compilar: mediana 7,60 s · máximo 7,60 s · margen mínimo 7,40 s de 15,00 s');
+});
+
+it('writes the JSON indented, with plain slashes and accents, and one final line break (FR-019)', function () {
+    $json = AuditCases::exampleReport()->json();
+
+    expect($json)->toStartWith("{\n    \"format\": \"taller-curriculum-audit-1\",\n")
+        ->and($json)->toEndWith("\n}\n")
+        ->and($json)->toContain('"label": "Reactor vacío"')
+        ->and($json)->toContain('\n --> /tmp/main.rs:12:57"');
+});
