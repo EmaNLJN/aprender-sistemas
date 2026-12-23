@@ -4,11 +4,9 @@ use App\Auth\Invitations;
 use App\Auth\IssuedResetLink;
 use App\Auth\Role;
 use App\Jobs\SendMail;
-use App\Logging\SecretScrubber;
 use App\Mail\OutgoingMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
-use Monolog\Handler\StreamHandler;
 use Tests\Support\MailWorld;
 
 beforeEach(function () {
@@ -24,10 +22,10 @@ beforeEach(function () {
 });
 
 it('writes the three links with their tokens and the address scrubbed when the log mailer is used', function () {
-    $stream = fopen('php://memory', 'w+');
-    $logger = Log::channel('stderr')->getLogger();
-    $logger->setHandlers([new StreamHandler($stream)]);
-    $logger->pushProcessor(new SecretScrubber);
+    // The channel as config/logging.php builds it, with only its destination moved: its processors are what is tested.
+    $file = (string) tempnam(sys_get_temp_dir(), 'mail-log-');
+    config(['logging.channels.stderr.handler_with.stream' => $file]);
+    Log::forgetChannel('stderr');
     $invitation = app(Invitations::class)->issue('ana@x.com', Role::Student, null);
     $resetToken = str_repeat('r', 64);
     $verificationToken = '12.1760000000.'.str_repeat('f', 64);
@@ -40,7 +38,8 @@ it('writes the three links with their tokens and the address scrubbed when the l
     MailWorld::runWorker();
     MailWorld::runWorker();
 
-    $written = stream_get_contents($stream, offset: 0);
+    $written = (string) file_get_contents($file);
+    unlink($file);
     expect($written)->toContain('invitacion=[redactado]')
         ->toContain('restablecer=[redactado]')
         ->toContain('verificar=[redactado]')
