@@ -63,7 +63,7 @@ const CampaignPage = ({
   };
 
   const chooseFilter = (filter: MissionFilter, button: HTMLButtonElement) => {
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the pressed filter has to exist before it keeps the focus
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the filter takes the focus already drawn as pressed
     flushSync(() => updateSession((current) => setMissionFilter(current, filter)));
     button.focus({ preventScroll: true });
   };
@@ -71,7 +71,7 @@ const CampaignPage = ({
   const answerCheckpoint = (worldId: string, index: number, option: HTMLButtonElement) => {
     const before = campaignEngine.getWorlds(language).find((item) => item.id === worldId);
     let result!: CheckpointAnswerResult;
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the marked option has to exist before it keeps the focus
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the option takes the focus already drawn as marked
     flushSync(() => {
       result = campaignEngine.answerCheckpoint(worldId, index);
     });

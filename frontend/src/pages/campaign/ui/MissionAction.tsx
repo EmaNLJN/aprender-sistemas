@@ -14,8 +14,8 @@ const MissionAction = ({ world, mission, boss, mastered }: MissionActionProps) =
       <details className="mission-requirements">
         <summary>Ver qué falta para entrar</summary>
         <ul>
-          {mission.reasons.map((reason, index) => (
-            <li key={index}>{reason}</li>
+          {mission.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
           ))}
         </ul>
       </details>

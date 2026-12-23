@@ -41,7 +41,7 @@ const OpenWorld = ({
         </div>
         <ol>
           {world.guide?.map((step, index) => (
-            <li key={index}>
+            <li key={step}>
               <span>{`0${index + 1}`}</span>
               {step}
             </li>
@@ -49,6 +49,7 @@ const OpenWorld = ({
         </ol>
       </div>
       <WorldProgress
+        key={`progress-${world.id}`}
         world={world}
         nextWorld={nextWorld}
         missions={missions}
@@ -78,7 +79,7 @@ const OpenWorld = ({
           />
         ))}
       </div>
-      <WorldCheckpoint world={world} onAnswer={onAnswer} />
+      <WorldCheckpoint key={`checkpoint-${world.id}`} world={world} onAnswer={onAnswer} />
     </>
   );
 };

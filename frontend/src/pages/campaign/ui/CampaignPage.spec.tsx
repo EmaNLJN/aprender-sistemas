@@ -175,6 +175,54 @@ describe('CampaignPage', () => {
     expect(screen.getByRole('button', { name: 'Siguiente mundo →' })).toBeInTheDocument();
   });
 
+  it('answering a completed world again keeps it completed and does not celebrate twice', async () => {
+    const { user, notify } = renderCampaignPage(rustSetup({ labState: masterLabState }));
+    const [optionA, optionB] = within(checkpointRegion()).getAllByRole('button');
+    await user.click(optionB);
+    vi.mocked(celebrate).mockClear();
+
+    await user.click(optionB);
+
+    expect(notify).toHaveBeenLastCalledWith(
+      'Checkpoint superado. Tu explicación conecta las piezas.',
+    );
+
+    await user.click(optionA);
+
+    const passed = screen.getByRole('region', { name: 'Una idea que ya podés explicar.' });
+    expect(within(passed).getByRole('status')).toHaveTextContent('Revisemos esa idea.');
+    expect(notify).toHaveBeenLastCalledWith('Leé el porqué y probá otra explicación.');
+    expect(hasStatusWith('Insignia conseguida: Piloto de estados')).toBe(true);
+    expect(celebrate).not.toHaveBeenCalled();
+  });
+
+  it('choosing another world draws new live regions instead of announcing the change', async () => {
+    const { user } = renderCampaignPage(
+      rustSetup({ stored: masterCampaignStorage, labState: masterLabState }),
+    );
+    await user.click(screen.getByRole('button', { name: /^Mundo 1: / }));
+    const regions = screen.getAllByRole('status');
+
+    await user.click(screen.getByRole('button', { name: /^Mundo 2: / }));
+
+    expect(regions).toHaveLength(2);
+    for (const region of regions) expect(region).not.toBeInTheDocument();
+  });
+
+  it('the filter and the option take the focus already drawn as pressed', () => {
+    renderCampaignPage(rustSetup({ labState: masterLabState }));
+    const pressedWhenFocused: (string | null)[] = [];
+    const record = (event: FocusEvent) =>
+      pressedWhenFocused.push((event.target as Element).getAttribute('aria-pressed'));
+    document.addEventListener('focusin', record);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kata' }));
+    fireEvent.click(within(checkpointRegion()).getAllByRole('button')[0]);
+    document.removeEventListener('focusin', record);
+
+    expect(pressedWhenFocused).toEqual(['true', 'true']);
+  });
+
   it('the feedback region is the same node after answering', async () => {
     const { user } = renderCampaignPage(rustSetup({ labState: masterLabState }));
     const feedback = screen.getByText('Elegí la explicación que mejor sostenga tu decisión.');
@@ -202,6 +250,31 @@ describe('CampaignPage', () => {
 
     expect(rules).toBeInTheDocument();
     expect(rules.open).toBe(true);
+  });
+
+  it.each([
+    ['only the code', { code: true, prediction: false, assisted: false }],
+    ['only the prediction', { code: false, prediction: true, assisted: false }],
+  ])('a mission with %s is not mastered', (_case, seal) => {
+    const stored = JSON.stringify({ version: 1, seals: { 'rust-02': seal }, checkpoints: {} });
+    renderCampaignPage(rustSetup({ stored: { [CAMPAIGN_KEY]: stored } }));
+
+    const [card] = screen.getAllByRole('article');
+
+    expect(within(card).getByRole('link')).toHaveAccessibleName('Abrir misión ↗');
+    expect(card).not.toHaveClass('is-mastered');
+  });
+
+  it('with world 1 completed, a locked world leads back to world 2', async () => {
+    const { user } = renderCampaignPage(
+      rustSetup({ stored: masterCampaignStorage, labState: masterLabState }),
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Mundo 3: / }));
+
+    expect(
+      screen.getByRole('button', { name: 'Volver a Puerto de señales →' }),
+    ).toBeInTheDocument();
   });
 
   it('a locked world shows its requirements and the way back to the open world', async () => {

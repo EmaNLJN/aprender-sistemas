@@ -30,7 +30,11 @@ import {
 } from './lib/content-server.ts';
 import { contentVersion, curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import { loadAppShell, type AppShellModule } from './lib/legacy-sources.ts';
+import {
+  CAMPAIGN_ADAPTER_SOURCE,
+  loadAppShell,
+  type AppShellModule,
+} from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -294,11 +298,10 @@ const LEGACY_SOURCES = [
 
 await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {
   const problems: string[] = [];
-  const adapter = 'frontend/src/app/legacy/register-campaign.tsx';
-  for (const source of [...LEGACY_SOURCES, adapter]) {
+  for (const source of [...LEGACY_SOURCES, CAMPAIGN_ADAPTER_SOURCE]) {
     const harness = createBootHarness({ blockStorage: true });
     try {
-      if (source === adapter) {
+      if (source === CAMPAIGN_ADAPTER_SOURCE) {
         vm.runInContext(await bundleApp(source), harness.context, { filename: source });
       } else {
         runSource(harness.context, source);
@@ -382,6 +385,19 @@ await test('startApp initializes in order and draws the first view', async () =>
   ];
   assert.deepEqual(firstReads, STORAGE_KEYS_IN_ORDER);
   assert.notEqual(harness.elements['main']?.innerHTML, '');
+});
+
+await test('startApp hands the campaign engine both catalogs and the lab evidence', async () => {
+  const labKey = 'taller-laboratorio-v1';
+  const { context } = await bootApp({ [labKey]: MASTER_STORAGE[labKey] ?? '' });
+  const engine = context.TallerCampaignEngine as {
+    getWorlds(language: string): unknown[];
+    syncLab(labState: unknown): { xpGained: number };
+  };
+  const lab = context.TallerLab as { exportState(): unknown };
+  assert.equal(engine.getWorlds('rust').length, 4);
+  assert.equal(engine.getWorlds('go').length, 4);
+  assert.equal(engine.syncLab(lab.exportState()).xpGained, 0, 'old evidence announced as new XP');
 });
 
 await test('a second startApp call fails', async () => {

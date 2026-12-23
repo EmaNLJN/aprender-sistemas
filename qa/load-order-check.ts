@@ -14,6 +14,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { CAMPAIGN_ADAPTER_SOURCE } from './lib/legacy-sources.ts';
 import { repoRoot } from './lib/sources.ts';
 
 type Constraint = [before: string, after: string, reason: string];
@@ -23,7 +24,7 @@ const LAB = 'frontend/lab.js';
 const STYLES = 'frontend/styles.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
-const CAMPAIGN_ADAPTER = 'frontend/src/app/legacy/register-campaign.tsx';
+const CAMPAIGN_ADAPTER = CAMPAIGN_ADAPTER_SOURCE;
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
 const SYSTEMS_UI = 'frontend/src/app/legacy/register-systems.tsx';
 const SYSTEMS_ENGINE = 'frontend/src/app/legacy/register-systems-engine.ts';

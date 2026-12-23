@@ -18,8 +18,8 @@ const LockedWorld = ({ world, previous, onChoose }: LockedWorldProps) => (
         anteriores.
       </p>
       <ul>
-        {world.reasons.map((reason, index) => (
-          <li key={index}>{reason}</li>
+        {world.reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
         ))}
       </ul>
       {previous ? (

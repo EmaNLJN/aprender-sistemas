@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import curriculum from '../../../../build/curriculum.json';
 import masterStorage from '../../../../qa/fixtures/progress-master-2a278ad-storage.json';
-import type { CampaignConfig } from '../../entities/campaign';
+import type { CampaignConfig, CampaignLabState } from '../../entities/campaign';
 import type { StorageLike } from '../../shared/lib/versioned-storage';
 
 const METHODS = [
@@ -37,7 +37,10 @@ interface LoadedAdapter {
 const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
 let currentHost: HTMLElement | undefined;
 
-async function loadAdapter(url = '/#campana'): Promise<LoadedAdapter> {
+async function loadAdapter(
+  url = '/#campana',
+  initialLab: CampaignLabState | null = MASTER_LAB,
+): Promise<LoadedAdapter> {
   vi.resetModules();
   Element.prototype.scrollIntoView = vi.fn();
   history.replaceState(null, '', url);
@@ -63,7 +66,7 @@ async function loadAdapter(url = '/#campana'): Promise<LoadedAdapter> {
   const { campaignEngine } = await import('../../entities/campaign');
   campaignEngine.init(
     { exercises: EXERCISES, worlds: curriculum.campaign } as CampaignConfig,
-    MASTER_LAB,
+    initialLab,
   );
   window.TallerCampaignEngine = campaignEngine;
   Object.assign(window, {
@@ -118,6 +121,43 @@ describe('the campaign adapter', () => {
 
     expect(within(host).getByRole('region', { name: 'Estación del robot' })).toBeInTheDocument();
     expect(writes).toEqual([]);
+  });
+
+  it('mount absorbs the lab evidence before the first draw', async () => {
+    const { host, toast } = await loadAdapter('/#campana', null);
+
+    act(() => window.TallerCampaign.mount(host, 'rust', toast));
+
+    expect(within(host).getByText('180 / 720 XP de campaña')).toBeInTheDocument();
+  });
+
+  it('two mounts in a row leave nothing of the first page', async () => {
+    const { host, toast } = await loadAdapter();
+    const errors = vi.spyOn(console, 'error');
+
+    act(() => window.TallerCampaign.mount(host, 'rust', toast));
+    act(() => window.TallerCampaign.mount(host, 'rust', toast));
+
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('a page that cannot be drawn is reported in Spanish', async () => {
+    const { host, toast } = await loadAdapter();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { campaignEngine } = await import('../../entities/campaign');
+    vi.spyOn(campaignEngine, 'getSummary').mockImplementation(() => {
+      throw new Error('broken summary');
+    });
+
+    // Outside act: inside it React rethrows the error instead of calling onUncaughtError.
+    window.TallerCampaign.mount(host, 'rust', toast);
+
+    await vi.waitFor(() =>
+      expect(errors).toHaveBeenCalledWith(
+        'No se pudo mostrar la campaña.',
+        expect.objectContaining({ message: 'broken summary' }),
+      ),
+    );
   });
 
   it('mount reads ?mundo= once and does not rewrite the URL', async () => {

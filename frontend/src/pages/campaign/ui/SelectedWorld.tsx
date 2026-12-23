@@ -39,8 +39,8 @@ const SelectedWorld = ({ world, sectionRef, titleRef, children }: SelectedWorldP
     </div>
     <p className="world-story">{world.story}</p>
     <div className="concept-chips">
-      {world.concepts?.map((concept, index) => (
-        <span key={index}>{concept}</span>
+      {world.concepts?.map((concept) => (
+        <span key={concept}>{concept}</span>
       ))}
     </div>
     {children}

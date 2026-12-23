@@ -27,7 +27,7 @@ const WorldCheckpoint = ({ world, onAnswer }: WorldCheckpointProps) => {
           <div className="checkpoint-options">
             {question.options.map((option, index) => (
               <button
-                key={index}
+                key={option}
                 aria-pressed={answer === index}
                 className={
                   answer === index ? (index === question.answer ? 'correct' : 'incorrect') : ''
@@ -58,8 +58,8 @@ const WorldCheckpoint = ({ world, onAnswer }: WorldCheckpointProps) => {
             {`Se abre al verificar las seis misiones, reunir ${PASS_SCORE} XP y resolver la predicción del desafío final.`}
           </p>
           <ul>
-            {world.checkpointReasons.map((reason, index) => (
-              <li key={index}>{reason}</li>
+            {world.checkpointReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
             ))}
           </ul>
         </>
