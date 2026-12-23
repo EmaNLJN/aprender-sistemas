@@ -51,9 +51,11 @@ describe('signing in', () => {
   it('stops in the browser when a field is empty, and focuses the first one', async () => {
     const { user, calls } = withReplies([]);
     await user.click(screen.getByRole('button', { name: 'Ingresar' }));
-    expect(calls).toHaveLength(0);
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Completá este campo.');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Completá este campo.'),
+    );
     expect(screen.getByLabelText('Contraseña')).toHaveAccessibleDescription('Completá este campo.');
+    expect(calls).toHaveLength(0);
     expect(screen.getByLabelText('Email')).toHaveFocus();
   });
 
@@ -67,7 +69,7 @@ describe('signing in', () => {
     await signIn(user, 'nadie@x.com', PASSWORD);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('El email o la contraseña no son correctos.');
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByLabelText('Contraseña')).not.toHaveAttribute('aria-invalid');
   });

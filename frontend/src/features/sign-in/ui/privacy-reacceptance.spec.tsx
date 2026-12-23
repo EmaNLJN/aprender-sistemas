@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedUser } from '../../../entities/session';
 import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
@@ -51,7 +51,8 @@ describe('accepting the notice again', () => {
     const { user, calls } = withReplies([{ status: 200, json: { data: ANA_BEFORE } }]);
     await user.type(screen.getByLabelText('Email'), 'ana@x.com');
     await user.type(screen.getByLabelText('Contraseña'), 'una frase larga{Enter}');
-    expect(await screen.findByRole('heading', { name: 'Aviso de privacidad' })).toHaveFocus();
+    const heading = await screen.findByRole('heading', { name: 'Aviso de privacidad' });
+    await waitFor(() => expect(heading).toHaveFocus());
     await user.keyboard('{Enter}');
     expect(calls.map((call) => call.path)).toEqual(['/api/auth/login']);
   });
