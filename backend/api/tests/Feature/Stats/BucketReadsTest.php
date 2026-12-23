@@ -104,3 +104,13 @@ it('reads the attempts of the period once for both the series and the totals of 
     // A second statement for the totals would read every extra attempt again.
     expect($read() - $before)->toBeLessThan((int) (1.5 * EXTRA_ROWS));
 });
+
+it('reads the progress of the exercises twice, not once for each figure drawn from it', function () {
+    $read = fn () => RowReads::during(
+        fn () => app(ExerciseStats::class)->read(new ContentFilters(null, null, null), octoberPeriod(Granularity::Day)),
+    );
+    $before = $read();
+    crowdTheOverview();
+    // Every pass over the progress reads each extra row and its account: the two passes that were saved are 1 200 reads.
+    expect($read() - $before)->toBeLessThan(12 * EXTRA_ROWS);
+});
