@@ -576,9 +576,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     return { kind: 'left', count: unsentCount, reason };
   }
 
+  // Waits for the request on its way and says whether it gave up: another one would only make
+  // «Salir» wait the whole limit again.
+  async function gaveUpOnItsWay(): Promise<boolean> {
+    if (sending === null) return false;
+    await sending;
+    const { status } = state.getState();
+    return (status === 'offline' || status === 'error') && queueRecord().operations.length > 0;
+  }
+
   async function flushNow(): Promise<FlushOutcome> {
     if (session === null) return { kind: 'sent' };
-    if (sending !== null) await sending;
+    if (await gaveUpOnItsWay()) return leftReason();
     while (queueRecord().operations.length > 0) {
       if (!canSend()) return leftReason();
       const before = queueRecord().operations.length;
@@ -723,7 +732,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (scheduler.now() - lastContactAt > MINUTE_MS) void flush(true);
     },
     onHidden() {
-      if (queueRecord().operations.length > 0) schedule.sendSoon();
+      if (session !== null && queueRecord().operations.length > 0) schedule.sendSoon();
     },
     onPageHide() {
       if (session === null || stopped || outdated || waitingForSignIn) return;

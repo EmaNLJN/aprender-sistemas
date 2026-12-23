@@ -16,7 +16,7 @@ import {
 } from './progress-sync.fixture';
 import { emptyAreas } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
-import { BUSY, IMPORTED, IMPORT_UNREACHABLE, NOT_IMPORTED } from './sync-texts';
+import { BUSY, IMPORTED, IMPORT_UNREACHABLE, IMPORT_UNREADABLE, NOT_IMPORTED } from './sync-texts';
 import { readV1Candidate, type V1Candidate } from './v1-import';
 
 const T1 = '2026-10-28T11:00:00.000Z';
@@ -786,6 +786,10 @@ describe('before the boot', () => {
       randomFill: countingFill(),
     });
 
+  it('ignores a page that gets hidden', () => {
+    expect(() => unbooted().onHidden()).not.toThrow();
+  });
+
   it('ignores the discard of a copy and of a notice it does not have yet', () => {
     const engine = unbooted();
     expect(() => engine.discardEpochCopy()).not.toThrow();
@@ -920,6 +924,26 @@ describe('a change after «Salir»', () => {
     markStep(local, 'rust-1-1');
     engine.afterSignOut('discard');
     expect(engine.state.getState()).toMatchObject({ unsentCount: 0, lostOnUnload: 0 });
+  });
+});
+
+describe('«Salir» while a batch that will fail is on its way', () => {
+  it('tells what was left without making another request wait', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let requests = 0;
+    network.transport.sendBatch = async (...args) => {
+      requests += 1;
+      await new Promise<void>((resolve) => clock.scheduler.setTimeout(resolve, 60_000));
+      return send(...args);
+    };
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const flushed = engine.flushNow();
+    await clock.advance(60_000);
+    expect(await flushed).toEqual({ kind: 'left', count: 1, reason: 'offline' });
+    expect(requests).toBe(1);
   });
 });
 
@@ -1100,6 +1124,47 @@ describe('an import whose outcome is unknown', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(network.calls.sends).toHaveLength(1);
     expect(readV1Candidate(backing, V1_KEYS, 7)).not.toBeNull();
+  });
+});
+
+describe('what an import learns about the account', () => {
+  it('says a file that is not JSON cannot be read, and sends nothing', async () => {
+    const { engine, network } = await booted();
+    expect(await engine.importFile('no es JSON')).toBe(IMPORT_UNREADABLE);
+    expect(engine.state.getState()).toMatchObject({
+      importNotice: IMPORT_UNREADABLE,
+      busy: null,
+    });
+    expect(network.calls.imports).toEqual([]);
+  });
+
+  async function importRefusedWith(failure: SyncFailure) {
+    const setup = await booted();
+    setup.network.imports.push({ kind: 'failed', failure });
+    await setup.engine.importFile('{"version":1}');
+    markStep(setup.local, 'rust-1-1');
+    await setup.clock.advance(60_000);
+    return setup;
+  }
+
+  it('stops sending on a disabled account', async () => {
+    const { network } = await importRefusedWith({ kind: 'disabled' });
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it.each([
+    { kind: 'outdated', status: 'outdated' },
+    { kind: 'signed-out', status: 'signed-out' },
+  ] as const)('stops sending and reports «$status»', async ({ kind, status }) => {
+    const { engine, network } = await importRefusedWith({ kind });
+    expect(engine.state.getState().status).toBe(status);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('reports another account', async () => {
+    const { engine, network } = await importRefusedWith({ kind: 'account-mismatch' });
+    expect(engine.state.getState().accountMismatch).not.toBeNull();
+    expect(network.calls.sends).toEqual([]);
   });
 });
 

@@ -41,6 +41,25 @@ export interface ImportHost {
   afterFailure(failure: SyncFailure): Promise<void>;
 }
 
+// Refusals that also say something about every other request.
+const CHANGES_THE_ENGINE: ReadonlySet<SyncFailure['kind']> = new Set([
+  'epoch-mismatch',
+  'signed-out',
+  'account-mismatch',
+  'disabled',
+  'outdated',
+]);
+
+// A file that is not JSON has no lab to summarize: building the body says it cannot be read.
+function labOf(text: string): unknown {
+  try {
+    const file: unknown = JSON.parse(text);
+    return isPlainObject(file) ? file.lab : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createImportFlow(dependencies: ImportHost) {
   const { transport, state } = dependencies;
   let answerQuestion: ((yes: boolean) => void) | null = null;
@@ -78,13 +97,7 @@ export function createImportFlow(dependencies: ImportHost) {
       void dependencies.askForNews();
       return;
     }
-    if (
-      failure.kind === 'epoch-mismatch' ||
-      failure.kind === 'signed-out' ||
-      failure.kind === 'account-mismatch'
-    ) {
-      await dependencies.afterFailure(failure);
-    }
+    if (CHANGES_THE_ENGINE.has(failure.kind)) await dependencies.afterFailure(failure);
   }
 
   async function runImport(
@@ -170,15 +183,13 @@ export function createImportFlow(dependencies: ImportHost) {
 
   function importFile(text: string): Promise<string> {
     const { v1 } = dependencies.opened();
-    const file: unknown = JSON.parse(text);
-    const lab = isPlainObject(file) ? file.lab : undefined;
     return dependencies.exclusive(
       'import',
       async () => {
         const notice = await runImport(
           (ticket) => exportImportBody(text, v1.parsers, ticket),
           'export',
-          summarizeLab(lab),
+          summarizeLab(labOf(text)),
           { imported: () => undefined, uncertain: () => undefined },
         );
         state.setState({ importNotice: notice });
