@@ -305,6 +305,50 @@ services:
       mysql-test:
         condition: service_healthy
 
+  mysql-bench:
+    profiles: [stats-bench]
+    image: *mysql-image
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_es_0900_ai_ci
+      - --skip-log-bin
+      - --innodb-buffer-pool-size=1G
+      - --innodb-buffer-pool-load-at-startup=OFF
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+      MYSQL_DATABASE: taller_stats_bench
+    volumes:
+      - mysql-bench-data:/var/lib/mysql
+    networks: [bench]
+    dns: ['127.0.0.1']
+    healthcheck: *mysql-healthcheck
+    security_opt:
+      - no-new-privileges:true
+
+  bench:
+    profiles: [stats-bench]
+    build:
+      context: ./backend/api
+      target: dev
+      additional_contexts:
+        repo: .
+    entrypoint: ['php', 'artisan']
+    environment:
+      <<: *laravel-test-env
+      DB_HOST: mysql-bench
+      DB_DATABASE: taller_stats_bench
+      DB_USERNAME: root
+      DB_PASSWORD: ''
+    networks: [bench]
+    dns: ['127.0.0.1']
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      mysql-bench:
+        condition: service_healthy
+
 networks:
   edge: {}
   web:
@@ -313,8 +357,11 @@ networks:
     internal: true
   testing:
     internal: true
+  bench:
+    internal: true
   sandbox:
     internal: true
 
 volumes:
   mysql-data: {}
+  mysql-bench-data: {}
