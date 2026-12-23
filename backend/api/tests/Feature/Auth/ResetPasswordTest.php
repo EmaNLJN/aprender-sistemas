@@ -80,6 +80,16 @@ it('rotates the remember token, ends every session of the account and clears the
     $otherSession->get('/api/probe/account')->assertOk();
 });
 
+it('clears the lockout that another spelling of the email built up', function () {
+    foreach (range(1, 10) as $ignored) {
+        app(AccountLockout::class)->recordFailure("\u{FF41}na@x.com");
+    }
+
+    $this->browser->post('/api/auth/reset-password', ($this->resetBody)())->assertOk();
+
+    expect(app(AccountLockout::class)->state("\u{FF41}na@x.com")->fails)->toBe(0);
+});
+
 it('does not sign anybody in', function () {
     $this->browser->post('/api/auth/reset-password', ($this->resetBody)())->assertOk();
 
