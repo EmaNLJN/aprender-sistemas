@@ -134,7 +134,7 @@ final class AccountChanges
         $this->sessions->endAll($target);
         $this->dropRecoveryToken($target);
         $this->dropInvitationsCreatedBy($target);
-        DB::table('invitations')->where('email', $target->email)->delete();
+        $this->dropInvitationsFor($target);
 
         return [$target, [AccountRestriction::Deleting]];
     }
@@ -156,6 +156,14 @@ final class AccountChanges
     private function dropRecoveryToken(User $target): void
     {
         DB::table('password_reset_tokens')->where('email', $target->email)->delete();
+    }
+
+    /** Only a verified account proves the address was its holder's: anyone can register with the address of an invited one. */
+    private function dropInvitationsFor(User $target): void
+    {
+        if ($target->email_verified_at !== null) {
+            DB::table('invitations')->where('email', $target->email)->delete();
+        }
     }
 
     private function dropInvitationsCreatedBy(User $target): void
