@@ -69,8 +69,9 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 
 | Cambio | Comprobaciones locales |
 | --- | --- |
-| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) |
-| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts` |
+| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
+| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` |
+| Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password` y `access-hygiene` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y el oráculo de la fila anterior |
@@ -115,13 +116,20 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
 
 - **Vitest** corre las specs junto al módulo (`frontend/src/**/*.spec.ts`), en `node`. Los `*.spec.tsx` corren
   en el proyecto `dom` (`jsdom` y Testing Library, con el setup `frontend/src/vitest.setup.ts`). Sin `globals`: cada spec
-  importa `describe`, `it` y `expect` de `vitest`.
+  importa `describe`, `it` y `expect` de `vitest`. Una spec `.ts` que necesita DOM usa la directiva
+  `// @vitest-environment jsdom`. jsdom no implementa `<dialog>`: las specs que abren uno lo simulan con un stub
+  mínimo, y el foco y Esc reales los prueban los E2E.
 - **Playwright** corre en `qa/e2e/` contra el `dist/index.html` que sirve `vite preview`, sin Nginx y
   sin API, en el Chrome Headless Shell. `npm run test:e2e` no construye: antes, `npm run build`.
 - **Page Objects por fixtures,** con localizadores por nombre accesible (rol, etiqueta y texto). Una
   clase o un id sólo entra dentro de un Page Object, para un elemento sin nombre accesible. Las
   aserciones van en la spec, no en el Page Object. La excepción es `css-contract.spec.ts`, donde el
   selector de CSS es justamente lo que se prueba.
+- **La API la simula un doble** (`qa/e2e/fixtures/api-double.ts`), un fixture automático que por omisión
+  responde con la sesión de un estudiante. `test.use({ sessionAccount })` cambia la cuenta (`null`: sin
+  sesión), y `api.on` y `api.reply` fijan las respuestas de una ruta. Un pedido a `/api` sin respuesta en
+  el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión desde
+  `qa/lib/content-server.ts`, aparte de `requests`.
 - **Ninguna prueba toca un servicio público.** Los Playgrounds se simulan con `page.route`, y un pedido
   fuera del servidor de pruebas sin respuesta simulada hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de

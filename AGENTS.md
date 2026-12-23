@@ -98,11 +98,17 @@ el host como preview (el HTML, el contenido y los avisos de licencia, montados e
 y abrí `http://localhost:8765`; detenelo con
 `docker compose -f docker/compose.preview.yaml down`. El progreso de ambos puertos es independiente.
 
+No se entra al taller sin cuenta. La vista previa necesita el stack levantado, porque se une a su red para
+llegar a la API, y `npm run dev` pasa `/api/` al stack en el puerto de la variable de entorno `TALLER_PORT`
+(8080 por omisión). La sesión de 8080 vale también en 8765 y en 5173, porque las cookies no distinguen puertos.
+`npm run preview` no pasa `/api/`.
+
 Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`,
 `LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
 que falten. `EXECUTOR_DOCKER_GID` sale del socket de Docker (`DOCKER_SOCKET` indica otra ruta) y, sin
 socket, el script falla. Un `.env` de antes de B2 necesita correr el script otra vez. Ese archivo queda
-fuera de Git y del contexto de Docker. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
+fuera de Git y del contexto de Docker. `PRIVACY_VERSION` también va ahí (opcional; por omisión,
+`2026-10-dev`) y tiene que coincidir con la versión de `frontend/src/entities/privacy-notice`. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
 usan Docker y no forman parte de `npm test`.
 
 ## Convenciones

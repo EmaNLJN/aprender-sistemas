@@ -9,7 +9,10 @@ La estructura actual es plana y se organiza por responsabilidad y prefijo:
 
 | Responsabilidad | Fuentes |
 | --- | --- |
-| Documento, entrada ESM, arranque y adaptadores legacy | `frontend/src/index.html`, `frontend/src/app/main.tsx` (la secuencia de etapas), `frontend/src/app/boot/` (la compuerta del contenido y la cadena legacy, A2), `frontend/src/app/content/` (`getContent()`), `frontend/src/app/legacy/` |
+| Documento, entrada ESM, arranque y adaptadores legacy | `frontend/src/index.html`, `frontend/src/app/main.tsx` (la secuencia de etapas: tokens del enlace, sesión, contenido y vistas), `frontend/src/app/boot/` (las etapas de los tokens y de sesión, F11a, y la compuerta del contenido y la cadena legacy, A2), `frontend/src/app/content/` (`getContent()`), `frontend/src/app/legacy/` |
+| Cliente de la API y formularios (F11a) | `frontend/src/shared/api/http/` (el cliente sin estado: CSRF, `X-Taller-User`, el reintento del 419 y el resultado discriminado) y `frontend/src/shared/ui/form/` (campos, `describeFailure` como única traducción de una falla de la API y la espera del 429) |
+| Sesión, aviso de privacidad y acceso (F11a) | `frontend/src/entities/session/` (el store de la sesión, `fetchSession` y el largo de la contraseña), `frontend/src/entities/privacy-notice/` (el texto, su versión y el diálogo) y `frontend/src/features/sign-in/` («pedir el ingreso», el ingreso, el alta, la reaceptación, el restablecimiento y «Salir») |
+| «Tu cuenta» y la raíz de la cuenta (F11a) | `frontend/src/pages/account/` y `frontend/src/app/account/`, una raíz de React propia, fuera de `#main` y de `.app-shell` |
 | Helpers y constantes compartidos, sin reglas de negocio | `frontend/src/shared/lib/`, `frontend/src/shared/config/` |
 | Gramática de URL (F2, unidad 5) | `frontend/src/shared/config/url-grammar.ts`: las vistas, la lectura de la query y los enlaces y las reescrituras de URL que usan `app.js`, `lab.js`, `campaign.js`, el Atlas y Sistemas |
 | Puentes entre vistas como datos (F2, unidad 5) | `frontend/src/entities/campaign/bridge.ts` (`campaignMissionContext` y `campaignLinkAccess`) y `frontend/src/entities/systems-workshop/bridge.ts` (`workshopMissionIds`, `workshopExerciseRole` y `workshopReturnTarget`): entradas sin estado que las fuentes legacy importan sin abrir almacenes. Fuera de un slice, una fuente legacy o de `app/` importa el índice del slice, si es su dueño, o una entrada sin estado; lo hace cumplir la regla R6 de `qa/seams-guard-check.ts` |
@@ -193,11 +196,11 @@ para infraestructura o UI sin reglas de negocio. Abrí slices en `features` para
 acciones de valor para el alumno y en `entities` para conceptos de dominio estables
 sólo cuando varios consumidores justifiquen ese seam. No agregues `processes` —está
 deprecada— ni `widgets` hasta que exista un bloque autónomo que realmente los necesite.
-Estado actual: `frontend/src/app` (entrada, arranque y adaptadores legacy), `frontend/src/pages/atlas`, `frontend/src/pages/project` y
-`frontend/src/pages/systems` (las páginas migradas), `frontend/src/features` (`download-project-kit`, `progress-backup` y `progress-sync`), las
+Estado actual: `frontend/src/app` (entrada, arranque, raíz de la cuenta y adaptadores legacy), `frontend/src/pages/atlas`, `frontend/src/pages/project` y
+`frontend/src/pages/systems` (las páginas migradas) y `frontend/src/pages/account`, `frontend/src/features` (`download-project-kit`, `progress-backup`, `progress-sync` y `sign-in`), las
 entidades `exercise` (evidencia, ejecución, fusión de registros, catálogo y `labStore`), `guide`
-(`routeStore`), `campaign` y `systems-workshop` (motores y puentes) y `systems-simulation`, y
-`frontend/src/shared` (helpers, la gramática de URL y constantes sin reglas de negocio).
+(`routeStore`), `campaign` y `systems-workshop` (motores y puentes), `systems-simulation`, `session` y `privacy-notice`, y
+`frontend/src/shared` (helpers, la gramática de URL, el cliente de la API, los formularios y constantes sin reglas de negocio).
 
 - La dirección permitida es `app → pages → widgets → features → entities → shared`.
   Un módulo sólo importa su propio slice o capas inferiores; dos slices de la misma
