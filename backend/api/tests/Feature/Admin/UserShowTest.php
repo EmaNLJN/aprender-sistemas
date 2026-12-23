@@ -9,7 +9,7 @@ beforeEach(function () {
 });
 
 it('shows exactly the nine AdminUser keys in order, then the usage', function () {
-    $ana = User::factory()->create(['name' => 'Ana Pérez', 'email' => 'ana@x.com', 'privacy_version' => '2026-10-dev', 'privacy_accepted_at' => now()]);
+    $ana = User::factory()->create(['name' => 'Ana Pérez', 'email' => 'ana@x.com', 'privacy_version' => '2026-12-dev', 'privacy_accepted_at' => now()]);
 
     $response = $this->browser->get("/api/admin/users/{$ana->id}")->assertOk();
 
@@ -18,7 +18,7 @@ it('shows exactly the nine AdminUser keys in order, then the usage', function ()
         ->and($response->json('data.role'))->toBe('student')
         ->and($response->json('data.status'))->toBe('active')
         ->and($response->json('data.emailVerified'))->toBeTrue()
-        ->and($response->json('data.privacyVersion'))->toBe('2026-10-dev');
+        ->and($response->json('data.privacyVersion'))->toBe('2026-12-dev');
 });
 
 it('shows a null privacy version when none was accepted', function () {

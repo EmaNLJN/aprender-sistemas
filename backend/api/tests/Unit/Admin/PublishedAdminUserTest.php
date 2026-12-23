@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-function storedAdminUser(string $role = 'student', string $status = 'active', ?string $verifiedAt = '2026-10-05 12:00:00.000', ?string $privacyVersion = '2026-10-dev'): User
+function storedAdminUser(string $role = 'student', string $status = 'active', ?string $verifiedAt = '2026-10-05 12:00:00.000', ?string $privacyVersion = '2026-12-dev'): User
 {
     return (new User)->setRawAttributes([
         'id' => 12,
@@ -31,7 +31,7 @@ it('publishes exactly the nine keys in order, with the role and the status as te
         'role' => 'admin',
         'status' => 'disabled',
         'emailVerified' => true,
-        'privacyVersion' => '2026-10-dev',
+        'privacyVersion' => '2026-12-dev',
         'createdAt' => '2026-10-05T12:00:00.000Z',
         'updatedAt' => '2026-10-06T08:30:15.123Z',
     ]);

@@ -6464,6 +6464,8 @@ La spec de la puerta del acceso de T008 cambia su stub de `close` por este en T0
     export default PrivacyReacceptance;
     ```
 
+    **Corrección de la revisión:** el foco inicial va al título (`tabIndex={-1}`) y no a «Acepto», como pide el FR-066 de la spec, que manda sobre el código de arriba. Con el foco en «Acepto», un segundo Enter después del ingreso aceptaba el aviso sin leerlo.
+
 11. **`ui/AccessScreen.tsx`,** la versión de U3:
 
     ```tsx

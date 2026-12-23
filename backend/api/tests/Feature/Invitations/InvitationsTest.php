@@ -145,7 +145,7 @@ it('does not query invitations for a malformed token', function () {
 
 function acceptInvitation(Invitations $invitations, string $token, string $password = 'x7Kp2mQ9vL4tZ8w'): User
 {
-    return $invitations->accept($token, 'Ana Pérez', PlainPassword::of($password), '2026-10-dev');
+    return $invitations->accept($token, 'Ana Pérez', PlainPassword::of($password), '2026-12-dev');
 }
 
 it('creates an active verified account with the invitation role, the name and the privacy notice', function () {
@@ -159,7 +159,7 @@ it('creates an active verified account with the invitation role, the name and th
         ->and($stored->role)->toBe(Role::Admin)
         ->and($stored->status)->toBe(AccountStatus::Active)
         ->and($stored->email_verified_at?->toDateTimeString())->toBe('2026-10-05 12:00:00')
-        ->and($stored->privacy_version)->toBe('2026-10-dev')
+        ->and($stored->privacy_version)->toBe('2026-12-dev')
         ->and($stored->privacy_accepted_at?->toDateTimeString())->toBe('2026-10-05 12:00:00')
         ->and(DB::table('invitations')->count())->toBe(0);
 });

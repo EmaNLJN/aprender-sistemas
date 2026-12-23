@@ -108,9 +108,13 @@ export default useGuardedSubmit; // <A extends unknown[]>(handler: (...args: A) 
 // shared/ui/form/use-retry-countdown.ts
 export default useRetryCountdown; // () => { waiting: boolean; start(seconds: number): void }
 
+// shared/ui/form/use-submit-failure.ts
+export default useSubmitFailure; // (setError, visibleFields) => { waiting: boolean; show(description: FailureDescription): void }
+
 // Componentes (un archivo cada uno, export default)
-TextField:     { label; registration: UseFormRegisterReturn; messages: readonly string[]; autoComplete: string; type?: 'text' | 'email' | 'password'; hint?: string; adornment?: ReactNode }
-PasswordField: { label; registration; messages; autoComplete: 'current-password' | 'new-password'; hint?: string }
+TextField:     { label; registration: UseFormRegisterReturn; messages: readonly string[]; autoComplete: string; type?: 'text' | 'email' | 'password'; hint?: string; required?: boolean; adornment?: ReactNode }
+PasswordField: { label; registration; messages; autoComplete: 'current-password' | 'new-password'; hint?: string; required?: boolean } // «Mostrar: {label}»
+SubmitButton:  { label: string; busyLabel: string; busy: boolean; waiting: boolean }
 ServerError:   { messages: readonly string[]; takeFocus: boolean; children?: ReactNode }
 ```
 
