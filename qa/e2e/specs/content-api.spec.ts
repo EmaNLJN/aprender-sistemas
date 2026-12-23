@@ -18,7 +18,7 @@ import {
 } from '../lib/content-portions';
 import { trackContentRequests, trackSessionRequests } from '../lib/content-requests';
 import { curriculumIds, frozenProgress, type StorageKey } from '../lib/curriculum';
-import { documentWasReloaded, markDocument, observeReload } from '../lib/document-marker';
+import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls } from '../lib/urls';
 import type { StorageControl } from '../fixtures/storage-control';
 
@@ -331,12 +331,26 @@ test.describe('the session decides', () => {
     await expect.poll(() => readStoredCopy(page)).toBeNull();
   });
 
-  test('«Salir» leaves no copy', async ({ shell, account, context, page }) => {
+  test('«Salir» leaves no copy, even if the next start does not reach the server', async ({
+    shell,
+    account,
+    context,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(ABORTED, 'the session request after signing out');
     await watchCopySaved(context);
     await shell.goto(urls.view('recorrido'));
     expect(await copySaved(page)).toBe(true);
+    await cutTheServer(page);
     await account.open();
-    expect(await observeReload(page, () => account.signOut())).toBe(true);
+    await markDocument(page);
+    await Promise.all([
+      page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+      account.signOut(),
+    ]);
+    await expect(shell.contentFailure).toHaveAttribute('data-failure', 'network');
+    expect(await documentWasReloaded(page)).toBe(true);
     expect(await readStoredCopy(page)).toBeNull();
   });
 });
