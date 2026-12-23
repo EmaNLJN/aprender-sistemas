@@ -16,7 +16,7 @@ final class SecretScrubber implements ProcessorInterface
 
     private const EMAIL_PATTERN = '/[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/u';
 
-    private const LINK_FRAGMENT_PATTERN = '/(invitacion|restablecer)=[^\s"\']*/';
+    private const LINK_FRAGMENT_PATTERN = '/(invitacion|restablecer|verificar)=[^\s"\']*/';
 
     public function __invoke(LogRecord $record): LogRecord
     {

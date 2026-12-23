@@ -56,6 +56,11 @@ it('redacts the invitation and reset fragments by name', function () {
         ->toBe('http://localhost:8080/#invitacion=[redactado] y http://localhost:8080/#restablecer=[redactado] fin');
 });
 
+it('redacts the verification fragment by name', function () {
+    expect(scrub('https://t.example/#verificar=12.1760000000.abcdef fin')->message)
+        ->toBe('https://t.example/#verificar=[redactado] fin');
+});
+
 it('replaces the id of the current session', function () {
     $id = Str::random(40);
     withSession($id);
