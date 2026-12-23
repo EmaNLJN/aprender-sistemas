@@ -250,15 +250,14 @@ it('sends no notice for any other change', function (string $factoryState, ?Role
 
 it('sends nothing when the last admin guard refuses or there is no mail', function () {
     MailWorld::onDatabaseQueue();
-    $admin = User::factory()->admin()->create();
     $student = User::factory()->create();
-    adminAccountChanges()->change($admin, $student->id, Role::Admin, null);
+    adminAccountChanges()->change($this->actor, $student->id, Role::Admin, null);
     expect(DB::table('mail_jobs')->count())->toBe(0);
 
     MailWorld::available();
     DB::table('users')->where('id', $student->id)->delete();
 
-    expect(fn () => adminAccountChanges()->change(User::factory()->create(), $admin->id, Role::Student, null))
+    expect(fn () => adminAccountChanges()->change(User::factory()->create(), $this->actor->id, Role::Student, null))
         ->toThrow(LastAdmin::class)
         ->and(DB::table('mail_jobs')->count())->toBe(0);
 });
