@@ -83,14 +83,11 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-await test('TallerCampaign publishes exactly the seven methods that the lab and app.js use', async () => {
+await test('TallerCampaign publishes exactly the four methods that app.js uses', async () => {
   const { context } = await boot();
   assert.deepEqual(Object.keys(context.TallerCampaign as object).sort(), [
-    'exerciseContextHTML',
-    'lockedExerciseHTML',
     'mount',
     'refresh',
-    'returnURL',
     'sync',
     'unmount',
   ]);
@@ -103,6 +100,7 @@ const REACT_VIEWS: ReadonlySet<string> = new Set([
   'sistemas',
   'campana',
   'biblioteca',
+  'laboratorio',
 ]);
 
 function mountedText(node: FakeNode): string {
@@ -296,20 +294,15 @@ for (const file of FROZEN_EXPORTS) {
   });
 }
 
-const LEGACY_SOURCES = [
-  'frontend/app.js',
-  'frontend/lab.js',
-  'frontend/src/app/legacy/campaign-bridges.ts',
-  'frontend/lab-explorers.js',
-  'frontend/quest-explorers.js',
-];
+const LEGACY_SOURCES = ['frontend/app.js', 'frontend/src/app/legacy/lab-api.ts'];
+const REACT_ADAPTERS = [CAMPAIGN_ADAPTER_SOURCE, 'frontend/src/app/legacy/register-lab.tsx'];
 
 await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {
   const problems: string[] = [];
-  for (const source of [...LEGACY_SOURCES, CAMPAIGN_ADAPTER_SOURCE]) {
+  for (const source of [...LEGACY_SOURCES, ...REACT_ADAPTERS]) {
     const harness = createBootHarness({ blockStorage: true });
     try {
-      if (source === CAMPAIGN_ADAPTER_SOURCE) {
+      if (REACT_ADAPTERS.includes(source)) {
         vm.runInContext(await bundleApp(source), harness.context, { filename: source });
       } else {
         runSource(harness.context, source);

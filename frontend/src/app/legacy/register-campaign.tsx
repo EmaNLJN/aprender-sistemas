@@ -1,5 +1,10 @@
 import { createRoot, type Root } from 'react-dom/client';
-import type { CampaignLanguage } from '../../entities/campaign';
+import type {
+  CampaignLabState,
+  CampaignLanguage,
+  RefreshResult,
+  SyncLabResult,
+} from '../../entities/campaign';
 import {
   CampaignPage,
   createCampaignSession,
@@ -10,16 +15,31 @@ import {
 import { readLinkQuery } from '../../shared/config/url-grammar';
 import { stop } from '../../shared/lib/celebration';
 import { getContent, type Content } from '../content/content';
-import { campaignBridges, type CampaignBridges } from './campaign-bridges';
 
 declare global {
   interface Window {
-    TallerCampaign: Readonly<CampaignBridges & { mount: typeof mount; unmount: typeof unmount }>;
+    TallerCampaign: Readonly<{
+      mount: typeof mount;
+      unmount: typeof unmount;
+      refresh: typeof refresh;
+      sync: typeof sync;
+    }>;
   }
 }
 
+const engine = window.TallerCampaignEngine;
+const lab = () => window.TallerLab as unknown as { exportState(): CampaignLabState };
+
 let session: CampaignSession = createCampaignSession();
 let root: Root | null = null;
+
+function refresh(): RefreshResult {
+  return engine.refreshFromLab(lab().exportState());
+}
+
+function sync(): SyncLabResult {
+  return engine.syncLab(lab().exportState());
+}
 
 function missionContentFor(
   content: Content,
@@ -51,7 +71,7 @@ function mount(
   unmount();
   if (!host) return;
   const language: CampaignLanguage = requestedLanguage === 'go' ? 'go' : 'rust';
-  campaignBridges.refresh();
+  refresh();
   session = openCampaignSession(session, language, readLinkQuery(location.search).world);
   root = createRoot(host, {
     onUncaughtError(error) {
@@ -71,4 +91,4 @@ function mount(
   );
 }
 
-window.TallerCampaign = Object.freeze({ mount, unmount, ...campaignBridges });
+window.TallerCampaign = Object.freeze({ mount, unmount, refresh, sync });

@@ -20,10 +20,10 @@ import { repoRoot } from './lib/sources.ts';
 type Constraint = [before: string, after: string, reason: string];
 
 const APP = 'frontend/app.js';
-const LAB = 'frontend/lab.js';
+const LAB = 'frontend/src/app/legacy/register-lab.tsx';
 const STYLES = 'frontend/styles.css';
 const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
-const LAB_STYLES = 'frontend/lab.css';
+const LAB_STYLES = 'frontend/src/pages/lab/ui/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
 const LIBRARY = 'frontend/src/app/legacy/register-library.tsx';
@@ -62,7 +62,7 @@ const CONSTRAINTS: Constraint[] = [
   ...BEFORE_LAB.map((catalog): Constraint => [
     catalog,
     LAB,
-    'lab.js arma la lista exercises/byId con window.RUST_LAB, GO_LAB, *_QUESTS y SYSTEMS_*_LABS al evaluarse; sanitize() descarta el progreso de IDs ausentes en byId',
+    'TallerLab.init() de lab-api.ts arma la lista exercises/byId con window.RUST_LAB, GO_LAB, *_QUESTS y SYSTEMS_*_LABS; sanitize() descarta el progreso de IDs ausentes en byId',
   ]),
   ...SYSTEMS_CATALOGS.map((catalog): Constraint => [
     catalog,
@@ -72,7 +72,7 @@ const CONSTRAINTS: Constraint[] = [
   [
     CAMPAIGN_ENGINE,
     CAMPAIGN_ADAPTER,
-    'campaign-bridges.ts, que importa register-campaign.tsx, captura window.TallerCampaignEngine en const engine al evaluarse',
+    'register-campaign.tsx captura window.TallerCampaignEngine en const engine al evaluarse',
   ],
   [
     SYSTEMS_ENGINE,
