@@ -476,12 +476,14 @@ La comparación de estilo encontró una diferencia real: el JSX que mezclaba lit
 
 **Control negativo.** El de quickstart.md §3.4 (la hoja de la página antes de `lab.css`) no sirve: da `differences` 0, también con la hoja antes de `styles.css`, porque `campaign-page.css` no comparte ningún par de selector y propiedad con las otras hojas. Lo reemplaza mover los tres bloques `@media` de `campaign-page.css` al principio del archivo: el multiconjunto sigue en 0 y el barrido de S01 y S05 a 1 280 y 650 px da 3 138 diferencias.
 
-**Roturas (quickstart.md §4).** Las dos que faltaban se detectan y se revirtieron:
+**Roturas (quickstart.md §4).** Las catorce se hicieron de a una en una copia descartable y las catorce se detectan, 14 de 14. Tres difieren de lo que decía la tabla, que ya está corregida:
 
 - Sin las reglas de `.quest-direct-lock` en `lab.css`, falla R10 de `css-contract` (el `h1` mide 30px en lugar de 40px).
 - Con un `mount` que no guarda en `session` el resultado de `openCampaignSession`, falla en `register-campaign.spec.tsx` «a linked world stays remembered after its query is removed before a second mount», no la prueba «keeps the chosen world» que nombra la tabla: en esa, el clic ya guarda la sesión.
+- `chooseWorld` sin `flushSync` la detecta sólo `CampaignPage.spec.tsx`: el flujo (c) de los E2E pasa igual.
+- `campaignBridges.sync()` en `mount` la detectan también las dos pruebas de integridad de `boot-check`.
 
-Las otras doce quedaron comprobadas en la tanda anterior y no se repitieron.
+**Las claves de las listas fijas.** El plan (§3.1) pedía `key={index}` en las opciones, los motivos, los conceptos y la guía. ESLint lo avisa desde #102, así que la clave es el propio texto: no se repite en ninguna lista del contenido, no cambia al responder y X1 y X2 se mantienen.
 
 **Compuerta.**
 

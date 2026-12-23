@@ -1255,7 +1255,7 @@ La comparación de T018 compara el DOM nodo por nodo. Para que dé 0:
    - donde el legacy pone un espacio entre una etiqueta y un texto, el JSX lo pone en la misma línea (`<span className="eyebrow-line" /> CAMPAÑA · {…}`, `</strong> Cada mundo…`, `</strong> {world.checkpointFeedback}`) o con `{' '}` si Prettier parte la línea;
    - el `<br />` del título va entre «El próximo nivel» y «lo », en líneas separadas.
 5. **La identidad de los nodos (X1, X2 y C2):**
-   - `key={world.id}` en los nodos del mapa y en las insignias, `key={mission.id}` en las tarjetas, `key={index}` en las opciones, los motivos, los conceptos y la guía;
+   - `key={world.id}` en los nodos del mapa y en las insignias, `key={mission.id}` en las tarjetas, y el propio texto como `key` en las opciones, los motivos, los conceptos y la guía (enmendado: `key={index}` lo avisa ESLint desde #102);
    - cada bloque condicional ocupa una sola posición entre sus hermanos (un ternario o un componente que devuelve `null`), así que los hermanos conservan su nodo.
 6. **Los textos se copian de `campaign.js` de la base,** carácter por carácter. Los largos son la portada, la nota, la vitrina, las reglas y la honestidad (líneas 89 a 96). Cada número de la lista de FR-030 sale de una constante, de un conteo o del mundo derivado.
 
@@ -2546,7 +2546,7 @@ Cada una en una copia de trabajo, deshecha con `git checkout -- <archivo>`; ning
 | Un byte distinto en `lockedExerciseHTML` (`Ver mi mapa` sin la flecha) | `lab-bridge-check` (escenario 7) y la comparación (c) |
 | `key={index}` en las tarjetas de misión | `campaign-kept-state.spec.ts` («the requirements of a locked mission stay open…») y `CampaignPage.spec.tsx` (prueba 10) |
 | `missionTypeLabel` importado del índice en `campaign-bridges.ts` | `seams-guard-check` en el árbol real, R4 |
-| Sin `flushSync` en `chooseWorld` | `CampaignPage.spec.tsx` (prueba 4, el foco) y el flujo (c) |
+| Sin `flushSync` en `chooseWorld` | `CampaignPage.spec.tsx` (prueba 4, el foco) |
 | Sin `stop()` en `unmount` | `register-campaign.spec.tsx` |
 
 ### Tarea 5.3 · La compuerta del PR (T020)
