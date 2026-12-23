@@ -374,3 +374,27 @@ Se usó el segundo servidor (`mcp__44441c24-…`), porque el primero agotó la c
 | React Hook Form | — | — | No aplica: la página no tiene formularios con validación | No |
 | Playwright (`/microsoft/playwright`), 2026-10-28 | 1.63.0 | `mouse.move(x, y)` y los efectos de `:hover` antes de capturar | `move` despacha `mousemove`; la guía de capturas recomienda llevar el puntero a `(-1, -1)` para que ningún `:hover` cambie lo capturado | Sí: el barrido usa `(-1, -1)`, fuera de la página, en lugar del `(0, 0)` de TR-13, que puede caer sobre la barra superior (R17) |
 | React (`/websites/react_dev_reference`), 2026-10-28 | 19.2.8, con `@types/react` 19.3.0 | El tipo `FunctionComponent<Props>` de los stubs | La referencia de React no documenta los tipos de TypeScript; el tipo es de `@types/react` 19.3.0 (lockfile) y ya lo usan los stubs de F11a (`impl-f11a`, T017-T018) | Sí: la forma de los stubs de T023 (TR-2) |
+
+## Resultados de las comparaciones únicas (T028)
+
+Medidas el 2026-12-23 entre `master` e62b96e (el legacy) y el corte e53f92e, con Node 22.24.0.
+
+| Comparación | Resultado |
+| --- | --- |
+| DOM, 39 estados a 1200 px | 0 diferencias |
+| Escrituras, 22 secuencias y 51 escrituras (SC-003) | 0 diferencias, byte a byte |
+| Exportación de las 3 fixtures congeladas (SC-012) | 0 escrituras y la misma exportación |
+| Trazas de los exploradores, 274 ejercicios y 720 pasos | 0 diferencias |
+| Estilo computado, 468 capturas | 0 diferencias |
+
+La base comparada consigo misma también da 0 en las cinco. Dos estados extra, después de autoevaluarse con y sin explicación, dan 0 en el DOM (2) y en el estilo (24 capturas). Los cambios de X1 no aparecen en estos estados: los fijan los E2E de `lab-react.spec.ts`. El barrido no ve `:hover`, `:focus` ni las animaciones.
+
+Para comparar dos builds legacy, el script necesita normalizar los dos lados; si no, los nodos del editor de respaldo (D2) aparecen como diferencia.
+
+**Control negativo (§3.3).** Con el texto de `.topic-fraction` partido en tres nodos, el DOM da 0 y el estilo del mapa a 1200 px, 784 diferencias.
+
+**Mutaciones (tarea 3.2, paso 5).** Las cinco se detectan: `reset` sin `abort` (`lab-state-check`), el motor importado en `lab-api.ts` (`lab-state-check` y `seams-guard-check`), el global congelado (`boot-check`, un escenario y no dos), `replaceText` sin anotación (dos E2E) y el `select` sin foco (un E2E). Vitest no detecta ninguna.
+
+**Peso.** `html.length` pasa de 1 184 788 a 1 199 269 (+14 481, tope +17 000), `importMeta` de 23 a 20 y `dynamicImports` sigue en 0. Las vistas legacy aportaban 66 782 bytes al paquete; `pages/lab` aporta 82 711 y el adaptador, 1 985.
+
+**React Doctor 0.9.14** sobre los archivos cambiados: 0 errores y 2 avisos, falsos positivos (`#campana` es una ruta por hash y el documento único no admite un import dinámico).
