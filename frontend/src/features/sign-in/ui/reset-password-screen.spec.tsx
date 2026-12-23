@@ -76,7 +76,7 @@ describe('resetting the password', () => {
       'El enlace para restablecer la contraseña no es válido o venció.',
     );
     expect(alert).toHaveTextContent(ASK_NEW_LINK);
-    expect(alert).toHaveFocus();
+    await waitFor(() => expect(alert).toHaveFocus());
     expect(screen.getByLabelText('Contraseña nueva')).not.toHaveAttribute('aria-invalid');
     await user.click(screen.getByRole('button', { name: 'Ir al ingreso' }));
     expect(screen.getByRole('heading', { name: 'Ingresá al taller' })).toBeInTheDocument();
@@ -127,8 +127,10 @@ describe('resetting the password', () => {
   it('stops a confirmation that does not match in the browser', async () => {
     const { user, calls } = resetting([]);
     await chooseNewPassword(user, NEW_PASSWORD, 'otra frase que no es igual');
-    expect(screen.getByLabelText('Repetí la contraseña nueva')).toHaveAccessibleDescription(
-      'La confirmación de la contraseña no coincide.',
+    await waitFor(() =>
+      expect(screen.getByLabelText('Repetí la contraseña nueva')).toHaveAccessibleDescription(
+        'La confirmación de la contraseña no coincide.',
+      ),
     );
     expect(calls).toHaveLength(0);
   });

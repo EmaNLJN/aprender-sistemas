@@ -105,8 +105,10 @@ describe('the invitation', () => {
     await fillSignup(user, 'a'.repeat(14));
     await user.click(screen.getByRole('checkbox', { name: 'Leí y acepto el aviso de privacidad' }));
     await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
-    expect(screen.getByLabelText('Contraseña')).toHaveAccessibleDescription(
-      /Tiene que tener al menos 15 caracteres\./,
+    await waitFor(() =>
+      expect(screen.getByLabelText('Contraseña')).toHaveAccessibleDescription(
+        /Tiene que tener al menos 15 caracteres\./,
+      ),
     );
     expect(calls).toHaveLength(1);
     const decomposed = `${'a'.repeat(14)}a\u0301`;
@@ -132,8 +134,10 @@ describe('the invitation', () => {
     const { user, calls } = invited([LOOKUP]);
     await fillSignup(user, PASSWORD, 'otra frase larga distinta');
     await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
-    expect(screen.getByLabelText('Repetí la contraseña')).toHaveAccessibleDescription(
-      'La confirmación de la contraseña no coincide.',
+    await waitFor(() =>
+      expect(screen.getByLabelText('Repetí la contraseña')).toHaveAccessibleDescription(
+        'La confirmación de la contraseña no coincide.',
+      ),
     );
     expect(calls).toHaveLength(1);
   });
@@ -144,7 +148,11 @@ describe('the invitation', () => {
     const box = screen.getByRole('checkbox', { name: 'Leí y acepto el aviso de privacidad' });
     expect(box).not.toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
-    expect(box).toHaveAccessibleDescription('Para crear tu cuenta, aceptá el aviso de privacidad.');
+    await waitFor(() =>
+      expect(box).toHaveAccessibleDescription(
+        'Para crear tu cuenta, aceptá el aviso de privacidad.',
+      ),
+    );
     expect(calls).toHaveLength(1);
   });
 
@@ -241,7 +249,8 @@ describe('the invitation', () => {
   ])('asks again on «Reintentar» after %s of the lookup', async (_, failure) => {
     const fake = createFakeFetch([failure, LOOKUP]);
     const { user } = renderAccess(fake.fetch, INVITED);
-    expect(await screen.findByRole('alert')).toHaveFocus();
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(alert).toHaveFocus());
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Te invitaron con bruno@x.com.')).toBeInTheDocument();
     expect(fake.calls.map((call) => call.body)).toEqual([{ token: 'k3J8' }, { token: 'k3J8' }]);
