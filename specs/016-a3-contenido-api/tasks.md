@@ -35,7 +35,7 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
 
   (FR-001 a FR-003, FR-010, FR-013, FR-015, FR-021, FR-024 a FR-029 y FR-031; plan 2.2)
 - [x] T011 [P] [US6] Q · Desde S1, en rojo y en verde desde S2: en `qa/lib/`, `boot-harness.ts`, `content-server.ts`, `built-page.ts` y `sources.ts`; y en `qa/`, `boot-check.ts`, `dist-content-check.ts` y `build-check.ts` (FR-013, FR-020, FR-023, FR-030 y FR-035 a FR-037; SC-001, SC-003 y SC-009; plan 2.3)
-- [ ] T012 [P] [US3] E · Desde S1, en rojo y en verde desde S2, cada adaptación en su commit:
+- [x] T012 [P] [US3] E · Desde S1, en rojo y en verde desde S2, cada adaptación en su commit:
   - en `qa/e2e/lib/`: `content-portions.ts`, `content-requests.ts` y `content-copy.ts`;
   - `qa/e2e/fixtures/api-double.ts`, sobre la forma de F11a (`ApiCall.search` y la ruta antes que el CSRF), con las listas blancas angostas en cada E2E de error;
   - la adaptación de `qa/e2e/specs/content-gate.spec.ts` (A2), y la de `qa/e2e/specs/session-stage.spec.ts` y `qa/e2e/specs/sign-in.spec.ts` (F11a);
