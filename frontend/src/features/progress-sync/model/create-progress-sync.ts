@@ -1,5 +1,4 @@
 import { createStore } from 'zustand/vanilla';
-import { isPlainObject } from '../../../shared/lib/is-plain-object';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
 import type { SendOutcome, SyncEnvelope, SyncFailure, SyncTransport } from '../api/sync-transport';
 import {
@@ -12,6 +11,7 @@ import {
 import { applyRows, pendingClocks } from './apply-rows';
 import { diffArea } from './diff-progress';
 import { mergeAreas } from './merge-areas';
+import { createImportFlow } from './import-flow';
 import { fieldKeyOf, type Operation, type OperationBody } from './operations';
 import {
   AREA_NAMES,
@@ -49,43 +49,17 @@ import {
   type QueueRecord,
 } from './sync-records';
 import { createSendSchedule, type Scheduler } from './send-schedule';
-import {
-  BUSY,
-  IMPORTED,
-  IMPORT_ACCOUNT_CHANGED,
-  IMPORT_EPOCH_MOVED,
-  IMPORT_OUTDATED,
-  IMPORT_REFUSED_PREFIX,
-  IMPORT_SIGNED_OUT,
-  IMPORT_TOO_LARGE,
-  IMPORT_UNREACHABLE,
-  IMPORT_UNREADABLE,
-  NOT_IMPORTED,
-  UNSENT_FILE_FORMAT,
-} from './sync-texts';
+import { UNSENT_FILE_FORMAT } from './sync-texts';
 import type {
   FlushOutcome,
-  ImportQuestion,
-  ImportSource,
   ProgressSync,
   ProgressSyncState,
   SignOutChoice,
   StorageMode,
   UnsentFile,
-  V1Summary,
 } from './types';
 import { uuidV4, type FillRandom } from './uuid-v4';
-import {
-  archiveV1,
-  exportImportBody,
-  storageImportBody,
-  summarizeLab,
-  type ImportBody,
-  type ImportTicket,
-  type V1Candidate,
-  type V1Keys,
-  type V1Parsers,
-} from './v1-import';
+import type { V1Candidate, V1Keys, V1Parsers } from './v1-import';
 
 export interface AreaStore<S> {
   read(): S;
@@ -191,7 +165,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let resets = 0;
   let lastContactAt = 0;
   let sending: Promise<void> | null = null;
-  let answerQuestion: ((yes: boolean) => void) | null = null;
 
   const patch = (partial: Partial<ProgressSyncState>): void => state.setState(partial);
   const opened = (): BootOptions => {
@@ -640,76 +613,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     };
   }
 
-  function askAgain(question: ImportQuestion): Promise<boolean> {
-    patch({ importQuestion: question });
-    return new Promise((resolve) => {
-      answerQuestion = resolve;
-    });
-  }
-
-  function failureNotice(failure: SyncFailure): string {
-    switch (failure.kind) {
-      case 'signed-out':
-        return IMPORT_SIGNED_OUT;
-      case 'epoch-mismatch':
-        return IMPORT_EPOCH_MOVED;
-      case 'account-mismatch':
-        return IMPORT_ACCOUNT_CHANGED;
-      case 'too-large':
-        return IMPORT_TOO_LARGE;
-      case 'outdated':
-        return IMPORT_OUTDATED;
-      case 'refused':
-        return IMPORT_REFUSED_PREFIX + failure.message;
-      default:
-        return IMPORT_UNREACHABLE;
-    }
-  }
-
-  async function runImport(
-    build: (ticket: ImportTicket) => ImportBody,
-    source: ImportSource,
-    summary: V1Summary,
-    afterImported: (ticket: ImportTicket) => void,
-  ): Promise<string> {
-    const { userId } = opened();
-    if (!epochKnown) return IMPORT_UNREACHABLE;
-    const ticket = {
-      importId: uuidV4(dependencies.randomFill),
-      epoch: copy.epoch,
-      confirm: false,
-    };
-    let body: ImportBody;
-    try {
-      body = build(ticket);
-    } catch {
-      return IMPORT_UNREADABLE;
-    }
-    let outcome = await transport.importProgress(body, userId);
-    if (outcome.kind === 'failed' && outcome.failure.kind === 'needs-confirmation') {
-      const yes = await askAgain({ source, summary, stage: 'confirm' });
-      if (!yes) return NOT_IMPORTED;
-      outcome = await transport.importProgress(build({ ...ticket, confirm: true }), userId);
-    }
-    if (outcome.kind === 'imported') {
-      patch({ lastImport: outcome.report });
-      afterImported(ticket);
-      // A batch on its way left before the import: its answer may not bring the imported rows.
-      if (sending !== null) await sending;
-      await flush(true);
-      return IMPORTED;
-    }
-    const failure = outcome.failure;
-    if (
-      failure.kind === 'epoch-mismatch' ||
-      failure.kind === 'signed-out' ||
-      failure.kind === 'account-mismatch'
-    ) {
-      await handleFailure(failure);
-    }
-    return failureNotice(failure);
-  }
-
   async function exclusive<T>(
     kind: 'import' | 'reset',
     task: () => Promise<T>,
@@ -725,27 +628,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (kind === 'reset' && session !== null && queueRecord().operations.length > 0)
         schedule.sendSoon();
     }
-  }
-
-  async function importV1(): Promise<void> {
-    const { v1, userId } = opened();
-    const candidate = v1.candidate;
-    if (candidate === null) return;
-    const notice = await exclusive(
-      'import',
-      () =>
-        runImport(
-          (ticket) => storageImportBody(candidate, v1.keys, v1.parsers, ticket),
-          'storage',
-          candidate.summary,
-          (ticket) => {
-            const entry = { importId: ticket.importId, importedAt: nowIso() };
-            archiveV1(v1.storage, v1.keys, userId, entry, candidate);
-          },
-        ),
-      () => BUSY,
-    );
-    patch({ importQuestion: null, importNotice: notice });
   }
 
   async function bootPhoto(hadCopy: boolean): Promise<boolean> {
@@ -802,6 +684,24 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     for (const area of AREA_NAMES) stores[area].subscribe(() => onStoreChange(area));
     if (queueRecord().operations.length > 0) schedule.sendSoon();
   }
+
+  // A batch on its way left before the import: its answer may not bring what the import wrote.
+  async function askForNews(): Promise<void> {
+    if (sending !== null) await sending;
+    await flush(true);
+  }
+
+  const imports = createImportFlow({
+    transport,
+    state,
+    randomFill: dependencies.randomFill,
+    opened,
+    epoch: () => (epochKnown ? copy.epoch : null),
+    nowIso,
+    exclusive,
+    askForNews,
+    afterFailure: handleFailure,
+  });
 
   return {
     state,
@@ -877,22 +777,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     acknowledgeRejected() {
       patch({ rejectedCount: 0 });
     },
-    async answerImport(yes: boolean) {
-      const question = state.getState().importQuestion;
-      if (question === null) return;
-      if (question.stage === 'confirm') {
-        const answer = answerQuestion;
-        answerQuestion = null;
-        patch({ importQuestion: null });
-        answer?.(yes);
-        return;
-      }
-      if (!yes) {
-        patch({ importQuestion: null });
-        return;
-      }
-      await importV1();
-    },
+    answerImport: imports.answerImport,
     async enterSharedMode() {
       const options = opened();
       if (state.getState().mode === 'shared') return;
@@ -931,25 +816,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         suppressed -= 1;
       }
     },
-    importFile(text: string) {
-      const { v1 } = opened();
-      const file: unknown = JSON.parse(text);
-      const lab = isPlainObject(file) ? file.lab : undefined;
-      return exclusive(
-        'import',
-        async () => {
-          const notice = await runImport(
-            (ticket) => exportImportBody(text, v1.parsers, ticket),
-            'export',
-            summarizeLab(lab),
-            () => undefined,
-          );
-          patch({ importNotice: notice });
-          return notice;
-        },
-        () => BUSY,
-      );
-    },
+    importFile: imports.importFile,
     async afterOwnReset() {
       schedule.cancel();
       resets += 1;
