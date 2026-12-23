@@ -26,12 +26,22 @@ describe('accepting the notice again', () => {
       screen.getByRole('heading', { level: 1, name: 'Aviso de privacidad' }),
     ).toBeInTheDocument();
     expect(screen.getByText(CHANGED)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Acepto' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Aviso de privacidad' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Acepto' }));
     await expect(signedIn).resolves.toEqual({ ...ANA_BEFORE, privacyAccepted: true });
     expect(calls[0]?.path).toBe('/api/me/privacy');
     expect(calls[0]?.body).toEqual({ privacyVersion: '2026-10-dev' });
     expect(calls[0]?.headers['x-taller-user']).toBe('41');
+  });
+
+  it('does not accept with a second Enter right after the sign-in', async () => {
+    resetSession();
+    const { user, calls } = withReplies([{ status: 200, json: { data: ANA_BEFORE } }]);
+    await user.type(screen.getByLabelText('Email'), 'ana@x.com');
+    await user.type(screen.getByLabelText('Contraseña'), 'una frase larga{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Aviso de privacidad' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(calls.map((call) => call.path)).toEqual(['/api/auth/login']);
   });
 
   it('asks to reload when the server has another version, and does not retry', async () => {

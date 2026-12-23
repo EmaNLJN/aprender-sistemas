@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { PRIVACY_NOTICE, PrivacyNoticeText } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
@@ -44,10 +44,6 @@ const PrivacyReacceptance = ({
   reloadDocument,
 }: PrivacyReacceptanceProps) => {
   const client = useApiClient();
-  const acceptButtonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    acceptButtonRef.current?.focus();
-  }, []);
   const [pending, setPending] = useState<'accept' | 'leave' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -81,7 +77,9 @@ const PrivacyReacceptance = ({
 
   return (
     <div className="form-stack">
-      <AccessHeading level={headingLevel}>Aviso de privacidad</AccessHeading>
+      <AccessHeading level={headingLevel} takeFocus>
+        Aviso de privacidad
+      </AccessHeading>
       <p>{NOTICE_CHANGED}</p>
       <PrivacyNoticeText headingLevel={headingLevel === 1 ? 2 : 3} />
       <ServerError messages={problem?.messages ?? []} takeFocus>
@@ -95,7 +93,6 @@ const PrivacyReacceptance = ({
         <button
           className="button"
           type="button"
-          ref={acceptButtonRef}
           disabled={pending !== null}
           onClick={() => void accept()}
         >

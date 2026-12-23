@@ -18,6 +18,7 @@ test.describe('an account with an older notice', () => {
     await page.goto(urls.view('recorrido'));
     await expect(access.heading('Aviso de privacidad')).toBeVisible();
     await expect(page.getByText(CHANGED)).toBeVisible();
+    await expect(access.heading('Aviso de privacidad')).toBeFocused();
     await expect(account.entry).toHaveCount(0);
     await access.button('Acepto').click();
     await expect(shell.heading('recorrido')).toBeVisible();
