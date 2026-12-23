@@ -12,7 +12,7 @@ import {
 import { applyRows, pendingClocks } from './apply-rows';
 import { diffArea } from './diff-progress';
 import { mergeAreas } from './merge-areas';
-import type { Operation, OperationBody } from './operations';
+import { fieldKeyOf, type Operation, type OperationBody } from './operations';
 import {
   AREA_NAMES,
   type ProgressAreaName,
@@ -242,10 +242,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     refreshCounts();
   }
 
-  // A new account with an empty photo has nothing to remember: a quiet boot writes nothing.
+  // A new account with an empty photo has nothing to remember: a quiet boot writes nothing. A later
+  // epoch is remembered, or the next boot would send as if «Borrar todo» had never happened.
   function writeCopy(): void {
     const { space, userId } = opened();
-    if (copy.revision === 0 && isEmptyAreas(copy.areas) && readCopy(space, userId) === null) return;
+    const untouched = copy.epoch === 1 && copy.revision === 0 && isEmptyAreas(copy.areas);
+    if (untouched && readCopy(space, userId) === null) return;
     if (!writeRecord(space, COPY_KEY, copy)) moveToMemory('blocked');
   }
 
@@ -260,9 +262,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function enqueueBodies(bodies: readonly OperationBody[]): void {
     if (bodies.length === 0) return;
+    const changed = new Set(bodies.map(fieldKeyOf));
     updateQueue((record) => ({
       ...record,
       operations: enqueue(record.operations, bodies, inFlight, stamp),
+      deferred: record.deferred.filter((operation) => !changed.has(fieldKeyOf(operation))),
     }));
     if (state.getState().status === 'synced') patch({ status: 'pending' });
     scheduleAfterChange();
@@ -374,15 +378,24 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     writeCopy();
   }
 
+  // FR-075: the copy adds to what an earlier reset, or another tab, already left there.
   function keepEpochCopy(operations: readonly Operation[]): void {
     if (operations.length === 0) return;
+    const kept = readEpochCopy(opened().space)?.operations ?? epochCopy?.operations ?? [];
+    const keptIds = new Set(kept.map((operation) => operation.id));
     epochCopy = {
       format: 1,
       epoch: copy.epoch,
       createdAt: nowIso(),
-      operations,
+      operations: [...kept, ...operations.filter((operation) => !keptIds.has(operation.id))],
     };
-    writeRecord(opened().space, EPOCH_COPY_KEY, epochCopy);
+    if (!writeRecord(opened().space, EPOCH_COPY_KEY, epochCopy)) moveToMemory('blocked');
+  }
+
+  // The copy is written before the queue is emptied: a failed write leaves the stored queue whole.
+  function setQueueAside(): void {
+    keepEpochCopy(queueRecord().operations);
+    updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
   }
 
   function epochNotice(resetAt: string | null): void {
@@ -408,9 +421,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   async function epochMoved(): Promise<void> {
     epochPending = true;
-    const operations = queueRecord().operations;
-    updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
-    keepEpochCopy(operations);
+    // After this tab's own reset the queue only holds later changes: they belong to the new epoch.
+    const afterOwn = ownReset;
+    if (!afterOwn) setQueueAside();
     const read = await transport.readProgress(null, new AbortController().signal);
     if (read.kind !== 'photo') {
       await handleFailure(
@@ -424,9 +437,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     epochPending = false;
     adoptPhoto(read.photo, read.etag);
-    project(read.photo.areas, true);
+    project(read.photo.areas, !afterOwn);
     epochNotice(read.photo.resetAt);
-    patch({ status: 'synced' });
+    const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
+    patch({ status });
+    if (status === 'pending') schedule(0);
   }
 
   async function handleFailure(failure: SyncFailure): Promise<void> {
@@ -458,9 +473,23 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
   }
 
-  function regrade(operations: readonly Operation[]): OperationBody[] {
+  function regrade(stale: readonly Operation[], waiting: readonly Operation[]): OperationBody[] {
     const { context } = opened();
-    return operations.flatMap((operation) => reevaluate(operation, context) ?? []);
+    const answeredAgain = new Set(waiting.map(fieldKeyOf));
+    return stale
+      .flatMap((operation) => reevaluate(operation, context) ?? [])
+      .filter((body) => !answeredAgain.has(fieldKeyOf(body)));
+  }
+
+  // R11: a deferred answer waits until this document has the content the server grades with.
+  function regradeDeferred(): void {
+    const { deferred } = queueRecord();
+    if (deferred.length === 0 || copy.contentVersion !== opened().context.contentVersion) return;
+    updateQueue((record) => ({
+      ...record,
+      operations: enqueue(record.operations, regrade(deferred, record.operations), inFlight, stamp),
+      deferred: [],
+    }));
   }
 
   function handleAnswer(
@@ -486,7 +515,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
       rejected = settlement.rejected;
-      const regraded = sameContent ? regrade(settlement.stale) : [];
+      const regraded = sameContent ? regrade(settlement.stale, settlement.remaining) : [];
       const deferred = sameContent ? record.deferred : [...record.deferred, ...settlement.stale];
       return {
         ...record,
@@ -713,10 +742,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       return false;
     }
     const moved = hadCopy && read.photo.epoch !== copy.epoch;
-    if (moved) {
-      keepEpochCopy(queueRecord().operations);
-      updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
-    }
+    if (moved) setQueueAside();
     adoptPhoto(read.photo, read.etag);
     lastContactAt = scheduler.now();
     if (moved) epochNotice(read.photo.resetAt);
@@ -730,15 +756,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     copy = stored ?? blankCopy(options.userId);
     epochCopy = readEpochCopy(options.space);
     if (epochCopy !== null) epochNotice(copy.resetAt);
-    const deferred = queueRecord().deferred;
-    if (deferred.length > 0) {
-      const regraded = regrade(deferred);
-      updateQueue((record) => ({
-        ...record,
-        operations: enqueue(record.operations, regraded, inFlight, stamp),
-        deferred: [],
-      }));
-    }
     const candidate = options.v1.candidate;
     if (candidate !== null)
       patch({
@@ -750,6 +767,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       });
     baseline = readAll();
     const moved = await bootPhoto(stored !== null);
+    regradeDeferred();
     project(copy.areas, moved);
     refreshCounts();
     if (state.getState().status === null)
@@ -801,6 +819,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         updateQueue((record) => record);
         return;
       }
+      epochCopy = readEpochCopy(space) ?? epochCopy;
       space.clear();
       if (epochCopy !== null && state.getState().mode === 'browser')
         writeRecord(space, EPOCH_COPY_KEY, epochCopy);
@@ -843,6 +862,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (state.getState().mode !== 'browser') return;
       options.rememberSharedMode(true);
       const queue = queueRecord();
+      epochCopy = readEpochCopy(options.space) ?? epochCopy;
       options.space.clear();
       options.space.switchBacking(options.createMemory());
       writeRecord(options.space, QUEUE_KEY, queue);
