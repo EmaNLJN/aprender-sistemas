@@ -52,7 +52,7 @@ test.describe('a person without an account and an invitation link', () => {
       name: 'Bruno Díaz',
       password: PASSWORD,
       password_confirmation: PASSWORD,
-      privacyVersion: '2026-10-dev',
+      privacyVersion: '2026-12-dev',
     });
     expect(call?.xsrf).toBe(xsrf);
     expect(call?.user).toBeUndefined();

@@ -159,7 +159,7 @@ La CI no ejerce la cookie real, `SameSite` ni el CSRF real (spec, «Alternativas
 7. **`npm run dev`.** Con el stack levantado, `npm run dev` y, en otra terminal, `curl -s http://127.0.0.1:5173/api/session` devuelven lo mismo (SC-012).
 8. **`PRIVACY_VERSION`.**
    - Con `PRIVACY_VERSION=2026-11` en `.env` y `docker compose up -d`, el alta muestra el error de la versión en el error general.
-   - Se vuelve a `2026-10-dev`, o a la versión que fije el usuario, que es la misma de `entities/privacy-notice/config/privacy-notice.ts`.
+   - Se vuelve a `2026-12-dev`, o a la versión que fije el usuario, que es la misma de `entities/privacy-notice/config/privacy-notice.ts`.
 9. **Detener el stack:** `docker compose down`.
 
 ## 5. Lo que cada unidad deja visible

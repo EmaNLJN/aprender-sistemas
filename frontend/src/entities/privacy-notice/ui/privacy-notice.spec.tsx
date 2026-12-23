@@ -30,7 +30,7 @@ const Opener = () => {
 
 describe('the privacy notice', () => {
   it('carries the version that the stack accepts by default', () => {
-    expect(PRIVACY_NOTICE.version).toBe('2026-10-dev');
+    expect(PRIVACY_NOTICE.version).toBe('2026-12-dev');
   });
 
   it('shows each section under a heading of the level it is given', () => {
