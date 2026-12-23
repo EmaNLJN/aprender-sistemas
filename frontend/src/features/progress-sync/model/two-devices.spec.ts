@@ -91,4 +91,18 @@ describe('two devices of one account', () => {
       expect(reflectionKept()).toBe('escrito último');
     },
   );
+
+  // The server dates an operation at + (now − sentAt): a slow request moves its clock forward.
+  it('do not lose what was typed while a slower request was on its way', async () => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    laptop.link.network.upMs = 3_000;
+    laptop.reflect('Hola');
+    await clock.advance(2_500);
+    laptop.link.network.upMs = 0;
+    laptop.reflect('Hola mundo');
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBe('Hola mundo');
+    expect(laptop.reflection()).toBe('Hola mundo');
+  });
 });

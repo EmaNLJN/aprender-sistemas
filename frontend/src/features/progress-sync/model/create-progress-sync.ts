@@ -493,6 +493,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }));
   }
 
+  // A change made while its field was travelling is older, on the server clock, than what arrived
+  // late: it gets a new id and time, or it would lose to the batch it follows.
+  function restamped(waiting: readonly Operation[], batch: readonly Operation[]): Operation[] {
+    const sentIds = new Set(batch.map((operation) => operation.id));
+    const sentFields = new Set(batch.map(fieldKeyOf));
+    return waiting.map((operation) =>
+      !sentIds.has(operation.id) && sentFields.has(fieldKeyOf(operation))
+        ? { ...operation, ...stamp() }
+        : operation,
+    );
+  }
+
   function handleAnswer(
     batch: readonly Operation[],
     response: SyncResponse,
@@ -516,11 +528,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
       rejected = settlement.rejected;
-      const regraded = sameContent ? regrade(settlement.stale, settlement.remaining) : [];
+      const remaining = restamped(settlement.remaining, batch);
+      const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       const deferred = sameContent ? record.deferred : [...record.deferred, ...settlement.stale];
       return {
         ...record,
-        operations: enqueue(settlement.remaining, regraded, inFlight, stamp),
+        operations: enqueue(remaining, regraded, inFlight, stamp),
         deferred,
       };
     });
