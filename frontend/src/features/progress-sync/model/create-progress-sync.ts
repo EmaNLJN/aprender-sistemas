@@ -295,7 +295,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const next = applyRows(
       fromBlank ? context.blankSnapshot() : current,
       areas,
-      pendingClocks(queueRecord().operations),
+      pendingClocks(queueRecord().operations, copy.clockOffsetMs),
       context,
     );
     suppressed += 1;
@@ -715,10 +715,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
           'storage',
           candidate.summary,
           (ticket) => {
-            archiveV1(v1.storage, v1.keys, userId, {
-              importId: ticket.importId,
-              importedAt: nowIso(),
-            });
+            const entry = { importId: ticket.importId, importedAt: nowIso() };
+            archiveV1(v1.storage, v1.keys, userId, entry, candidate);
           },
         ),
       () => BUSY,
