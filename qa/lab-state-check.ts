@@ -5,7 +5,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { loadCampaignEngine, loadLab, loadLabCatalogs } from './lib/legacy-sources.ts';
 import { plainJson as plain } from './lib/plain-json.ts';
-import { importModule, repoRoot } from './lib/sources.ts';
+import { bundleSource, importModule, repoRoot } from './lib/sources.ts';
 
 interface Evidence {
   id: string;
@@ -471,7 +471,7 @@ interface StubElement {
 interface TabOptions {
   failRemove?: boolean;
   campaignSync?: () => { xpGained?: number } | undefined;
-  runner?: () => Promise<unknown>;
+  fetch?: () => Promise<unknown>;
 }
 interface Tab {
   lab: TallerLabApi;
@@ -536,6 +536,10 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
     history: { replaceState: () => undefined },
     document: { createElement: stubElement, activeElement: null },
     console: { error: (error: unknown) => errors.push(error) },
+    fetch: options.fetch,
+    TextEncoder,
+    setTimeout,
+    clearTimeout,
     localStorage: {
       getItem: (key: string) => saved.get(key) ?? null,
       setItem: (key: string, value: string) => void saved.set(key, value),
@@ -555,7 +559,6 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
     };
     window.TallerCampaignEngine = { canAttempt: () => ({ worldId: 'mundo-1' }) };
   }
-  if (options.runner) window.TallerRunner = { run: options.runner };
   loadLab(context);
   const lab = window.TallerLab as TallerLabApi;
   lab.mount(host, 'rust', (message) => notices.push(message));
@@ -653,15 +656,12 @@ test('Two tabs: the merge happens in place, so a record held across the merging 
   assert.equal(records['rust-02'].hints, 2);
 });
 
-// Un solo handler guarda dos veces sobre el mismo `record`: la ejecución suma el intento
-// (primer guardado, que fusiona lo de A) y, al volver del compilador, escribe el resultado
-// sobre la referencia que ya tenía.
 await testAsync(
-  'Two tabs: a run keeps writing its held record after the save that merged the other tab',
+  'Two tabs: a run keeps its attempt and its result after the save that merged the other tab',
   async () => {
     const saved = new Map<string, string>();
     const tabA = openTab(saved);
-    const tabB = openTab(saved, { runner: () => Promise.reject(new Error('sin red')) });
+    const tabB = openTab(saved, { fetch: () => Promise.reject(new TypeError('sin red')) });
     tabB.click('open', { id: 'rust-02' });
     const { lab } = tabA;
     lab.applyImport(
@@ -675,6 +675,27 @@ await testAsync(
     assert.equal((records['rust-02'].result as { transportError?: boolean }).transportError, true);
   },
 );
+
+await testAsync('Reset during a run aborts it and the late answer writes nothing', async () => {
+  const saved = new Map<string, string>();
+  let answer: (value: unknown) => void = () => undefined;
+  const tab = openTab(saved, {
+    fetch: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  });
+  tab.click('open', { id: 'rust-02' });
+  tab.click('run');
+  assert.equal(storedRecords(saved)['rust-02'].attempts, 1);
+
+  assert.equal(tab.lab.reset(), true);
+  answer({ ok: true, status: 200, json: async () => ({ success: true, stdout: '', stderr: '' }) });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.deepEqual(storedRecords(saved), {});
+  assert.deepEqual(tab.notices, []);
+});
 
 test('One tab: emptied draft and reflection reload empty, without merging anything', () => {
   const saved = new Map<string, string>();
@@ -768,6 +789,15 @@ test('A degraded load without a secured copy never touches the key and never say
   assert.equal(status.textContent, 'El guardado no está disponible: exportá tu avance.');
   assert.equal(tab.lab.applyImport(tab.lab.planImport({ version: 1, records: {} })), false);
   assert.deepEqual([...saved.entries()], before);
+});
+
+test('lab.js bundles the lab store once and no engine or route store', () => {
+  const bundle = bundleSource('frontend/lab.js');
+  const occurrences = (key: string) => bundle.split(key).length - 1;
+  assert.equal(occurrences('taller-laboratorio-v1'), 1);
+  assert.equal(occurrences('taller-campaign-v1'), 0);
+  assert.equal(occurrences('taller-systems-v1'), 0);
+  assert.equal(occurrences('taller-learning-v1'), 0);
 });
 
 console.log(passed + ' lab state scenarios passed; ' + failed + ' failed.');
