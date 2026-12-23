@@ -68,6 +68,18 @@ describe('the invitation', () => {
     await waitFor(() => expect(screen.getByLabelText('Tu nombre')).toHaveFocus());
   });
 
+  it('marks every field of the sign-up as required, each password with its own «Mostrar»', async () => {
+    invited([LOOKUP]);
+    expect(await screen.findByLabelText('Tu nombre')).toBeRequired();
+    expect(screen.getByLabelText('Contraseña')).toBeRequired();
+    expect(screen.getByLabelText('Repetí la contraseña')).toBeRequired();
+    expect(screen.getByRole('checkbox', { name: /acepto el aviso/ })).toBeRequired();
+    expect(screen.getByRole('button', { name: 'Mostrar: Contraseña' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Mostrar: Repetí la contraseña' }),
+    ).toBeInTheDocument();
+  });
+
   it('says when the account will be an admin', async () => {
     invited([{ status: 200, json: { ...(LOOKUP.json as object), role: 'admin' } }]);
     expect(await screen.findByText('La cuenta va a tener rol de admin.')).toBeInTheDocument();

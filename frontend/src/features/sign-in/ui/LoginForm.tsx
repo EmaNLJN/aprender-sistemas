@@ -90,12 +90,14 @@ const LoginForm = ({
           label="Email"
           type="email"
           autoComplete="username"
+          required
           registration={register('email', { required: REQUIRED })}
           messages={messagesOf(errors.email)}
         />
         <PasswordField
           label="Contraseña"
           autoComplete="current-password"
+          required
           registration={register('password', { required: REQUIRED })}
           messages={messagesOf(errors.password)}
         />

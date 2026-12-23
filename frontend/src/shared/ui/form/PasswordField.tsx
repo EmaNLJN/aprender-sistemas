@@ -8,6 +8,7 @@ interface PasswordFieldProps {
   readonly messages: readonly string[];
   readonly autoComplete: 'current-password' | 'new-password';
   readonly hint?: string;
+  readonly required?: boolean;
 }
 
 const PasswordField = ({
@@ -16,6 +17,7 @@ const PasswordField = ({
   messages,
   autoComplete,
   hint,
+  required,
 }: PasswordFieldProps) => {
   const [visible, setVisible] = useState(false);
   return (
@@ -25,11 +27,13 @@ const PasswordField = ({
       messages={messages}
       autoComplete={autoComplete}
       hint={hint}
+      required={required}
       type={visible ? 'text' : 'password'}
       adornment={
         <button
           type="button"
           className="text-button form-reveal"
+          aria-label={`${visible ? 'Ocultar' : 'Mostrar'}: ${label}`}
           onClick={() => setVisible((shown) => !shown)}
         >
           {visible ? 'Ocultar' : 'Mostrar'}

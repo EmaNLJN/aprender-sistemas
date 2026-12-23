@@ -117,6 +117,7 @@ const SignupForm = ({
         <TextField
           label="Tu nombre"
           autoComplete="name"
+          required
           registration={register('name', { required: REQUIRED })}
           messages={messagesOf(errors.name)}
         />
@@ -124,6 +125,7 @@ const SignupForm = ({
           label="Contraseña"
           autoComplete="new-password"
           hint={PASSWORD_HINT}
+          required
           registration={register('password', {
             required: REQUIRED,
             validate: { length: (value) => value === '' || checkNewPasswordLength(value) },
@@ -133,6 +135,7 @@ const SignupForm = ({
         <PasswordField
           label="Repetí la contraseña"
           autoComplete="new-password"
+          required
           registration={register('password_confirmation', {
             required: REQUIRED,
             validate: { same: (value, values) => value === values.password || MISMATCH },

@@ -41,6 +41,13 @@ describe('signing in', () => {
     expect(screen.queryByRole('heading', { name: 'Ingresá al taller' })).toBeNull();
   });
 
+  it('marks the email and the password as required', () => {
+    withReplies([]);
+    expect(screen.getByLabelText('Email')).toBeRequired();
+    expect(screen.getByLabelText('Contraseña')).toBeRequired();
+    expect(screen.getByRole('checkbox', { name: /Recordarme/ })).not.toBeRequired();
+  });
+
   it('stops in the browser when a field is empty, and focuses the first one', async () => {
     const { user, calls } = withReplies([]);
     await user.click(screen.getByRole('button', { name: 'Ingresar' }));

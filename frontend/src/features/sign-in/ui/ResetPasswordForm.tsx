@@ -91,6 +91,7 @@ const ResetPasswordForm = ({
         label="Contraseña nueva"
         autoComplete="new-password"
         hint={PASSWORD_HINT}
+        required
         registration={register('password', {
           required: REQUIRED,
           validate: { length: (value) => value === '' || checkNewPasswordLength(value) },
@@ -100,6 +101,7 @@ const ResetPasswordForm = ({
       <PasswordField
         label="Repetí la contraseña nueva"
         autoComplete="new-password"
+        required
         registration={register('password_confirmation', {
           required: REQUIRED,
           validate: { same: (value, values) => value === values.password || MISMATCH },

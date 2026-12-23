@@ -75,11 +75,13 @@ describe('PasswordField', () => {
     render(<Harness messages={[]} />);
     const input = screen.getByLabelText('Contraseña');
     expect(input).toHaveAttribute('type', 'password');
-    await user.click(screen.getByRole('button', { name: 'Mostrar' }));
+    await user.click(screen.getByRole('button', { name: 'Mostrar: Contraseña' }));
     expect(input).toHaveAttribute('type', 'text');
-    await user.click(screen.getByRole('button', { name: 'Ocultar' }));
+    await user.click(screen.getByRole('button', { name: 'Ocultar: Contraseña' }));
     expect(input).toHaveAttribute('type', 'password');
-    expect(screen.getByRole('button', { name: 'Mostrar' })).toHaveAttribute('type', 'button');
+    const reveal = screen.getByRole('button', { name: 'Mostrar: Contraseña' });
+    expect(reveal).toHaveAttribute('type', 'button');
+    expect(reveal).toHaveTextContent('Mostrar');
   });
 });
 

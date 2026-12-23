@@ -78,6 +78,12 @@ describe('resetting the password', () => {
     expect(screen.getByRole('heading', { name: 'Ingresá al taller' })).toBeInTheDocument();
   });
 
+  it('marks both passwords as required', () => {
+    resetting([]);
+    expect(screen.getByLabelText('Contraseña nueva')).toBeRequired();
+    expect(screen.getByLabelText('Repetí la contraseña nueva')).toBeRequired();
+  });
+
   it('shows a reason of the policy on the new password', async () => {
     const { user } = resetting([
       {

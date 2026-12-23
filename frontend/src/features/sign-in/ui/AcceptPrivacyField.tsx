@@ -16,6 +16,7 @@ const AcceptPrivacyField = ({ registration, messages, onRead }: AcceptPrivacyFie
         <input
           id={id}
           type="checkbox"
+          aria-required
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-errors` : undefined}
           {...registration}

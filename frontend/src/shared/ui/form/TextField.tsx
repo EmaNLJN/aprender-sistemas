@@ -8,6 +8,7 @@ interface TextFieldProps {
   readonly autoComplete: string;
   readonly type?: 'text' | 'email' | 'password';
   readonly hint?: string;
+  readonly required?: boolean;
   readonly adornment?: ReactNode;
 }
 
@@ -18,6 +19,7 @@ const TextField = ({
   autoComplete,
   type = 'text',
   hint,
+  required = false,
   adornment,
 }: TextFieldProps) => {
   const id = useId();
@@ -38,6 +40,7 @@ const TextField = ({
           className="form-input"
           type={type}
           autoComplete={autoComplete}
+          aria-required={required || undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy || undefined}
           {...registration}
