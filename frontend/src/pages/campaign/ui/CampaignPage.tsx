@@ -40,7 +40,7 @@ const CampaignPage = ({
 }: CampaignPageProps) => {
   useStore(campaignEngine.changes, selectRevision);
   const [session, setSession] = useState(initialSession);
-  const latestSession = useRef(initialSession);
+  const latestSessionRef = useRef(initialSession);
   const worldSectionRef = useRef<HTMLElement>(null);
   const worldTitleRef = useRef<HTMLHeadingElement>(null);
   const worlds = campaignEngine.getWorlds(language);
@@ -48,8 +48,8 @@ const CampaignPage = ({
   const world = worlds.find((item) => item.id === session.selected) ?? worlds[0];
 
   const updateSession = (change: (current: CampaignSession) => CampaignSession) => {
-    const next = change(latestSession.current);
-    latestSession.current = next;
+    const next = change(latestSessionRef.current);
+    latestSessionRef.current = next;
     onSessionChange(next);
     setSession(next);
   };
