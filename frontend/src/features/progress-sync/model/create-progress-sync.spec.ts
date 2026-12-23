@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keysWithPrefix } from './account-space';
+import { createMemoryStorage, keysWithPrefix } from './account-space';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
 import {
@@ -733,6 +733,60 @@ describe('before the boot', () => {
     });
     expect(engine.downloadUnsent()).toBeNull();
     expect(engine.downloadEpochCopy()).toBeNull();
+  });
+});
+
+describe('the wait for the photo at boot (R8)', () => {
+  // A server that never answers: the read ends when the engine gives up on it.
+  function silentBoot(backing = createMemoryStorage()) {
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: {
+        ...fakeTransport().transport,
+        readProgress: (_etag, signal) =>
+          new Promise((resolve) => {
+            signal.addEventListener('abort', () =>
+              resolve({ kind: 'failed', failure: { kind: 'offline' } }),
+            );
+          }),
+      },
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    let booted = false;
+    void engine.boot(bootOptions({}, backing).options).then(() => (booted = true));
+    return { clock, isBooted: () => booted };
+  }
+
+  const storedCopy = () => {
+    const backing = createMemoryStorage();
+    backing.setItem(
+      'taller-v2:41:copia',
+      JSON.stringify({
+        format: 1,
+        userId: 41,
+        epoch: 1,
+        revision: 3,
+        contentVersion: CONTENT_VERSION,
+        etag: 'W/"a"',
+        resetAt: null,
+        clockOffsetMs: 0,
+        areas: emptyAreas(),
+      }),
+    );
+    return backing;
+  };
+
+  it.each([
+    { stored: 'with a stored copy', backing: storedCopy, waitMs: 3_000 },
+    { stored: 'without one', backing: createMemoryStorage, waitMs: 10_000 },
+  ])('gives up after $waitMs ms $stored', async ({ backing, waitMs }) => {
+    const { clock, isBooted } = silentBoot(backing());
+    await clock.advance(waitMs - 1);
+    expect(isBooted()).toBe(false);
+    await clock.advance(1);
+    expect(isBooted()).toBe(true);
   });
 });
 
