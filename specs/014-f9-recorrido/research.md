@@ -332,3 +332,24 @@ Qué entró antes (plan, «Lo compartido con F3, F4 y F8»):
 | Page Object de Método | F5 lo creó con `confirmReset()`, sin `importCopy` ni `resetAllProgress`: T003 los suma |
 
 El worktree de la base para las comparaciones es `../f9-base`, en `9c4b45a6`, con `npm ci --offline` y `npm run build`. El permiso de Docker (`docker compose build taller`) queda sin pedir.
+
+## Comparaciones de la implementación
+
+Corridas sobre la base `9c4b45a6` contra la rama, con los scripts de quickstart §3 y §4 (fuera del repositorio).
+
+| Comparación | Resultado |
+| --- | --- |
+| Multiconjunto de declaraciones del CSS (T010 y T019) | 4 319 en cada lado, 0 diferencias |
+| Barrido de estilo computado, legacy con `route.css` (T010) | 264 capturas; 17 diferencias, todas en `transform` de la flecha de los módulos a mitad de su transición (sólo con movimiento sin reducir). Con la espera de las animaciones, `route-modules` da 0 |
+| Barrido de la base contra el port (T019) | 264 capturas, 60 516 elementos, 0 diferencias |
+| HTML de la base contra el port (T019) | 72 páginas y 192 lecciones, 0 diferencias |
+| Control negativo (`route.css` antes de `styles.css`) | 6 diferencias, todas en `text-decoration` del botón «↺» |
+
+Dos cambios respecto de lo escrito:
+
+- El barrido espera a que terminen las animaciones finitas antes de capturar, y usa los puertos 4591 y 4592 (los 4593 y 4594 en la comparación del HTML).
+- La mutación de quickstart §5 para los módulos (`open` calculado en cada render) no hacía fallar ninguna prueba mientras el primer módulo seguía pendiente, porque React no vuelve a aplicar una prop que no cambia. `RoutePage.spec.tsx` suma «keeps the module open when its last pending step is checked», que la detecta.
+
+## Lector de pantalla (T009 y T022)
+
+Pendientes: son del usuario y no se hicieron. T009 se hace sobre el build de la base (`9c4b45a6`) y T022, sobre el de la rama (plan 1.7 y 6.4).
