@@ -15,11 +15,11 @@
 | `taller-v2:<id>:taller-campaign-v1` (y respaldos) | La campaña en su forma v1 | `campaignEngine`; la etapa, sólo la proyección |
 | `taller-v2:<id>:taller-systems-v1` (y respaldos) | Sistemas en su forma v1 | `systemsEngine`; la etapa, sólo la proyección |
 | `taller-v2:<id>:copia` | `CopyRecord`: la copia del servidor, con el reloj de cada campo y sus lápidas, y lo último que supo de él | El motor de D1c, al recibir una foto o un delta. Una cuenta nueva con la foto vacía (revisión 0, sin filas) no la escribe: un arranque sin progreso no escribe nada (FR-072) |
-| `taller-v2:<id>:cola` | `QueueRecord`: la cola y las respuestas viejas que falta volver a evaluar | El motor, en cada cambio y en cada respuesta |
+| `taller-v2:<id>:cola` | `QueueRecord`: la cola | El motor, en cada cambio y en cada respuesta |
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
-| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está | La importación del v1 confirmada (201 o 200) |
-| `taller-v1-importado-marca` | `{userId, sha256}`: la cuenta que importó un crudo cuyo archivo no se pudo escribir, y su SHA-256. Mientras el v1 siga siendo ése, no se le ofrece a otra cuenta. No es progreso | La importación del v1 confirmada, sólo si el archivo falla |
+| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está, y la marca la cubre | La importación del v1 confirmada (201 o 200) |
+| `taller-v1-importado-marca` | `{userId}`: la primera cuenta cuya importación del v1 del navegador pudo llegar al servidor. A las demás no se les ofrece el v1 ni pueden tomar la marca; a ella, sí. Una marca vieja con `sha256` vale igual. No es progreso | Antes de enviar cada importación del v1. Se quita sólo si la puso ese intento y la negativa asegura que el servidor no aplicó nada (rechazada, demasiado grande, pide confirmación, sesión vencida, otra cuenta, época, cliente viejo o cuenta deshabilitada); confirmada o incierta (sin red, error, pestaña cerrada), queda. Al reenviar con confirmación se vuelve a escribir. La marca no depende del texto porque una pestaña anterior a D1c sigue guardando en las claves v1 todo el progreso de esa cuenta, con cualquier cambio encima, y ofrecerlo a otra mezclaba las cuentas (SC-004, US3). Costo aceptado: un v1 escrito entero por otra persona con una pestaña vieja, después de que la primera importó, no se le ofrece; queda intacto en sus claves. Tampoco se le ofrece a su dueño si otra cuenta contestó «Sí» por error y el resultado fue incierto: la marca queda a nombre de la equivocada, con el v1 intacto |
 
 Las cuatro claves v1 (`taller-learning-v1`, `taller-laboratorio-v1`, `taller-campaign-v1` y `taller-systems-v1`) y sus respaldos **no se escriben ni se borran** fuera de esa importación (FR-072 y FR-074 enmendado). Los almacenes ya no las leen: leen el espacio.
 
@@ -45,7 +45,8 @@ export interface QueueRecord {
   readonly format: 1;
   readonly touchedAt: string; // ISO: el último cambio, respuesta o salida
   readonly operations: readonly Operation[];
-  readonly deferred: readonly Operation[]; // stale_content que se reevalúa con el contenido nuevo
+  // Hasta cuándo puede llegar al servidor cada operación que salió, en el reloj del dispositivo.
+  readonly travelling?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {
@@ -64,6 +65,8 @@ export interface V1Archive {
   }[];
 }
 ```
+
+La época es desconocida mientras no haya copia ni foto: no se envía nada, y el primer cambio encolado con la época conocida guarda la copia. Al llegar la primera foto, la cola se conserva si cada operación es posterior a `resetAt` (comparando su edad en el dispositivo con `serverTime − resetAt`) y, si no, se aparta entera (FR-075).
 
 Un registro ilegible (JSON inválido, otro `format` u otra forma) se trata como ausente, salvo en la limpieza de FR-069, donde se conserva (sección 4).
 
@@ -145,7 +148,7 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 
 | `taller-v2:<otro>:cola` | `taller-v2:<otro>:copia-epoca` | Qué pasa |
 | --- | --- | --- |
-| Ausente, o legible con `operations` y `deferred` vacías | Ausente | **Sincronizado:** se borran todas sus claves |
+| Ausente, o legible con `operations` vacía | Ausente | **Sincronizado:** se borran todas sus claves |
 | Legible con algo pendiente, o con copia de la época | — | Si `touchedAt` tiene más de 30 días (`2 592 000 000` ms), **vencido**: se borran todas sus claves. Si no, queda |
 | Ausente | Presente | Vence igual, a los 30 días del `createdAt` de la copia; si no se puede leer, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |
@@ -218,6 +221,8 @@ Una fila ausente no borra nada: sólo «Borrar todo» borra, y lo informa la ép
 | Espera después de un cambio | 2 000 ms, con un máximo de 10 000 ms de cambios seguidos | research-d1c.md, R7 |
 | Consultas sin cambios | Una por minuto como mucho, al volver a la pestaña | FR-063 |
 | Reintentos | 5 s, 15 s, 30 s y 60 s, y después cada 60 s; `Retry-After` manda | research-d1c.md, R7 |
+| Tiempo máximo de un lote o de una lectura de la foto | 60 000 ms; vencido, es un fallo de red (`offline`) y se reintenta. `keepalive` no lo lleva | El `fastcgi_read_timeout` por omisión de Nginx |
+| Tiempo máximo de una importación | 300 000 ms; vencido o sin respuesta segura, se marca el v1 y se piden novedades | Sube hasta 24 MiB (http-d1b.md, §3.7) |
 | Espera de la foto al arrancar | 3 000 ms con una copia local; 10 000 ms sin ella | research-d1c.md, R8 |
 | Vencimiento de un espacio | 30 días | FR-069 |
 | Aviso del reloj | más de 120 000 ms | FR-078 |

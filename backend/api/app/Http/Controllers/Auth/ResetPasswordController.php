@@ -6,6 +6,7 @@ use App\Auth\AccountLockout;
 use App\Auth\AccountPasswords;
 use App\Auth\AccountSessions;
 use App\Auth\Email;
+use App\Auth\EmailIdentity;
 use App\Auth\PlainPassword;
 use App\Database\WriteTransaction;
 use App\Http\ApiCode;
@@ -53,7 +54,7 @@ final class ResetPasswordController
     /** The lock makes a second request with the same token find it already deleted. */
     private function reset(string $email, string $token, PlainPassword $password): string
     {
-        $status = Cache::lock('reset:'.hash('sha256', $email), self::LOCK_SECONDS)->block(
+        $status = Cache::lock('reset:'.EmailIdentity::keyOf($email), self::LOCK_SECONDS)->block(
             self::LOCK_WAIT_SECONDS,
             fn () => WriteTransaction::run(fn () => Password::broker()->reset(
                 ['email' => $email, 'status' => 'active', 'token' => $token, 'password' => $password->value],
