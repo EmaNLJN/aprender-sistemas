@@ -20,6 +20,14 @@ final class MailNotSent extends RuntimeException
         return new self("El proveedor no aceptó el correo: {$reason}.", $reason);
     }
 
+    /** Not the provider's doing: the message blames the workshop, and quotes the error no more than the other one. */
+    public static function notPrepared(Throwable $error): self
+    {
+        $reason = (new ReflectionClass($error))->getShortName().' '.$error->getCode();
+
+        return new self("No se pudo preparar el correo por un error del taller: {$reason}.", $reason);
+    }
+
     /** A query error names the address in its message, and failed_jobs keeps that message verbatim. */
     public static function recoveryNotPrepared(Throwable $error): self
     {

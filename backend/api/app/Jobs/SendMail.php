@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Timeout;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
 
 #[Timeout(60)]
@@ -59,7 +60,7 @@ final class SendMail implements ShouldBeEncrypted, ShouldQueue
         } catch (Throwable $error) {
             MailLog::attemptFailed($this->jobUuid(), $this->mail, $this->attempts(), $error);
 
-            throw MailNotSent::from($error);
+            throw $error instanceof TransportExceptionInterface ? MailNotSent::from($error) : MailNotSent::notPrepared($error);
         }
 
         if ($this->mail->invitation !== null) {

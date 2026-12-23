@@ -5,10 +5,13 @@ use App\Auth\IssuedInvitation;
 use App\Auth\IssuedResetLink;
 use App\Auth\Role;
 use App\Jobs\SendMail;
+use App\Mail\MailKind;
+use App\Mail\MailNotSent;
 use App\Mail\OutgoingMail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\Support\FailingTransport;
 use Tests\Support\MailWorld;
 
@@ -137,3 +140,13 @@ it('keeps the address out when the failure is not a transport error', function (
         ->and(DB::table('failed_jobs')->value('exception'))->not->toContain('ana@x.com')
         ->and(MailWorld::loggedText($this->handler))->not->toContain('ana@x.com');
 });
+
+it('tells a bug of its own apart from a rejection of the provider, quoting neither', function (Throwable $failure, string $message) {
+    FailingTransport::$beforeFailing = fn () => throw $failure;
+    $job = new SendMail(OutgoingMail::notice(MailKind::PasswordChanged, 'ana@x.com', 'Ana'));
+
+    expect(fn () => app()->call([$job, 'handle']))->toThrow(MailNotSent::class, $message);
+})->with([
+    'a rejection' => [new TransportException('550 <ana@x.com> rejected'), 'El proveedor no aceptó el correo: TransportException 0.'],
+    'a bug' => [new LogicException('bug about ana@x.com'), 'No se pudo preparar el correo por un error del taller: LogicException 0.'],
+]);
