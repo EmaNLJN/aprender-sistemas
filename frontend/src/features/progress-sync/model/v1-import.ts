@@ -11,7 +11,7 @@ export type V1Parsers = Readonly<Record<V1Section, (raw: unknown) => unknown>>;
 
 export const V1_SECTIONS: readonly V1Section[] = ['route', 'lab', 'campaign', 'systems'];
 export const ARCHIVE_PREFIX = 'taller-v1-importado:';
-export const UNARCHIVED_KEY = 'taller-v1-importado-marca';
+const IMPORTED_MARK_KEY = 'taller-v1-importado-marca';
 const EXPORT_ONLY_KEYS = ['lab', 'campaign', 'systems', 'exportedAt'];
 
 export interface V1Candidate {
@@ -103,7 +103,7 @@ function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
 }
 
 function isImportedByOtherAccount(storage: StorageLike, raw: string, userId: number): boolean {
-  const text = readText(storage, UNARCHIVED_KEY);
+  const text = readText(storage, IMPORTED_MARK_KEY);
   if (typeof text !== 'string') return false;
   try {
     const mark: unknown = JSON.parse(text);
@@ -226,11 +226,11 @@ function writeArchive(storage: StorageLike, userId: number, imports: unknown[]):
   }
 }
 
-// When the archive cannot be written the v1 keys stay, and this small mark keeps them from being
-// offered to another account.
-function markUnarchived(storage: StorageLike, userId: number, raw: string): void {
+// What an import leaves in the v1 keys (an archive that could not be written, a key that changed
+// after it was sent) holds the account's progress: this mark keeps it from another account.
+function markAsImported(storage: StorageLike, userId: number, raw: string): void {
   try {
-    storage.setItem(UNARCHIVED_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
+    storage.setItem(IMPORTED_MARK_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
   } catch {
     // A storage that takes not even the mark leaves nothing else to do.
   }
@@ -239,6 +239,15 @@ function markUnarchived(storage: StorageLike, userId: number, raw: string): void
 interface ArchivedSection {
   readonly entries: Readonly<Record<string, string>>;
   readonly imported: readonly string[];
+}
+
+function storedTexts(storage: StorageLike, keys: V1Keys): V1Candidate['texts'] {
+  const texts: Partial<Record<V1Section, string>> = {};
+  for (const section of V1_SECTIONS) {
+    const text = readText(storage, keys[section]);
+    if (typeof text === 'string') texts[section] = text;
+  }
+  return texts;
 }
 
 // The archive holds the text that was sent. A section that changed since then was not imported, so
@@ -278,10 +287,10 @@ export function archiveV1(
   const imports = archivedImports(storage, userId);
   const written =
     imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
-  if (!written) {
-    markUnarchived(storage, userId, rawOf(sent.texts, keys));
-    return false;
+  if (written) {
+    for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   }
-  for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
-  return true;
+  const left = storedTexts(storage, keys);
+  if (Object.keys(left).length > 0) markAsImported(storage, userId, rawOf(left, keys));
+  return written;
 }

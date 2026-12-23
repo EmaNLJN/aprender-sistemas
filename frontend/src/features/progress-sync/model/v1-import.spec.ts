@@ -261,3 +261,45 @@ describe('a v1 whose archive could not be written', () => {
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
   });
 });
+
+describe('a v1 that changed after it was sent', () => {
+  const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
+  const LATER = '{"version":1,"completed":["rust-1-1","rust-1-2"]}';
+  const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+  const sent = {
+    texts: { route: ROUTE, lab: '{"version":1,"records":{"a":{}}}' },
+    summary: summarizeLab(null),
+  };
+
+  // An old tab, from before D1c, kept writing the route while the import travelled (R21).
+  function changedStorage() {
+    return storageWith({
+      'taller-learning-v1': LATER,
+      'taller-laboratorio-v1': sent.texts.lab,
+    });
+  }
+
+  it('is offered to the account that imported it and to no other (FR-072)', () => {
+    const storage = changedStorage();
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+    expect(readV1Candidate(storage, KEYS, 41)?.texts).toEqual({ route: LATER });
+  });
+
+  it('is kept from other accounts too when the archive could not be written', () => {
+    const storage = changedStorage();
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === 'taller-v1-importado:41') throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+  });
+
+  it('leaves no mark when nothing of the v1 stayed behind', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    archiveV1(storage, KEYS, 41, entry, { texts: { route: ROUTE }, summary: summarizeLab(null) });
+    expect(storage.getItem('taller-v1-importado-marca')).toBeNull();
+  });
+});
