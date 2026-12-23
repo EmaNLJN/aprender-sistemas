@@ -28,6 +28,7 @@ interface Service {
   healthcheck?: unknown;
   security_opt?: string[];
   privileged?: boolean;
+  init?: boolean;
 }
 
 interface Compose {
@@ -187,6 +188,7 @@ test('the audit command keeps the hardening of the API image (FR-020)', () => {
   assert.deepEqual(audit.security_opt, ['no-new-privileges:true']);
   assert.equal(audit.privileged, undefined);
   assert.equal(audit.group_add, undefined);
+  assert.equal(audit.init, true);
   assert.equal(audit.ports, undefined);
 });
 
