@@ -21,6 +21,7 @@ return [
         'url' => env('EXECUTOR_URL', 'http://executor:8080'),
         'token' => env('EXECUTOR_TOKEN'),
         'runtime' => env('EXECUTOR_RUNTIME', 'runsc'),
+        'slots' => (int) env('EXECUTOR_MAX_CONCURRENT', 4),
         'connect_timeout' => 5,
         'request_timeout' => 100,
     ],

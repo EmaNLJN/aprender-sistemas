@@ -18,6 +18,9 @@ use App\Http\MailUnavailable;
 use App\Http\Requests\Admin\ListUsersRequest;
 use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\User;
+use App\Runs\Record\Instant;
+use App\Stats\Accounts\StudentAccessLog;
+use App\Stats\Accounts\UsageSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 
@@ -35,9 +38,13 @@ final class UserController
         ]);
     }
 
-    public function show(int $user): JsonResponse
+    public function show(int $user, UsageSummary $usage, StudentAccessLog $log): JsonResponse
     {
-        return response()->json(['data' => PublishedAdminUser::from($this->directory->find($user))->toPublished()]);
+        $found = $this->directory->find($user);
+        $summary = $found->status === AccountStatus::Deleting ? null : $usage->of($user, Instant::now());
+        $log->viewed($user, 'summary');
+
+        return response()->json(['data' => [...PublishedAdminUser::from($found)->toPublished(), 'usage' => $summary]]);
     }
 
     public function update(UpdateUserRequest $request, int $user): JsonResponse
