@@ -65,6 +65,17 @@ it('shows the usage of a student exercise by exercise, counted by hand and witho
     }
 });
 
+it('counts as answered a prediction that was right and whose option is not stored, as the aggregates do', function () {
+    DB::table('exercise_progress')->where(['user_id' => $this->ids['ana'], 'exercise_id' => 'go-01'])->update(['prediction_correct' => 1]);
+    DB::table('workshop_progress')->where('user_id', $this->ids['caro'])->update(['prediction_correct' => 1]);
+
+    $ana = $this->browser->get("/api/admin/stats/students/{$this->ids['ana']}")->assertOk()->json('data.exercises.0');
+    $caro = $this->browser->get("/api/admin/stats/students/{$this->ids['caro']}")->assertOk()->json('data.workshops.0');
+
+    expect($ana)->toMatchArray(['exerciseId' => 'go-01', 'predictionAnswered' => true, 'predictionCorrect' => true])
+        ->and($caro)->toMatchArray(['predictionAnswered' => true, 'predictionCorrect' => true]);
+});
+
 it('shows passed attempts and nothing solved after a reset', function () {
     $data = $this->browser->get("/api/admin/stats/students/{$this->ids['fede']}?from=2026-10-01&to=2026-10-20")->assertOk()->json('data');
 

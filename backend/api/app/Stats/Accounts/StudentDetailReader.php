@@ -42,7 +42,7 @@ final class StudentDetailReader
 
     private const GRID_SQL = <<<'SQL'
         select `p`.`exercise_id`, `p`.`solved_at`, `p`.`server_solved_at`, `p`.`attempt_count`, `p`.`last_attempt_at`,
-          `p`.`assisted`, `p`.`solution_seen`, `p`.`hints_revealed`, (`p`.`prediction_answer` is not null) as `prediction_answered`,
+          `p`.`assisted`, `p`.`solution_seen`, `p`.`hints_revealed`, (`p`.`prediction_answer` is not null or `p`.`prediction_correct` = 1) as `prediction_answered`,
           `p`.`prediction_correct`, `p`.`confidence`, `p`.`review_due_at`, `la`.`outcome` as `last_outcome`
         from `exercise_progress` as `p`
         left join `attempts` as `la` on `la`.`id` = `p`.`last_attempt_id` and `la`.`user_id` = `p`.`user_id`
@@ -60,7 +60,7 @@ final class StudentDetailReader
     private const SEALS_SQL = 'select count(*) as `sealed` from `campaign_seals` as `s` where `s`.`user_id` = ?';
 
     private const WORKSHOPS_SQL = <<<'SQL'
-        select `w`.`workshop_id`, `w`.`language`, `w`.`code_sealed`, (`w`.`answer` is not null) as `prediction_answered`, `w`.`prediction_correct`,
+        select `w`.`workshop_id`, `w`.`language`, `w`.`code_sealed`, (`w`.`answer` is not null or `w`.`prediction_correct` = 1) as `prediction_answered`, `w`.`prediction_correct`,
           (select count(*) from `workshop_step_marks` as `m`
             where `m`.`user_id` = `w`.`user_id` and `m`.`workshop_id` = `w`.`workshop_id` and `m`.`language` = `w`.`language` and `m`.`marked` = 1) as `steps_marked`,
           (select count(*) from `workshop_observations` as `o`

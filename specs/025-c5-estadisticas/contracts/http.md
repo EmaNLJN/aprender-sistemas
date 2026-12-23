@@ -257,7 +257,7 @@ Responde para cualquier cuenta que exista y no esté en `deleting`, de cualquier
 - **`exercises`:** la grilla, en el orden del id.
   - `state` vale `solved` si hay `solvedAt`; `attempted` si hay intentos de la época o un último intento; y `started` si no.
   - `lastOutcome` es el resultado del último intento no cancelado que apunta el progreso, o `null`.
-  - De una pregunta sale sólo si respondió o si acertó, nunca la opción (Q1).
+  - De una pregunta sale sólo si respondió o si acertó, nunca la opción (Q1). Como en los agregados, `predictionAnswered` incluye al que acertó aunque su opción no esté guardada.
 - **`campaign`, `workshops` y `route`:** sólo banderas y conteos.
 
 ## 7. La ficha: `GET /api/admin/users/{user}` (extiende la spec 010)
