@@ -104,3 +104,15 @@ it('answers 503 without mail to a verified account too', function () {
 
     askForVerification($this)->assertStatus(503);
 });
+
+it('words an unusable token as the contract does, also when it is empty or too long', function (array $body) {
+    $this->browser->post('/api/auth/email/verify', $body)
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'validation_failed')
+        ->assertJsonPath('errors.token', ['El enlace de verificación no es válido o venció.']);
+})->with([
+    'no token' => [[]],
+    'empty' => [['token' => '']],
+    'longer than 200 characters' => [['token' => str_repeat('a', 201)]],
+    'not a text' => [['token' => ['a']]],
+]);
