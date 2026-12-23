@@ -91,6 +91,7 @@ Devuelve `{ kind: 'missing' }`, `{ kind: 'invalid', problems: string[] }` o `{ k
 interface GateInput {
   body: string;
   changedPaths: readonly string[];
+  changedSince: (commit: string) => readonly string[] | null;
   expected: { documentHash: string; harnessHash: string };
   headSha: string;
 }
@@ -116,8 +117,11 @@ interface GateResult {
 | `verdict` no es `green`, o hay hallazgos o programas sin veredicto | `El veredicto está en rojo (verdict: <verdict>, findings: <n>, noVerdict: <n>): corregí los hallazgos y volvé a auditar.` |
 | `documentHash` distinto | `La huella del documento no coincide: esperada <esperada> (cabeza del PR), recibida <recibida>. Volvé a auditar después del último cambio de contenido.` |
 | `harnessHash` distinto | `La huella de la plantilla (portions.harness) no coincide: esperada <esperada> (cabeza del PR), recibida <recibida>. Volvé a auditar después del último cambio de la plantilla.` |
+| `commit` es `null` o no está en el repositorio (`changedSince` da `null`) | `No se puede comparar con el commit auditado (commit: <valor>): no está en la rama. Volvé a auditar sobre el último commit.` |
+| Entre `commit` y la cabeza cambió la superficie | `La superficie auditada cambió después de la auditoría (commit <commit>): <rutas>. Volvé a auditar sobre el último commit.` |
+| `cleanTree` no es `true` | `La auditoría corrió con cambios sin commitear (cleanTree: <valor>): commiteá y volvé a auditar.` |
 
-3. **Notas para quien revisa** (no fallan), si el bloque se leyó: `Para quien revisa: commit <commit> (cabeza del PR: <headSha>)<, distinto: comprobá que lo posterior no toca la superficie>; árbol limpio: <sí|no|sin dato>; imágenes: rust <id>, go <id>.`
+3. **Notas para quien revisa** (no fallan), si el bloque se leyó: `Para quien revisa: commit <commit> (cabeza del PR: <headSha>); árbol limpio: <sí|no|sin dato>; imágenes: rust <id>, go <id>.`
 
 `ok` es `errors.length === 0`.
 
@@ -133,7 +137,7 @@ node qa/audit-summary-gate.ts [--body-file=<archivo>] [--base=<ref>] [--head=<re
 | La base | `--base`, o `BASE_SHA`, o `origin/master` | `BASE_SHA` = `github.event.pull_request.base.sha` |
 | La cabeza | `--head`, o `HEAD_SHA`, o `HEAD` | `HEAD_SHA` = `github.event.pull_request.head.sha` |
 
-Las rutas salen de `git diff --name-only --no-renames <base>...<cabeza>`. Las huellas esperadas salen del árbol de trabajo con el generador en memoria (`qa/lib/content-stamps.ts`): en la CI, el checkout es la cabeza del PR. Imprime cada nota por la salida estándar, cada error como `FALLA <error>` por la de errores, y sale con 0 o 1. `package.json`: `"audit:gate": "node qa/audit-summary-gate.ts"`.
+Las rutas salen de `git diff -z --name-only --no-renames` entre el ancestro común de la base y la cabeza, y la cabeza (`qa/lib/git-changes.ts`; con `-z`, Git no escapa las rutas con caracteres especiales). `changedSince` usa lo mismo desde el commit auditado. Las huellas esperadas, que sólo se calculan si el PR toca la superficie, salen del árbol de trabajo con el generador en memoria (`qa/lib/content-stamps.ts`): en la CI, el checkout es la cabeza del PR. Imprime cada nota por la salida estándar, cada error como `FALLA <error>` por la de errores, y sale con 0 o 1. `package.json`: `"audit:gate": "node qa/audit-summary-gate.ts"`.
 
 ## El workflow: `.github/workflows/audit-summary.yml`
 
@@ -160,6 +164,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
@@ -194,3 +199,7 @@ Las acciones van fijadas por el mismo SHA que `ci.yml`. El cuerpo nunca entra al
 | 12 | Un `*_test.go` del ejecutor y una ruta borrada de `content/go/` | Sólo la segunda aplica |
 | 13 | Ida y vuelta: `parseAuditSummary(formatAuditSummary(<ejemplo>))` | Los 26 valores del ejemplo |
 | 14 | El cableado: `currentContentStamps(repoRoot)` | Igual a `documentHash` y `portions.harness` de `build/curriculum.meta.json` |
+| 15 | Cada señal de rojo por separado: `verdict: red`, un hallazgo o un programa sin veredicto | Cada una falla sola |
+| 16 | Cada regla del bloque rota: clave repetida, línea sin `clave: valor`, sin cierre, valor inválido u otro formato | Inválido, con su problema |
+| 17 | Resumen de otro commit y con el árbol sucio | La nota para quien revisa lo dice |
+| 18 | Cada cláusula de FR-032 y lo que R12 deja afuera | Sólo la primera lista está en la superficie |

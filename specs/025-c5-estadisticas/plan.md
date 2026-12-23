@@ -5043,7 +5043,7 @@ Ninguna salida nueva entra en Git: el informe sale por la salida estándar, y el
 2. **Correr:**
    - la medición: `COMPOSE_PROJECT_NAME=<wt> sh backend/api/scripts/stats-bench.sh --students=5000 --days=730 --per-day=<30000 o 7500, según D1>`;
    - guardar el informe en la descripción del PR;
-   - al terminar, `COMPOSE_PROJECT_NAME=<wt> docker compose --profile stats-bench down -v`.
+   - al terminar, `COMPOSE_PROJECT_NAME=<wt> sh backend/api/scripts/stats-bench-down.sh`.
 3. **El criterio** (research, R8). Se aplica a cada lector que supera los 2 000 ms:
    - si alguna de sus consultas tiene en el `EXPLAIN` la tabla `a` con `type` `ALL` o `index` y más de 100 000 filas, entra la migración 500001;
    - si después de 500001 el lector sigue arriba de 2 000 ms y el `EXPLAIN` de esa consulta no dice `Using index` para `a`, entra la 500002, que la reemplaza;
@@ -5101,7 +5101,7 @@ return new class extends Migration
 
 4. **Por cada índice que entra:**
    - correr la suite completa;
-   - volver a correr la medición desde cero, con `down -v` y `stats-bench.sh`;
+   - volver a correr la medición desde cero, con `stats-bench-down.sh` y `stats-bench.sh`;
    - guardar los dos informes (antes y después) en el PR.
 5. **El commit**, sólo si entra un índice: `perf(api): C5 suma el índice de attempts que pidió la medición (T017)`. Si no entra ninguno, no hay commit: el informe de la medición va en el PR como evidencia de SC-008.
 
