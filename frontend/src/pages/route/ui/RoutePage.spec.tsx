@@ -75,6 +75,13 @@ function moduleTitled(title: string): HTMLDetailsElement {
   return module;
 }
 
+// Testing Library only drives fake timers it can reach through a `jest` global.
+function useFocusClock(): void {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-10-05T15:00:00.000Z'));
+  vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime.bind(vi) });
+}
+
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
     this.open = true;
@@ -88,6 +95,7 @@ beforeAll(() => {
 afterEach(() => {
   focusTimer.reset();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('the steps', () => {
@@ -157,6 +165,24 @@ describe('the steps', () => {
     expect(screen.getByText('1 DE 12 COMPLETADOS')).toBeInTheDocument();
     expect(first.open).toBe(false);
     expect(second.open).toBe(true);
+  });
+
+  it('keeps the module open when its last pending step is checked', async () => {
+    const user = userEvent.setup();
+    renderPage(
+      openStore(
+        recordingStorage(savedRoute({ completed: ['rust-first-session', 'rust-ownership'] })),
+      ),
+    );
+
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'Marcar como completado: Tratamiento de entradas inválidas',
+      }),
+    );
+
+    expect(moduleTitled('Ganá confianza con el compilador').open).toBe(true);
+    expect(moduleTitled('Construí tu almacén clave-valor').open).toBe(false);
   });
 
   it('shows what another consumer saved and what a reset leaves', () => {
@@ -278,8 +304,7 @@ describe('the lesson', () => {
 
 describe('the focus timer', () => {
   it('starts, counts down and a duration stops it with one write', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-05T15:00:00.000Z'));
+    useFocusClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const storage = recordingStorage();
     renderPage(openStore(storage));
@@ -301,8 +326,7 @@ describe('the focus timer', () => {
   });
 
   it('the reset button stops it without writing', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-05T15:00:00.000Z'));
+    useFocusClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const storage = recordingStorage();
     renderPage(openStore(storage));
@@ -319,8 +343,7 @@ describe('the focus timer', () => {
   });
 
   it('keeps running after the page unmounts and updates nothing there', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-05T15:00:00.000Z'));
+    useFocusClock();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { unmount } = renderPage(openStore(recordingStorage()));
