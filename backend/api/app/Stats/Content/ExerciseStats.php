@@ -65,14 +65,15 @@ final class ExerciseStats
         group by `a`.`exercise_id`
         SQL;
 
+    // STRAIGHT_JOIN keeps the verdicts after the attempts of the period: driven by the exercise, the plan reads all of them.
     private const TESTS_SQL = <<<'SQL'
         select `t`.`exercise_id`, `t`.`test_key`, min(`t`.`position`) as `position`,
           count(*) as `verdicts`,
           coalesce(sum(`t`.`outcome` = 'fail'), 0) as `fail`,
           coalesce(sum(`t`.`outcome` = 'missing'), 0) as `missing`
-        from `attempt_tests` as `t`
-        join `attempts` as `a` on `a`.`id` = `t`.`attempt_id`
+        from `attempts` as `a`
         join `users` as `u` on `u`.`id` = `a`.`user_id` and {population}
+        straight_join `attempt_tests` as `t` on `t`.`attempt_id` = `a`.`id`
         join `exercises` as `e` on `e`.`id` = `t`.`exercise_id`
         where `a`.`counted` = 1 and `a`.`attempted_at` >= ? and `a`.`attempted_at` < ? and {filters}
         group by `t`.`exercise_id`, `t`.`test_key`
