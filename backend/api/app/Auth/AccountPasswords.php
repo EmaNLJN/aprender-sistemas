@@ -2,6 +2,9 @@
 
 namespace App\Auth;
 
+use App\Mail\Mailbox;
+use App\Mail\MailKind;
+use App\Mail\OutgoingMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +14,8 @@ final class AccountPasswords
     /** @var array<int, string> */
     private static array $dummyHashesByRounds = [];
 
+    public function __construct(private ?Mailbox $mailbox = null) {}
+
     public function hash(PlainPassword $password): string
     {
         return Hash::make($password->value, ['rounds' => $this->rounds()]);
@@ -19,6 +24,9 @@ final class AccountPasswords
     public function set(User $user, PlainPassword $password): void
     {
         $user->password = $this->hash($password);
+        if ($user->exists) {
+            ($this->mailbox ?? app(Mailbox::class))->queue(OutgoingMail::notice(MailKind::PasswordChanged, $user->email, $user->name));
+        }
     }
 
     public function verify(User $user, PlainPassword $password): bool
