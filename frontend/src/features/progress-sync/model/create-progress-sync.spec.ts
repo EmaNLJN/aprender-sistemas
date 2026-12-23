@@ -738,13 +738,22 @@ describe('an answer that arrives after «Salir»', () => {
 });
 
 describe('before the boot', () => {
-  it('has nothing to download', () => {
-    const engine = createProgressSync({
+  const unbooted = () =>
+    createProgressSync({
       transport: fakeTransport().transport,
       stores: fakeStores().stores,
       scheduler: fakeScheduler().scheduler,
       randomFill: countingFill(),
     });
+
+  it('ignores the discard of a copy and of a notice it does not have yet', () => {
+    const engine = unbooted();
+    expect(() => engine.discardEpochCopy()).not.toThrow();
+    expect(() => engine.dismissEpochChange()).not.toThrow();
+  });
+
+  it('has nothing to download', () => {
+    const engine = unbooted();
     expect(engine.downloadUnsent()).toBeNull();
     expect(engine.downloadEpochCopy()).toBeNull();
   });

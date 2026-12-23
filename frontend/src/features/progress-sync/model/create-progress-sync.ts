@@ -855,6 +855,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     downloadEpochCopy: () =>
       epochCopy === null ? null : fileOf(epochCopy.operations, epochCopy.epoch),
     discardEpochCopy() {
+      if (session === null) return;
       epochCopy = null;
       removeRecord(opened().space, EPOCH_COPY_KEY);
       const { epochChange } = state.getState();
@@ -862,6 +863,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       refreshCounts();
     },
     dismissEpochChange() {
+      if (session === null) return;
       epochCopy = null;
       removeRecord(opened().space, EPOCH_COPY_KEY);
       patch({ epochChange: null });
