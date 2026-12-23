@@ -82,7 +82,7 @@ describe('the invitation', () => {
       name: 'Bruno Díaz',
       password: 'una frase larga para el alta',
       password_confirmation: 'una frase larga para el alta',
-      privacyVersion: '2026-10-dev',
+      privacyVersion: '2026-12-dev',
     };
     expect(await acceptInvitation(client, input)).toEqual({ ok: true, value: bruno });
     expect(calls[0]?.path).toBe('/api/auth/invitations/accept');
@@ -94,9 +94,9 @@ describe('the invitation', () => {
 describe('acceptPrivacy', () => {
   it('sends the version of the notice for the account', async () => {
     const { client, calls } = clientWith([{ status: 204 }]);
-    expect(await acceptPrivacy(client, 41, '2026-10-dev')).toEqual({ ok: true, value: null });
+    expect(await acceptPrivacy(client, 41, '2026-12-dev')).toEqual({ ok: true, value: null });
     expect(calls[0]?.path).toBe('/api/me/privacy');
-    expect(calls[0]?.body).toEqual({ privacyVersion: '2026-10-dev' });
+    expect(calls[0]?.body).toEqual({ privacyVersion: '2026-12-dev' });
     expect(calls[0]?.headers['x-taller-user']).toBe('41');
   });
 });

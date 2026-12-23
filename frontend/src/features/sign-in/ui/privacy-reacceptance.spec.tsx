@@ -42,7 +42,7 @@ describe('accepting the notice again', () => {
     await user.click(screen.getByRole('button', { name: 'Acepto' }));
     await expect(signedIn).resolves.toEqual({ ...ANA_BEFORE, privacyAccepted: true });
     expect(calls[0]?.path).toBe('/api/me/privacy');
-    expect(calls[0]?.body).toEqual({ privacyVersion: '2026-10-dev' });
+    expect(calls[0]?.body).toEqual({ privacyVersion: '2026-12-dev' });
     expect(calls[0]?.headers['x-taller-user']).toBe('41');
   });
 

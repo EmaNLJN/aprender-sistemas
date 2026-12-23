@@ -20,35 +20,35 @@ final class LoginPipeline
 
     public function attempt(string $rawEmail, PlainPassword $password, bool $remember, Request $request): LoginOutcome
     {
-        $emailKey = Email::canonical($rawEmail);
+        $email = Email::canonical($rawEmail);
         $network = NetworkKey::of($request->ip());
 
-        $throttledFor = $this->throttle->hit($emailKey, $network);
+        $throttledFor = $this->throttle->hit($email, $network);
         if ($throttledFor !== null) {
             return new LoginOutcome(LoginResult::Throttled, retryAfter: $throttledFor);
         }
 
-        $user = User::query()->where('email', $emailKey)->first();
+        $user = User::query()->where('email', $email)->first();
         $device = $this->deviceCookie->read($request, $user);
 
-        $turnedAway = $this->turnedAway($emailKey, $device);
+        $turnedAway = $this->turnedAway($email, $device);
         if ($turnedAway !== null) {
             return $turnedAway;
         }
 
         $outcome = (new Timebox)->call(
-            fn () => $this->evaluate($user, $password, $emailKey, $device),
+            fn () => $this->evaluate($user, $password, $email, $device),
             self::MINIMUM_MICROSECONDS,
         );
         if ($outcome->result === LoginResult::Success && $user !== null) {
-            $this->clearCounters($emailKey, $network, $device);
+            $this->clearCounters($email, $network, $device);
             CurrentSession::start($user, $remember && $user->role === Role::Student);
         }
 
         return $outcome;
     }
 
-    private function turnedAway(string $emailKey, ?DeviceToken $device): ?LoginOutcome
+    private function turnedAway(string $email, ?DeviceToken $device): ?LoginOutcome
     {
         if ($device !== null) {
             $waitFor = $this->deviceCookie->retryAfter($device);
@@ -56,7 +56,7 @@ final class LoginPipeline
             return $waitFor === null ? null : new LoginOutcome(LoginResult::Throttled, retryAfter: $waitFor);
         }
 
-        $state = $this->lockout->state($emailKey);
+        $state = $this->lockout->state($email);
         $remaining = $state->retryAfter(now()->getTimestamp());
         if ($state->isPermanent() || $remaining > 0) {
             return new LoginOutcome(LoginResult::Locked, retryAfter: max(1, $remaining));
@@ -65,12 +65,12 @@ final class LoginPipeline
         return null;
     }
 
-    private function evaluate(?User $user, PlainPassword $password, string $emailKey, ?DeviceToken $device): LoginOutcome
+    private function evaluate(?User $user, PlainPassword $password, string $email, ?DeviceToken $device): LoginOutcome
     {
         $passwordMatches = $this->passwords->verifyOrDummy($user, $password);
 
         if ($user === null || ! $passwordMatches || $user->status === AccountStatus::Deleting) {
-            $this->recordFailure($emailKey, $device);
+            $this->recordFailure($email, $device);
 
             return new LoginOutcome(LoginResult::Failed);
         }
@@ -81,10 +81,10 @@ final class LoginPipeline
         return new LoginOutcome(LoginResult::Success, $user, $device);
     }
 
-    private function recordFailure(string $emailKey, ?DeviceToken $device): void
+    private function recordFailure(string $email, ?DeviceToken $device): void
     {
         if ($device === null) {
-            $this->lockout->recordFailure($emailKey);
+            $this->lockout->recordFailure($email);
 
             return;
         }
@@ -93,11 +93,11 @@ final class LoginPipeline
     }
 
     /** A device that already earned its exemption leaves the account lockout as it was. */
-    private function clearCounters(string $emailKey, string $network, ?DeviceToken $device): void
+    private function clearCounters(string $email, string $network, ?DeviceToken $device): void
     {
-        $this->throttle->clear($emailKey, $network);
+        $this->throttle->clear($email, $network);
         if ($device === null) {
-            $this->lockout->clear($emailKey);
+            $this->lockout->clear($email);
 
             return;
         }

@@ -2,6 +2,7 @@
 
 use App\Auth\AccountLockout;
 use App\Auth\Email;
+use App\Auth\EmailIdentity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -114,10 +115,10 @@ it('keeps the state per email whether or not the account exists', function () {
         ->and($this->lockout->state('other@x.com')->fails)->toBe(0);
 });
 
-it('stores the state under the sha256 of the email as a plain array', function () {
+it('stores the state under the identity of the email as a plain array', function () {
     $this->lockout->recordFailure('ana@x.com');
 
-    expect(Cache::get('login:account:'.hash('sha256', 'ana@x.com')))
+    expect(Cache::get('login:account:'.EmailIdentity::keyOf('ana@x.com')))
         ->toBe(['fails' => 1, 'lockedUntil' => 0]);
 });
 
@@ -129,7 +130,7 @@ it('counts two consecutive failures as two', function () {
 
 it('fails instead of writing a stale counter while another request holds the lock', function () {
     Sleep::fake(syncWithCarbon: true);
-    $lock = Cache::lock('login:account-lock:'.hash('sha256', 'ana@x.com'), 5);
+    $lock = Cache::lock('login:account-lock:'.EmailIdentity::keyOf('ana@x.com'), 5);
     $lock->get();
 
     try {

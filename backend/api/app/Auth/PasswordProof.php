@@ -21,11 +21,11 @@ final class PasswordProof
 
     public function verify(User $user, PlainPassword $password, Request $request): ProofResult
     {
-        $emailKey = Email::canonical($user->email);
+        $email = Email::canonical($user->email);
         $device = $this->deviceCookie->read($request, $user);
 
         if ($device === null) {
-            $lockedFor = $this->lockout->state($emailKey)->retryAfter(now()->getTimestamp());
+            $lockedFor = $this->lockout->state($email)->retryAfter(now()->getTimestamp());
             if ($lockedFor > 0) {
                 return new ProofResult(ProofOutcome::Locked, $lockedFor);
             }
@@ -39,12 +39,12 @@ final class PasswordProof
         $this->limiter->hit($this->attemptsKey($user), self::WINDOW_SECONDS);
 
         if (! $this->passwords->verify($user, $password)) {
-            $this->recordFailure($emailKey, $device);
+            $this->recordFailure($email, $device);
 
             return new ProofResult(ProofOutcome::Wrong);
         }
 
-        $this->clearCounters($user, $emailKey, $device);
+        $this->clearCounters($user, $email, $device);
 
         return new ProofResult(ProofOutcome::Verified);
     }
@@ -62,10 +62,10 @@ final class PasswordProof
         return $waits === [] ? null : max($waits);
     }
 
-    private function recordFailure(string $emailKey, ?DeviceToken $device): void
+    private function recordFailure(string $email, ?DeviceToken $device): void
     {
         if ($device === null) {
-            $this->lockout->recordFailure($emailKey);
+            $this->lockout->recordFailure($email);
 
             return;
         }
@@ -73,11 +73,11 @@ final class PasswordProof
         $this->deviceCookie->recordFailure($device);
     }
 
-    private function clearCounters(User $user, string $emailKey, ?DeviceToken $device): void
+    private function clearCounters(User $user, string $email, ?DeviceToken $device): void
     {
         $this->limiter->clear($this->attemptsKey($user));
         if ($device === null) {
-            $this->lockout->clear($emailKey);
+            $this->lockout->clear($email);
 
             return;
         }
