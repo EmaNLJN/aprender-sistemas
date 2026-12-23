@@ -117,6 +117,14 @@ test('grants runs both phases at start and db-grants does the same on demand', (
   assert.equal(dbGrants?.depends_on?.migrate, undefined);
 });
 
+test('a deploy starts grants too, because the smoke checks that it finished', () => {
+  const up = read('backend/api/scripts/deploy.sh')
+    .split('\n')
+    .filter((line) => line.startsWith('docker compose up '));
+  assert.equal(up.length, 1);
+  assert.ok(up[0].split(' ').includes('grants'), up[0]);
+});
+
 test('each timeout of the mail chain is shorter than the next', () => {
   const smtp = numberAfter(read('backend/api/config/mail.php'), /'timeout' => (\d+),/);
   const job = numberAfter(read('backend/api/app/Jobs/SendMail.php'), /#\[Timeout\((\d+)\)\]/);

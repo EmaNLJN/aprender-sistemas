@@ -112,6 +112,8 @@ add_missing MAIL_DB_PASSWORD "$(openssl rand -hex 24)"
 
 **Las credenciales del proveedor no las genera el script.** Son `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` y `MAIL_EHLO_DOMAIN`: las escribe en `.env` quien opera. `MAIL_REQUIRED` vale `true` por omisión en `docker/compose.yaml`.
 
+**Rotar la contraseña de `taller_mail`:** cambiá `MAIL_DB_PASSWORD` en `.env` y corré `docker compose up -d`. `grants` aplica la nueva y `worker-mail` vuelve a conectarse. `mysql` también se recrea, porque la recibe en su entorno: hay un corte breve de toda la API.
+
 **Un `.env` de antes de C3c** no tiene `MAIL_DB_PASSWORD`, y todo comando de Compose falla en la interpolación (`falta MAIL_DB_PASSWORD en .env`). Hay que correr el script otra vez.
 
 ## `backend/api/scripts/deploy.sh`

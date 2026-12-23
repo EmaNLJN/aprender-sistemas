@@ -27,7 +27,7 @@ Si un comando de Compose dice `falta MAIL_DB_PASSWORD en .env`, es porque el `.e
 COMPOSE_PROJECT_NAME=taller-c3c npm run api:test
 COMPOSE_PROJECT_NAME=taller-c3c npm run api:analyse        # nivel 9, 0 errores
 COMPOSE_PROJECT_NAME=taller-c3c npm run api:format:check
-npm test                                                   # incluye apply-grants-check, compose-mail-check e init-env-check
+npm run build && npm test                                  # el build va antes: build-check lee dist/; incluye apply-grants-check, compose-mail-check e init-env-check
 npm run lint
 npm run format:check
 git diff --check
