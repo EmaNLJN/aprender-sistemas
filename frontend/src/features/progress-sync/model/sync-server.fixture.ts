@@ -28,7 +28,7 @@ export function createSyncServer(now: () => number) {
   let head = { epoch: 1, revision: 0, resetAt: null as string | null };
   let contentVersion = CONTENT_VERSION;
   let stored = emptyStored();
-  const registry = new Set<string>();
+  const registry = new Map<string, string>();
   const iso = (ms: number): string => new Date(ms).toISOString();
 
   const rowOf = (exerciseId: string): ExerciseRow =>
@@ -91,8 +91,15 @@ export function createSyncServer(now: () => number) {
     let changed = false;
     const results = envelope.operations.map((operation) => {
       const { id } = operation;
-      if (registry.has(id)) return { id, status: 'duplicate' as const };
-      registry.add(id);
+      const content = JSON.stringify(operation);
+      const known = registry.get(id);
+      if (known !== undefined) {
+        return {
+          id,
+          status: known === content ? ('duplicate' as const) : ('uuid_reused' as const),
+        };
+      }
+      registry.set(id, content);
       const effective = iso(Math.min(Date.parse(operation.at) + offset, received));
       const written = write(operation, effective, revision);
       changed ||= written.changed;

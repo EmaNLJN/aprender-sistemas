@@ -1055,6 +1055,24 @@ describe('«Salir» while a batch that will fail is on its way', () => {
   });
 });
 
+describe('«Salir» while news that will not come are asked for', () => {
+  it('has nothing left to send: it goes on', async () => {
+    const { engine, network, clock } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    network.transport.sendBatch = async (...args) => {
+      await new Promise<void>((resolve) => clock.scheduler.setTimeout(resolve, 60_000));
+      return send(...args);
+    };
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    await clock.advance(90_000);
+    engine.onVisible();
+    const flushed = engine.flushNow();
+    await clock.advance(60_000);
+    expect(await flushed).toEqual({ kind: 'sent' });
+    expect(engine.state.getState().status).toBe('offline');
+  });
+});
+
 describe('shared computer (FR-070, amended by F11-Q5)', () => {
   it('clears the space at once, remembers the choice and keeps the queue in memory', async () => {
     const { engine, network, local, backing, shared } = await booted();
@@ -1227,6 +1245,15 @@ describe('an import whose outcome is unknown', () => {
 });
 
 describe('what an import learns about the account', () => {
+  it('loads the new epoch when the import is refused for the old one', async () => {
+    const { engine, network } = await booted();
+    network.imports.push({ kind: 'failed', failure: { kind: 'epoch-mismatch' } });
+    network.reads.push({ kind: 'photo', photo: photoFactory.build({ epoch: 2 }), etag: null });
+    await engine.importFile('{"version":1}');
+    expect(network.calls.reads).toHaveLength(2);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
   it('says a file that is not JSON cannot be read, and sends nothing', async () => {
     const { engine, network } = await booted();
     expect(await engine.importFile('no es JSON')).toBe(IMPORT_UNREADABLE);
@@ -1373,6 +1400,31 @@ describe('the mark of the v1 around its import', () => {
       expect(backing.getItem(MARK)).toBe(earlier);
     },
   );
+
+  it('does not send a v1 that another account took while the question was open', async () => {
+    const { engine, network, backing } = await offeredV1();
+    backing.setItem(MARK, '{"userId":7}');
+    await engine.answerImport(true);
+    expect(network.calls.imports).toEqual([]);
+    expect(engine.state.getState()).toMatchObject({
+      importQuestion: null,
+      importNotice: NOT_IMPORTED,
+      busy: null,
+    });
+    expect(backing.getItem(MARK)).toBe('{"userId":7}');
+  });
+
+  it('does not resend either when another account took it before the confirmation', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.imports.push({ kind: 'failed', failure: { kind: 'needs-confirmation' } });
+    const answered = engine.answerImport(true);
+    await settle();
+    backing.setItem(MARK, '{"userId":7}');
+    await engine.answerImport(true);
+    await answered;
+    expect(network.calls.imports).toHaveLength(1);
+    expect(engine.state.getState().importNotice).toBe(NOT_IMPORTED);
+  });
 
   it('imports all the same when the storage takes no mark', async () => {
     const { engine, network, backing } = await offeredV1(undefined, false);

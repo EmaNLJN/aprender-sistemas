@@ -112,7 +112,7 @@ function accountThatImported(storage: StorageLike): number | null {
   }
 }
 
-function isImportedByOtherAccount(storage: StorageLike, userId: number): boolean {
+export function isImportedByOtherAccount(storage: StorageLike, userId: number): boolean {
   const importer = accountThatImported(storage);
   return importer !== null && importer !== userId;
 }

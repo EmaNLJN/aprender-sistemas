@@ -20,6 +20,7 @@ import { uuidV4, type FillRandom } from './uuid-v4';
 import {
   archiveV1,
   exportImportBody,
+  isImportedByOtherAccount,
   markAsImported,
   removeImportedMark,
   storageImportBody,
@@ -59,6 +60,8 @@ function mayHaveApplied(failure: SyncFailure): boolean {
 
 // What each way of importing does around the request.
 interface ImportSteps {
+  // Asked again at each «Sí»: the question may have been open while another account imported.
+  stillOffered(): boolean;
   // Before each send: the page may be closed before an answer comes.
   sending(): void;
   notApplied(): void;
@@ -66,6 +69,7 @@ interface ImportSteps {
 }
 
 const FILE_STEPS: ImportSteps = {
+  stillOffered: () => true,
   sending: () => undefined,
   notApplied: () => undefined,
   imported: () => undefined,
@@ -140,6 +144,7 @@ export function createImportFlow(dependencies: ImportHost) {
     } catch {
       return IMPORT_UNREADABLE;
     }
+    if (!steps.stillOffered()) return NOT_IMPORTED;
     const send = async (sent: ImportBody) => {
       steps.sending();
       const outcome = await transport.importProgress(sent, userId);
@@ -148,7 +153,7 @@ export function createImportFlow(dependencies: ImportHost) {
     };
     let outcome = await send(body);
     if (outcome.kind === 'failed' && outcome.failure.kind === 'needs-confirmation') {
-      const yes = await askAgain({ source, summary, stage: 'confirm' });
+      const yes = (await askAgain({ source, summary, stage: 'confirm' })) && steps.stillOffered();
       if (!yes) return NOT_IMPORTED;
       outcome = await send(build({ ...ticket, confirm: true }));
     }
@@ -166,6 +171,7 @@ export function createImportFlow(dependencies: ImportHost) {
     const { v1, userId } = dependencies.opened();
     let markedNow = false;
     return {
+      stillOffered: () => !isImportedByOtherAccount(v1.storage, userId),
       sending: () => {
         markedNow = markAsImported(v1.storage, userId);
       },

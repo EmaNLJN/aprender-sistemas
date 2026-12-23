@@ -283,6 +283,22 @@ describe('a batch whose answer is lost', () => {
     expect(reflectionKept()).toBe('Hola mundo');
   });
 
+  // The second change goes out with its first date and is applied; dated again with the same id, the
+  // server would take it for another operation (uuid_reused).
+  it('sends under a new id what it dates again after the server saw it', async () => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    Object.assign(laptop.link.network, { upMs: 1_000, losesAnswers: true });
+    laptop.reflect('Hola');
+    await clock.advance(2_500);
+    laptop.reflect('Hola mundo');
+    await clock.advance(10_000);
+    laptop.link.network.losesAnswers = false;
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('Hola mundo');
+    expect(laptop.engine.state.getState()).toMatchObject({ rejectedCount: 0, status: 'synced' });
+  });
+
   // The browser killed the tab: neither the answer nor «pagehide» came.
   async function diedWithTheBatchOnItsWay(upMs = 0) {
     const setup = account();
