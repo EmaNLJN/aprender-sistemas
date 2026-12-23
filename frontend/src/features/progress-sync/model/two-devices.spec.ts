@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createProgressSync } from './create-progress-sync';
 import type { ProgressSnapshot } from './progress-snapshot';
 import { bootOptions, countingFill, fakeScheduler, fakeStores } from './progress-sync.fixture';
-import { connectTo, createSyncServer } from './sync-server.fixture';
+import { connectTo, createSyncServer, type SyncServer } from './sync-server.fixture';
 
 const MINUTE = 60_000;
+type Device = Awaited<ReturnType<ReturnType<typeof account>['device']>>;
 
 // Two or more devices of one account against one server. Each one has its own storage, network and
 // clock: `skewMs` is how far its clock is ahead of the server's.
@@ -41,11 +42,28 @@ function account() {
       local.edit('lab', (lab) => {
         lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: text };
       });
-    const reflection = () => local.snapshot.lab.records['rust-01']?.reflection;
+    const reflection = (): unknown => local.snapshot.lab.records['rust-01']?.reflection;
     return { engine, link, local, options, open, reflect, reflection };
   }
   const reflectionKept = () => server.areas().exercises[0]?.reflection?.text;
   return { clock, server, device, reflectionKept };
+}
+
+// «Borrar todo» from this device, in the order of F8: the server, the local stores and the engine.
+function borrarTodo(server: SyncServer, { engine, local }: Device, serverTakes = async () => {}) {
+  return engine.exclusive(
+    'reset',
+    async () => {
+      await serverTakes();
+      await engine.withoutEnqueuing(async () => {
+        server.reset();
+        local.edit('lab', (lab) => (lab.records = {}));
+        local.edit('route', (route) => (route.completed = []));
+      });
+      await engine.afterOwnReset();
+    },
+    () => undefined,
+  );
 }
 
 describe('two devices of one account', () => {
@@ -164,5 +182,43 @@ describe('a device that does not know the epoch of the account', () => {
     await clock.advance(MINUTE);
     expect(reflectionKept()).toBeUndefined();
     expect(laptop.link.sends.every((envelope) => envelope.epoch === 1)).toBe(true);
+  });
+});
+
+describe('«Borrar todo» with requests on their way', () => {
+  it.each([
+    { moment: 'applied before the reset, answered after it', upMs: 0, downMs: 8_000 },
+    { moment: 'reaching the server after the reset', upMs: 8_000, downMs: 0 },
+  ])('ignores a batch $moment', async ({ upMs, downMs }) => {
+    const { clock, server, device, reflectionKept } = account();
+    const laptop = await device();
+    Object.assign(laptop.link.network, { upMs, downMs });
+    laptop.reflect('borrame');
+    await clock.advance(2_100);
+    Object.assign(laptop.link.network, { upMs: 0, downMs: 0 });
+    await borrarTodo(server, laptop);
+    laptop.local.edit('route', (route) => route.completed.push('rust-1-2'));
+    await clock.advance(MINUTE);
+    expect(laptop.reflection()).toBeUndefined();
+    expect(reflectionKept()).toBeUndefined();
+    expect(server.areas().route.marks.map((mark) => mark.itemKey)).toEqual(['rust-1-2']);
+    expect(laptop.engine.state.getState()).toMatchObject({
+      status: 'synced',
+      unsentCount: 0,
+      epochChange: null,
+    });
+  });
+
+  it('sends nothing while it runs', async () => {
+    const { clock, server, device } = account();
+    const laptop = await device();
+    laptop.local.edit('route', (route) => route.completed.push('rust-1-1'));
+    const slow = () => new Promise<void>((resolve) => clock.scheduler.setTimeout(resolve, 5_000));
+    const done = borrarTodo(server, laptop, slow);
+    await clock.advance(4_000);
+    expect(laptop.link.sends).toEqual([]);
+    await clock.advance(MINUTE);
+    await done;
+    expect(laptop.link.sends).toEqual([]);
   });
 });

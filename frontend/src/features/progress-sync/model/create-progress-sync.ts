@@ -192,6 +192,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let epochKnown = false;
   let copyStored = false;
   let epochMovedWithoutPhoto = false;
+  // Counts the own «Borrar todo»: an answer to a request made before the last one says nothing.
+  let resets = 0;
   let timer: unknown = null;
   let timerAt = Infinity;
   let firstChangeAt: number | null = null;
@@ -454,7 +456,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   async function loadPhoto(): Promise<void> {
+    const generation = resets;
     const read = await transport.readProgress(null, new AbortController().signal);
+    if (generation !== resets) return;
     if (read.kind !== 'photo') {
       await handleFailure(
         read.kind === 'failed' ? read.failure : { kind: 'error', retryAfterSeconds: null },
@@ -584,11 +588,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   function canSend(): boolean {
-    return session !== null && !stopped && !outdated && !waitingForSignIn && sending === null;
+    const free = sending === null && state.getState().busy !== 'reset';
+    return session !== null && !stopped && !outdated && !waitingForSignIn && free;
   }
 
   async function send(batch: readonly Operation[]): Promise<void> {
     const { userId } = opened();
+    const generation = resets;
     const sentAtMs = scheduler.now();
     sentAt.push(sentAtMs);
     for (const operation of batch) inFlight.add(operation.id);
@@ -597,6 +603,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       outcome = await transport.sendBatch(envelopeOf(batch, sentAtMs), userId);
     } finally {
       for (const operation of batch) inFlight.delete(operation.id);
+    }
+    if (generation !== resets) {
+      if (queueRecord().operations.length > 0) schedule(0);
+      return;
     }
     if (outcome.kind === 'answered') handleAnswer(batch, outcome.response, sentAtMs);
     else await handleFailure(outcome.failure);
@@ -751,6 +761,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       return await task();
     } finally {
       patch({ busy: null });
+      // A timer that fired during the reset found the engine busy and was spent.
+      if (kind === 'reset' && session !== null && queueRecord().operations.length > 0) schedule(0);
     }
   }
 
@@ -963,6 +975,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     },
     async afterOwnReset() {
       clearTimer();
+      resets += 1;
       updateQueue((record) => ({ ...record, operations: [], deferred: [] }));
       epochCopy = null;
       removeRecord(opened().space, EPOCH_COPY_KEY);
