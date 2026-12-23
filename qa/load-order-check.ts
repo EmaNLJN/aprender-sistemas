@@ -21,6 +21,8 @@ type Constraint = [before: string, after: string, reason: string];
 const APP = 'frontend/app.js';
 const LAB = 'frontend/lab.js';
 const STYLES = 'frontend/styles.css';
+const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
+const LAB_STYLES = 'frontend/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
@@ -73,6 +75,12 @@ const CONSTRAINTS: Constraint[] = [
     APP,
     reason,
   ]),
+  [
+    STYLES,
+    ROUTE_STYLES,
+    'route.css holds rules that left styles.css: it goes after it to keep the cascade',
+  ],
+  [ROUTE_STYLES, LAB_STYLES, 'the route rules lived in styles.css, which loads before lab.css'],
 ];
 
 const STAGE_CONSTRAINTS: Constraint[] = [
