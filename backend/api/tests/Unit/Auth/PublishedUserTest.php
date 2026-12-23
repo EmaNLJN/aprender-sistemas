@@ -6,7 +6,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-function storedUser(string $role = 'student', ?string $privacyVersion = '2026-10-dev'): User
+function storedUser(string $role = 'student', ?string $privacyVersion = '2026-12-dev'): User
 {
     return (new User)->setRawAttributes([
         'id' => 7,
@@ -21,7 +21,7 @@ function storedUser(string $role = 'student', ?string $privacyVersion = '2026-10
 }
 
 beforeEach(function () {
-    config(['taller.privacy_version' => '2026-10-dev']);
+    config(['taller.privacy_version' => '2026-12-dev']);
 });
 
 it('publishes exactly five keys in order', function () {
