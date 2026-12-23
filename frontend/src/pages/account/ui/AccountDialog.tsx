@@ -6,7 +6,6 @@ import SignOutSection from './SignOutSection';
 interface AccountDialogProps {
   readonly account: PublishedUser;
   onClose(): void;
-  onAdminister?(): void;
   reloadDocument(): void;
 }
 

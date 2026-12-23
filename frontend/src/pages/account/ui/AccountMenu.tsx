@@ -1,17 +1,12 @@
-import { useRef, useState, type ComponentType } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
 import { selectReadyAccount, sessionStore } from '../../../entities/session';
 import AccountDialog from './AccountDialog';
 import AccountEntry from './AccountEntry';
 
-export interface AdministrationProps {
-  onClose(): void;
-}
-
 interface AccountMenuProps {
   readonly entryHost: HTMLElement;
-  readonly administration?: ComponentType<AdministrationProps>;
   reloadDocument(): void;
 }
 
