@@ -9,9 +9,9 @@ import {
   TextField,
   describeFailure,
   messagesOf,
-  showFailure,
   useGuardedSubmit,
-  useRetryCountdown,
+  useSubmitFailure,
+  SubmitButton,
 } from '../../../shared/ui/form';
 import { login } from '../api/access-endpoints';
 import AccessHeading from './AccessHeading';
@@ -41,7 +41,6 @@ const LoginForm = ({
   onSignedIn,
 }: LoginFormProps) => {
   const client = useApiClient();
-  const countdown = useRetryCountdown();
   const rememberId = useId();
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const {
@@ -54,6 +53,7 @@ const LoginForm = ({
     criteriaMode: 'all',
     defaultValues: { email: initialEmail, password: '', remember: false },
   });
+  const { waiting, show } = useSubmitFailure(setError, VISIBLE_FIELDS);
 
   useEffect(() => {
     setFocus(initialEmail === '' ? 'email' : 'password');
@@ -65,9 +65,7 @@ const LoginForm = ({
       onSignedIn(result.value);
       return;
     }
-    const description = describeFailure(result.failure, VISIBLE_FIELDS);
-    showFailure(setError, description, VISIBLE_FIELDS);
-    if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
+    show(describeFailure(result.failure, VISIBLE_FIELDS));
   });
 
   const fieldHasError = errors.email !== undefined || errors.password !== undefined;
@@ -113,11 +111,12 @@ const LoginForm = ({
         <p id={`${rememberId}-hint`} className="form-hint">
           No la marques en una computadora compartida.
         </p>
-        <div className="form-actions">
-          <button className="button" type="submit" disabled={isSubmitting || countdown.waiting}>
-            {isSubmitting ? 'Ingresando…' : 'Ingresar'}
-          </button>
-        </div>
+        <SubmitButton
+          label="Ingresar"
+          busyLabel="Ingresando…"
+          busy={isSubmitting}
+          waiting={waiting}
+        />
         {passwordResetByMail ? null : (
           <p className="form-hint">
             ¿Te olvidaste la contraseña? Pedile un enlace nuevo a quien administra el taller.

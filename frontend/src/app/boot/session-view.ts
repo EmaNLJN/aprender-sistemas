@@ -1,5 +1,6 @@
 import { escapeHtml } from '../../shared/lib/escape-html';
 import { formatWait } from '../../shared/lib/format-wait';
+import { NETWORK_MESSAGE } from '../../shared/ui/form';
 
 export type SessionFailure =
   | { readonly kind: 'unreachable' }
@@ -15,14 +16,13 @@ export interface SessionView {
   clear(): void;
 }
 
-const UNREACHABLE = 'No pudimos conectar con el taller. Revisá tu conexión y probá de nuevo.';
 const RETRY_ID = 'session-retry';
 
 export const SESSION_LOADING_MARKUP =
   '<section class="empty-state" data-session-gate="loading"><p role="status">Conectando con el taller…</p></section>';
 
 function failureText(failure: SessionFailure): string {
-  if (failure.kind === 'unreachable') return UNREACHABLE;
+  if (failure.kind === 'unreachable') return NETWORK_MESSAGE;
   const message = escapeHtml(failure.message);
   if (failure.retryAfterSeconds === null) return message;
   return `${message} Podés volver a intentar en ${formatWait(failure.retryAfterSeconds)}.`;

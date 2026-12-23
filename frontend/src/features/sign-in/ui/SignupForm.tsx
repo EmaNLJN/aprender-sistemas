@@ -1,30 +1,32 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PRIVACY_NOTICE, PrivacyNoticeDialog } from '../../../entities/privacy-notice';
-import { checkNewPasswordLength, type PublishedUser } from '../../../entities/session';
+import type { PublishedUser } from '../../../entities/session';
 import { useApiClient } from '../../../shared/api/http';
 import {
-  PasswordField,
   ServerError,
   TextField,
   describeFailure,
   messagesOf,
-  showFailure,
   useGuardedSubmit,
-  useRetryCountdown,
+  useSubmitFailure,
+  SubmitButton,
 } from '../../../shared/ui/form';
 import { acceptInvitation, type InvitationDetails } from '../api/access-endpoints';
 import { invitationProblem } from '../model/invitation-problem';
 import { VERSION_CHANGED, versionChanged } from '../model/privacy-version';
 import AcceptPrivacyField from './AcceptPrivacyField';
 import AccessHeading from './AccessHeading';
-import { MISMATCH, PASSWORD_HINT, REQUIRED } from './access-texts';
+import NewPasswordFields, {
+  confirmationRules,
+  newPasswordRules,
+  type NewPasswordValues,
+} from './NewPasswordFields';
+import { REQUIRED } from './access-texts';
 import InvitationSummary from './InvitationSummary';
 
-interface SignupValues {
+interface SignupValues extends NewPasswordValues {
   name: string;
-  password: string;
-  password_confirmation: string;
   accepted: boolean;
 }
 
@@ -50,7 +52,6 @@ const SignupForm = ({
   reloadDocument,
 }: SignupFormProps) => {
   const client = useApiClient();
-  const countdown = useRetryCountdown();
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [offerSignIn, setOfferSignIn] = useState(false);
   const [offerReload, setOfferReload] = useState(false);
@@ -64,6 +65,7 @@ const SignupForm = ({
     criteriaMode: 'all',
     defaultValues: { name: '', password: '', password_confirmation: '', accepted: false },
   });
+  const { waiting, show } = useSubmitFailure(setError, VISIBLE_FIELDS);
 
   useEffect(() => {
     setFocus('name');
@@ -86,10 +88,9 @@ const SignupForm = ({
     const described = describeFailure(result.failure, VISIBLE_FIELDS);
     const generalMessages = outdated ? [VERSION_CHANGED, OPEN_THE_LINK_AGAIN] : problem;
     const description = generalMessages === null ? described : { ...described, generalMessages };
-    showFailure(setError, description, VISIBLE_FIELDS);
+    show(description);
     setOfferSignIn(problem !== null);
     setOfferReload(outdated);
-    if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
   });
 
   const fieldHasError = VISIBLE_FIELDS.some((field) => errors[field] !== undefined);
@@ -121,37 +122,29 @@ const SignupForm = ({
           registration={register('name', { required: REQUIRED })}
           messages={messagesOf(errors.name)}
         />
-        <PasswordField
-          label="Contraseña"
-          autoComplete="new-password"
-          hint={PASSWORD_HINT}
-          required
-          registration={register('password', {
-            required: REQUIRED,
-            validate: { length: (value) => value === '' || checkNewPasswordLength(value) },
-          })}
-          messages={messagesOf(errors.password)}
-        />
-        <PasswordField
-          label="Repetí la contraseña"
-          autoComplete="new-password"
-          required
-          registration={register('password_confirmation', {
-            required: REQUIRED,
-            validate: { same: (value, values) => value === values.password || MISMATCH },
-          })}
-          messages={messagesOf(errors.password_confirmation)}
+        <NewPasswordFields
+          password={{
+            label: 'Contraseña',
+            registration: register('password', newPasswordRules),
+            messages: messagesOf(errors.password),
+          }}
+          confirmation={{
+            label: 'Repetí la contraseña',
+            registration: register('password_confirmation', confirmationRules),
+            messages: messagesOf(errors.password_confirmation),
+          }}
         />
         <AcceptPrivacyField
           registration={register('accepted', { required: ACCEPT_REQUIRED })}
           messages={messagesOf(errors.accepted)}
           onRead={() => setPrivacyOpen(true)}
         />
-        <div className="form-actions">
-          <button className="button" type="submit" disabled={isSubmitting || countdown.waiting}>
-            {isSubmitting ? 'Creando tu cuenta…' : 'Crear mi cuenta'}
-          </button>
-        </div>
+        <SubmitButton
+          label="Crear mi cuenta"
+          busyLabel="Creando tu cuenta…"
+          busy={isSubmitting}
+          waiting={waiting}
+        />
       </form>
       {privacyOpen ? <PrivacyNoticeDialog onClose={() => setPrivacyOpen(false)} /> : null}
     </>

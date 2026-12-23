@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { checkNewPasswordLength } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import {
-  PasswordField,
   ServerError,
   describeFailure,
   messagesOf,
-  showFailure,
   useGuardedSubmit,
-  useRetryCountdown,
+  useSubmitFailure,
+  SubmitButton,
 } from '../../../shared/ui/form';
 import { resetPassword } from '../api/access-endpoints';
 import AccessHeading from './AccessHeading';
-import { ASK_NEW_LINK, MISMATCH, PASSWORD_HINT, REQUIRED } from './access-texts';
-
-interface ResetValues {
-  password: string;
-  password_confirmation: string;
-}
+import NewPasswordFields, {
+  confirmationRules,
+  newPasswordRules,
+  type NewPasswordValues,
+} from './NewPasswordFields';
+import { ASK_NEW_LINK } from './access-texts';
 
 interface ResetPasswordFormProps {
   readonly token: string;
@@ -42,7 +40,6 @@ const ResetPasswordForm = ({
   onGoToSignIn,
 }: ResetPasswordFormProps) => {
   const client = useApiClient();
-  const countdown = useRetryCountdown();
   const [linkRejected, setLinkRejected] = useState(false);
   const {
     register,
@@ -50,16 +47,17 @@ const ResetPasswordForm = ({
     setError,
     setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<ResetValues>({
+  } = useForm<NewPasswordValues>({
     criteriaMode: 'all',
     defaultValues: { password: '', password_confirmation: '' },
   });
+  const { waiting, show } = useSubmitFailure(setError, VISIBLE_FIELDS);
 
   useEffect(() => {
     setFocus('password');
   }, [setFocus]);
 
-  const submit = useGuardedSubmit(async (values: ResetValues) => {
+  const submit = useGuardedSubmit(async (values: NewPasswordValues) => {
     const result = await resetPassword(client, { token, email, ...values });
     if (result.ok) {
       onDone(email);
@@ -71,8 +69,7 @@ const ResetPasswordForm = ({
     const description = rejected
       ? { ...described, generalMessages: [...described.generalMessages, ASK_NEW_LINK] }
       : described;
-    showFailure(setError, description, VISIBLE_FIELDS);
-    if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
+    show(description);
   });
 
   const fieldHasError = VISIBLE_FIELDS.some((field) => errors[field] !== undefined);
@@ -87,32 +84,24 @@ const ResetPasswordForm = ({
           </button>
         ) : null}
       </ServerError>
-      <PasswordField
-        label="Contraseña nueva"
-        autoComplete="new-password"
-        hint={PASSWORD_HINT}
-        required
-        registration={register('password', {
-          required: REQUIRED,
-          validate: { length: (value) => value === '' || checkNewPasswordLength(value) },
-        })}
-        messages={messagesOf(errors.password)}
+      <NewPasswordFields
+        password={{
+          label: 'Contraseña nueva',
+          registration: register('password', newPasswordRules),
+          messages: messagesOf(errors.password),
+        }}
+        confirmation={{
+          label: 'Repetí la contraseña nueva',
+          registration: register('password_confirmation', confirmationRules),
+          messages: messagesOf(errors.password_confirmation),
+        }}
       />
-      <PasswordField
-        label="Repetí la contraseña nueva"
-        autoComplete="new-password"
-        required
-        registration={register('password_confirmation', {
-          required: REQUIRED,
-          validate: { same: (value, values) => value === values.password || MISMATCH },
-        })}
-        messages={messagesOf(errors.password_confirmation)}
+      <SubmitButton
+        label="Cambiar la contraseña"
+        busyLabel="Cambiando la contraseña…"
+        busy={isSubmitting}
+        waiting={waiting}
       />
-      <div className="form-actions">
-        <button className="button" type="submit" disabled={isSubmitting || countdown.waiting}>
-          {isSubmitting ? 'Cambiando la contraseña…' : 'Cambiar la contraseña'}
-        </button>
-      </div>
     </form>
   );
 };
