@@ -54,7 +54,7 @@ describe('readV1Candidate', () => {
   it('offers the frozen master progress with its summary and writes nothing', () => {
     const master = masterStorage as Record<string, string>;
     const storage = storageWith(master);
-    const candidate = readV1Candidate(storage, KEYS);
+    const candidate = readV1Candidate(storage, KEYS, 41);
     expect(candidate?.summary).toEqual(summarizeLab(JSON.parse(master['taller-laboratorio-v1'])));
     expect(candidate?.summary.solvedCount).toBeGreaterThan(0);
     expect(keysWithPrefix(storage, '').sort()).toEqual(Object.keys(master).sort());
@@ -72,13 +72,13 @@ describe('readV1Candidate', () => {
       minutes: 25,
     };
     expect(
-      readV1Candidate(storageWith({ 'taller-learning-v1': JSON.stringify(blank) }), KEYS),
+      readV1Candidate(storageWith({ 'taller-learning-v1': JSON.stringify(blank) }), KEYS, 41),
     ).toBeNull();
   });
 
   it('does not offer an unreadable copy, and leaves it where it is', () => {
     const storage = storageWith({ 'taller-laboratorio-v1': '{roto' });
-    expect(readV1Candidate(storage, KEYS)).toBeNull();
+    expect(readV1Candidate(storage, KEYS, 41)).toBeNull();
     expect(storage.getItem('taller-laboratorio-v1')).toBe('{roto');
   });
 
@@ -107,7 +107,7 @@ describe('the import bodies (http-d1b.md §3)', () => {
     '$id: the raw and the sections of the storage',
     (item) => {
       const storage = storageWith(JSON.parse(item.raw) as Record<string, string>);
-      const candidate = readV1Candidate(storage, KEYS);
+      const candidate = readV1Candidate(storage, KEYS, 41);
       expect(candidate).not.toBeNull();
       const body = storageImportBody(candidate!, KEYS, parsersOf(item), TICKET);
       expect(body).toEqual({
@@ -149,7 +149,7 @@ describe('the import bodies (http-d1b.md §3)', () => {
       campaign: () => null,
       systems: () => null,
     };
-    const body = storageImportBody(readV1Candidate(storage, KEYS)!, KEYS, parsers, TICKET);
+    const body = storageImportBody(readV1Candidate(storage, KEYS, 41)!, KEYS, parsers, TICKET);
     expect(body.raw).toBe(JSON.stringify({ 'taller-learning-v1': JSON.stringify(route) }));
     expect(body.normalized.route).toEqual({
       ...route,
@@ -202,4 +202,43 @@ describe('archiveV1 (FR-072)', () => {
       expect(storage.getItem('taller-learning-v1')).toBe('{"version":1}');
     },
   );
+});
+
+describe('a v1 whose archive could not be written', () => {
+  const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
+  const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+
+  function fullStorage() {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === 'taller-v1-importado:41') throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    return storage;
+  }
+
+  it('is not offered to another account of the same browser (FR-072)', () => {
+    const storage = fullStorage();
+    expect(archiveV1(storage, KEYS, 41, entry)).toBe(false);
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+    expect(readV1Candidate(storage, KEYS, 41)).not.toBeNull();
+    expect(storage.getItem('taller-learning-v1')).toBe(ROUTE);
+  });
+
+  it('is offered again to anyone once its content changes', () => {
+    const storage = fullStorage();
+    archiveV1(storage, KEYS, 41, entry);
+    storage.setItem('taller-learning-v1', '{"version":1,"completed":["rust-1-2"]}');
+    expect(readV1Candidate(storage, KEYS, 7)).not.toBeNull();
+  });
+
+  it('is marked too when the archive cannot be read', () => {
+    const storage = storageWith({
+      'taller-learning-v1': ROUTE,
+      'taller-v1-importado:41': '{roto',
+    });
+    archiveV1(storage, KEYS, 41, entry);
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+  });
 });

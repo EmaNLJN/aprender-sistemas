@@ -19,6 +19,7 @@
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
 | `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072) | La importación del v1 confirmada (201 o 200) |
+| `taller-v1-importado-marca` | `{userId, sha256}`: la cuenta que importó un crudo cuyo archivo no se pudo escribir, y su SHA-256. Mientras el v1 siga siendo ése, no se le ofrece a otra cuenta. No es progreso | La importación del v1 confirmada, sólo si el archivo falla |
 
 Las cuatro claves v1 (`taller-learning-v1`, `taller-laboratorio-v1`, `taller-campaign-v1` y `taller-systems-v1`) y sus respaldos **no se escriben ni se borran** fuera de esa importación (FR-072 y FR-074 enmendado). Los almacenes ya no las leen: leen el espacio.
 
@@ -148,7 +149,7 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 | Legible con algo pendiente, o con copia de la época | — | Si `touchedAt` tiene más de 30 días (`2 592 000 000` ms), **vencido**: se borran todas sus claves. Si no, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |
 
-Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*` ni las claves v1.
+Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*`, `taller-v1-importado-marca` ni las claves v1.
 
 ## 5. La traducción de la forma v1 a operaciones
 
