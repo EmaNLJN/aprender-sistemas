@@ -55,6 +55,30 @@ it('gives a day of 23 hours when the zone moves its clock forward', function () 
     ]);
 });
 
+it('keeps cutting at midnight after a day whose midnight the zone skips', function () {
+    // Santiago moves its clock at midnight: 2026-09-06 starts at 01:00 local, which is 04:00 UTC.
+    $around = Period::of('2026-09-05', '2026-09-07', Granularity::Day, periodNow(), 'America/Santiago', 30);
+    $fromTheSkippedDay = Period::of('2026-09-06', '2026-09-06', Granularity::Day, periodNow(), 'America/Santiago', 30);
+    $byMonth = Period::of('2026-09-06', '2026-10-01', Granularity::Month, periodNow(), 'America/Santiago', 30);
+    $byWeek = Period::of('2026-09-06', '2026-09-07', Granularity::Week, periodNow(), 'America/Santiago', 30);
+
+    expect($around->buckets())->toBe([
+        ['start' => '2026-09-05', 'startsUtc' => '2026-09-05 04:00:00.000', 'endsUtc' => '2026-09-06 04:00:00.000'],
+        ['start' => '2026-09-06', 'startsUtc' => '2026-09-06 04:00:00.000', 'endsUtc' => '2026-09-07 03:00:00.000'],
+        ['start' => '2026-09-07', 'startsUtc' => '2026-09-07 03:00:00.000', 'endsUtc' => '2026-09-08 03:00:00.000'],
+    ])->and($around->endsUtc())->toBe('2026-09-08 03:00:00.000')
+        ->and($fromTheSkippedDay->endsUtc())->toBe('2026-09-07 03:00:00.000')
+        ->and($fromTheSkippedDay->buckets()[0]['endsUtc'])->toBe('2026-09-07 03:00:00.000')
+        ->and($byMonth->buckets()[1]['startsUtc'])->toBe('2026-10-01 03:00:00.000')
+        ->and($byWeek->buckets()[1]['startsUtc'])->toBe('2026-09-07 03:00:00.000');
+});
+
+it('takes the default days back from the midnight of a day that skips it', function () {
+    $period = Period::of(null, '2026-09-06', null, periodNow(), 'America/Santiago', 2);
+
+    expect($period->startsUtc())->toBe('2026-09-05 04:00:00.000');
+});
+
 it('counts the days of the period inclusively', function () {
     expect(Period::of('2025-10-20', '2026-10-20', null, periodNow(), BUENOS_AIRES, 30)->days())->toBe(366)
         ->and(Period::of('2026-10-20', '2026-10-20', null, periodNow(), BUENOS_AIRES, 30)->days())->toBe(1);

@@ -19,7 +19,7 @@ final readonly class Period
     public static function of(?string $from, ?string $to, ?Granularity $granularity, CarbonImmutable $now, string $timezone, int $defaultDays): self
     {
         $last = $to === null ? $now->setTimezone($timezone)->startOfDay() : self::localDate($to, $timezone);
-        $first = $from === null ? $last->subDays($defaultDays - 1) : self::localDate($from, $timezone);
+        $first = $from === null ? $last->subDays($defaultDays - 1)->startOfDay() : self::localDate($from, $timezone);
 
         return new self($first, $last, $granularity ?? Granularity::Day, $timezone);
     }
@@ -39,13 +39,13 @@ final readonly class Period
 
     public function endsUtc(): string
     {
-        return Instant::format($this->to->addDay());
+        return Instant::format(self::dayAfter($this->to));
     }
 
     /** @return list<array{start: string, startsUtc: string, endsUtc: string}> */
     public function buckets(): array
     {
-        $end = $this->to->addDay();
+        $end = self::dayAfter($this->to);
         $buckets = [];
         $cursor = $this->from;
         while ($cursor < $end) {
@@ -89,10 +89,16 @@ final readonly class Period
     private function nextBoundary(CarbonImmutable $cursor): CarbonImmutable
     {
         return match ($this->granularity) {
-            Granularity::Day => $cursor->addDay(),
-            Granularity::Week => $cursor->startOfWeek(WeekDay::Monday->value)->addWeek(),
-            Granularity::Month => $cursor->startOfMonth()->addMonth(),
+            Granularity::Day => self::dayAfter($cursor),
+            Granularity::Week => $cursor->startOfWeek(WeekDay::Monday->value)->addWeek()->startOfDay(),
+            Granularity::Month => $cursor->startOfMonth()->addMonth()->startOfDay(),
         };
+    }
+
+    // A zone that moves its clock at midnight has a day that starts at 01:00, and addDay() alone would keep that hour.
+    private static function dayAfter(CarbonImmutable $day): CarbonImmutable
+    {
+        return $day->addDay()->startOfDay();
     }
 
     private static function localDate(string $date, string $timezone): CarbonImmutable
