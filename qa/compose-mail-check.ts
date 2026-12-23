@@ -22,6 +22,7 @@ interface Service {
   environment?: Record<string, string>;
   command?: string[];
   entrypoint?: string[];
+  image?: string;
   depends_on?: Record<string, { condition: string }>;
   profiles?: string[];
 }
@@ -45,7 +46,7 @@ function numberAfter(source: string, pattern: RegExp): number {
 
 const source = read('docker/compose.yaml');
 const compose = parse(source, { merge: true }) as Compose;
-const { 'worker-mail': worker, grants, 'db-grants': dbGrants } = compose.services;
+const { 'worker-mail': worker, grants, 'db-grants': dbGrants, mailpit } = compose.services;
 
 function defaultMembersOf(network: string): string[] {
   return Object.entries(compose.services)
@@ -128,6 +129,19 @@ test('each timeout of the mail chain is shorter than the next', () => {
     smtp < job && job < retryAfter && retryAfter < grace,
     `${smtp} ${job} ${retryAfter} ${grace}`,
   );
+});
+
+test('mailpit exists only in the dev profile, with its image pinned by digest', () => {
+  assert.deepEqual(mailpit?.profiles, ['dev']);
+  assert.equal(
+    mailpit?.image,
+    'axllent/mailpit:v1.31.4@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48',
+  );
+});
+
+test('mailpit shares only egress with worker-mail and publishes its interface on the loopback', () => {
+  assert.deepEqual(mailpit?.networks, ['egress']);
+  assert.deepEqual(mailpit?.ports, ['127.0.0.1:${MAILPIT_PORT:-8025}:8025']);
 });
 
 done();
