@@ -4,6 +4,7 @@ import { urls } from '../lib/urls';
 
 const SIGN_UP_PASSWORD = 'una frase larga para el alta';
 const NEW_PASSWORD = 'otra frase larga para el cambio';
+const RESET_URL = `/#restablecer=${RESET_LINK.token}&email=ana%40x.com`;
 
 test.describe('nothing secret is left behind', () => {
   test.use({ sessionAccount: null });
@@ -24,7 +25,8 @@ test.describe('nothing secret is left behind', () => {
       page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
       account.signOut(),
     ]);
-    await page.goto(`/#restablecer=${RESET_LINK.token}&email=ana%40x.com`);
+    await expect(access.heading('Ingresá al taller')).toBeVisible();
+    await page.goto(RESET_URL);
     await access.chooseNewPassword(NEW_PASSWORD);
     await access.field('Contraseña').fill(NEW_PASSWORD);
     await access.button('Ingresar').click();
@@ -48,6 +50,47 @@ test.describe('nothing secret is left behind', () => {
       expect(consoleTexts.join('\n')).not.toContain(secret);
       expect(history.join('\n')).not.toContain(secret);
     }
+  });
+});
+
+test.describe('a link with a token opened in a tab that already has the workshop', () => {
+  test.use({ sessionAccount: null });
+
+  test('over the sign-in, it opens the reset and leaves no token behind', async ({
+    access,
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(access.heading('Ingresá al taller')).toBeVisible();
+    await page.goto(RESET_URL);
+    await expect(access.heading('Elegí una contraseña nueva')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('while the session is being checked, it opens the reset too', async ({ access, page }) => {
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route('**/api/session', async (route) => {
+      await answered;
+      await route.fallback();
+    });
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.getByText('Conectando con el taller…')).toBeVisible();
+    await page.evaluate((url) => location.assign(url), RESET_URL);
+    answer();
+    await expect(access.heading('Elegí una contraseña nueva')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('an invitation opened over the running workshop', () => {
+  test('opens the sign-up and leaves no token behind', async ({ access, shell, page }) => {
+    await shell.goto(urls.view('laboratorio'));
+    await page.goto(`/#invitacion=${INVITATION.token}`);
+    await expect(access.heading('Creá tu cuenta')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
