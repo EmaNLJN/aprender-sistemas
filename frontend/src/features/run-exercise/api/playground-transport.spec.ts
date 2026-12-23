@@ -101,6 +101,21 @@ describe('createPlaygroundTransport', () => {
     ]);
   });
 
+  it('a run that did not end well is not a success, even with every marker', async () => {
+    const { transport } = transportReplying({
+      success: false,
+      stdout: '__TALLER_TEST__t1:PASS\n__TALLER_TEST__t2:PASS\n',
+      stderr: 'exit status 1',
+      exitDetail: '',
+      service: 'Rust Playground',
+    });
+    const verdict = await transport.run(
+      { exercise: EXERCISE, draft: 'fn x() {}', customTest: '', signal },
+      ignoreProgress,
+    );
+    expect(verdict).toMatchObject({ kind: 'executed', success: false, stderr: 'exit status 1' });
+  });
+
   it('a Playground failure is a transport failure with its message', async () => {
     const { transport } = transportReplying({
       success: false,

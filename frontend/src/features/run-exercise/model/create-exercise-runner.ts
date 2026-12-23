@@ -82,17 +82,15 @@ export function createExerciseRunner<Progress = never>(
     becomeIdle();
   }
 
-  function saveResult(exercise: Exercise, result: LabResultV1): boolean {
+  function saveResult(exercise: Exercise, result: LabResultV1): void {
     const record = ensureRecord(dependencies.store.getProgress(), exercise.id);
     record.result = result;
-    const solved = hasPassingEvidence(result, exercise.tests);
-    if (solved) {
+    if (hasPassingEvidence(result, exercise.tests)) {
       const first = !record.solvedAt;
       Object.assign(record, passedRunPatch(record, result.time));
       dependencies.notify(first ? FIRST_SOLVE_NOTICE : SOLVED_AGAIN_NOTICE);
     }
     dependencies.store.save();
-    return solved;
   }
 
   function syncDerivedProgress(exercise: Exercise): void {

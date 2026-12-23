@@ -656,11 +656,8 @@ test('Two tabs: the merge happens in place, so a record held across the merging 
   assert.equal(records['rust-02'].hints, 2);
 });
 
-// Un solo handler guarda dos veces sobre el mismo `record`: la ejecución suma el intento
-// (primer guardado, que fusiona lo de A) y, al volver del compilador, escribe el resultado
-// sobre la referencia que ya tenía.
 await testAsync(
-  'Two tabs: a run keeps writing its held record after the save that merged the other tab',
+  'Two tabs: a run keeps its attempt and its result after the save that merged the other tab',
   async () => {
     const saved = new Map<string, string>();
     const tabA = openTab(saved);

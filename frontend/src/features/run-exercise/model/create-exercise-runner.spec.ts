@@ -176,7 +176,7 @@ describe('createExerciseRunner: the port', () => {
 
   it('sends no custom test when the field holds only spaces, a tab or a no-break space', async () => {
     const test = harness(async () => PASSED);
-    test.progress.records['rust-01'] = { customTest: ' \t  ' };
+    test.progress.records['rust-01'] = { customTest: ' \t\u00a0 ' };
     await createExerciseRunner(test.dependencies).run(EXERCISE);
     expect(test.requests[0].customTest).toBe('');
   });
@@ -293,10 +293,24 @@ describe('createExerciseRunner: the result', () => {
     const test = harness(async () => {
       throw new Error('falló el adaptador');
     });
+    test.progress.records['rust-01'] = {
+      draft: 'fn energia(celdas: i32) -> i32 { celdas * 7 }',
+      customTest: 'energia(1) == 7',
+    };
     await createExerciseRunner(test.dependencies).run(EXERCISE);
-    expect(test.progress.records['rust-01'].result).toMatchObject({
+    expect(test.progress.records['rust-01'].result).toEqual({
+      code: 'fn energia(celdas: i32) -> i32 { celdas * 7 }',
+      success: false,
+      stdout: '',
       stderr: 'falló el adaptador',
       transportError: true,
+      tests: [
+        { id: 't1', passed: false },
+        { id: 't2', passed: false },
+      ],
+      customTest: 'energia(1) == 7',
+      customPassed: false,
+      time: NOW,
     });
     expect(test.progress.records['rust-01'].solvedAt).toBeUndefined();
     expect(test.progress.records['rust-01'].reviewAt).toBeUndefined();
