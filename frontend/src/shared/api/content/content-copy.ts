@@ -1,0 +1,79 @@
+import { isPlainObject } from '../../lib/is-plain-object';
+import type { ContentReading, ReadingOrigin } from './content-source';
+import { PORTION_NAMES, findPortionProblem, type PortionName } from './portions';
+
+export const COPY_FORMAT = 1;
+
+export interface CopiedPortion {
+  readonly etag: string;
+  readonly data: unknown;
+}
+
+export interface ContentCopy {
+  readonly format: number;
+  readonly version: string;
+  readonly confirmedAt: string;
+  readonly portions: Readonly<Record<PortionName, CopiedPortion>>;
+}
+
+export interface ContentCopyStore {
+  read(): Promise<unknown>;
+  write(copy: ContentCopy): Promise<boolean>;
+  clear(): Promise<boolean>;
+}
+
+function copiedPortion(name: PortionName, value: unknown): CopiedPortion | null {
+  if (!isPlainObject(value) || typeof value.etag !== 'string') return null;
+  return findPortionProblem(name, value.data) === null
+    ? { etag: value.etag, data: value.data }
+    : null;
+}
+
+export function usableCopy(record: unknown): ContentCopy | null {
+  if (!isPlainObject(record) || record.format !== COPY_FORMAT) return null;
+  const { version, confirmedAt, portions } = record;
+  if (typeof version !== 'string' || typeof confirmedAt !== 'string') return null;
+  if (!isPlainObject(portions)) return null;
+  const copied: Partial<Record<PortionName, CopiedPortion>> = {};
+  for (const name of PORTION_NAMES) {
+    const portion = copiedPortion(name, portions[name]);
+    if (portion === null) return null;
+    copied[name] = portion;
+  }
+  return {
+    format: COPY_FORMAT,
+    version,
+    confirmedAt,
+    portions: copied as Record<PortionName, CopiedPortion>,
+  };
+}
+
+export function copyOf(reading: ContentReading): ContentCopy {
+  const portions: Partial<Record<PortionName, CopiedPortion>> = {};
+  for (const portion of reading.portions)
+    portions[portion.name] = { etag: portion.etag, data: portion.data };
+  return {
+    format: COPY_FORMAT,
+    version: reading.version,
+    confirmedAt: reading.confirmedAt,
+    portions: portions as Record<PortionName, CopiedPortion>,
+  };
+}
+
+export function readingOf(
+  copy: ContentCopy,
+  origin: Exclude<ReadingOrigin, 'server'>,
+  confirmedAt: string,
+): ContentReading {
+  return {
+    version: copy.version,
+    origin,
+    confirmedAt,
+    portions: PORTION_NAMES.map((name) => ({
+      name,
+      version: copy.version,
+      etag: copy.portions[name].etag,
+      data: copy.portions[name].data,
+    })),
+  };
+}
