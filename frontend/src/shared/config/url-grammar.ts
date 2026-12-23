@@ -36,8 +36,8 @@ export const LIBRARY_QUERY_KEYS = {
 } as const;
 const LIBRARY_KEYS: readonly string[] = Object.values(LIBRARY_QUERY_KEYS);
 
-function libraryQueryOf(params: URLSearchParams): string {
-  return new URLSearchParams([...params].filter(([key]) => LIBRARY_KEYS.includes(key))).toString();
+function dropForeignKeys(params: URLSearchParams): void {
+  for (const key of [...params.keys()]) if (!LIBRARY_KEYS.includes(key)) params.delete(key);
 }
 
 export const FREE_LAB_HREF = '?#laboratorio';
@@ -156,7 +156,7 @@ export function withWorkshopQuery(
 export function withLanguageQuery(current: URL, view: View, language: string): URL {
   const url = new URL(current.href);
   if (view === 'sistemas') url.searchParams.set('lenguaje', language);
-  else if (view === 'biblioteca') url.search = libraryQueryOf(current.searchParams);
+  else if (view === 'biblioteca') dropForeignKeys(url.searchParams);
   else url.search = '';
   return url;
 }

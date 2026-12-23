@@ -49,7 +49,7 @@ function memoryStorage(initial: Record<string, string>): RecordingStorage {
   };
 }
 
-function savedRoute(favorites: string[]): string {
+function savedRoute(favorites: string[], minutes = 25): string {
   return JSON.stringify({
     version: 1,
     language: 'rust',
@@ -58,7 +58,7 @@ function savedRoute(favorites: string[]): string {
     favorites,
     quizAnswers: {},
     notes: { rust: { learned: '', next: '' }, go: { learned: '', next: '' } },
-    minutes: 25,
+    minutes,
   });
 }
 
@@ -141,6 +141,10 @@ describe('what the library shows', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(within(screen.getAllByRole('article')[2]).getByText('Go + Rust')).toHaveClass('pill');
+    expect(within(card).getByText('Motivo de prueba.')).toHaveClass('resource-fit');
+    expect(within(card).getByText('Antes de empezar').closest('details')).toHaveTextContent(
+      'Advertencia de prueba.',
+    );
   });
 });
 
@@ -342,6 +346,44 @@ describe('the focus after a star', () => {
 
     expect(screen.getByRole('button', { name: 'Limpiar filtros' })).toHaveFocus();
   });
+
+  it('stays on the star when the other tab brings the favorite back, so a second Enter removes that one', async () => {
+    const { user, storage, routeStore } = await renderLibrary({
+      favorites: ['rust-100', 'go-tour'],
+      search: '?favoritos=true',
+    });
+    storage.items.set(KEY, savedRoute(['rust-100', 'go-tour'], 45));
+    const star = screen.getByRole('button', {
+      name: 'Quitar de favoritos: 100 Exercises to Learn Rust',
+    });
+    star.focus();
+
+    await user.keyboard('{Enter}');
+    expect(star).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    expect(routeStore.getProgress().favorites).toEqual(['go-tour']);
+  });
+
+  it('moves to the favorite the other tab saved when the last one is removed', async () => {
+    const { user, storage } = await renderLibrary({
+      favorites: ['go-tour'],
+      search: '?favoritos=true',
+    });
+    storage.items.set(KEY, savedRoute(['context7']));
+
+    await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' }));
+
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos: Context7' })).toHaveFocus();
+  });
+
+  it('reaches the star even when the click does not focus it, as in Safari', async () => {
+    await renderLibrary();
+
+    screen.getByRole('button', { name: 'Guardar en favoritos: A Tour of Go' }).click();
+
+    expect(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' })).toHaveFocus();
+  });
 });
 
 async function renderLibraryAt(search: string) {
@@ -375,6 +417,23 @@ describe('the filters in the URL', () => {
     const event = onUrlUpdate.mock.calls.at(-1)?.[0];
     expect(event?.queryString).toBe('?tipo=lectura');
     expect(event?.options.history).toBe('replace');
+  });
+
+  it('writes the five criteria, each with its key', async () => {
+    const { user, onUrlUpdate } = await renderLibraryAt('');
+
+    await user.type(search(), 'go');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrar por lenguaje' }), 'go');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Filtrar por acceso' }),
+      'gratis',
+    );
+    await user.click(screen.getByRole('button', { name: 'Ejercicios' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Solo mis favoritos' }));
+
+    expect(onUrlUpdate.mock.calls.at(-1)?.[0].queryString).toBe(
+      '?buscar=go&en=go&acceso=gratis&tipo=ejercicios&favoritos=true',
+    );
   });
 
   it('removes a filter from the query when it goes back to its default', async () => {

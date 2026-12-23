@@ -160,7 +160,8 @@ Si el usuario no autoriza fishery, ese archivo exporta una función `build(param
 
 - **`startUrlStateSync()`, que llama a `enableHistorySync()`, se activa en `mount` del adaptador y nunca al evaluar un módulo.** Llamarlo en `main.tsx` o al evaluar `url-state.tsx` agrega el oyente de `popstate` y rompe el escenario de `boot-check` «main.tsx without its call evaluates quietly», que exige 0 oyentes. También rompe el principio de F2a de que evaluar no arranca nada. F5 llegó a lo mismo (`plan-f5`, R2).
 - **«Una sola vez en la raíz»** se cumple con un solo lugar del código que la activa: `frontend/src/app/legacy/url-state.tsx`. El parche de nuqs, además, no se aplica dos veces.
-- **Qué cambia la sincronización en F3:** nada observable en los flujos del alumno. Cada escritura de `app.js` (el idioma) va seguida de `render()`, que desmonta la Biblioteca y monta una raíz nueva, y esa raíz lee `location.search` al montar.
+- **Qué cambia la sincronización en F3:** cada escritura de `app.js` (el idioma) va seguida de `render()`, que desmonta la Biblioteca y monta una raíz nueva, y esa raíz lee `location.search` al montar.
+  - Corregido al implementar: sí cambia algo. Con `enableHistorySync()`, nuqs vacía su cola ante cualquier `history.replaceState` ajeno y ante cada `popstate`, así que se perdía el filtro tocado menos de 50 ms antes de cambiar el idioma. Por eso `app.js` sólo reescribe la URL de la Biblioteca si hay claves ajenas que borrar.
   - La activación la pide la hoja de ruta, y la fija un E2E que no depende de `render()`: con la Biblioteca montada, un `history.replaceState` ajeno llega a los filtros. Sin la sincronización, ese E2E falla.
   - Es la rotura deliberada 9 de quickstart.md §6.
 - **T002 lo confirma antes de portar,** en una copia descartable y con permiso: los exports, el hash, el reemplazo, la consulta de sólo espacios (R3), la primera clave repetida y el peso.

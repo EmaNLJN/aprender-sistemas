@@ -4,7 +4,7 @@ import { useQueryStates } from 'nuqs';
 import { useStore } from 'zustand';
 import { routeStore, type GuideResource } from '../../../entities/guide';
 import { filterResources } from '../model/filter-resources';
-import { focusAfterRemoval } from '../model/focus-after-removal';
+import { focusAfterToggle } from '../model/focus-after-toggle';
 import { resultsLabel } from '../model/resource-labels';
 import { libraryFilterOptions, libraryFilterParsers } from '../model/library-query';
 import EmptyLibrary from './EmptyLibrary';
@@ -33,20 +33,18 @@ const LibraryPage = ({ resources }: LibraryPageProps) => {
   };
 
   const toggleFavorite = (id: string) => {
-    const leavesTheList = filters.favoritesOnly && favorites.includes(id);
-    const nextFocusId = leavesTheList
-      ? focusAfterRemoval(
-          visible.map((resource) => resource.id),
-          id,
-        )
-      : null;
+    const before = visible.map((resource) => resource.id);
     // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the focus target only exists once React commits the save
     flushSync(() => {
       routeStore.toggleMark('favorites', id);
     });
-    if (!leavesTheList) return;
+    // The save can merge what another tab stored (ADR 0003), so the list is read again.
+    const after = filterResources(resources, filters, routeStore.getProgress().favorites).map(
+      (resource) => resource.id,
+    );
+    const nextId = focusAfterToggle(before, after, id);
     const target =
-      nextFocusId === null ? clearButtonRef.current : favoriteButtonsRef.current.get(nextFocusId);
+      nextId === null ? clearButtonRef.current : favoriteButtonsRef.current.get(nextId);
     target?.focus({ preventScroll: true });
   };
 

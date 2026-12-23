@@ -453,6 +453,22 @@ test.describe('(i) where the filters live', () => {
 });
 
 test.describe('(i) the filters in the URL', () => {
+  test('the menu link of the library leaves a filtered library as it is', async ({
+    shell,
+    library,
+    page,
+  }) => {
+    await shell.goto(urls.view('biblioteca'));
+    await library.chooseCategory('Lectura');
+    await page.waitForURL((url) => url.searchParams.get('tipo') === 'lectura');
+    await library.detailSummary(TITLE['go-tests']).click();
+
+    await shell.openFromMenu('biblioteca');
+
+    await expect(library.detail(TITLE['go-tests'])).toHaveJSProperty('open', true);
+    await expect(library.category('Lectura')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('a link with filters opens the library with them applied', async ({ shell, library }) => {
     await shell.goto('/?buscar=tour+of&en=go&acceso=gratis#biblioteca');
 
@@ -696,4 +712,23 @@ test('(l) switching the language on the library keeps the filters', async ({ she
   await expect(library.search).toHaveValue('tour of');
   await expect(library.languageFilter).toHaveValue('go');
   await expect(library.cardTitles).toHaveText([TITLE['go-tour']]);
+});
+
+test('(l) switching the language before nuqs writes the last filter keeps it', async ({
+  shell,
+  library,
+  page,
+}) => {
+  await shell.goto(urls.view('biblioteca'));
+  const goButton = await shell.languageButton('go').elementHandle();
+
+  await library.category('Lectura').evaluate((chip: HTMLElement, language) => {
+    chip.click();
+    (language as HTMLElement).click();
+  }, goButton);
+
+  await expect(shell.languageButton('go')).toHaveAttribute('aria-pressed', 'true');
+  await expect(library.category('Lectura')).toHaveAttribute('aria-pressed', 'true');
+  await expect(library.results).toHaveText(countLabel(5));
+  await expect(page).toHaveURL('/?tipo=lectura#biblioteca');
 });

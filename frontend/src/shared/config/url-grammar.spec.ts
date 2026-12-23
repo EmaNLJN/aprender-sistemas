@@ -278,6 +278,12 @@ describe('the library form', () => {
     ).toBe(`${ORIGIN}?tipo=lectura&tipo=proyectos&buscar=a%26b+c#biblioteca`);
   });
 
+  it('leaves the address byte for byte when there is no foreign key to drop', () => {
+    const current = at('?buscar=c/c%2B%2B#biblioteca');
+
+    expect(withLanguageQuery(current, 'biblioteca', 'go').href).toBe(current.href);
+  });
+
   it('does not modify the URL it receives', () => {
     const current = at('?buscar=go&basura=1#biblioteca');
 

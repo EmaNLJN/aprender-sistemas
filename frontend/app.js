@@ -251,11 +251,9 @@ export function startApp() {
     button.addEventListener('click', () => {
       if (routeState().language === button.dataset.language) return;
       routeState().language = button.dataset.language;
-      history.replaceState(
-        null,
-        '',
-        withLanguageQuery(new URL(location.href), currentView, routeState().language),
-      );
+      const url = withLanguageQuery(new URL(location.href), currentView, routeState().language);
+      // nuqs drops the filters it has not written yet when it sees a foreign replaceState.
+      if (url.href !== location.href) history.replaceState(null, '', url);
       save();
       render();
       toast(`Recorrido de ${languageName()}. Tu otro avance sigue guardado.`);
@@ -269,6 +267,8 @@ export function startApp() {
   let lastNavigation = location.href;
   function navigateFromLocation() {
     if (lastNavigation === location.href) return;
+    // The library follows its own query through nuqs: only a change of view redraws it.
+    if (currentView === 'biblioteca' && viewFromHash(location.hash) === currentView) return;
     syncLinkedLanguage();
     currentView = viewFromHash(location.hash);
     render();
