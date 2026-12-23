@@ -1,0 +1,1581 @@
+import { describe, expect, it } from 'vitest';
+import type { SyncFailure } from '../api/sync-transport';
+import { createMemoryStorage, keysWithPrefix } from './account-space';
+import { createProgressSync } from './create-progress-sync';
+import { CONTENT_VERSION } from './progress-context.fixture';
+import {
+  START,
+  USER_ID,
+  V1_KEYS,
+  bootOptions,
+  countingFill,
+  fakeScheduler,
+  fakeStores,
+  fakeTransport,
+  upToDate,
+} from './progress-sync.fixture';
+import { emptyAreas } from './server-rows';
+import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
+import { BUSY, IMPORTED, IMPORT_UNREACHABLE, IMPORT_UNREADABLE, NOT_IMPORTED } from './sync-texts';
+import { readV1Candidate, type V1Candidate } from './v1-import';
+
+const T1 = '2026-10-28T11:00:00.000Z';
+
+async function booted(setup: { photo?: boolean } = {}) {
+  const network = fakeTransport();
+  const clock = fakeScheduler();
+  const local = fakeStores();
+  if (setup.photo !== false)
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build(),
+      etag: 'W/"u41.e1.r0.c0"',
+    });
+  const engine = createProgressSync({
+    transport: network.transport,
+    stores: local.stores,
+    scheduler: clock.scheduler,
+    randomFill: countingFill(),
+  });
+  const { options, backing, shared } = bootOptions();
+  await engine.boot(options);
+  engine.start();
+  return { engine, network, clock, local, backing, options, shared };
+}
+
+function markStep(local: ReturnType<typeof fakeStores>, stepId: string): void {
+  local.edit('route', (route) => {
+    route.completed.push(stepId);
+  });
+}
+
+describe('booting', () => {
+  it('reads the photo and reports synced, writing nothing for a new account (FR-072)', async () => {
+    const { engine, network, backing } = await booted();
+    expect(network.calls.reads).toEqual([null]);
+    expect(engine.state.getState()).toMatchObject({
+      status: 'synced',
+      mode: 'browser',
+      unsentCount: 0,
+    });
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+  });
+
+  it('writes the copy with its validator once the account has progress', async () => {
+    const network = fakeTransport();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ revision: 3 }),
+      etag: 'W/"u41.e1.r3.c0"',
+    });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    await engine.boot(options);
+    expect(JSON.parse(backing.getItem('taller-v2:41:copia')!)).toMatchObject({
+      userId: USER_ID,
+      revision: 3,
+      etag: 'W/"u41.e1.r3.c0"',
+    });
+  });
+
+  it('writes the photo rows into the stores before the views open them', async () => {
+    const network = fakeTransport();
+    const local = fakeStores();
+    const photo = photoFactory.build({
+      areas: areasWith({
+        exercises: [
+          exerciseRowFactory.build({
+            reflection: { text: 'De la cuenta', at: T1 },
+          }),
+        ],
+      }),
+    });
+    network.reads.push({ kind: 'photo', photo, etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('De la cuenta');
+  });
+
+  it('keeps going offline with the local copy when the photo does not come', async () => {
+    const { engine } = await booted({ photo: false });
+    expect(engine.state.getState().status).toBe('offline');
+  });
+
+  it('refuses a photo of another account and stops (FR-066)', async () => {
+    const network = fakeTransport();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ userId: 7 }),
+      etag: null,
+    });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    expect(engine.state.getState().accountMismatch).toEqual({
+      lostOnReload: 0,
+    });
+    expect(engine.state.getState().status).toBeNull();
+  });
+});
+
+describe('sending', () => {
+  it('sends a change 2 s later, sealed with the device clock, and empties the queue', async () => {
+    const { engine, network, clock, local } = await booted();
+    markStep(local, 'rust-1-1');
+    expect(engine.state.getState()).toMatchObject({
+      status: 'pending',
+      unsentCount: 1,
+    });
+    await clock.advance(1_999);
+    expect(network.calls.sends).toEqual([]);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(1);
+    expect(network.calls.sends[0]).toMatchObject({
+      epoch: 1,
+      knownRevision: 0,
+      knownContentVersion: CONTENT_VERSION,
+      format: 2,
+      sentAt: new Date(START + 2_000).toISOString(),
+      operations: [
+        {
+          type: 'route.mark',
+          kind: 'step',
+          itemKey: 'rust-1-1',
+          marked: true,
+          at: new Date(START).toISOString(),
+        },
+      ],
+    });
+    expect(network.calls.sends[0].operations[0].id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(engine.state.getState()).toMatchObject({
+      status: 'synced',
+      unsentCount: 0,
+      clockSkewMs: 0,
+    });
+  });
+
+  it('joins three keystrokes of a reflection into one operation (FR-062)', async () => {
+    const { network, clock, local } = await booted();
+    for (const text of ['P', 'Pr', 'Pri'])
+      local.edit('lab', (lab) => (lab.records['rust-01'] = { reflection: text }));
+    await clock.advance(2_000);
+    expect(
+      network.calls.sends[0].operations.map((operation) => 'text' in operation && operation.text),
+    ).toEqual(['Pri']);
+  });
+
+  it('reports the clock skew of the last answer, with its sign (FR-078)', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      return {
+        ...answer,
+        response: {
+          ...answer.response,
+          serverTime: new Date(Date.parse(envelope.sentAt) + 150_000).toISOString(),
+        },
+      };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.state.getState().clockSkewMs).toBe(-150_000);
+  });
+
+  it('keeps the queue offline and retries after 5 s with the same ids (FR-064)', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'offline' },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.state.getState()).toMatchObject({
+      status: 'offline',
+      unsentCount: 1,
+    });
+    await clock.advance(5_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations[0].id)).toEqual([
+      network.calls.sends[0].operations[0].id,
+      network.calls.sends[0].operations[0].id,
+    ]);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('waits for Retry-After on a 429', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'refused', message: 'm', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000 + 29_999);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('never sends more than 60 batches in a minute (FR-063)', async () => {
+    const { engine, network, clock, local } = await booted();
+    for (let index = 0; index < 61; index++) {
+      markStep(local, `rust-step-${index}`);
+      await engine.flushNow();
+    }
+    expect(network.calls.sends).toHaveLength(60);
+    await clock.advance(59_999);
+    expect(network.calls.sends).toHaveLength(60);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(61);
+  });
+
+  it('splits a queue longer than a batch and ends synced (US4, scenario 2)', async () => {
+    const { engine, network, clock, local } = await booted();
+    local.edit('route', (route) => {
+      route.completed = Array.from({ length: 201 }, (_, index) => `rust-step-${index}`);
+    });
+    await clock.advance(2_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([200, 1]);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+});
+
+describe('when it talks to the server (R7)', () => {
+  it('waits for a pause in the typing, at most 10 s', async () => {
+    const { network, clock, local } = await booted();
+    for (let second = 0; second < 9; second++) {
+      markStep(local, `rust-step-${second}`);
+      await clock.advance(1_000);
+    }
+    expect(network.calls.sends).toHaveLength(0);
+    await clock.advance(1_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('asks again for a photo that did not come, with nothing to send', async () => {
+    const { engine, network, clock, local } = await booted({ photo: false });
+    network.reads.push({
+      kind: 'photo',
+      etag: null,
+      photo: photoFactory.build({
+        revision: 4,
+        areas: areasWith({
+          exercises: [exerciseRowFactory.build({ reflection: { text: 'De mi cuenta', at: T1 } })],
+        }),
+      }),
+    });
+    await clock.advance(5_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('De mi cuenta');
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('asks for news after a boot that failed with a copy already stored', async () => {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ revision: 3 }),
+      etag: 'W/"a"',
+    });
+    await engine.boot(options);
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await reopened.boot(bootOptions({}, backing).options);
+    reopened.start();
+    await clock.advance(5_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    expect(reopened.state.getState().status).toBe('synced');
+  });
+
+  it('asks as soon as the connection is back, with nothing to send', async () => {
+    const { engine, network, clock } = await booted({ photo: false });
+    network.reads.push({ kind: 'photo', etag: null, photo: photoFactory.build() });
+    engine.onOnline();
+    await clock.advance(0);
+    expect(network.calls.reads).toHaveLength(2);
+  });
+
+  it('leaves «signed-out» after signing in again with an empty queue', async () => {
+    const { engine, network, clock } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'signed-out' } }));
+    await clock.advance(120_000);
+    engine.onVisible();
+    await clock.advance(0);
+    expect(engine.state.getState().status).toBe('signed-out');
+    engine.resume();
+    await clock.advance(0);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('does not send before Retry-After while the student keeps typing (FR-076)', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'refused', message: 'm', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    markStep(local, 'rust-1-2');
+    await clock.advance(29_999);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('does not send before Retry-After when it starts after a 503', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'failed', failure: { kind: 'error', retryAfterSeconds: 60 } });
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    const operation = {
+      id: 'a',
+      at: T1,
+      type: 'route.mark',
+      kind: 'step',
+      itemKey: 'rust-1-1',
+      marked: true,
+    };
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [operation] }),
+    );
+    await engine.boot(options);
+    engine.start();
+    await clock.advance(59_999);
+    expect(network.calls.reads).toHaveLength(1);
+    expect(network.calls.sends).toEqual([]);
+  });
+});
+
+describe('a change made while its field was travelling, after failures (FR-002)', () => {
+  const queuedIn = (backing: Awaited<ReturnType<typeof booted>>['backing']) =>
+    JSON.parse(backing.getItem('taller-v2:41:cola')!).operations as { at: string; id: string }[];
+
+  it('is dated 60 s after the one before it at most, however many times it fails', async () => {
+    const { engine, network, clock, local, backing, options } = await booted();
+    network.sends.push(
+      ...Array.from({ length: 200 }, () => () => ({
+        kind: 'failed' as const,
+        failure: { kind: 'offline' as const },
+      })),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(1_000);
+    let release = (): void => undefined;
+    const send = network.transport.sendBatch.bind(network.transport);
+    network.transport.sendBatch = async (...args) => {
+      network.transport.sendBatch = send;
+      await new Promise<void>((resolve) => (release = resolve));
+      return send(...args);
+    };
+    await clock.advance(9_000);
+    local.edit('route', (route) => (route.completed = []));
+    await clock.advance(50 * 60_000);
+    release();
+    await clock.advance(60 * 60_000);
+    const [first, second] = queuedIn(backing);
+    expect(Date.parse(second.at) - Date.parse(first.at)).toBe(60_000);
+    await createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    }).boot(options);
+    expect(queuedIn(backing)).toEqual([first, second]);
+    expect(engine.state.getState().unsentCount).toBe(2);
+  });
+});
+
+describe('the queue after requests that failed', () => {
+  it('keeps one operation of a field, however long the network is down', async () => {
+    const { network, clock, local, backing } = await booted();
+    network.sends.push(
+      ...Array.from({ length: 200 }, () => () => ({
+        kind: 'failed' as const,
+        failure: { kind: 'offline' as const },
+      })),
+    );
+    for (let change = 0; change < 40; change++) {
+      local.edit('lab', (lab) => {
+        lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: `texto ${change}` };
+      });
+      await clock.advance(7_000);
+    }
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+  });
+});
+
+describe('a mark left in the queue by an earlier document', () => {
+  // The device clock went back an hour since: the mark would seem to live for that hour.
+  it('is ignored when it claims more than the limit of a request', async () => {
+    const { local, backing } = await booted();
+    const id = '00000000-0000-4000-8000-000000000001';
+    const at = new Date(START + 60 * 60_000).toISOString();
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({
+        format: 1,
+        touchedAt: at,
+        operations: [
+          { type: 'route.mark', kind: 'step', itemKey: 'rust-1-1', marked: true, id, at },
+        ],
+        travelling: { [id]: START + 60 * 60_000 + 60_000 },
+      }),
+    );
+    local.edit('route', (route) => (route.completed = ['rust-1-1']));
+    local.edit('route', (route) => (route.completed = []));
+    const { operations } = JSON.parse(backing.getItem('taller-v2:41:cola')!);
+    expect(operations).toEqual([
+      expect.objectContaining({ marked: false, at: new Date(START).toISOString() }),
+    ]);
+  });
+});
+
+describe('what the server answers', () => {
+  it('stops on a 401 until the same account signs in again (FR-076)', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'signed-out' },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(70_000);
+    expect(network.calls.sends).toHaveLength(1);
+    expect(engine.state.getState()).toMatchObject({
+      status: 'signed-out',
+      unsentCount: 1,
+    });
+    engine.resume();
+    await clock.advance(0);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('stops for good on account_mismatch, and says nothing is lost in browser mode', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'account-mismatch' },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    markStep(local, 'rust-1-2');
+    await clock.advance(70_000);
+    expect(network.calls.sends).toHaveLength(1);
+    expect(engine.state.getState().accountMismatch).toEqual({
+      lostOnReload: 0,
+    });
+  });
+
+  it('keeps the queue and stops on client_outdated', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'outdated' },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(70_000);
+    expect(engine.state.getState()).toMatchObject({
+      status: 'outdated',
+      unsentCount: 1,
+    });
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('on epoch_mismatch keeps a copy, loads the empty epoch and never resends (FR-075)', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'epoch-mismatch' },
+    }));
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    markStep(local, 'rust-1-1');
+    local.edit('route', (route) => (route.favorites = ['book']));
+    await clock.advance(2_000);
+    expect(engine.state.getState()).toMatchObject({
+      status: 'synced',
+      unsentCount: 0,
+      epochChange: {
+        resetAt: T1,
+        ownReset: false,
+        copy: { count: 2, persisted: true },
+      },
+    });
+    expect(local.snapshot.route.completed).toEqual([]);
+    expect(JSON.parse(engine.downloadEpochCopy()!.text).operations).toHaveLength(2);
+    expect(backing.getItem('taller-v2:41:copia-epoca')).not.toBeNull();
+    await clock.advance(70_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('counts rejections until they are acknowledged', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: 'rejected' as const,
+        reason: 'unknown_reference',
+      }));
+      return { ...answer, response: { ...answer.response, results } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.state.getState()).toMatchObject({
+      rejectedCount: 1,
+      unsentCount: 0,
+    });
+    expect(local.snapshot.route.completed).toEqual(['rust-1-1']);
+    engine.acknowledgeRejected();
+    expect(engine.state.getState().rejectedCount).toBe(0);
+  });
+
+  it('grades a stale answer again with the published content and sends it once more', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: 'stale_content' as const,
+      }));
+      return { ...answer, response: { ...answer.response, results } };
+    });
+    local.edit(
+      'lab',
+      (lab) => (lab.records['rust-01'] = { prediction: 2, predictionCorrect: false }),
+    );
+    await clock.advance(2_000);
+    await clock.advance(0);
+    expect(network.calls.sends[1].operations).toMatchObject([
+      {
+        type: 'exercise.prediction',
+        exerciseId: 'rust-01',
+        answer: 2,
+        correct: true,
+        contentVersion: CONTENT_VERSION,
+      },
+    ]);
+  });
+
+  it('applies the changes of an answer without enqueueing them back', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({
+        exercises: [
+          exerciseRowFactory.build({
+            reflection: { text: 'Otro dispositivo', at: T1 },
+          }),
+        ],
+      });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Otro dispositivo');
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+});
+
+describe('a store that drops what it is given', () => {
+  // The route store parses on apply and discards what the published content does not have.
+  it('does not send the dropped items back as unmarked (FR-005)', async () => {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const route = local.stores.route;
+    const stores = {
+      ...local.stores,
+      route: {
+        ...route,
+        apply: (state: ReturnType<typeof route.read>) =>
+          route.apply({ ...state, completed: state.completed.filter((id) => id !== 'rust-1-2') }),
+      },
+    };
+    network.reads.push({
+      kind: 'photo',
+      etag: null,
+      photo: photoFactory.build({
+        revision: 5,
+        areas: areasWith({
+          route: {
+            marks: ['rust-1-1', 'rust-1-2'].map((itemKey) => ({
+              kind: 'step' as const,
+              itemKey,
+              marked: true,
+              at: T1,
+              revision: 5,
+            })),
+            quiz: [],
+            notes: [],
+          },
+        }),
+      }),
+    });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    engine.start();
+    markStep(local, 'rust-1-3');
+    await clock.advance(2_000);
+    expect(network.calls.sends.flatMap((envelope) => envelope.operations)).toMatchObject([
+      { itemKey: 'rust-1-3', marked: true },
+    ]);
+  });
+});
+
+describe('after the storage filled up', () => {
+  async function blocked() {
+    const setup = await booted();
+    markStep(setup.local, 'rust-1-1');
+    const setItem = setup.backing.setItem;
+    setup.backing.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    markStep(setup.local, 'rust-1-2');
+    setup.backing.setItem = setItem;
+    expect(setup.engine.state.getState().mode).toBe('blocked');
+    return setup;
+  }
+  const leftInBrowser = (backing: Parameters<typeof keysWithPrefix>[0]) =>
+    keysWithPrefix(backing, 'taller-v2:41');
+
+  it('«Borrar todo» leaves nothing of the account in the browser (FR-074)', async () => {
+    const { engine, network, backing } = await blocked();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    await engine.afterOwnReset();
+    expect(leftInBrowser(backing)).toEqual([]);
+  });
+
+  it('«Salir» with discard leaves nothing either (FR-068)', async () => {
+    const { engine, backing } = await blocked();
+    engine.afterSignOut('discard');
+    expect(leftInBrowser(backing)).toEqual([]);
+  });
+
+  it('«computadora compartida» clears what the browser still holds (FR-070)', async () => {
+    const { engine, backing, shared } = await blocked();
+    await engine.enterSharedMode();
+    expect(leftInBrowser(backing)).toEqual([]);
+    expect(shared).toEqual([true]);
+    expect(engine.state.getState().mode).toBe('shared');
+  });
+});
+
+describe('the copy of an old epoch, as the screens use it', () => {
+  async function withEpochNotice() {
+    const setup = await booted();
+    setup.network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    setup.network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    markStep(setup.local, 'rust-1-1');
+    await setup.clock.advance(2_000);
+    return setup;
+  }
+
+  it('writes in the file the epoch its operations were made in', async () => {
+    const { engine } = await withEpochNotice();
+    expect(JSON.parse(engine.downloadEpochCopy()!.text).epoch).toBe(1);
+    expect(JSON.parse(engine.downloadUnsent()!.text).epoch).toBe(1);
+  });
+
+  it('discardEpochCopy() drops the copy and leaves the notice', async () => {
+    const { engine } = await withEpochNotice();
+    engine.discardEpochCopy();
+    expect(engine.downloadEpochCopy()).toBeNull();
+    expect(engine.state.getState().epochChange).toEqual({
+      resetAt: T1,
+      ownReset: false,
+      copy: null,
+    });
+  });
+});
+
+describe('a disabled account (403)', () => {
+  it('is not reported as a change of account', async () => {
+    const { engine, network, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
+    markStep(local, 'rust-1-1');
+    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+  });
+
+  it('does not report «synced» when the photo at boot is refused with it', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'failed', failure: { kind: 'disabled' } });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    expect(engine.state.getState().status).toBeNull();
+  });
+});
+
+describe('importing while a batch is on its way', () => {
+  it('asks for the imported rows once it lands', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    let land = (): void => undefined;
+    const sendBatch = network.transport.sendBatch.bind(network.transport);
+    const transport = {
+      ...network.transport,
+      sendBatch: async (...args: Parameters<typeof sendBatch>) => {
+        const outcome = await sendBatch(...args);
+        if (network.calls.sends.length === 1)
+          await new Promise<void>((resolve) => (land = resolve));
+        return outcome;
+      },
+    };
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const engine = createProgressSync({
+      transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    engine.start();
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const report = { written: {}, omitted: [], replaced: [], conflicts: [] };
+    network.imports.push({ kind: 'imported', report, replayed: false });
+    const notice = engine.importFile('{"version":1}');
+    await clock.advance(0);
+    land();
+    expect(await notice).toBe(IMPORTED);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([1, 0]);
+  });
+});
+
+describe('importing without knowing the epoch', () => {
+  it('sends nothing and says the server does not answer', async () => {
+    const { engine, network } = await booted({ photo: false });
+    expect(await engine.importFile('{"version":1}')).toBe(IMPORT_UNREACHABLE);
+    expect(network.calls.imports).toEqual([]);
+  });
+});
+
+describe('an answer that arrives after «Salir»', () => {
+  it.each(['copy', 'no copy'])('writes nothing back to the space (%s)', async (stored) => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      engine.afterSignOut('discard');
+      return upToDate(envelope);
+    });
+    if (stored === 'no copy') backing.removeItem('taller-v2:41:copia');
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
+  });
+});
+
+describe('before the boot', () => {
+  const unbooted = () =>
+    createProgressSync({
+      transport: fakeTransport().transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+
+  it('ignores a page that gets hidden', () => {
+    expect(() => unbooted().onHidden()).not.toThrow();
+  });
+
+  it('ignores the discard of a copy and of a notice it does not have yet', () => {
+    const engine = unbooted();
+    expect(() => engine.discardEpochCopy()).not.toThrow();
+    expect(() => engine.dismissEpochChange()).not.toThrow();
+  });
+
+  it('has nothing to download', () => {
+    const engine = unbooted();
+    expect(engine.downloadUnsent()).toBeNull();
+    expect(engine.downloadEpochCopy()).toBeNull();
+  });
+});
+
+describe('the wait for the photo at boot (R8)', () => {
+  // A server that never answers: the read ends when the engine gives up on it.
+  function silentBoot(backing = createMemoryStorage()) {
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: {
+        ...fakeTransport().transport,
+        readProgress: (_etag, signal) =>
+          new Promise((resolve) => {
+            signal.addEventListener('abort', () =>
+              resolve({ kind: 'failed', failure: { kind: 'offline' } }),
+            );
+          }),
+      },
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    let booted = false;
+    void engine.boot(bootOptions({}, backing).options).then(() => (booted = true));
+    return { clock, isBooted: () => booted };
+  }
+
+  const storedCopy = () => {
+    const backing = createMemoryStorage();
+    backing.setItem(
+      'taller-v2:41:copia',
+      JSON.stringify({
+        format: 1,
+        userId: 41,
+        epoch: 1,
+        revision: 3,
+        contentVersion: CONTENT_VERSION,
+        etag: 'W/"a"',
+        resetAt: null,
+        clockOffsetMs: 0,
+        areas: emptyAreas(),
+      }),
+    );
+    return backing;
+  };
+
+  it.each([
+    { stored: 'with a stored copy', backing: storedCopy, waitMs: 3_000 },
+    { stored: 'without one', backing: createMemoryStorage, waitMs: 10_000 },
+  ])('gives up after $waitMs ms $stored', async ({ backing, waitMs }) => {
+    const { clock, isBooted } = silentBoot(backing());
+    await clock.advance(waitMs - 1);
+    expect(isBooted()).toBe(false);
+    await clock.advance(1);
+    expect(isBooted()).toBe(true);
+  });
+});
+
+describe('signing out (FR-068)', () => {
+  it('flushNow sends everything, or tells what was left and why', async () => {
+    const { engine, network, local } = await booted();
+    markStep(local, 'rust-1-1');
+    expect(await engine.flushNow()).toEqual({ kind: 'sent' });
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'offline' },
+    }));
+    markStep(local, 'rust-1-2');
+    expect(await engine.flushNow()).toEqual({
+      kind: 'left',
+      count: 1,
+      reason: 'offline',
+    });
+  });
+
+  it('discard clears the space of the account; keep leaves the queue for 30 days', async () => {
+    const first = await booted();
+    first.backing.setItem('taller-learning-v1', 'v1 de otra persona');
+    first.engine.afterSignOut('discard');
+    expect(keysWithPrefix(first.backing, '')).toEqual(['taller-learning-v1']);
+    const second = await booted();
+    second.network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'offline' },
+    }));
+    markStep(second.local, 'rust-1-1');
+    second.engine.afterSignOut('keep');
+    expect(JSON.parse(second.backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+  });
+});
+
+describe('a change after «Salir»', () => {
+  it('writes nothing back into a discarded space (FR-068)', async () => {
+    const { engine, clock, network, local, backing } = await booted();
+    engine.afterSignOut('discard');
+    markStep(local, 'rust-1-1');
+    await clock.advance(60_000);
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('leaves nothing of what the stores write after a discard in the browser (FR-068)', async () => {
+    const { engine, options, backing } = await booted();
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    engine.afterSignOut('discard');
+    options.space.setItem('taller-learning-v1', 'lo que la vista guarda al irse');
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+  });
+
+  it('keeps queuing what changes over a queue that was kept, without sending it', async () => {
+    const { engine, clock, network, local, backing } = await booted();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('keep');
+    markStep(local, 'rust-1-2');
+    await clock.advance(60_000);
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(2);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('counts nothing as lost on unload once the queue is discarded', async () => {
+    const { engine, local } = await booted();
+    await engine.enterSharedMode();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('discard');
+    markStep(local, 'rust-1-2');
+    expect(engine.state.getState()).toMatchObject({ unsentCount: 0, lostOnUnload: 0 });
+  });
+});
+
+describe('what «Salir» leaves behind', () => {
+  it('dates a kept queue with the moment of leaving, so its 30 days start there', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    await clock.advance(1_000);
+    engine.afterSignOut('keep');
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).touchedAt).toBe(
+      new Date(START + 3_000).toISOString(),
+    );
+  });
+
+  it('forgets the copy of an old epoch held in memory on discard', async () => {
+    const { engine, network, clock, local } = await booted();
+    await engine.enterSharedMode();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    network.reads.push({ kind: 'photo', photo: photoFactory.build({ epoch: 2 }), etag: null });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.downloadEpochCopy()).not.toBeNull();
+    engine.afterSignOut('discard');
+    expect(engine.downloadEpochCopy()).toBeNull();
+    expect(engine.downloadUnsent()).toBeNull();
+  });
+});
+
+describe('the page is hidden or goes away (FR-063)', () => {
+  it('sends the queue at once when hidden', async () => {
+    const { engine, network, clock, local } = await booted();
+    markStep(local, 'rust-1-1');
+    engine.onHidden();
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('sends on pagehide what fits in a keepalive request, and keeps the queue', async () => {
+    const { engine, network, local } = await booted();
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: 'a'.repeat(9_000) };
+    });
+    local.edit('route', (route) => {
+      route.notes.rust = { learned: 'b'.repeat(19_000), next: 'c'.repeat(19_000) };
+      route.notes.go = { learned: 'd'.repeat(19_000), next: '' };
+    });
+    engine.onPageHide();
+    const [unload] = network.calls.unloads;
+    expect(JSON.stringify(unload).length).toBeLessThanOrEqual(61_440);
+    expect(unload.operations.length).toBeGreaterThan(0);
+    expect(unload.operations.length).toBeLessThan(engine.state.getState().unsentCount);
+  });
+
+  it('sends nothing on pagehide without a queue, or after «Salir»', async () => {
+    const { engine, network, local } = await booted();
+    engine.onPageHide();
+    markStep(local, 'rust-1-1');
+    engine.afterSignOut('keep');
+    engine.onPageHide();
+    expect(network.calls.unloads).toEqual([]);
+  });
+});
+
+describe('«Salir» while a batch that will fail is on its way', () => {
+  it('tells what was left without making another request wait', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let requests = 0;
+    network.transport.sendBatch = async (...args) => {
+      requests += 1;
+      await new Promise<void>((resolve) => clock.scheduler.setTimeout(resolve, 60_000));
+      return send(...args);
+    };
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const flushed = engine.flushNow();
+    await clock.advance(60_000);
+    expect(await flushed).toEqual({ kind: 'left', count: 1, reason: 'offline' });
+    expect(requests).toBe(1);
+  });
+});
+
+describe('«Salir» while news that will not come are asked for', () => {
+  it('has nothing left to send: it goes on', async () => {
+    const { engine, network, clock } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    network.transport.sendBatch = async (...args) => {
+      await new Promise<void>((resolve) => clock.scheduler.setTimeout(resolve, 60_000));
+      return send(...args);
+    };
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    await clock.advance(90_000);
+    engine.onVisible();
+    const flushed = engine.flushNow();
+    await clock.advance(60_000);
+    expect(await flushed).toEqual({ kind: 'sent' });
+    expect(engine.state.getState().status).toBe('offline');
+  });
+});
+
+describe('shared computer (FR-070, amended by F11-Q5)', () => {
+  it('clears the space at once, remembers the choice and keeps the queue in memory', async () => {
+    const { engine, network, local, backing, shared } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'offline' },
+    }));
+    markStep(local, 'rust-1-1');
+    await engine.enterSharedMode();
+    expect(keysWithPrefix(backing, 'taller-v2:')).toEqual([]);
+    expect(shared).toEqual([true]);
+    expect(engine.state.getState()).toMatchObject({
+      mode: 'shared',
+      unsentCount: 1,
+      lostOnUnload: 1,
+    });
+    expect(JSON.parse(engine.downloadUnsent()!.text).operations).toHaveLength(1);
+  });
+});
+
+describe('importing (FR-072, FR-073)', () => {
+  const candidate: V1Candidate = {
+    texts: { route: '{"version":1,"completed":["rust-1-1"]}' },
+    summary: { solvedCount: 0, lastResultAt: null },
+  };
+  const report = {
+    written: { routeMarks: 1 },
+    omitted: [],
+    replaced: [],
+    conflicts: [],
+  };
+
+  it('offers the v1, imports it on a yes and archives the keys', async () => {
+    const network = fakeTransport();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build(),
+      etag: null,
+    });
+    network.imports.push({ kind: 'imported', report, replayed: false });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    expect(engine.state.getState().importQuestion).toEqual({
+      source: 'storage',
+      summary: candidate.summary,
+      stage: 'offer',
+    });
+    expect(network.calls.imports).toEqual([]);
+    await engine.answerImport(true);
+    expect(network.calls.imports[0]).toMatchObject({
+      source: 'storage',
+      confirm: false,
+      epoch: 1,
+    });
+    expect(engine.state.getState()).toMatchObject({
+      importQuestion: null,
+      lastImport: report,
+      importNotice: IMPORTED,
+    });
+    expect(backing.getItem(V1_KEYS.route)).toBeNull();
+    expect(backing.getItem('taller-v1-importado:41')).not.toBeNull();
+  });
+
+  it('asks again on import_needs_confirmation and resends with confirm and the same importId', async () => {
+    const { engine, network } = await booted();
+    network.imports.push(
+      { kind: 'failed', failure: { kind: 'needs-confirmation' } },
+      { kind: 'imported', report, replayed: false },
+    );
+    const notice = engine.importFile('{"version":1,"completed":[]}');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(engine.state.getState().importQuestion).toMatchObject({
+      source: 'export',
+      stage: 'confirm',
+    });
+    await engine.answerImport(true);
+    expect(await notice).toBe(IMPORTED);
+    expect(network.calls.imports.map((body) => [body.importId, body.confirm])).toEqual([
+      [network.calls.imports[0].importId, false],
+      [network.calls.imports[0].importId, true],
+    ]);
+  });
+
+  it('answers no without importing', async () => {
+    const { engine, network } = await booted();
+    network.imports.push({
+      kind: 'failed',
+      failure: { kind: 'needs-confirmation' },
+    });
+    const notice = engine.importFile('{"version":1}');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await engine.answerImport(false);
+    expect(await notice).toBe(NOT_IMPORTED);
+    expect(network.calls.imports).toHaveLength(1);
+  });
+
+  it('refuses a second import or reset while one is running (F8-Q3)', async () => {
+    const { engine, network } = await booted();
+    network.imports.push({
+      kind: 'failed',
+      failure: { kind: 'needs-confirmation' },
+    });
+    const first = engine.importFile('{"version":1}');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(engine.state.getState().busy).toBe('import');
+    expect(await engine.importFile('{"version":1}')).toBe(BUSY);
+    expect(
+      await engine.exclusive(
+        'reset',
+        async () => 'reset',
+        () => BUSY,
+      ),
+    ).toBe(BUSY);
+    await engine.answerImport(false);
+    await first;
+    expect(engine.state.getState().busy).toBeNull();
+  });
+});
+
+describe('an import whose outcome is unknown', () => {
+  const candidate: V1Candidate = {
+    texts: { route: '{"version":1,"completed":["rust-1-1"]}' },
+    summary: { solvedCount: 0, lastResultAt: null },
+  };
+
+  async function importedV1With(failure: SyncFailure) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    network.imports.push({ kind: 'failed', failure });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    await engine.answerImport(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { engine, network, backing };
+  }
+
+  it.each<SyncFailure>([{ kind: 'offline' }, { kind: 'error', retryAfterSeconds: null }])(
+    'keeps the v1 from other accounts and asks for news (%o)',
+    async (failure) => {
+      const { network, backing } = await importedV1With(failure);
+      expect(readV1Candidate(backing, V1_KEYS, 7)).toBeNull();
+      expect(backing.getItem(V1_KEYS.route)).toBe(candidate.texts.route);
+      expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    },
+  );
+
+  it('asks for news too after a file, without marking the v1 of the browser', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
+    network.imports.push({ kind: 'failed', failure: { kind: 'offline' } });
+    expect(await engine.importFile('{"version":1}')).toBe(IMPORT_UNREACHABLE);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(network.calls.sends).toHaveLength(1);
+    expect(readV1Candidate(backing, V1_KEYS, 7)).not.toBeNull();
+  });
+});
+
+describe('what an import learns about the account', () => {
+  it('loads the new epoch when the import is refused for the old one', async () => {
+    const { engine, network } = await booted();
+    network.imports.push({ kind: 'failed', failure: { kind: 'epoch-mismatch' } });
+    network.reads.push({ kind: 'photo', photo: photoFactory.build({ epoch: 2 }), etag: null });
+    await engine.importFile('{"version":1}');
+    expect(network.calls.reads).toHaveLength(2);
+    expect(engine.state.getState().status).toBe('synced');
+  });
+
+  it('says a file that is not JSON cannot be read, and sends nothing', async () => {
+    const { engine, network } = await booted();
+    expect(await engine.importFile('no es JSON')).toBe(IMPORT_UNREADABLE);
+    expect(engine.state.getState()).toMatchObject({
+      importNotice: IMPORT_UNREADABLE,
+      busy: null,
+    });
+    expect(network.calls.imports).toEqual([]);
+  });
+
+  async function importRefusedWith(failure: SyncFailure) {
+    const setup = await booted();
+    setup.network.imports.push({ kind: 'failed', failure });
+    await setup.engine.importFile('{"version":1}');
+    markStep(setup.local, 'rust-1-1');
+    await setup.clock.advance(60_000);
+    return setup;
+  }
+
+  it('stops sending on a disabled account', async () => {
+    const { network } = await importRefusedWith({ kind: 'disabled' });
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it.each([
+    { kind: 'outdated', status: 'outdated' },
+    { kind: 'signed-out', status: 'signed-out' },
+  ] as const)('stops sending and reports «$status»', async ({ kind, status }) => {
+    const { engine, network } = await importRefusedWith({ kind });
+    expect(engine.state.getState().status).toBe(status);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('reports another account', async () => {
+    const { engine, network } = await importRefusedWith({ kind: 'account-mismatch' });
+    expect(engine.state.getState().accountMismatch).not.toBeNull();
+    expect(network.calls.sends).toEqual([]);
+  });
+});
+
+// The mark goes in before the copy leaves: a tab closed meanwhile never learns what happened.
+describe('the mark of the v1 around its import', () => {
+  const MARK = 'taller-v1-importado-marca';
+  const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
+  const candidate: V1Candidate = {
+    texts: { route: ROUTE },
+    summary: { solvedCount: 0, lastResultAt: null },
+  };
+  const imported = {
+    kind: 'imported',
+    report: { written: {}, omitted: [], replaced: [], conflicts: [] },
+    replayed: false,
+  } as const;
+  const NOT_APPLIED: SyncFailure[] = [
+    { kind: 'refused', message: 'm', retryAfterSeconds: null },
+    { kind: 'too-large' },
+    { kind: 'needs-confirmation' },
+    { kind: 'signed-out' },
+    { kind: 'account-mismatch' },
+    { kind: 'epoch-mismatch' },
+    { kind: 'outdated' },
+    { kind: 'disabled' },
+  ];
+
+  async function offeredV1(earlierMark?: string, markFits = true) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    backing.setItem(V1_KEYS.route, ROUTE);
+    if (earlierMark !== undefined) backing.setItem(MARK, earlierMark);
+    if (!markFits) {
+      const write = backing.setItem;
+      backing.setItem = (key, value) => {
+        if (key === MARK) throw new Error('QuotaExceededError');
+        write(key, value);
+      };
+    }
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    return { engine, network, backing };
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('keeps the v1 from another account when the tab dies with the import on its way', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.transport.importProgress = () => new Promise(() => undefined);
+    void engine.answerImport(true);
+    await settle();
+    expect(readV1Candidate(backing, V1_KEYS, 7)).toBeNull();
+    expect(readV1Candidate(backing, V1_KEYS, 41)).not.toBeNull();
+  });
+
+  it.each(NOT_APPLIED)(
+    'leaves no mark after a refusal that applied nothing (%o)',
+    async (failure) => {
+      const { engine, network, backing } = await offeredV1();
+      network.imports.push({ kind: 'failed', failure });
+      void engine.answerImport(true);
+      await settle();
+      expect(backing.getItem(MARK)).toBeNull();
+      expect(backing.getItem(V1_KEYS.route)).toBe(ROUTE);
+    },
+  );
+
+  it('marks again before resending what the student confirmed', async () => {
+    const { engine, network, backing } = await offeredV1();
+    const marks: (string | null)[] = [];
+    const send = network.transport.importProgress.bind(network.transport);
+    network.transport.importProgress = (...args) => {
+      marks.push(backing.getItem(MARK));
+      return send(...args);
+    };
+    network.imports.push(
+      { kind: 'failed', failure: { kind: 'needs-confirmation' } },
+      { kind: 'failed', failure: { kind: 'offline' } },
+    );
+    const answered = engine.answerImport(true);
+    await settle();
+    await engine.answerImport(true);
+    await answered;
+    expect(marks).toEqual(['{"userId":41}', '{"userId":41}']);
+    expect(backing.getItem(MARK)).toBe('{"userId":41}');
+  });
+
+  it.each(['{"userId":7}', '{"userId":41}'])(
+    'never removes a mark that was there before (%s)',
+    async (earlier) => {
+      for (const failure of [...NOT_APPLIED, { kind: 'offline' } as const]) {
+        const { engine, network, backing } = await offeredV1(earlier);
+        network.imports.push({ kind: 'failed', failure });
+        void engine.answerImport(true);
+        await settle();
+        expect(backing.getItem(MARK)).toBe(earlier);
+      }
+      const { engine, network, backing } = await offeredV1(earlier);
+      network.imports.push(imported);
+      await engine.answerImport(true);
+      expect(backing.getItem(MARK)).toBe(earlier);
+    },
+  );
+
+  it('does not send a v1 that another account took while the question was open', async () => {
+    const { engine, network, backing } = await offeredV1();
+    backing.setItem(MARK, '{"userId":7}');
+    await engine.answerImport(true);
+    expect(network.calls.imports).toEqual([]);
+    expect(engine.state.getState()).toMatchObject({
+      importQuestion: null,
+      importNotice: NOT_IMPORTED,
+      busy: null,
+    });
+    expect(backing.getItem(MARK)).toBe('{"userId":7}');
+  });
+
+  it('does not resend either when another account took it before the confirmation', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.imports.push({ kind: 'failed', failure: { kind: 'needs-confirmation' } });
+    const answered = engine.answerImport(true);
+    await settle();
+    backing.setItem(MARK, '{"userId":7}');
+    await engine.answerImport(true);
+    await answered;
+    expect(network.calls.imports).toHaveLength(1);
+    expect(engine.state.getState().importNotice).toBe(NOT_IMPORTED);
+  });
+
+  it('imports all the same when the storage takes no mark', async () => {
+    const { engine, network, backing } = await offeredV1(undefined, false);
+    network.imports.push(imported);
+    await engine.answerImport(true);
+    expect(engine.state.getState().importNotice).toBe(IMPORTED);
+    expect(backing.getItem(V1_KEYS.route)).toBeNull();
+  });
+});
+
+describe('«Borrar todo» of this tab', () => {
+  it('enqueues nothing while the stores are cleared and leaves no epoch notice (F13 L6)', async () => {
+    const { engine, network, clock, local } = await booted();
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1, areas: emptyAreas() }),
+      etag: null,
+    });
+    await engine.withoutEnqueuing(async () => {
+      local.edit('route', (route) => (route.completed = []));
+    });
+    await engine.afterOwnReset();
+    await clock.advance(70_000);
+    expect(network.calls.sends).toHaveLength(1);
+    expect(engine.state.getState()).toMatchObject({
+      epochChange: null,
+      status: 'synced',
+      unsentCount: 0,
+    });
+    expect(engine.exerciseSummary('rust-01')).toBeNull();
+  });
+});
+
+describe('Review Focus', () => {
+  it('two tabs of one account share the queue and a change never reuses an id on its way', async () => {
+    const network = fakeTransport();
+    network.reads.push(
+      { kind: 'photo', photo: photoFactory.build(), etag: null },
+      { kind: 'photo', photo: photoFactory.build(), etag: null },
+    );
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const { options, backing } = bootOptions();
+    const tabA = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await tabA.boot(options);
+    tabA.start();
+    const otherFill = countingFill();
+    const tabB = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: (bytes) => {
+        otherFill(bytes);
+        bytes[0] = 0xbb;
+        return bytes;
+      },
+    });
+    await tabB.boot(bootOptions({}, backing).options);
+    local.edit('route', (route) => (route.notes.rust.next = 'a'));
+    const flushB = tabB.flushNow();
+    local.edit('route', (route) => (route.notes.rust.next = 'ab'));
+    await flushB;
+    await clock.advance(2_000);
+    const ids = network.calls.sends.flatMap((envelope) =>
+      envelope.operations.map((operation) => operation.id),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(network.calls.sends.at(-1)?.operations.at(-1)).toMatchObject({
+      type: 'route.note',
+      body: 'ab',
+    });
+  });
+
+  it('moves the queue to memory and reports blocked when writing the space fails, without losing it', async () => {
+    const network = fakeTransport();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build(),
+      etag: null,
+    });
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'offline' },
+    }));
+    const local = fakeStores();
+    const clock = fakeScheduler();
+    const { options, backing } = bootOptions();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(options);
+    engine.start();
+    backing.setItem = () => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    };
+    markStep(local, 'rust-1-1');
+    expect(engine.state.getState()).toMatchObject({
+      mode: 'blocked',
+      unsentCount: 1,
+      lostOnUnload: 1,
+    });
+    await clock.advance(2_000 + 5_000);
+    expect(network.calls.sends.at(-1)?.operations).toMatchObject([{ itemKey: 'rust-1-1' }]);
+  });
+
+  it('keeps in the copy the rows an older content does not know, and writes them once it does', async () => {
+    const unknownRow = exerciseRowFactory.build({
+      exerciseId: 'rust-77',
+      reflection: { text: 'Del contenido nuevo', at: T1 },
+    });
+    const network = fakeTransport();
+    network.reads.push(
+      {
+        kind: 'photo',
+        photo: photoFactory.build({
+          areas: areasWith({ exercises: [unknownRow] }),
+        }),
+        etag: 'W/"a"',
+      },
+      { kind: 'not-modified' },
+    );
+    const { options, backing } = bootOptions();
+    const first = fakeStores();
+    await createProgressSync({
+      transport: network.transport,
+      stores: first.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    }).boot(options);
+    expect(first.snapshot.lab.records['rust-77']).toBeUndefined();
+    const newerContext = {
+      ...options.context,
+      knowsExercise: (id: string) => id === 'rust-77' || options.context.knowsExercise(id),
+    };
+    const second = fakeStores();
+    await createProgressSync({
+      transport: network.transport,
+      stores: second.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    }).boot(bootOptions({ context: newerContext }, backing).options);
+    expect(second.snapshot.lab.records['rust-77'].reflection).toBe('Del contenido nuevo');
+  });
+});

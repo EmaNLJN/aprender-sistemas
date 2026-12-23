@@ -5,6 +5,7 @@ import { createMemoryStorage, keysWithPrefix } from './account-space';
 import {
   archiveV1,
   exportImportBody,
+  markAsImported,
   readV1Candidate,
   storageImportBody,
   summarizeLab,
@@ -170,7 +171,11 @@ describe('archiveV1 (FR-072)', () => {
     const sent = { texts, summary: summarizeLab(null) };
     const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
     expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
-    expect(keysWithPrefix(storage, '')).toEqual(['taller-v2:41:cola', 'taller-v1-importado:41']);
+    expect(keysWithPrefix(storage, '')).toEqual([
+      'taller-v2:41:cola',
+      'taller-v1-importado:41',
+      'taller-v1-importado-marca',
+    ]);
     expect(JSON.parse(storage.getItem('taller-v1-importado:41')!)).toEqual({
       format: 1,
       imports: [
@@ -221,43 +226,73 @@ describe('archiveV1 (FR-072)', () => {
   );
 });
 
-describe('a v1 whose archive could not be written', () => {
+// The mark names the account, not the text: a tab opened before D1c keeps saving the whole progress
+// of that account into the v1 keys, with any change on top (SC-004, US3).
+describe('the v1 of a browser where an account already imported', () => {
   const ROUTE = '{"version":1,"completed":["rust-1-1"]}';
+  const LATER = '{"version":1,"completed":["rust-1-1","rust-1-2"]}';
+  const LAB = '{"version":1,"records":{"a":{}}}';
+  const MARK = 'taller-v1-importado-marca';
   const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
-
   const sent = { texts: { route: ROUTE }, summary: summarizeLab(null) };
 
-  function fullStorage() {
-    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+  function storageThatRefuses(refused: string, entries: Record<string, string>) {
+    const storage = storageWith(entries);
     const write = storage.setItem;
     storage.setItem = (key, value) => {
-      if (key === 'taller-v1-importado:41') throw new Error('QuotaExceededError');
+      if (key === refused) throw new Error('QuotaExceededError');
       write(key, value);
     };
     return storage;
   }
 
-  it('is not offered to another account of the same browser (FR-072)', () => {
-    const storage = fullStorage();
-    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
+  function expectOnlyForTheImporter(storage: ReturnType<typeof storageWith>) {
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
     expect(readV1Candidate(storage, KEYS, 41)).not.toBeNull();
+  }
+
+  it('is not offered to another when an old tab writes it again after the archive', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+    storage.setItem('taller-learning-v1', LATER);
+    expectOnlyForTheImporter(storage);
+  });
+
+  it('is not offered to another when it changed while the import travelled', () => {
+    const storage = storageWith({ 'taller-learning-v1': LATER, 'taller-laboratorio-v1': LAB });
+    const both = { texts: { route: ROUTE, lab: LAB }, summary: summarizeLab(null) };
+    expect(archiveV1(storage, KEYS, 41, entry, both)).toBe(true);
+    expect(readV1Candidate(storage, KEYS, 41)?.texts).toEqual({ route: LATER });
+    expectOnlyForTheImporter(storage);
+  });
+
+  it('is not offered to another when the archive could not be written, however it changes', () => {
+    const storage = storageThatRefuses('taller-v1-importado:41', { 'taller-learning-v1': ROUTE });
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
     expect(storage.getItem('taller-learning-v1')).toBe(ROUTE);
+    storage.setItem('taller-learning-v1', LATER);
+    expectOnlyForTheImporter(storage);
   });
 
-  it('is offered again to anyone once its content changes', () => {
-    const storage = fullStorage();
-    archiveV1(storage, KEYS, 41, entry, sent);
-    storage.setItem('taller-learning-v1', '{"version":1,"completed":["rust-1-2"]}');
-    expect(readV1Candidate(storage, KEYS, 7)).not.toBeNull();
+  it('keeps the first account: another one cannot take the v1 over', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41);
+    markAsImported(storage, 7);
+    storage.setItem('taller-learning-v1', LATER);
+    expectOnlyForTheImporter(storage);
   });
 
-  it('is marked too when the archive cannot be read', () => {
+  it('honours a mark saved with the hash of the text, from an earlier version', () => {
     const storage = storageWith({
       'taller-learning-v1': ROUTE,
-      'taller-v1-importado:41': '{roto',
+      [MARK]: '{"userId":41,"sha256":"0000"}',
     });
-    archiveV1(storage, KEYS, 41, entry, sent);
-    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+    expectOnlyForTheImporter(storage);
+  });
+
+  it('goes on when the storage takes not even the mark', () => {
+    const storage = storageThatRefuses(MARK, { 'taller-learning-v1': ROUTE });
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+    expect(storage.getItem('taller-learning-v1')).toBeNull();
   });
 });

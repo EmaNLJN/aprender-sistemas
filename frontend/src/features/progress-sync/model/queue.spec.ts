@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Operation } from './operations';
-import { enqueue, nextBatch, settle } from './queue';
+import { dateFollowers, enqueue, nextBatch, settle } from './queue';
 
 function stamps(): () => { id: string; at: string } {
   let next = 0;
@@ -154,5 +154,40 @@ describe('settle', () => {
     expect(settlement.remaining.map((operation) => operation.id)).toEqual(['op-5']);
     expect(settlement.rejected).toBe(2);
     expect(settlement.stale.map((operation) => operation.id)).toEqual(['op-4']);
+  });
+});
+
+describe('dateFollowers', () => {
+  const START = Date.UTC(2026, 9, 5, 12);
+  const at = (seconds: number) => new Date(START + seconds * 1000).toISOString();
+  const written = (id: string, seconds: number): Operation => ({
+    type: 'exercise.reflection',
+    exerciseId: 'rust-01',
+    text: id,
+    id,
+    at: at(seconds),
+  });
+  const datedAt = (now: number, queue: readonly Operation[]) =>
+    dateFollowers(queue, [], new Set(), () => ({ id: 'new-id', at: at(now) }));
+
+  it('never dates past now what follows an operation that is no longer on its way', () => {
+    const [, second] = datedAt(10, [written('first', 0), written('second', 1)]);
+    expect(second.at).toBe(at(10));
+  });
+
+  it('dates the third change after the second one as dated, not after the first', () => {
+    const queue = [written('first', 0), written('second', 1), written('third', 2)];
+    expect(datedAt(1_000, queue).map((operation) => operation.at)).toEqual([
+      at(0),
+      at(60),
+      at(120),
+    ]);
+  });
+
+  it('gives a new id to what it moves, and keeps the one of what it leaves alone', () => {
+    const [first, moved] = datedAt(10, [written('first', 0), written('second', 1)]);
+    expect([first.id, moved.id]).toEqual(['first', 'new-id']);
+    const [, kept] = datedAt(1_000, [written('first', 0), written('second', 90)]);
+    expect(kept).toEqual(written('second', 90));
   });
 });

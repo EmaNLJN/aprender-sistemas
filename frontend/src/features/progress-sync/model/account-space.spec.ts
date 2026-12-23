@@ -17,7 +17,6 @@ function queueText(pending: number, touchedAt: number): string {
     format: 1,
     touchedAt: new Date(touchedAt).toISOString(),
     operations,
-    deferred: [],
   });
 }
 
