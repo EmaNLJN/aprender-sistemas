@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from 'zustand';
 import type { Exercise } from '../../../entities/exercise';
 
 const KEY = 'taller-laboratorio-v1';
@@ -75,16 +76,28 @@ const stored = () => JSON.parse(tabs.saved.get(KEY) ?? '{}');
 function showRust02(store: ReturnType<typeof openTab>) {
   tabs.current = store;
   const record = (store.getProgress().records['rust-02'] ??= {});
-  render(
-    <>
-      <PredictionCard exercise={exercise('rust-02')} record={record} notify={() => undefined} />
-      <HintsPanel exercise={exercise('rust-02')} record={record} onLoadSolution={() => undefined} />
-    </>,
-  );
+  // Like LabPage, draws the panels again on every change of the store.
+  const Panels = () => {
+    useStore(store.changes, (state) => state.revision);
+    return (
+      <>
+        <PredictionCard exercise={exercise('rust-02')} record={record} notify={() => undefined} />
+        <HintsPanel
+          exercise={exercise('rust-02')}
+          record={record}
+          onLoadSolution={() => undefined}
+        />
+      </>
+    );
+  };
+  render(<Panels />);
 }
 
 describe('two tabs over the same storage (lab-state-check scenarios of spec 021, FR-019)', () => {
-  beforeEach(() => tabs.saved.clear());
+  beforeEach(() => {
+    tabs.saved.clear();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
 
   it('a stale tab keeps the other tab progress and its own consecutive saves', async () => {
     const user = userEvent.setup();
