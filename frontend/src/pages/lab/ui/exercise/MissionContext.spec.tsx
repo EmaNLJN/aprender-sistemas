@@ -43,4 +43,59 @@ describe('MissionContext', () => {
     );
     expect(container.querySelector('b')).toBeNull();
   });
+
+  it('shows the full points and both seals of a finished campaign mission', () => {
+    const { container } = render(
+      <MissionContext
+        typeLabel="Entrenamiento"
+        context={{
+          kind: 'campaign',
+          href: '?mundo=rust-world-1#campana',
+          title: 'Estación del robot',
+          points: 30,
+          code: true,
+          prediction: true,
+        }}
+      />,
+    );
+
+    expect(container.querySelector('.quest-lab-context')).toHaveTextContent(
+      '← Estación del robot30/30 XP · Entrenamiento✓ Pruebas ✓ Predicción',
+    );
+  });
+
+  it('keeps each seal on its own evidence', () => {
+    const { container } = render(
+      <MissionContext
+        typeLabel="Kata"
+        context={{
+          kind: 'campaign',
+          href: '?mundo=rust-world-1#campana',
+          title: 'Estación del robot',
+          points: 20,
+          code: true,
+          prediction: false,
+        }}
+      />,
+    );
+
+    expect(container).toHaveTextContent('20/30 XP · Kata✓ Pruebas ○ Predicción');
+  });
+
+  it('marks a verified workshop core', () => {
+    render(
+      <MissionContext
+        typeLabel="Entrenamiento"
+        context={{
+          kind: 'workshop',
+          href: '?taller=cache&parte=build&lenguaje=rust#sistemas',
+          title: 'Una caché que aprende tus visitas',
+          role: 'core',
+          verified: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('✓ Núcleo verificado')).toBeInTheDocument();
+  });
 });

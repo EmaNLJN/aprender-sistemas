@@ -206,3 +206,58 @@ describe('missionContext', () => {
     ).toBeNull();
   });
 });
+
+describe('a Go mission', () => {
+  const roverStation = {
+    id: 'go-world-1',
+    title: 'La estación del rover',
+    missionIds: ['go-06', 'go-103'],
+    missions: [{ id: 'go-06', points: 30, code: true, prediction: true }],
+  } as unknown as DerivedWorld;
+  const goCampaign: CampaignWorlds = {
+    getWorlds: (language) => (language === 'go' ? [roverStation] : [robotStation]),
+    canAttempt: () => ({
+      allowed: true,
+      reasons: [],
+      worldId: 'go-world-1',
+      isBoss: false,
+    }),
+  };
+  const link = { world: 'go-world-1', workshop: null };
+
+  it('takes its context from the Go worlds', () => {
+    const context = missionContext(
+      { workshops: [], progress: progress(false), campaign: goCampaign },
+      link,
+      exercise('go-06', 'go'),
+    );
+
+    expect(context).toEqual({
+      kind: 'campaign',
+      href: '?mundo=go-world-1#campana',
+      title: 'La estación del rover',
+      points: 30,
+      code: true,
+      prediction: true,
+    });
+  });
+
+  it('walks the missions of the Go world', () => {
+    const goExercises = ['go-01', 'go-06', 'go-103'].map((id) => exercise(id, 'go'));
+
+    const ids = navigationList(
+      goExercises,
+      new Map(goExercises.map((item) => [item.id, item])),
+      { workshops: [], campaign: goCampaign },
+      link,
+      'go',
+      'go-06',
+    ).map((item) => item.id);
+
+    expect(ids).toEqual(['go-06', 'go-103']);
+  });
+
+  it('is not locked by the Rust world list', () => {
+    expect(campaignLock(goCampaign, link, exercise('go-06', 'go'))).toBeNull();
+  });
+});
