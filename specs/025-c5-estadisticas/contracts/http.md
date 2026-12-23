@@ -163,7 +163,7 @@ El primer intervalo empieza en `from` y el último termina en `to` inclusive. `s
   - `activeExercises`: los ejercicios activos.
   - `studentsStarted`: los alumnos con alguna fila de progreso en el catálogo.
   - `studentsSolved`: los que resolvieron al menos uno.
-  - `solvedMedian`: la mediana de resueltos por alumno, entre los que empezaron; es `null` si nadie empezó.
+  - `solvedMedian`: la mediana de ejercicios activos resueltos por alumno, entre los que empezaron; es `null` si nadie empezó o si el grupo no tiene ejercicios activos.
   - La parte del catálogo resuelta es `solvedMedian / activeExercises`.
 - **`exercises`:** cada ejercicio, también los retirados (`retired: true`), ordenado por catálogo, lenguaje, etapa e id.
   - `studentsStarted`: los alumnos con fila de progreso. Es vigente.

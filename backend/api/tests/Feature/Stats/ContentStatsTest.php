@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Browser;
 use Tests\Support\StatsWorld;
 
@@ -97,6 +98,27 @@ it('applies the period to the attempts and not to the current state', function (
         'importedAttempts' => 0,
         'tests' => [],
     ]);
+});
+
+it('takes the median of solved exercises over the active ones only', function () {
+    foreach (['ana', 'beto'] as $student) {
+        DB::table('exercise_progress')->insert([
+            'user_id' => $this->ids[$student], 'exercise_id' => 'rust-02', 'solved_at' => '2026-10-05 13:00:00.000', 'revision' => 1,
+            'created_at' => '2026-10-05 13:00:00.000', 'updated_at' => '2026-10-05 13:00:00.000',
+        ]);
+    }
+
+    $catalog = $this->browser->get('/api/admin/stats/exercises?catalog=lab&language=rust')->assertOk()->json('data.catalogs.0');
+
+    expect($catalog)->toMatchArray(['activeExercises' => 1, 'studentsSolved' => 3, 'solvedMedian' => 1]);
+});
+
+it('gives no median to a catalog without active exercises, which would divide by zero', function () {
+    DB::table('exercises')->where('id', 'q-rust-01')->update(['status' => 'deprecated', 'retired_at' => '2026-10-19 00:00:00.000', 'position' => null]);
+
+    $catalog = $this->browser->get('/api/admin/stats/exercises?catalog=quests')->assertOk()->json('data.catalogs.0');
+
+    expect($catalog)->toMatchArray(['activeExercises' => 0, 'studentsStarted' => 1, 'solvedMedian' => null]);
 });
 
 it('rejects an unknown catalog, language or level', function (string $query, string $field) {
