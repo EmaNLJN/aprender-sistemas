@@ -3,14 +3,11 @@ import type { BootStage } from './run-boot';
 // qa/load-order-check.ts reads this list: one `() => import('…'),` per line, in evaluation order.
 const LEGACY_MODULES: readonly (() => Promise<unknown>)[] = [
   () => import('../legacy/register-catalogs'),
-  () => import('../legacy/register-editor'),
-  () => import('../../../lab-explorers.js'),
-  () => import('../../../quest-explorers.js'),
   () => import('../legacy/register-systems-lowlevel'),
   () => import('../legacy/register-systems-infra'),
   () => import('../legacy/register-systems-play'),
   () => import('../legacy/register-systems-pc'),
-  () => import('../../../lab.js'),
+  () => import('../legacy/register-lab'),
   () => import('../legacy/register-atlas'),
   () => import('../legacy/register-route'),
   () => import('../legacy/register-library'),

@@ -36,7 +36,6 @@ interface TallerLabApi {
   applyImport: (plan: { state: LabState; lossy: boolean }) => boolean;
   backups: () => { key: string; text: string }[];
   getExercises: () => { id: string; tests: { id: string }[] }[];
-  mount: (host: unknown, language: string, notify: (message: string) => void) => void;
 }
 interface CampaignApi {
   init: (config: { exercises: unknown[]; worlds: Record<string, unknown[]> }) => void;
@@ -450,92 +449,35 @@ async function testAsync(name: string, run: () => Promise<void>): Promise<void> 
   }
 }
 
-// --- Pestañas con el catálogo real y un DOM mínimo para disparar los handlers de lab.js ---
+// --- Tabs with the real catalog: the lab adapter without the page, as app.js and the runner use it ---
 
 const SLOT_KEYS = [LAB_BACKUP_KEY, ...[2, 3, 4, 5].map((number) => `${LAB_BACKUP_KEY}-${number}`)];
-const SYNC_FAILURE_NOTICE = 'No se pudo actualizar campaña/Sistemas; tu resultado quedó guardado.';
 
-interface StubElement {
-  innerHTML: string;
-  textContent: string;
-  open: boolean;
-  value: string;
-  classList: { toggle(): void; add(): void };
-  setAttribute(): void;
-  replaceWith(): void;
-  focus(): void;
-  select(): void;
-  scrollIntoView(): void;
-  content: { querySelector(): StubElement; firstElementChild: StubElement };
-}
 interface TabOptions {
   failRemove?: boolean;
-  campaignSync?: () => { xpGained?: number } | undefined;
   fetch?: () => Promise<unknown>;
 }
 interface Tab {
   lab: TallerLabApi;
   notices: string[];
-  errors: unknown[];
-  host: StubElement;
-  click(action: string, data?: Record<string, string>): void;
-  type(id: string, value: string): StubElement;
-  element(selector: string): StubElement;
+  run(id: string): Promise<void>;
 }
 
-function stubElement(): StubElement {
-  const element: StubElement = {
-    innerHTML: '',
-    textContent: '',
-    open: false,
-    value: '',
-    classList: { toggle: () => undefined, add: () => undefined },
-    setAttribute: () => undefined,
-    replaceWith: () => undefined,
-    focus: () => undefined,
-    select: () => undefined,
-    scrollIntoView: () => undefined,
-    content: {
-      querySelector: () => element,
-      get firstElementChild() {
-        return element;
-      },
-    },
-  };
-  return element;
-}
-
-// Una pestaña del navegador sobre el almacenamiento compartido `saved`. El host acepta los
-// listeners que registra mount y devuelve el mismo elemento falso por selector, salvo el
-// contexto de campaña, que sólo existe si el check lo agrega.
+// A browser tab over the shared storage `saved`. The engines are stubs: a run syncs them
+// through window, as lab-api.ts does.
 function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
-  const listeners = new Map<string, (event: unknown) => void>();
-  const elements = new Map<string, StubElement>();
-  const element = (selector: string): StubElement => {
-    if (!elements.has(selector)) elements.set(selector, stubElement());
-    return elements.get(selector) as StubElement;
-  };
-  const host = {
-    ...stubElement(),
-    addEventListener: (type: string, listener: (event: unknown) => void) =>
-      void listeners.set(type, listener),
-    removeEventListener: () => undefined,
-    querySelector: (selector: string) =>
-      selector === '.quest-lab-context' ? null : element(selector),
-    querySelectorAll: () => [],
-  };
   const notices: string[] = [];
-  const errors: unknown[] = [];
-  const window: Record<string, unknown> = {};
+  const window: Record<string, unknown> = {
+    TallerCampaignEngine: { syncLab: () => ({}), canAttempt: () => ({ worldId: null }) },
+    TallerSystemsEngine: { syncLab: () => ({}) },
+  };
   const context = vm.createContext({
     window,
     URL,
     URLSearchParams,
     AbortController,
     location: { search: '', hash: '', href: 'http://taller.test/' },
-    history: { replaceState: () => undefined },
-    document: { createElement: stubElement, activeElement: null },
-    console: { error: (error: unknown) => errors.push(error) },
+    console: { error: () => undefined },
     fetch: options.fetch,
     TextEncoder,
     setTimeout,
@@ -550,37 +492,12 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
     },
   });
   loadLabCatalogs(context);
-  if (options.campaignSync) {
-    window.TallerCampaign = {
-      sync: options.campaignSync,
-      refresh: () => undefined,
-      exerciseContextHTML: () => '',
-      lockedExerciseHTML: () => '',
-    };
-    window.TallerCampaignEngine = { canAttempt: () => ({ worldId: 'mundo-1' }) };
-  }
-  loadLab(context);
-  const lab = window.TallerLab as TallerLabApi;
-  lab.mount(host, 'rust', (message) => notices.push(message));
-  const dispatch = (type: string, event: object): void => {
-    (listeners.get(type) as (event: unknown) => void)(event);
-  };
+  const module = loadLab(context);
+  module.announceWith((message) => notices.push(message));
   return {
-    lab,
+    lab: window.TallerLab as TallerLabApi,
     notices,
-    errors,
-    host,
-    element,
-    click(action, data = {}) {
-      const target = { dataset: { labAction: action, ...data }, closest: () => target };
-      dispatch('click', { target });
-    },
-    type(id, value) {
-      const target = element('#' + id);
-      Object.assign(target, { id, value });
-      dispatch('input', { target });
-      return element('#' + id + '-status');
-    },
+    run: (id) => module.labRunner.run(module.labCatalog.byId.get(id)),
   };
 }
 
@@ -598,77 +515,19 @@ function storedRecords(saved: Map<string, string>): Record<string, LabRecord> {
   return JSON.parse(saved.get(LAB_KEY) ?? '{}').records;
 }
 
-test('Two tabs: a stale tab keeps the other tab progress and its own consecutive saves', () => {
-  const saved = new Map<string, string>();
-  const tabA = openTab(saved),
-    tabB = openTab(saved);
-  const { lab } = tabA;
-  const proof = fullProof(lab, 'rust-01');
-  assert.equal(
-    lab.applyImport(lab.planImport({ version: 1, records: { 'rust-01': proof } })),
-    true,
-  );
-  tabB.click('open', { id: 'rust-02' });
-  tabB.click('predict', { answer: '1' });
-  tabB.click('hint');
-  const records = storedRecords(saved);
-  assert.equal(records['rust-01'].solvedAt, 100);
-  assert.equal(records['rust-01'].result?.success, true);
-  assert.equal((records['rust-02'] as { prediction?: number }).prediction, 1);
-  assert.equal(records['rust-02'].hints, 1);
-  assert.equal(JSON.parse(saved.get(LAB_KEY) ?? '{}').selected.rust, 'rust-02');
-});
-
-test('Two tabs: a lossy text from the other tab keeps the known solved exercise and leaves a backup', () => {
-  const saved = new Map<string, string>();
-  const tab = openTab(saved);
-  const proof = fullProof(tab.lab, 'rust-06');
-  // Otra pestaña (versión que conoce `rust-999`) guarda un texto con un ID que ésta no reconoce.
-  const otherTabText = JSON.stringify({
-    version: 1,
-    records: { 'rust-06': proof, 'rust-999': { draft: 'ejercicio desconocido' } },
-    selected: {},
-  });
-  saved.set(LAB_KEY, otherTabText);
-  tab.click('open', { id: 'rust-02' });
-  const records = storedRecords(saved);
-  assert.equal(records['rust-06'].solvedAt, 100);
-  assert.equal(records['rust-06'].result?.success, true);
-  assert.equal('rust-999' in records, false);
-  assert.equal(saved.get(LAB_BACKUP_KEY), otherTabText);
-});
-
-test('Two tabs: the merge happens in place, so a record held across the merging save keeps mutating', () => {
-  const saved = new Map<string, string>();
-  const tabA = openTab(saved),
-    tabB = openTab(saved);
-  tabB.click('open', { id: 'rust-02' }); // crea el registro vacío de rust-02 al renderizar
-  const { lab } = tabA;
-  lab.applyImport(
-    lab.planImport({ version: 1, records: { 'rust-01': fullProof(lab, 'rust-01') } }),
-  );
-  tabB.click('predict', { answer: '1' }); // este guardado fusiona lo de A
-  tabB.click('hint');
-  tabB.click('hint');
-  const records = storedRecords(saved);
-  assert.equal(records['rust-01'].solvedAt, 100);
-  assert.equal((records['rust-02'] as { prediction?: number }).prediction, 1);
-  assert.equal(records['rust-02'].hints, 2);
-});
-
+// The run holds its record across two saves: the attempt (which merges what tab A saved)
+// and, back from the compiler, the result.
 await testAsync(
   'Two tabs: a run keeps its attempt and its result after the save that merged the other tab',
   async () => {
     const saved = new Map<string, string>();
     const tabA = openTab(saved);
     const tabB = openTab(saved, { fetch: () => Promise.reject(new TypeError('sin red')) });
-    tabB.click('open', { id: 'rust-02' });
     const { lab } = tabA;
     lab.applyImport(
       lab.planImport({ version: 1, records: { 'rust-01': fullProof(lab, 'rust-01') } }),
     );
-    tabB.click('run');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await tabB.run('rust-02');
     const records = storedRecords(saved);
     assert.equal(records['rust-01'].solvedAt, 100);
     assert.equal(records['rust-02'].attempts, 1);
@@ -685,29 +544,15 @@ await testAsync('Reset during a run aborts it and the late answer writes nothing
         answer = resolve;
       }),
   });
-  tab.click('open', { id: 'rust-02' });
-  tab.click('run');
+  const running = tab.run('rust-02');
   assert.equal(storedRecords(saved)['rust-02'].attempts, 1);
 
   assert.equal(tab.lab.reset(), true);
   answer({ ok: true, status: 200, json: async () => ({ success: true, stdout: '', stderr: '' }) });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await running;
 
   assert.deepEqual(storedRecords(saved), {});
   assert.deepEqual(tab.notices, []);
-});
-
-test('One tab: emptied draft and reflection reload empty, without merging anything', () => {
-  const saved = new Map<string, string>();
-  const first = openTab(saved);
-  first.click('open', { id: 'rust-02' });
-  first.type('lab-reflection', 'mi explicación');
-  first.type('lab-code', 'fn main() {}');
-  first.type('lab-reflection', '');
-  first.type('lab-code', '');
-  const reloaded = openTab(saved).lab.exportState();
-  assert.equal(reloaded.records['rust-02'].reflection, '');
-  assert.equal(reloaded.records['rust-02'].draft, '');
 });
 
 test('planImport is pure and applyImport persists the planned state', () => {
@@ -742,27 +587,6 @@ test('planImport reports a lossy import for unknown ids and a lossless one for r
   }
 });
 
-function predictionTab(campaignSync: TabOptions['campaignSync']): Tab {
-  const tab = openTab(new Map(), { campaignSync });
-  tab.click('open', { id: 'rust-02' });
-  return tab;
-}
-
-test('A failing campaign sync after a prediction is not propagated and is reported once', () => {
-  const tab = predictionTab(() => {
-    throw new Error('campaña caída');
-  });
-  assert.doesNotThrow(() => tab.click('predict', { answer: '1' }));
-  assert.deepEqual(tab.notices, [SYNC_FAILURE_NOTICE]);
-  assert.equal(tab.errors.length, 1);
-});
-
-test('A prediction that earns campaign XP announces them', () => {
-  const tab = predictionTab(() => ({ xpGained: 15 }));
-  tab.click('predict', { answer: '1' });
-  assert.deepEqual(tab.notices, ['+15 XP por razonar tu predicción.']);
-});
-
 test('Reset reports success and clears the backup slots; a failing removal reports false', () => {
   const saved = new Map<string, string>([[LAB_KEY, '{roto']]);
   const { lab } = openTab(saved);
@@ -778,21 +602,19 @@ test('backups lists the slot created by a degraded load', () => {
   assert.deepEqual(plain(lab.backups()), [{ key: LAB_BACKUP_KEY, text: '{roto' }]);
 });
 
-test('A degraded load without a secured copy never touches the key and never says saved', () => {
+test('A degraded load without a secured copy never touches the key', () => {
   const saved = new Map<string, string>([[LAB_KEY, '{roto']]);
   SLOT_KEYS.forEach((slot, index) => saved.set(slot, `otro texto ${index}`));
   const before = [...saved.entries()];
   const tab = openTab(saved);
-  assert.ok(tab.host.innerHTML.includes('El guardado local no está disponible'));
-  tab.click('open', { id: 'rust-02' });
-  const status = tab.type('lab-reflection', 'no se puede guardar');
-  assert.equal(status.textContent, 'El guardado no está disponible: exportá tu avance.');
   assert.equal(tab.lab.applyImport(tab.lab.planImport({ version: 1, records: {} })), false);
   assert.deepEqual([...saved.entries()], before);
 });
 
-test('lab.js bundles the lab store once and no engine or route store', () => {
-  const bundle = bundleSource('frontend/lab.js');
+// lab-api.ts is bundled alone and loaded beside register-campaign-engine.ts: it must carry the
+// lab store once and no engine (spec 021, FR-014 and FR-015).
+test('lab-api.ts bundles the lab store once and no engine or route store', () => {
+  const bundle = bundleSource('frontend/src/app/legacy/lab-api.ts');
   const occurrences = (key: string) => bundle.split(key).length - 1;
   assert.equal(occurrences('taller-laboratorio-v1'), 1);
   assert.equal(occurrences('taller-campaign-v1'), 0);

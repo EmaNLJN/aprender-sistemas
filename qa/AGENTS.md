@@ -7,9 +7,7 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
 
 - `qa/lib/sources.ts` empaqueta en memoria con esbuild cualquier fuente del navegador
   (JS o TS, con imports) y la ejecuta en un contexto VM con globals falsos
-  (`runSource`), o la importa como módulo (`importModule`). `runSourceGroup` empaqueta varias
-  fuentes en un solo bundle y lo ejecuta en el contexto, para que compartan sus módulos: así
-  `loadSystemsUi` carga el motor y la interfaz de Sistemas con un único motor. Cargá siempre las fuentes
+  (`runSource`), o la importa como módulo (`importModule`). Cargá siempre las fuentes
   por ahí: así los checks no dependen del formato ni de la ubicación del archivo.
   `runModule` evalúa una fuente como módulo en el contexto VM y devuelve sus exportaciones, y
   `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` y deja la función en
@@ -17,7 +15,8 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   esbuild la saca donde esté) para probar que evaluar no arranca. Con `withContent`, la fuente
   arranca con el contenido ya publicado por `qa/lib/publish-content-fixture.ts`, como lo deja la
   compuerta. `qa/lib/legacy-sources.ts` da `loadAppShell` (las exportaciones de `app.js`,
-  sin arrancar) y `loadLab` (evalúa `lab.js` y llama `TallerLab.init()`).
+  sin arrancar) y `loadLab` (evalúa `lab-api.ts`, la parte del laboratorio que no dibuja, lo publica como
+  `TallerLab` y llama `init()`).
 - Los checks importan archivos de `qa/` con extensión `.ts` explícita y sólo usan
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
@@ -81,14 +80,15 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` (su opción `asyncAdapters` prueba áreas que devuelven promesas, como las de D1c) y, con `npm run test:unit`, las specs de `features/progress-backup` y de `pages/route`; los E2E `route-steps.spec.ts`, `route-lesson.spec.ts`, `route-timer.spec.ts`, `route-progress.spec.ts` y `route-kept-state.spec.ts`; para la Biblioteca, `qa/e2e/specs/library.spec.ts` y las specs de `pages/library` |
 | Lectura, respaldo o avisos de carga del progreso | `node qa/versioned-storage-check.ts` (incluida la regla de dos pestañas: el elemento que una quitó vuelve al guardar la otra, ADR 0003, decisión 9) y el check del almacén afectado |
 | Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, entre las fuentes legacy y `app/`, ningún valor de los cuatro índices fuera de su dueño (R4) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
-| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). El contexto de campaña o Sistemas dentro del laboratorio sigue en `node qa/lab-bridge-check.ts`, que carga el puente de campaña de `frontend/src/app/legacy/campaign-bridges.ts` |
+| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). |
 | Evidencia de aprobación o interpretación de ejecuciones | `node qa/exercise-evidence-check.ts` |
 | Atlas | `node qa/atlas-check.ts` |
 | Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts`; con `npm run test:unit`, `entities/campaign/model/selectors.spec.ts` y las specs de `pages/campaign` |
+| Página del laboratorio: mapa, fases, editor, ejecución o reflexión | `npm run test:unit -- pages/lab features/run-exercise entities/exercise shared/ui/code-editor` y los E2E `lab-*.spec.ts` y `cycle.spec.ts` |
 | Importación, validación o exportación del laboratorio | `node qa/lab-state-check.ts`, campaña y Sistemas |
-| Contexto de campaña o Sistemas dentro del laboratorio | `node qa/lab-bridge-check.ts` |
-| Exploradores del laboratorio, de robot y de paquetes | `node qa/quest-explorers-check.ts`; con `npm run test:unit`, las specs del mapa y de los modelos (`entities/exercise/model/explorer-kinds.spec.ts`, `lab-explorer.spec.ts` y `quest-explorer.spec.ts`, con la entrada `explorers.spec.ts`) |
-| Catálogo, sellos, progreso o página de Sistemas | `node qa/systems-check.ts` (carga el catálogo puro de `entities/exercise`, no evalúa `lab.js`); con `npm run test:unit`, las specs de `pages/systems` y de `entities/systems-simulation/lib/sanitize-scene.spec.ts`; los E2E `systems.spec.ts`, `systems-react.spec.ts` y `systems-url.spec.ts` |
+| Contexto de campaña o Sistemas dentro del laboratorio | Con `npm run test:unit`, `pages/lab/model/mission-bridges.spec.ts` y `pages/lab/ui/exercise/MissionContext.spec.tsx`; los E2E `bridges.spec.ts` |
+| Exploradores del laboratorio, de robot y de paquetes | Con `npm run test:unit`, las specs de `pages/lab/ui/explorers`, las del mapa y las de los modelos (`entities/exercise/model/explorer-kinds.spec.ts`, `lab-explorer.spec.ts` y `quest-explorer.spec.ts`, con la entrada `explorers.spec.ts`); los E2E `lab-explorers.spec.ts` y `lab-explorer-focus.spec.ts` |
+| Catálogo, sellos, progreso o página de Sistemas | `node qa/systems-check.ts` (carga el catálogo puro de `entities/exercise`, no evalúa el laboratorio); con `npm run test:unit`, las specs de `pages/systems` y de `entities/systems-simulation/lib/sanitize-scene.spec.ts`; los E2E `systems.spec.ts`, `systems-react.spec.ts` y `systems-url.spec.ts` |
 | Modelo lowlevel, infra, play o pc | El correspondiente `node qa/systems-<dominio>-check.ts` |
 | Generación de proyectos o ZIP | `node qa/project-kit-check.ts` (usa la fábrica pura del catálogo) |
 | Ejecutor Go (`backend/executor/`) | `npm run lint:executor` y `npm run test:executor`; con Docker real, `npm run test:executor:integration` (no forman parte de `npm test`) |
@@ -159,7 +159,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
 - `qa/fixtures/explorer-kinds-a179d03.json` es la clasificación de los 274 ejercicios que daban
   las dos expresiones regulares de los exploradores en `a179d03`. El mapa explícito tiene que
   coincidir con ella; está congelada.
-- `app-shell-check` y `lab-bridge-check` caracterizan el comportamiento actual,
+- `app-shell-check` y las specs de `pages/lab` y `pages/route` caracterizan el comportamiento actual,
   incluidos defectos conocidos con `KNOWN DEFECT` en el nombre de la prueba. Al corregir uno,
   cambiá su escenario en el mismo commit TDD: primero la prueba nueva que falla,
   después la corrección.

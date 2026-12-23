@@ -11,7 +11,7 @@ interface Review {
   detail: string;
 }
 
-// The texts of lab.js (reviewHTML and diagnose) and of content/rust/exercises/rust-01/exercise.yaml.
+// The texts of the lab (Review.tsx and diagnose) and of content/rust/exercises/rust-01/exercise.yaml.
 const REVIEW: Record<Exclude<CompilerKind, 'transportError'>, Review> = {
   passed: {
     heading: 'La idea funciona en estos casos.',

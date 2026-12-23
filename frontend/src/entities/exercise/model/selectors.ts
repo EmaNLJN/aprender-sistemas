@@ -6,7 +6,7 @@ import type { Exercise } from './types';
 const SOLVED_POINTS = 20;
 const PREDICTION_POINTS = 5;
 const REFLECTION_POINTS = 5;
-const REFLECTION_MINIMUM = 40;
+export const REFLECTION_MINIMUM = 40;
 
 interface ExpectedTests {
   tests: readonly { id: string }[];

@@ -220,6 +220,10 @@ export class LabPage {
     return this.page.locator('.test-case summary', { hasText: label });
   }
 
+  testCase(label: string): Locator {
+    return this.page.locator('.test-case', { hasText: label });
+  }
+
   inventVariantButton(label: string): Locator {
     return this.page
       .locator('.test-case', { hasText: label })
@@ -308,5 +312,17 @@ export class LabPage {
 
   explorerSelect(label: string): Locator {
     return this.page.getByRole('combobox', { name: startsWith(label) });
+  }
+
+  // A folding panel has no accessible name: its summary text is its contract (ADR 0008).
+  panel(summary: string): Locator {
+    return this.page
+      .locator('details')
+      .filter({ has: this.page.getByText(summary, { exact: true }) })
+      .last();
+  }
+
+  panelToggle(summary: string): Locator {
+    return this.page.getByText(summary, { exact: true });
   }
 }

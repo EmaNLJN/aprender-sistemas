@@ -1,0 +1,11 @@
+.lab-reasoning {
+  margin-top: 20px;
+}
+.lab-reasoning > summary {
+  font-size: 12px;
+  cursor: pointer;
+}
+.lab-copy-buffer {
+  position: fixed;
+  left: -9999px;
+}

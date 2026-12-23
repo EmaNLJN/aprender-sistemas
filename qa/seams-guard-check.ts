@@ -25,7 +25,7 @@ const STORE_FILES: Record<string, string> = {
 };
 
 const LEGACY_OWNERS: Record<string, string> = {
-  'frontend/lab.js': `import { labStore, exerciseCatalog } from './src/entities/exercise';`,
+  'frontend/src/app/legacy/lab-api.ts': `import { labStore, exerciseCatalog } from '../../entities/exercise';`,
   'frontend/app.js': `import {\n  mergeRouteProgress,\n  routeStore,\n} from './src/entities/guide';`,
   'frontend/src/app/legacy/register-campaign-engine.ts': `import { campaignEngine, type CampaignEngine } from '../../entities/campaign';`,
   'frontend/src/app/legacy/register-systems-engine.ts': `import { systemsEngine, type SystemsEngine } from '../../entities/systems-workshop';`,
@@ -238,7 +238,7 @@ test('R6: an adapter under app/legacy that imports a type from a slice model is 
 
 test('R6: an @x entry of a slice imported from a legacy source is reported', () => {
   const violations = findViolations({
-    'frontend/lab-explorers.js': `import { hasPassingEvidence } from './src/entities/exercise/@x/campaign';`,
+    'frontend/app.js': `import { hasPassingEvidence } from './src/entities/exercise/@x/campaign';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
 });
@@ -248,7 +248,7 @@ test('R6: the declared stateless entries and the slice entries themselves are no
     findViolations({
       'frontend/campaign.js': `import { campaignLinkAccess } from './src/entities/campaign/bridge';`,
       'frontend/systems.js': `import { workshopMissionIds } from './src/entities/systems-workshop/bridge';`,
-      'frontend/quest-explorers.js': `import { renderExplorer } from './src/entities/exercise/explorers';`,
+      'frontend/src/app/legacy/lab-api.ts': `import { initialLabExplorerState } from '../../entities/exercise/explorers';`,
       'frontend/src/entities/campaign/bridge.ts': `export { campaignLinkAccess } from './model/mission-bridge';
 import { campaignLinkAccess } from './model/mission-bridge';`,
     }),
@@ -283,10 +283,10 @@ test('R5: an adapter under app/legacy may import app/content', () => {
   );
 });
 
-test('the campaign bridges adapter may import the stateless entry and the URL grammar', () => {
+test('the campaign adapter may import the stateless entry and the URL grammar', () => {
   assert.deepEqual(
     findViolations({
-      'frontend/src/app/legacy/campaign-bridges.ts': `import { CODE_XP, PREDICTION_XP, campaignLinkAccess, campaignMissionContext, missionTypeLabel } from '../../entities/campaign/bridge';
+      'frontend/src/app/legacy/register-campaign.tsx': `import { CODE_XP, PREDICTION_XP, campaignLinkAccess, campaignMissionContext, missionTypeLabel } from '../../entities/campaign/bridge';
 import type { CampaignEngine } from '../../entities/campaign';
 import type { ChallengeType } from '../../entities/exercise';
 import { readLinkQuery, worldHref } from '../../shared/config/url-grammar';`,
@@ -295,9 +295,9 @@ import { readLinkQuery, worldHref } from '../../shared/config/url-grammar';`,
   );
 });
 
-test('R6: the campaign bridges adapter that imports the selectors module is reported', () => {
+test('R6: the campaign adapter that imports the selectors module is reported', () => {
   const violations = findViolations({
-    'frontend/src/app/legacy/campaign-bridges.ts': `import { missionTypeLabel } from '../../entities/campaign/model/selectors';`,
+    'frontend/src/app/legacy/register-campaign.tsx': `import { missionTypeLabel } from '../../entities/campaign/model/selectors';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
 });
