@@ -11,7 +11,7 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
 
 ## Phase 1: Setup — U0, la base (coordinador K, onda 0)
 
-- [ ] T001 K · La línea base sobre `a3/base` (`f11a/base` o `master` con F11a), el contraste de las firmas y del código de F11a, las adaptaciones de sus E2E vueltas a derivar y las ramas de F8, en `specs/016-a3-contenido-api/research.md` (Q1; plan 0.1; quickstart §1)
+- [x] T001 K · La línea base sobre `a3/base` (`f11a/base` o `master` con F11a), el contraste de las firmas y del código de F11a, las adaptaciones de sus E2E vueltas a derivar y las ramas de F8, en `specs/016-a3-contenido-api/research.md` (Q1; plan 0.1; quickstart §1)
 
 ## Phase 2: Foundational — U1, los módulos nuevos sin cablear (onda 1: S y B; onda 2: K)
 

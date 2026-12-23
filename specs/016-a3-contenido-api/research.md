@@ -359,3 +359,28 @@ F11a lo exporta de `app/boot/session-view.ts:21-22`, junto con `sessionFailureMa
 - **Las cuentas de la base:** salen de T001.
 - **Los stubs del rojo:** `const` tipados, porque el prefijo `_` no silencia `no-unused-vars`.
 - **Lo que F8 toca en `qa/lib` y en el doble:** T001, paso 5, lo detecta y T011 y T012 lo conservan.
+
+## Línea base de la implementación (T001, 2026-12-23)
+
+La base es `master` a673eba, con F11a (#109), F3, F5, F6, F7, F9 y las unidades 1 y 2 de D1c. A3 va en una sola rama y un solo PR a `master`, con las unidades como commits: F11a ya llegó y no hay nada que apilar.
+
+| Medida | Valor |
+| --- | --- |
+| `html.length` de `dist/index.html` | 1 267 646 |
+| `BOOT_SIZE_LIMIT` (`qa/build-check.ts`) | 1 500 000 |
+| Checks de `npm test` | 43 |
+| Pruebas de Vitest | 1778 |
+| Avisos de `npm run lint` | 29, y 0 errores |
+| E2E | 442 en 35 archivos (17 de `content-gate`, 8 de `session-stage` y 6 de `sign-in`) |
+| sha256 de `node tools/content/dump-globals.ts .` | `94f3b0d5…d66b4e6` (`94f3b0d59d82095060f7a75e0ff1fc0c8801507e27a9001481ebcff82d66b4e6`) |
+
+**El contrato de F11a** está como lo usa el plan: las etapas y sus opciones, `take()` y `hadToken`, `SESSION_LOADING_MARKUP`, `RequestSignIn`, el doble de la API con `search` y la ruta antes que el CSRF, y los casos de `session-gate.spec.ts` que T009 conserva. Una diferencia:
+
+- `sign-out.ts` exporta también `signOutFailureMessages`, que usan `PrivacyReacceptance.tsx` y `SignOutSection.tsx`. T010 la conserva y suma sólo `forgetContentCopy` (plan 2.2, paso 14).
+
+**Las adaptaciones de los E2E de F11a** (paso 4):
+
+- `session-stage.spec.ts` conserva los dos casos de «the session does not answer», con las mismas intenciones que el paso 7 de T012. Además, `trackApiAndContent` cuenta los pedidos a `/content/`, que pasan a ser los de las porciones.
+- `sign-in.spec.ts:29`: `expect(contentRequests).toHaveLength(1);`.
+
+**Lo de F8** (paso 5): faltan las cuatro piezas.
