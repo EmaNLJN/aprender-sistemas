@@ -34,6 +34,7 @@ import {
   MINUTE_MS,
   PHOTO_WAIT_WITHOUT_COPY_MS,
   PHOTO_WAIT_WITH_COPY_MS,
+  REQUEST_TIMEOUT_MS,
   SYNC_FORMAT,
 } from './sync-limits';
 import {
@@ -229,6 +230,39 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     removeRecord(opened().space, COPY_KEY);
   }
 
+  // What a new change must not replace: what this tab, another one or a closed page sent. A mark
+  // with more time left than a request may take comes from a clock that was set back since.
+  function onItsWay(record: QueueRecord): ReadonlySet<string> {
+    const now = scheduler.now();
+    const live = Object.entries(record.travelling ?? {}).filter(
+      ([, until]) => until > now && until <= now + REQUEST_TIMEOUT_MS,
+    );
+    return new Set([...inFlight, ...live.map(([id]) => id)]);
+  }
+
+  function travelUntil(batch: readonly Operation[], until: number): void {
+    updateQueue((record) => {
+      const queued = new Set(record.operations.map((operation) => operation.id));
+      const others = Object.entries(record.travelling ?? {}).filter(([id]) => queued.has(id));
+      const marked = batch.map((operation) => [operation.id, until] as const);
+      return { ...record, travelling: Object.fromEntries([...others, ...marked]) };
+    });
+  }
+
+  // Marks a request as leaving; the returned function ends the marks once this tab knows it is over.
+  // A mark another send set on the same operation, before or after, stays until it expires.
+  function departure(batch: readonly Operation[]): () => void {
+    const until = scheduler.now() + REQUEST_TIMEOUT_MS;
+    const taken = onItsWay(queueRecord());
+    const own = batch.filter((operation) => !taken.has(operation.id));
+    if (batch.length > 0) travelUntil(batch, until);
+    return () => {
+      const travelling = queueRecord().travelling ?? {};
+      const still = own.filter((operation) => travelling[operation.id] === until);
+      if (still.length > 0) travelUntil(still, scheduler.now());
+    };
+  }
+
   function readAll(): ProgressSnapshot {
     return {
       route: stores.route.read(),
@@ -242,7 +276,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (bodies.length === 0) return;
     updateQueue((record) => ({
       ...record,
-      operations: enqueue(record.operations, bodies, inFlight, stamp),
+      operations: enqueue(record.operations, bodies, onItsWay(record), stamp),
     }));
     if (!copyStored) writeCopy();
     if (state.getState().status === 'synced') patch({ status: 'pending' });
@@ -457,15 +491,15 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (bodies.length === 0) return;
     updateQueue((record) => ({
       ...record,
-      operations: enqueue(record.operations, bodies, inFlight, stamp),
+      operations: enqueue(record.operations, bodies, onItsWay(record), stamp),
     }));
   }
 
   // A request that may have reached the server: what was typed while it travelled must not lose to it.
   function dateQueuedFollowers(): void {
-    const queued = queueRecord().operations;
-    const operations = dateFollowers(queued, [], stamp);
-    if (operations !== queued) updateQueue((record) => ({ ...record, operations }));
+    const record = queueRecord();
+    const operations = dateFollowers(record.operations, [], onItsWay(record), stamp);
+    if (operations !== record.operations) updateQueue((latest) => ({ ...latest, operations }));
   }
 
   function handleAnswer(
@@ -493,10 +527,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
       rejected = settlement.rejected;
-      const remaining = dateFollowers(settlement.remaining, batch, stamp);
+      const remaining = dateFollowers(settlement.remaining, batch, onItsWay(record), stamp);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       regradedCount = regraded.length;
-      return { ...record, operations: enqueue(remaining, regraded, inFlight, stamp) };
+      return { ...record, operations: enqueue(remaining, regraded, onItsWay(record), stamp) };
     });
     project(response.changes, false);
     const rejectedCount = state.getState().rejectedCount + rejected;
@@ -521,6 +555,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const { userId } = opened();
     const generation = resets;
     const sentAtMs = scheduler.now();
+    const over = departure(batch);
     for (const operation of batch) inFlight.add(operation.id);
     let outcome: SendOutcome;
     try {
@@ -534,6 +569,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (queueRecord().operations.length > 0) schedule.sendSoon();
       return;
     }
+    over();
     if (outcome.kind === 'answered') {
       handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
       return;
@@ -744,8 +780,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
       });
-      if (batch.length > 0)
-        transport.sendOnUnload(envelopeOf(batch, scheduler.now()), session.userId);
+      if (batch.length === 0) return;
+      departure(batch);
+      transport.sendOnUnload(envelopeOf(batch, scheduler.now()), session.userId);
     },
     afterSignOut(choice: SignOutChoice) {
       if (session === null) return;

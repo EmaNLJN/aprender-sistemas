@@ -57,17 +57,27 @@ export function enqueue(
 // there at least, or it could lose to it (FR-002). Never past `stamp`, so a tab reopened days later
 // does not win over what another device wrote since; and measured from the first one, so doing it
 // again moves nothing.
-function datedAfter(earlier: Operation, later: Operation, stamp: () => Stamp): Operation {
+function datedAfter(
+  earlier: Operation,
+  later: Operation,
+  earlierOnItsWay: boolean,
+  stamp: () => Stamp,
+): Operation {
   const fresh = stamp();
-  const floor = Math.min(Date.parse(fresh.at), Date.parse(earlier.at) + REQUEST_TIMEOUT_MS);
+  const latest = Date.parse(earlier.at) + REQUEST_TIMEOUT_MS;
+  const floor = earlierOnItsWay
+    ? latest
+    : Math.max(Date.parse(earlier.at), Math.min(Date.parse(fresh.at), latest));
   if (floor <= Date.parse(later.at)) return later;
   return { ...later, id: fresh.id, at: new Date(floor).toISOString() };
 }
 
-// `answered` are the operations that already left the queue. Returns the same list when nothing moved.
+// `answered` are the operations that already left the queue; `onItsWay`, the ones that may still
+// reach the server, where a new id would add a second copy. Returns the same list when nothing moved.
 export function dateFollowers(
   queue: readonly Operation[],
   answered: readonly Operation[],
+  onItsWay: ReadonlySet<string>,
   stamp: () => Stamp,
 ): readonly Operation[] {
   const earlierByField = new Map(answered.map((operation) => [fieldKeyOf(operation), operation]));
@@ -77,7 +87,10 @@ export function dateFollowers(
     if (answeredIds.has(operation.id)) return operation;
     const key = fieldKeyOf(operation);
     const earlier = earlierByField.get(key);
-    const next = earlier === undefined ? operation : datedAfter(earlier, operation, stamp);
+    const next =
+      earlier === undefined || onItsWay.has(operation.id)
+        ? operation
+        : datedAfter(earlier, operation, onItsWay.has(earlier.id), stamp);
     moved ||= next !== operation;
     earlierByField.set(key, next);
     return next;

@@ -22,6 +22,9 @@ export interface QueueRecord {
   readonly format: 1;
   readonly touchedAt: string;
   readonly operations: readonly Operation[];
+  // Until when each operation that left may still reach the server. Every tab and the next document
+  // read it: replacing one of these would leave the newer value nothing to travel behind.
+  readonly travelling?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {

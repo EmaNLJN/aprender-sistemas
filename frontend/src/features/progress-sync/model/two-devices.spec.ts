@@ -341,6 +341,150 @@ describe('a second tab of the same account', () => {
   });
 });
 
+describe('two tabs of one device writing the same field on a slow link', () => {
+  async function twoTabs() {
+    const setup = account();
+    const laptop = await setup.device();
+    const second = await laptop.open(laptop.local.snapshot);
+    const writeInSecond = (text: string) =>
+      second.local.edit('lab', (lab) => {
+        lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: text };
+      });
+    const net = (change: Partial<typeof laptop.link.network>) =>
+      Object.assign(laptop.link.network, change);
+    return { ...setup, laptop, writeInSecond, net };
+  }
+  it('keeps the newer text when the other tab sent the one it follows', async () => {
+    const { clock, laptop, net, reflectionKept } = await twoTabs();
+    laptop.reflect('viejo');
+    await clock.advance(500);
+    // It opens with «viejo» waiting and sends it at once, before the first tab does.
+    net({ upMs: 4_000 });
+    await laptop.open(laptop.local.snapshot);
+    await clock.advance(300);
+    net({ upMs: 0 });
+    laptop.reflect('nuevo');
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('nuevo');
+  });
+
+  // Dating again what is on its way would give it a new id, and the server would apply both copies.
+  it('does not date again an operation another tab has on its way', async () => {
+    const { clock, laptop, writeInSecond, net, reflectionKept } = await twoTabs();
+    net({ upMs: 30_000 });
+    laptop.reflect('uno');
+    await clock.advance(3_000);
+    net({ upMs: 40_000 });
+    writeInSecond('dos');
+    await clock.advance(3_000);
+    net({ upMs: 0 });
+    laptop.reflect('tres');
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('tres');
+  });
+
+  it('dates what follows an operation still on its way past the latest it can land', async () => {
+    const { clock, laptop, writeInSecond, net, reflectionKept } = await twoTabs();
+    net({ upMs: 35_000 });
+    laptop.reflect('uno');
+    await clock.advance(14_000);
+    net({ upMs: 40_000 });
+    writeInSecond('dos');
+    await clock.advance(3_000);
+    net({ upMs: 0 });
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('dos');
+  });
+
+  it('does not let one tab end the travel the other one started', async () => {
+    const { clock, laptop, net, reflectionKept } = await twoTabs();
+    net({ upMs: 5_000, drops: true });
+    laptop.reflect('uno');
+    await clock.advance(2_500);
+    net({ upMs: 30_000, drops: false });
+    await laptop.open(laptop.local.snapshot);
+    await clock.advance(5_500);
+    net({ upMs: 0 });
+    laptop.reflect('dos');
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('dos');
+  });
+
+  it('does not give a second copy to what the first tab has on its way', async () => {
+    const { clock, laptop, writeInSecond, net, reflectionKept } = await twoTabs();
+    laptop.reflect('uno');
+    await clock.advance(700);
+    writeInSecond('dos');
+    net({ downMs: 1_000 });
+    await clock.advance(1_500);
+    // The second tab sends «dos» too, before the first one hears back.
+    net({ upMs: 25_000, downMs: 0 });
+    await clock.advance(1_000);
+    net({ upMs: 30_000 });
+    laptop.reflect('tres');
+    await clock.advance(2_500);
+    net({ upMs: 0 });
+    laptop.reflect('cuatro');
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('cuatro');
+  });
+
+  it('dates a third change after the second, which is dated ahead', async () => {
+    const { clock, laptop, writeInSecond, net, reflectionKept } = await twoTabs();
+    net({ upMs: 27_000 });
+    laptop.reflect('uno');
+    await clock.advance(4_300);
+    writeInSecond('dos');
+    net({ upMs: 17_000, drops: true });
+    await clock.advance(3_300);
+    net({ upMs: 14_000, drops: false });
+    laptop.reflect('tres');
+    await clock.advance(21_200);
+    // The retry of the second tab has left; what the first one sends now lands before it.
+    net({ upMs: 0 });
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('tres');
+  });
+
+  it('does not let a tab end a travel that was already marked when it sent', async () => {
+    const { clock, laptop, writeInSecond, net, reflectionKept } = await twoTabs();
+    net({ upMs: 30_000 });
+    laptop.reflect('uno');
+    await clock.advance(2_500);
+    // A third tab sends the same operation and learns at once that it never arrived.
+    net({ upMs: 1_000, drops: true });
+    await laptop.open(laptop.local.snapshot);
+    await clock.advance(1_500);
+    net({ upMs: 0, drops: false });
+    writeInSecond('dos');
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('dos');
+  });
+
+  it('counts what a closed page sent with keepalive as on its way', async () => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    const net = (change: Partial<typeof laptop.link.network>) =>
+      Object.assign(laptop.link.network, change);
+    net({ drops: true });
+    laptop.reflect('uno');
+    await clock.advance(3_000);
+    net({ drops: false, keepaliveMs: 45_000 });
+    laptop.engine.onPageHide();
+    // Neither a retry of that page nor the next document gets through.
+    net({ upMs: 1_000, drops: true });
+    await clock.advance(5_000);
+    const reopened = await laptop.open(laptop.local.snapshot);
+    await clock.advance(1_500);
+    net({ upMs: 0, drops: false });
+    reopened.local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: 'dos' };
+    });
+    await clock.advance(3 * MINUTE);
+    expect(reflectionKept()).toBe('dos');
+  });
+});
+
 // The same loss with the real transport and ApiClient: the 60 s limit is what gives the batch up.
 describe('a batch given up by the time limit of the transport', () => {
   const start = Date.UTC(2026, 9, 28, 12);

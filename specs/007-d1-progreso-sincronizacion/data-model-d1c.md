@@ -45,6 +45,8 @@ export interface QueueRecord {
   readonly format: 1;
   readonly touchedAt: string; // ISO: el último cambio, respuesta o salida
   readonly operations: readonly Operation[];
+  // Hasta cuándo puede llegar al servidor cada operación que salió, en el reloj del dispositivo.
+  readonly travelling?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {

@@ -418,6 +418,51 @@ describe('a change made while its field was travelling, after failures (FR-002)'
   });
 });
 
+describe('the queue after requests that failed', () => {
+  it('keeps one operation of a field, however long the network is down', async () => {
+    const { network, clock, local, backing } = await booted();
+    network.sends.push(
+      ...Array.from({ length: 200 }, () => () => ({
+        kind: 'failed' as const,
+        failure: { kind: 'offline' as const },
+      })),
+    );
+    for (let change = 0; change < 40; change++) {
+      local.edit('lab', (lab) => {
+        lab.records['rust-01'] = { ...lab.records['rust-01'], reflection: `texto ${change}` };
+      });
+      await clock.advance(7_000);
+    }
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+  });
+});
+
+describe('a mark left in the queue by an earlier document', () => {
+  // The device clock went back an hour since: the mark would seem to live for that hour.
+  it('is ignored when it claims more than the limit of a request', async () => {
+    const { local, backing } = await booted();
+    const id = '00000000-0000-4000-8000-000000000001';
+    const at = new Date(START + 60 * 60_000).toISOString();
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({
+        format: 1,
+        touchedAt: at,
+        operations: [
+          { type: 'route.mark', kind: 'step', itemKey: 'rust-1-1', marked: true, id, at },
+        ],
+        travelling: { [id]: START + 60 * 60_000 + 60_000 },
+      }),
+    );
+    local.edit('route', (route) => (route.completed = ['rust-1-1']));
+    local.edit('route', (route) => (route.completed = []));
+    const { operations } = JSON.parse(backing.getItem('taller-v2:41:cola')!);
+    expect(operations).toEqual([
+      expect.objectContaining({ marked: false, at: new Date(START).toISOString() }),
+    ]);
+  });
+});
+
 describe('what the server answers', () => {
   it('stops on a 401 until the same account signs in again (FR-076)', async () => {
     const { engine, network, clock, local } = await booted();
