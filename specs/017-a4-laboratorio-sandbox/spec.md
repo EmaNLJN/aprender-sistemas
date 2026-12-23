@@ -122,7 +122,7 @@ El usuario respondió las tres decisiones del plan con la opción recomendada. L
 **El seam de hoy** (en `master`, `e87772d`):
 
 - [`frontend/src/shared/api/playground/`](../../frontend/src/shared/api/playground/) es el transporte: `runCode({language, code, signal})` recibe el **programa armado**, lo manda al Playground del lenguaje con un tope de 60 s y 200 KB, y devuelve `{success, stdout, stderr}` o una falla con `errorType` (`input`, `aborted`, `http`, `response`, `timeout` o `network`) y su mensaje.
-- [`frontend/src/app/legacy/register-runner.ts`](../../frontend/src/app/legacy/register-runner.ts) lo publica como `window.TallerRunner`, y sólo lo lee el laboratorio legacy.
+- `frontend/src/app/legacy/register-runner.ts` (lo retira F7a) lo publica como `window.TallerRunner`, y sólo lo lee el laboratorio legacy.
 - [`frontend/lab.js`](../../frontend/lab.js), en `runExercise`, suma `attempts` y guarda **antes** de ejecutar, arma el programa con `buildProgram`, llama a `TallerRunner.run`, interpreta la salida con `interpretRun` (las marcas `__TALLER_TEST__<id>:PASS`), guarda el `result`, marca `solvedAt` y `reviewAt` si aprobó y sincroniza campaña y Sistemas. Cancelar, abrir otro ejercicio, volver al mapa, salir del laboratorio y «Borrar todo» abortan el pedido sin guardar nada.
 - `sanitizeResult`, en `lab.js`, reconstruye el `result` con un conjunto fijo de campos al cargar y al importar. Con F2a (PR #40) pasa a `frontend/src/entities/exercise/model/lab-state.ts`, junto a `buildProgram` (`build-program.ts`).
 
