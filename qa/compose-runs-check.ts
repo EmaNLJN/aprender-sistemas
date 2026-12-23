@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { AUDITED_SURFACE } from './lib/audit-surface.ts';
 import { scenarios } from './lib/content-fixtures.ts';
 import { repoRoot } from './lib/sources.ts';
 
@@ -25,6 +26,8 @@ interface Service {
   image?: string;
   user?: string;
   healthcheck?: unknown;
+  security_opt?: string[];
+  privileged?: boolean;
 }
 
 interface Compose {
@@ -168,6 +171,28 @@ test('the audit command reaches its instance and MySQL only, without the Docker 
   assert.equal(audit.environment?.AUDIT_INSTANCE, auditExecutor.environment?.EXECUTOR_INSTANCE);
   assert.equal(audit.environment?.AUDIT_REPORT_DIRECTORY, '/audit');
   assert.equal(audit.user, '${AUDIT_UID:-82}:${AUDIT_GID:-82}');
+});
+
+test('both executors differ only in their profile, network, environment and restart policy (R6)', () => {
+  const own = new Set(['profiles', 'networks', 'environment', 'restart']);
+  const shared = (service: Service) =>
+    Object.fromEntries(Object.entries(service).filter(([key]) => !own.has(key)));
+  assert.deepEqual(shared(auditExecutor), shared(executor));
+  assert.deepEqual(executor.security_opt, ['no-new-privileges:true']);
+});
+
+test('the audit command keeps the hardening of the API image (FR-020)', () => {
+  assert.equal(audit.read_only, true);
+  assert.deepEqual(audit.cap_drop, ['ALL']);
+  assert.deepEqual(audit.security_opt, ['no-new-privileges:true']);
+  assert.equal(audit.privileged, undefined);
+  assert.equal(audit.group_add, undefined);
+  assert.equal(audit.ports, undefined);
+});
+
+test('every entry of the audited surface exists: a moved file would blind the gate (FR-032)', () => {
+  const missing = AUDITED_SURFACE.filter((entry) => !existsSync(path.join(repoRoot, entry)));
+  assert.deepEqual(missing, []);
 });
 
 test('the audit network is internal and only the audit command and its instance use it', () => {
