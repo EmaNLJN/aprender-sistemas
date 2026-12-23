@@ -31,11 +31,12 @@ function markChanges(
   kind: RouteMarkKind,
   before: readonly string[],
   after: readonly string[],
+  knows: (itemKey: string) => boolean,
 ): OperationBody[] {
   const had = new Set(before);
   const has = new Set(after);
   const marked = [...has].filter((itemKey) => !had.has(itemKey));
-  const unmarked = [...had].filter((itemKey) => !has.has(itemKey));
+  const unmarked = [...had].filter((itemKey) => !has.has(itemKey) && knows(itemKey));
   return [
     ...marked.map((itemKey) => ({ type: 'route.mark', kind, itemKey, marked: true }) as const),
     ...unmarked.map((itemKey) => ({ type: 'route.mark', kind, itemKey, marked: false }) as const),
@@ -100,9 +101,9 @@ export function diffRoute(
 ): OperationBody[] {
   return [
     ...routePreferences(before, after),
-    ...markChanges('step', before.completed, after.completed),
-    ...markChanges('milestone', before.milestones, after.milestones),
-    ...markChanges('favorite', before.favorites, after.favorites),
+    ...markChanges('step', before.completed, after.completed, context.knowsGuideStep),
+    ...markChanges('milestone', before.milestones, after.milestones, context.knowsMilestone),
+    ...markChanges('favorite', before.favorites, after.favorites, context.knowsGuideResource),
     ...quizChanges(before.quizAnswers, after.quizAnswers, context.contentVersion),
     ...noteChanges(before.notes, after.notes),
   ];

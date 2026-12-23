@@ -50,6 +50,20 @@ describe('the account space', () => {
   });
 });
 
+describe('clearing a space that moved', () => {
+  it('cleans every backing it used, so nothing of the account stays in the browser (FR-068)', () => {
+    const backing = createMemoryStorage();
+    const space = createSpaceStorage(41, backing);
+    space.setItem('cola', 'left in the browser');
+    const memory = createMemoryStorage();
+    space.switchBacking(memory);
+    space.setItem('cola', 'in memory');
+    space.clear();
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+    expect(keysWithPrefix(memory, '')).toEqual([]);
+  });
+});
+
 describe('sweepSpaces (FR-069)', () => {
   function storageWith(entries: Record<string, string>) {
     const storage = createMemoryStorage();
@@ -80,6 +94,17 @@ describe('sweepSpaces (FR-069)', () => {
       'taller-v2:7:cola': queueText(2, NOW - 29 * DAY),
       'taller-v2:8:cola': queueText(2, NOW - 31 * DAY),
       'taller-v2:9:copia-epoca': '{}',
+    });
+    expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
+  });
+
+  it('expires a space that only holds the copy of an older epoch, by its createdAt', () => {
+    const epochCopy = (createdAt: number) =>
+      JSON.stringify({ format: 1, epoch: 1, createdAt: new Date(createdAt).toISOString() });
+    const storage = storageWith({
+      'taller-v2:7:copia-epoca': epochCopy(NOW - 29 * DAY),
+      'taller-v2:8:copia-epoca': epochCopy(NOW - 31 * DAY),
+      'taller-v2:9:copia-epoca': '{roto',
     });
     expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
   });

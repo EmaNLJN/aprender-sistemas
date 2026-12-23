@@ -12,9 +12,17 @@ export interface PendingClocks {
   clockOf(fieldKey: string): Clock | undefined;
 }
 
-export function pendingClocks(operations: readonly Operation[]): PendingClocks {
+// Operations carry the raw device clock and rows the server clock, so clockOffsetMs
+// (serverTime − sentAt) brings the former to the latter.
+export function pendingClocks(
+  operations: readonly Operation[],
+  clockOffsetMs: number,
+): PendingClocks {
   const clocks = new Map<string, Clock>();
-  for (const operation of operations) clocks.set(fieldKeyOf(operation), operation.at);
+  for (const operation of operations) {
+    const at = new Date(Date.parse(operation.at) + clockOffsetMs).toISOString();
+    clocks.set(fieldKeyOf(operation), at);
+  }
   return { clockOf: (fieldKey) => clocks.get(fieldKey) };
 }
 

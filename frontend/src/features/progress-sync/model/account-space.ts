@@ -50,15 +50,18 @@ export function createMemoryStorage(): EnumerableStorage {
 export function createSpaceStorage(userId: number, initial: EnumerableStorage): SpaceStorage {
   const prefix = spacePrefix(userId);
   let backing = initial;
+  const backings = new Set([initial]);
   return {
     getItem: (key) => backing.getItem(prefix + key),
     setItem: (key, value) => backing.setItem(prefix + key, value),
     removeItem: (key) => backing.removeItem(prefix + key),
     switchBacking(next) {
       backing = next;
+      backings.add(next);
     },
     clear() {
-      for (const key of keysWithPrefix(backing, prefix)) backing.removeItem(key);
+      for (const used of backings)
+        for (const key of keysWithPrefix(used, prefix)) used.removeItem(key);
     },
   };
 }
@@ -89,15 +92,31 @@ function storedQueueOf(text: string): StoredQueue | null {
   return { pending: record.operations.length + record.deferred.length, touchedAt };
 }
 
+function createdAtOf(text: string): number {
+  try {
+    const record = JSON.parse(text) as { createdAt?: unknown } | null;
+    return typeof record?.createdAt === 'string' ? Date.parse(record.createdAt) : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
+// A date nobody can read never expires: the space may hold something that was not sent.
+function fateSince(touchedAt: number, now: number): SpaceFate {
+  const expired = !Number.isNaN(touchedAt) && now - touchedAt > SPACE_LIFETIME_MS;
+  return expired ? 'remove' : 'keep';
+}
+
 function fateOf(storage: EnumerableStorage, prefix: string, now: number): SpaceFate {
   const queueText = storage.getItem(prefix + QUEUE_KEY);
-  const hasEpochCopy = storage.getItem(prefix + EPOCH_COPY_KEY) !== null;
-  if (queueText === null) return hasEpochCopy ? 'keep' : 'remove';
+  const epochCopyText = storage.getItem(prefix + EPOCH_COPY_KEY);
+  if (queueText === null) {
+    return epochCopyText === null ? 'remove' : fateSince(createdAtOf(epochCopyText), now);
+  }
   const queue = storedQueueOf(queueText);
   if (queue === null) return 'keep';
-  if (queue.pending === 0 && !hasEpochCopy) return 'remove';
-  const expired = !Number.isNaN(queue.touchedAt) && now - queue.touchedAt > SPACE_LIFETIME_MS;
-  return expired ? 'remove' : 'keep';
+  if (queue.pending === 0 && epochCopyText === null) return 'remove';
+  return fateSince(queue.touchedAt, now);
 }
 
 // FR-069: the spaces of other accounts go when they are synced or expired (30 days). An unreadable

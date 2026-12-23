@@ -49,6 +49,19 @@ describe('diffRoute', () => {
     ]);
   });
 
+  it('never unmarks what the published content does not know: the account keeps it', () => {
+    const start = {
+      ...before.route,
+      completed: ['retired-step', 'rust-1-1'],
+      milestones: ['retired-milestone'],
+      favorites: ['retired-book'],
+    };
+    const after = { ...before.route };
+    expect(diffRoute(start, after, progressContext)).toEqual([
+      { type: 'route.mark', kind: 'step', itemKey: 'rust-1-1', marked: false },
+    ]);
+  });
+
   it('does not send focus minutes the API rejects', () => {
     expect(diffRoute(before.route, { ...before.route, minutes: 30 }, progressContext)).toEqual([]);
   });

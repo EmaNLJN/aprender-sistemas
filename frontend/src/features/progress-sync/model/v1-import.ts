@@ -1,4 +1,5 @@
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
+import { sha256Hex } from '../../../shared/lib/sha256-hex';
 import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
 import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
 import type { ImportSource, V1Summary } from './types';
@@ -10,6 +11,7 @@ export type V1Parsers = Readonly<Record<V1Section, (raw: unknown) => unknown>>;
 
 export const V1_SECTIONS: readonly V1Section[] = ['route', 'lab', 'campaign', 'systems'];
 export const ARCHIVE_PREFIX = 'taller-v1-importado:';
+export const UNARCHIVED_KEY = 'taller-v1-importado-marca';
 const EXPORT_ONLY_KEYS = ['lab', 'campaign', 'systems', 'exportedAt'];
 
 export interface V1Candidate {
@@ -90,7 +92,32 @@ function readText(storage: StorageLike, key: string): string | null | undefined 
   }
 }
 
-export function readV1Candidate(storage: StorageLike, keys: V1Keys): V1Candidate | null {
+// The raw of D1b: a JSON object with the stored text of each v1 key.
+function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
+  const stored: Record<string, string> = {};
+  for (const section of V1_SECTIONS) {
+    const text = texts[section];
+    if (text !== undefined) stored[keys[section]] = wellFormed(text);
+  }
+  return JSON.stringify(stored);
+}
+
+function isImportedByOtherAccount(storage: StorageLike, raw: string, userId: number): boolean {
+  const text = readText(storage, UNARCHIVED_KEY);
+  if (typeof text !== 'string') return false;
+  try {
+    const mark: unknown = JSON.parse(text);
+    return isPlainObject(mark) && mark.userId !== userId && mark.sha256 === sha256Hex(raw);
+  } catch {
+    return false;
+  }
+}
+
+export function readV1Candidate(
+  storage: StorageLike,
+  keys: V1Keys,
+  userId: number,
+): V1Candidate | null {
   const texts: Partial<Record<V1Section, string>> = {};
   let somethingToImport = false;
   for (const section of V1_SECTIONS) {
@@ -108,6 +135,7 @@ export function readV1Candidate(storage: StorageLike, keys: V1Keys): V1Candidate
     if (!BLANK[section](value)) somethingToImport = true;
   }
   if (!somethingToImport) return null;
+  if (isImportedByOtherAccount(storage, rawOf(texts, keys), userId)) return null;
   const lab = texts.lab === undefined ? undefined : (JSON.parse(texts.lab) as unknown);
   return { texts, summary: summarizeLab(lab) };
 }
@@ -130,15 +158,12 @@ export function storageImportBody(
   parsers: V1Parsers,
   ticket: ImportTicket,
 ): ImportBody {
-  const stored: Record<string, string> = {};
   const sections: Partial<Record<V1Section, unknown>> = {};
   for (const section of V1_SECTIONS) {
     const text = candidate.texts[section];
-    if (text === undefined) continue;
-    stored[keys[section]] = wellFormed(text);
-    sections[section] = JSON.parse(text) as unknown;
+    if (text !== undefined) sections[section] = JSON.parse(text) as unknown;
   }
-  const raw = JSON.stringify(stored);
+  const raw = rawOf(candidate.texts, keys);
   return {
     format: SYNC_FORMAT,
     ...ticket,
@@ -192,33 +217,71 @@ function archivedImports(storage: StorageLike, userId: number): unknown[] | null
   }
 }
 
+function writeArchive(storage: StorageLike, userId: number, imports: unknown[]): boolean {
+  try {
+    storage.setItem(archiveKey(userId), JSON.stringify({ format: 1, imports }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// When the archive cannot be written the v1 keys stay, and this small mark keeps them from being
+// offered to another account.
+function markUnarchived(storage: StorageLike, userId: number, raw: string): void {
+  try {
+    storage.setItem(UNARCHIVED_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
+  } catch {
+    // A storage that takes not even the mark leaves nothing else to do.
+  }
+}
+
+interface ArchivedSection {
+  readonly entries: Readonly<Record<string, string>>;
+  readonly imported: readonly string[];
+}
+
+// The archive holds the text that was sent. A section that changed since then was not imported, so
+// its keys stay where they are.
+function archivedSection(
+  storage: StorageLike,
+  key: string,
+  sent: string | undefined,
+): ArchivedSection {
+  const stored = readText(storage, key);
+  const unchanged = stored === (sent ?? null);
+  const entries: Record<string, string> = {};
+  if (sent !== undefined) entries[key] = sent;
+  if (!unchanged) return { entries, imported: [] };
+  for (const backupKey of backupKeysFor(key)) {
+    const text = readText(storage, backupKey);
+    if (typeof text === 'string') entries[backupKey] = text;
+  }
+  return { entries, imported: Object.keys(entries) };
+}
+
 // FR-072: after a 201 or 200, the v1 keys and their backups move to the account's archive.
 export function archiveV1(
   storage: StorageLike,
   keys: V1Keys,
   userId: number,
   entry: { readonly importId: string; readonly importedAt: string },
+  sent: V1Candidate,
 ): boolean {
-  const entries: Record<string, string> = {};
-  for (const section of V1_SECTIONS) {
-    for (const key of [keys[section], ...backupKeysFor(keys[section])]) {
-      const text = readText(storage, key);
-      if (typeof text === 'string') entries[key] = text;
-    }
-  }
+  const sections = V1_SECTIONS.map((section) =>
+    archivedSection(storage, keys[section], sent.texts[section]),
+  );
+  const entries: Record<string, string> = Object.assign(
+    {},
+    ...sections.map((section) => section.entries),
+  );
   const imports = archivedImports(storage, userId);
-  if (imports === null) return false;
-  try {
-    storage.setItem(
-      archiveKey(userId),
-      JSON.stringify({
-        format: 1,
-        imports: [...imports, { ...entry, entries }],
-      }),
-    );
-  } catch {
+  const written =
+    imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
+  if (!written) {
+    markUnarchived(storage, userId, rawOf(sent.texts, keys));
     return false;
   }
-  for (const key of Object.keys(entries)) storage.removeItem(key);
+  for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   return true;
 }

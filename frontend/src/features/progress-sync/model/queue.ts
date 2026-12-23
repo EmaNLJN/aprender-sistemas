@@ -63,10 +63,16 @@ export function nextBatch(
 ): Operation[] {
   const batch: Operation[] = [];
   let bytes = ENVELOPE_OVERHEAD_BYTES;
+  const heldFields = new Set<string>();
   for (const operation of queue) {
     if (inFlight.has(operation.id)) continue;
+    if (batch.length === limits.maxOperations) break;
+    const key = fieldKeyOf(operation);
     const size = byteLength(JSON.stringify(operation)) + 1;
-    if (batch.length === limits.maxOperations || bytes + size > limits.maxBytes) break;
+    if (heldFields.has(key) || bytes + size > limits.maxBytes) {
+      heldFields.add(key);
+      continue;
+    }
     batch.push(operation);
     bytes += size;
   }
