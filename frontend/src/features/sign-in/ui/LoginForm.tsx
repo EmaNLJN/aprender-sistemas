@@ -80,7 +80,11 @@ const LoginForm = ({
       >
         <AccessHeading level={headingLevel}>Ingresá al taller</AccessHeading>
         <p>Usá el email con el que te invitaron.</p>
-        {notice === null ? null : <p className="access-notice">{notice}</p>}
+        {notice === null ? null : (
+          <p className="access-notice" role="status">
+            {notice}
+          </p>
+        )}
         <ServerError messages={messagesOf(errors.root?.serverError)} takeFocus={!fieldHasError} />
         <TextField
           label="Email"

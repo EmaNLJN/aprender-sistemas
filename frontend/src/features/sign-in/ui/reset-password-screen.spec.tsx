@@ -41,11 +41,9 @@ describe('resetting the password', () => {
     expect(screen.getByText('Para ana@x.com.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Contraseña nueva')).toHaveFocus());
     await chooseNewPassword(user, NEW_PASSWORD);
-    expect(
-      await screen.findByText(
-        'Listo: tu contraseña cambió y cerramos tus sesiones abiertas. Ingresá con la nueva.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Listo: tu contraseña cambió y cerramos tus sesiones abiertas. Ingresá con la nueva.',
+    );
     expect(screen.getByLabelText('Email')).toHaveValue('ana@x.com');
     expect(screen.getByLabelText('Contraseña')).toHaveFocus();
     expect(requests.current()).not.toBeNull();
