@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   FREE_LAB_HREF,
+  LIBRARY_CATEGORIES,
+  LIBRARY_COSTS,
+  LIBRARY_LANGUAGES,
+  LIBRARY_QUERY_KEYS,
   VIEWS,
   campaignMissionHref,
   exerciseHref,
@@ -215,5 +219,76 @@ describe('readers', () => {
     expect(isLinkLanguage('Go')).toBe(false);
     expect(isLinkLanguage('')).toBe(false);
     expect(isLinkLanguage(null)).toBe(false);
+  });
+});
+
+describe('the library form', () => {
+  it('names its keys apart from the keys of the other views', () => {
+    expect(LIBRARY_QUERY_KEYS).toEqual({
+      query: 'buscar',
+      language: 'en',
+      cost: 'acceso',
+      category: 'tipo',
+      favoritesOnly: 'favoritos',
+    });
+    const otherKeys = [
+      'ejercicio',
+      'paso',
+      'campana',
+      'sistema',
+      'mundo',
+      'lenguaje',
+      'taller',
+      'parte',
+    ];
+    expect(Object.values(LIBRARY_QUERY_KEYS).filter((key) => otherKeys.includes(key))).toEqual([]);
+  });
+
+  it('lists the valid values of each filter, the default first', () => {
+    expect([...LIBRARY_LANGUAGES]).toEqual(['all', 'rust', 'go']);
+    expect([...LIBRARY_COSTS]).toEqual(['all', 'gratis', 'mixto']);
+    expect([...LIBRARY_CATEGORIES]).toEqual([
+      'all',
+      'ejercicios',
+      'proyectos',
+      'lectura',
+      'herramientas',
+    ]);
+  });
+
+  it('keeps the library filters and drops foreign keys when the language changes on the library', () => {
+    expect(
+      withLanguageQuery(at('?buscar=tour+of&basura=1&en=go#biblioteca'), 'biblioteca', 'go').href,
+    ).toBe(`${ORIGIN}?buscar=tour+of&en=go#biblioteca`);
+  });
+
+  it('leaves #biblioteca without a query when no filter is set', () => {
+    expect(withLanguageQuery(at('?basura=1#biblioteca'), 'biblioteca', 'go').href).toBe(
+      `${ORIGIN}#biblioteca`,
+    );
+  });
+
+  it('keeps a repeated filter and the encoding of a search', () => {
+    expect(
+      withLanguageQuery(
+        at('?tipo=lectura&tipo=proyectos&buscar=a%26b+c#biblioteca'),
+        'biblioteca',
+        'rust',
+      ).href,
+    ).toBe(`${ORIGIN}?tipo=lectura&tipo=proyectos&buscar=a%26b+c#biblioteca`);
+  });
+
+  it('leaves the address byte for byte when there is no foreign key to drop', () => {
+    const current = at('?buscar=c/c%2B%2B#biblioteca');
+
+    expect(withLanguageQuery(current, 'biblioteca', 'go').href).toBe(current.href);
+  });
+
+  it('does not modify the URL it receives', () => {
+    const current = at('?buscar=go&basura=1#biblioteca');
+
+    withLanguageQuery(current, 'biblioteca', 'go');
+
+    expect(current.href).toBe(`${ORIGIN}?buscar=go&basura=1#biblioteca`);
   });
 });

@@ -610,14 +610,21 @@ await test('almacenamiento sin escritura: importar funciona en memoria y avisa q
   assert.deepEqual(exported.favorites, ['rustlings', 'go-tour']);
 });
 
-await test('almacén: desmarcar un paso, quitar un favorito y vaciar una nota se conservan al recargar', async () => {
+await test('almacén: un guardado de otro consumidor actualiza el pie', () => {
+  const harness = buildHarness({ stored: localProgress, writesBlocked: true });
+  assert.equal(harness.elements['save-label']?.textContent, 'Guardado en este navegador');
+
+  harness.toggleFavorite('go-tour');
+
+  assert.equal(harness.elements['save-label']?.textContent, 'Exportá para conservar tu avance');
+});
+
+await test('almacén: quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
-  await changeField(harness, 'change', { stepCheck: 'go-save' });
-  await clickAction(harness, { action: 'favorite', id: 'rustlings' });
+  harness.toggleFavorite('rustlings');
   await changeField(harness, 'input', { note: 'learned' }, '');
   const reloaded = buildHarness({ storedRaw: harness.storage.get(STORAGE_KEY) ?? '' });
   const exported = await exportedProgress(reloaded);
-  assert.deepEqual(exported.completed, ['rust-ownership']);
   assert.deepEqual(exported.favorites, []);
   assert.deepEqual(exported.notes, {
     rust: localProgress.notes.rust,
@@ -635,7 +642,7 @@ await test('almacén: un cambio de otra pestaña se fusiona y gana el idioma y l
     completed: [...localProgress.completed, 'rust-first-session'],
   };
   harness.storage.set(STORAGE_KEY, JSON.stringify(otherTab));
-  await clickAction(harness, { action: 'favorite', id: 'go-tour' });
+  harness.toggleFavorite('go-tour');
   const saved = harness.storedState();
   assert.deepEqual(saved.completed, ['rust-ownership', 'go-save', 'rust-first-session']);
   assert.deepEqual(saved.favorites, ['rustlings', 'go-tour']);

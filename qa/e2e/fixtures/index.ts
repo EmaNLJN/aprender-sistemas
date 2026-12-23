@@ -2,8 +2,10 @@ import { test as base, expect } from '@playwright/test';
 import { AtlasPage } from '../pages/atlas';
 import { CampaignPage } from '../pages/campaign';
 import { LabPage } from '../pages/lab';
+import { LibraryPage } from '../pages/library';
 import { MethodPage } from '../pages/method';
 import { ProjectPage } from '../pages/project';
+import { RoutePage } from '../pages/route';
 import { ShellPage } from '../pages/shell';
 import { SystemsPage } from '../pages/systems';
 import { CompilerDouble } from './compiler-double';
@@ -21,6 +23,8 @@ interface Fixtures {
   campaign: CampaignPage;
   systems: SystemsPage;
   atlas: AtlasPage;
+  route: RoutePage;
+  library: LibraryPage;
   project: ProjectPage;
   method: MethodPage;
 }
@@ -49,6 +53,8 @@ export const test = base.extend<Fixtures>({
   campaign: async ({ page }, use) => use(new CampaignPage(page)),
   systems: async ({ page }, use) => use(new SystemsPage(page)),
   atlas: async ({ page }, use) => use(new AtlasPage(page)),
+  route: async ({ page }, use) => use(new RoutePage(page)),
+  library: async ({ page }, use) => use(new LibraryPage(page)),
   project: async ({ page }, use) => use(new ProjectPage(page)),
   method: async ({ page }, use) => use(new MethodPage(page)),
 });

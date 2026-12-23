@@ -377,7 +377,7 @@ Cada mutación se hace en una copia descartable, una vez, y su resultado va al i
 | Mutación | Tarea | Tiene que fallar |
 | --- | --- | --- |
 | En `focus-timer.ts`, `pause()` sin `stopTicking()` | T014 | «pausing freezes the remaining time and leaves no timer alive» |
-| En `RouteModules.tsx`, `open={index === defaultOpenModule(track.modules, completed)}` | T016 | «leaves the modules as the student left them…» (Vitest) y, después de T018, los dos de módulos de `route-kept-state.spec.ts` |
+| En `RouteModules.tsx`, `open={index === defaultOpenModule(track.modules, completed)}` | T016 | «keeps the module open when its last pending step is checked» (Vitest). Las demás no la detectan: React no reaplica una prop que no cambia, y en ellas el primer módulo sigue pendiente |
 | En `FocusCard.tsx`, `key={next.id}` en el botón | T016 | «completes with one write, closes, announces and returns the focus to the card» |
 | En `app.js`, sin `routeStore.changes.subscribe(() => syncShell())` | T018 | «checking the first step updates the counters, the card and the sidebar with one write» (`1 de 12`) |
 | En `route.css`, la regla `.focus-timer` de impresión, que vuelve a la lista compartida de `styles.css` | T010 | «printing hides the focus timer and keeps the next step» y el barrido en impresión |

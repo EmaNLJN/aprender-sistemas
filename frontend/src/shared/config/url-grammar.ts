@@ -15,6 +15,31 @@ export type LinkLanguage = 'rust' | 'go';
 const EXERCISE_PHASES: readonly string[] = ['learn', 'code', 'reflect'];
 const WORKSHOP_PARTS: readonly string[] = ['explore', 'build', 'ship'];
 const LINK_LANGUAGES: readonly string[] = ['rust', 'go'];
+export const LIBRARY_LANGUAGES = ['all', 'rust', 'go'] as const;
+export const LIBRARY_COSTS = ['all', 'gratis', 'mixto'] as const;
+export const LIBRARY_CATEGORIES = [
+  'all',
+  'ejercicios',
+  'proyectos',
+  'lectura',
+  'herramientas',
+] as const;
+export type LibraryLanguage = (typeof LIBRARY_LANGUAGES)[number];
+export type LibraryCost = (typeof LIBRARY_COSTS)[number];
+export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
+export const LIBRARY_QUERY_KEYS = {
+  query: 'buscar',
+  language: 'en',
+  cost: 'acceso',
+  category: 'tipo',
+  favoritesOnly: 'favoritos',
+} as const;
+const LIBRARY_KEYS: readonly string[] = Object.values(LIBRARY_QUERY_KEYS);
+
+function dropForeignKeys(params: URLSearchParams): void {
+  for (const key of [...params.keys()]) if (!LIBRARY_KEYS.includes(key)) params.delete(key);
+}
+
 export const FREE_LAB_HREF = '?#laboratorio';
 
 export interface LinkQuery {
@@ -131,6 +156,7 @@ export function withWorkshopQuery(
 export function withLanguageQuery(current: URL, view: View, language: string): URL {
   const url = new URL(current.href);
   if (view === 'sistemas') url.searchParams.set('lenguaje', language);
+  else if (view === 'biblioteca') dropForeignKeys(url.searchParams);
   else url.search = '';
   return url;
 }
