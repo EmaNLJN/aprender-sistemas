@@ -846,6 +846,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     },
     // A file has one epoch: the one of the queue or, with an empty queue, the one of the copy.
     downloadUnsent() {
+      if (session === null) return null;
       const queued = queueRecord().operations;
       const epoch = queued.length > 0 ? copy.epoch : (epochCopy?.epoch ?? copy.epoch);
       return fileOf([...queued, ...(epochCopy?.operations ?? [])], epoch);

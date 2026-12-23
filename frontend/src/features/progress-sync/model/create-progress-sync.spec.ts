@@ -723,6 +723,19 @@ describe('an answer that arrives after «Salir»', () => {
   });
 });
 
+describe('before the boot', () => {
+  it('has nothing to download', () => {
+    const engine = createProgressSync({
+      transport: fakeTransport().transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    expect(engine.downloadUnsent()).toBeNull();
+    expect(engine.downloadEpochCopy()).toBeNull();
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();
