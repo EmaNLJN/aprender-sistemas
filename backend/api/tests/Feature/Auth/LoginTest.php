@@ -261,6 +261,53 @@ describe('lockout by account', function () {
         expect((int) $blocked->headers->get('Retry-After'))->toBeBetween(59, 61);
     });
 
+    it('keeps a locked email locked in every spelling, whether or not it has an account', function (string $email, string $otherSpelling) {
+        failLogins($this, 10, $email, ipPrefix: '10.0.0');
+
+        $blocked = logIn(Browser::for($this)->useDatabaseDrivers()->fromIp('10.0.1.1'), $otherSpelling, 'correct horse battery');
+
+        $blocked->assertStatus(429);
+        expect((int) $blocked->headers->get('Retry-After'))->toBeBetween(59, 61);
+    })->with([
+        'with an account' => ['ana@x.com', "\u{FF41}na@x.com"],
+        'without an account' => ['nobody@x.com', "\u{FF4E}obody@x.com"],
+    ]);
+
+    it('adds the failures of every spelling of an email to one count, whether or not it has an account', function (string $email, string $otherSpelling) {
+        failLogins($this, 5, $email, ipPrefix: '10.0.0');
+        failLogins($this, 5, $otherSpelling, ipPrefix: '10.0.1');
+
+        foreach ([$email, $otherSpelling] as $number => $spelling) {
+            logIn(Browser::for($this)->useDatabaseDrivers()->fromIp("10.0.2.{$number}"), $spelling, 'correct horse battery')->assertStatus(429);
+        }
+    })->with([
+        'with an account' => ['ana@x.com', "\u{FF41}na@x.com"],
+        'without an account' => ['nobody@x.com', "\u{FF4E}obody@x.com"],
+    ]);
+
+    it('runs the same queries for an email with an account and for one without', function (int $failuresBefore, int $status) {
+        $queriesOf = function (string $email, string $ipPrefix) use ($failuresBefore, $status) {
+            if ($failuresBefore > 0) {
+                failLogins($this, $failuresBefore, $email, ipPrefix: $ipPrefix);
+            }
+            $browser = Browser::for($this)->useDatabaseDrivers()->fromIp("{$ipPrefix}.200");
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            logIn($browser, $email, 'wrong')->assertStatus($status);
+            DB::disableQueryLog();
+
+            return collect(DB::getQueryLog())->pluck('query')->all();
+        };
+
+        $withAccount = $queriesOf('ana@x.com', '10.0.0');
+
+        expect($withAccount)->not->toBeEmpty()
+            ->and($queriesOf('nobody@x.com', '10.0.1'))->toBe($withAccount);
+    })->with([
+        'evaluated' => [0, 422],
+        'locked' => [10, 429],
+    ]);
+
     it('does not evaluate the password of a locked attempt nor count it as a failure', function () {
         failLogins($this, 10, ipPrefix: '10.0.0');
         $lockout = app(AccountLockout::class);
