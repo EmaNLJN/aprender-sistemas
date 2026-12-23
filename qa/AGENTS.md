@@ -79,10 +79,10 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` (su opción `asyncAdapters` prueba áreas que devuelven promesas, como las de D1c) y, con `npm run test:unit`, la spec de `features/progress-backup` |
 | Lectura, respaldo o avisos de carga del progreso | `node qa/versioned-storage-check.ts` (incluida la regla de dos pestañas: el elemento que una quitó vuelve al guardar la otra, ADR 0003, decisión 9) y el check del almacén afectado |
 | Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, entre las fuentes legacy y `app/`, ningún valor de los cuatro índices fuera de su dueño (R4) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
-| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). El contexto de campaña o Sistemas dentro del laboratorio sigue en `node qa/lab-bridge-check.ts` |
+| Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). El contexto de campaña o Sistemas dentro del laboratorio sigue en `node qa/lab-bridge-check.ts`, que carga el puente de campaña de `frontend/src/app/legacy/campaign-bridges.ts` |
 | Evidencia de aprobación o interpretación de ejecuciones | `node qa/exercise-evidence-check.ts` |
 | Atlas | `node qa/atlas-check.ts` |
-| Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts` |
+| Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts`; con `npm run test:unit`, `entities/campaign/model/selectors.spec.ts` y las specs de `pages/campaign` |
 | Importación, validación o exportación del laboratorio | `node qa/lab-state-check.ts`, campaña y Sistemas |
 | Contexto de campaña o Sistemas dentro del laboratorio | `node qa/lab-bridge-check.ts` |
 | Exploradores del laboratorio, de robot y de paquetes | `node qa/quest-explorers-check.ts`; con `npm run test:unit`, las specs del mapa y de los modelos (`entities/exercise/model/explorer-kinds.spec.ts`, `lab-explorer.spec.ts` y `quest-explorer.spec.ts`, con la entrada `explorers.spec.ts`) |
@@ -119,7 +119,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
 
 - **Vitest** corre las specs junto al módulo (`frontend/src/**/*.spec.ts`), en `node`. Los `*.spec.tsx` corren
   en el proyecto `dom` (`jsdom` y Testing Library, con el setup `frontend/src/vitest.setup.ts`). Sin `globals`: cada spec
-  importa `describe`, `it` y `expect` de `vitest`.
+  importa `describe`, `it` y `expect` de `vitest`. ESLint no deja llamar `useStore` sin selector.
 - **Playwright** corre en `qa/e2e/` contra el `dist/index.html` que sirve `vite preview`, sin Nginx y
   sin API, en el Chrome Headless Shell. `npm run test:e2e` no construye: antes, `npm run build`.
 - **Page Objects por fixtures,** con localizadores por nombre accesible (rol, etiqueta y texto). Una
@@ -154,7 +154,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   cambiá su escenario en el mismo commit TDD: primero la prueba nueva que falla,
   después la corrección.
 - `qa/lib/app-adapters.ts` lista los métodos de cada `window.Taller*` que consume
-  `frontend/app.js` (desde F2, `TallerLab` incluye `init`): los fakes de `app-shell-check` salen de esa lista y `boot-check`, que
+  `frontend/app.js` (desde F2, `TallerLab` incluye `init`; desde F6, `TallerCampaignEngine` también, y `TallerCampaign` no): los fakes de `app-shell-check` salen de esa lista y `boot-check`, que
   empaqueta `frontend/src/app/main.tsx` sobre el DOM falso de `qa/lib/fake-dom.ts` y le sirve el
   contenido con `qa/lib/content-server.ts`, exige que los adaptadores reales los publiquen, que todas
   las vistas y «Borrar todo» funcionen, y que la compuerta espere el contenido, muestre la carga y
