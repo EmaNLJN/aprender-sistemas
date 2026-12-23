@@ -206,7 +206,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   const nowIso = (): string => new Date(scheduler.now()).toISOString();
   const stamp = (): Stamp => ({
     id: uuidV4(dependencies.randomFill),
-    at: new Date(scheduler.now() + copy.clockOffsetMs).toISOString(),
+    // The raw device clock, the one of sentAt: the server corrects both together (FR-002).
+    at: nowIso(),
   });
 
   function queueRecord(): QueueRecord {

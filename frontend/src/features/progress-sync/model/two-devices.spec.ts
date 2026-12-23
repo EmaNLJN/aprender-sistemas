@@ -61,4 +61,34 @@ describe('two devices of one account', () => {
     await clock.advance(MINUTE);
     expect(laptop.reflection()).toBe('en el teléfono');
   });
+
+  it.each([
+    { device: 'one hour slow', skewMs: -60 * MINUTE },
+    { device: 'one hour fast', skewMs: 60 * MINUTE },
+  ])(
+    'keep the last writing offline when the clock of one is $device (FR-002)',
+    async ({ skewMs }) => {
+      const { clock, device, reflectionKept } = account();
+      const skewed = await device(skewMs);
+      const exact = await device();
+      // Both have had an answer, so both know how far off their clock is.
+      for (const each of [skewed, exact]) {
+        each.local.edit('route', (route) => route.completed.push('rust-1-1'));
+        await clock.advance(MINUTE);
+      }
+      const [older, newer] = skewMs < 0 ? [skewed, exact] : [exact, skewed];
+      skewed.link.network.online = false;
+      exact.link.network.online = false;
+      older.reflect('escrito primero');
+      await clock.advance(30 * MINUTE);
+      newer.reflect('escrito último');
+      await clock.advance(30 * MINUTE);
+      for (const each of [exact, skewed]) {
+        each.link.network.online = true;
+        each.engine.onOnline();
+        await clock.advance(2 * MINUTE);
+      }
+      expect(reflectionKept()).toBe('escrito último');
+    },
+  );
 });

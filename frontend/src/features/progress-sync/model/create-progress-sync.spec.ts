@@ -131,7 +131,7 @@ describe('booting', () => {
 });
 
 describe('sending', () => {
-  it('sends a change 2 s later, sealed with the server offset, and empties the queue', async () => {
+  it('sends a change 2 s later, sealed with the device clock, and empties the queue', async () => {
     const { engine, network, clock, local } = await booted();
     markStep(local, 'rust-1-1');
     expect(engine.state.getState()).toMatchObject({
