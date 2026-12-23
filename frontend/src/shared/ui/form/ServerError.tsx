@@ -7,14 +7,14 @@ interface ServerErrorProps {
 }
 
 const ServerError = ({ messages, takeFocus, children }: ServerErrorProps) => {
-  const region = useRef<HTMLDivElement>(null);
+  const regionRef = useRef<HTMLDivElement>(null);
   const text = messages.join('\n');
   useEffect(() => {
-    if (takeFocus && text !== '') region.current?.focus();
+    if (takeFocus && text !== '') regionRef.current?.focus();
   }, [takeFocus, text]);
   if (messages.length === 0) return null;
   return (
-    <div ref={region} className="form-server-error" role="alert" tabIndex={-1}>
+    <div ref={regionRef} className="form-server-error" role="alert" tabIndex={-1}>
       {messages.map((message) => (
         <p key={message}>{message}</p>
       ))}

@@ -5,9 +5,9 @@ interface AccessDialogProps {
 }
 
 const AccessDialog = ({ children }: AccessDialogProps) => {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    const element = dialog.current;
+    const element = dialogRef.current;
     const opener = document.activeElement;
     if (element !== null && !element.open) element.showModal();
     return () => {
@@ -17,7 +17,7 @@ const AccessDialog = ({ children }: AccessDialogProps) => {
   }, []);
   return (
     <dialog
-      ref={dialog}
+      ref={dialogRef}
       className="access-dialog"
       aria-label="Ingresá al taller"
       onClose={(event) => {
