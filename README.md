@@ -209,6 +209,8 @@ MAIL_MAILER=smtp MAIL_HOST=mailpit MAIL_PORT=1025 MAIL_REQUIRE_TLS=false docker 
 sh backend/api/scripts/check-mail.sh
 ```
 
+`MYSQL_ROOT_PASSWORD` sólo puede tener letras, números, `.`, `_`, `~` y `-`: con otros símbolos, el servicio `grants` falla y `worker-mail` no arranca. `init-env.sh` la genera así; si tu `.env` tiene una escrita a mano con símbolos, cambiá la contraseña de `root` en MySQL y después en `.env`.
+
 El email de una cuenta se cambia sólo por consola: `docker compose exec php php artisan taller:change-email <actual> <nuevo>`.
 
 ## Guardado y cambio de PC

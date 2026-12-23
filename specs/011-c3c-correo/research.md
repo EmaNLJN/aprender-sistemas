@@ -97,7 +97,7 @@ El tiempo de espera del SMTP es de 20 s (`config/mail.php`, `mailers.smtp.timeou
 
 ### R5. Qué queda de una falla
 
-**Decisión.** `handle()` envuelve el envío entero. Un `Symfony\Component\Mailer\Exception\TransportExceptionInterface` se registra con `MailLog::attemptFailed()` y se relanza como `App\Mail\MailNotSent`, **sin** `previous`, con un mensaje que sólo nombra la clase corta del error y su código («El proveedor no aceptó el correo: UnexpectedResponseException 550.»).
+**Decisión.** `handle()` envuelve el envío entero. Cualquier `Throwable` se registra con `MailLog::attemptFailed()` y se relanza como `App\Mail\MailNotSent`, **sin** `previous`, con un mensaje que sólo nombra la clase corta del error y su código. Un `TransportExceptionInterface` dice «El proveedor no aceptó el correo: UnexpectedResponseException 550.»; cualquier otro es un error del taller y dice «No se pudo preparar el correo por un error del taller: LogicException 0.». `SendPasswordResetLink` limpia sus excepciones de la misma forma, porque el mensaje de una consulta fallida nombra la dirección.
 
 **Por qué.** `failed_jobs.exception` guarda `(string) $exception`, que incluye el mensaje y el de cada `previous`, y no pasa por Monolog, así que el depurador de secretos de C3a no lo ve. El mensaje de un rechazo SMTP suele traer la dirección («550 5.1.1 <ana@x.com>: Recipient address rejected»). La traza no lleva argumentos, porque la imagen usa `php.ini-production`, con `zend.exception_ignore_args = On`. `failed_jobs.payload` guarda el trabajo cifrado.
 

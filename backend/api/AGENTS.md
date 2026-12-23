@@ -156,6 +156,12 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     150 s) la fijan `MailTimeoutChainTest` y `qa/compose-mail-check.ts`.
   - Para probar el «después del COMMIT», los reintentos o el worker, usá la cola `database` real con
     `Tests\Support\MailWorld`: `Queue::fake()` no mira la transacción.
+  - Todo cupo por clave (correos del admin, verificaciones, recuperaciones y avisos de contraseña) es de
+    `App\Support\Quota` (`take`, `release` y `availableIn`), sobre la caché: sus pruebas usan
+    `Tests\Feature\Limits\DatabaseDrivers` o `Browser::useDatabaseDrivers()`.
+  - Un correo a una dirección sin confirmar no lleva el nombre: se saluda con `User::confirmedName()`.
+  - Las invitaciones por email se borran con una cuenta sólo si ella tenía el email verificado, y un admin
+    sin verificar no cuenta para la guardia del último admin.
   - El registro abierto (`REGISTRATION_OPEN`) está apagado por omisión y responde 404.
   - `taller:change-email {actual} {nuevo}` es el único camino para cambiar un email;
     `taller:prune-unverified`, cada hora, borra las cuentas que nadie verificó en 7 días.
