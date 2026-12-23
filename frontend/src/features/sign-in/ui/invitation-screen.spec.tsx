@@ -258,6 +258,33 @@ describe('the invitation', () => {
     expect(fake.calls).toHaveLength(2);
   });
 
+  it('says what to do when the server has another version of the notice', async () => {
+    const { user, reloadDocument, calls } = invited([
+      LOOKUP,
+      {
+        status: 422,
+        json: {
+          message: 'Hay datos que corregir.',
+          code: 'validation_failed',
+          errors: { privacyVersion: ['Esa no es la versión vigente del aviso de privacidad.'] },
+        },
+      },
+    ]);
+    await fillSignup(user, PASSWORD);
+    await user.click(screen.getByRole('checkbox', { name: 'Leí y acepto el aviso de privacidad' }));
+    await user.click(screen.getByRole('button', { name: 'Crear mi cuenta' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'El aviso de privacidad cambió: recargá la página para leer el vigente.',
+    );
+    expect(alert).toHaveTextContent(
+      'Después de recargar, volvé a abrir el enlace de la invitación.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Recargar' }));
+    expect(reloadDocument).toHaveBeenCalledOnce();
+    expect(calls).toHaveLength(2);
+  });
+
   it('offers the sign-in when the email was taken in the meantime', async () => {
     const { user } = invited([
       LOOKUP,

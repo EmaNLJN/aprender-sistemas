@@ -15,6 +15,7 @@ import {
 } from '../../../shared/ui/form';
 import { acceptInvitation, type InvitationDetails } from '../api/access-endpoints';
 import { invitationProblem } from '../model/invitation-problem';
+import { VERSION_CHANGED, versionChanged } from '../model/privacy-version';
 import AcceptPrivacyField from './AcceptPrivacyField';
 import AccessHeading from './AccessHeading';
 import { MISMATCH, PASSWORD_HINT, REQUIRED } from './access-texts';
@@ -33,16 +34,26 @@ interface SignupFormProps {
   readonly headingLevel: 1 | 2;
   onCreated(user: PublishedUser): void;
   onGoToSignIn(): void;
+  reloadDocument(): void;
 }
 
 const VISIBLE_FIELDS = ['name', 'password', 'password_confirmation'] as const;
 const ACCEPT_REQUIRED = 'Para crear tu cuenta, aceptá el aviso de privacidad.';
+const OPEN_THE_LINK_AGAIN = 'Después de recargar, volvé a abrir el enlace de la invitación.';
 
-const SignupForm = ({ token, details, headingLevel, onCreated, onGoToSignIn }: SignupFormProps) => {
+const SignupForm = ({
+  token,
+  details,
+  headingLevel,
+  onCreated,
+  onGoToSignIn,
+  reloadDocument,
+}: SignupFormProps) => {
   const client = useApiClient();
   const countdown = useRetryCountdown();
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [offerSignIn, setOfferSignIn] = useState(false);
+  const [offerReload, setOfferReload] = useState(false);
   const {
     register,
     handleSubmit,
@@ -71,10 +82,13 @@ const SignupForm = ({ token, details, headingLevel, onCreated, onGoToSignIn }: S
       return;
     }
     const problem = invitationProblem(result.failure);
+    const outdated = versionChanged(result.failure);
     const described = describeFailure(result.failure, VISIBLE_FIELDS);
-    const description = problem === null ? described : { ...described, generalMessages: problem };
+    const generalMessages = outdated ? [VERSION_CHANGED, OPEN_THE_LINK_AGAIN] : problem;
+    const description = generalMessages === null ? described : { ...described, generalMessages };
     showFailure(setError, description, VISIBLE_FIELDS);
     setOfferSignIn(problem !== null);
+    setOfferReload(outdated);
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
   });
 
@@ -92,6 +106,11 @@ const SignupForm = ({ token, details, headingLevel, onCreated, onGoToSignIn }: S
           {offerSignIn ? (
             <button className="button secondary" type="button" onClick={onGoToSignIn}>
               Ir al ingreso
+            </button>
+          ) : null}
+          {offerReload ? (
+            <button className="button secondary" type="button" onClick={reloadDocument}>
+              Recargar
             </button>
           ) : null}
         </ServerError>

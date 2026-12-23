@@ -49,6 +49,7 @@ const AccessScreen = ({ request, onFinish, reloadDocument }: AccessScreenProps) 
           headingLevel={level}
           onCreated={onFinish}
           onGoToSignIn={() => setScreen(loginScreen(null))}
+          reloadDocument={reloadDocument}
         />
       );
     case 'reset':

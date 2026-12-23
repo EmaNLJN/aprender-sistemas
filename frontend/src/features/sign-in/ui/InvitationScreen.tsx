@@ -12,6 +12,7 @@ interface InvitationScreenProps {
   readonly headingLevel: 1 | 2;
   onCreated(user: PublishedUser): void;
   onGoToSignIn(): void;
+  reloadDocument(): void;
 }
 
 type Lookup =
@@ -31,6 +32,7 @@ const InvitationScreen = ({
   headingLevel,
   onCreated,
   onGoToSignIn,
+  reloadDocument,
 }: InvitationScreenProps) => {
   const client = useApiClient();
   const { waiting, start } = useRetryCountdown();
@@ -74,6 +76,7 @@ const InvitationScreen = ({
       headingLevel={headingLevel}
       onCreated={onCreated}
       onGoToSignIn={onGoToSignIn}
+      reloadDocument={reloadDocument}
     />
   );
 };

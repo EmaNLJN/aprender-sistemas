@@ -4,6 +4,7 @@ import type { PublishedUser } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { ServerError, describeFailure, useGuardedSubmit } from '../../../shared/ui/form';
 import { acceptPrivacy } from '../api/access-endpoints';
+import { VERSION_CHANGED, versionChanged } from '../model/privacy-version';
 import { signOut } from '../model/sign-out';
 import AccessHeading from './AccessHeading';
 
@@ -22,14 +23,6 @@ interface Problem {
 
 const NOTICE_CHANGED =
   'El aviso de privacidad cambió desde la última vez que lo aceptaste. Leelo y aceptalo para seguir.';
-const VERSION_CHANGED = 'El aviso de privacidad cambió: recargá la página para leer el vigente.';
-
-function versionChanged(failure: ApiFailure): boolean {
-  return (
-    failure.kind === 'response' && failure.status === 422 && 'privacyVersion' in failure.fieldErrors
-  );
-}
-
 function problemOf(failure: ApiFailure): Problem {
   if (versionChanged(failure)) return { messages: [VERSION_CHANGED], offerReload: true };
   const description = describeFailure(failure, []);
