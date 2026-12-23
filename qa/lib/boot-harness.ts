@@ -94,7 +94,14 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
   const trackedElements: FakeElement[] = [];
   const counters = { storageAccesses: 0, intervals: 0 };
   const listeners = new Map<string, Listener[]>();
-  const timers: (() => void)[] = [];
+  const timers: { callback: () => void; due: number; order: number }[] = [];
+  let clock = 0;
+  let scheduled = 0;
+  const schedule = (callback: () => void, delay?: number): number => {
+    scheduled += 1;
+    timers.push({ callback, due: clock + Math.max(0, Number(delay) || 0), order: scheduled });
+    return scheduled;
+  };
   const location = {
     search: '',
     hash: '',
@@ -198,9 +205,9 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
         },
       };
     },
-    setTimeout: (callback: () => void) => timers.push(callback),
+    setTimeout: schedule,
     clearTimeout: () => undefined,
-    requestAnimationFrame: (callback: () => void) => timers.push(callback),
+    requestAnimationFrame: (callback: () => void) => schedule(callback, 16),
     cancelAnimationFrame: () => undefined,
     setInterval: () => ++counters.intervals,
     clearInterval: () => undefined,
@@ -257,10 +264,12 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
     async flush() {
       for (let round = 0; round < 1000; round++) {
         await new Promise((resolve) => setImmediate(resolve));
-        const callback = timers.shift();
-        if (!callback) return;
+        timers.sort((a, b) => a.due - b.due || a.order - b.order);
+        const next = timers.shift();
+        if (!next) return;
+        clock = next.due;
         try {
-          callback();
+          next.callback();
         } catch (error) {
           errors.push(describeError(error));
         }
