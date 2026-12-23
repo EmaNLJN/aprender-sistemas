@@ -79,6 +79,9 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     `response()->json()`.
   - Toda contraseña entra como `PlainPassword::of($raw)` (normaliza a NFC) y se hashea, verifica o
     cambia sólo con `AccountPasswords`: nunca `Hash::` ni `bcrypt()` sobre texto crudo.
+  - El límite de ingreso y el bloqueo por cuenta llevan la clave de `EmailIdentity::keyOf`: el email como lo
+    compara la colación de `users.email`, exista o no la cuenta. Ni el texto (parte el contador) ni el id de la
+    cuenta (revela qué emails tienen una).
   - Los comandos corren con `docker compose exec php php artisan …`: `taller:invite {email} {--role=student}`
     da de alta, `taller:password-reset-link {email}` recupera, y `taller:check-transactions` aborta el
     despliegue desde `docker/migrate.sh`.
