@@ -153,8 +153,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let baseline: ProgressSnapshot | null = null;
   let suppressed = 0;
   let stopped = false;
-  // After «Salir» the stores still change (a view saving on its way out): none of it is kept.
-  let signedOut = false;
+  // After «Salir» with discard the stores still change (a view saving on its way out): none of it is
+  // kept. With keep, what changes joins the queue that stays.
+  let discarded = false;
   let waitingForSignIn = false;
   let outdated = false;
   // The epoch comes from a stored copy or from a photo: nothing is sent before one of them says it.
@@ -249,7 +250,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   function onStoreChange(area: ProgressAreaName): void {
-    if (session === null || baseline === null || signedOut) return;
+    if (session === null || baseline === null || discarded) return;
     const current = {
       ...baseline,
       [area]: stores[area].read(),
@@ -738,17 +739,19 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterSignOut(choice: SignOutChoice) {
       if (session === null) return;
       stop();
-      signedOut = true;
       const { space } = opened();
       if (choice === 'keep') {
         updateQueue((record) => record);
         return;
       }
+      discarded = true;
       epochCopy = readEpochCopy(space) ?? epochCopy;
       space.clear();
       if (epochCopy !== null && state.getState().mode === 'browser')
         writeRecord(space, EPOCH_COPY_KEY, epochCopy);
       else epochCopy = null;
+      // The stores write their own keys into the space: from here on, not in the browser.
+      space.switchBacking(opened().createMemory());
       patch({ unsentCount: 0, lostOnUnload: 0 });
     },
     // A file has one epoch: the one of the queue or, with an empty queue, the one of the copy.

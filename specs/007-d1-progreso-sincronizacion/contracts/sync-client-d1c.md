@@ -147,8 +147,8 @@ export interface ProgressSync {
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
 | `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
-| `afterSignOut('keep')` | Deja la cola y la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días) | Se llama sólo después del 204 o del 401 del cierre |
-| `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026) | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
+| `afterSignOut('keep')` | Deja la cola y la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días) | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
+| `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |
 | `downloadEpochCopy()` | Devuelve el archivo con la copia de la época, o `null` | No la borra |
 | `discardEpochCopy()` | Borra la copia de la época y pasa `epochChange.copy` a `null`, sin cerrar el aviso | No pide confirmación: la pide la pantalla (F13 FR-026) |

@@ -896,12 +896,22 @@ describe('a change after «Salir»', () => {
     expect(network.calls.sends).toEqual([]);
   });
 
-  it('adds nothing to the queue that was kept', async () => {
-    const { engine, local, backing } = await booted();
+  it('leaves nothing of what the stores write after a discard in the browser (FR-068)', async () => {
+    const { engine, options, backing } = await booted();
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    engine.afterSignOut('discard');
+    options.space.setItem('taller-learning-v1', 'lo que la vista guarda al irse');
+    expect(keysWithPrefix(backing, '')).toEqual([]);
+  });
+
+  it('keeps queuing what changes over a queue that was kept, without sending it', async () => {
+    const { engine, clock, network, local, backing } = await booted();
     markStep(local, 'rust-1-1');
     engine.afterSignOut('keep');
     markStep(local, 'rust-1-2');
-    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+    await clock.advance(60_000);
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(2);
+    expect(network.calls.sends).toEqual([]);
   });
 
   it('counts nothing as lost on unload once the queue is discarded', async () => {
