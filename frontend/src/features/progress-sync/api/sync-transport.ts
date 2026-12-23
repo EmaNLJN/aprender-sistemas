@@ -9,7 +9,7 @@ import {
   type SyncResponse,
 } from '../model/server-rows';
 import type { ImportReport } from '../model/types';
-import { REQUEST_TIMEOUT_MS } from '../model/sync-limits';
+import { IMPORT_TIMEOUT_MS, REQUEST_TIMEOUT_MS } from '../model/sync-limits';
 import type { ImportBody } from '../model/v1-import';
 
 export interface ProgressResponse {
@@ -182,6 +182,7 @@ function reportOf(body: unknown): ImportReport | null {
 // ApiClient sets no limit, and the engine waits for one request before making the next. The signal
 // aborts after the limit or with the caller's one. Not AbortSignal.any: older Safari lacks it.
 async function withinTimeLimit<T>(
+  limitMs: number,
   run: (signal: AbortSignal) => Promise<T>,
   caller?: AbortSignal,
 ): Promise<T> {
@@ -189,7 +190,7 @@ async function withinTimeLimit<T>(
   const abort = () => controller.abort();
   if (caller?.aborted === true) abort();
   caller?.addEventListener('abort', abort);
-  const timer = setTimeout(abort, REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(abort, limitMs);
   try {
     return await run(controller.signal);
   } finally {
@@ -207,30 +208,40 @@ export function createSyncTransport({
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (etag !== null) headers['If-None-Match'] = etag;
     try {
-      return await withinTimeLimit(async (signal) => {
-        const response = await fetch('/api/progress', {
-          method: 'GET',
-          credentials: 'same-origin',
-          headers,
-          signal,
-        });
-        return readOutcomeOf(response);
-      }, caller);
+      return await withinTimeLimit(
+        REQUEST_TIMEOUT_MS,
+        async (signal) => {
+          const response = await fetch('/api/progress', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers,
+            signal,
+          });
+          return readOutcomeOf(response);
+        },
+        caller,
+      );
     } catch {
       return { kind: 'failed', failure: { kind: 'offline' } };
     }
   }
 
-  async function sendBatch(envelope: SyncEnvelope, userId: number): Promise<SendOutcome> {
-    const result = await withinTimeLimit(async (signal): Promise<ApiResult> => {
-      const answered = await client.send('POST', '/api/sync', envelope, {
-        asUser: userId,
-        signal,
-      });
+  function sendWithin(
+    limitMs: number,
+    path: string,
+    body: unknown,
+    userId: number,
+  ): Promise<ApiResult> {
+    return withinTimeLimit(limitMs, async (signal) => {
+      const answered = await client.send('POST', path, body, { asUser: userId, signal });
       // Out of time, ApiClient may still report the 419 it was recovering from.
       if (!answered.ok && signal.aborted) return { ok: false, failure: { kind: 'network' } };
       return answered;
     });
+  }
+
+  async function sendBatch(envelope: SyncEnvelope, userId: number): Promise<SendOutcome> {
+    const result = await sendWithin(REQUEST_TIMEOUT_MS, '/api/sync', envelope, userId);
     if (!result.ok) return { kind: 'failed', failure: failureOfApi(result.failure) };
     const response = readSyncResponse(result.body);
     if (response === null)
@@ -257,9 +268,7 @@ export function createSyncTransport({
   }
 
   async function importProgress(body: ImportBody, userId: number): Promise<ImportOutcome> {
-    const result = await client.send('POST', '/api/progress/import', body, {
-      asUser: userId,
-    });
+    const result = await sendWithin(IMPORT_TIMEOUT_MS, '/api/progress/import', body, userId);
     if (!result.ok) return { kind: 'failed', failure: failureOfApi(result.failure) };
     const report = reportOf(result.body);
     if (report === null)

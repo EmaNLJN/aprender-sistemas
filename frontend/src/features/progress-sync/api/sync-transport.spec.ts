@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient, type FetchLike } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import { emptyAreas } from '../model/server-rows';
+import type { ImportBody } from '../model/v1-import';
 import { createSyncTransport, failureOfApi, type SyncEnvelope } from './sync-transport';
 
 const COOKIES = 'XSRF-TOKEN=e2e-xsrf%3D';
@@ -206,6 +207,13 @@ describe('a request that never answers', () => {
       input === '/api/session' ? untilAborted(init.signal) : expired.fetch(input, init);
     const pending = transportOver(fetch).sendBatch(ENVELOPE, 41);
     expect(await settledAfter(pending, 60_000)).toEqual(offline);
+  });
+
+  it('gives an import 300 s, the time of a big upload', async () => {
+    const body = { importId: 'i' } as unknown as ImportBody;
+    const pending = transportOver(silent).importProgress(body, 41);
+    expect(await settledAfter(pending, 299_999)).toBe('still waiting');
+    expect(await settledAfter(pending, 1)).toEqual(offline);
   });
 
   it('gives up on a photo whose caller sets no limit', async () => {

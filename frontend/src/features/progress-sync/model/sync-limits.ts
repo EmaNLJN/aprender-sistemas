@@ -8,8 +8,12 @@ export const MINUTE_MS = 60_000;
 export const CHANGE_DELAY_MS = 2_000;
 export const CHANGE_MAX_DELAY_MS = 10_000;
 export const RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000, 30_000, 60_000];
-// Nginx's default fastcgi_read_timeout: past it, PHP's answer no longer arrives.
+// The longest a batch or a photo may travel: it is given up then, and dating what was typed
+// meanwhile relies on it (queue.ts). Nginx's default fastcgi_read_timeout is the same, but it only
+// counts the silence of PHP, not the upload.
 export const REQUEST_TIMEOUT_MS = 60_000;
+// An import uploads up to 24 MiB.
+export const IMPORT_TIMEOUT_MS = 300_000;
 export const PHOTO_WAIT_WITH_COPY_MS = 3_000;
 export const PHOTO_WAIT_WITHOUT_COPY_MS = 10_000;
 export const SPACE_LIFETIME_MS = 2_592_000_000;

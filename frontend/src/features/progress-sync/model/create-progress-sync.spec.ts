@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SyncFailure } from '../api/sync-transport';
 import { createMemoryStorage, keysWithPrefix } from './account-space';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
@@ -16,7 +17,7 @@ import {
 import { emptyAreas } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
 import { BUSY, IMPORTED, IMPORT_UNREACHABLE, NOT_IMPORTED } from './sync-texts';
-import type { V1Candidate } from './v1-import';
+import { readV1Candidate, type V1Candidate } from './v1-import';
 
 const T1 = '2026-10-28T11:00:00.000Z';
 
@@ -1035,6 +1036,60 @@ describe('importing (FR-072, FR-073)', () => {
     await engine.answerImport(false);
     await first;
     expect(engine.state.getState().busy).toBeNull();
+  });
+});
+
+describe('an import whose outcome is unknown', () => {
+  const candidate: V1Candidate = {
+    texts: { route: '{"version":1,"completed":["rust-1-1"]}' },
+    summary: { solvedCount: 0, lastResultAt: null },
+  };
+
+  async function importedV1With(failure: SyncFailure) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    network.imports.push({ kind: 'failed', failure });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    await engine.answerImport(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return { engine, network, backing };
+  }
+
+  it.each<SyncFailure>([{ kind: 'offline' }, { kind: 'error', retryAfterSeconds: null }])(
+    'keeps the v1 from other accounts and asks for news (%o)',
+    async (failure) => {
+      const { network, backing } = await importedV1With(failure);
+      expect(readV1Candidate(backing, V1_KEYS, 7)).toBeNull();
+      expect(backing.getItem(V1_KEYS.route)).toBe(candidate.texts.route);
+      expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    },
+  );
+
+  it.each<SyncFailure>([
+    { kind: 'refused', message: 'm', retryAfterSeconds: null },
+    { kind: 'too-large' },
+    { kind: 'signed-out' },
+  ])('leaves no mark when the server did not take it (%o)', async (failure) => {
+    const { backing } = await importedV1With(failure);
+    expect(readV1Candidate(backing, V1_KEYS, 7)).not.toBeNull();
+  });
+
+  it('asks for news too after a file, without marking the v1 of the browser', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem(V1_KEYS.route, candidate.texts.route!);
+    network.imports.push({ kind: 'failed', failure: { kind: 'offline' } });
+    expect(await engine.importFile('{"version":1}')).toBe(IMPORT_UNREACHABLE);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(network.calls.sends).toHaveLength(1);
+    expect(readV1Candidate(backing, V1_KEYS, 7)).not.toBeNull();
   });
 });
 

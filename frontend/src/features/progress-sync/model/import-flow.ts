@@ -20,6 +20,7 @@ import { uuidV4, type FillRandom } from './uuid-v4';
 import {
   archiveV1,
   exportImportBody,
+  markAsImported,
   storageImportBody,
   summarizeLab,
   type ImportBody,
@@ -70,11 +71,31 @@ export function createImportFlow(dependencies: ImportHost) {
     }
   }
 
+  async function afterFailedImport(failure: SyncFailure, uncertain: () => void): Promise<void> {
+    if (failure.kind === 'offline' || failure.kind === 'error') {
+      uncertain();
+      // Not awaited: with the network down it would hold the notice.
+      void dependencies.askForNews();
+      return;
+    }
+    if (
+      failure.kind === 'epoch-mismatch' ||
+      failure.kind === 'signed-out' ||
+      failure.kind === 'account-mismatch'
+    ) {
+      await dependencies.afterFailure(failure);
+    }
+  }
+
   async function runImport(
     build: (ticket: ImportTicket) => ImportBody,
     source: ImportSource,
     summary: V1Summary,
-    afterImported: (ticket: ImportTicket) => void,
+    settled: {
+      imported(ticket: ImportTicket): void;
+      // The request may have reached the server: nobody knows whether it was applied.
+      uncertain(): void;
+    },
   ): Promise<string> {
     const { userId } = dependencies.opened();
     const epoch = dependencies.epoch();
@@ -98,19 +119,12 @@ export function createImportFlow(dependencies: ImportHost) {
     }
     if (outcome.kind === 'imported') {
       state.setState({ lastImport: outcome.report });
-      afterImported(ticket);
+      settled.imported(ticket);
       await dependencies.askForNews();
       return IMPORTED;
     }
-    const failure = outcome.failure;
-    if (
-      failure.kind === 'epoch-mismatch' ||
-      failure.kind === 'signed-out' ||
-      failure.kind === 'account-mismatch'
-    ) {
-      await dependencies.afterFailure(failure);
-    }
-    return failureNotice(failure);
+    await afterFailedImport(outcome.failure, settled.uncertain);
+    return failureNotice(outcome.failure);
   }
 
   async function importV1(): Promise<void> {
@@ -124,9 +138,12 @@ export function createImportFlow(dependencies: ImportHost) {
           (ticket) => storageImportBody(candidate, v1.keys, v1.parsers, ticket),
           'storage',
           candidate.summary,
-          (ticket) => {
-            const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
-            archiveV1(v1.storage, v1.keys, userId, entry, candidate);
+          {
+            imported: (ticket) => {
+              const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
+              archiveV1(v1.storage, v1.keys, userId, entry, candidate);
+            },
+            uncertain: () => markAsImported(v1.storage, userId),
           },
         ),
       () => BUSY,
@@ -162,7 +179,7 @@ export function createImportFlow(dependencies: ImportHost) {
           (ticket) => exportImportBody(text, v1.parsers, ticket),
           'export',
           summarizeLab(lab),
-          () => undefined,
+          { imported: () => undefined, uncertain: () => undefined },
         );
         state.setState({ importNotice: notice });
         return notice;

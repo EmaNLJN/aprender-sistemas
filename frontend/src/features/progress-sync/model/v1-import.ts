@@ -1,5 +1,4 @@
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
-import { sha256Hex } from '../../../shared/lib/sha256-hex';
 import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
 import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
 import type { ImportSource, V1Summary } from './types';
@@ -102,15 +101,20 @@ function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
   return JSON.stringify(stored);
 }
 
-function isImportedByOtherAccount(storage: StorageLike, raw: string, userId: number): boolean {
+function accountThatImported(storage: StorageLike): number | null {
   const text = readText(storage, IMPORTED_MARK_KEY);
-  if (typeof text !== 'string') return false;
+  if (typeof text !== 'string') return null;
   try {
     const mark: unknown = JSON.parse(text);
-    return isPlainObject(mark) && mark.userId !== userId && mark.sha256 === sha256Hex(raw);
+    return isPlainObject(mark) && typeof mark.userId === 'number' ? mark.userId : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isImportedByOtherAccount(storage: StorageLike, userId: number): boolean {
+  const importer = accountThatImported(storage);
+  return importer !== null && importer !== userId;
 }
 
 export function readV1Candidate(
@@ -135,7 +139,7 @@ export function readV1Candidate(
     if (!BLANK[section](value)) somethingToImport = true;
   }
   if (!somethingToImport) return null;
-  if (isImportedByOtherAccount(storage, rawOf(texts, keys), userId)) return null;
+  if (isImportedByOtherAccount(storage, userId)) return null;
   const lab = texts.lab === undefined ? undefined : (JSON.parse(texts.lab) as unknown);
   return { texts, summary: summarizeLab(lab) };
 }
@@ -226,11 +230,12 @@ function writeArchive(storage: StorageLike, userId: number, imports: unknown[]):
   }
 }
 
-// What an import leaves in the v1 keys (an archive that could not be written, a key that changed
-// after it was sent) holds the account's progress: this mark keeps it from another account.
-function markAsImported(storage: StorageLike, userId: number, raw: string): void {
+// From the first import that may have reached the server, the v1 keys belong to that account: a tab
+// opened before D1c keeps saving its whole progress there.
+export function markAsImported(storage: StorageLike, userId: number): void {
+  if (accountThatImported(storage) !== null) return;
   try {
-    storage.setItem(IMPORTED_MARK_KEY, JSON.stringify({ userId, sha256: sha256Hex(raw) }));
+    storage.setItem(IMPORTED_MARK_KEY, JSON.stringify({ userId }));
   } catch {
     // A storage that takes not even the mark leaves nothing else to do.
   }
@@ -239,15 +244,6 @@ function markAsImported(storage: StorageLike, userId: number, raw: string): void
 interface ArchivedSection {
   readonly entries: Readonly<Record<string, string>>;
   readonly imported: readonly string[];
-}
-
-function storedTexts(storage: StorageLike, keys: V1Keys): V1Candidate['texts'] {
-  const texts: Partial<Record<V1Section, string>> = {};
-  for (const section of V1_SECTIONS) {
-    const text = readText(storage, keys[section]);
-    if (typeof text === 'string') texts[section] = text;
-  }
-  return texts;
 }
 
 // The archive holds the text that was sent. A section that changed since then was not imported, so
@@ -290,7 +286,7 @@ export function archiveV1(
   if (written) {
     for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   }
-  const left = storedTexts(storage, keys);
-  if (Object.keys(left).length > 0) markAsImported(storage, userId, rawOf(left, keys));
+  // After the removal: a full storage has room for the mark then.
+  markAsImported(storage, userId);
   return written;
 }

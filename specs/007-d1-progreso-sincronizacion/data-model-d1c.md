@@ -18,8 +18,8 @@
 | `taller-v2:<id>:cola` | `QueueRecord`: la cola | El motor, en cada cambio y en cada respuesta |
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
-| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está | La importación del v1 confirmada (201 o 200) |
-| `taller-v1-importado-marca` | `{userId, sha256}`: la cuenta que importó lo que quedó en las claves v1 (el archivo no se pudo escribir, o una clave cambió después del envío), y el SHA-256 del crudo de lo que quedó. Mientras el v1 siga siendo ése, no se le ofrece a otra cuenta; a la que importó, sí. No es progreso | La importación del v1 confirmada, sólo si queda algo en las claves v1 |
+| `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está, y la marca la cubre | La importación del v1 confirmada (201 o 200) |
+| `taller-v1-importado-marca` | `{userId}`: la primera cuenta cuya importación del v1 del navegador pudo llegar al servidor. A las demás no se les ofrece el v1 ni pueden tomar la marca; a ella, sí. Una marca vieja con `sha256` vale igual. No es progreso | Toda importación del v1 confirmada (201 o 200) o de resultado incierto (sin red o error). La marca no depende del texto porque una pestaña anterior a D1c sigue guardando en las claves v1 todo el progreso de esa cuenta, con cualquier cambio encima, y ofrecerlo a otra mezclaba las cuentas (SC-004, US3). Costo aceptado: un v1 escrito entero por otra persona con una pestaña vieja, después de que la primera importó, no se le ofrece; queda intacto en sus claves |
 
 Las cuatro claves v1 (`taller-learning-v1`, `taller-laboratorio-v1`, `taller-campaign-v1` y `taller-systems-v1`) y sus respaldos **no se escriben ni se borran** fuera de esa importación (FR-072 y FR-074 enmendado). Los almacenes ya no las leen: leen el espacio.
 
@@ -220,6 +220,7 @@ Una fila ausente no borra nada: sólo «Borrar todo» borra, y lo informa la ép
 | Consultas sin cambios | Una por minuto como mucho, al volver a la pestaña | FR-063 |
 | Reintentos | 5 s, 15 s, 30 s y 60 s, y después cada 60 s; `Retry-After` manda | research-d1c.md, R7 |
 | Tiempo máximo de un lote o de una lectura de la foto | 60 000 ms; vencido, es un fallo de red (`offline`) y se reintenta. `keepalive` no lo lleva | El `fastcgi_read_timeout` por omisión de Nginx |
+| Tiempo máximo de una importación | 300 000 ms; vencido o sin respuesta segura, se marca el v1 y se piden novedades | Sube hasta 24 MiB (http-d1b.md, §3.7) |
 | Espera de la foto al arrancar | 3 000 ms con una copia local; 10 000 ms sin ella | research-d1c.md, R8 |
 | Vencimiento de un espacio | 30 días | FR-069 |
 | Aviso del reloj | más de 120 000 ms | FR-078 |
