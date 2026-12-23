@@ -72,3 +72,10 @@ it('locks the active admins first and the target second, both with for update', 
     expect(collect(DB::getQueryLog())->firstWhere(fn (array $entry) => str_contains($entry['query'], '`role` = ?'))['bindings'])
         ->toBe(['admin', 'active']);
 });
+
+it('does not count an admin who never verified their email, who cannot enter the admin routes', function () {
+    $admin = User::factory()->admin()->create();
+    User::factory()->admin()->unverified()->create();
+
+    expect(adminLockInTransaction($admin->id)->otherActiveAdmins)->toBe(0);
+});
