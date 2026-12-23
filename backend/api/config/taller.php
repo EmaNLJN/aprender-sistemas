@@ -2,7 +2,7 @@
 
 return [
 
-    'privacy_version' => env('PRIVACY_VERSION', '2026-10-dev'),
+    'privacy_version' => env('PRIVACY_VERSION', '2026-12-dev'),
 
     'password_blocklist' => env('PASSWORD_BLOCKLIST_PATH', resource_path('passwords/blocked-15plus.txt')),
 

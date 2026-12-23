@@ -4,6 +4,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { PRIVACY_NOTICE } from '../frontend/src/entities/privacy-notice/config/privacy-notice.ts';
 import { AUDITED_SURFACE } from './lib/audit-surface.ts';
 import { scenarios } from './lib/content-fixtures.ts';
 import { repoRoot } from './lib/sources.ts';
@@ -157,6 +158,26 @@ test('the deadline chain closes: executor write timeout < PHP request timeout, j
   );
   assert.ok(writeTimeout < requestTimeout);
   assert.ok(executorJobTimeout < secondsOf(worker.stop_grace_period));
+});
+
+test('the preview joins the web network of the stack, so its Nginx reaches php for /api/', () => {
+  const preview = parse(read('docker/compose.preview.yaml')) as {
+    services: { preview: { networks?: string[]; network_mode?: string } };
+    networks: Record<string, { external?: boolean; name?: string }>;
+  };
+  assert.equal(preview.services.preview.network_mode, undefined);
+  assert.ok(preview.services.preview.networks?.includes('stack-web'));
+  assert.deepEqual(preview.networks['stack-web'], { external: true, name: 'taller-rust-go_web' });
+});
+
+test('the Laravel services read PRIVACY_VERSION, by default the version of the front notice', () => {
+  for (const name of ['php', 'migrate', 'scheduler', 'worker-runs']) {
+    assert.equal(
+      compose.services[name]?.environment?.PRIVACY_VERSION,
+      `\${PRIVACY_VERSION:-${PRIVACY_NOTICE.version}}`,
+      `${name} does not receive PRIVACY_VERSION`,
+    );
+  }
 });
 
 test('the STATS_* settings that the API documents reach php, with the defaults of its config', () => {
