@@ -71,7 +71,7 @@ function isSolved(record: Record<string, unknown>): boolean {
 
 function resultTimeOf(record: Record<string, unknown>): number | null {
   const time = isPlainObject(record.result) ? record.result.time : undefined;
-  return typeof time === 'number' && Number.isFinite(time) ? time : null;
+  return typeof time === 'number' && !Number.isNaN(new Date(time).getTime()) ? time : null;
 }
 
 export function summarizeLab(raw: unknown): V1Summary {
@@ -178,6 +178,20 @@ export function archiveKey(userId: number): string {
   return `${ARCHIVE_PREFIX}${userId}`;
 }
 
+// Null when there is an archive that cannot be read: writing over it would discard what it holds.
+function archivedImports(storage: StorageLike, userId: number): unknown[] | null {
+  const text = readText(storage, archiveKey(userId));
+  if (text === null) return [];
+  if (text === undefined) return null;
+  try {
+    const archive: unknown = JSON.parse(text);
+    if (!isPlainObject(archive) || archive.format !== 1) return null;
+    return Array.isArray(archive.imports) ? archive.imports : null;
+  } catch {
+    return null;
+  }
+}
+
 // FR-072: after a 201 or 200, the v1 keys and their backups move to the account's archive.
 export function archiveV1(
   storage: StorageLike,
@@ -192,15 +206,8 @@ export function archiveV1(
       if (typeof text === 'string') entries[key] = text;
     }
   }
-  const previous = readText(storage, archiveKey(userId));
-  let imports: unknown[] = [];
-  try {
-    const parsedArchive: unknown = previous ? JSON.parse(previous) : null;
-    if (isPlainObject(parsedArchive) && Array.isArray(parsedArchive.imports))
-      imports = parsedArchive.imports;
-  } catch {
-    imports = [];
-  }
+  const imports = archivedImports(storage, userId);
+  if (imports === null) return false;
   try {
     storage.setItem(
       archiveKey(userId),

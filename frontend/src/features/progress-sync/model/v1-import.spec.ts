@@ -95,6 +95,11 @@ describe('readV1Candidate', () => {
       lastResultAt: '2026-01-02T00:00:00.000Z',
     });
   });
+
+  it('ignores a result time that is not a date instead of throwing', () => {
+    const lab = { version: 1, records: { a: { solvedAt: 5, result: { time: 1e20 } } } };
+    expect(summarizeLab(lab)).toEqual({ solvedCount: 1, lastResultAt: null });
+  });
 });
 
 describe('the import bodies (http-d1b.md §3)', () => {
@@ -183,4 +188,18 @@ describe('archiveV1 (FR-072)', () => {
       ],
     });
   });
+
+  it.each(['{roto', '{"format":2,"imports":[]}'])(
+    'keeps the v1 keys rather than overwrite an archive it cannot read (%s)',
+    (previous) => {
+      const storage = storageWith({
+        'taller-learning-v1': '{"version":1}',
+        'taller-v1-importado:41': previous,
+      });
+      const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+      expect(archiveV1(storage, KEYS, 41, entry)).toBe(false);
+      expect(storage.getItem('taller-v1-importado:41')).toBe(previous);
+      expect(storage.getItem('taller-learning-v1')).toBe('{"version":1}');
+    },
+  );
 });
