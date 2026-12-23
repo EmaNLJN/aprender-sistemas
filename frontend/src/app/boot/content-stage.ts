@@ -1,19 +1,54 @@
-import { createStaticContentSource } from '../../shared/api/content';
+import {
+  contentCopies,
+  copyOf,
+  createApiContentSource,
+  type ContentReading,
+} from '../../shared/api/content';
+import { CONTENT_COPY_SAVED_EVENT } from '../content/content';
+import {
+  attemptBudget,
+  readSessionForContent,
+  sessionStage,
+  signInFromBoot,
+  tokenStage,
+} from './account-stages';
 import { createContentGate } from './content-gate';
+import { showCopyNotice } from './copy-notice';
 import { createGateView } from './gate-view';
 
-declare const __CONTENT_VERSION__: string;
-
-const CONTENT_TIMEOUT_MS = 20_000;
 const LOADING_DELAY_MS = 400;
 
+function announceCopySaved(saved: boolean): void {
+  window.dispatchEvent(new CustomEvent(CONTENT_COPY_SAVED_EVENT, { detail: { saved } }));
+}
+
+function afterPublish(reading: ContentReading): void {
+  if (reading.origin === 'offline-copy') {
+    showCopyNotice(reading.confirmedAt);
+    return;
+  }
+  void contentCopies.write(copyOf(reading)).then(announceCopySaved);
+}
+
 export const contentGate = createContentGate({
-  source: createStaticContentSource({
-    url: `/content/curriculum.${__CONTENT_VERSION__}.json`,
-    version: __CONTENT_VERSION__,
+  source: createApiContentSource({
+    fetch: (input, init) => window.fetch(input, init),
+    readSession: (request) => {
+      const bootRead = sessionStage.takeRead();
+      return bootRead === null ? readSessionForContent(request) : Promise.resolve(bootRead);
+    },
+    requestAccess: async () => {
+      await attemptBudget.pausedWhile(() =>
+        signInFromBoot({ presentation: 'page', reason: 'expired' }),
+      );
+    },
+    copies: contentCopies,
+    mayUseCopy: () => !tokenStage.hadToken,
+    remainingMs: () => attemptBudget.remainingMs(),
+    now: () => new Date(),
   }),
-  expectedVersion: __CONTENT_VERSION__,
   view: createGateView(),
-  timeoutMs: CONTENT_TIMEOUT_MS,
+  budget: attemptBudget,
   loadingDelayMs: LOADING_DELAY_MS,
+  onPublished: afterPublish,
 });

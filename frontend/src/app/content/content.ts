@@ -18,6 +18,7 @@ export interface Content {
 }
 
 export const CONTENT_PUBLISHED_EVENT = 'taller:content-published';
+export const CONTENT_COPY_SAVED_EVENT = 'taller:content-copy-saved';
 
 export function getContent(): Content {
   return readStoredContent() as Content;
