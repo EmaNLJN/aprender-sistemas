@@ -230,14 +230,26 @@ describe('sending', () => {
   });
 
   it('never sends more than 60 batches in a minute (FR-063)', async () => {
-    const { network, clock, local } = await booted();
+    const { engine, network, clock, local } = await booted();
+    for (let index = 0; index < 61; index++) {
+      markStep(local, `rust-step-${index}`);
+      await engine.flushNow();
+    }
+    expect(network.calls.sends).toHaveLength(60);
+    await clock.advance(59_999);
+    expect(network.calls.sends).toHaveLength(60);
+    await clock.advance(1);
+    expect(network.calls.sends).toHaveLength(61);
+  });
+
+  it('splits a queue longer than a batch and ends synced (US4, scenario 2)', async () => {
+    const { engine, network, clock, local } = await booted();
     local.edit('route', (route) => {
-      route.completed = Array.from({ length: 61 * 200 }, (_, index) => `rust-step-${index}`);
+      route.completed = Array.from({ length: 201 }, (_, index) => `rust-step-${index}`);
     });
     await clock.advance(2_000);
-    expect(network.calls.sends).toHaveLength(60);
-    await clock.advance(60_000);
-    expect(network.calls.sends).toHaveLength(61);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([200, 1]);
+    expect(engine.state.getState().status).toBe('synced');
   });
 });
 
