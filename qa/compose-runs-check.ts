@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { PRIVACY_NOTICE } from '../frontend/src/entities/privacy-notice/config/privacy-notice.ts';
 import { scenarios } from './lib/content-fixtures.ts';
 import { repoRoot } from './lib/sources.ts';
 
@@ -140,7 +141,7 @@ test('the Laravel services read PRIVACY_VERSION, by default the version of the f
   for (const name of ['php', 'migrate', 'scheduler', 'worker-runs']) {
     assert.equal(
       compose.services[name]?.environment?.PRIVACY_VERSION,
-      '${PRIVACY_VERSION:-2026-10-dev}',
+      `\${PRIVACY_VERSION:-${PRIVACY_NOTICE.version}}`,
       `${name} does not receive PRIVACY_VERSION`,
     );
   }
