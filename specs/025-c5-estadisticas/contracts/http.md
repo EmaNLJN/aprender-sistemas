@@ -173,8 +173,8 @@ El primer intervalo empieza en `from` y el último termina en `to` inclusive. `s
   - `tests`: las pruebas con al menos un veredicto en el período, en el orden del ejercicio. `verdicts` es la cantidad de veredictos de los intentos que cuentan.
 - **`worlds`:**
   - `exercises`: los ejercicios activos del mundo;
-  - `solvedRows`: las filas resueltas de esos ejercicios, sumadas sobre los alumnos;
-  - `studentsWithSeals`: los alumnos con al menos un sello en el mundo;
+  - `solvedRows`: las filas resueltas de esos ejercicios, sumadas sobre los alumnos; un ejercicio cuyo vínculo con el mundo está retirado no suma;
+  - `studentsWithSeals`: los alumnos con al menos un sello en un ejercicio activo del mundo (mismo criterio que `solvedRows`);
   - `checkpoint`: el checkpoint, como en `prediction`.
 - **`workshops`:** cada taller de Sistemas por lenguaje (`rust` y `go`), también sin alumnos.
   - `stepsMarkedMedian` y `objectivesObservedMedian`: las medianas por alumno de los que lo empezaron, o `null`.

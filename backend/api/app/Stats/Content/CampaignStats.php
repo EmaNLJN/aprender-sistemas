@@ -37,7 +37,7 @@ final class CampaignStats
         select `x`.`world_id`, count(distinct `s`.`user_id`) as `students`
         from `campaign_seals` as `s`
         join `users` as `u` on `u`.`id` = `s`.`user_id` and {population}
-        join `world_exercises` as `x` on `x`.`exercise_id` = `s`.`exercise_id`
+        join `world_exercises` as `x` on `x`.`exercise_id` = `s`.`exercise_id` and `x`.`status` = 'active'
         group by `x`.`world_id`
         SQL;
 
@@ -45,7 +45,7 @@ final class CampaignStats
         select `x`.`world_id`, count(*) as `solved`
         from `exercise_progress` as `p`
         join `users` as `u` on `u`.`id` = `p`.`user_id` and {population}
-        join `world_exercises` as `x` on `x`.`exercise_id` = `p`.`exercise_id`
+        join `world_exercises` as `x` on `x`.`exercise_id` = `p`.`exercise_id` and `x`.`status` = 'active'
         where `p`.`solved_at` is not null
         group by `x`.`world_id`
         SQL;

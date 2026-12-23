@@ -65,6 +65,11 @@ final class StatsWorld
         DB::table('world_exercises')->insert([
             'world_id' => 'fx-world-1', 'exercise_id' => 'rust-01', 'role' => 'training', 'position' => 1, 'status' => 'active', 'created_at' => $at, 'updated_at' => $at,
         ]);
+        // A link that left the world: Beto solved its exercise and Caro sealed it, and neither counts for the world.
+        DB::table('world_exercises')->insert([
+            'world_id' => 'fx-world-1', 'exercise_id' => 'q-rust-01', 'role' => 'challenge', 'position' => null, 'status' => 'deprecated', 'retired_at' => $at,
+            'created_at' => $at, 'updated_at' => $at,
+        ]);
     }
 
     /** @return array{admin: int, ana: int, beto: int, caro: int, dani: int, eva: int, fede: int} */
@@ -173,9 +178,10 @@ final class StatsWorld
             ['user_id' => $ids['beto'], 'world_id' => 'fx-world-1', 'passed' => 0, 'passed_at' => null, 'last_answer' => 1, 'last_answer_set_at' => self::STAMP, ...$stamps],
             ['user_id' => $ids['eva'], 'world_id' => 'fx-world-1', 'passed' => 1, 'passed_at' => '2026-10-07 12:00:00.000', 'last_answer' => 2, 'last_answer_set_at' => self::STAMP, ...$stamps],
         ]);
-        DB::table('campaign_seals')->insert([
-            'user_id' => $ids['beto'], 'exercise_id' => 'rust-01', 'code' => 1, 'prediction' => 0, 'assisted' => 0, 'imported_at' => '2026-10-02 10:00:00.000', 'revision' => 1,
-        ]);
+        $seal = fn (int $userId, string $exerciseId) => [
+            'user_id' => $userId, 'exercise_id' => $exerciseId, 'code' => 1, 'prediction' => 0, 'assisted' => 0, 'imported_at' => '2026-10-02 10:00:00.000', 'revision' => 1,
+        ];
+        DB::table('campaign_seals')->insert([$seal($ids['beto'], 'rust-01'), $seal($ids['caro'], 'q-rust-01')]);
         DB::table('workshop_progress')->insert([
             ['user_id' => $ids['ana'], 'workshop_id' => 'fx-workshop-1', 'language' => 'rust', 'code_sealed' => 1, 'prediction_correct' => 1, 'prediction_correct_at' => self::STAMP,
                 'answer' => 1, 'answer_set_at' => self::STAMP, 'note' => 'nota privada de Ana', 'note_set_at' => self::STAMP, ...$stamps],
