@@ -19,6 +19,8 @@
 - [ ] T010 El transporte (`frontend/src/features/progress-sync/api/sync-transport.ts`)
   - **Requisito (2026-12-23).** `sendBatch`, y la lectura de la foto fuera del arranque, necesitan un tiempo máximo: el motor manda un pedido a la vez y uno que nunca responde lo deja sin sincronizar hasta recargar. Al vencer, devuelve `offline`.
 - [ ] T011 El motor, su contexto de React y la API pública (`create-progress-sync.ts`, `index.ts`)
+  - **Pendientes resueltos (2026-12-23).** (1) Si la foto del arranque responde 403 `account_disabled`, o es de otra cuenta, `status` queda en `null` y no en `synced`. (2) `discardEpochCopy()` y `dismissEpochChange()` antes del arranque no hacen nada. (3) Después de `afterSignOut` los cambios de los almacenes no se encolan. (4) Lo que queda en las claves v1 después de importar (una clave que cambió tras el envío) se marca y no se le ofrece a otra cuenta.
+  - **No es un defecto: un cambio adelanta un reintento sin `Retry-After`.** R7 sólo declara piso al `Retry-After` (FR-076), FR-063 pide enviar poco después de un cambio y el ritmo queda dentro del de un taller sano: la pausa de 2 s, el máximo de 10 s y los 60 pedidos por minuto. Lo afirma `send-schedule.spec.ts`.
 - [ ] T012 Compuerta de U2
 
 ## Phase 3: User Story 2 - Trabajo en dos dispositivos y todo converge (Priority: P1)
