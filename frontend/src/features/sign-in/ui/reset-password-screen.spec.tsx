@@ -74,6 +74,8 @@ describe('resetting the password', () => {
     expect(alert).toHaveTextContent(ASK_NEW_LINK);
     expect(alert).toHaveFocus();
     expect(screen.getByLabelText('Contraseña nueva')).not.toHaveAttribute('aria-invalid');
+    await user.click(screen.getByRole('button', { name: 'Ir al ingreso' }));
+    expect(screen.getByRole('heading', { name: 'Ingresá al taller' })).toBeInTheDocument();
   });
 
   it('shows a reason of the policy on the new password', async () => {
@@ -107,15 +109,19 @@ describe('resetting the password', () => {
     expect(screen.getByRole('button', { name: 'Cambiando la contraseña…' })).toBeDisabled();
   });
 
-  it('says a link without an email is incomplete, and shows no form', () => {
-    withReplies([], {
-      presentation: 'page',
-      reason: 'boot',
-      token: { kind: 'reset', token: '9f2c', email: null },
-    });
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('El enlace para restablecer la contraseña no está completo.');
-    expect(alert).toHaveTextContent(ASK_NEW_LINK);
-    expect(screen.queryByLabelText('Contraseña nueva')).toBeNull();
-  });
+  it.each([
+    ['an email', { kind: 'reset', token: '9f2c', email: null }],
+    ['a token', { kind: 'reset', token: '', email: 'ana@x.com' }],
+  ] as const)(
+    'says a link without %s is incomplete, shows no form and offers the sign-in',
+    async (_, token) => {
+      const { user } = withReplies([], { presentation: 'page', reason: 'boot', token });
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('El enlace para restablecer la contraseña no está completo.');
+      expect(alert).toHaveTextContent(ASK_NEW_LINK);
+      expect(screen.queryByLabelText('Contraseña nueva')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Ir al ingreso' }));
+      expect(screen.getByRole('heading', { name: 'Ingresá al taller' })).toBeInTheDocument();
+    },
+  );
 });

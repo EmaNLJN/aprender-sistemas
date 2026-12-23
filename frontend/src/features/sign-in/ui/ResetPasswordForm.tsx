@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { checkNewPasswordLength } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
@@ -25,6 +25,7 @@ interface ResetPasswordFormProps {
   readonly email: string;
   readonly headingLevel: 1 | 2;
   onDone(email: string): void;
+  onGoToSignIn(): void;
 }
 
 const VISIBLE_FIELDS = ['password', 'password_confirmation'] as const;
@@ -33,9 +34,16 @@ function tokenRejected(failure: ApiFailure): boolean {
   return failure.kind === 'response' && 'token' in failure.fieldErrors;
 }
 
-const ResetPasswordForm = ({ token, email, headingLevel, onDone }: ResetPasswordFormProps) => {
+const ResetPasswordForm = ({
+  token,
+  email,
+  headingLevel,
+  onDone,
+  onGoToSignIn,
+}: ResetPasswordFormProps) => {
   const client = useApiClient();
   const countdown = useRetryCountdown();
+  const [linkRejected, setLinkRejected] = useState(false);
   const {
     register,
     handleSubmit,
@@ -58,7 +66,9 @@ const ResetPasswordForm = ({ token, email, headingLevel, onDone }: ResetPassword
       return;
     }
     const described = describeFailure(result.failure, VISIBLE_FIELDS);
-    const description = tokenRejected(result.failure)
+    const rejected = tokenRejected(result.failure);
+    setLinkRejected(rejected);
+    const description = rejected
       ? { ...described, generalMessages: [...described.generalMessages, ASK_NEW_LINK] }
       : described;
     showFailure(setError, description, VISIBLE_FIELDS);
@@ -70,7 +80,13 @@ const ResetPasswordForm = ({ token, email, headingLevel, onDone }: ResetPassword
     <form className="form-stack" noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
       <AccessHeading level={headingLevel}>Elegí una contraseña nueva</AccessHeading>
       <p>Para {email}.</p>
-      <ServerError messages={messagesOf(errors.root?.serverError)} takeFocus={!fieldHasError} />
+      <ServerError messages={messagesOf(errors.root?.serverError)} takeFocus={!fieldHasError}>
+        {linkRejected ? (
+          <button className="button secondary" type="button" onClick={onGoToSignIn}>
+            Ir al ingreso
+          </button>
+        ) : null}
+      </ServerError>
       <PasswordField
         label="Contraseña nueva"
         autoComplete="new-password"

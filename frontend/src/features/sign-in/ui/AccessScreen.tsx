@@ -59,6 +59,7 @@ const AccessScreen = ({ request, onFinish, reloadDocument }: AccessScreenProps) 
           email={screen.email}
           headingLevel={level}
           onDone={(email) => setScreen(loginScreen(PASSWORD_CHANGED, email))}
+          onGoToSignIn={() => setScreen(loginScreen(null))}
         />
       );
     case 'privacy':
