@@ -143,13 +143,14 @@ export type SyncServer = ReturnType<typeof createSyncServer>;
 // A device's network to that server: it can be cut, each direction takes its time, and the answer to a
 // batch the server applied can get lost on the way back.
 export function connectTo(server: SyncServer, scheduler: Scheduler) {
-  const network = { online: true, upMs: 0, downMs: 0, losesAnswers: false };
+  const network = { online: true, upMs: 0, downMs: 0, photoMs: 0, losesAnswers: false };
   const sends: SyncEnvelope[] = [];
   const offline = { kind: 'failed', failure: { kind: 'offline' } } as const;
   const travel = (ms: number): Promise<void> =>
     ms === 0 ? Promise.resolve() : new Promise((resolve) => scheduler.setTimeout(resolve, ms));
   const transport: SyncTransport = {
     async readProgress(etag) {
+      await travel(network.photoMs);
       return network.online ? server.read(etag) : offline;
     },
     async sendBatch(envelope) {

@@ -322,6 +322,25 @@ describe('a batch whose answer is lost', () => {
   });
 });
 
+describe('a second tab of the same account', () => {
+  it('dates again before its batch what was typed while a slow upload of the first went on', async () => {
+    const { clock, device, reflectionKept } = account();
+    const laptop = await device();
+    Object.assign(laptop.link.network, { upMs: 25_000, downMs: 20_000 });
+    laptop.reflect('viejo');
+    await clock.advance(2_500);
+    Object.assign(laptop.link.network, { upMs: 0, downMs: 0, photoMs: 30_000 });
+    laptop.reflect('nuevo');
+    await clock.advance(5_000);
+    // It opens with «nuevo» waiting, and sends only once its photo arrives, after «viejo» landed.
+    const opening = laptop.open(laptop.local.snapshot);
+    await clock.advance(MINUTE);
+    await opening;
+    await clock.advance(MINUTE);
+    expect(reflectionKept()).toBe('nuevo');
+  });
+});
+
 // The same loss with the real transport and ApiClient: the 60 s limit is what gives the batch up.
 describe('a batch given up by the time limit of the transport', () => {
   const start = Date.UTC(2026, 9, 28, 12);

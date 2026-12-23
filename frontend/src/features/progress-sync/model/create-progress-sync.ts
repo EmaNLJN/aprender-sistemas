@@ -554,6 +554,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       await sending.finally(() => (sending = null));
       return;
     }
+    // Another tab's request may have landed since this queue was last dated.
+    dateQueuedFollowers();
     const waiting = queueRecord().operations;
     const batch = nextBatch(waiting, inFlight, {
       maxOperations: MAX_BATCH_OPERATIONS,
