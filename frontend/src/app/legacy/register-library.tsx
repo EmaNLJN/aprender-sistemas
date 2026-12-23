@@ -1,6 +1,7 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { DEFAULT_LIBRARY_FILTERS, LibraryPage, type LibraryFilters } from '../../pages/library';
+import { LibraryPage } from '../../pages/library';
 import { getContent } from '../content/content';
+import { UrlStateProvider, startUrlStateSync } from './url-state';
 
 declare global {
   interface Window {
@@ -8,7 +9,6 @@ declare global {
   }
 }
 
-let filters: LibraryFilters = DEFAULT_LIBRARY_FILTERS;
 let root: Root | null = null;
 
 function unmount(): void {
@@ -20,19 +20,16 @@ function mount(host: HTMLElement | null): void {
   unmount();
   if (!host) return;
 
+  startUrlStateSync();
   root = createRoot(host, {
     onUncaughtError(error) {
       console.error('No se pudo mostrar la Biblioteca.', error);
     },
   });
   root.render(
-    <LibraryPage
-      resources={getContent().guide.resources}
-      initialFilters={filters}
-      onFiltersChange={(next) => {
-        filters = next;
-      }}
-    />,
+    <UrlStateProvider>
+      <LibraryPage resources={getContent().guide.resources} />
+    </UrlStateProvider>,
   );
 }
 

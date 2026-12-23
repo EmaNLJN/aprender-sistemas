@@ -1,24 +1,23 @@
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { useQueryStates } from 'nuqs';
 import { useStore } from 'zustand';
 import { routeStore, type GuideResource } from '../../../entities/guide';
-import { filterResources, type LibraryFilters } from '../model/filter-resources';
+import { filterResources } from '../model/filter-resources';
 import { focusAfterRemoval } from '../model/focus-after-removal';
 import { resultsLabel } from '../model/resource-labels';
-import useLibraryFilters from '../model/use-library-filters';
+import { libraryFilterOptions, libraryFilterParsers } from '../model/library-query';
 import EmptyLibrary from './EmptyLibrary';
 import LibraryFiltersBar from './LibraryFiltersBar';
 import ResourceCard from './ResourceCard';
 
 interface LibraryPageProps {
   resources: GuideResource[];
-  initialFilters: LibraryFilters;
-  onFiltersChange: (filters: LibraryFilters) => void;
 }
 
-const LibraryPage = ({ resources, initialFilters, onFiltersChange }: LibraryPageProps) => {
+const LibraryPage = ({ resources }: LibraryPageProps) => {
   useStore(routeStore.changes, (state) => state.revision);
-  const [filters, changeFilters] = useLibraryFilters(initialFilters, onFiltersChange);
+  const [filters, setFilters] = useQueryStates(libraryFilterParsers, libraryFilterOptions);
   const searchRef = useRef<HTMLInputElement>(null);
   const favorites = routeStore.getProgress().favorites;
   const visible = filterResources(resources, filters, favorites);
@@ -52,7 +51,7 @@ const LibraryPage = ({ resources, initialFilters, onFiltersChange }: LibraryPage
   };
 
   const clearFilters = () => {
-    changeFilters(null);
+    void setFilters(null);
     searchRef.current?.focus();
   };
 
@@ -73,7 +72,11 @@ const LibraryPage = ({ resources, initialFilters, onFiltersChange }: LibraryPage
           para volver sin buscar de nuevo.
         </p>
       </div>
-      <LibraryFiltersBar filters={filters} searchRef={searchRef} onChange={changeFilters} />
+      <LibraryFiltersBar
+        filters={filters}
+        searchRef={searchRef}
+        onChange={(change) => void setFilters(change)}
+      />
       <p
         id="resource-results-label"
         className="resource-results-label"

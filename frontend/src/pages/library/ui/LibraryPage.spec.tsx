@@ -4,7 +4,6 @@ import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { GuideData, GuideResource, RouteProgressV1 } from '../../../entities/guide';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
-import { DEFAULT_LIBRARY_FILTERS, type LibraryFilters } from '../model/filter-resources';
 import { guideResourceFactory } from '../model/guide-resource.factory';
 
 const KEY = 'taller-learning-v1';
@@ -76,30 +75,26 @@ function guideWith(resources: GuideResource[]): GuideData {
 
 interface RenderOptions {
   favorites?: string[];
-  filters?: Partial<LibraryFilters>;
+  search?: string;
   resources?: GuideResource[];
 }
 
 async function renderLibrary({
   favorites = [],
-  filters = {},
+  search = '',
   resources = RESOURCES,
 }: RenderOptions = {}) {
   vi.resetModules();
   const { routeStore } = await import('../../../entities/guide');
   const { default: LibraryPage } = await import('./LibraryPage');
+  const { withNuqsTestingAdapter } = await import('nuqs/adapters/testing');
   const storage = memoryStorage({ [KEY]: savedRoute(favorites) });
   routeStore.open(guideWith(resources), { storage });
-  const onFiltersChange = vi.fn<(filters: LibraryFilters) => void>();
   const user = userEvent.setup();
-  render(
-    <LibraryPage
-      resources={resources}
-      initialFilters={{ ...DEFAULT_LIBRARY_FILTERS, ...filters }}
-      onFiltersChange={onFiltersChange}
-    />,
-  );
-  return { user, routeStore, storage, onFiltersChange };
+  render(<LibraryPage resources={resources} />, {
+    wrapper: withNuqsTestingAdapter({ searchParams: search, hasMemory: true }),
+  });
+  return { user, routeStore, storage };
 }
 
 const search = () => screen.getByRole('searchbox', { name: 'Buscar recursos' });
@@ -187,26 +182,9 @@ describe('the filters', () => {
     expect(titles()).toEqual(['Context7']);
   });
 
-  it('hand each change to the session of the adapter', async () => {
-    const { user, onFiltersChange } = await renderLibrary();
-
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Filtrar por lenguaje' }), 'go');
-
-    expect(onFiltersChange).toHaveBeenLastCalledWith({
-      ...DEFAULT_LIBRARY_FILTERS,
-      language: 'go',
-    });
-  });
-
   it('Limpiar filtros resets the five criteria and leaves the focus on the search', async () => {
     const { user } = await renderLibrary({
-      filters: {
-        query: 'zzz',
-        language: 'go',
-        cost: 'mixto',
-        category: 'lectura',
-        favoritesOnly: true,
-      },
+      search: '?buscar=zzz&en=go&acceso=mixto&tipo=lectura&favoritos=true',
     });
 
     await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
@@ -332,7 +310,7 @@ describe('the focus after a star', () => {
   it('moves to the star of the card that takes the place of the removed favorite', async () => {
     const { user } = await renderLibrary({
       favorites: ['rust-100', 'go-tour', 'context7'],
-      filters: { favoritesOnly: true },
+      search: '?favoritos=true',
     });
 
     await user.click(
@@ -346,7 +324,7 @@ describe('the focus after a star', () => {
   it('moves to the previous star when the removed favorite was the last one', async () => {
     const { user } = await renderLibrary({
       favorites: ['rust-100', 'go-tour', 'context7'],
-      filters: { favoritesOnly: true },
+      search: '?favoritos=true',
     });
 
     await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: Context7' }));
@@ -357,7 +335,7 @@ describe('the focus after a star', () => {
   it('moves to Limpiar filtros when no favorite is left', async () => {
     const { user } = await renderLibrary({
       favorites: ['go-tour'],
-      filters: { favoritesOnly: true },
+      search: '?favoritos=true',
     });
 
     await user.click(screen.getByRole('button', { name: 'Quitar de favoritos: A Tour of Go' }));
@@ -374,14 +352,9 @@ async function renderLibraryAt(search: string) {
   routeStore.open(guideWith(RESOURCES), { storage: memoryStorage({ [KEY]: savedRoute([]) }) });
   const onUrlUpdate = vi.fn<OnUrlUpdateFunction>();
   const user = userEvent.setup();
-  render(
-    <LibraryPage
-      resources={RESOURCES}
-      initialFilters={DEFAULT_LIBRARY_FILTERS}
-      onFiltersChange={() => {}}
-    />,
-    { wrapper: withNuqsTestingAdapter({ searchParams: search, onUrlUpdate, hasMemory: true }) },
-  );
+  render(<LibraryPage resources={RESOURCES} />, {
+    wrapper: withNuqsTestingAdapter({ searchParams: search, onUrlUpdate, hasMemory: true }),
+  });
   return { user, onUrlUpdate };
 }
 

@@ -34,6 +34,12 @@ export const LIBRARY_QUERY_KEYS = {
   category: 'tipo',
   favoritesOnly: 'favoritos',
 } as const;
+const LIBRARY_KEYS: readonly string[] = Object.values(LIBRARY_QUERY_KEYS);
+
+function libraryQueryOf(params: URLSearchParams): string {
+  return new URLSearchParams([...params].filter(([key]) => LIBRARY_KEYS.includes(key))).toString();
+}
+
 export const FREE_LAB_HREF = '?#laboratorio';
 
 export interface LinkQuery {
@@ -150,6 +156,7 @@ export function withWorkshopQuery(
 export function withLanguageQuery(current: URL, view: View, language: string): URL {
   const url = new URL(current.href);
   if (view === 'sistemas') url.searchParams.set('lenguaje', language);
+  else if (view === 'biblioteca') url.search = libraryQueryOf(current.searchParams);
   else url.search = '';
   return url;
 }

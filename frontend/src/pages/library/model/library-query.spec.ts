@@ -2,7 +2,13 @@ import { createLoader, createSerializer } from 'nuqs';
 import { describe, expect, it } from 'vitest';
 import { libraryFilterOptions, libraryFilterParsers } from './library-query';
 
-const DEFAULTS = { query: '', language: 'all', cost: 'all', category: 'all', favoritesOnly: false };
+const DEFAULTS = {
+  query: '',
+  language: 'all',
+  cost: 'all',
+  category: 'all',
+  favoritesOnly: false,
+} as const;
 const load = createLoader(libraryFilterParsers, { urlKeys: libraryFilterOptions.urlKeys });
 const serialize = createSerializer(libraryFilterParsers, { urlKeys: libraryFilterOptions.urlKeys });
 const read = (query: string) => load(new URLSearchParams(query));
