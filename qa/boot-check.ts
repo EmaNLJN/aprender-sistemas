@@ -30,7 +30,7 @@ import {
 } from './lib/content-server.ts';
 import { contentVersion, curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import type { AppShellModule } from './lib/legacy-sources.ts';
+import { CAMPAIGN_ADAPTER_SOURCE, type AppShellModule } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -83,7 +83,26 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-const REACT_VIEWS: ReadonlySet<string> = new Set(['recorrido', 'atlas', 'proyecto', 'sistemas']);
+await test('TallerCampaign publishes exactly the seven methods that the lab and app.js use', async () => {
+  const { context } = await boot();
+  assert.deepEqual(Object.keys(context.TallerCampaign as object).sort(), [
+    'exerciseContextHTML',
+    'lockedExerciseHTML',
+    'mount',
+    'refresh',
+    'returnURL',
+    'sync',
+    'unmount',
+  ]);
+});
+
+const REACT_VIEWS: ReadonlySet<string> = new Set([
+  'recorrido',
+  'atlas',
+  'proyecto',
+  'sistemas',
+  'campana',
+]);
 
 function mountedText(node: FakeNode): string {
   if (node instanceof FakeText) return node.nodeValue;
@@ -279,17 +298,21 @@ for (const file of FROZEN_EXPORTS) {
 const LEGACY_SOURCES = [
   'frontend/app.js',
   'frontend/lab.js',
-  'frontend/campaign.js',
+  'frontend/src/app/legacy/campaign-bridges.ts',
   'frontend/lab-explorers.js',
   'frontend/quest-explorers.js',
 ];
 
-await test('each legacy source evaluated alone neither throws nor touches the storage', () => {
+await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {
   const problems: string[] = [];
-  for (const source of LEGACY_SOURCES) {
+  for (const source of [...LEGACY_SOURCES, CAMPAIGN_ADAPTER_SOURCE]) {
     const harness = createBootHarness({ blockStorage: true });
     try {
-      runSource(harness.context, source);
+      if (source === CAMPAIGN_ADAPTER_SOURCE) {
+        vm.runInContext(await bundleApp(source), harness.context, { filename: source });
+      } else {
+        runSource(harness.context, source);
+      }
     } catch (error) {
       problems.push(`${source} threw: ${(error as Error).message}`);
       continue;
@@ -331,7 +354,7 @@ const STORAGE_KEYS_IN_ORDER = [
 ];
 const INITIALIZERS = [
   ['TallerLab', 'init'],
-  ['TallerCampaign', 'init'],
+  ['TallerCampaignEngine', 'init'],
   ['TallerSystems', 'init'],
 ] as const;
 
@@ -357,7 +380,7 @@ await test('startApp initializes in order and draws the first view', async () =>
   startApp();
   assert.deepEqual(initializations, [
     'TallerLab.init',
-    'TallerCampaign.init',
+    'TallerCampaignEngine.init',
     'TallerSystems.init',
   ]);
   const firstReads = [
@@ -371,6 +394,19 @@ await test('startApp initializes in order and draws the first view', async () =>
   assert.deepEqual(firstReads, STORAGE_KEYS_IN_ORDER);
   const main = harness.elements['main'];
   assert.notEqual(main ? main.innerHTML + mountedText(main) : '', '');
+});
+
+await test('startApp hands the campaign engine both catalogs and the lab evidence', async () => {
+  const labKey = 'taller-laboratorio-v1';
+  const { context } = await bootApp({ [labKey]: MASTER_STORAGE[labKey] ?? '' });
+  const engine = context.TallerCampaignEngine as {
+    getWorlds(language: string): unknown[];
+    syncLab(labState: unknown): { xpGained: number };
+  };
+  const lab = context.TallerLab as { exportState(): unknown };
+  assert.equal(engine.getWorlds('rust').length, 4);
+  assert.equal(engine.getWorlds('go').length, 4);
+  assert.equal(engine.syncLab(lab.exportState()).xpGained, 0, 'old evidence announced as new XP');
 });
 
 await test('a second startApp call fails', async () => {

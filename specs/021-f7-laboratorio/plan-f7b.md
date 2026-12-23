@@ -7336,7 +7336,7 @@ index 1a8cb3e..5bcb973 100644
 +// The run holds its record across two saves: the attempt (which merges what tab A saved)
 +// and, back from the compiler, the result.
  await testAsync(
-   'Two tabs: a run keeps writing its held record after the save that merged the other tab',
+   'Two tabs: a run keeps its attempt and its result after the save that merged the other tab',
    async () => {
      const saved = new Map<string, string>();
      const tabA = openTab(saved);
@@ -7686,7 +7686,7 @@ Corren fuera del repositorio, con el script de quickstart-f7b.md §3, sobre dos 
 | --- | --- |
 | Los 24 de almacén, importación y carga | Sin cambios: `loadLab` carga `lab-api.ts` y publica `labApi` |
 | «planImport is pure…», «planImport rejects…», «planImport reports a lossy import…», «Reset reports success…» y «backups lists the slot…» | Sin cambios: la pestaña se abre sin DOM |
-| «Two tabs: a run keeps writing its held record…» | Ejecuta con `labRunner.run` de `lab-api.ts` en lugar del clic; las tres aserciones son las mismas |
+| «Two tabs: a run keeps its attempt and its result…» | Ejecuta con `labRunner.run` de `lab-api.ts` en lugar del clic; las tres aserciones son las mismas |
 | «Reset during a run aborts it…» | Ídem; `reset` aborta sin la página |
 | «A degraded load without a secured copy never touches the key and never says saved» | Se queda la parte del almacén («…never touches the key»). El texto de la reflexión pasa a `ReflectPhase.spec.tsx` («says that nothing is saved…») y el aviso del mapa, a `LabMap.spec.tsx` («warns when the storage is not available») |
 | «lab.js bundles the lab store once…» | Pasa a `lab-api.ts`, con las mismas cuatro aserciones |
