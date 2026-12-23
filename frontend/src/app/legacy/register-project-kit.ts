@@ -13,7 +13,7 @@ import {
 import { downloadBlob } from '../../shared/lib/download-file';
 
 interface LabBridge {
-  getExercises(): KitExercise[];
+  getExercises(): readonly KitExercise[];
   exportState(): { records: Record<string, KitDraftRecord | undefined> };
 }
 

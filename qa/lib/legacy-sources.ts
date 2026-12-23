@@ -3,25 +3,17 @@
 // dependencias por window.* (ver qa/load-order-check.ts); los checks no repiten listas.
 import type vm from 'node:vm';
 import { SYSTEMS_DOMAINS, type SystemsDomain } from '../../tools/content/catalogs.ts';
-import {
-  runModule,
-  runModuleEntry,
-  runSource,
-  runSourceGroup,
-  type RunOptions,
-} from './sources.ts';
+import { runModule, runModuleEntry, runSource, type RunOptions } from './sources.ts';
 
 export type Language = 'rust' | 'go';
 
 // Contenido del recorrido, ejercicios, desafíos y mundos: un adaptador publica los 7 globals.
 export const CATALOGS_SOURCE = 'frontend/src/app/legacy/register-catalogs.ts';
 export const APP_SHELL_SOURCE = 'frontend/app.js';
-export const LAB_SOURCE = 'frontend/lab.js';
+export const LAB_SOURCE = 'frontend/src/app/legacy/lab-api.ts';
 export const CAMPAIGN_ENGINE_SOURCE = 'frontend/src/app/legacy/register-campaign-engine.ts';
-export const CAMPAIGN_BRIDGES_SOURCE = 'frontend/src/app/legacy/campaign-bridges.ts';
 export const CAMPAIGN_ADAPTER_SOURCE = 'frontend/src/app/legacy/register-campaign.tsx';
 export const SYSTEMS_ENGINE_SOURCE = 'frontend/src/app/legacy/register-systems-engine.ts';
-export const SYSTEMS_UI_SOURCE = 'frontend/src/app/legacy/register-systems.tsx';
 
 // Ejercicios del recorrido y desafíos de campaña.
 export const LAB_EXERCISE_SOURCES: readonly string[] = [CATALOGS_SOURCE];
@@ -80,7 +72,7 @@ export function loadSystemsCatalogs(context: vm.Context): void {
   for (const domain of SYSTEMS_DOMAINS) loadSystemsDomain(context, domain);
 }
 
-// Todo lo que lab.js lee al evaluarse: ejercicios, desafíos y núcleos de Sistemas.
+// Todo lo que TallerLab.init() lee: ejercicios, desafíos y núcleos de Sistemas.
 export function loadLabCatalogs(context: vm.Context): void {
   loadLabExercises(context);
   loadSystemsCatalogs(context);
@@ -90,23 +82,26 @@ export function loadCampaignWorlds(context: vm.Context): void {
   runAdapter(context, CATALOGS_SOURCE);
 }
 
-export function loadLab(context: vm.Context): void {
-  runSource(context, LAB_SOURCE);
-  (context.window as { TallerLab: { init(): void } }).TallerLab.init();
+export interface LabModule {
+  labApi: { init(): void };
+  labRunner: { run(exercise: unknown): Promise<void> };
+  labCatalog: { byId: ReadonlyMap<string, unknown> };
+  announceWith(notify: (message: string) => void): void;
+}
+
+// lab-api.ts is the part of window.TallerLab that does not draw: the check publishes it
+// as app.js finds it, without the page, and starts it like startApp().
+export function loadLab(context: vm.Context): LabModule {
+  const module = runModule<LabModule>(context, LAB_SOURCE);
+  (context.window as { TallerLab?: unknown }).TallerLab = module.labApi;
+  module.labApi.init();
+  return module;
 }
 
 export function loadCampaignEngine(context: vm.Context): void {
   runSource(context, CAMPAIGN_ENGINE_SOURCE);
 }
 
-export function loadCampaignBridges<T>(context: vm.Context): T {
-  return runModule<{ campaignBridges: T }>(context, CAMPAIGN_BRIDGES_SOURCE).campaignBridges;
-}
-
 export function loadSystemsEngine(context: vm.Context): void {
   runSource(context, SYSTEMS_ENGINE_SOURCE);
-}
-
-export function loadSystemsUi(context: vm.Context): void {
-  runSourceGroup(context, [SYSTEMS_ENGINE_SOURCE, SYSTEMS_UI_SOURCE]);
 }

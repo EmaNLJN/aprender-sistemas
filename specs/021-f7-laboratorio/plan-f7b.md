@@ -7697,29 +7697,41 @@ Corren fuera del repositorio, con el script de quickstart-f7b.md §3, sobre dos 
 | «A failing campaign sync after a prediction…» | Pasa a `PredictionCard.spec.tsx` |
 | «A prediction that earns campaign XP announces them» | Pasa a `PredictionCard.spec.tsx` |
 
-**`quest-explorers-check` (47 aserciones) se retira.** La tabla de la unidad 7 de F2b ya les dio dueño en `explorer-kinds.spec`, `quest-explorer.spec` y `lab-explorer.spec`. Las cinco que sólo veía el check:
+**`quest-explorers-check` (47 aserciones) se retira.** Las del modelo quedan en `entities/exercise/model/` (`explorer-kinds.spec.ts` y `quest-explorer.spec.ts`). Esos specs no ven la vista, así que lo que el check leía en la pantalla tiene su propio dueño:
 
 | Aserción | Pasa a |
 | --- | --- |
+| Robot: posición, batería, pasos aceptados y «Baliza alcanzada» | `RobotView.spec.tsx` |
+| Robot: la traza muestra los últimos seis intentos, numerados desde el nueve | `RobotView.spec.tsx` |
+| La predicción dice «Sí.» o «Revisemos la regla.» | `RobotView.spec.tsx` |
+| Paquete: el CRC calculado, distinto del enviado, con un byte alterado | `PacketView.spec.tsx` |
+| Paquete: el byte de control y «versión distinta de 1» | `PacketView.spec.tsx` |
+| Paquete: longitud rechazada y checksum rechazado | E2E de F7a «packet (rust-106)…» y «packet (go-106)…» (`lab-explorers.spec.ts`) |
 | El robot devuelve el foco al mismo control | E2E de F7a «robot (rust-103)…» y `QuestExplorer.spec.tsx` |
 | El tamaño del paquete retiene el foco | E2E «a payload size clears the alterations and keeps the focus…» (T019) |
 | «Restaurar paquete» retiene el foco | E2E ««Restaurar paquete» leaves a valid packet…» (T019) |
-| El reinicio global limpia el robot | `lab-session.spec.ts` («restarts … every mission explorer») y E2E de F7a «opening another exercise empties the state of every mission explorer» |
-| El reinicio global limpia el paquete | Ídem |
+| El reinicio global limpia el robot y el paquete | `lab-session.spec.ts` («restarts … every mission explorer») y E2E de F7a «opening another exercise empties the state of every mission explorer» |
 
-**`lab-bridge-check` (21) se retira:**
+**`lab-bridge-check` (21) se retira.** Los specs de los puentes reciben mundos y talleres de ejemplo y no dibujan: lo que el check leía en el HTML y con el catálogo real tiene su propio dueño.
 
 | Escenarios | Pasa a |
 | --- | --- |
 | Campaña: `returnURL` conserva `?mundo=<id>#campana` | `mission-bridges.spec.ts` («goes to the build part of the workshop, then to the world…») y `url-grammar.spec.ts` (F2b) |
-| Campaña: el contexto de entrenamiento, el de Go, fuera de campaña y con las pruebas y la predicción del laboratorio (4) | `mission-bridges.spec.ts` («missionContext»), `mission-bridge.spec.ts` (F2b) y E2E de F1 (`bridges.spec.ts`) |
-| Campaña: el tipo de misión | `selectors.spec.ts` de F6 (`missionTypeLabel`) |
-| Campaña: el jefe bloqueado, la misión permitida, el jefe que se habilita y el enlace ajeno al mundo (4) | `mission-bridges.spec.ts` («campaignLock») y E2E de F1 y de F7a (el bloqueo) |
+| Campaña: el contexto de entrenamiento y fuera de campaña | `mission-bridges.spec.ts` («missionContext») y E2E de F1 (`bridges.spec.ts`) |
+| Campaña: el contexto de Go usa el mundo de Go | `mission-bridges.spec.ts` («a Go mission») y `register-lab.spec.tsx` («shows a Go mission with the Go world») |
+| Campaña: los puntos y los sellos de pruebas y predicción | `MissionContext.spec.tsx` |
+| Campaña: el tipo de misión en la página | `register-lab.spec.tsx` («names the type of each campaign mission…») |
+| Campaña: el jefe bloqueado con sus motivos y el regreso al mapa, y el mundo desconocido | `CampaignLock.spec.tsx` |
+| Campaña: la misión permitida, el enlace ajeno al mundo y el jefe que se habilita | `mission-bridges.spec.ts` («campaignLock»), `register-lab.spec.tsx` (el desafío final, con las cinco previas) y E2E de F1 y de F7a |
 | Sistemas: el catálogo expone 25 talleres | `systems-check` («Complete release catalog contains 25 workshops…») |
-| Sistemas: `missionIDs` (3) | `mission-bridges.spec.ts` («navigationList»), `workshop-bridge.spec.ts` (F2b) y `systems-check` (los 50 núcleos) |
+| Sistemas: los 50 núcleos llegan a la página | `register-lab.spec.tsx` («gives the page the 25 workshops…») |
+| Sistemas: el orden de herramientas y núcleo, y sin taller | `mission-bridges.spec.ts` («navigationList») y `workshop-bridge.spec.ts` (F2b) |
 | Sistemas: `returnURL` | `mission-bridges.spec.ts` y `url-grammar.spec.ts` |
-| Sistemas: el núcleo, la herramienta previa, el que no es del taller y el núcleo verificado (4) | `mission-bridges.spec.ts` («missionContext») y E2E de F1 |
+| Sistemas: el núcleo, la herramienta previa y el que no es del taller | `mission-bridges.spec.ts` («missionContext») y E2E de F1 |
+| Sistemas: el núcleo verificado | `MissionContext.spec.tsx` («marks a verified workshop core») |
 | Escape: los dos títulos hostiles | `MissionContext.spec.tsx`: React escribe texto, nunca marcado |
+
+**Tres que los checks viejos no cubrían:** `reset` limpia la selección (FR-021) y el runner rechaza una misión bloqueada (FR-038), en `register-lab.spec.tsx`; y el aviso de carga en el mapa, en `LabMap.spec.tsx`.
 
 **Sin cambios:** `exercise-evidence-check`, `runtime-check`, `runner-check`, `curriculum-ids-check`, `versioned-storage-check`, `app-shell-check` y `import-cases-check`.
 

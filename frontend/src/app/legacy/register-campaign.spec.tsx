@@ -6,15 +6,7 @@ import masterStorage from '../../../../qa/fixtures/progress-master-2a278ad-stora
 import type { CampaignConfig, CampaignLabState } from '../../entities/campaign';
 import type { StorageLike } from '../../shared/lib/versioned-storage';
 
-const METHODS = [
-  'exerciseContextHTML',
-  'lockedExerciseHTML',
-  'mount',
-  'refresh',
-  'returnURL',
-  'sync',
-  'unmount',
-];
+const METHODS = ['mount', 'refresh', 'sync', 'unmount'];
 const MASTER_LAB = JSON.parse(masterStorage['taller-laboratorio-v1']);
 const EXERCISES = [
   ...curriculum.lab.rust,
@@ -99,7 +91,7 @@ afterEach(() => {
 });
 
 describe('the campaign adapter', () => {
-  it('publishes exactly the seven methods that the lab and app.js use', async () => {
+  it('publishes exactly the four methods that app.js uses', async () => {
     await loadAdapter();
 
     expect(Object.keys(window.TallerCampaign).sort()).toEqual(METHODS);
@@ -204,11 +196,5 @@ describe('the campaign adapter', () => {
     act(() => window.TallerCampaign.mount(host, 'rust', toast));
 
     expect(within(host).getByRole('region', { name: 'Puerto de señales' })).toBeInTheDocument();
-  });
-
-  it('returnURL is the world link', async () => {
-    await loadAdapter();
-
-    expect(window.TallerCampaign.returnURL('rust-world-1')).toBe('?mundo=rust-world-1#campana');
   });
 });

@@ -18,7 +18,7 @@ const FACTORIES: readonly string[] = [
 
 const INDEX_OWNERS: Readonly<Record<string, string>> = {
   guide: 'frontend/app.js',
-  exercise: 'frontend/lab.js',
+  exercise: 'frontend/src/app/legacy/lab-api.ts',
   campaign: 'frontend/src/app/legacy/register-campaign-engine.ts',
   'systems-workshop': 'frontend/src/app/legacy/register-systems-engine.ts',
 };
