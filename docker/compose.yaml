@@ -2,6 +2,8 @@ x-mysql-password: &mysql-password '${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .en
 
 x-executor-token: &executor-token '${EXECUTOR_TOKEN:?falta EXECUTOR_TOKEN en .env (sh backend/api/scripts/init-env.sh)}'
 
+x-mail-db-password: &mail-db-password '${MAIL_DB_PASSWORD:?falta MAIL_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
 x-laravel-base-env: &laravel-base-env
   APP_NAME: Taller
   APP_ENV: production
@@ -30,6 +32,12 @@ x-laravel-env: &laravel-env
   RUNS_EXPIRY_QUEUED_SECONDS: '${RUNS_EXPIRY_QUEUED_SECONDS:-600}'
   RUNS_EXPIRY_RUNNING_SECONDS: '${RUNS_EXPIRY_RUNNING_SECONDS:-140}'
   RUNS_QUEUE_RETRY_AFTER: '${RUNS_QUEUE_RETRY_AFTER:-140}'
+  MAIL_MAILER: '${MAIL_MAILER:-log}'
+  MAIL_REQUIRED: '${MAIL_REQUIRED:-true}'
+  MAIL_RETRY_SECONDS: '${MAIL_RETRY_SECONDS:-86400}'
+  MAIL_BACKOFF: '${MAIL_BACKOFF:-60,300,900,3600}'
+  REGISTRATION_OPEN: '${REGISTRATION_OPEN:-false}'
+  REGISTRATION_ALLOWED_DOMAINS: '${REGISTRATION_ALLOWED_DOMAINS:-}'
 
 x-laravel-test-env: &laravel-test-env
   <<: *laravel-base-env
@@ -80,6 +88,19 @@ x-mysql-healthcheck: &mysql-healthcheck
   retries: 30
   start_period: 60s
   start_interval: 2s
+
+x-grants: &grants
+  image: *mysql-image
+  entrypoint: ['sh', '/usr/local/bin/apply-grants.sh', '--phase', 'all', '--host', 'mysql']
+  environment:
+    MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+    MAIL_DB_PASSWORD: *mail-db-password
+  volumes:
+    - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
+    - ./docker/mysql/apply-grants.sh:/usr/local/bin/apply-grants.sh:ro
+  networks: [app]
+  dns: ['127.0.0.1']
+  restart: 'no'
 
 services:
   taller:
@@ -230,22 +251,63 @@ services:
       context: ./backend/executor/images/go
     image: taller-sandbox-go:local
 
-  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. A volume that already exists
-  # takes it with `docker compose --profile ops run --rm db-grants`; a new one takes it from the init directory.
-  db-grants:
-    profiles: [ops]
-    image: *mysql-image
-    entrypoint: ['sh', '-c', 'mysql -h mysql -uroot -p"$$MYSQL_ROOT_PASSWORD" < /db-grants.sql']
+  # The only process that talks to the mail provider: the one exception to the closed DNS.
+  worker-mail:
+    <<: *laravel-runtime
     environment:
-      MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
-    volumes:
-      - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
-    networks: [app]
-    dns: ['127.0.0.1']
+      <<: *laravel-env
+      DB_USERNAME: taller_mail
+      DB_PASSWORD: *mail-db-password
+      CACHE_STORE: array
+      MAIL_HOST: '${MAIL_HOST:-}'
+      MAIL_PORT: '${MAIL_PORT:-587}'
+      MAIL_SCHEME: '${MAIL_SCHEME:-}'
+      MAIL_USERNAME: '${MAIL_USERNAME:-}'
+      MAIL_PASSWORD: '${MAIL_PASSWORD:-}'
+      MAIL_REQUIRE_TLS: '${MAIL_REQUIRE_TLS:-true}'
+      MAIL_FROM_ADDRESS: '${MAIL_FROM_ADDRESS:-taller@taller.invalid}'
+      MAIL_FROM_NAME: '${MAIL_FROM_NAME:-Taller Rust y Go}'
+      MAIL_EHLO_DOMAIN: '${MAIL_EHLO_DOMAIN:-localhost}'
+    command:
+      [
+        'php',
+        'artisan',
+        'queue:work',
+        'mail',
+        '--queue=mail',
+        '--sleep=3',
+        '--timeout=60',
+        '--max-jobs=500',
+        '--max-time=3600',
+      ]
+    networks: [mail, egress]
+    dns: []
     depends_on:
       mysql:
         condition: service_healthy
-    restart: 'no'
+      migrate:
+        condition: service_completed_successfully
+      grants:
+        condition: service_completed_successfully
+    stop_grace_period: 150s
+    restart: unless-stopped
+
+  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. grants applies it on every start;
+  # db-grants does the same on demand, on a volume that already exists.
+  grants:
+    <<: *grants
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  db-grants:
+    <<: *grants
+    profiles: [ops]
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   mysql:
     image: *mysql-image
@@ -255,10 +317,13 @@ services:
       MYSQL_USER: taller
       MYSQL_PASSWORD: *mysql-password
       MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+      MAIL_DB_PASSWORD: *mail-db-password
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./docker/mysql/db-grants.sql:/docker-entrypoint-initdb.d/10-db-grants.sql:ro
-    networks: [app]
+      - ./docker/mysql/10-db-grants.sh:/docker-entrypoint-initdb.d/10-db-grants.sh:ro
+      - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
+      - ./docker/mysql/apply-grants.sh:/usr/local/bin/apply-grants.sh:ro
+    networks: [app, mail]
     dns: ['127.0.0.1']
     healthcheck: *mysql-healthcheck
     # No cap_drop: the entrypoint needs chown on the volume before dropping privileges.
@@ -314,6 +379,9 @@ networks:
     internal: true
   sandbox:
     internal: true
+  mail:
+    internal: true
+  egress: {}
 
 volumes:
   mysql-data: {}
