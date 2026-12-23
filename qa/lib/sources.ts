@@ -238,3 +238,21 @@ export async function importModule<T>(relativePath: string): Promise<T> {
   const url = `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
   return (await import(url)) as T;
 }
+
+export function runModuleEntry<T>(context: vm.Context, name: string, contents: string): T {
+  const key = `entry:${name}|${contents}`;
+  let wrapped = moduleCache.get(key);
+  if (wrapped === undefined) {
+    const bundle = build(name, {
+      stdin: { contents, resolveDir: repoRoot, loader: 'js', sourcefile: name },
+      format: 'iife',
+      globalName: MODULE_GLOBAL_NAME,
+      platform: 'browser',
+      target: 'es2020',
+      legalComments: 'inline',
+    });
+    wrapped = `(function () {\n${bundle}\nreturn ${MODULE_GLOBAL_NAME};\n})()`;
+    moduleCache.set(key, wrapped);
+  }
+  return vm.runInContext(wrapped, context, { filename: name }) as T;
+}

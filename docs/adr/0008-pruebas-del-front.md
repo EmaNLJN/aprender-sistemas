@@ -227,3 +227,10 @@ detalles que el ADR no fijaba o que no se sostenían tal cual al probarlos contr
 - **Pruebas de las guardas.** El ADR no las mencionaba; la implementación agrega `guards.spec.ts`, con
   `test.fail()`. Al apagar cada guarda, sus pruebas informan «Expected to fail, but passed»
   (verificado).
+
+## Enmienda (F3, port de la Biblioteca)
+
+- **Páginas que usan un singleton.** La spec de una página que lee un almacén (`routeStore`) llama a
+  `vi.resetModules()` e importa con `import()` dinámico el almacén, la página y, si usa nuqs,
+  `nuqs/adapters/testing`: así cada caso tiene su instancia y todos comparten la misma.
+- **nuqs** no espera al spike de F10: entró con F5 y la Biblioteca lo usa para sus filtros.
