@@ -590,7 +590,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function leftReason(): FlushOutcome {
     const { status, accountMismatch, unsentCount } = state.getState();
-    if (accountMismatch !== null || stopped)
+    if (accountMismatch !== null)
       return { kind: 'left', count: unsentCount, reason: 'account-changed' };
     const reason =
       status === null || status === 'synced' || status === 'pending'

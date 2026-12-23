@@ -655,6 +655,15 @@ describe('the copy of an old epoch, as the screens use it', () => {
   });
 });
 
+describe('a disabled account (403)', () => {
+  it('is not reported as a change of account', async () => {
+    const { engine, network, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
+    markStep(local, 'rust-1-1');
+    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+  });
+});
+
 describe('signing out (FR-068)', () => {
   it('flushNow sends everything, or tells what was left and why', async () => {
     const { engine, network, local } = await booted();
