@@ -1,19 +1,19 @@
 import type { GuideStep, GuideTrack } from './types';
 
-export const trackSteps: (track: GuideTrack) => GuideStep[] = () => {
-  throw new Error('not implemented');
-};
+export function trackSteps(track: GuideTrack): GuideStep[] {
+  return track.modules.flatMap((module) => module.steps);
+}
 
-export const countCompletedSteps: (
+export function countCompletedSteps(
   steps: readonly GuideStep[],
   completed: readonly string[],
-) => number = () => {
-  throw new Error('not implemented');
-};
+): number {
+  return steps.filter((step) => completed.includes(step.id)).length;
+}
 
-export const nextPendingStep: (
+export function nextPendingStep(
   steps: readonly GuideStep[],
   completed: readonly string[],
-) => GuideStep | undefined = () => {
-  throw new Error('not implemented');
-};
+): GuideStep | undefined {
+  return steps.find((step) => !completed.includes(step.id));
+}

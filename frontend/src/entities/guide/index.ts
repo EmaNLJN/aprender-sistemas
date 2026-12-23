@@ -14,6 +14,7 @@ export type {
 export { mergeRouteProgress } from './model/route-progress';
 export type { RouteNotes, RouteProgressV1 } from './model/route-progress';
 export { MILESTONE_IDS } from './model/milestone-ids';
+export { countCompletedSteps, nextPendingStep, trackSteps } from './model/route-selectors';
 export { PROJECT_MILESTONES, milestoneHint, milestoneId } from './model/project-milestones';
 export {
   ROUTE_FORMAT_ERROR,
