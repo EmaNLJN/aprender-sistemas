@@ -426,7 +426,7 @@ Cada una se hace en una copia descartable del último commit, una por vez y sin 
 | 10 | Sacar `routeStore.changes.subscribe(updateSaveLabel)` | `app.js` | `node qa/app-shell-check.ts`: «un guardado de otro consumidor actualiza el pie»; E2E (h) |
 | 11 | Mover el bloque de 850 px después del primero de 590 px | `library.css` | El barrido (§5.2), con el multiconjunto en 0 |
 | 12 | Sacar el `<span className="sr-only" />` del enlace | `ResourceCard.tsx` | E2E de F1, `css-contract` R5 |
-| 13 | Duplicar el campo de búsqueda | `LibraryFiltersBar.tsx` | E2E de F1, `css-contract` R4 (`getByRole('searchbox')` estricto) |
+| 13 | Duplicar el campo de búsqueda | `LibraryFiltersBar.tsx` | E2E de la Biblioteca, (a), (b) y (d), y la spec de la página: sus localizadores por rol son estrictos. `css-contract` R4 no la detecta, porque `computedStyle` mide el primer elemento |
 | 14 | Sacar la rama `biblioteca` de `withLanguageQuery` | `url-grammar.ts` | La spec de la gramática («keeps the library filters…») y el E2E (l) |
 
 **Esperado:** 14 de 14 fallan en la prueba prevista. Si una no falla, la protección no existe: se informa y se corrige la prueba antes del PR.
