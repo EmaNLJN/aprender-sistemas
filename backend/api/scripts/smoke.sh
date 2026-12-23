@@ -107,6 +107,7 @@ check "$(docker compose config --services | grep -cx db-grants)" 0 \
 check "$(docker compose --profile ops config --services | grep -cx db-grants)" 1 \
   "db-grants existe con el perfil ops"
 
+check "$(docker compose ps --all --format '{{.State}} {{.ExitCode}}' grants)" 'exited 0' "el servicio grants terminó bien"
 check "$(docker compose ps --status running --services | grep -cx worker-mail)" 1 "el servicio worker-mail corre"
 check "$(can_resolve worker-mail mysql) $(can_resolve worker-mail php)" 'si no' \
   "worker-mail resuelve mysql y no php: sólo comparte red con mysql (es la única excepción del DNS cerrado)"

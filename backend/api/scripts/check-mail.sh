@@ -13,9 +13,13 @@ admin_jar=""
 student_jar=""
 guest_jar=""
 student_id=""
+admin_email=""
+student_email=""
+invited=""
+new_email=""
+registered=""
 kinds=""
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-started_sql=$(date -u '+%Y-%m-%d %H:%M:%S')
 mailpit="http://127.0.0.1:${MAILPIT_PORT:-8025}"
 
 check() {
@@ -34,7 +38,10 @@ abort() {
 
 cleanup() {
   ledger_ids=${student_id:-0}
-  check_account_sql "DELETE FROM users WHERE email LIKE 'check-%@taller.invalid'; DELETE FROM invitations WHERE email LIKE 'check-%@taller.invalid'; DELETE FROM password_reset_tokens WHERE email LIKE 'check-%@taller.invalid'; DELETE FROM account_deletions WHERE user_id IN ($ledger_ids); DELETE FROM failed_jobs WHERE queue = 'mail' AND failed_at >= '$started_sql'" >/dev/null 2>&1
+  # Only the addresses of this run. Failed jobs stay: their payload is encrypted, so they cannot be told apart
+  # from somebody else's, and the scheduler prunes them after 7 days.
+  own="'$admin_email', '$student_email', '$invited', '$new_email', '$registered'"
+  check_account_sql "DELETE FROM users WHERE email IN ($own); DELETE FROM invitations WHERE email IN ($own); DELETE FROM password_reset_tokens WHERE email IN ($own); DELETE FROM account_deletions WHERE user_id IN ($ledger_ids)" >/dev/null 2>&1
   check_account_close
   rm -f "$body" "$seen" "$admin_jar" "$student_jar" "$guest_jar"
 }
@@ -147,6 +154,7 @@ echo "== Cuentas de prueba"
 check_account_open "$base" admin || abort "no se pudo abrir el admin de prueba"
 admin_jar=$CHECK_ACCOUNT_JAR
 admin_password=$CHECK_ACCOUNT_PASSWORD
+admin_email=$CHECK_ACCOUNT_EMAIL
 admin_id=$(session_user_id "$admin_jar")
 check_account_open "$base" student || abort "no se pudo abrir el estudiante de prueba"
 student_jar=$CHECK_ACCOUNT_JAR
@@ -182,6 +190,7 @@ reset_with() {
 
 if [ "${CHECK_MAIL_EXPECT:-}" = failed ]; then
   echo "== Proveedor caído"
+  failed_before=$(check_account_sql "SELECT COALESCE(MAX(id), 0) FROM failed_jobs")
   invite_by_mail
   check "$(awk -v seconds="$request_seconds" 'BEGIN { print (seconds < 1) ? "si" : "no" }')" si \
     "el pedido no esperó al proveedor ($request_seconds s)"
@@ -190,7 +199,7 @@ if [ "${CHECK_MAIL_EXPECT:-}" = failed ]; then
   else
     check no si "la invitación queda con send_failed_at en menos de un minuto"
   fi
-  check "$(check_account_sql "SELECT COUNT(*) > 0 FROM failed_jobs WHERE queue = 'mail'")" 1 "failed_jobs tiene la fila"
+  check "$(check_account_sql "SELECT COUNT(*) > 0 FROM failed_jobs WHERE queue = 'mail' AND id > $failed_before")" 1 "failed_jobs tiene la fila"
   check "$(check_account_sql "SELECT COUNT(*) FROM failed_jobs WHERE queue = 'mail' AND (exception LIKE '%$invited%' OR payload LIKE '%$invited%')")" 0 \
     "failed_jobs no tiene la dirección"
   check "$(worker_logs | grep -c '"message":"mail.failed"' | awk '{ print ($1 > 0) ? "si" : "no" }')" si "worker-mail registra mail.failed"
