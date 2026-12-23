@@ -10,6 +10,17 @@ final class NetworkKey
 
     public static function of(?string $ip): string
     {
+        return self::keyOf($ip, 8, 'v6:');
+    }
+
+    /** IPv6 by /48: one host gets a whole prefix, so a narrower key would let it register without limit. */
+    public static function wide(?string $ip): string
+    {
+        return self::keyOf($ip, 6, 'v6w:');
+    }
+
+    private static function keyOf(?string $ip, int $prefixBytes, string $tag): string
+    {
         if ($ip === null) {
             return self::UNKNOWN;
         }
@@ -28,6 +39,6 @@ final class NetworkKey
             return (string) inet_ntop(substr($packed, 12));
         }
 
-        return 'v6:'.bin2hex(substr($packed, 0, 8));
+        return $tag.bin2hex(substr($packed, 0, $prefixBytes));
     }
 }

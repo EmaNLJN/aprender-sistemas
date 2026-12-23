@@ -1,5 +1,7 @@
 # Data Model: C3c · Correo
 
+**Estado**: en implementación.
+
 **Input**: [spec.md](./spec.md), ADR 0006 §5.5 (`mail_jobs`) y D21, el `data-model.md` de C3a (`invitations`, `users` y `password_reset_tokens`) y el de C3b (`account_deletions`), y [research.md](./research.md).
 
 C3c crea **una tabla**, `mail_jobs`. Del resto, sólo cambia qué se escribe en columnas que ya existen, quién puede escribirlas y qué viaja dentro de los trabajos. La tabla nueva no tiene `user_id`, así que no entra en `UserData` (C3b).

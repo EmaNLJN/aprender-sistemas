@@ -85,4 +85,21 @@ test('without a Docker socket it fails saying so and leaves no empty group id', 
   assert.equal(valueOf(workspace.envFile, 'EXECUTOR_DOCKER_GID'), undefined);
 });
 
+test('it adds a 48-hex password for the mail database user and keeps it afterwards', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run().status, 0);
+  const password = valueOf(workspace.envFile, 'MAIL_DB_PASSWORD') ?? '';
+  assert.match(password, /^[0-9a-f]{48}$/);
+  assert.equal(workspace.run().status, 0);
+  assert.equal(valueOf(workspace.envFile, 'MAIL_DB_PASSWORD'), password);
+});
+
+test('an empty mail database password fails saying what to do', () => {
+  const workspace = createWorkspace();
+  writeFileSync(workspace.envFile, 'MAIL_DB_PASSWORD=\n');
+  const result = workspace.run();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /MAIL_DB_PASSWORD está vacía/);
+});
+
 done();

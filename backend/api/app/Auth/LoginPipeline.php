@@ -4,14 +4,11 @@ namespace App\Auth;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Timebox;
 
 /** The sign-in steps of ADR 0006 §4.2, in order (research.md, R6). */
 final class LoginPipeline
 {
-    public const AUTHENTICATED_AT_KEY = 'taller.authenticated_at';
-
     private const MINIMUM_MICROSECONDS = 200_000;
 
     public function __construct(
@@ -45,7 +42,7 @@ final class LoginPipeline
         );
         if ($outcome->result === LoginResult::Success && $user !== null) {
             $this->clearCounters($emailKey, $network, $device);
-            $this->openSession($user, $remember, $request);
+            CurrentSession::start($user, $remember && $user->role === Role::Student);
         }
 
         return $outcome;
@@ -106,11 +103,5 @@ final class LoginPipeline
         }
 
         $this->deviceCookie->clear($device);
-    }
-
-    private function openSession(User $user, bool $remember, Request $request): void
-    {
-        Auth::guard('web')->login($user, $remember && $user->role === Role::Student);
-        $request->session()->put(self::AUTHENTICATED_AT_KEY, now()->getTimestamp());
     }
 }

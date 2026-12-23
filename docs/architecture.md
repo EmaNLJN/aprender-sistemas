@@ -56,6 +56,7 @@ La estructura actual es plana y se organiza por responsabilidad y prefijo:
 | Servicio web, API y preview: Nginx, PHP-FPM, MySQL y migraciones | `dist/` entero, con el HTML y su contenido; `frontend/Dockerfile`, `compose.yaml` (raíz, incluye `docker/compose.yaml`), `docker/compose.preview.yaml`, `docker/nginx/nginx.conf` |
 | API Laravel del ADR 0004: rutas, configuración, migraciones, pruebas Pest e imagen PHP-FPM | `backend/api/` (reglas en `backend/api/AGENTS.md`) |
 | Identidad y acceso (ADR 0006, C3a) | `backend/api/app/Auth/` (contraseñas, invitaciones, bloqueo y sesiones), `backend/api/app/Http/` (`ApiCode`, `ApiError`, middleware y controladores), `backend/api/routes/api/` (un archivo por característica) y los contratos de `specs/004-c3-identidad-acceso/contracts/` |
+| Correo (C3c) | `backend/api/app/Mail/` (la puerta `Mailbox`, el mensaje de texto, el plazo y los registros), `backend/api/app/Jobs/{SendMail,SendPasswordResetLink}.php`, `backend/api/routes/api/{recovery,registration}.php`, el servicio `worker-mail` de `docker/compose.yaml` y los usuarios de MySQL en `docker/mysql/`. Contratos en `specs/011-c3c-correo/contracts/` |
 | Comprobaciones e investigación educativa | `qa/*-check.ts`, `qa/lib/`, `qa/fixtures/`, `qa/run-checks.ts`, `qa/research-*.md` |
 | Documentación del desarrollo | `AGENTS.md`, `docs/` |
 | Planificación con Spec Kit, del backend y del front | `specs/` (una hoja de ruta por épico y una carpeta por feature), `.specify/` (constitución, plantillas, scripts y extensión `bug`) |

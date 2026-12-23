@@ -6,6 +6,7 @@ use App\Auth\BlockedPasswords;
 use App\Auth\Events\AccountRestricted;
 use App\Auth\Limiters;
 use App\Http\ProgressLimiters;
+use App\Mail\WarnLocalAppUrl;
 use App\Progress\ChangesReader;
 use App\Progress\Import\DatabaseLegacyWriter;
 use App\Progress\Import\LegacyWriter;
@@ -17,6 +18,7 @@ use App\Runs\Execution\CancelRunsOfRestrictedAccount;
 use App\Runs\Execution\RunExecution;
 use App\Runs\Execution\RunProcessor;
 use App\Runs\RunLimiters;
+use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,5 +40,6 @@ class AppServiceProvider extends ServiceProvider
         RunLimiters::register();
         ProgressLimiters::register();
         Event::listen(AccountRestricted::class, CancelRunsOfRestrictedAccount::class);
+        Event::listen(WorkerStarting::class, WarnLocalAppUrl::class);
     }
 }
