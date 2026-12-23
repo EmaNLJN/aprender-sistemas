@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { createBootHarness, describeError } from './lib/boot-harness.ts';
-import { evaluateBuiltPage, readBuiltContent, readBuiltPage } from './lib/built-page.ts';
+import { evaluateBuiltPage, readBuiltPage } from './lib/built-page.ts';
 import { curriculumMeta } from './lib/content-document.ts';
-import { createContentServer } from './lib/content-server.ts';
+import { createContentServer, PORTION_URLS, SESSION_PATH } from './lib/content-server.ts';
 import { repoRoot } from './lib/sources.ts';
 import { portionsOf, sha256Hex } from '../tools/content/meta.ts';
 
@@ -46,7 +46,6 @@ function oracleGlobals(): Record<string, unknown> {
 }
 
 const meta = curriculumMeta();
-const builtContent = readBuiltContent();
 const server = createContentServer();
 const harness = createBootHarness({ fetch: server.fetch });
 const page = readBuiltPage();
@@ -72,13 +71,10 @@ test('the bundle boots without errors', () => {
   assert.deepEqual(harness.errors, []);
 });
 
-test('the bundle publishes the content once and asks for the file once', () => {
+test('the bundle asks for the session and the 17 portions once, and publishes once', () => {
   assert.equal(harness.published.length, 1);
-  assert.deepEqual(server.requests, [`/content/${builtContent.fileName}`]);
-});
-
-test('the served file has the generator bytes (documentHash)', () => {
-  assert.equal(sha256Hex(builtContent.bytes.toString('utf8')), meta.documentHash);
+  assert.deepEqual(server.sessionRequests, [SESSION_PATH]);
+  assert.deepEqual(server.requests, PORTION_URLS);
 });
 
 test('the published content has the 17 portions of the generator', () => {
