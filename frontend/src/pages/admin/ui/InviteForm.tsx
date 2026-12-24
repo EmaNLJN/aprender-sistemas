@@ -1,13 +1,19 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { AccountRole } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
-import { ServerError, messagesOf, showFailure, useRetryCountdown } from '../../../shared/ui/form';
+import {
+  messagesOf,
+  showFailure,
+  useRetryCountdown,
+  type FailureDescription,
+} from '../../../shared/ui/form';
 import { invite } from '../api/admin-endpoints';
 import { checkEmailCount, emailMessages, isEmailsField, splitEmails } from '../model/emails';
 import { reactionTo } from '../model/react-to-failure';
 import type { AdminOutcome, InviteEntry } from '../model/types';
 import EmailsField from './EmailsField';
+import FailureNotice from './FailureNotice';
 
 interface InviteValues {
   emails: string;
@@ -38,6 +44,7 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
   const headingId = useId();
   const roleId = useId();
   const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const [failure, setFailure] = useState<FailureDescription | null>(null);
   const {
     register,
     handleSubmit,
@@ -50,6 +57,7 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
   });
 
   const submit = ({ emails, role }: InviteValues): void => {
+    setFailure(null);
     const sent = splitEmails(emails);
     const send: SendInvitations = async () => {
       const invited = await invite(client, adminId, sent, role);
@@ -61,7 +69,9 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
       if (reaction.kind !== 'show') return;
       const { description } = reaction;
       const fieldMessages = { emails: emailMessages(description.fieldMessages, sent) };
-      showFailure(setError, { ...description, fieldMessages }, VISIBLE_FIELDS);
+      const inTheField = { ...description, fieldMessages, generalMessages: [] };
+      showFailure(setError, inTheField, VISIBLE_FIELDS);
+      setFailure(description);
       if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
     };
     onSend({ send, reportFailure }, submitButtonRef.current);
@@ -78,10 +88,7 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
       <p className="form-hint">
         El taller todavía no manda correos: copiá cada enlace y entregáselo a su persona.
       </p>
-      <ServerError
-        messages={messagesOf(errors.root?.serverError)}
-        takeFocus={errors.emails === undefined}
-      />
+      <FailureNotice failure={failure} takeFocus={errors.emails === undefined} />
       <EmailsField
         registration={register('emails', { validate: checkEmailCount })}
         messages={messagesOf(errors.emails)}
@@ -103,11 +110,18 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
           Una invitación de admin vence a las 48 horas; la de un alumno, a los 7 días.
         </p>
       </div>
-      <div className="form-actions">
-        <button ref={submitButtonRef} type="submit" className="button" disabled={countdown.waiting}>
-          Crear las invitaciones
-        </button>
-      </div>
+      {failure?.offerReload === true ? null : (
+        <div className="form-actions">
+          <button
+            ref={submitButtonRef}
+            type="submit"
+            className="button"
+            disabled={countdown.waiting}
+          >
+            Crear las invitaciones
+          </button>
+        </div>
+      )}
     </form>
   );
 };
