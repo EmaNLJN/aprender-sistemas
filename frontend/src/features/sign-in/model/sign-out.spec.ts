@@ -210,6 +210,24 @@ describe('signOut with the progress of the account', () => {
     },
   );
 
+  it('applies a discard too when renewing the token finds the other account', async () => {
+    const { client } = clientWith([
+      { status: 419, json: { message: 'La página venció.', code: 'csrf_token_mismatch' } },
+      { status: 200, json: { user: { id: 52 } } },
+    ]);
+    const { progress, events } = progressThat(2);
+    const choose = async () => 'discard' as const;
+    const outcome = await signOut({
+      client,
+      userId: 41,
+      forgetContentCopy: forget,
+      progress,
+      choose,
+    });
+    expect(outcome).toMatchObject({ kind: 'failed', failure: { kind: 'account-changed' } });
+    expect(events).toEqual(['flush', 'after discard']);
+  });
+
   it('keeps what was to be discarded when the sign-out fails for another reason', async () => {
     const { client } = clientWith([
       { status: 500, json: { message: 'Falló.', code: 'server_error' } },

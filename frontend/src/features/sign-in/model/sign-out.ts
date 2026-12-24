@@ -56,7 +56,10 @@ function alreadySignedOut(failure: ApiFailure): boolean {
 // With another account in the session this one is signed out already: what the person chose to
 // lose goes now, though the logout fails and says so.
 function losesAnyway(failure: ApiFailure, choice: SignOutChoice): boolean {
-  return choice === 'discard' && failure.kind === 'response' && failure.code === ACCOUNT_MISMATCH;
+  if (choice !== 'discard') return false;
+  // `account-changed` is what renewing an expired token finds.
+  if (failure.kind === 'account-changed') return true;
+  return failure.kind === 'response' && failure.code === ACCOUNT_MISMATCH;
 }
 
 // FR-068 of D1: the queue goes before the sign-out. Only the person discards (F13): «keep» also
