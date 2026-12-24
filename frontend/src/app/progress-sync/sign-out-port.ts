@@ -1,6 +1,5 @@
 import { sessionStore } from '../../entities/session';
 import {
-  EPOCH_COPY_KEY,
   createSpaceStorage,
   createTabStorage,
   queuedIds,
@@ -12,6 +11,7 @@ import {
   appProgressSync,
   bootedProgressSync,
   browserEnvironment,
+  discardSpace,
   endRunningProgressSync,
   type ProgressEnvironment,
 } from './app-progress-sync';
@@ -40,14 +40,6 @@ export function createSignOutPort(
     return createSpaceStorage(userId, first, ...others);
   }
 
-  // What was set aside by a «Borrar todo» stays, as the engine leaves it.
-  function discardSpace(userId: number): void {
-    const space = spaceOf(userId);
-    const setAside = space.getItem(EPOCH_COPY_KEY);
-    space.clear();
-    if (setAside !== null) space.setItem(EPOCH_COPY_KEY, setAside);
-  }
-
   return {
     async flushNow() {
       if (await bootedProgressSync()) return appProgressSync().flushNow();
@@ -58,7 +50,7 @@ export function createSignOutPort(
     afterSignOut(choice) {
       const userId = account();
       if (!endRunningProgressSync(choice) && userId !== null) {
-        if (choice === 'discard' || unsentOf(userId) === 0) discardSpace(userId);
+        if (choice === 'discard' || unsentOf(userId) === 0) discardSpace(userId, places());
       }
       forgetRememberedAccount(environment.localStorage());
       if (userId !== null) tellTabs(userId, 'signed-out');

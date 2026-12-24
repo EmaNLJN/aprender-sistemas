@@ -5,6 +5,7 @@ export type TabNews = 'news' | 'signed-out';
 interface OwnChannel {
   readonly userId: number;
   readonly channel: BroadcastChannel;
+  hear: (news: unknown) => void;
 }
 
 let own: OwnChannel | null = null;
@@ -14,11 +15,18 @@ function openChannel(userId: number): BroadcastChannel | null {
   return typeof Channel === 'function' ? new Channel(`taller-v2:${userId}`) : null;
 }
 
+// Joining again the same account only changes who hears.
 export function joinTabs(userId: number, hear: (news: unknown) => void): void {
+  if (own?.userId === userId) {
+    own.hear = hear;
+    return;
+  }
   const channel = openChannel(userId);
   if (channel === null) return;
-  channel.addEventListener('message', ({ data }) => hear(data));
-  own = { userId, channel };
+  own?.channel.close();
+  const joined: OwnChannel = { userId, channel, hear };
+  channel.addEventListener('message', ({ data }) => joined.hear(data));
+  own = joined;
 }
 
 export function tellTabs(userId: number, news: TabNews): void {

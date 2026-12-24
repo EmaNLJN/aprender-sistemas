@@ -3,7 +3,7 @@ import { requestSignIn, type RequestSignIn } from '../../features/sign-in';
 import { forgetContentCopy } from '../../shared/api/content';
 import { apiClient } from '../account/api-client';
 import { mountAccountRoot } from '../account/mount-account-root';
-import { browserEnvironment } from '../progress-sync/app-progress-sync';
+import { browserEnvironment, watchForSignOut } from '../progress-sync/app-progress-sync';
 import { createTokenStage } from './access-tokens';
 import { createAttemptBudget } from './attempt-budget';
 import { createSessionGate, type SessionStage } from './session-gate';
@@ -16,7 +16,7 @@ const LOADING_DELAY_MS = 400;
 const fetchFromApi = (request: { readonly signal: AbortSignal }) =>
   fetchSession(apiClient, request);
 const storeSession = (snapshot: SessionSnapshot): void => {
-  storeSessionSnapshot(snapshot, () => browserEnvironment.localStorage());
+  storeSessionSnapshot(snapshot, () => browserEnvironment.localStorage(), watchForSignOut);
 };
 
 export const attemptBudget = createAttemptBudget({

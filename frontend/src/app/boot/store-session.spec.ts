@@ -15,7 +15,11 @@ describe('storeSessionSnapshot', () => {
   it('publishes the session and forgets the account that the server no longer knows here', () => {
     const local = browserWith('41');
 
-    storeSessionSnapshot(snapshot(null), () => local);
+    const watch = vi.fn();
+
+    storeSessionSnapshot(snapshot(null), () => local, watch);
+
+    expect(watch).not.toHaveBeenCalled();
 
     expect(sessionStore.getState().status).toBe('signed-out');
     expect(local.getItem('taller-v2-cuenta')).toBeNull();
@@ -24,7 +28,12 @@ describe('storeSessionSnapshot', () => {
   it('does not even open the storage while there is a session', () => {
     const open = vi.fn(() => browserWith('41'));
 
-    storeSessionSnapshot(snapshot({ id: 41 }), open);
+    const watch = vi.fn();
+
+    storeSessionSnapshot(snapshot({ id: 41 }), open, watch);
+
+    // Before the content and the space: a sign-out in another tab may arrive meanwhile.
+    expect(watch).toHaveBeenCalledWith(41);
 
     expect(open).not.toHaveBeenCalled();
   });
