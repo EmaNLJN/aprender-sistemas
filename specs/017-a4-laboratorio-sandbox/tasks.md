@@ -55,4 +55,4 @@ description: "Tareas de A4, el laboratorio con el sandbox propio: un registro li
 - [x] T026 [P] La medición de SC-007 en `qa/api-runs-check.ts` (plan §6.4)
 - [x] T027 La documentación: `AGENTS.md`, `README.md`, `qa/AGENTS.md`, `docs/architecture.md` y el ADR 0008 (plan §6.5)
 - [x] T028 La verificación manual contra el stack con gVisor (D3, el usuario, 2026-10-28), con el usuario (plan §6.6; `quickstart.md` §6)
-- [ ] T029 Compuerta final y PR (plan §6.7; `quickstart.md` §7)
+- [x] T029 Compuerta final y PR (plan §6.7; `quickstart.md` §7)
