@@ -275,3 +275,33 @@ describe('the requests of a paged list', () => {
     expect(result.current.page?.meta).toEqual({ page: 1, lastPage: 1, total: 25 });
   });
 });
+
+describe('a list left without rows while it asks again', () => {
+  it('says that it loads instead of that there is nothing', async () => {
+    const load = vi
+      .fn<LoadPage<Query, Item>>()
+      .mockResolvedValueOnce(pageOf([{ id: 26, name: 'Zoe Sosa' }], 1, 1, 1))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const Revoker = () => {
+      const list = usePagedList(load, FIRST, 1);
+      const revoke = () => {
+        list.remove(26);
+        list.reload();
+      };
+      return (
+        <ListView list={list} texts={TEXTS} onClear={() => list.search(FIRST)}>
+          {(items) => (
+            <button type="button" onClick={revoke}>
+              {items.map((item) => item.name)}
+            </button>
+          )}
+        </ListView>
+      );
+    };
+    render(<Revoker />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Zoe Sosa' }));
+    expect(screen.getByText('Cargando las cuentas…')).toBeInTheDocument();
+    expect(screen.queryByText(TEXTS.empty)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Limpiar los filtros' })).toBeNull();
+  });
+});
