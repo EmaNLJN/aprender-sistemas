@@ -173,6 +173,18 @@ describe('downloading the data of the account', () => {
     expect(save).toHaveBeenCalledOnce();
   });
 
+  it('saves nothing when a 200 does not bring the data', async () => {
+    const { user, save } = renderDownload([
+      CONFIRMED,
+      { status: 200, text: '<!DOCTYPE html><title>Portal</title>', headers: ATTACHMENT },
+    ]);
+    await download(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El taller no respondió como esperábamos. Probá de nuevo en un rato.',
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('does not export when the dialog closed while the password was being confirmed', async () => {
     const held = holdFirstReply([CONFIRMED, EXPORTED]);
     const save = vi.fn<Save>();

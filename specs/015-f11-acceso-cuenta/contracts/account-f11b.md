@@ -122,6 +122,8 @@ export interface AccountFile {
   readonly filename: string; // el de Content-Disposition, o 'taller-datos.json'
 }
 export function changePassword(client: ApiClient, userId: number, change: PasswordChange): Promise<AccountOutcome<true>>;
+// Guarda sólo datos de verdad (FR-022): sobre los mismos bytes, comprueba que son un objeto JSON con
+// `format` de texto. Si no (HTML con 200, JSON cortado), la falla es { kind: 'unexpected', status }.
 export function exportAccountData(client: ApiClient, userId: number): Promise<AccountOutcome<AccountFile>>;
 export function deleteAccount(client: ApiClient, userId: number): Promise<AccountOutcome<string | null>>; // el mensaje del 202, o null
 

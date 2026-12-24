@@ -67,6 +67,20 @@ describe('exportAccountData', () => {
     expect(result.ok ? result.value.filename : null).toBe('taller-datos.json');
   });
 
+  it.each([
+    ['a page of a wifi portal', '<!DOCTYPE html><title>Portal</title>'],
+    ['a cut JSON', '{"format":"taller-export-2","attempts":[{"id":1}'],
+    ['a list', '[{"format":"taller-export-2"}]'],
+    ['an object without a format', '{"message":"Algo salió mal.","code":"server_error"}'],
+    ['a format that is not text', '{"format":2}'],
+  ])('gives an unexpected failure, and no file, for %s', async (_name, text) => {
+    const { client } = clientWith([{ status: 200, text }]);
+    expect(await exportAccountData(client, ANA_ID)).toEqual({
+      ok: false,
+      failure: { kind: 'unexpected', status: 200 },
+    });
+  });
+
   it('gives back the failure of an expired confirmation', async () => {
     const { client } = clientWith([
       {
