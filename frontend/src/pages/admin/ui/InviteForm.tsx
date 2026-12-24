@@ -10,6 +10,7 @@ import {
 } from '../../../shared/ui/form';
 import { invite } from '../api/admin-endpoints';
 import { checkEmailCount, emailMessages, isEmailsField, splitEmails } from '../model/emails';
+import { MAYBE_INVITED, mayHaveInvited } from '../model/link-texts';
 import { reactionTo } from '../model/react-to-failure';
 import type { AdminOutcome, InviteEntry } from '../model/types';
 import EmailsField from './EmailsField';
@@ -71,7 +72,8 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
       const fieldMessages = { emails: emailMessages(description.fieldMessages, sent) };
       const inTheField = { ...description, fieldMessages, generalMessages: [] };
       showFailure(setError, inTheField, VISIBLE_FIELDS);
-      setFailure(description);
+      const lost = mayHaveInvited(failure) ? [MAYBE_INVITED] : [];
+      setFailure({ ...description, generalMessages: [...description.generalMessages, ...lost] });
       if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
     };
     onSend({ send, reportFailure }, submitButtonRef.current);

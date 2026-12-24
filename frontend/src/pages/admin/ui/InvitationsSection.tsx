@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { invitationTexts } from '../model/invitation-texts';
+import { mayHaveInvited } from '../model/link-texts';
 import { resendInvitation, listInvitations, revokeInvitation } from '../api/admin-endpoints';
 import usePagedList from '../lib/use-paged-list';
 import { ROLE_FILTER, STATE_FILTER } from '../model/labels';
@@ -92,13 +93,17 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
       list.reload();
       return { kind: 'links', entries: outcome.value };
     };
+    const handBack = (failure: ApiFailure): void => {
+      if (mayHaveInvited(failure)) list.reload();
+      batch.reportFailure(failure);
+    };
     actions.open(
       {
         start: {
           kind: 'send',
           title: INVITE_TITLE,
           pendingLabel: 'Creando…',
-          handBack: batch.reportFailure,
+          handBack,
         },
         notFoundMessage: '',
         send,

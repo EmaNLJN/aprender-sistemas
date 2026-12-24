@@ -488,3 +488,40 @@ describe('a failure that asks to reload', () => {
     },
   );
 });
+
+describe('a batch whose answer was lost', () => {
+  const MAYBE =
+    'Puede que las invitaciones se hayan creado igual: mirá la lista antes de volver a mandarlas.';
+  const reads = (calls: ReturnType<typeof renderSection>['calls']) =>
+    calls.filter((call) => call.method === 'GET');
+
+  it.each([
+    ['a network error', 'network-error' as const],
+    ['a 504', { status: 504, text: 'Gateway Timeout' }],
+    ['a 500', { status: 500, json: { message: 'Algo falló.', code: 'server_error' } }],
+    ['an unreadable answer', { status: 200, text: 'not json' }],
+  ])('says they may exist and asks for the list again after %s', async (_, reply) => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([]) },
+      reply,
+      { status: 200, json: pageBody([FROM_CONSOLE]) },
+    ]);
+    await user.type(emailsField(), 'ana@x.com');
+    await user.click(submitButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(MAYBE);
+    await waitFor(() => expect(reads(calls)).toHaveLength(2));
+    expect(emailsField()).toHaveValue('ana@x.com');
+  });
+
+  it('says nothing of the kind when the server refused the batch', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([]) },
+      invalid({ 'emails.0': ['Este email no es válido.'] }),
+    ]);
+    await user.type(emailsField(), 'ana@x');
+    await user.click(submitButton());
+    await screen.findByText('ana@x: Este email no es válido.');
+    expect(screen.queryByText(MAYBE)).toBeNull();
+    expect(reads(calls)).toHaveLength(1);
+  });
+});
