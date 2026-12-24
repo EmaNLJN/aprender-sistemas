@@ -22,7 +22,7 @@ export {
 export type { EnumerableStorage, SpaceStorage } from './model/account-space';
 export { blankSnapshot } from './model/progress-snapshot';
 export type { ProgressContext, ProgressSnapshot } from './model/progress-snapshot';
-export type { Language } from './model/operations';
+export { LANGUAGES, type Language } from './model/operations';
 export { readV1Candidate } from './model/v1-import';
 export type { V1Keys, V1Parsers } from './model/v1-import';
 export { BUSY } from './model/sync-texts';

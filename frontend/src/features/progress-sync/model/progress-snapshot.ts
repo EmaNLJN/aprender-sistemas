@@ -24,6 +24,9 @@ export interface ProgressContext {
   knowsGuideStep(stepId: string): boolean;
   knowsGuideResource(resourceId: string): boolean;
   knowsMilestone(itemKey: string): boolean;
+  workshopsBuiltOn(
+    exerciseId: string,
+  ): readonly { readonly workshopId: string; readonly language: Language }[];
   knowsWorkshop(workshopId: string, language: Language): boolean;
   knowsObjective(workshopId: string, language: Language, objectiveKey: string): boolean;
   stepKeyAt(workshopId: string, language: Language, position: number): string | null;

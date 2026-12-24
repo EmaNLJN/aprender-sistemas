@@ -182,6 +182,31 @@ function workshopRecordOf(
   return systems.records[key];
 }
 
+// A proof of the server is the evidence the code seals ask for; `solvedAt` alone may come from a v1
+// without one.
+function applyProofs(
+  snapshot: ProgressSnapshot,
+  areas: ProgressAreas,
+  context: ProgressContext,
+): void {
+  for (const row of areas.exercises) {
+    if (row.proof === null) continue;
+    if (context.knowsCampaignMission(row.exerciseId)) sealMission(snapshot.campaign, row);
+    for (const { workshopId, language } of context.workshopsBuiltOn(row.exerciseId))
+      workshopRecordOf(snapshot.systems, language, workshopId).code = true;
+  }
+}
+
+// The marks of prediction and help as `sealFromLabRecord` derives them.
+function sealMission(campaign: CampaignStateV1, row: ExerciseRow): void {
+  const local = campaign.seals[row.exerciseId];
+  campaign.seals[row.exerciseId] = {
+    code: true,
+    prediction: local?.prediction === true || row.predictionCorrect.value,
+    assisted: local?.assisted === true || row.assisted || row.solutionSeen,
+  };
+}
+
 function applyWorkshopProgress(
   systems: SystemsStateV1,
   areas: ProgressAreas,
@@ -311,6 +336,7 @@ export function applyRows(
   applySeals(next.campaign, areas, context);
   applyWorkshopProgress(next.systems, areas, pending, context);
   applyWorkshopMarks(next.systems, areas, pending, context);
+  applyProofs(next, areas, context);
   applyRoute(next.route, areas, pending, context);
   applyPreferences(next, areas, pending, context);
   return next;
