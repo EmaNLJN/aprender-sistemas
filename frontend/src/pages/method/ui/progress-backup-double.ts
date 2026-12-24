@@ -5,6 +5,8 @@ import type {
   ProgressFile,
   ProgressImportPlan,
   ProgressNotice,
+  ResetConfirmation,
+  ResetOutcome,
 } from '../../../features/progress-backup';
 
 const PLAN: ProgressImportPlan = {
@@ -22,6 +24,9 @@ export class ProgressBackupDouble implements ProgressBackup {
   importNotice = 'Copia importada y combinada con tu avance actual.';
   resetNotice = 'Progreso reiniciado. Un nuevo comienzo.';
   planFailure: Error | null = null;
+  resetOutcomes: ResetOutcome[] = [];
+  confirmations: (ResetConfirmation | undefined)[] = [];
+  hold: Promise<void> | null = null;
   onApplyImport: () => void = () => undefined;
   onResetAll: () => void = () => undefined;
 
@@ -52,8 +57,12 @@ export class ProgressBackupDouble implements ProgressBackup {
     return { notice: this.importNotice };
   }
 
-  async resetAll(): ReturnType<ProgressBackup['resetAll']> {
+  async resetAll(confirmation?: ResetConfirmation): Promise<ResetOutcome> {
     this.calls.push('resetAll');
+    this.confirmations.push(confirmation);
+    if (this.hold !== null) await this.hold;
+    const queued = this.resetOutcomes.shift();
+    if (queued !== undefined) return queued;
     this.onResetAll();
     return { notice: this.resetNotice };
   }

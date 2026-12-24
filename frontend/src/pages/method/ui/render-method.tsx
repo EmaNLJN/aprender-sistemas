@@ -52,6 +52,7 @@ export function renderMethod(
       progressBackup={backup}
       store={store}
       notify={(message) => events.push(`notify ${message}`)}
+      reloadDocument={() => events.push('reload')}
     />,
   );
   return { ...view, store, storage, backup, events };

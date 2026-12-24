@@ -343,6 +343,7 @@ describe('Borrar todo, local', () => {
     await user.click(opener);
     const dialog = screen.getByRole('dialog', { name: '¿Borrar tu progreso?' });
     dialog.addEventListener('close', () => rig.events.push('close'));
+    await user.type(screen.getByLabelText('Tu contraseña'), 'una contraseña larga');
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
     expect(rig.events).toEqual(['resetAll', `save ${ROUTE_KEY}`, 'close', `notify ${RESET_DONE}`]);
@@ -360,6 +361,7 @@ describe('Borrar todo, local', () => {
     rig.backup.resetNotice =
       'No se pudo borrar todo el progreso guardado. Recargá la página y volvé a intentarlo.';
     await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    await user.type(screen.getByLabelText('Tu contraseña'), 'una contraseña larga');
     await user.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar todo' }),
     );
