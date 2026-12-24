@@ -572,7 +572,16 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **Decide.** Si pasa, Q3 queda como está. Si el editor pierde el tema, la decisión vuelve al usuario (Q3, opción C) y no se degrada en silencio. Si aparece una violación de fuentes o imágenes `data:`, se ajusta `assetsInlineLimit` o la política con el valor mínimo.
 
-**Dueño y momento.** F, en la onda 1. **Resultado.** Se anota al correrla.
+**Dueño y momento.** F, en la onda 1.
+
+**Resultado (2026-12-24): pasa, con el nonce también en el editor (T012).** Q3 queda como está.
+- **Versiones:** Nginx 1.30.5 de la imagen sin privilegios fijada por el repositorio (con `--with-http_sub_module`), Vite 8.3.2, Playwright 1.63.0 con Chromium.
+- **Build:** sin `vite-plugin-singlefile`, con `html.cspNonce`, `cssCodeSplit: false` y `codeSplitting: false`, `dist/` queda con `index.html` (4 712 bytes), `assets/index-<huella>.js` (1 224 883), `assets/style-<huella>.css` (107 907) y los dos avisos de licencias. El HTML no tiene `<script>` ni `<style>` en línea y lleva el marcador tres veces (la `<meta property="csp-nonce">`, el script y la hoja). `bootSize` es 1 334 643 caracteres (base: 1 334 777). Sin `codeSplitting: false` salen 34 archivos de JS y dos `modulepreload`. El CSS no trae `url()` ni `@font-face`, así que `assetsInlineLimit` no cambia. `import(` sigue en 0 e `import.meta` baja de 20 a 3: las demás eran el envoltorio de precarga de Vite.
+- **Cabeceras:** dos `GET /` dan nonces distintos, el cuerpo lleva el mismo valor que su CSP (también con gzip), no hay `ETag` ni `Last-Modified`, y un pedido condicional responde 200.
+- **Recorrido:** contra el stack, con la CSP final (`connect-src 'self'`), comparado con el mismo recorrido sobre la base: las 8 vistas, los enlaces profundos, los 274 ejercicios, los talleres de Sistemas, el editor con autocompletado y búsqueda, una ejecución real, la celebración, las dos descargas (`blob:`), el ingreso, el alta, el restablecimiento, el aviso de privacidad, «Tu cuenta» con sus acciones y la administración.
+- **Sin el nonce en el editor:** 56 violaciones, todas `style-src-elem` en línea, del `<style>` que monta `style-mod` para CodeMirror. El editor pierde colores, tamaños y resaltado. No hubo ninguna otra violación.
+- **Con `EditorView.cspNonce`:** 0 violaciones, y los estilos computados del editor iguales a los de la base.
+- **Sin medir:** Firefox, la vista móvil, el restablecimiento por correo, los diálogos de acciones de la administración y la celebración de Campaña. Los toma el recorrido de T021.
 
 ### V3. La IP que ve Nginx
 
