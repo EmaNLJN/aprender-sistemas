@@ -115,6 +115,10 @@ export interface ProgressSyncEngine extends ProgressSync {
   onHidden(): void;
   onPageHide(): void;
   exclusive<T>(kind: 'import' | 'reset', task: () => Promise<T>, whenBusy: () => T): Promise<T>;
+  // Another tab of the account changed the copy or the queue: read them again, without the network.
+  onSpaceChanged(): void;
+  // Another tab chose «computadora compartida»: nothing more is written in the browser.
+  onSharedElsewhere(): void;
   // From the server's confirmation of «Borrar todo»: what is cleared next is not a change to send.
   beginOwnReset(): void;
   importFile(text: string): Promise<string>;
@@ -794,8 +798,31 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterFailure: handleFailure,
   });
 
+  function onSpaceChanged(): void {
+    if (session !== null && !stopped) refreshCounts();
+  }
+
+  // What the browser holds goes away with the choice: the queue, the copy and the older epoch stay
+  // in the memory of this document.
+  function moveOutOfBrowser(): void {
+    const { space } = opened();
+    const queue = queueRecord();
+    epochCopy = readEpochCopy(space) ?? epochCopy;
+    space.clear();
+    space.switchBacking(opened().createMemory());
+    writeRecord(space, QUEUE_KEY, queue);
+    writeRecord(space, COPY_KEY, copy);
+    if (epochCopy !== null) writeRecord(space, EPOCH_COPY_KEY, epochCopy);
+    patch({ mode: 'shared' });
+    refreshCounts();
+  }
+
   return {
     state,
+    onSpaceChanged,
+    onSharedElsewhere() {
+      if (session !== null && state.getState().mode !== 'shared') moveOutOfBrowser();
+    },
     isRunning: () => session !== null,
     boot,
     start,
@@ -878,15 +905,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       const options = opened();
       if (state.getState().mode === 'shared') return;
       options.rememberSharedMode(true);
-      const queue = queueRecord();
-      epochCopy = readEpochCopy(options.space) ?? epochCopy;
-      options.space.clear();
-      options.space.switchBacking(options.createMemory());
-      writeRecord(options.space, QUEUE_KEY, queue);
-      writeRecord(options.space, COPY_KEY, copy);
-      if (epochCopy !== null) writeRecord(options.space, EPOCH_COPY_KEY, epochCopy);
-      patch({ mode: 'shared' });
-      refreshCounts();
+      moveOutOfBrowser();
     },
     leaveSharedMode() {
       opened().rememberSharedMode(false);
@@ -896,6 +915,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (row === undefined) return null;
       const { attemptCount, legacyAttempts, serverSolvedAt } = row;
       return {
+        lastAttemptId: row.lastAttempt?.attemptId ?? null,
         attemptCount,
         legacyAttempts,
         serverSolvedAt,
