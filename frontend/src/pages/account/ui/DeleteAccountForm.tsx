@@ -34,7 +34,7 @@ const PASSWORD_RULE = { field: 'password', wrongMessage: WRONG_PASSWORD } as con
 
 const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProps) => {
   const client = useApiClient();
-  const { account } = useAccountContext();
+  const { account, reloadDocument } = useAccountContext();
   const unmountSignal = useUnmountSignal();
   const {
     register,
@@ -70,6 +70,10 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
     onSendingChange(false);
     if (deleted.kind === 'failed') {
       failure.handle(deleted.failure);
+      return;
+    }
+    if (signal.aborted) {
+      void deleted.copyForgotten.then(reloadDocument);
       return;
     }
     onDeleted(deleted);

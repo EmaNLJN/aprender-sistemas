@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import {
   afterEach,
@@ -324,6 +324,30 @@ describe('deleting the account', () => {
     await act(async () => server.release());
     expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
     expect(close).toBeEnabled();
+  });
+
+  it('takes Escape away from the browser only while the server has not answered', async () => {
+    const held = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user } = renderWithFetch(<ClosableDeletion />, held.fetch, held.calls);
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    await deleteWith(user);
+    await waitFor(() => expect(held.calls).toHaveLength(2));
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false);
+    expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true);
+    held.release();
+    await screen.findByRole('status');
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+  });
+
+  it('reloads on its own when the dialog went away before the deletion was accepted', async () => {
+    const held = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user, reloadDocument } = renderWithFetch(<ClosableDeletion />, held.fetch, held.calls);
+    await deleteWith(user);
+    await waitFor(() => expect(held.calls).toHaveLength(2));
+    cleanup();
+    held.release();
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+    expect(forgetCopy).toHaveBeenCalledOnce();
   });
 
   it('can be closed again after the server refuses the deletion', async () => {

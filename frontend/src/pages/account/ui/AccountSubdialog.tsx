@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 interface AccountSubdialogProps {
   readonly title: string;
@@ -27,6 +27,15 @@ const AccountSubdialog = ({
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
+  // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const keepOpen = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', keepOpen);
+    return () => document.removeEventListener('keydown', keepOpen);
+  }, [busy]);
   return (
     <dialog
       ref={dialogRef}
@@ -39,7 +48,7 @@ const AccountSubdialog = ({
       }}
       onClose={(event) => {
         event.stopPropagation();
-        // The browser may close it past a prevented cancel: the answer on its way still needs it.
+        // Any other way out, such as the back gesture: the answer on its way still needs it.
         if (busy) event.currentTarget.showModal();
         else onClose();
       }}
