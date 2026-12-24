@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const reactLicense = readFileSync(
   resolve(import.meta.dirname, '../node_modules/react/LICENSE'),
@@ -28,7 +27,8 @@ function webRootFiles(): Plugin {
 export default defineConfig({
   root: resolve(import.meta.dirname, 'src'),
   publicDir: false,
-  plugins: [react(), viteSingleFile({ removeViteModuleLoader: true }), webRootFiles()],
+  plugins: [react(), webRootFiles()],
+  html: { cspNonce: '__CSP_NONCE__' },
   server: { proxy: { '/api': { target: stackOrigin, changeOrigin: false } } },
   preview: { proxy: {} },
   build: {
@@ -36,8 +36,10 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2020',
     minify: true,
+    cssCodeSplit: false,
     rolldownOptions: {
       output: {
+        codeSplitting: false,
         banner: reactLicenseBanner,
         comments: { legal: true },
       },
