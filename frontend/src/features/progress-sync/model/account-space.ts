@@ -140,8 +140,8 @@ function storedQueueOf(text: string): StoredQueue | null {
   } catch {
     return null;
   }
-  const record = value as { operations?: unknown; touchedAt?: unknown };
-  if (!Array.isArray(record.operations)) return null;
+  const record = value as { operations?: unknown; touchedAt?: unknown } | null;
+  if (!Array.isArray(record?.operations)) return null;
   const touchedAt = typeof record.touchedAt === 'string' ? Date.parse(record.touchedAt) : NaN;
   return { pending: record.operations.length, touchedAt };
 }
@@ -186,14 +186,21 @@ export function sweepSpaces(
     if (id !== null && id !== currentUserId) others.add(id);
   }
   const swept: number[] = [];
-  for (const id of others) {
-    const prefix = spacePrefix(id);
-    if (fateOf(storage, prefix, now) === 'keep') continue;
-    for (const key of keysWithPrefix(storage, prefix)) storage.removeItem(key);
-    storage.removeItem(archiveKey(id));
-    swept.push(id);
-  }
+  for (const id of others) if (sweepSpace(storage, id, now)) swept.push(id);
   return swept;
+}
+
+// Cleaning is never worth a boot: what cannot be read or removed stays for the next one.
+function sweepSpace(storage: EnumerableStorage, userId: number, now: number): boolean {
+  try {
+    const prefix = spacePrefix(userId);
+    if (fateOf(storage, prefix, now) === 'keep') return false;
+    for (const key of keysWithPrefix(storage, prefix)) storage.removeItem(key);
+    storage.removeItem(archiveKey(userId));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function sharedModeKey(userId: number): string {

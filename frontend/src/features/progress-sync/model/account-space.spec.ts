@@ -460,3 +460,27 @@ describe('mergeSpace and another tab writing at the same time', () => {
     expect(queuedIds(tab)).toEqual(['mine']);
   });
 });
+
+describe('sweepSpaces with what it cannot understand', () => {
+  it.each(['null', '{roto', '7'])('keeps a queue that says %s and goes on', (text) => {
+    const storage = createMemoryStorage();
+    storage.setItem('taller-v2:7:cola', text);
+    storage.setItem('taller-v2:8:taller-learning-v1', '{}');
+
+    expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
+    expect(storage.getItem('taller-v2:7:cola')).toBe(text);
+  });
+
+  it('goes on with the other spaces when one cannot be removed', () => {
+    const storage = createMemoryStorage();
+    storage.setItem('taller-v2:7:taller-learning-v1', '{}');
+    storage.setItem('taller-v2:8:taller-learning-v1', '{}');
+    const remove = storage.removeItem;
+    storage.removeItem = (key) => {
+      if (key.startsWith('taller-v2:7:')) throw new Error('SecurityError');
+      remove(key);
+    };
+
+    expect(sweepSpaces(storage, 41, NOW)).toEqual([8]);
+  });
+});
