@@ -803,20 +803,22 @@ describe('«Salir», through the port of the account screens', () => {
       kind: 'left',
       count: 1,
       reason: 'error',
-      keepable: true,
+      keepable: false,
     });
     port.afterSignOut('keep');
 
     expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:cola']);
   });
 
+  const IN_BROWSER = { 'taller-v2:41:cola': QUEUED_NOTE };
   it.each([
-    ['the shared computer is chosen', { 'taller-v2-compartida:41': '1' }, false],
-    ['the browser keeps nothing', null, false],
-    ['the browser keeps the space', {}, true],
-  ])('without the engine, says it can keep only if %s', async (_name, stored, keepable) => {
+    ['the browser holds the queue', IN_BROWSER, false, true],
+    ['the shared computer is chosen', { 'taller-v2-compartida:41': '1' }, true, false],
+    ['the browser keeps nothing', null, true, false],
+    ['the tab has a queue of its own', IN_BROWSER, true, false],
+  ])('without the engine, when %s it says so', async (_name, stored, inTab, keepable) => {
     const tab = createMemoryStorage();
-    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    if (inTab) tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
     const page = await newDocument();
     page.sessionStore.getState().applyUser(account(41));
     const local = stored === null ? null : browserWith(stored);

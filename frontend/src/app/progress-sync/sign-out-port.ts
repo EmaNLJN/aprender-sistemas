@@ -52,7 +52,11 @@ export function createSignOutPort(
       const userId = account();
       const count = userId === null ? 0 : unsentOf(userId);
       if (userId === null || count === 0) return { kind: 'sent' };
-      const keepable = chooseMode(environment.localStorage(), userId) === 'browser';
+      const tab = createTabStorage(environment.sessionStorage());
+      // A queue of the tab is one the browser did not take: it goes away with the tab.
+      const keepable =
+        chooseMode(environment.localStorage(), userId) === 'browser' &&
+        queuedIds(tab, userId).length === 0;
       return { kind: 'left', count, reason: 'error', keepable };
     },
     afterSignOut(choice) {
