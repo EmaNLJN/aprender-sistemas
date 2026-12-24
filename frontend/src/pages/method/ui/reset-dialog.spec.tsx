@@ -81,7 +81,9 @@ describe('the confirmation with the password', () => {
     await user.type(within(dialog).getByLabelText('Tu contraseña'), PASSWORD);
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
-    expect(rig.backup.confirmations).toEqual([{ password: PASSWORD }]);
+    expect(rig.backup.confirmations).toEqual([
+      { password: PASSWORD, signal: expect.any(AbortSignal) },
+    ]);
     expect(rig.events).toEqual([`save ${ROUTE_KEY}`, 'close', `notify ${RESET_DONE}`]);
     expect(screen.getByRole('button', { name: 'Borrar mi progreso' })).toHaveFocus();
   });
@@ -232,7 +234,7 @@ describe('the confirmation with the password', () => {
     expect(await within(dialog).findByRole('button', { name: 'Borrando…' })).toBeDisabled();
     release();
     await vi.waitFor(() => expect(within(dialog).getByRole('alert')).toHaveFocus());
-    expect(rig.backup.confirmations).toEqual([{ password: PASSWORD }, { password: PASSWORD }]);
+    expect(rig.backup.confirmations.map((sent) => sent?.password)).toEqual([PASSWORD, PASSWORD]);
   });
 
   it('does not send with Enter while the Retry-After wait runs', async () => {
@@ -256,5 +258,46 @@ describe('the confirmation with the password', () => {
     await user.click(screen.getByRole('button', { name: 'Conservar mi avance' }));
     await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
     expect(screen.getByLabelText('Tu contraseña')).toHaveValue('');
+  });
+});
+
+describe('leaving Método while the reset runs', () => {
+  const EPOCH_MOVED = 'Tu progreso de la cuenta se acaba de borrar desde otra pestaña.';
+
+  async function leaveWhileRunning(refusal?: ResetRefusal) {
+    const user = userEvent.setup();
+    const rig = openMethod();
+    if (refusal !== undefined) rig.backup.resetOutcomes = [{ refusal }];
+    const release = holdReset(rig);
+    await typePasswordAndConfirm(user);
+    const signal = rig.backup.confirmations[0]?.signal;
+    expect(signal?.aborted).toBe(false);
+    rig.unmount();
+    expect(signal?.aborted).toBe(true);
+    await act(async () => release());
+    return rig;
+  }
+
+  it('redraws the view that is open and then announces what was deleted', async () => {
+    const rig = await leaveWhileRunning();
+    expect(rig.events).toEqual([`save ${ROUTE_KEY}`, 'redraw', `notify ${RESET_DONE}`]);
+  });
+
+  it('announces the messages of a refusal without redrawing', async () => {
+    const rig = await leaveWhileRunning({ ...NO_REFUSAL, generalMessages: [EPOCH_MOVED] });
+    expect(rig.events).toEqual([`notify ${EPOCH_MOVED}`]);
+  });
+
+  it('announces the message of the password field too', async () => {
+    const rig = await leaveWhileRunning({
+      ...NO_REFUSAL,
+      passwordMessages: ['La contraseña no es correcta.'],
+    });
+    expect(rig.events).toEqual(['notify La contraseña no es correcta.']);
+  });
+
+  it('says nothing for a refusal without messages', async () => {
+    const rig = await leaveWhileRunning(NO_REFUSAL);
+    expect(rig.events).toEqual([]);
   });
 });

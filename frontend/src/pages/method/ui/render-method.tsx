@@ -54,6 +54,7 @@ export function renderMethod(
       store={store}
       notify={(message) => events.push(`notify ${message}`)}
       reloadDocument={() => events.push('reload')}
+      redraw={() => events.push('redraw')}
     />,
   );
   return { ...view, store, storage, backup, events };
