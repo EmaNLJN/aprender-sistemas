@@ -1,5 +1,6 @@
 import { isPlainObject } from '../../lib/is-plain-object';
 import type { ApiDownload, ApiFailure, ApiResult, FieldErrors } from './api-failure';
+import { readAttachmentName } from './attachment-name';
 import { readXsrfToken } from './read-xsrf-token';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -26,9 +27,13 @@ export interface ApiClientOptions {
   readonly readCookies: () => string;
 }
 
+type Failed = { readonly ok: false; readonly failure: ApiFailure };
+type Outcome = { readonly ok: true } | Failed;
+
 const SESSION_PATH = '/api/session';
 const CSRF_EXPIRED = 419;
 const NOT_JSON = Symbol('not-json');
+const NETWORK: Failed = { ok: false, failure: { kind: 'network' } };
 
 function parseBody(text: string): unknown {
   if (text === '') return null;
@@ -69,7 +74,7 @@ function failureOf(response: Response, body: unknown): ApiFailure {
   };
 }
 
-function csrfExpiredMessage(result: ApiResult): string | null {
+function csrfExpiredMessage(result: Outcome): string | null {
   if (result.ok || result.failure.kind !== 'response') return null;
   return result.failure.status === CSRF_EXPIRED ? result.failure.message : null;
 }
@@ -94,26 +99,34 @@ export function createApiClient({ fetch, readCookies }: ApiClientOptions): ApiCl
     return headers;
   }
 
-  async function perform(
+  function initFor(
     method: 'GET' | ApiMethod,
-    path: string,
     body: unknown,
     options: ApiRequestOptions,
-  ): Promise<ApiResult> {
-    const init: RequestInit = {
+  ): RequestInit {
+    return {
       method,
       credentials: 'same-origin',
       headers: headersFor(method, options.asUser),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: options.signal,
     };
+  }
+
+  async function perform(
+    method: 'GET' | ApiMethod,
+    path: string,
+    body: unknown,
+    options: ApiRequestOptions,
+  ): Promise<ApiResult> {
+    const init = initFor(method, body, options);
     let response: Response;
     let text: string;
     try {
       response = await fetch(path, init);
       text = await response.text();
     } catch {
-      return { ok: false, failure: { kind: 'network' } };
+      return NETWORK;
     }
     const parsed = parseBody(text);
     if (!response.ok) return { ok: false, failure: failureOf(response, parsed) };
@@ -123,29 +136,46 @@ export function createApiClient({ fetch, readCookies }: ApiClientOptions): ApiCl
     return { ok: true, status: response.status, body: parsed };
   }
 
-  async function send(
+  async function fetchFile(
     method: ApiMethod,
     path: string,
-    body: unknown,
-    options: ApiRequestOptions = {},
-  ): Promise<ApiResult> {
-    const first = await perform(method, path, body, options);
+    options: ApiRequestOptions,
+  ): Promise<ApiDownload> {
+    const init = initFor(method, undefined, options);
+    try {
+      const response = await fetch(path, init);
+      if (!response.ok) {
+        return { ok: false, failure: failureOf(response, parseBody(await response.text())) };
+      }
+      const blob = await response.blob();
+      const filename = readAttachmentName(response.headers.get('Content-Disposition'));
+      return { ok: true, status: response.status, blob, filename };
+    } catch {
+      return NETWORK;
+    }
+  }
+
+  async function renewingCsrf<R extends Outcome>(
+    attempt: () => Promise<R>,
+    options: ApiRequestOptions,
+  ): Promise<R | Failed> {
+    const first = await attempt();
     const expiredMessage = csrfExpiredMessage(first);
     if (expiredMessage === null) return first;
     const account = sessionAccountOf(
       await perform('GET', SESSION_PATH, undefined, { signal: options.signal }),
     );
     if (account === undefined) return first;
-    if (options.asUser === undefined || account === options.asUser) {
-      return perform(method, path, body, options);
-    }
+    if (options.asUser === undefined || account === options.asUser) return attempt();
     if (account === null) return { ok: false, failure: { kind: 'signed-out' } };
     return { ok: false, failure: { kind: 'account-changed', message: expiredMessage } };
   }
 
   return {
     get: (path, options = {}) => perform('GET', path, undefined, options),
-    send,
-    download: () => Promise.reject(new Error('not implemented')),
+    send: (method, path, body, options = {}) =>
+      renewingCsrf(() => perform(method, path, body, options), options),
+    download: (method, path, options = {}) =>
+      renewingCsrf(() => fetchFile(method, path, options), options),
   };
 }
