@@ -72,7 +72,8 @@ function failed(failure: ContentFailureKind): PortionAnswer {
 function requestFor(copied: CopiedPortion | undefined, signal: AbortSignal): RequestInit {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (copied !== undefined) headers['If-None-Match'] = copied.etag;
-  return { method: 'GET', credentials: 'same-origin', headers, signal };
+  // WebKit keeps the old Content-Version when its own cache revalidates with a 304.
+  return { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers, signal };
 }
 
 function retryAfterMs(response: ContentResponse): number | null {
@@ -133,12 +134,15 @@ function firstProblem(answers: readonly PortionAnswer[]): Problem | null {
 
 export function createApiContentSource(options: ApiContentSourceOptions): ContentSource {
   const stamp = (): string => options.now().toISOString();
+  // Only ever sent as validators: a slow network gets further with each attempt.
+  const received = new Map<PortionName, CopiedPortion>();
 
   async function fetchPortion(
     name: PortionName,
-    copied: CopiedPortion | undefined,
+    stored: CopiedPortion | undefined,
     signal: AbortSignal,
   ): Promise<PortionAnswer> {
+    const copied = received.get(name) ?? stored;
     for (;;) {
       let response: ContentResponse;
       try {
@@ -147,7 +151,11 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
         return failed(signal.aborted ? 'timeout' : 'network');
       }
       const waitMs = retryAfterMs(response);
-      if (waitMs === null) return answerOf(name, response, copied, signal);
+      if (waitMs === null) {
+        const answer = await answerOf(name, response, copied, signal);
+        if (answer.kind === 'portion') received.set(name, answer.portion);
+        return answer;
+      }
       if (waitMs > options.remainingMs()) return failed('status');
       await wait(waitMs, signal);
     }
