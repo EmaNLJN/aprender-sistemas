@@ -6,13 +6,15 @@ import type {
   ResetOutcome,
   ResetRefusal,
 } from '../../../features/progress-backup';
+import useUnmountSignal from '../../../shared/lib/use-unmount-signal';
 import {
   PasswordField,
   REQUIRED,
   ServerError,
   messagesOf,
+  showFailure,
   useGuardedSubmit,
-  useSubmitFailure,
+  useRetryCountdown,
 } from '../../../shared/ui/form';
 
 interface ResetValues {
@@ -20,15 +22,25 @@ interface ResetValues {
 }
 
 interface ResetDialogProps {
+  readonly initialWaitSeconds: number;
   onConfirm(confirmation: ResetConfirmation): Promise<ResetOutcome>;
   onDone(notice: string): void;
+  onLeftBehind(outcome: ResetOutcome): void;
   onClose(): void;
   reloadDocument(): void;
 }
 
 const VISIBLE_FIELDS = ['password'] as const;
 
-const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialogProps) => {
+const ResetDialog = ({
+  initialWaitSeconds,
+  onConfirm,
+  onDone,
+  onLeftBehind,
+  onClose,
+  reloadDocument,
+}: ResetDialogProps) => {
+  const unmountSignal = useUnmountSignal();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [offerReload, setOfferReload] = useState(false);
   const {
@@ -39,7 +51,9 @@ const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialog
     resetField,
     formState: { errors, isSubmitting },
   } = useForm<ResetValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
-  const failure = useSubmitFailure(setError, VISIBLE_FIELDS);
+  const { waiting, start: startWait } = useRetryCountdown();
+
+  useEffect(() => startWait(initialWaitSeconds), [startWait, initialWaitSeconds]);
 
   useEffect(() => {
     const element = dialogRef.current;
@@ -69,19 +83,29 @@ const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialog
       setFocus('password');
     }
     setOfferReload(refusal.offerReload);
-    failure.show({
-      fieldMessages: { password: refusal.passwordMessages },
-      generalMessages: refusal.generalMessages,
-      retryAfterSeconds: refusal.retryAfterSeconds,
-      offerReload: refusal.offerReload,
-      signedOut: false,
-    });
+    showFailure(
+      setError,
+      {
+        fieldMessages: { password: refusal.passwordMessages },
+        generalMessages: refusal.generalMessages,
+        retryAfterSeconds: refusal.retryAfterSeconds,
+        offerReload: refusal.offerReload,
+        signedOut: false,
+      },
+      VISIBLE_FIELDS,
+    );
+    startWait(refusal.retryAfterSeconds ?? 0);
   };
 
   const submit = useGuardedSubmit(async ({ password }: ResetValues) => {
-    if (failure.waiting) return;
+    if (waiting) return;
     setOfferReload(false);
-    const outcome = await onConfirm({ password });
+    const signal = unmountSignal();
+    const outcome = await onConfirm({ password, signal });
+    if (signal.aborted) {
+      onLeftBehind(outcome);
+      return;
+    }
     if ('refusal' in outcome) {
       showRefusal(outcome.refusal);
       return;
@@ -148,7 +172,7 @@ const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialog
               className="button danger"
               id="confirm-reset"
               type="submit"
-              disabled={isSubmitting || failure.waiting}
+              disabled={isSubmitting || waiting}
             >
               {isSubmitting ? 'Borrando…' : 'Borrar todo'}
             </button>

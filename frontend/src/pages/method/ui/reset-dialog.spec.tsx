@@ -1,22 +1,14 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouteStore } from '../../../entities/guide';
 import type { ResetRefusal } from '../../../features/progress-backup';
-import type { ProgressBackupDouble } from './progress-backup-double';
-import { guide, memoryStorage, renderMethod } from './render-method';
+import { methodOpener, stubDialogElement } from './render-method';
+
+const openMethod = methodOpener(createRouteStore);
+stubDialogElement();
 
 const ROUTE_KEY = 'taller-learning-v1';
-
-function openMethod(
-  stored: Record<string, string> = {},
-  configure?: (backup: ProgressBackupDouble) => void,
-) {
-  const storage = memoryStorage(stored);
-  const store = createRouteStore();
-  store.open(guide, { storage });
-  return renderMethod(store, storage, configure);
-}
 
 const NO_REFUSAL: ResetRefusal = {
   passwordMessages: [],
@@ -27,25 +19,6 @@ const NO_REFUSAL: ResetRefusal = {
 };
 const RESET_DONE = 'Progreso reiniciado. Un nuevo comienzo.';
 const PASSWORD = 'una contraseña larga';
-
-const realShowModal = HTMLDialogElement.prototype.showModal;
-const realClose = HTMLDialogElement.prototype.close;
-
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    if (!this.open) return;
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
-
-afterAll(() => {
-  HTMLDialogElement.prototype.showModal = realShowModal;
-  HTMLDialogElement.prototype.close = realClose;
-});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -108,7 +81,9 @@ describe('the confirmation with the password', () => {
     await user.type(within(dialog).getByLabelText('Tu contraseña'), PASSWORD);
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
-    expect(rig.backup.confirmations).toEqual([{ password: PASSWORD }]);
+    expect(rig.backup.confirmations).toEqual([
+      { password: PASSWORD, signal: expect.any(AbortSignal) },
+    ]);
     expect(rig.events).toEqual([`save ${ROUTE_KEY}`, 'close', `notify ${RESET_DONE}`]);
     expect(screen.getByRole('button', { name: 'Borrar mi progreso' })).toHaveFocus();
   });
@@ -147,8 +122,11 @@ describe('the confirmation with the password', () => {
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText('Tu contraseña'), PASSWORD);
     const confirm = within(dialog).getByRole('button', { name: 'Borrar todo' });
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
+    // One act: both clicks land before React disables the button.
+    await act(async () => {
+      confirm.click();
+      confirm.click();
+    });
     release();
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
     expect(rig.backup.calls.filter((call) => call === 'resetAll')).toHaveLength(1);
@@ -259,10 +237,10 @@ describe('the confirmation with the password', () => {
     expect(await within(dialog).findByRole('button', { name: 'Borrando…' })).toBeDisabled();
     release();
     await vi.waitFor(() => expect(within(dialog).getByRole('alert')).toHaveFocus());
-    expect(rig.backup.confirmations).toEqual([{ password: PASSWORD }, { password: PASSWORD }]);
+    expect(rig.backup.confirmations.map((sent) => sent?.password)).toEqual([PASSWORD, PASSWORD]);
   });
 
-  it('does not send with Enter while the Retry-After wait runs', async () => {
+  it('does not send while the Retry-After wait runs, with Enter or by submitting the form', async () => {
     const user = userEvent.setup();
     const rig = openMethod();
     rig.backup.resetOutcomes = [{ refusal: { ...NO_REFUSAL, retryAfterSeconds: 60 } }];
@@ -270,8 +248,38 @@ describe('the confirmation with the password', () => {
     await vi.waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Borrar todo' })).toBeDisabled(),
     );
-    await user.type(within(dialog).getByLabelText('Tu contraseña'), '{Enter}');
+    const field = within(dialog).getByLabelText('Tu contraseña');
+    await user.type(field, '{Enter}');
+    // requestSubmit() and some assistive tools skip the disabled button.
+    await act(async () => {
+      fireEvent.submit(field.closest('form') as HTMLFormElement);
+    });
     expect(rig.backup.confirmations).toHaveLength(1);
+  });
+
+  it('keeps the rest of the Retry-After wait after closing and opening it again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const rig = openMethod();
+    rig.backup.resetOutcomes = [{ refusal: { ...NO_REFUSAL, retryAfterSeconds: 60 } }];
+    const dialog = await typePasswordAndConfirm(user);
+    await vi.waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Borrar todo' })).toBeDisabled(),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Conservar mi avance' }));
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled();
   });
 
   it('opens with an empty field after closing with a typed password', async () => {
@@ -283,5 +291,46 @@ describe('the confirmation with the password', () => {
     await user.click(screen.getByRole('button', { name: 'Conservar mi avance' }));
     await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
     expect(screen.getByLabelText('Tu contraseña')).toHaveValue('');
+  });
+});
+
+describe('leaving Método while the reset runs', () => {
+  const EPOCH_MOVED = 'Tu progreso de la cuenta se acaba de borrar desde otra pestaña.';
+
+  async function leaveWhileRunning(refusal?: ResetRefusal) {
+    const user = userEvent.setup();
+    const rig = openMethod();
+    if (refusal !== undefined) rig.backup.resetOutcomes = [{ refusal }];
+    const release = holdReset(rig);
+    await typePasswordAndConfirm(user);
+    const signal = rig.backup.confirmations[0]?.signal;
+    expect(signal?.aborted).toBe(false);
+    rig.unmount();
+    expect(signal?.aborted).toBe(true);
+    await act(async () => release());
+    return rig;
+  }
+
+  it('redraws the view that is open and then announces what was deleted', async () => {
+    const rig = await leaveWhileRunning();
+    expect(rig.events).toEqual([`save ${ROUTE_KEY}`, 'redraw', `notify ${RESET_DONE}`]);
+  });
+
+  it('announces the messages of a refusal without redrawing', async () => {
+    const rig = await leaveWhileRunning({ ...NO_REFUSAL, generalMessages: [EPOCH_MOVED] });
+    expect(rig.events).toEqual([`notify ${EPOCH_MOVED}`]);
+  });
+
+  it('announces the message of the password field too', async () => {
+    const rig = await leaveWhileRunning({
+      ...NO_REFUSAL,
+      passwordMessages: ['La contraseña no es correcta.'],
+    });
+    expect(rig.events).toEqual(['notify La contraseña no es correcta.']);
+  });
+
+  it('says nothing for a refusal without messages', async () => {
+    const rig = await leaveWhileRunning(NO_REFUSAL);
+    expect(rig.events).toEqual([]);
   });
 });

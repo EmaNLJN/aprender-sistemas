@@ -1,24 +1,16 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRouteStore } from '../../../entities/guide';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
-import type { ProgressBackupDouble } from './progress-backup-double';
-import { guide, memoryStorage, renderMethod } from './render-method';
+import { guide, methodOpener, stubDialogElement } from './render-method';
+
+const openMethod = methodOpener(createRouteStore);
+stubDialogElement();
 
 vi.mock('../../../shared/lib/download-file', () => ({ downloadJsonFile: vi.fn() }));
 
 const ROUTE_KEY = 'taller-learning-v1';
-
-function openMethod(
-  stored: Record<string, string> = {},
-  configure?: (backup: ProgressBackupDouble) => void,
-) {
-  const storage = memoryStorage(stored);
-  const store = createRouteStore();
-  store.open(guide, { storage });
-  return renderMethod(store, storage, configure);
-}
 
 const SAVED = 'Guardado. Tu próxima sesión ya tiene un punto de partida.';
 const AUTOMATIC = 'Tus notas se guardan automáticamente en este navegador.';
@@ -40,25 +32,6 @@ function storedRoute(overrides: Record<string, unknown> = {}): Record<string, st
     }),
   };
 }
-
-const realShowModal = HTMLDialogElement.prototype.showModal;
-const realClose = HTMLDialogElement.prototype.close;
-
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    if (!this.open) return;
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
-
-afterAll(() => {
-  HTMLDialogElement.prototype.showModal = realShowModal;
-  HTMLDialogElement.prototype.close = realClose;
-});
 
 beforeEach(() => {
   vi.mocked(downloadJsonFile).mockClear();
@@ -274,19 +247,31 @@ describe('exporting and importing', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('explains a broken JSON', async () => {
+  it('explains a broken JSON and empties the picker', async () => {
     const user = userEvent.setup();
     const rig = openMethod();
     rig.backup.planFailure = new SyntaxError('Unexpected end of JSON input');
-    await user.upload(
-      document.getElementById('import-file') as HTMLInputElement,
-      new File(['{'], 'roto.json'),
-    );
+    const input = document.getElementById('import-file') as HTMLInputElement;
+    await user.upload(input, new File(['{'], 'roto.json'));
     await vi.waitFor(() =>
       expect(rig.events).toEqual([
         'notify No se pudo importar: el archivo no contiene JSON válido.',
       ]),
     );
+    expect(input.value).toBe('');
+  });
+
+  it('explains an import that cannot be applied and empties the picker', async () => {
+    const user = userEvent.setup();
+    const rig = openMethod();
+    rig.backup.applyFailure = new Error('No se pudo aplicar la copia.');
+    const input = document.getElementById('import-file') as HTMLInputElement;
+    await user.upload(input, new File(['{}'], 'copia.json'));
+    await vi.waitFor(() =>
+      expect(rig.events).toEqual(['notify No se pudo importar: No se pudo aplicar la copia.']),
+    );
+    expect(rig.backup.calls).toEqual(['planImport {}', 'applyImport']);
+    expect(input.value).toBe('');
   });
 
   it('shows the imported notes without remounting and keeps the note status', async () => {

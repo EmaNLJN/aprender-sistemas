@@ -67,6 +67,7 @@ export interface ProgressNotice {
 
 export interface ResetConfirmation {
   password: string;
+  readonly signal?: AbortSignal;
 }
 
 export interface ResetRefusal {

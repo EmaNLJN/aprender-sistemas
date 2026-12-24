@@ -22,6 +22,7 @@ function mount(
   host: HTMLElement | null,
   notify: (message: string) => void,
   progressBackup: ProgressBackup,
+  redraw: () => void,
 ): void {
   unmount();
   if (!host) return;
@@ -40,6 +41,7 @@ function mount(
         progressBackup={progressBackup}
         notify={notify}
         reloadDocument={reloadDocument}
+        redraw={redraw}
       />,
     );
   });

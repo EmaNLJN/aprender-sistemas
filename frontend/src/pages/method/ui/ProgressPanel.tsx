@@ -15,10 +15,19 @@ interface ProgressPanelProps {
   readonly store: RouteStore;
   notify(message: string): void;
   reloadDocument(): void;
+  redraw(): void;
 }
 
-const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: ProgressPanelProps) => {
-  const [confirming, setConfirming] = useState(false);
+const ProgressPanel = ({
+  progressBackup,
+  store,
+  notify,
+  reloadDocument,
+  redraw,
+}: ProgressPanelProps) => {
+  const [openedDialog, setOpenedDialog] = useState<{ waitSeconds: number } | null>(null);
+  // The server's Retry-After outlives the confirmation that received it.
+  const retryAtRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -45,12 +54,31 @@ const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: Progre
   const resetEverything = async (confirmation: ResetConfirmation): Promise<ResetOutcome> => {
     const outcome = await progressBackup.resetAll(confirmation);
     if (!('refusal' in outcome)) store.save();
+    else if (outcome.refusal.retryAfterSeconds !== null)
+      retryAtRef.current = Date.now() + outcome.refusal.retryAfterSeconds * 1000;
     return outcome;
+  };
+
+  const openConfirmation = (): void => {
+    const waitSeconds = Math.max(0, Math.ceil((retryAtRef.current - Date.now()) / 1000));
+    setOpenedDialog({ waitSeconds });
   };
 
   const finishReset = (notice: string): void => {
     resetButtonRef.current?.focus();
     notify(notice);
+  };
+
+  // The page was left while the request ran: the view on screen is another one and may be stale.
+  const announceAfterLeaving = (outcome: ResetOutcome): void => {
+    if ('refusal' in outcome) {
+      const { passwordMessages, generalMessages } = outcome.refusal;
+      const messages = [...passwordMessages, ...generalMessages];
+      if (messages.length > 0) notify(messages.join(' '));
+      return;
+    }
+    redraw();
+    notify(outcome.notice);
   };
 
   return (
@@ -69,7 +97,7 @@ const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: Progre
         <button className="button secondary" onClick={() => fileInputRef.current?.click()}>
           Importar una copia
         </button>
-        <button className="text-button" ref={resetButtonRef} onClick={() => setConfirming(true)}>
+        <button className="text-button" ref={resetButtonRef} onClick={openConfirmation}>
           Borrar mi progreso
         </button>
       </div>
@@ -86,14 +114,16 @@ const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: Progre
         ref={fileInputRef}
         onChange={(event) => void importChosenFile(event)}
       />
-      {confirming ? (
+      {openedDialog === null ? null : (
         <ResetDialog
+          initialWaitSeconds={openedDialog.waitSeconds}
           onConfirm={resetEverything}
           onDone={finishReset}
-          onClose={() => setConfirming(false)}
+          onLeftBehind={announceAfterLeaving}
+          onClose={() => setOpenedDialog(null)}
           reloadDocument={reloadDocument}
         />
-      ) : null}
+      )}
     </section>
   );
 };

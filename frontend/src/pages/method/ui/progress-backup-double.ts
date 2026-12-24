@@ -24,6 +24,7 @@ export class ProgressBackupDouble implements ProgressBackup {
   importNotice = 'Copia importada y combinada con tu avance actual.';
   resetNotice = 'Progreso reiniciado. Un nuevo comienzo.';
   planFailure: Error | null = null;
+  applyFailure: Error | null = null;
   resetOutcomes: ResetOutcome[] = [];
   confirmations: (ResetConfirmation | undefined)[] = [];
   hold: Promise<void> | null = null;
@@ -53,6 +54,7 @@ export class ProgressBackupDouble implements ProgressBackup {
 
   async applyImport(): Promise<ProgressNotice> {
     this.calls.push('applyImport');
+    if (this.applyFailure !== null) throw this.applyFailure;
     this.onApplyImport();
     return { notice: this.importNotice };
   }

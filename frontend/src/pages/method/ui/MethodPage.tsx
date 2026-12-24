@@ -14,6 +14,7 @@ export interface MethodPageProps {
   readonly store?: RouteStore;
   notify(message: string): void;
   reloadDocument(): void;
+  redraw(): void;
 }
 
 const MethodPage = ({
@@ -22,6 +23,7 @@ const MethodPage = ({
   store = routeStore,
   notify,
   reloadDocument,
+  redraw,
 }: MethodPageProps) => {
   useStore(store.changes, (state) => state.revision);
   return (
@@ -36,6 +38,7 @@ const MethodPage = ({
         store={store}
         notify={notify}
         reloadDocument={reloadDocument}
+        redraw={redraw}
       />
     </>
   );
