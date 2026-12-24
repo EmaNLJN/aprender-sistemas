@@ -14,6 +14,17 @@ export function bindProgressStorage(next: ProgressStorageBinding | null): void {
   binding = next;
 }
 
+const mergeWatchers = new Map<string, (own: unknown) => void>();
+
+// A store is about to merge what another tab saved under `key`: `own` is what this tab holds.
+export function watchMerge(key: string, watcher: (own: unknown) => void): void {
+  mergeWatchers.set(key, watcher);
+}
+
+export function announceMerge(key: string, own: unknown): void {
+  mergeWatchers.get(key)?.(own);
+}
+
 export function boundProgressStorage(): ProgressStorageBinding | null {
   return binding;
 }

@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla';
+import { cloneJson } from '../../../shared/lib/clone-json';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
 import type { SendOutcome, SyncEnvelope, SyncFailure, SyncTransport } from '../api/sync-transport';
 import {
@@ -74,6 +75,8 @@ export interface AreaStore<S> {
   read(): S;
   apply(state: S): void;
   subscribe(listener: () => void): () => void;
+  // Runs right before the store merges what another tab saved, with what this tab holds.
+  beforeMerge?(listener: (own: S) => void): void;
 }
 
 export type ProgressStores = {
@@ -170,6 +173,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   const { transport, stores, scheduler } = dependencies;
   const state = createStore<ProgressSyncState>(() => INITIAL_STATE);
   const inFlight = new Set<string>();
+  // The areas whose next notice brings what another tab saved.
+  const merging = new Set<ProgressAreaName>();
+  let convergence: unknown = null;
+  // A store merged while the rows were being written over it.
+  let mergedWhileProjecting = false;
   const schedule = createSendSchedule(scheduler, (asks) => void flush(asks));
   let session: BootOptions | null = null;
   let copy: CopyRecord = blankCopy(0);
@@ -318,29 +326,70 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     else void sending.then(() => schedule.askSoon());
   }
 
+  // Unlike `suppressed`, it also says whether the changes of this tab are being listened to at all.
+  function listening(): boolean {
+    return session !== null && baseline !== null && !discarded && !erasing;
+  }
+
+  // What this tab did to an area since the last look, queued.
+  function enqueueChange(area: ProgressAreaName, value: unknown): void {
+    const before = baseline as ProgressSnapshot;
+    const current = { ...before, [area]: value } as ProgressSnapshot;
+    baseline = current;
+    if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
+    enqueueBodies(diffArea(area, before, current, opened().context));
+  }
+
   function onStoreChange(area: ProgressAreaName): void {
     if (session === null || baseline === null || discarded) return;
-    const current = {
-      ...baseline,
-      [area]: stores[area].read(),
-    } as ProgressSnapshot;
-    const before = baseline;
-    baseline = current;
-    if (suppressed > 0 || erasing) return;
-    if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
-    enqueueBodies(diffArea(area, before, current, session.context));
+    const merged = merging.delete(area);
+    const value = stores[area].read();
+    if (suppressed > 0 || erasing || merged) {
+      baseline = { ...baseline, [area]: value } as ProgressSnapshot;
+      if (merged) convergeSoon();
+      return;
+    }
+    enqueueChange(area, value);
+  }
+
+  // What a store merges was written, and queued, by another tab: only what this one holds is its own.
+  function onBeforeMerge(area: ProgressAreaName, own: unknown): void {
+    if (suppressed > 0) {
+      mergedWhileProjecting = true;
+      return;
+    }
+    if (!listening()) return;
+    enqueueChange(area, cloneJson(own));
+    merging.add(area);
+  }
+
+  // Not at once: the store that merged is still telling its listeners.
+  function convergeSoon(): void {
+    if (convergence !== null) return;
+    convergence = scheduler.setTimeout(() => {
+      convergence = null;
+      if (booted && !stopped && !erasing) converge(false);
+    }, 0);
   }
 
   function catchUp(): void {
     for (const area of AREA_NAMES) onStoreChange(area);
   }
 
-  function project(
+  // A store that merged another tab's text into what it was given gets the truth written over it
+  // once more: by then it has nothing left to merge.
+  function project(areas: ProgressAreas, projection: Projection = {}): void {
+    writeStores(areas, projection);
+    if (mergedWhileProjecting) writeStores(areas, projection);
+  }
+
+  function writeStores(
     areas: ProgressAreas,
     { fromBlank = false, replayed = [], clocksOver = asQueued }: Projection = {},
   ): void {
     const { context } = opened();
     catchUp();
+    mergedWhileProjecting = false;
     const current = readAll();
     const next = applyRows(
       applyOperations(fromBlank ? context.blankSnapshot() : current, replayed, context),
@@ -791,7 +840,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   function start(): void {
-    for (const area of AREA_NAMES) stores[area].subscribe(() => onStoreChange(area));
+    for (const area of AREA_NAMES) {
+      stores[area].subscribe(() => onStoreChange(area));
+      stores[area].beforeMerge?.((own) => onBeforeMerge(area, own));
+    }
     if (queueRecord().operations.length > 0) schedule.sendSoon();
   }
 

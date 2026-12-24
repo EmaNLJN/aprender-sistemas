@@ -1,5 +1,5 @@
 import { isLosslessNormalization } from './is-lossless-normalization';
-import { boundProgressStorage } from './progress-storage';
+import { announceMerge, boundProgressStorage } from './progress-storage';
 
 export type StorageStatus = 'empty' | 'loaded' | 'unreadable' | 'unavailable';
 
@@ -166,6 +166,7 @@ export function openVersionedStore<T>(
   function reconcile(state: T, current: string | null, target: StorageLike): T | null {
     if (current === null) return state;
     const { parsed, lossy } = inspectText(current, options.parse);
+    if (binding && options.merge) announceMerge(key, state);
     if (parsed && !lossy) return options.merge ? options.merge(parsed.state, state) : state;
     if (secureBackup(target, key, current) === null) {
       writable = false;
