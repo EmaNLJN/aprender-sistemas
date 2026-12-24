@@ -250,6 +250,15 @@ Las pestañas comparten el espacio, y la verdad es siempre **filas de `copia` m�
 | `taller-v2-compartida:<id>` pasa a `'1'` | `onSharedElsewhere()`: todo pasa a la memoria de la pestaña y no se escribe más en el navegador |
 | `taller-v2-cuenta` se borra o cambia de cuenta | Recarga el documento: salió o entró otra persona |
 
+En `shared` y `blocked` cada pestaña guarda en su `sessionStorage` y no hay evento `storage`. Por eso se avisan por `BroadcastChannel('taller-v2:<id>')`, sin ningún dato del alumno:
+
+| Mensaje | Cuándo sale | Qué hace la que lo oye |
+| --- | --- | --- |
+| `news` | Un envío movió la revisión de la cuenta | En `shared` y `blocked`, `onNews()`: pide novedades sin esperar, con los topes de siempre |
+| `signed-out` | «Salir», borrar la cuenta o el ingreso de otra | Borra de su espacio lo que no espera envío y recarga. Vale en los tres modos, también mientras la pestaña está abriendo |
+
+Donde no hay canal queda como respaldo el evento de `taller-v2-cuenta`. Una página que vuelve con «Atrás» desde la caché del navegador se recarga en `shared` y `blocked`, y en `browser` si la cuenta recordada ya no es la suya. Volver a la ventana (`focus`) cuenta como volver a la pestaña.
+
 Lo que un almacén fusiona de otra pestaña no se encola: la vinculación avisa antes (`beforeMerge`), se compara con lo que tenía esta pestaña y después se vuelve a proyectar.
 
 ## 7. El archivo de lo no enviado

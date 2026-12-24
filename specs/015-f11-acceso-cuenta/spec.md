@@ -143,7 +143,7 @@ Correcciones de redacción que trajo el plan de F11d ([plan-f11d.md](./plan-f11d
 - Q: ¿Qué cambia en el aviso de privacidad? → A: Dice que el avance se guarda en la cuenta y en el navegador, qué borra «Borrar todo» y qué hacer en una computadora compartida. Versión `2026-12-dev-3`. Decidió el usuario.
 - La segunda pregunta (409) tiene su propio texto y su botón, sin decir el motivo: con el mismo texto parecía que el «Sí» no había hecho nada. (FR-065)
 - La espera de la importación se puede cerrar («Seguir estudiando»), y el resultado aparece cuando llega.
-- «No es mío» vale para la visita, no para cada documento.
+- La respuesta a la pregunta vale para la visita, no para cada documento. Con «Seguir estudiando», el resultado llega sin mover el foco ni recargar.
 
 ## Partición
 
