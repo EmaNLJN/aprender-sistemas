@@ -21,21 +21,31 @@ export type ImportView =
 
 export const IDLE: ImportPhase = { kind: 'idle' };
 
-export const selectOpenQuestion: (state: ProgressSyncState) => ImportQuestion | null = () => {
-  throw new Error('not implemented');
-};
+const HIDDEN: ImportView = { kind: 'hidden' };
+const SENDING: ImportView = { kind: 'sending' };
 
-export const importViewOf: (
-  question: ImportQuestion | null,
-  phase: ImportPhase,
-) => ImportView = () => {
-  throw new Error('not implemented');
-};
+export function selectOpenQuestion(state: ProgressSyncState): ImportQuestion | null {
+  return state.status === null ? null : state.importQuestion;
+}
 
-export const outcomeOf: (
+export function importViewOf(question: ImportQuestion | null, phase: ImportPhase): ImportView {
+  if (phase.kind === 'sending') {
+    return question !== null && question.stage === 'confirm'
+      ? { kind: 'question', question }
+      : SENDING;
+  }
+  if (question !== null) return { kind: 'question', question };
+  if (phase.kind === 'done') return { kind: 'done', outcome: phase.outcome };
+  return HIDDEN;
+}
+
+export function outcomeOf(
   before: ImportReport | null,
   after: Pick<ProgressSyncState, 'lastImport' | 'importNotice'>,
   fallback: string,
-) => ImportOutcome = () => {
-  throw new Error('not implemented');
-};
+): ImportOutcome {
+  if (after.lastImport !== null && after.lastImport !== before) {
+    return { kind: 'report', report: after.lastImport };
+  }
+  return { kind: 'failure', notice: after.importNotice ?? fallback };
+}
