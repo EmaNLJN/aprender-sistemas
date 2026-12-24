@@ -50,7 +50,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 
 - [ ] T020 [P] [US1] `backend/api/scripts/public-check.sh`, `docker/compose.public-test.yaml` y `qa/classroom-boot-check.ts` de A3 ampliado: las clases, el nombre único, las cookies, la IP real, los límites, el aula en HTTP/1.1 y en HTTP/2 con la escalera, y TLS (FR-001, FR-004, FR-005, FR-010, FR-012, FR-015, FR-022, FR-024 a FR-028, FR-043; SC-001, SC-003, SC-006, SC-011; plan 7.1)
 - [x] T021 [P] [US3] El recorrido en Chromium, con las pantallas de F11a, F11b y F12a, y el cierre de sesión por CSRF en un navegador real: `qa/e2e/stack.config.ts`, `qa/e2e/stack/csp-walk.spec.ts` y `qa/lib/api-account.ts` (FR-018, FR-023, FR-025; SC-004; plan 7.2)
-- [ ] T022 [US7] El job `public` de la CI en `.github/workflows/ci.yml` (FR-046; plan 7.3)
+- [x] T022 [US7] El job `public` de la CI en `.github/workflows/ci.yml` (FR-046; plan 7.3)
 - [ ] T023 [US4] La rotación de registros comprobada en los contenedores, y su medición una semana después de G2 (FR-029; plan 7.4)
 
 ## Phase 7: Polish — Documentación, compuertas y cierre (coordinador y el usuario; onda 4)
