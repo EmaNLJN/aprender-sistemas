@@ -301,3 +301,91 @@ describe('the actions on an account', () => {
     expect(screen.getByRole('button', { name: 'Deshabilitar' })).toBeDisabled();
   });
 });
+
+function heldFetch(replies: Parameters<typeof createFakeFetch>[0], heldFrom: number) {
+  const fake = createFakeFetch(replies);
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let count = 0;
+  const fetch: FetchLike = async (input, init) => {
+    count += 1;
+    const reply = fake.fetch(input, init);
+    if (count >= heldFrom) await gate;
+    return reply;
+  };
+  return { fetch, release: () => act(async () => release()) };
+}
+
+const title = () => screen.getByRole('heading', { name: 'Cuentas del taller, por nombre' });
+
+describe('the focus when what held it leaves the list', () => {
+  it('goes to the title of the table on the last page and back on the first', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    await screen.findByText('Página 1 de 2 · 30 cuentas');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+    expect(queryOf(calls[2]?.path).page).toBe('1');
+  });
+
+  it('goes to the title of the table after clearing the filters', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Limpiar los filtros' }));
+    await screen.findByRole('table');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('goes to the title of the table after retrying', async () => {
+    const { user } = renderSection([NOT_JSON, { status: 200, json: pageBody([ANA]) }]);
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    await screen.findByRole('table');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('goes to the title of the table when the focused row leaves after the dialog closed', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA, BETO]) },
+        { status: 404, json: { message: 'No existe lo que pedís.', code: 'not_found' } },
+        { status: 200, json: pageBody([BETO]) },
+      ],
+      3,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esa cuenta ya no existe.');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' })).toHaveFocus(),
+    );
+    await release();
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('leaves the focus where the person moved it', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA], 1, 2, 30) },
+        { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      ],
+      2,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByLabelText('Buscar por nombre o email'));
+    await release();
+    await screen.findByText('Página 2 de 2 · 30 cuentas');
+    expect(screen.getByLabelText('Buscar por nombre o email')).toHaveFocus();
+  });
+});
