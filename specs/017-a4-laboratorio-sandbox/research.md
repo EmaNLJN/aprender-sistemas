@@ -385,3 +385,22 @@ Con ellas, las E2E editadas son 23 y no 20.
 ### El aviso de privacidad
 
 El código deja de ir a los servicios públicos, y cada ejecución guarda su código y su resultado en el servidor. El aviso lo dice y sube de versión, a `2026-12-dev-2`, así que cada cuenta lo acepta de nuevo.
+
+### La verificación contra el stack con gVisor (T028)
+
+Recorrido automático en Chromium contra el stack de Docker con `EXECUTOR_RUNTIME=runsc`, con dos cuentas nuevas (2026-12-24):
+
+| Qué | Resultado |
+| --- | --- |
+| `rust-01` y `go-01`, código inicial | No aprueban: 0 de 3 y 1 de 3 |
+| `rust-01` y `go-01`, solución razonada | Aprueban, en 1,6 s y 2,6 s |
+| El `attemptId` guardado | Existe en `attempts`, con esa cuenta y ese ejercicio; `attempts` no suma |
+| Un error de sintaxis en la segunda línea | El compilador nombra la línea 2, y es la misma línea de la vista previa |
+| «Copiar programa completo» | Copia exactamente la vista previa |
+| Un bucle sin fin | Se corta a los 10 s, con la explicación del tiempo límite |
+| `std::process::exit(0)` antes de las pruebas | No aprueba (`evidence_invalid`) |
+| Cancelar mientras corre | No guarda nada; el servidor la termina `canceled` a los 10 s y la siguiente esperó dos turnos |
+| Dos cuentas a la vez | Las dos terminan, en 1,5 s y 2,7 s; la segunda vio «sos el número 2» y después el 1 |
+| Los hosts que contactó el navegador | Sólo el del taller; la CSP dice `connect-src 'self'` |
+
+La primera ejecución después de levantar el stack tardó 18 s, con la máquina cargada.
