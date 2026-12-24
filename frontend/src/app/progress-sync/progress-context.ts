@@ -1,4 +1,9 @@
-import type { Language, ProgressContext, ProgressSnapshot } from '../../features/progress-sync';
+import {
+  LANGUAGES,
+  type Language,
+  type ProgressContext,
+  type ProgressSnapshot,
+} from '../../features/progress-sync';
 import { sha256Hex } from '../../shared/lib/sha256-hex';
 import type { Content } from '../content/content';
 
@@ -62,6 +67,13 @@ export function createProgressContext(
     knowsGuideStep: (stepId) => guideSteps.has(stepId),
     knowsGuideResource: (resourceId) => resources.has(resourceId),
     knowsMilestone: (itemKey) => milestoneIds.includes(itemKey),
+    workshopsBuiltOn: (exerciseId) =>
+      [...workshops.values()].flatMap((workshop) =>
+        LANGUAGES.filter((language) => workshop.code[language] === exerciseId).map((language) => ({
+          workshopId: workshop.id,
+          language,
+        })),
+      ),
     knowsWorkshop,
     knowsObjective: (workshopId, language, objectiveKey) =>
       knowsWorkshop(workshopId, language) &&
