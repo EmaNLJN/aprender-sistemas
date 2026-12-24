@@ -13,7 +13,10 @@ import '../entities/privacy-notice/ui/privacy-notice.css';
 import '../features/sign-in/ui/access.css';
 import '../pages/account/ui/account.css';
 
+import { forgetContentCopy } from '../shared/api/content';
+import { reloadDocument } from '../shared/lib/reload-document';
 import { sessionStage, tokenStage } from './boot/account-stages';
+import { showBootFailure } from './boot/boot-failure';
 import { contentGate } from './boot/content-stage';
 import { legacyViews } from './boot/legacy-views';
 import { runBoot } from './boot/run-boot';
@@ -21,4 +24,5 @@ import { runBoot } from './boot/run-boot';
 // qa/load-order-check.ts reads this call: a new stage goes here and in its table.
 runBoot([tokenStage, sessionStage, contentGate, legacyViews]).catch((error: unknown) => {
   console.error('No se pudo iniciar el taller.', error);
+  void showBootFailure({ forgetContentCopy, reloadDocument });
 });

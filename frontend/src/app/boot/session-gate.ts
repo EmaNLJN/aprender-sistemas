@@ -1,6 +1,9 @@
 import type { SessionOutcome, SessionSnapshot } from '../../entities/session';
 import type { AccessToken, RequestSignIn } from '../../features/sign-in';
+import type { SessionRead } from '../../shared/api/content';
+import type { AttemptBudget } from './attempt-budget';
 import type { BootStage } from './run-boot';
+import { createSessionReader } from './session-reader';
 import type { SessionView } from './session-view';
 
 export interface SessionGateOptions {
@@ -8,83 +11,87 @@ export interface SessionGateOptions {
   readonly storeSession: (snapshot: SessionSnapshot) => void;
   readonly takeAccessToken: () => AccessToken | null;
   readonly requestSignIn: RequestSignIn;
+  readonly forgetContentCopy: () => Promise<void>;
   readonly onReady: () => void;
   readonly view: SessionView;
-  readonly timeoutMs: number;
+  readonly budget: AttemptBudget;
   readonly loadingDelayMs: number;
 }
 
-function needsAccess(snapshot: SessionSnapshot, token: AccessToken | null): boolean {
-  if (token !== null) return true;
-  return snapshot.user === null || !snapshot.user.privacyAccepted;
+export interface SessionStage extends BootStage {
+  takeRead(): SessionRead | null;
+  readAgain(request: { readonly signal: AbortSignal }): Promise<SessionRead>;
 }
 
-// One request. Its timers do nothing once it has settled: the harness of boot-check runs every
-// queued timer on flush() and never cancels one.
-async function requestOnce(
-  options: SessionGateOptions,
-  showLoadingAfterDelay: boolean,
-): Promise<SessionOutcome> {
-  const controller = new AbortController();
-  let settled = false;
-  const loadingTimer = showLoadingAfterDelay
-    ? setTimeout(() => {
-        if (!settled) options.view.showLoading();
-      }, options.loadingDelayMs)
-    : undefined;
-  const capTimer = setTimeout(() => {
-    if (!settled) controller.abort();
-  }, options.timeoutMs);
-  try {
-    return await options.fetchSession({ signal: controller.signal });
-  } finally {
-    settled = true;
-    clearTimeout(loadingTimer);
-    clearTimeout(capTimer);
-  }
+// The wait of the stage, shown when it lasts. A timer of a wait that already stopped does nothing
+// when it fires: the harness of boot-check runs every queued timer on flush() and never cancels one.
+function createLoadingWait({ view, loadingDelayMs }: SessionGateOptions) {
+  let current = 0;
+  return {
+    start(): void {
+      current += 1;
+      const started = current;
+      setTimeout(() => {
+        if (started === current) view.showLoading();
+      }, loadingDelayMs);
+    },
+    stop(): void {
+      current += 1;
+      view.clear();
+    },
+  };
 }
 
-export function createSessionGate(options: SessionGateOptions): BootStage {
+export function createSessionGate(options: SessionGateOptions): SessionStage {
+  let token: AccessToken | null = null;
+  let read: SessionRead | null = null;
+  const requestSignInSpendingToken: RequestSignIn = (request) => {
+    token = null;
+    return options.requestSignIn(request);
+  };
+  const shared = {
+    fetchSession: options.fetchSession,
+    storeSession: options.storeSession,
+    requestSignIn: requestSignInSpendingToken,
+    forgetContentCopy: options.forgetContentCopy,
+    budget: options.budget,
+  };
+  const loading = createLoadingWait(options);
+  const readAtBoot = createSessionReader({
+    ...shared,
+    requestSignIn: async (request) => {
+      loading.stop();
+      try {
+        return await requestSignInSpendingToken(request);
+      } finally {
+        loading.start();
+      }
+    },
+  });
+  const readLater = createSessionReader(shared);
   return {
     name: 'sessionStage',
-    run: () =>
-      new Promise<void>((resolve) => {
-        let token = options.takeAccessToken();
-        let inFlight = false;
-
-        async function attempt(showLoadingAfterDelay: boolean): Promise<void> {
-          if (inFlight) return;
-          inFlight = true;
-          const outcome = await requestOnce(options, showLoadingAfterDelay);
-          inFlight = false;
-          if (outcome.kind !== 'session') {
-            options.view.showFailure(outcome, retry);
-            return;
-          }
-          options.view.clear();
-          options.storeSession(outcome.snapshot);
-          if (needsAccess(outcome.snapshot, token)) {
-            const pendingToken = token;
-            token = null;
-            await options.requestSignIn({
-              presentation: 'page',
-              reason: 'boot',
-              token: pendingToken,
-            });
-            void attempt(true);
-            return;
-          }
-          options.onReady();
-          resolve();
-        }
-
-        function retry(): void {
-          if (inFlight) return;
-          options.view.showLoading();
-          void attempt(false);
-        }
-
-        void attempt(true);
-      }),
+    async run() {
+      token = options.takeAccessToken();
+      options.budget.begin();
+      const controller = new AbortController();
+      const stopCap = options.budget.onExpired(() => controller.abort());
+      loading.start();
+      try {
+        read = await readAtBoot({ signal: controller.signal, token });
+      } finally {
+        stopCap();
+        loading.stop();
+      }
+      if (read.kind === 'ready') options.onReady();
+    },
+    takeRead() {
+      const taken = read;
+      read = null;
+      return taken;
+    },
+    readAgain({ signal }) {
+      return readLater({ signal, token });
+    },
   };
 }

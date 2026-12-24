@@ -44,4 +44,9 @@ for (const { name, opening, size } of cappedLocations) {
   });
 }
 
+test('a php that went away is answered well within the 20 s that a start waits for the content', () => {
+  const [, seconds = ''] = /^ {4}fastcgi_connect_timeout (\d+)s;$/m.exec(config) ?? [];
+  assert.ok(Number(seconds) > 0 && Number(seconds) <= 5, `fastcgi_connect_timeout is "${seconds}"`);
+});
+
 done();

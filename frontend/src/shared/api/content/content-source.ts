@@ -6,16 +6,30 @@ export interface SourcePortion {
   readonly data: unknown;
 }
 
+export interface ServedPortion extends SourcePortion {
+  readonly etag: string;
+}
+
+export type ReadingOrigin = 'server' | 'confirmed-copy' | 'offline-copy';
+
+export interface ContentReading {
+  readonly version: string;
+  readonly origin: ReadingOrigin;
+  readonly confirmedAt: string;
+  readonly portions: readonly ServedPortion[];
+  readonly copyMark: string | null;
+}
+
 export interface ContentRequest {
   readonly signal: AbortSignal;
 }
 
 export interface ContentSource {
-  read(names: readonly PortionName[], request: ContentRequest): Promise<readonly SourcePortion[]>;
+  read(names: readonly PortionName[], request: ContentRequest): Promise<ContentReading>;
 }
 
 export type ContentFailureKind =
-  'network' | 'status' | 'timeout' | 'body' | 'missing' | 'shape' | 'version';
+  'network' | 'status' | 'timeout' | 'body' | 'missing' | 'shape' | 'version' | 'access';
 
 export class ContentLoadError extends Error {
   readonly kind: ContentFailureKind;

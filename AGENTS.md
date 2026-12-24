@@ -4,8 +4,8 @@
 
 Taller educativo en español con ejercicios de Rust/Go y simulaciones de Sistemas.
 La interfaz migra por funcionalidades a **React con TypeScript/TSX**; Vite construye
-un HTML y su contenido, y Nginx los sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/`
-(ADR 0004). Los compiladores son los Playgrounds oficiales.
+el HTML y Nginx lo sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/` (ADR 0004), que
+da el contenido a quien tiene sesión. Los compiladores son los Playgrounds oficiales.
 Atlas, Proyecto, Sistemas, Campaña, Recorrido, Biblioteca y Laboratorio ya están migradas, cada una con su
 adaptador legacy temporal; el shell (`frontend/app.js`) es lo que falta.
 
@@ -39,7 +39,8 @@ están en `backend/api/AGENTS.md`.
 `frontend/src/index.html` y `frontend/src/app/main.tsx` son las entradas Vite; `dist/` es la salida
 generada. `content/` es la fuente del currículo (YAML y código Rust y Go real);
 `tools/content/` la valida y genera `build/curriculum.json`, otra salida ignorada que
-el build copia a `dist/content/` y lee la compuerta de arranque (`frontend/src/app/boot/`). Los `CLAUDE.md` sólo importan este archivo y
+la API importa a MySQL. El arranque pide el contenido a `/api/` (`frontend/src/app/boot/` y
+`frontend/src/shared/api/content/`); los checks y la red E2E lo sirven con una API simulada. Los `CLAUDE.md` sólo importan este archivo y
 los de cada carpeta para Claude Code; `.claude/` contiene symlinks de skills y subagentes.
 
 `backend/executor/` es el ejecutor Go del ADR 0005, un servicio interno que compila y ejecuta Rust y
@@ -74,11 +75,11 @@ punta a punta contra el `dist/index.html` construido (`npm run test:e2e` despué
 con el navegador que baja `npm run test:e2e:install`; no forma parte de `npm test`, porque la imagen
 web no tiene navegador).
 
-Vite empaqueta React, las fuentes legacy y los estilos en `dist/index.html`, y copia
-`build/curriculum.json` a `dist/content/curriculum.<versión>.json`. Ese JSON sale de `content/` con `npm run curriculum`, que corre antes de
+Vite empaqueta React, las fuentes legacy y los estilos en `dist/index.html`. El currículo
+no sale en el build: llega de la API, y el navegador guarda la última copia en IndexedDB.
+`build/curriculum.json` sale de `content/` con `npm run curriculum`, que corre antes de
 `npm run typecheck` (y por eso de `build` y `test`) y de `npm run dev`.
-`vite-plugin-singlefile` conserva un solo documento de código y estilos hasta C4; el currículo ya no
-va adentro. Los checks
+`vite-plugin-singlefile` conserva un solo documento de código y estilos hasta C4. Los checks
 de `qa/` validan el currículo y los contratos de comportamiento por separado.
 
 Para construir y servir con Docker:
@@ -97,7 +98,7 @@ El stack incluye `worker-mail`, el único servicio que manda correo (C3c); sin c
 queda en modo sólo link. El perfil `dev` suma Mailpit, un buzón local en `http://127.0.0.1:8025`.
 
 La web queda en `http://localhost:8080`. Para servir `dist/` generado en
-el host como preview (el HTML, el contenido y los avisos de licencia, montados enteros), usá `docker compose -f docker/compose.preview.yaml up --build -d --wait`
+el host como preview (el HTML y los avisos de licencia; el contenido llega por `/api/` del stack), usá `docker compose -f docker/compose.preview.yaml up --build -d --wait`
 y abrí `http://localhost:8765`; detenelo con
 `docker compose -f docker/compose.preview.yaml down`. El progreso de ambos puertos es independiente.
 

@@ -25,10 +25,12 @@ import {
 } from './lib/boot-harness.ts';
 import {
   createContentServer,
+  PORTION_URLS,
   type ContentBehavior,
   type ContentServer,
+  type ContentServerOptions,
 } from './lib/content-server.ts';
-import { contentVersion, curriculumDocument } from './lib/content-document.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
 import { CAMPAIGN_ADAPTER_SOURCE, type AppShellModule } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
@@ -439,7 +441,26 @@ await test('a route that throws while drawing is reported in Spanish and the she
   assert.ok(main && mountedText(main).includes(VIEW_HEADINGS['biblioteca']));
 });
 
-const CONTENT_URL = `/content/curriculum.${contentVersion()}.json`;
+function withUnreadableCampaign(): unknown {
+  const document = curriculumDocument<{ campaign: { rust: { id: string }[] } }>();
+  const rust = document.campaign.rust.map(({ id }) => ({ id }));
+  return { ...document, campaign: { ...document.campaign, rust } };
+}
+
+await test('content that no view can read leaves an error in #main that offers to reload', async () => {
+  const unreadable = { kind: 'document' as const, document: withUnreadableCampaign() };
+  const harness = await boot({}, createContentServer([unreadable]));
+  assert.equal(harness.errors.length, 1);
+  assert.ok(harness.errors[0]?.startsWith('No se pudo iniciar el taller.'), harness.errors[0]);
+  const markup = harness.elements['main']?.innerHTML ?? '';
+  assert.ok(markup.includes('No se pudo abrir el taller'), 'the error is not in #main');
+  assert.ok(markup.includes('role="alert"'));
+  const button = harness.elements['boot-reload'];
+  assert.ok(button, 'there is no «Recargar» button');
+  assert.equal(button.focused, 1);
+});
+
+const SESSION_URL = '/api/session';
 const LOADING_MESSAGE = 'Cargando el contenido del taller';
 
 await test('the gate publishes before any view or catalog exists', async () => {
@@ -451,7 +472,8 @@ await test('the gate publishes before any view or catalog exists', async () => {
 await test('the happy path never shows the loading state and asks for the content once', async () => {
   const server = createContentServer();
   const harness = await boot({}, server);
-  assert.deepEqual(server.requests, [CONTENT_URL]);
+  assert.deepEqual(server.sessionRequests, [SESSION_URL]);
+  assert.deepEqual(server.requests, PORTION_URLS);
   assert.equal(harness.published.length, 1, 'the gate did not publish the content');
   assert.deepEqual(
     harness.mainWrites.filter((markup) => markup.includes(LOADING_MESSAGE)),
@@ -464,7 +486,7 @@ await test('the session is asked once, before the content', async () => {
   const server = createContentServer();
   const harness = await boot({}, server);
   assert.deepEqual(harness.errors, []);
-  assert.deepEqual(server.order, ['/api/session', CONTENT_URL]);
+  assert.deepEqual(server.order, [SESSION_URL, ...PORTION_URLS]);
 });
 
 function withoutPortion(): unknown {
@@ -486,19 +508,14 @@ interface FailureCase {
 
 const FAILURE_CASES: FailureCase[] = [
   { mode: 'network', behavior: { kind: 'reject' }, failure: 'network' },
-  {
-    mode: '404',
-    behavior: { kind: 'status', status: 404 },
-    failure: 'version',
-    extraText: 'Recargá la página',
-  },
+  { mode: '404', behavior: { kind: 'status', status: 404 }, failure: 'status' },
   { mode: '500', behavior: { kind: 'status', status: 500 }, failure: 'status' },
   { mode: 'timeout', behavior: { kind: 'hang' }, failure: 'timeout' },
   { mode: 'body', behavior: { kind: 'text', body: '<html>' }, failure: 'body' },
   {
     mode: 'missing portion',
     behavior: { kind: 'document', document: withoutPortion() },
-    failure: 'missing',
+    failure: 'status',
   },
   {
     mode: 'malformed portion',
@@ -513,23 +530,39 @@ function retryButton(harness: BootHarness): FakeElement {
   return button;
 }
 
-for (const { mode, behavior, failure, extraText } of FAILURE_CASES) {
-  await test(`a failed content request (${mode}) leaves the views unevaluated and offers a retry`, async () => {
-    const harness = await boot(MASTER_STORAGE, createContentServer([behavior]));
-    assert.equal(harness.bootError, undefined);
-    assert.deepEqual(harness.errors, []);
-    assert.deepEqual(publishedGlobals(harness.context), []);
-    assert.deepEqual(harness.storageCalls, []);
-    assert.deepEqual(Object.fromEntries(harness.storage), MASTER_STORAGE);
-    assert.equal(harness.elements['toast']?.textContent, '');
-    const markup = harness.elements['main']?.innerHTML ?? '';
-    assert.ok(markup.includes('No se pudo cargar el contenido'), 'the error is not in #main');
-    assert.ok(markup.includes('Reintentar'));
-    assert.ok(markup.includes(`data-failure="${failure}"`), `the failure is not ${failure}`);
-    if (extraText) assert.ok(markup.includes(extraText));
-    assert.equal(retryButton(harness).focused, 1);
-  });
+async function expectFailureShown(
+  server: ContentServer,
+  failure: string,
+  extraText?: string,
+): Promise<void> {
+  const harness = await boot(MASTER_STORAGE, server);
+  assert.equal(harness.bootError, undefined);
+  assert.deepEqual(harness.errors, []);
+  assert.deepEqual(publishedGlobals(harness.context), []);
+  assert.deepEqual(harness.storageCalls, []);
+  assert.deepEqual(Object.fromEntries(harness.storage), MASTER_STORAGE);
+  assert.equal(harness.elements['toast']?.textContent, '');
+  const markup = harness.elements['main']?.innerHTML ?? '';
+  assert.ok(markup.includes('No se pudo cargar el contenido'), 'the error is not in #main');
+  assert.ok(markup.includes('Reintentar'));
+  assert.ok(markup.includes(`data-failure="${failure}"`), `the failure is not ${failure}`);
+  if (extraText) assert.ok(markup.includes(extraText));
+  assert.equal(retryButton(harness).focused, 1);
 }
+
+for (const { mode, behavior, failure, extraText } of FAILURE_CASES) {
+  await test(`a failed content request (${mode}) leaves the views unevaluated and offers a retry`, () =>
+    expectFailureShown(createContentServer([behavior]), failure, extraText));
+}
+
+await test('only the resource that is not there fails when one portion is missing', async () => {
+  const server = createContentServer([{ kind: 'document', document: withoutPortion() }]);
+  const answers = await Promise.all(PORTION_URLS.map((url) => server.fetch(url)));
+  assert.deepEqual(
+    PORTION_URLS.filter((_url, index) => answers[index]?.status !== 200),
+    ['/api/exercises?catalog=lab&language=go'],
+  );
+});
 
 await test('a retry that succeeds starts the views without a second boot', async () => {
   const server = createContentServer([{ kind: 'reject' }, { kind: 'serve' }]);
@@ -542,7 +575,7 @@ await test('a retry that succeeds starts the views without a second boot', async
   const markup = main ? main.innerHTML + mountedText(main) : '';
   assert.notEqual(markup, '');
   assert.equal(markup.includes('No se pudo cargar el contenido'), false);
-  assert.equal(server.requests.length, 2);
+  assert.equal(server.sessionRequests.length, 2);
 });
 
 await test('two consecutive clicks on retry make a single request', async () => {
@@ -551,7 +584,102 @@ await test('two consecutive clicks on retry make a single request', async () => 
   const button = retryButton(harness);
   await Promise.all([button.dispatch('click'), button.dispatch('click')]);
   await harness.flush();
-  assert.equal(server.requests.length, 2);
+  assert.equal(server.sessionRequests.length, 2);
+});
+
+const MOVED_VERSION = 'f'.repeat(32);
+
+const API_FAILURE_CASES: { mode: string; options: ContentServerOptions; failure: string }[] = [
+  {
+    mode: 'the session does not answer',
+    options: { session: [{ kind: 'reject' }] },
+    failure: 'network',
+  },
+  {
+    mode: 'the session outlasts the budget',
+    options: { session: [{ kind: 'hang' }] },
+    failure: 'timeout',
+  },
+  {
+    mode: 'nothing was imported',
+    options: { session: [{ kind: 'no-content' }] },
+    failure: 'status',
+  },
+  {
+    mode: 'a 503 whose Retry-After does not fit',
+    options: {
+      only: { name: 'lab.rust', behaviors: [{ kind: 'status', status: 503, retryAfter: '60' }] },
+    },
+    failure: 'status',
+  },
+  {
+    mode: 'a 429 whose Retry-After does not fit',
+    options: {
+      only: { name: 'guide', behaviors: [{ kind: 'status', status: 429, retryAfter: '60' }] },
+    },
+    failure: 'status',
+  },
+  {
+    mode: 'a version that keeps moving',
+    options: { portions: [{ kind: 'version', version: MOVED_VERSION }] },
+    failure: 'version',
+  },
+  {
+    mode: 'a 403',
+    options: { only: { name: 'guide', behaviors: [{ kind: 'status', status: 403 }] } },
+    failure: 'access',
+  },
+];
+
+for (const { mode, options, failure } of API_FAILURE_CASES) {
+  await test(`without a copy, when ${mode}, the error is shown and the progress is untouched`, () =>
+    expectFailureShown(createContentServer(options), failure));
+}
+
+await test('user: null asks for no portion and waits for the sign-in', async () => {
+  const server = createContentServer({ session: [{ kind: 'signed-out' }] });
+  const harness = await boot(MASTER_STORAGE, server);
+  assert.deepEqual(harness.errors, []);
+  assert.deepEqual(server.sessionRequests, [SESSION_URL]);
+  assert.deepEqual(server.requests, []);
+  assert.equal(harness.published.length, 0);
+  assert.deepEqual(harness.storageCalls, []);
+  assert.equal((harness.elements['main']?.innerHTML ?? '').includes('No se pudo cargar'), false);
+});
+
+await test('a Content-Version that moves asks for the session again and publishes one version', async () => {
+  const server = createContentServer({
+    portions: [{ kind: 'version', version: MOVED_VERSION }, { kind: 'serve' }],
+  });
+  const harness = await boot({}, server);
+  assert.deepEqual(harness.errors, []);
+  assert.equal(server.sessionRequests.length, 2);
+  assert.deepEqual(server.requests, [...PORTION_URLS, ...PORTION_URLS]);
+  assert.equal(harness.published.length, 1);
+});
+
+await test('a 429 with a Retry-After that fits repeats only that request', async () => {
+  const behaviors: ContentBehavior[] = [
+    { kind: 'status', status: 429, retryAfter: '1' },
+    { kind: 'serve' },
+  ];
+  const server = createContentServer({ only: { name: 'guide', behaviors } });
+  const harness = await boot({}, server);
+  assert.deepEqual(harness.errors, []);
+  assert.deepEqual(server.requests, [...PORTION_URLS, '/api/guide']);
+  assert.equal(harness.published.length, 1);
+});
+
+await test('a 401 in a portion asks for the sign-in and shows no error meanwhile', async () => {
+  const server = createContentServer({
+    only: { name: 'guide', behaviors: [{ kind: 'status', status: 401 }] },
+  });
+  const harness = await boot(MASTER_STORAGE, server);
+  assert.deepEqual(harness.errors, []);
+  assert.deepEqual(server.requests, PORTION_URLS);
+  assert.equal(harness.published.length, 0);
+  assert.deepEqual(harness.storageCalls, []);
+  assert.equal((harness.elements['main']?.innerHTML ?? '').includes('No se pudo cargar'), false);
 });
 
 process.stdout.write(`\n${passed} passed, ${failed} failed\n`);

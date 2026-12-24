@@ -2,11 +2,15 @@ export { storeContent, readStoredContent } from './content-holder';
 export { ContentLoadError } from './content-source';
 export type {
   ContentFailureKind,
+  ContentReading,
   ContentRequest,
   ContentSource,
+  ServedPortion,
   SourcePortion,
 } from './content-source';
 export { PORTION_NAMES, SYSTEMS_DOMAINS, findPortionProblem } from './portions';
 export type { PortionName, PortionProblem, SystemsDomain } from './portions';
-export { createStaticContentSource } from './static-content-source';
-export type { StaticContentSourceOptions } from './static-content-source';
+export { copyOf } from './content-copy';
+export { createApiContentSource } from './api-content-source';
+export type { SessionRead } from './api-content-source';
+export { contentCopies, forgetContentCopy } from './content-copies';

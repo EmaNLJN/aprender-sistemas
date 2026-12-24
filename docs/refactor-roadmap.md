@@ -168,8 +168,8 @@ posición de la entrada.
 
 - **Tamaño del documento:** A2 sacó el currículo del HTML. Con F1 y F2a el HTML medía 2 190 106
   caracteres; sin el contenido mide unos 1 136 706 (T001), y el tope de `qa/build-check` pasó de
-  2 500 000 a 1 250 000. El currículo (1 357 065 bytes, 308 588 con `gzip -6`) viaja aparte en
-  `dist/content/`, así que una sesión nueva como «Esenciales» (E1) ya no compite con el código por
+  2 500 000 a 1 250 000. El currículo (1 357 065 bytes, 308 588 con `gzip -6`) llega de la
+  API (A3), así que una sesión nueva como «Esenciales» (E1) ya no compite con el código por
   el tope. Cada dependencia de runtime nueva se sigue midiendo antes de entrar.
 - **Orden de evaluación:** varios módulos leen globals al cargarse; cualquier adaptador nuevo
   ocupa la posición exacta del archivo que reemplaza.

@@ -1,20 +1,27 @@
-import type { ContentLoadError } from '../../shared/api/content';
+import type { ContentFailureKind } from '../../shared/api/content';
 import type { GateView } from './content-gate';
 
 const GENERAL_DETAIL =
   'El contenido del taller no se pudo cargar. Tu progreso sigue guardado en este navegador. Revisá tu conexión y probá de nuevo.';
 const VERSION_DETAIL =
-  'El contenido del taller no se pudo cargar: puede que haya una versión nueva. Tu progreso sigue guardado en este navegador. Recargá la página y, si sigue igual, probá de nuevo.';
+  'El contenido del taller se está actualizando. Tu progreso sigue guardado en este navegador. Probá de nuevo en unos segundos.';
+const ACCESS_DETAIL =
+  'Tu cuenta no puede ver el contenido del taller. Si creés que es un error, consultá con quien administra el taller.';
 
 export const LOADING_MARKUP =
   '<section class="empty-state" data-content-gate="loading"><p role="status">Cargando el contenido del taller…</p></section>';
 
-export function failureMarkup(kind: ContentLoadError['kind']): string {
-  const detail = kind === 'version' ? VERSION_DETAIL : GENERAL_DETAIL;
+function detailOf(kind: ContentFailureKind): string {
+  if (kind === 'version') return VERSION_DETAIL;
+  if (kind === 'access') return ACCESS_DETAIL;
+  return GENERAL_DETAIL;
+}
+
+export function failureMarkup(kind: ContentFailureKind): string {
   return (
     `<section class="empty-state" data-content-gate="failed" data-failure="${kind}">` +
     '<h2>No se pudo cargar el contenido</h2>' +
-    `<p role="alert">${detail}</p>` +
+    `<p role="alert">${detailOf(kind)}</p>` +
     '<button class="button" id="content-retry" type="button">Reintentar</button>' +
     '</section>'
   );

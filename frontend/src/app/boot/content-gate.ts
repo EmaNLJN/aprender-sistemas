@@ -3,11 +3,12 @@ import {
   PORTION_NAMES,
   findPortionProblem,
   storeContent,
+  type ContentReading,
   type ContentSource,
-  type SourcePortion,
 } from '../../shared/api/content';
 import { assembleContent } from '../content/assemble-content';
 import { CONTENT_PUBLISHED_EVENT, type Content } from '../content/content';
+import type { AttemptBudget } from './attempt-budget';
 import type { BootStage } from './run-boot';
 
 export interface GateView {
@@ -18,20 +19,20 @@ export interface GateView {
 
 export interface ContentGateOptions {
   readonly source: ContentSource;
-  readonly expectedVersion: string;
   readonly view: GateView;
-  readonly timeoutMs: number;
+  readonly budget: AttemptBudget;
   readonly loadingDelayMs: number;
+  readonly onPublished: (reading: ContentReading) => void;
 }
 
-type Outcome = { content: Content } | { failure: ContentLoadError };
+type Outcome = { reading: ContentReading; content: Content } | { failure: ContentLoadError };
 
-function checkPortions(portions: readonly SourcePortion[], expectedVersion: string): void {
-  const byName = new Map(portions.map((portion) => [portion.name, portion]));
+function checkPortions(reading: ContentReading): void {
+  const byName = new Map(reading.portions.map((portion) => [portion.name, portion]));
   for (const name of PORTION_NAMES) {
     const portion = byName.get(name);
     if (!portion) throw new ContentLoadError('missing', name);
-    if (portion.version !== expectedVersion) throw new ContentLoadError('version', name);
+    if (portion.version !== reading.version) throw new ContentLoadError('version', name);
   }
   for (const name of PORTION_NAMES) {
     const problem = findPortionProblem(name, byName.get(name)?.data);
@@ -59,21 +60,21 @@ async function attemptOnce(
         if (!settled) options.view.showLoading();
       }, options.loadingDelayMs)
     : undefined;
-  const capTimer = setTimeout(() => {
+  const stopCap = options.budget.onExpired(() => {
     if (settled) return;
     timedOut = true;
     controller.abort();
-  }, options.timeoutMs);
+  });
   try {
-    const portions = await options.source.read(PORTION_NAMES, { signal: controller.signal });
-    checkPortions(portions, options.expectedVersion);
-    return { content: assembleContent(portions) };
+    const reading = await options.source.read(PORTION_NAMES, { signal: controller.signal });
+    checkPortions(reading);
+    return { reading, content: assembleContent(reading.portions) };
   } catch (error) {
     return { failure: toFailure(error, timedOut) };
   } finally {
     settled = true;
     clearTimeout(loadingTimer);
-    clearTimeout(capTimer);
+    stopCap();
   }
 }
 
@@ -87,7 +88,10 @@ export function createContentGate(options: ContentGateOptions): BootStage {
         async function attempt(isRetry: boolean): Promise<void> {
           if (inFlight) return;
           inFlight = true;
-          if (isRetry) options.view.showLoading();
+          if (isRetry) {
+            options.view.showLoading();
+            options.budget.begin();
+          }
           const outcome = await attemptOnce(options, !isRetry);
           inFlight = false;
           if ('failure' in outcome) {
@@ -99,6 +103,7 @@ export function createContentGate(options: ContentGateOptions): BootStage {
           window.dispatchEvent(
             new CustomEvent(CONTENT_PUBLISHED_EVENT, { detail: outcome.content }),
           );
+          options.onPublished(outcome.reading);
           resolve();
         }
 

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { type BuiltPage, readBuiltContent, readBuiltPage } from './lib/built-page.ts';
-import { contentVersion, curriculumMeta, curriculumMarkers } from './lib/content-document.ts';
+import { type BuiltPage, readBuiltPage } from './lib/built-page.ts';
+import {
+  contentVersion,
+  curriculumDocumentText,
+  curriculumMarkers,
+} from './lib/content-document.ts';
 import { repoRoot as root } from './lib/sources.ts';
 
 const BOOT_SIZE_LIMIT = 1500000;
@@ -69,35 +72,26 @@ assert(
   `the page weighs ${page.bootSize} characters and the limit is ${BOOT_SIZE_LIMIT}: the curriculum must not travel inside the HTML`,
 );
 
-const servedContent = readBuiltContent();
-const servedText = servedContent.bytes.toString('utf8');
+assert(
+  !fs.existsSync(path.join(root, 'dist', 'content')),
+  'dist/content must not exist: the content comes from the API (A3)',
+);
+const curriculumText = curriculumDocumentText();
 for (const { family, markers } of curriculumMarkers()) {
   for (const marker of markers) {
     assert(
-      servedText.includes(marker),
-      `marker «${marker}» of ${family} must be in the served file`,
+      curriculumText.includes(marker),
+      `marker «${marker}» of ${family} must be in build/curriculum.json`,
     );
     assert(
       !page.bootText.includes(marker),
-      `marker «${marker}» of ${family} must not be in the HTML: the curriculum travels in its own file`,
+      `marker «${marker}» of ${family} must not be in the HTML: the curriculum comes from the API`,
     );
   }
 }
 assert(
-  page.bootText.includes(contentVersion()),
-  'the HTML must carry the content version it requests',
-);
-
-const { documentHash } = curriculumMeta();
-assert.equal(
-  servedContent.fileName,
-  `curriculum.${documentHash.slice(0, 32)}.json`,
-  'dist/content must hold the versioned curriculum',
-);
-assert.equal(
-  createHash('sha256').update(servedContent.bytes).digest('hex'),
-  documentHash,
-  'dist curriculum must be the generator bytes',
+  !page.bootText.includes(contentVersion()),
+  'the HTML must not carry a content version: the session gives it (A3 FR-013)',
 );
 for (const notice of ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt']) {
   assert(

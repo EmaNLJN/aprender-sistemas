@@ -972,3 +972,31 @@ summary {
     padding: 29px 20px 0;
   }
 }
+.content-copy-notice {
+  max-width: 1330px;
+  margin: auto;
+  padding: 44px 52px 0;
+}
+.content-copy-notice:empty {
+  padding: 0;
+}
+.content-copy-notice p {
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1.5;
+}
+@media (max-width: 1150px) {
+  .content-copy-notice:not(:empty) {
+    padding: 34px 32px 0;
+  }
+}
+@media (max-width: 590px) {
+  .content-copy-notice:not(:empty) {
+    padding: 29px 20px 0;
+  }
+}

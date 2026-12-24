@@ -70,10 +70,15 @@ export interface ContentCopy {
   readonly confirmedAt: string;
   readonly portions: Readonly<Record<PortionName, CopiedPortion>>;
 }
+export interface StoredCopy {
+  readonly record: unknown; // el registro o null
+  readonly mark: string | null; // cambia en cada clear()
+}
 export interface ContentCopyStore {
-  read(): Promise<unknown>; // el registro o null; nunca rechaza
-  write(copy: ContentCopy): Promise<boolean>; // true cuando la transacción hizo complete
-  clear(): Promise<boolean>;
+  read(): Promise<StoredCopy>; // nunca rechaza
+  // true si quedó una copia de esa versión. Con una marca vieja no escribe, y borra lo que haya de otra
+  write(copy: ContentCopy, mark: string | null): Promise<boolean>;
+  clear(): Promise<string | null>; // borra, deja una marca nueva y la devuelve
 }
 export function usableCopy(record: unknown): ContentCopy | null;
 export function copyOf(reading: ContentReading): ContentCopy;
@@ -145,7 +150,7 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
 export interface AttemptBudget {
   begin(): void;
   remainingMs(): number;
-  pausedWhile<T>(work: () => Promise<T>): Promise<T>;
+  restartAfter<T>(work: () => Promise<T>): Promise<T>; // detiene el tope y, al terminar, empieza uno entero
   onExpired(listener: () => void): () => void; // devuelve la baja del oyente
 }
 export interface AttemptBudgetOptions {
@@ -241,7 +246,7 @@ export const CONTENT_COPY_SAVED_EVENT = 'taller:content-copy-saved'; // detail: 
 
 - toma el token del enlace una sola vez al empezar (`takeAccessToken()`, que llama a `take()` de F11a sin cambiarlo) y lo guarda;
 - empieza el presupuesto y pide la sesión, con «Conectando con el taller…» a los 400 ms;
-- con `user: null`, borra la copia y espera «pedir el ingreso» en pausa;
+- con `user: null`, borra la copia y espera «pedir el ingreso» con el tope detenido; al terminar empieza uno entero;
 - termina siempre, sin mostrar errores. Deja `takeRead()` y llama a `onReady()` sólo con la cuenta lista;
 - `readAgain` es la lectura de cada ronda y de cada «Reintentar» de la compuerta: el mismo lector, sin la espera de la etapa ni su vista, y con el token guardado mientras ninguna sesión haya respondido. El token se olvida en el momento en que se entrega a «pedir el ingreso», como en F11a (FR-005 de F11): una lectura que no responde, o un 429 que no entra en el presupuesto, lo conservan para la siguiente.
 
@@ -275,7 +280,7 @@ export type ContentBehavior =
   | { kind: 'reject' }
   | { kind: 'status'; status: number; retryAfter?: string }
   | { kind: 'text'; body: string }
-  | { kind: 'document'; document: unknown } // sin la porción en el documento, el pedido se rechaza
+  | { kind: 'document'; document: unknown } // sin la porción en el documento, el pedido da 404
   | { kind: 'version'; version: string }
   | { kind: 'hang' };
 export type SessionBehavior =

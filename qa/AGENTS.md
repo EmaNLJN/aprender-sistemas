@@ -28,12 +28,13 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
 - `qa/lib/legacy-sources.ts` concentra las rutas y el orden de carga de las fuentes
   del navegador; al mover o portar un archivo, cambiá su ruta ahí y no en cada check.
 - Los catálogos se publican desde el contenido que carga la compuerta de arranque: `build/curriculum.json`,
-  que `tools/content/` genera a partir de `content/` y el build copia a `dist/content/`. `npm test` lo regenera por `pretypecheck`; antes de un check suelto, después
+  que `tools/content/` genera a partir de `content/`. Los checks y la red E2E lo sirven con una API simulada
+  (`qa/lib/content-server.ts` y el doble de `qa/e2e/fixtures/api-double.ts`). `npm test` lo regenera por `pretypecheck`; antes de un check suelto, después
   de editar `content/`, corré `npm run curriculum`.
 - `tools/content/dump-globals.ts` es el oráculo de equivalencia. Vuelca en JSON canónico lo que
   publican los adaptadores, los modelos de Sistemas y el Atlas. `qa/dist-content-check.ts`
-  evalúa el `dist/` construido con su contenido y exige que sus globals sean los del oráculo. Un
-  refactor puro deja el oráculo idéntico.
+  evalúa el `dist/` construido con la API simulada (la sesión y los 17 recursos) y exige que sus globals
+  sean los del oráculo y que cada porción tenga la huella del generador. Un refactor puro deja el oráculo idéntico.
 
 ## TDD para cambios de comportamiento
 
@@ -61,8 +62,8 @@ comandos: no hace falta inventar tests de producto.
 Para React Doctor y Desloppify, consultá `tools/quality/AGENTS.md`. Son controles
 complementarios; una puntuación no reemplaza las pruebas de comportamiento.
 
-`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html` con su
-contenido en `dist/content/`. `npm test` ejecuta todos los checks locales de
+`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html`, sin
+el currículo. `npm test` ejecuta todos los checks locales de
 `qa/run-checks.ts`; al agregar un check, sumalo a esa lista. `npm run lint` y
 `npm run format:check` se ejecutan antes de cerrar cambios de código; el segundo es
 no mutante. Formateá los archivos propios que
@@ -71,7 +72,7 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Cambio | Comprobaciones locales |
 | --- | --- |
 | Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
-| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` |
+| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts`, `content-api.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` y las de la fuente y la copia en `frontend/src/shared/api/content/`. Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
 | Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password` y `access-hygiene` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
@@ -132,10 +133,10 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   aserciones van en la spec, no en el Page Object. La excepción es `css-contract.spec.ts`, donde el
   selector de CSS es justamente lo que se prueba.
 - **La API la simula un doble** (`qa/e2e/fixtures/api-double.ts`), un fixture automático que por omisión
-  responde con la sesión de un estudiante. `test.use({ sessionAccount })` cambia la cuenta (`null`: sin
+  responde con la sesión de un estudiante y las 17 porciones del contenido. `test.use({ sessionAccount })` cambia la cuenta (`null`: sin
   sesión), y `api.on` y `api.reply` fijan las respuestas de una ruta. Un pedido a `/api` sin respuesta en
-  el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión desde
-  `qa/lib/content-server.ts`, aparte de `requests`.
+  el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión y las
+  porciones desde `qa/lib/content-server.ts`, que separa `sessionRequests` de `requests`.
 - **Ninguna prueba toca un servicio público.** Los Playgrounds se simulan con `page.route`, y un pedido
   fuera del servidor de pruebas sin respuesta simulada hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de
@@ -168,7 +169,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   empaqueta `frontend/src/app/main.tsx` sobre el DOM falso de `qa/lib/fake-dom.ts` y le sirve el
   contenido con `qa/lib/content-server.ts`, exige que los adaptadores reales los publiquen, que todas
   las vistas y «Borrar todo» funcionen, y que la compuerta espere el contenido, muestre la carga y
-  avise si falla (FR-020).
+  avise si falla (FR-020). Su arnés corre los temporizadores por vencimiento.
 - `load-order-check` lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`, y
   declara qué fuente legacy debe evaluarse antes que otra y por qué. Al mover o portar un archivo, actualizá su ruta en la tabla sin relajar la
   restricción.

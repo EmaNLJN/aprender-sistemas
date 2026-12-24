@@ -4,6 +4,7 @@ import type { FailureDescription } from '../../../shared/ui/form';
 export interface SignOutDependencies {
   readonly client: ApiClient;
   readonly userId: number;
+  readonly forgetContentCopy: () => Promise<void>;
 }
 
 export type SignOutOutcome =
@@ -26,8 +27,15 @@ function alreadySignedOut(failure: ApiFailure): boolean {
   return failure.status === UNAUTHENTICATED || failure.code === ACCOUNT_DISABLED;
 }
 
-export async function signOut({ client, userId }: SignOutDependencies): Promise<SignOutOutcome> {
+export async function signOut({
+  client,
+  userId,
+  forgetContentCopy,
+}: SignOutDependencies): Promise<SignOutOutcome> {
   const result = await client.send('POST', '/api/auth/logout', undefined, { asUser: userId });
-  if (result.ok || alreadySignedOut(result.failure)) return { kind: 'signed-out' };
-  return { kind: 'failed', failure: result.failure };
+  if (!result.ok && !alreadySignedOut(result.failure)) {
+    return { kind: 'failed', failure: result.failure };
+  }
+  await forgetContentCopy();
+  return { kind: 'signed-out' };
 }

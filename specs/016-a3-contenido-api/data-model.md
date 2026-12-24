@@ -44,7 +44,7 @@ A3 no cambia la API ni la base de datos del backend. Lo nuevo vive en el navegad
 Las operaciones del almacén nunca rechazan, y se resuelven en 3 000 ms como mucho:
 
 - `read()` da el registro o `null`;
-- `write()` y `clear()` dan `true` cuando la transacción hizo `complete`, y `false` si no.
+- La clave `marca` del mismo almacén guarda un texto que cambia en cada `clear()`. `write(copia, marca)` la compara dentro de su transacción: si cambió, alguien salió o publicó otra versión mientras tanto, así que no escribe. `write()` da `true` si quedó una copia de esa versión, y `clear()` devuelve la marca nueva, o `null` si no pudo.
 
 ## La lectura de la sesión (`SessionRead`, en memoria)
 
@@ -65,8 +65,8 @@ La primera la deja la etapa de sesión (`sessionStage.takeRead()`). Las siguient
 | Estado | Entra con | Sale con |
 | --- | --- | --- |
 | Detenido | La creación | `begin()` |
-| Corriendo | `begin()`, o el final de `pausedWhile` | `pausedWhile` (en pausa) o `onExpired` (vencido) |
-| En pausa | `pausedWhile(trabajo)` | El final del trabajo |
+| Corriendo | `begin()`, o el final de `restartAfter`, con el tope entero | `restartAfter` (en pausa) o `onExpired` (vencido) |
+| En pausa | `restartAfter(trabajo)` | El final del trabajo |
 
 - **Lo que queda:** `remainingMs()` es 20 000 menos el tiempo corriendo desde `begin()`, sin contar las pausas.
 - **El vencimiento:** cuando lo que queda llega a 0, llama a los oyentes registrados con `onExpired`.

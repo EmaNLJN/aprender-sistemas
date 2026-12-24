@@ -57,7 +57,7 @@ Se planificó sin tocar el repositorio ni descargar nada. La base es `master` en
 
 - **Quién lo empieza:** la etapa de sesión, al arrancar, y la compuerta, en cada «Reintentar».
 - **Quién lo usa:** las dos etapas, y la fuente para saber si un `Retry-After` cabe.
-- **La pausa:** mientras dura «pedir el ingreso» (`pausedWhile`), el tiempo no corre.
+- **La pausa:** mientras dura «pedir el ingreso», el tiempo no corre. *(Desde la revisión, `restartAfter`: al terminar empieza un tope entero.)*
 - **El vencimiento:** avisa con `onExpired`, y quien escucha aborta su pedido.
 
 **Por qué.** Con dos topes de 20 s, uno por etapa, el intento podía durar 40 s, y el ingreso tenía que pararlos a los dos. El presupuesto usa `Date.now()`, que Vitest falsea por omisión (consulta 11), y un solo temporizador a la vez. Un temporizador reemplazado no hace nada cuando dispara, porque el arnés de `boot-check` corre todos y no cancela ninguno.
@@ -94,7 +94,7 @@ Se planificó sin tocar el repositorio ni descargar nada. La base es `master` en
 - cierra la base;
 - se resuelve con un valor:
   - `read()` da el registro o `null`;
-  - `write()` y `clear()` dan `true` cuando la transacción hizo `complete`, y `false` si no.
+  - `write()` y `clear()` dan `true` cuando la transacción hizo `complete`, y `false` si no. *(Desde la revisión, con la marca: data-model.md.)*
 
 Si IndexedDB no existe, si tocarlo lanza (`SecurityError`), si la apertura falla o queda bloqueada, o si no contesta en 3 000 ms, la operación se resuelve con su valor de respaldo (FR-019). Nunca rechaza.
 
@@ -359,3 +359,63 @@ F11a lo exporta de `app/boot/session-view.ts:21-22`, junto con `sessionFailureMa
 - **Las cuentas de la base:** salen de T001.
 - **Los stubs del rojo:** `const` tipados, porque el prefijo `_` no silencia `no-unused-vars`.
 - **Lo que F8 toca en `qa/lib` y en el doble:** T001, paso 5, lo detecta y T011 y T012 lo conservan.
+
+## Línea base de la implementación (T001, 2026-12-23)
+
+La base es `master` a673eba, con F11a (#109), F3, F5, F6, F7, F9 y las unidades 1 y 2 de D1c. A3 va en una sola rama y un solo PR a `master`, con las unidades como commits: F11a ya llegó y no hay nada que apilar.
+
+| Medida | Valor |
+| --- | --- |
+| `html.length` de `dist/index.html` | 1 267 646 |
+| `BOOT_SIZE_LIMIT` (`qa/build-check.ts`) | 1 500 000 |
+| Checks de `npm test` | 43 |
+| Pruebas de Vitest | 1778 |
+| Avisos de `npm run lint` | 29, y 0 errores |
+| E2E | 442 en 35 archivos (17 de `content-gate`, 8 de `session-stage` y 6 de `sign-in`) |
+| sha256 de `node tools/content/dump-globals.ts .` | `94f3b0d5…d66b4e6` (`94f3b0d59d82095060f7a75e0ff1fc0c8801507e27a9001481ebcff82d66b4e6`) |
+
+**El contrato de F11a** está como lo usa el plan: las etapas y sus opciones, `take()` y `hadToken`, `SESSION_LOADING_MARKUP`, `RequestSignIn`, el doble de la API con `search` y la ruta antes que el CSRF, y los casos de `session-gate.spec.ts` que T009 conserva. Una diferencia:
+
+- `sign-out.ts` exporta también `signOutFailureMessages`, que usan `PrivacyReacceptance.tsx` y `SignOutSection.tsx`. T010 la conserva y suma sólo `forgetContentCopy` (plan 2.2, paso 14).
+
+**Las adaptaciones de los E2E de F11a** (paso 4):
+
+- `session-stage.spec.ts` conserva los dos casos de «the session does not answer», con las mismas intenciones que el paso 7 de T012. Además, `trackApiAndContent` cuenta los pedidos a `/content/`, que pasan a ser los de las porciones.
+- `sign-in.spec.ts:29`: `expect(contentRequests).toHaveLength(1);`.
+
+**Lo de F8** (paso 5): faltan las cuatro piezas.
+
+## Mediciones contra el stack (T015 y T016, 2026-12-23)
+
+Stack completo en Docker con la imagen web de A3, MySQL y PHP-FPM, en una máquina de 4 núcleos que también corre los navegadores.
+
+**El aula** (`node qa/classroom-boot-check.ts`, 40 navegadores a la vez desde una IP): 0 errores en las dos rondas (SC-007).
+
+| Ronda | La más rápida | La mediana | La última |
+| --- | --- | --- | --- |
+| Sin copia, 18 pedidos por arranque | 7 474 ms | 9 034 ms | 9 387 ms |
+| Con copia, un pedido por arranque | 2 084 ms | 2 755 ms | 3 112 ms |
+
+Buena parte de esos tiempos es de los 40 navegadores que comparten la máquina con el servidor. **Un alumno solo** (SC-010) ve la primera vista en 280 ms sin copia y entre 109 y 205 ms con ella, contra los 151 ms de A2.
+
+**A mano, con un alta real:** 17 porciones la primera vez, ninguna con encabezados de un pedido que modifica; sólo la sesión en cada recarga; el aviso con la fecha si PHP está detenido, fuera de `#main` y sin desbordar a 390 px; la copia borrada al salir y la vista de error después; y la invitación que sigue en pie después de un arranque sin servidor y «Reintentar». `/content/` da 404 y la imagen sólo lleva `index.html` y los avisos (SC-009).
+
+**Un hallazgo: el PHP que se va.** Nginx guarda 10 s la dirección de `php`. Si el contenedor desaparece en ese rato, la conexión colgaba hasta 60 s y el arranque agotaba sus 20 s antes de usar la copia. Con `fastcgi_connect_timeout 5s`, los mismos 8 pedidos de la prueba responden 504 a los 5,0 s. Pasados los 10 s, Nginx ya respondía 502 al instante.
+
+## La revisión adversarial (2026-12-24)
+
+Encontró cinco defectos, corregidos antes del PR, cada uno con su prueba:
+
+- **Safari:** WebKit no actualiza `Content-Version` cuando su caché HTTP revalida con un 304. Sin copia y después de un import, las tres rondas fallaban siempre. Las porciones van con `cache: 'no-store'`, y las recibidas quedan en memoria como validadores entre rondas e intentos: sin eso, una red de 110 kbit/s no terminaba nunca. Verificado en el código de WebKit y emulando la regla en Chromium; en un Safari real, no.
+- **Pantalla en blanco** durante la espera de un 429 de la sesión: «Conectando…» cubre toda la lectura.
+- **Una copia dañada** con la versión vigente dejaba la página en blanco para siempre: el error de las vistas borra la copia y ofrece recargar.
+- **«Salir» no era definitivo** con otra pestaña cargando: una marca en el almacén, comparada dentro de la transacción de escritura, impide que la copia vuelva.
+- **Un 401 con otra porción lenta** esperaba a la lenta: corta la ronda. Después del ingreso empieza un tope entero (FR-010).
+
+Una IndexedDB que no contesta (Safari viejo) se espera una sola vez, 3 s, hasta que algo responda.
+
+Una segunda pasada sobre los arreglos no encontró ninguno de esos defectos.
+
+**Lo que queda:** dos pestañas que publican casi a la vez, o un «Reintentar» que pasa por el ingreso, pueden terminar sin copia, y el arranque siguiente la guarda. Un «Salir» en el milisegundo entre leer la marca y borrar no se detecta. Un daño del contenido que sólo rompa una vista posterior, y no el arranque, no borra la copia.
+
+Después de los arreglos, el arranque con PHP recién detenido abre la copia a los 5,4 s, contra 20,6 s antes.
