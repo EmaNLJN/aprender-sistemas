@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessRequests } from '../../../features/sign-in';
 import type { FetchLike } from '../../../shared/api/http';
+import { reloadDocument } from '../../../shared/lib/reload-document';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { adminInvitationBodyFactory, pageBody } from '../model/admin.factory';
 import InvitationsSection from './InvitationsSection';
@@ -83,6 +84,8 @@ async function sendOneBatch(user: ReturnType<typeof renderGated>['user']) {
   await user.click(submitButton());
   return screen.findByRole('dialog', { name: 'Crear las invitaciones' });
 }
+
+vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
 
 beforeAll(stubDialogs);
 beforeEach(() => signInAs());
@@ -462,4 +465,26 @@ describe('an old notice', () => {
     );
     expect(screen.queryByText(REVOKED)).toBeNull();
   });
+});
+
+describe('a failure that asks to reload', () => {
+  it.each([
+    [403, 'forbidden', 'No tenés permiso para hacer esto.'],
+    [409, 'account_mismatch', 'La sesión cambió de cuenta: recargá la página.'],
+  ])(
+    'offers «Recargar» instead of sending again after a %i on the batch',
+    async (status, code, message) => {
+      const { user } = renderSection([
+        { status: 200, json: pageBody([]) },
+        { status, json: { message, code } },
+      ]);
+      await user.type(emailsField(), 'ana@x.com');
+      await user.click(submitButton());
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(message);
+      expect(screen.queryByRole('button', { name: 'Crear las invitaciones' })).toBeNull();
+      await user.click(within(alert).getByRole('button', { name: 'Recargar' }));
+      expect(reloadDocument).toHaveBeenCalled();
+    },
+  );
 });

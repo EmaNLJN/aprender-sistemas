@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessRequests } from '../../../features/sign-in';
 import type { FetchLike } from '../../../shared/api/http';
+import { reloadDocument } from '../../../shared/lib/reload-document';
 import type { ActionResult, DialogStart, InviteEntry } from '../model/types';
 import ActionDialog from './ActionDialog';
 import { OLGA, renderAdmin, renderWithFetch, signInAs, stubDialogs } from './render-admin';
@@ -59,6 +60,8 @@ function dialogWith(start: DialogStart, send: () => Promise<ActionResult>, onFin
     />
   );
 }
+
+vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
 
 beforeAll(stubDialogs);
 beforeEach(() => signInAs());
@@ -263,6 +266,28 @@ describe('a failed action', () => {
     );
     expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deshabilitar' })).toBeNull();
+  });
+});
+
+describe('the password step when the session is of another account', () => {
+  it('offers «Recargar» and no way to send the password again', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), [
+      {
+        status: 409,
+        json: {
+          message: 'La sesión cambió de cuenta: recargá la página.',
+          code: 'account_mismatch',
+        },
+      },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await user.type(await screen.findByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    const alert = await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+    await user.click(within(alert).getByRole('button', { name: 'Recargar' }));
+    expect(reloadDocument).toHaveBeenCalled();
   });
 });
 
