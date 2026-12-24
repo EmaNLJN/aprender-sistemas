@@ -8,6 +8,7 @@ import {
   type ProgressSyncState,
   type SyncStatus,
 } from '../../../features/progress-sync';
+import AccessDialog from '../../../features/sign-in/ui/AccessDialog';
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import ImportQuestionDialog from './ImportQuestionDialog';
 import { fakeProgressSync } from './progress-sync.fixture';
@@ -214,6 +215,25 @@ describe('«¿Este progreso es tuyo?»', () => {
     });
     expect(reloadDocument).toHaveBeenCalledTimes(reloads);
     expect(document.querySelector('dialog') === null).toBe(reloads === 0);
+  });
+
+  // The sign-in below keeps every Escape for itself unless the dialog on top takes it first.
+  it('closes by Esc with the sign-in open underneath', async () => {
+    const fake = fakeProgressSync();
+    fake.answerImport.mockImplementation(async () => {
+      fake.store.setState({ importQuestion: null });
+    });
+    render(
+      <ProgressSyncContext value={fake.sync}>
+        <AccessDialog>Ingreso</AccessDialog>
+        <ImportQuestionDialog reloadDocument={vi.fn()} />
+      </ProgressSyncContext>,
+    );
+    act(() => fake.store.setState({ importQuestion: OFFER }));
+    await userEvent.setup().keyboard('{Escape}');
+    expect(fake.answerImport).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.queryByRole('dialog', { name: TITLE })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Ingresá al taller' })).toBeVisible();
   });
 
   it('a second click on «Sí, es mío» while the import runs sends nothing more', async () => {

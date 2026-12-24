@@ -35,6 +35,18 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
     };
   }, [isOpen]);
 
+  // The sign-in dialog below takes every Escape at the document: this one listens before it.
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      const dialog = dialogRef.current;
+      if (event.key !== 'Escape' || dialog?.contains(event.target as Node) !== true) return;
+      event.preventDefault();
+      dialog.close();
+    };
+    window.addEventListener('keydown', closeOnEscape, { capture: true });
+    return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
+  }, []);
+
   useEffect(() => {
     const element = dialogRef.current;
     if (element === null) return;
