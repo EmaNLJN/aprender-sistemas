@@ -219,3 +219,21 @@ describe('when another tab of the account changed the space', () => {
     expect(route.sent()).toHaveLength(1);
   });
 });
+
+describe('opening the workshop with the storage of the browser full', () => {
+  it('sends nothing: what stops being readable is not a change of the student', async () => {
+    const { openTab, advance, backing } = await twoTabWorld();
+    const earlier = await openTab();
+    earlier.route.toggleMark('completed', 'rust-first-session');
+    await earlier.engine.flushNow();
+    backing.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+
+    const tab = await openTab({ photoRevision: 3 });
+    await advance(10_000);
+
+    expect(tab.engine.state.getState().mode).toBe('blocked');
+    expect(tab.sent()).toEqual([]);
+  });
+});

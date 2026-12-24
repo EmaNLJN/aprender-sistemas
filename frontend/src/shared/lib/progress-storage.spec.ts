@@ -74,6 +74,19 @@ describe('openVersionedStore with the progress binding', () => {
     expect(memory.items.has('k')).toBe(false);
   });
 
+  it('says a write is not saved once the progress moved to memory', () => {
+    const storage = mapStorage({ k: '{"n":1}' });
+    let persistence: ProgressPersistence = 'browser';
+    bindProgressStorage({ storage, persistence: () => persistence });
+    const store = openVersionedStore('k', { blank, parse });
+    store.load();
+
+    persistence = 'blocked';
+
+    expect(store.write({ n: 2 })).toEqual({ saved: false, state: { n: 2 } });
+    expect(storage.items.get('k')).toBe('{"n":2}');
+  });
+
   it('uses localStorage, as today, when nothing is bound', () => {
     const store = openVersionedStore('k', {
       blank,

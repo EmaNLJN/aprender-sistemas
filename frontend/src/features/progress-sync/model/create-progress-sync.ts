@@ -370,12 +370,16 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     enqueueBodies(diffArea(area, before, current, opened().context));
   }
 
+  // Before the views open, and in a store never opened, nothing was done by the student.
+  function inUse(area: ProgressAreaName): boolean {
+    return booted && stores[area].isOpen?.() !== false;
+  }
+
   function onStoreChange(area: ProgressAreaName): void {
     if (session === null || baseline === null || discarded) return;
     const merged = merging.delete(area);
     const value = stores[area].read();
-    const untouched = stores[area].isOpen?.() === false;
-    if (suppressed > 0 || erasing || merged || untouched) {
+    if (suppressed > 0 || erasing || merged || !inUse(area)) {
       baseline = { ...baseline, [area]: value } as ProgressSnapshot;
       if (merged) convergeSoon();
       return;
