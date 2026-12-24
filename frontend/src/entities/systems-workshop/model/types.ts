@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand/vanilla';
-import type { BackupEntry } from '../../../shared/lib/versioned-storage';
+import type { BackupEntry, ParsedState } from '../../../shared/lib/versioned-storage';
 
 export type SystemsLanguage = 'rust' | 'go';
 
@@ -108,6 +108,7 @@ export interface SystemsEngine {
   refreshFromLab(lab?: unknown): SystemsSyncResult;
   syncLab(lab?: unknown): SystemsSyncResult;
   planImport(raw: unknown): SystemsImportPlan;
+  parseSaved(raw: unknown): ParsedState<SystemsStateV1>;
   applyImport(plan: SystemsImportPlan): SystemsSyncResult;
   backups(): BackupEntry[];
   list(language: string): WorkshopView[];

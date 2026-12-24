@@ -239,6 +239,29 @@ test('R4: another app file next to the assembly is still reported for the same i
   assert.deepEqual(rulesOf(violations), ['R4']);
 });
 
+const FOUR_INDEXES = `
+  import { campaignEngine } from '../../entities/campaign';
+  import { labStore } from '../../entities/exercise';
+  import { routeStore } from '../../entities/guide';
+  import { systemsEngine } from '../../entities/systems-workshop';`;
+
+test('R4: the assembly of D1c may import the four indexes', () => {
+  assert.deepEqual(
+    findViolations({
+      'frontend/src/app/progress-sync/store-adapters.ts': FOUR_INDEXES,
+      'frontend/src/app/progress-sync/app-progress-sync.ts': FOUR_INDEXES,
+    }),
+    [],
+  );
+});
+
+test('R4: another file of app/progress-sync is still reported for the same imports', () => {
+  const violations = findViolations({
+    'frontend/src/app/progress-sync/progress-context.ts': FOUR_INDEXES,
+  });
+  assert.deepEqual(rulesOf(violations), ['R4', 'R4', 'R4', 'R4']);
+});
+
 test('R5: entities, features and shared that import the curriculum JSON are reported', () => {
   const importJson = `import curriculum from '../../../../build/curriculum.json';`;
   const violations = findViolations({
