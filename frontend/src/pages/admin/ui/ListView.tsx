@@ -57,6 +57,7 @@ const ListBody = <Q extends { readonly page: number }, T>({
   }
   return (
     <>
+      {list.loading ? <p>{texts.loading}</p> : null}
       {children(list.page.items)}
       <Pagination
         meta={list.page.meta}

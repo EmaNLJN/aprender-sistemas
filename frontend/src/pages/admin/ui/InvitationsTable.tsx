@@ -53,14 +53,20 @@ const InvitationsTable = ({ titleId, invitations, busy, onAction }: InvitationsT
                 <button
                   type="button"
                   className="button secondary small"
-                  onClick={(event) => onAction('resend', invitation, event.currentTarget)}
+                  aria-disabled={busy}
+                  onClick={(event) => {
+                    if (!busy) onAction('resend', invitation, event.currentTarget);
+                  }}
                 >
                   Reenviar la invitación de {invitation.email}
                 </button>
                 <button
                   type="button"
                   className="button secondary small"
-                  onClick={(event) => onAction('revoke', invitation, event.currentTarget)}
+                  aria-disabled={busy}
+                  onClick={(event) => {
+                    if (!busy) onAction('revoke', invitation, event.currentTarget);
+                  }}
                 >
                   Revocar la invitación de {invitation.email}
                 </button>
