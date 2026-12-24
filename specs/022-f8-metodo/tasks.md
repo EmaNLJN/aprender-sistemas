@@ -18,7 +18,7 @@ description: "Tareas de F8, el port de Método"
 
 ## Phase 3: El CSS sobre el DOM legacy (U2)
 
-- [ ] T005 Las 24 reglas de Método van a `frontend/src/pages/method/ui/method.css`, con la clase `.routine-note` y las restricciones de `qa/load-order-check.ts` (FR-036, FR-037; SC-005)
+- [x] T005 Las 24 reglas de Método van a `frontend/src/pages/method/ui/method.css`, con la clase `.routine-note` y las restricciones de `qa/load-order-check.ts` (FR-036, FR-037; SC-005)
 
 ## Phase 4: User Stories 1, 2, 4, 5 y 6 · el port con el borrado local (U3)
 

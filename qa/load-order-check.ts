@@ -23,6 +23,7 @@ const APP = 'frontend/app.js';
 const LAB = 'frontend/src/app/legacy/register-lab.tsx';
 const STYLES = 'frontend/styles.css';
 const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
+const METHOD_STYLES = 'frontend/src/pages/method/ui/method.css';
 const LAB_STYLES = 'frontend/src/pages/lab/ui/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
@@ -90,6 +91,12 @@ const CONSTRAINTS: Constraint[] = [
     'route.css holds rules that left styles.css: it goes after it to keep the cascade',
   ],
   [ROUTE_STYLES, LAB_STYLES, 'the route rules lived in styles.css, which loads before lab.css'],
+  [
+    STYLES,
+    METHOD_STYLES,
+    'method.css holds rules that left styles.css: it goes after it to keep the cascade',
+  ],
+  [METHOD_STYLES, LAB_STYLES, 'the method rules lived in styles.css, which loads before lab.css'],
 ];
 
 const STAGE_CONSTRAINTS: Constraint[] = [
