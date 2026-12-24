@@ -488,3 +488,24 @@ El 2026-10-28 (noche) el plan se corrigió contra el código que F11a fijó al i
 - **A3** cambia el doble (`contentVersion` como campo), `qa/lib/sources.ts` (sin `__CONTENT_VERSION__`) y `content-server.ts`. La «Rama A3» del plan dice qué hace F8 en cada caso.
 - **F7b** deja `window.TallerLab` en `frontend/src/app/legacy/lab-api.ts`; «Borrar todo» sigue por ahí.
 - **Las trampas del barrido de estilo computado** de F5 (TR-13) quedan anotadas en T021 y en quickstart.md, §3.
+
+## Línea base de la implementación (T001, 2026-12-24)
+
+**La base:** `master` en `97102fe`, con F3 a F7b, F9, F11a, F11b, F12a, A3, A4 y C4 entregados. Método es la única vista que sigue en `frontend/app.js`.
+
+| Medida | Valor |
+| --- | --- |
+| Tamaño del arranque según `qa/build-check.ts` (HTML, módulo y hoja) | 1 334 023 caracteres; el tope es 1 500 000 |
+| `import.meta` e `import(` en el módulo de `dist/assets/` | 3 y 0 |
+| Avisos de `npm run lint` | 30; `render()` de `app.js` está en 16 y `syncLinkedLanguage()` en 11 |
+| `app-shell-check`, `boot-check` y `load-order-check` | 57 y 43 escenarios; 31 imports, 22 restricciones de orden y 3 de etapas |
+| Vitest y E2E | 2442 y 563 |
+
+**Las detecciones:** B1 a B12 están todas. Valen las ramas F5, F9, A3 y F7b del plan. B1 ya llama a `syncShell`. `TallerRoute` está congelado, pero ninguno de los cuatro adaptadores que espía «borrar todo» lo está.
+
+**Lo que cambió desde que se escribió el plan:**
+
+- **C4 separó el HTML de su código:** no hay más documento autónomo. Donde el plan mide `dist/index.html`, vale el tamaño del arranque de `build-check`, y `import.meta` se cuenta en `dist/assets/*.js`. La CSP rechaza un `<style>` creado por un script (`qa/csp-guard-check.ts`).
+- **`frontend/src/pages/systems/session.ts` no existe:** T009 lo crea (Rama F5).
+- **`render()` no sube:** el montaje de Método reemplaza al ternario que dibujaba `renderMethod()`.
+- **F11b dejó `features/confirm-password`:** la confirmación de «Borrar todo» la usa si su contrato alcanza (T017 y T018).

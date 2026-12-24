@@ -8,7 +8,7 @@ description: "Tareas de F8, el port de Método"
 
 ## Phase 1: Setup (U0)
 
-- [ ] T001 La línea base sobre `f11a/base` (o `master` con F11a), la detección de B1 a B12 y su registro en `specs/022-f8-metodo/research.md` (FR-004, FR-005, FR-043; SC-009)
+- [x] T001 La línea base sobre `f11a/base` (o `master` con F11a), la detección de B1 a B12 y su registro en `specs/022-f8-metodo/research.md` (FR-004, FR-005, FR-043; SC-009)
 
 ## Phase 2: Foundational · los E2E contra el legacy (U1)
 
