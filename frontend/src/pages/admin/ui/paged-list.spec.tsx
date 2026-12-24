@@ -80,6 +80,7 @@ describe('a paged list', () => {
     );
     await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
     expect(await screen.findByText('Página 1 de 1 · 25 cuentas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled();
     expect(load.mock.calls.map(([query]) => query.page)).toEqual([1, 2, 1]);
   });
 
@@ -106,6 +107,28 @@ describe('a paged list', () => {
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
     expect(load.mock.calls.map(([query]) => query)).toEqual([FIRST, FIRST]);
+  });
+
+  it('takes the error away while it asks again', async () => {
+    const { load, user } = renderList(failed({ kind: 'network' }));
+    load.mockReturnValueOnce(new Promise(() => {}));
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Cargando las cuentas…')).toBeInTheDocument();
+  });
+
+  it('reloads the taller when the account was disabled', async () => {
+    renderList(
+      failed({
+        kind: 'response',
+        status: 403,
+        code: 'account_disabled',
+        message: 'Tu cuenta está deshabilitada.',
+        fieldErrors: {},
+        retryAfterSeconds: null,
+      }),
+    );
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
   });
 
   it('does not let retry before Retry-After', async () => {
