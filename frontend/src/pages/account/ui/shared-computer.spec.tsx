@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProgressSyncContext, type ProgressSyncState } from '../../../features/progress-sync';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { SharedComputerContext, type SharedComputer } from '../model/shared-computer-context';
+import AccountDialog from './AccountDialog';
 import { fakeProgressSync } from './progress-sync.fixture';
+import { ANA, renderWithReplies } from './render-account';
 import SharedComputerSection from './SharedComputerSection';
 
 const OPTION = 'Estoy en una computadora compartida';
@@ -37,6 +40,10 @@ function renderSection(state: Partial<ProgressSyncState>, hasLeft = false) {
 }
 
 const option = () => screen.getByRole('checkbox', { name: OPTION });
+
+beforeAll(() => {
+  stubDialogs();
+});
 
 describe('«Estoy en una computadora compartida»', () => {
   it('offers nothing while the progress engine has not booted', () => {
@@ -120,5 +127,19 @@ describe('«Estoy en una computadora compartida»', () => {
     renderSection({ mode: 'blocked' });
     expect(screen.getByText(BLOCKED)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: OPTION })).toBeNull();
+  });
+
+  it('is offered in «Tu cuenta», right after «Salir»', () => {
+    const fake = fakeProgressSync();
+    renderWithReplies(
+      <ProgressSyncContext value={fake.sync}>
+        <SharedComputerContext value={{ enter: vi.fn(), leave: vi.fn(), hasLeft: () => false }}>
+          <AccountDialog account={ANA} onClose={vi.fn()} reloadDocument={vi.fn()} />
+        </SharedComputerContext>
+      </ProgressSyncContext>,
+      [],
+    );
+    const signOut = screen.getByRole('button', { name: 'Salir' });
+    expect(signOut.compareDocumentPosition(option())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

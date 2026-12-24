@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 
 export interface SharedComputer {
   enter(): Promise<void>;
@@ -9,5 +9,5 @@ export interface SharedComputer {
 export const SharedComputerContext = createContext<SharedComputer | null>(null);
 
 export function useSharedComputer(): SharedComputer | null {
-  return useContext(SharedComputerContext);
+  return use(SharedComputerContext);
 }

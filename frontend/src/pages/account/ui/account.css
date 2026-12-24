@@ -91,3 +91,17 @@
     border-radius: 0;
   }
 }
+.account-shared-computer {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.account-shared-computer p {
+  margin: 0;
+}
+.account-shared-confirm {
+  display: grid;
+  gap: 12px;
+}

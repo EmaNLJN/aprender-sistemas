@@ -80,3 +80,15 @@ export function writtenText(written: ImportReport['written']): string {
 export function reasonText(reason: string): string {
   return REASONS[reason] ?? reason;
 }
+export const SHARED_OPTION = 'Estoy en una computadora compartida';
+export const SHARED_HINT =
+  'No guardamos tu progreso en este navegador: lo que no llegue al servidor se pierde al cerrar la pestaña.';
+export const SHARED_WARNING =
+  'Al activarla, borramos de este navegador lo que guardó tu cuenta, también lo que todavía no llegó al servidor, y la copia del contenido del taller.';
+export const ACTIVATE = 'Activar y borrar';
+export const CANCEL = 'Cancelar';
+export const STORAGE_BLOCKED =
+  'Este navegador no deja guardar datos: el taller funciona como en una computadora compartida.';
+export const SHARED_LEFT =
+  'Listo: desde la próxima vez que abras el taller, tu progreso se guarda en este navegador.';
+export const SHARED_FAILED = 'No pudimos activar el modo compartido. Probá de nuevo.';
