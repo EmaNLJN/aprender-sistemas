@@ -6,12 +6,10 @@ x-capped: &capped
 services:
   mysql:
     mem_limit: 1g
-    # The binlog settings that the drill needs (research.md of C4, R19).
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_es_0900_ai_ci
-      - --binlog-expire-logs-seconds=604800
-      - --binlog-row-image=MINIMAL
+
+  grants-users: *capped
+
+  grants: *capped
 
   migrate:
     mem_limit: 512m
@@ -29,7 +27,12 @@ services:
   s3:
     <<: *capped
     image: rclone/rclone:1.75.1@sha256:45401ad7410db1d67ffdb58e19059ad20b0d8e0285a60e38bbec55cc1019c7a5
-    entrypoint: ['sh', '-c', 'mkdir -p "/data/$$BUCKET" && exec rclone serve s3 --addr :9000 --dir-cache-time 0s /data']
+    entrypoint:
+      [
+        'sh',
+        '-c',
+        'mkdir -p "/data/$$BUCKET" && exec rclone serve s3 --addr :9000 --dir-cache-time 0s /data',
+      ]
     environment:
       BUCKET: '${BACKUP_S3_BUCKET}'
       # rclone reads this flag as CSV: the quotes keep the pair together.

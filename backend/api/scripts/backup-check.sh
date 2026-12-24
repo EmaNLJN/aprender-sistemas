@@ -174,14 +174,9 @@ echo 'levantando mysql, el S3 local, el latido y la API…'
 compose up -d --wait mysql s3 beat >"$work/out" 2>&1 || { fail 'up'; exit 1; }
 compose up -d --wait php >"$work/out" 2>&1 || { fail 'up php (migraciones)'; exit 1; }
 
-# The account as V4 measured it; docker/mysql/ owns the real one. The invented data hangs from real exercises.
+# The accounts and their privileges are the real ones: grants-users and grants applied docker/mysql/db-grants.sql
+# on the way to php. The invented data hangs from real exercises.
 {
-  cat <<SQL
-CREATE USER IF NOT EXISTS 'taller_backup'@'%' IDENTIFIED BY '$(value_of BACKUP_DB_PASSWORD)';
-ALTER USER 'taller_backup'@'%' IDENTIFIED BY '$(value_of BACKUP_DB_PASSWORD)';
-GRANT FLUSH_TABLES, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
-GRANT SELECT ON taller.* TO 'taller_backup'@'%';
-SQL
   cat <<'SQL'
 USE taller;
 INSERT INTO users (id, name, email, password, email_verified_at, created_at, updated_at) VALUES
@@ -421,6 +416,10 @@ check 'y sube el contador de ids, con ALTER TABLE' said 'El próximo id de cuent
 check 'la línea de resultado' said "^[0-9-]\{10\} completa [1-9][0-9]* [0-9]* ok\$"
 grep -E '^(tablas comparadas|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
 
+granted=$(sed -n 's/^  grants=${RESTORE_TEST_GRANTS:-\(.*\)}$/\1/p' backend/api/scripts/restore-check.sh)
+check 'la cuenta de la restauración tiene los permisos de taller_migrate' \
+  grep -qF "GRANT $granted ON \`taller\`.* TO 'taller_migrate'@'%';" docker/mysql/db-grants.sql
+
 echo '--- restauración: mutaciones'
 good=$(relative "$(newest_object)")
 tampered=2099-01/taller-20990101T000000Z-deadbeef.tar.age
@@ -449,6 +448,7 @@ check 'y sale como no concluyente' said '^no concluyente users'
 # RESTORE_TEST_GRANTS with the privileges of taller_app: the ALTER TABLE of the command is denied.
 restore_setting='RESTORE_TEST_GRANTS=SELECT,INSERT,UPDATE,DELETE'
 exits 3 'con los permisos de taller_app, reapply-deletions falla y la restauración también' full_restore --object "$good"
+check 'porque no puede hacer el ALTER TABLE' said '1142 ALTER'
 restore_setting=
 
 restore_php_image=$backup_image
