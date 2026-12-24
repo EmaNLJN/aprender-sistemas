@@ -476,6 +476,18 @@ Se conservan `server.proxy` y `preview.proxy: {}` de F11a (`qa/vite-proxy-check.
 - No cambian el ritmo de la zona `api` (50 por segundo) ni la zona `session` (5 por segundo, ráfaga de 60): 40 sesiones entran en 60.
 - **El techo, decidido por el usuario el 2026-10-28:** el último escalón (ráfaga de 1 200 y `limit_conn perip 1600`) es el máximo aceptado. Si no alcanza, T020 se detiene y lo lleva al coordinador: sería el pool de PHP, no Nginx.
 
+**Resultado (2026-12-24): ráfaga de 800 y `limit_conn perip 1200`**, el segundo escalón. Una máquina de 4 núcleos sin otra carga, con `public-check.sh --classroom`:
+
+| Medida, con 40 alumnos desde una IP | 400 y 800 | 800 y 1 200 |
+| --- | --- | --- |
+| 720 pedidos por HTTP/2 | 409 con 200 y 311 con 429 | 720 con 200 |
+| Vistas de error en el navegador, sin copia y con copia | 0 y 0 | 0 y 0 |
+| Primera vista sin copia, la mediana y la última (HTTP/2) | 5,3 s y 8,5 s | 5,1 s y 6,8 s |
+| Primera vista con copia, la mediana y la última (HTTP/2) | 2,3 s y 2,6 s | 1,9 s y 2,4 s |
+| Respuestas 429 durante el arranque por HTTP/1.1 | 175 | 0 |
+
+Con el primer par nadie veía un error, porque el front respeta `Retry-After` y vuelve a pedir, pero el último esperaba más. El tercer escalón no hizo falta. El tiempo que queda es de PHP y del navegador: los 40 comparten esa máquina con el servidor.
+
 **Por qué no una cuenta.** Cuántos pedidos están en vuelo a la vez depende de lo rápido que responde PHP y de cuántos flujos abre el navegador por conexión. La medida es la fuente.
 
 **El costo, aceptado por el usuario el 2026-10-28.** Una IP sola puede mandar de golpe hasta la ráfaga elegida (como mucho 1 200), y no 400, y sostener hasta 1 600 conexiones o flujos. Los límites por cuenta de Laravel siguen intactos, y el volumen sin CDN ya estaba fuera de alcance.

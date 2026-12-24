@@ -358,8 +358,8 @@ open_account() {
   cp "$CHECK_ACCOUNT_JAR" "$work/jar"
 }
 
-# Time for the zones of limit_req to empty: 60 at 5 per second for the session, 400 at 50 for the API.
-drain() { sleep 13; }
+# Time for the zones of limit_req to empty: 60 at 5 per second for the session, 800 at 50 for the API.
+drain() { sleep 17; }
 
 portion_urls() {
   node --input-type=module -e \

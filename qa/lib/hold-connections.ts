@@ -9,7 +9,7 @@ const [port, servername, count, path = '/api/up', bodyKib = '0'] = process.argv.
 const total = Number(count);
 const body = Buffer.alloc(Number(bodyKib) * 1024, ' ');
 const MISSING_BYTES = 1_000;
-// The api zone takes a burst of 400 and 50 requests per second: stay under both.
+// The api zone takes a burst of 800 and 50 requests per second: stay under both.
 const AT_ONCE = 300;
 const PER_SECOND = 40;
 const KEEP_ALIVE_MS = 5_000;

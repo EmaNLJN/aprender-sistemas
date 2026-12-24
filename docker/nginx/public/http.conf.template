@@ -29,7 +29,7 @@ server {
     listen 8080;
     server_name ${TALLER_DOMAIN};
     access_log /dev/stdout api;
-    limit_conn perip 800;
+    limit_conn perip 1200;
     include /etc/nginx/taller/headers.conf;
     # `return` answers before limit_conn looks; try_files runs after it.
     location / { try_files /nonexistent @https; }

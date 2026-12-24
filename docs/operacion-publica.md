@@ -349,4 +349,4 @@ Hace falta el comando: después de un pedido rechazado, el taller espera hasta 2
 - **La auditoría del currículo** (`npm run api:audit`) usa el mismo equipo que las ejecuciones de los alumnos. Corréla fuera de hora.
 - **`down` no borra nada:** `sh docker/public.sh down` apaga el taller y conserva la base, el certificado y las copias que esperan. Nunca uses `docker compose down -v` sobre este proyecto.
 - **El modo local y el público pueden convivir** en el mismo equipo: son dos proyectos con bases distintas.
-- **Un ataque que sature tu conexión no se puede frenar desde acá.** Hay límites por dirección, pero todo pasa por tu internet de casa.
+- **Un ataque que sature tu conexión no se puede frenar desde acá.** Hay límites por dirección, medidos para que un aula de 40 entre a la vez desde la misma conexión, pero todo pasa por tu internet de casa.

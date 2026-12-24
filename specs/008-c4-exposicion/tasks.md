@@ -48,14 +48,14 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 
 *Parten de S2, con F11b y F12a en `master`.*
 
-- [ ] T020 [P] [US1] `backend/api/scripts/public-check.sh`, `docker/compose.public-test.yaml` y `qa/classroom-boot-check.ts` de A3 ampliado: las clases, el nombre único, las cookies, la IP real, los límites, el aula en HTTP/1.1 y en HTTP/2 con la escalera, y TLS (FR-001, FR-004, FR-005, FR-010, FR-012, FR-015, FR-022, FR-024 a FR-028, FR-043; SC-001, SC-003, SC-006, SC-011; plan 7.1)
+- [x] T020 [P] [US1] `backend/api/scripts/public-check.sh`, `docker/compose.public-test.yaml` y `qa/classroom-boot-check.ts` de A3 ampliado: las clases, el nombre único, las cookies, la IP real, los límites, el aula en HTTP/1.1 y en HTTP/2 con la escalera, y TLS (FR-001, FR-004, FR-005, FR-010, FR-012, FR-015, FR-022, FR-024 a FR-028, FR-043; SC-001, SC-003, SC-006, SC-011; plan 7.1)
 - [x] T021 [P] [US3] El recorrido en Chromium, con las pantallas de F11a, F11b y F12a, y el cierre de sesión por CSRF en un navegador real: `qa/e2e/stack.config.ts`, `qa/e2e/stack/csp-walk.spec.ts` y `qa/lib/api-account.ts` (FR-018, FR-023, FR-025; SC-004; plan 7.2)
 - [x] T022 [US7] El job `public` de la CI en `.github/workflows/ci.yml` (FR-046; plan 7.3)
 - [ ] T023 [US4] La rotación de registros comprobada en los contenedores, y su medición una semana después de G2 (FR-029; plan 7.4)
 
 ## Phase 7: Polish — Documentación, compuertas y cierre (coordinador y el usuario; onda 4)
 
-- [ ] T024 [US7] La documentación, la guía `docs/operacion-publica.md` y el ADR que enmienda el 0004 §1 (FR-045; plan 8.1)
+- [x] T024 [US7] La documentación, la guía `docs/operacion-publica.md` y el ADR que enmienda el 0004 §1 (FR-045; plan 8.1)
 - [ ] T025 [US6] La compuerta G1: los checks, el recorrido y el aula, la restauración presenciada, V5, C3 entregado, F11b integrada, el PR de T026 de F12a mergeado y la auditoría de B3 en verde (FR-042, FR-044; plan 8.2)
 - [ ] T026 [US1] G2: abrir con el entorno de pruebas de la autoridad, la prueba desde datos móviles, producción y la rampa de HSTS (FR-014, FR-043, FR-044; SC-001, SC-011; plan 8.3)
 - [ ] T027 [US7] El cierre y la evidencia, con SC-010 como evidencia pendiente (FR-044, FR-046; SC-010, SC-012, SC-013; plan 8.4)

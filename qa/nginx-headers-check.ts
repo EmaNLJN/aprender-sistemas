@@ -161,7 +161,7 @@ test('every API location limits the pace of an address, and a session more', () 
   for (const opening of API_LOCATIONS) {
     const location = lines(childrenOf(server, opening));
     assert.ok(location.includes(HEADERS_INCLUDE), opening);
-    assert.ok(location.includes('limit_req zone=api burst=400 nodelay'), opening);
+    assert.ok(location.includes('limit_req zone=api burst=800 nodelay'), opening);
     assert.ok(location.includes('limit_req zone=session burst=60 nodelay'), opening);
   }
 });
@@ -226,7 +226,7 @@ test('the bodies that one address can leave on disk fit in a disk of their own',
 test('one address has a ceiling of connections and slow clients have a deadline', () => {
   assert.ok(lines(http).includes('limit_conn_zone $binary_remote_addr zone=perip:10m'));
   assert.ok(lines(http).includes('limit_conn_status 429'));
-  assert.ok(lines(server).includes('limit_conn perip 800'));
+  assert.ok(lines(server).includes('limit_conn perip 1200'));
   assert.ok(lines(http).includes('client_header_timeout 10s'));
   assert.ok(lines(http).includes('client_body_timeout 20s'));
   assert.ok(lines(http).includes('send_timeout 30s'));
