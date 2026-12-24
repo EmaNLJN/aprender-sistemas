@@ -62,11 +62,16 @@ export interface FetchInit {
   body?: string;
 }
 
+export interface ProgressRequest {
+  readonly route: string;
+  readonly body: unknown;
+}
+
 export interface ContentServer {
   fetch: (url: string, init?: FetchInit) => Promise<FakeResponse>;
   requests: string[];
   sessionRequests: string[];
-  progressRequests: string[];
+  progressRequests: ProgressRequest[];
   order: string[];
 }
 
@@ -136,6 +141,17 @@ function syncAnswer({ epoch, sentAt, knownRevision, operations }: SyncEnvelope):
   });
 }
 
+function importAnswer(body: unknown): FakeResponse {
+  const { importId, epoch } = body as { importId: string; epoch: number };
+  return jsonResponse(201, {
+    importId,
+    epoch,
+    revision: 1,
+    importedAt: '2026-03-04T05:06:07.000Z',
+    report: { written: {}, omitted: [], replaced: [], conflicts: [] },
+  });
+}
+
 type ProgressAnswer = (body: unknown) => FakeResponse;
 
 function progressApi(): Readonly<Record<string, ProgressAnswer>> {
@@ -148,6 +164,7 @@ function progressApi(): Readonly<Record<string, ProgressAnswer>> {
       return jsonResponse(200, { epoch, revision: epoch - 1 });
     },
     'POST /api/sync': (body) => syncAnswer(body as SyncEnvelope),
+    'POST /api/progress/import': (body) => importAnswer(body),
   };
 }
 
@@ -212,7 +229,7 @@ export function createContentServer(
   const document = curriculumDocument<unknown>();
   const requests: string[] = [];
   const sessionRequests: string[] = [];
-  const progressRequests: string[] = [];
+  const progressRequests: ProgressRequest[] = [];
   const order: string[] = [];
   const answers = progressApi();
   const counts = new Map<string, number>();
@@ -268,8 +285,8 @@ export function createContentServer(
       const route = `${init?.method ?? 'GET'} ${url}`;
       const answer = answers[route];
       if (answer !== undefined) {
-        progressRequests.push(route);
         const body: unknown = init?.body === undefined ? undefined : JSON.parse(init.body);
+        progressRequests.push({ route, body });
         return Promise.resolve(answer(body));
       }
       order.push(url);

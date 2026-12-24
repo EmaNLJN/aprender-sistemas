@@ -52,9 +52,21 @@ async function boot(
   return harness;
 }
 
-// Arranca y exige que la evaluación de main.tsx no haya lanzado.
-async function bootApp(initialStorage: Record<string, string> = {}): Promise<BootHarness> {
-  const harness = await boot(initialStorage);
+// Since D1c the stores live in the space of the account; the scenarios name their keys as in v1.
+const ACCOUNT_SPACE = 'taller-v2:41:';
+
+function spaceKey(key: string): string {
+  return ACCOUNT_SPACE + key;
+}
+
+function inAccountSpace(progress: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(progress).map(([key, text]) => [spaceKey(key), text]));
+}
+
+// Arranca con ese progreso en el espacio de la cuenta y exige que la evaluación de main.tsx no
+// haya lanzado.
+async function bootApp(progress: Record<string, string> = {}): Promise<BootHarness> {
+  const harness = await boot(inAccountSpace(progress));
   assert.equal(harness.bootError, undefined, 'main.tsx lanzó al evaluarse');
   return harness;
 }
@@ -82,10 +94,12 @@ function exposed<T>(harness: BootHarness): T {
 
 async function bootExposingBackup(): Promise<{
   harness: BootHarness;
+  server: ContentServer;
   backup: ExposedProgressBackup;
   stores: Record<string, unknown>;
 }> {
-  const harness = createBootHarness({ fetch: createContentServer().fetch });
+  const server = createContentServer();
+  const harness = createBootHarness({ fetch: server.fetch });
   const bundle = await bundleApp(ENTRY, { expose: [PROGRESS_BACKUP, LAB_API] });
   vm.runInContext(bundle, harness.context, { filename: ENTRY });
   await harness.flush();
@@ -95,7 +109,7 @@ async function bootExposingBackup(): Promise<{
     TallerCampaignEngine: harness.context['TallerCampaignEngine'],
     TallerSystemsEngine: harness.context['TallerSystemsEngine'],
   };
-  return { harness, backup: appProgressBackup(), stores };
+  return { harness, server, backup: appProgressBackup(), stores };
 }
 
 let passed = 0;
@@ -189,11 +203,12 @@ const STORE_RESET_METHODS = [
   ['TallerSystemsEngine', 'reset'],
 ] as const;
 
-await test('resetting everything resets each store and leaves a blank route', async () => {
+await test('resetting everything resets each store, leaves a blank route and keeps the v1 keys', async () => {
   const { harness, backup, stores } = await bootExposingBackup();
   const progress = { version: 1, completed: ['rust-ownership'], favorites: ['rustlings'] };
-  harness.storage.set(STORAGE_KEY, JSON.stringify(progress));
-  harness.storage.set(BACKUP_KEY, 'copia anterior');
+  for (const key of [STORAGE_KEY, spaceKey(STORAGE_KEY)])
+    harness.storage.set(key, JSON.stringify(progress));
+  for (const key of [BACKUP_KEY, spaceKey(BACKUP_KEY)]) harness.storage.set(key, 'copia anterior');
   const reset: string[] = [];
   for (const [adapter, method] of STORE_RESET_METHODS) {
     const target = stores[adapter] as Record<string, (...args: unknown[]) => unknown>;
@@ -208,7 +223,10 @@ await test('resetting everything resets each store and leaves a blank route', as
     reset,
     STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
   );
-  assert.equal(harness.storage.has(BACKUP_KEY), false);
+  // In the space, only the copy of the new epoch.
+  assert.deepEqual([...harness.storage.keys()], [STORAGE_KEY, BACKUP_KEY, spaceKey('copia')]);
+  assert.equal(harness.storage.get(STORAGE_KEY), JSON.stringify(progress));
+  assert.equal(harness.storage.get(BACKUP_KEY), 'copia anterior');
   const exported = JSON.parse(backup.exportProgress().text) as { completed: string[] };
   assert.deepEqual(exported.completed, []);
   assert.equal(notice, 'Progreso reiniciado. Un nuevo comienzo.');
@@ -239,6 +257,8 @@ await test('resetting everything makes the three requests before the first local
     'GET /api/progress',
     'POST /api/progress/reset',
     ...STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
+    // The photo of the new epoch.
+    'GET /api/progress',
   ]);
 });
 
@@ -260,7 +280,18 @@ function assertQuietBoot(harness: BootHarness, expected: Record<string, string>)
 
 await test('compatibilidad: arrancar con el progreso de master no escribe, no respalda ni avisa', async () => {
   const harness = await bootApp(MASTER_STORAGE);
+  assertQuietBoot(harness, inAccountSpace(MASTER_STORAGE));
+});
+
+await test('D1c: con el progreso de master en las claves v1, arrancar no las toca ni escribe el espacio de la cuenta', async () => {
+  const server = createContentServer();
+  const harness = await boot(MASTER_STORAGE, server);
+  assert.equal(harness.bootError, undefined);
   assertQuietBoot(harness, MASTER_STORAGE);
+  assert.deepEqual(
+    server.progressRequests.map(({ route }) => route),
+    ['GET /api/progress'],
+  );
 });
 
 await test('compatibilidad: lo que escribe esta versión se relee sin respaldos ni avisos', async () => {
@@ -278,13 +309,13 @@ await test('compatibilidad: lo que escribe esta versión se relee sin respaldos 
   const exported = (adapter: string): string =>
     JSON.stringify((first.context[adapter] as { exportState(): unknown }).exportState());
   const written: Record<string, string> = {
-    'taller-learning-v1': first.storage.get('taller-learning-v1') ?? '',
+    'taller-learning-v1': first.storage.get(spaceKey('taller-learning-v1')) ?? '',
     'taller-laboratorio-v1': exported('TallerLab'),
     'taller-campaign-v1': exported('TallerCampaignEngine'),
     'taller-systems-v1': exported('TallerSystemsEngine'),
   };
   const second = await bootApp(written);
-  assertQuietBoot(second, written);
+  assertQuietBoot(second, inAccountSpace(written));
 });
 
 const CAMPAIGN_KEY = 'taller-campaign-v1';
@@ -312,25 +343,29 @@ await test('integridad: una copia de campaña ilegible sobrevive al arranque y a
     [CAMPAIGN_KEY]: unreadable,
     [LAB_KEY]: LAB_WITH_PASSED_RUST_MISSION,
   });
-  assert.equal(harness.storage.get(CAMPAIGN_KEY), unreadable);
-  assert.equal(harness.storage.get(`${CAMPAIGN_KEY}:respaldo`), unreadable);
+  assert.equal(harness.storage.get(spaceKey(CAMPAIGN_KEY)), unreadable);
+  assert.equal(harness.storage.get(spaceKey(`${CAMPAIGN_KEY}:respaldo`)), unreadable);
   await visitProgressViews(harness);
   assert.deepEqual(harness.errors, []);
   assert.equal(
-    harness.storage.get(CAMPAIGN_KEY),
+    harness.storage.get(spaceKey(CAMPAIGN_KEY)),
     unreadable,
     'la navegación pisó la copia ilegible',
   );
-  assert.equal(harness.storage.get(`${CAMPAIGN_KEY}:respaldo`), unreadable);
-  assert.equal(harness.storage.has(SYSTEMS_KEY), false, 'la navegación creó la clave de Sistemas');
+  assert.equal(harness.storage.get(spaceKey(`${CAMPAIGN_KEY}:respaldo`)), unreadable);
+  assert.equal(
+    harness.storage.has(spaceKey(SYSTEMS_KEY)),
+    false,
+    'la navegación creó la clave de Sistemas',
+  );
 });
 
 await test('integridad: con la clave de campaña ausente, arrancar y navegar no la crean', async () => {
   const harness = await bootApp({ [LAB_KEY]: LAB_WITH_PASSED_RUST_MISSION });
   await visitProgressViews(harness);
   assert.deepEqual(harness.errors, []);
-  assert.equal(harness.storage.has(CAMPAIGN_KEY), false, 'se creó la clave de campaña');
-  assert.equal(harness.storage.has(SYSTEMS_KEY), false, 'se creó la clave de Sistemas');
+  assert.equal(harness.storage.has(spaceKey(CAMPAIGN_KEY)), false, 'se creó la clave de campaña');
+  assert.equal(harness.storage.has(spaceKey(SYSTEMS_KEY)), false, 'se creó la clave de Sistemas');
 });
 
 // Exportaciones reales de master 2a278ad y d0e1b49: contrato congelado de compatibilidad.
@@ -339,14 +374,43 @@ const FROZEN_EXPORTS = [
   'qa/fixtures/progress-d0e1b49-export.json',
 ];
 
+interface ExportedProgress {
+  completed: string[];
+  lab: { records: object };
+  campaign: { seals: object; checkpoints: object };
+  systems: { records: object };
+}
+
+interface ImportEnvelope {
+  source: string;
+  raw: string;
+  normalized: Omit<ExportedProgress, 'completed'> & { route: { completed: string[] } };
+}
+
+function importedIds(progress: Omit<ExportedProgress, 'completed'>): string[][] {
+  const { lab, campaign, systems } = progress;
+  return [lab.records, campaign.seals, campaign.checkpoints, systems.records].map((records) =>
+    Object.keys(records).sort(),
+  );
+}
+
 for (const file of FROZEN_EXPORTS) {
-  await test(`importación: ${file} se combina sin omisiones con los adaptadores reales`, async () => {
-    const { harness, backup } = await bootExposingBackup();
-    const plan = backup.planImport(readFileSync(file, 'utf8'));
-    const { notice } = await backup.applyImport(plan);
+  await test(`importación: ${file} va entera a la cuenta, sin omisiones de los adaptadores reales`, async () => {
+    const { harness, server, backup } = await bootExposingBackup();
+    const text = readFileSync(file, 'utf8');
+    const { notice } = await backup.applyImport(backup.planImport(text));
     await harness.flush();
     assert.deepEqual(harness.errors, []);
-    assert.equal(notice, 'Copia importada y combinada con tu avance actual.');
+    assert.equal(notice, 'Copia importada y combinada con el progreso de tu cuenta.');
+    const [sent] = server.progressRequests.filter(
+      ({ route }) => route === 'POST /api/progress/import',
+    );
+    const { source, raw, normalized } = sent?.body as ImportEnvelope;
+    const exported = JSON.parse(text) as ExportedProgress;
+    assert.equal(source, 'export');
+    assert.equal(raw, text);
+    assert.deepEqual(normalized.route.completed, exported.completed);
+    assert.deepEqual(importedIds(normalized), importedIds(exported));
   });
 }
 
@@ -397,8 +461,10 @@ async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<U
 
 await test('main.tsx without its call evaluates quietly and leaves #main empty', async () => {
   const { harness } = await evaluateWithoutStartCall({ blockStorage: true });
-  assert.equal(harness.storageAccesses, 0);
-  assert.equal(harness.listenerCount(), 0);
+  // The content copy and the progress stage ask once each whether the browser lets them save.
+  assert.equal(harness.storageAccesses, 2);
+  // The connection that comes back and the page that closes (D1c).
+  assert.equal(harness.listenerCount(), 2);
   assert.equal(harness.intervals, 0);
   assert.equal(harness.elements['main']?.innerHTML, '');
 });
@@ -408,7 +474,7 @@ const STORAGE_KEYS_IN_ORDER = [
   'taller-learning-v1',
   'taller-campaign-v1',
   'taller-systems-v1',
-];
+].map(spaceKey);
 const INITIALIZERS = [
   ['TallerLab', 'init'],
   ['TallerCampaignEngine', 'init'],
@@ -434,6 +500,7 @@ function recordInitializations(harness: BootHarness): string[] {
 await test('startApp initializes in order and draws the first view', async () => {
   const { harness, startApp } = await evaluateWithoutStartCall();
   const initializations = recordInitializations(harness);
+  const callsBefore = harness.storageCalls.length;
   startApp();
   assert.deepEqual(initializations, [
     'TallerLab.init',
@@ -443,6 +510,7 @@ await test('startApp initializes in order and draws the first view', async () =>
   const firstReads = [
     ...new Set(
       harness.storageCalls
+        .slice(callsBefore)
         .filter((call) => call.startsWith('getItem '))
         .map((call) => call.slice('getItem '.length))
         .filter((key) => STORAGE_KEYS_IN_ORDER.includes(key)),
@@ -507,8 +575,10 @@ function withUnreadableCampaign(): unknown {
 await test('content that no view can read leaves an error in #main that offers to reload', async () => {
   const unreadable = { kind: 'document' as const, document: withUnreadableCampaign() };
   const harness = await boot({}, createContentServer([unreadable]));
-  assert.equal(harness.errors.length, 1);
-  assert.ok(harness.errors[0]?.startsWith('No se pudo iniciar el taller.'), harness.errors[0]);
+  assert.deepEqual(
+    harness.errors.map((error) => error.split('.')[0]),
+    ['No se pudo preparar la sincronización del progreso', 'No se pudo iniciar el taller'],
+  );
   const markup = harness.elements['main']?.innerHTML ?? '';
   assert.ok(markup.includes('No se pudo abrir el taller'), 'the error is not in #main');
   assert.ok(markup.includes('role="alert"'));
