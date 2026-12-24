@@ -102,7 +102,7 @@ describe('accepting the notice again', () => {
     const progress: SignOutProgress = {
       flushNow: async () => {
         events.push('flush');
-        return { kind: 'left', count: 2, reason: 'error' };
+        return { kind: 'left', count: 2, reason: 'error', keepable: true };
       },
       afterSignOut: (choice) => events.push(`after ${choice}`),
       forgetAccount: () => undefined,

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { SignOutProgressContext, type SignOutProgress } from '../../../features/sign-in';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
+import SignOutFlow from './SignOutFlow';
 import SignOutSection from './SignOutSection';
 
 describe('«Salir» in «Tu cuenta» with the progress of the account', () => {
@@ -27,7 +28,14 @@ describe('«Salir» in «Tu cuenta» with the progress of the account', () => {
     render(
       <ApiClientContext value={client}>
         <SignOutProgressContext value={progress}>
-          <SignOutSection userId={41} reloadDocument={reloadDocument} />
+          <SignOutFlow
+            userId={41}
+            reloadDocument={reloadDocument}
+            onFailed={vi.fn()}
+            focusWithoutButton={vi.fn()}
+          >
+            <SignOutSection />
+          </SignOutFlow>
         </SignOutProgressContext>
       </ApiClientContext>,
     );

@@ -23,3 +23,25 @@ export const UNDERSTOOD_REQUIRED = 'Marcá la casilla para confirmar.';
 export function dataSaved(filename: string): string {
   return `Listo: se descargó ${filename}.`;
 }
+export const SIGN_OUT_QUESTION_TITLE = 'Hay cambios que no llegaron a tu cuenta';
+export const KEEP_AND_LEAVE = 'Conservarlos y salir';
+export const KEEP_AND_LEAVE_HINT =
+  'Quedan en este navegador y se envían la próxima vez que ingreses acá con tu cuenta. Si no volvés, vencen en 30 días.';
+export const DISCARD_AND_LEAVE = 'Descartarlos y salir';
+export const DISCARD_AND_LEAVE_HINT = 'Se pierden y no se pueden recuperar.';
+export const DOWNLOAD_COPY = 'Descargar una copia';
+export const LEAVE_UNSENT = 'Salir sin enviarlos';
+export const LEAVE_UNSENT_HINT = 'Se pierden: en este navegador no queda nada guardado.';
+export const BACK_TO_WORKSHOP = 'Volver al taller';
+
+const UNSENT_REASONS: Readonly<Record<string, string>> = {
+  offline: 'no hay conexión con el taller',
+  'signed-out': 'tu sesión venció',
+};
+
+export function unsentChanges(count: number, reason: string): string {
+  const stayed = count === 1 ? 'cambio no se pudo enviar' : 'cambios no se pudieron enviar';
+  return `${count} ${stayed}: ${UNSENT_REASONS[reason] ?? 'el taller no responde'}.`;
+}
+export const SENDING_CHANGES = 'Enviando tus cambios…';
+export const PROGRESS_LABEL = 'Tu progreso';

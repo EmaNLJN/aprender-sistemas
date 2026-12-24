@@ -123,3 +123,28 @@
   font-size: 20px;
   letter-spacing: normal;
 }
+.sign-out-choice {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 16px;
+}
+.sign-out-choice p {
+  margin: 0;
+}
+.account-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.account-progress dt {
+  font-weight: 550;
+}
+.account-progress dt::after {
+  content: ':';
+}
+.account-progress dd {
+  margin: 0;
+}

@@ -5,6 +5,7 @@ import { ProgressSyncContext, type ProgressSyncState } from '../../../features/p
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { SharedComputerContext, type SharedComputer } from '../model/shared-computer-context';
 import AccountDialog from './AccountDialog';
+import SignOutFlow from './SignOutFlow';
 import { fakeProgressSync } from './progress-sync.fixture';
 import { ANA, renderWithReplies } from './render-account';
 import SharedComputerSection from './SharedComputerSection';
@@ -134,7 +135,14 @@ describe('«Estoy en una computadora compartida»', () => {
     renderWithReplies(
       <ProgressSyncContext value={fake.sync}>
         <SharedComputerContext value={{ enter: vi.fn(), leave: vi.fn(), hasLeft: () => false }}>
-          <AccountDialog account={ANA} onClose={vi.fn()} reloadDocument={vi.fn()} />
+          <SignOutFlow
+            userId={41}
+            reloadDocument={vi.fn()}
+            onFailed={vi.fn()}
+            focusWithoutButton={vi.fn()}
+          >
+            <AccountDialog account={ANA} onClose={vi.fn()} reloadDocument={vi.fn()} />
+          </SignOutFlow>
         </SharedComputerContext>
       </ProgressSyncContext>,
       [],

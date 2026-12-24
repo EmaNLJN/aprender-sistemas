@@ -34,6 +34,7 @@ export { BUSY, IMPORTED } from './model/sync-texts';
 export { ProgressSyncContext, useProgressSync } from './ui/progress-sync-context';
 export { watchSyncToasts } from './ui/sync-toasts';
 export { watchUnloadGuard } from './ui/unload-guard';
+export { accountLine } from './ui/account-line';
 export type {
   AccountMismatch,
   EpochChange,

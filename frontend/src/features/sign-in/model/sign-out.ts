@@ -6,6 +6,8 @@ export type SignOutChoice = 'keep' | 'discard';
 export interface SignOutLeftover {
   readonly count: number;
   readonly reason: string;
+  // Whether what is left can wait in this browser for the account to come back.
+  readonly keepable: boolean;
 }
 
 export interface SignOutProgress {
@@ -58,7 +60,8 @@ async function choiceAfterSending(
 ): Promise<SignOutChoice | 'stay'> {
   const flushed = await progress.flushNow();
   if (flushed.kind === 'sent' || choose === undefined) return 'keep';
-  return choose({ count: flushed.count, reason: flushed.reason });
+  const { count, reason, keepable } = flushed;
+  return choose({ count, reason, keepable });
 }
 
 export async function signOut({
