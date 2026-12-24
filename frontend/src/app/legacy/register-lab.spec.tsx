@@ -25,7 +25,6 @@ interface LabAdapter {
   init(): void;
   mount(host: HTMLElement, language: string, toast: (message: string) => void): void;
   unmount(): void;
-  reset(): boolean;
   exportState(): { records: Record<string, unknown> };
 }
 
@@ -174,7 +173,7 @@ describe('the lab adapter', () => {
     const { api, host, open } = await loadAdapter();
     open('?ejercicio=rust-02&paso=code');
 
-    act(() => void adapter()!.reset());
+    act(() => void api.labApi.reset());
 
     expect(api.currentLabSession()).toMatchObject({ selectedId: null, mode: 'map' });
 

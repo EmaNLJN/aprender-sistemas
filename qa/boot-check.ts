@@ -62,6 +62,7 @@ async function bootApp(initialStorage: Record<string, string> = {}): Promise<Boo
 
 const APP_SHELL = 'frontend/app.js';
 const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+const LAB_API = 'frontend/src/app/legacy/lab-api.ts';
 
 interface ExposedProgressBackup {
   resetAll(confirmation: { password: string }): Promise<{ notice?: string }>;
@@ -73,6 +74,7 @@ interface ExposedProgressBackup {
 interface ExposedApp {
   startApp(progressBackup: ExposedProgressBackup): void;
   appProgressBackup(): ExposedProgressBackup;
+  labApi: Record<string, unknown>;
 }
 
 function exposed<T>(harness: BootHarness): T {
@@ -82,13 +84,19 @@ function exposed<T>(harness: BootHarness): T {
 async function bootExposingBackup(): Promise<{
   harness: BootHarness;
   backup: ExposedProgressBackup;
+  stores: Record<string, unknown>;
 }> {
   const harness = createBootHarness({ fetch: createContentServer().fetch });
-  const bundle = await bundleApp(ENTRY, { expose: [PROGRESS_BACKUP] });
+  const bundle = await bundleApp(ENTRY, { expose: [PROGRESS_BACKUP, LAB_API] });
   vm.runInContext(bundle, harness.context, { filename: ENTRY });
   await harness.flush();
-  const { appProgressBackup } = exposed<ExposedApp>(harness);
-  return { harness, backup: appProgressBackup() };
+  const { appProgressBackup, labApi } = exposed<ExposedApp>(harness);
+  const stores = {
+    labApi,
+    TallerCampaignEngine: harness.context['TallerCampaignEngine'],
+    TallerSystemsEngine: harness.context['TallerSystemsEngine'],
+  };
+  return { harness, backup: appProgressBackup(), stores };
 }
 
 let passed = 0;
@@ -116,12 +124,11 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-await test('TallerCampaign publishes exactly the four methods that app.js uses', async () => {
+await test('TallerCampaign publishes exactly the three methods that app.js uses', async () => {
   const { context } = await boot();
   assert.deepEqual(Object.keys(context.TallerCampaign as object).sort(), [
     'mount',
     'refresh',
-    'sync',
     'unmount',
   ]);
 });
@@ -178,19 +185,19 @@ await test('navegación: cada vista se renderiza por hash sin lanzar', async () 
 const STORAGE_KEY = 'taller-learning-v1';
 const BACKUP_KEY = 'taller-learning-v1:respaldo';
 const STORE_RESET_METHODS = [
-  ['TallerLab', 'reset'],
+  ['labApi', 'reset'],
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
 ] as const;
 
 await test('borrar todo: resetAll del armado reinicia cada almacén y deja el recorrido en blanco', async () => {
-  const { harness, backup } = await bootExposingBackup();
+  const { harness, backup, stores } = await bootExposingBackup();
   const progress = { version: 1, completed: ['rust-ownership'], favorites: ['rustlings'] };
   harness.storage.set(STORAGE_KEY, JSON.stringify(progress));
   harness.storage.set(BACKUP_KEY, 'copia anterior');
   const reset: string[] = [];
   for (const [adapter, method] of STORE_RESET_METHODS) {
-    const target = harness.context[adapter] as Record<string, (...args: unknown[]) => unknown>;
+    const target = stores[adapter] as Record<string, (...args: unknown[]) => unknown>;
     const original = target[method];
     if (!original) continue;
     target[method] = (...args) => (reset.push(`${adapter}.${method}`), original(...args));
@@ -209,7 +216,7 @@ await test('borrar todo: resetAll del armado reinicia cada almacén y deja el re
 });
 
 await test('borrar todo: los tres pedidos del servidor van antes del primer reinicio local', async () => {
-  const { harness, backup } = await bootExposingBackup();
+  const { harness, backup, stores } = await bootExposingBackup();
   const events: string[] = [];
   const realFetch = harness.context['fetch'] as (
     url: string,
@@ -222,7 +229,7 @@ await test('borrar todo: los tres pedidos del servidor van antes del primer rein
     return realFetch(url, init);
   };
   for (const [adapter, method] of STORE_RESET_METHODS) {
-    const target = harness.context[adapter] as Record<string, (...args: unknown[]) => unknown>;
+    const target = stores[adapter] as Record<string, (...args: unknown[]) => unknown>;
     const original = target[method];
     if (!original) continue;
     target[method] = (...args) => (events.push(`${adapter}.${method}`), original(...args));
@@ -344,7 +351,7 @@ for (const file of FROZEN_EXPORTS) {
   });
 }
 
-const LEGACY_SOURCES = ['frontend/app.js', 'frontend/src/app/legacy/lab-api.ts'];
+const LEGACY_SOURCES = ['frontend/app.js', LAB_API];
 const REACT_ADAPTERS = [CAMPAIGN_ADAPTER_SOURCE, 'frontend/src/app/legacy/register-lab.tsx'];
 
 await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {

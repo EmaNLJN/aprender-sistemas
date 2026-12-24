@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { CampaignImportPlan, CampaignLabState } from '../../entities/campaign';
 import type { RouteArea, SectionPlan } from '../../features/progress-backup';
-import {
-  createProgressAreas,
-  type EngineProgress,
-  type LegacyProgressWindow,
-} from './progress-areas';
+import { createProgressAreas, type EngineProgress, type LabProgress } from './progress-areas';
 
 interface Plan extends SectionPlan {
   state: unknown;
@@ -26,102 +23,81 @@ function engine<EnginePlan extends SectionPlan>(
     reset: () =>
       removed instanceof Promise ? removed.then((value) => ({ removed: value })) : { removed },
     backups: () => [{ key: `${name}:respaldo`, text: name }],
+    syncLab: (labState) => events.push(`${name}:syncLab:${JSON.stringify(labState)}`),
+  };
+}
+
+function laboratory(events: string[]): LabProgress<CampaignImportPlan> {
+  let records = 'before';
+  return {
+    exportState: () => ({ records }) as unknown as CampaignLabState,
+    planImport: (raw) => ({ state: raw, lossy: false }) as unknown as CampaignImportPlan,
+    applyImport: (plan) => {
+      records = (plan as unknown as { state: string }).state;
+      events.push(`lab:applyImport:${records}`);
+      return true;
+    },
+    reset: () => false,
+    backups: () => [{ key: 'taller-laboratorio-v1:respaldo', text: 'x' }],
   };
 }
 
 const route = { name: 'route' } as unknown as RouteArea;
 
-function areasWith(
-  legacy: LegacyProgressWindow,
-  events: string[] = [],
-  removed: { campaign?: boolean | Promise<boolean> } = {},
-) {
-  let current = legacy;
-  const areas = createProgressAreas({
+function areasWith(events: string[] = [], removed: { campaign?: boolean | Promise<boolean> } = {}) {
+  return createProgressAreas({
     route,
+    lab: laboratory(events),
     campaign: engine('campaign', events, removed.campaign),
     systems: engine('systems', events),
-    legacy: () => current,
   });
-  return { areas, replace: (next: LegacyProgressWindow) => (current = next) };
 }
 
 describe('createProgressAreas', () => {
   it('passes the route store through', () => {
-    expect(areasWith({}).areas.route).toBe(route);
+    expect(areasWith().route).toBe(route);
   });
 
-  it('reads the laboratory on every call, not when assembling', () => {
-    const { areas, replace } = areasWith({});
-    replace({
-      TallerLab: {
-        exportState: () => ({ marker: 'lab' }),
-        planImport: () => ({ lossy: false }),
-        applyImport: () => true,
-        reset: () => true,
-        backups: () => [{ key: 'taller-laboratorio-v1:respaldo', text: 'x' }],
-      },
-    });
-    expect(areas.lab.exportState()).toEqual({ marker: 'lab' });
-    expect(areas.lab.backups()).toEqual([{ key: 'taller-laboratorio-v1:respaldo', text: 'x' }]);
-    expect(areas.lab.reset()).toBe(true);
-  });
-
-  it('treats an absent laboratory as nothing to export, reset or list', () => {
-    const { areas } = areasWith({});
-    expect(areas.lab.exportState()).toBeUndefined();
-    expect(areas.lab.reset()).toBeUndefined();
-    expect(areas.lab.backups()).toEqual([]);
-  });
-
-  it('lets planning an import throw the TypeError of today when the laboratory is absent', () => {
-    const { areas } = areasWith({});
-    expect(() => areas.lab.planImport({})).toThrow(TypeError);
-  });
-
-  it('lists the laboratory backups as empty when its adapter has no backups method', () => {
-    const { areas } = areasWith({
-      TallerLab: {
-        exportState: () => undefined,
-        planImport: () => ({ lossy: false }),
-        applyImport: () => true,
-        reset: () => true,
-      },
-    });
-    expect(areas.lab.backups()).toEqual([]);
+  it('exports, plans, applies, lists and resets the laboratory', async () => {
+    const events: string[] = [];
+    const { lab } = areasWith(events);
+    expect(lab.exportState()).toEqual({ records: 'before' });
+    await lab.applyImport(lab.planImport('after'));
+    expect(events).toEqual(['lab:applyImport:after']);
+    expect(lab.backups()).toEqual([{ key: 'taller-laboratorio-v1:respaldo', text: 'x' }]);
+    expect(lab.reset()).toBe(false);
   });
 
   it('resolves the removed flag of each engine reset, also when the engine answers later', async () => {
-    const synchronous = areasWith({}, [], { campaign: false });
-    expect(await synchronous.areas.campaign.reset()).toBe(false);
-    const asynchronous = areasWith({}, [], { campaign: Promise.resolve(true) });
-    expect(await asynchronous.areas.campaign.reset()).toBe(true);
-    expect(await asynchronous.areas.systems.reset()).toBe(true);
+    const synchronous = areasWith([], { campaign: false });
+    expect(await synchronous.campaign.reset()).toBe(false);
+    const asynchronous = areasWith([], { campaign: Promise.resolve(true) });
+    expect(await asynchronous.campaign.reset()).toBe(true);
+    expect(await asynchronous.systems.reset()).toBe(true);
   });
 
   it('applies to each engine the plan it computed', async () => {
     const events: string[] = [];
-    const { areas } = areasWith({}, events);
+    const areas = areasWith(events);
     await areas.systems.applyImport(areas.systems.planImport({ s: 1 }));
     expect(events).toEqual(['systems:applyImport:{"s":1}']);
   });
 
   it('exports and lists each engine', () => {
-    const { areas } = areasWith({});
+    const areas = areasWith();
     expect(areas.campaign.exportState()).toEqual({ marker: 'campaign' });
     expect(areas.systems.backups()).toEqual([{ key: 'systems:respaldo', text: 'systems' }]);
   });
 
-  it('syncs the derived seals through the legacy views, and does nothing when they are absent', () => {
+  it('syncs the derived seals with the laboratory as it is when they are synced', async () => {
     const events: string[] = [];
-    const { areas, replace } = areasWith({});
-    expect(() => areas.campaign.syncDerivedSeals()).not.toThrow();
-    replace({
-      TallerCampaign: { sync: () => events.push('campaign:sync') },
-      TallerSystems: { sync: () => events.push('systems:sync') },
-    });
+    const areas = areasWith(events);
+    await areas.lab.applyImport(areas.lab.planImport('imported'));
     areas.systems.syncDerivedSeals();
     areas.campaign.syncDerivedSeals();
-    expect(events).toEqual(['systems:sync', 'campaign:sync']);
+    expect(events.slice(1)).toEqual([
+      'systems:syncLab:{"records":"imported"}',
+      'campaign:syncLab:{"records":"imported"}',
+    ]);
   });
 });
