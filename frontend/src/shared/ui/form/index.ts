@@ -1,5 +1,6 @@
 export { NETWORK_MESSAGE, UNEXPECTED_MESSAGE, describeFailure } from './describe-failure';
 export type { FailureDescription } from './describe-failure';
+export { MISMATCH, PASSWORD_HINT, REQUIRED } from './form-texts';
 export { messagesOf, showFailure } from './show-failure';
 export { default as useGuardedSubmit } from './use-guarded-submit';
 export { default as useRetryCountdown } from './use-retry-countdown';
