@@ -4,6 +4,7 @@ import { request, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 
 export interface CheckAccount {
+  email: string;
   cookie: string;
   password: string;
   close: () => void;
@@ -11,7 +12,7 @@ export interface CheckAccount {
 
 const root = join(import.meta.dirname, '..', '..');
 
-function compose(args: string[], input?: string): string {
+export function compose(args: string[], input?: string): string {
   return execFileSync('docker', ['compose', ...args], { cwd: root, encoding: 'utf8', input });
 }
 
@@ -48,8 +49,7 @@ function send(
   });
 }
 
-function removeAccount(email: string): void {
-  const statements = `DELETE FROM users WHERE email = '${email}'; DELETE FROM invitations WHERE email = '${email}'`;
+export function runSql(statements: string): void {
   compose([
     'exec',
     '-T',
@@ -62,13 +62,31 @@ function removeAccount(email: string): void {
   ]);
 }
 
+export function removeAccount(email: string): void {
+  runSql(
+    `DELETE FROM users WHERE email = '${email}'; DELETE FROM invitations WHERE email = '${email}'`,
+  );
+}
+
 // FR-046: the account is created through the real path (invite, CSRF cookie, accept) and the caller
 // removes it with close(), also when the check fails.
-export async function openAccount(base: string): Promise<CheckAccount> {
+export async function openAccount(
+  base: string,
+  role: 'student' | 'admin' = 'student',
+): Promise<CheckAccount> {
   const email = `check-${randomBytes(6).toString('hex')}@taller.invalid`;
   const password = randomBytes(16).toString('hex');
   try {
-    const invitation = compose(['exec', '-T', 'php', 'php', 'artisan', 'taller:invite', email]);
+    const invitation = compose([
+      'exec',
+      '-T',
+      'php',
+      'php',
+      'artisan',
+      'taller:invite',
+      email,
+      `--role=${role}`,
+    ]);
     const token = invitation.match(/#invitacion=(\S+)/)?.[1];
     if (!token) throw new Error('taller:invite did not print a link');
     const privacyVersion = compose([
@@ -106,7 +124,12 @@ export async function openAccount(base: string): Promise<CheckAccount> {
     if (accepted.status !== 201)
       throw new Error(`accepting the invitation replied ${accepted.status}`);
     const cookies = new Map([...session.cookies, ...accepted.cookies]);
-    return { cookie: cookieHeader(cookies), password, close: () => removeAccount(email) };
+    return {
+      email,
+      cookie: cookieHeader(cookies),
+      password,
+      close: () => removeAccount(email),
+    };
   } catch (error) {
     removeAccount(email);
     throw error;
