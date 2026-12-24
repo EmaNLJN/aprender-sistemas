@@ -334,7 +334,7 @@ Hace falta el comando: después de un pedido rechazado, el taller espera hasta 2
 
 | Qué | Cómo |
 | --- | --- |
-| Las contraseñas de MySQL de cada servicio (`APP_DB_PASSWORD`, `RUNS_DB_PASSWORD`, `MAIL_DB_PASSWORD`, `MIGRATE_DB_PASSWORD`, `BACKUP_DB_PASSWORD` y `AUDIT_DB_PASSWORD`) | Cambiala en `.env` y corré `sh docker/public.sh grants` y, enseguida, `sh docker/public.sh up`. Entre un comando y el otro, el servicio que la usa no llega a la base |
+| Las contraseñas de MySQL de cada servicio (`APP_DB_PASSWORD`, `RUNS_DB_PASSWORD`, `MAIL_DB_PASSWORD`, `MIGRATE_DB_PASSWORD`, `BACKUP_DB_PASSWORD` y `AUDIT_DB_PASSWORD`) | Cambiala en `.env` y corré `sh docker/public.sh grants` y, enseguida, `sh docker/public.sh up`. La base se reinicia y, entre un comando y el otro, el servicio que usa esa contraseña no llega a ella: hacelo a una hora tranquila |
 | La credencial que sube los respaldos | Creá la nueva, cambiala en `.env`, corré `sh docker/public.sh up` y `probe-destination`, y recién entonces borrá la vieja |
 | La clave de los respaldos | Sumá la pública nueva a `BACKUP_AGE_RECIPIENTS` y corré `sh docker/public.sh up`. Guardá la privada vieja 35 días más: las copias anteriores sólo se abren con ella |
 | `APP_KEY` | Cambiala sólo si se filtró: cierra la sesión de todas las personas. Es `base64:` seguido de lo que imprime `openssl rand -base64 32`; después, `sh docker/public.sh up` |
