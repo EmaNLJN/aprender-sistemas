@@ -126,6 +126,17 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
     else finish(endOf(step));
   };
 
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    if (!event.repeat && !pending) dismiss();
+  });
+
+  useEffect(() => {
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, []);
+
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>): void => {
     if (!isOwn(event)) return;
     event.preventDefault();

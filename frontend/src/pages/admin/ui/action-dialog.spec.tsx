@@ -217,6 +217,16 @@ describe('while the action is on its way', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  it('takes every Esc and stays open', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>(() => new Promise(() => {}));
+    const onFinish = vi.fn();
+    const { user } = renderAdmin(dialogWith(CONFIRM, send, onFinish), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    for (let press = 0; press < 7; press += 1)
+      expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
   it('waits for Retry-After before letting the password be sent again', async () => {
     const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
     const { user } = renderAdmin(dialogWith(CONFIRM, send), [
@@ -338,6 +348,17 @@ describe('the focus after the dialog', () => {
   });
 });
 
+describe('the keyboard', () => {
+  it('cancels a confirmation with Esc and leaves other keys alone', async () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    expect(fireEvent.keyDown(document, { key: 'Enter' })).toBe(true);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('cancelled'));
+  });
+});
+
 describe('the links', () => {
   const BATCH: DialogStart = {
     kind: 'send',
@@ -365,6 +386,28 @@ describe('the links', () => {
     expect(onFinish).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cerrar igual' }));
     expect(onFinish).toHaveBeenCalledWith('done');
+  });
+
+  const WARNING = '¿Cerrar? Los enlaces no se vuelven a mostrar.';
+  const pressEscape = (init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document, { key: 'Escape', ...init });
+
+  it('never loses the links, however many times Esc is pressed', async () => {
+    const onFinish = vi.fn();
+    await renderLinks([BETO, CARLA], onFinish);
+    for (let press = 1; press <= 7; press += 1) {
+      expect(pressEscape()).toBe(false);
+      await waitFor(() => expect(screen.queryByText(WARNING) !== null).toBe(press % 2 === 1));
+    }
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('does not count the repetitions of a key held down', async () => {
+    await renderLinks([BETO, CARLA]);
+    pressEscape();
+    await waitFor(() => expect(screen.getByText(WARNING)).toBeInTheDocument());
+    for (let repeat = 0; repeat < 8; repeat += 1) expect(pressEscape({ repeat: true })).toBe(false);
+    expect(screen.getByText(WARNING)).toBeInTheDocument();
   });
 
   it('closes at once when there is no link to lose', async () => {
