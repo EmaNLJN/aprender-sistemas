@@ -170,6 +170,38 @@ describe('while the action is on its way', () => {
     await vi.waitFor(() => expect(onFinish).toHaveBeenCalledWith('done'));
   });
 
+  it('sends once when two clicks land before the button turns busy', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>(() => new Promise(() => {}));
+    renderAdmin(dialogWith(CONFIRM, send), []);
+    const button = screen.getByRole('button', { name: 'Deshabilitar' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('confirms the password once when the form is submitted twice in a row', async () => {
+    const send = vi
+      .fn<() => Promise<ActionResult>>()
+      .mockResolvedValueOnce(LOCKED)
+      .mockResolvedValueOnce({ kind: 'done' });
+    const onFinish = vi.fn();
+    const { user, calls } = renderAdmin(dialogWith(CONFIRM, send, onFinish), [
+      { status: 201, json: {} },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await user.type(await screen.findByLabelText('Tu contraseña'), PASSWORD);
+    const button = screen.getByRole('button', { name: 'Confirmar' });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('done'));
+    expect(calls).toHaveLength(1);
+  });
+
   it('ignores Esc and reopens when the browser forces it closed', async () => {
     const send = vi.fn<() => Promise<ActionResult>>(() => new Promise(() => {}));
     const onFinish = vi.fn();
@@ -294,7 +326,9 @@ describe('the links', () => {
     const { user } = renderAdmin(dialogWith(links, done, onFinish), []);
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
     expect(screen.getByText('¿Cerrar? Los enlaces no se vuelven a mostrar.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Volver' }));
+    const back = screen.getByRole('button', { name: 'Volver' });
+    await waitFor(() => expect(back).toHaveFocus());
+    await user.click(back);
     await user.click(screen.getByRole('button', { name: 'Listo' }));
     expect(onFinish).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cerrar igual' }));

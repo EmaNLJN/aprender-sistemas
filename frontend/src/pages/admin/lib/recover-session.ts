@@ -1,10 +1,19 @@
-import type { ReauthenticationOutcome } from '../../../features/sign-in';
+import {
+  reauthenticate,
+  requestSignIn,
+  type ReauthenticationOutcome,
+} from '../../../features/sign-in';
 import type { ApiFailure } from '../../../shared/api/http';
+import { reloadDocument } from '../../../shared/lib/reload-document';
+import { reactionTo } from '../model/react-to-failure';
 
-export const signInAgain: (ownId: number) => Promise<ReauthenticationOutcome> = () => {
-  throw new Error('not implemented');
-};
+export function signInAgain(ownId: number): Promise<ReauthenticationOutcome> {
+  return reauthenticate(ownId, { requestSignIn, reloadDocument });
+}
 
-export const recoverSession: (failure: ApiFailure, ownId: number) => boolean = () => {
-  throw new Error('not implemented');
-};
+export function recoverSession(failure: ApiFailure, ownId: number): boolean {
+  const reaction = reactionTo(failure, '');
+  if (reaction.kind === 'reload') reloadDocument();
+  if (reaction.kind === 'sign-in') void signInAgain(ownId);
+  return reaction.kind !== 'show';
+}
