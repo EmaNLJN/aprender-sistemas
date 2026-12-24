@@ -1,4 +1,4 @@
-import { fetchSession } from '../../../entities/session';
+import { fetchSession, type SessionOutcome } from '../../../entities/session';
 import type { ApiClient, ApiFailure } from '../../../shared/api/http';
 import { deleteAccount } from '../api/account-endpoints';
 import { mayHaveHappened } from './account-failure';
@@ -23,8 +23,20 @@ export type DeleteOwnAccountOutcome =
 
 type Fate = 'deleted' | 'kept' | 'unknown';
 
+const SESSION_LIMIT_MS = 10_000;
+
+async function askSession(client: ApiClient): Promise<SessionOutcome> {
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), SESSION_LIMIT_MS);
+  try {
+    return await fetchSession(client, { signal: limit.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function askFate(client: ApiClient, userId: number): Promise<Fate> {
-  const session = await fetchSession(client, {});
+  const session = await askSession(client);
   if (session.kind !== 'session') return 'unknown';
   if (session.snapshot.user === null) return 'deleted';
   return session.snapshot.user.id === userId ? 'kept' : 'unknown';

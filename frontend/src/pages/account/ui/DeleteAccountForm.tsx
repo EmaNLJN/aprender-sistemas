@@ -41,12 +41,22 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
     handleSubmit,
     setError,
     setFocus,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<DeleteValues>({
     criteriaMode: 'all',
     defaultValues: { password: '', understood: false },
   });
-  const failure = useAccountFailure({ setError, setFocus }, VISIBLE_FIELDS, PASSWORD_RULE);
+  const failure = useAccountFailure(
+    {
+      setError,
+      setFocus,
+      // The focus goes back to the password: one more Enter must not delete the account.
+      onSignedInAgain: () => resetField('understood'),
+    },
+    VISIBLE_FIELDS,
+    PASSWORD_RULE,
+  );
 
   useEffect(() => {
     setFocus('password');

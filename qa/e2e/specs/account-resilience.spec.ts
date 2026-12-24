@@ -318,3 +318,33 @@ test.describe('a download that is not the data of the account', () => {
     expect(downloads).toEqual([]);
   });
 });
+
+test.describe('deleting the account with an expired session', () => {
+  test('after signing in again, one more Enter asks for the box and deletes nothing', async ({
+    access,
+    account,
+    api,
+    pageIssues,
+    shell,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 401/, 'the session expired before the confirmation');
+    api.reply('POST /api/auth/confirm-password', {
+      status: 401,
+      json: errorBody('unauthenticated'),
+    });
+    answerConfirmation(api);
+    answerDeletion(api);
+    await shell.goto(urls.view('recorrido'));
+    const dialog = await deleteTheAccount(account);
+    await access.field('Email').fill(STUDENT.email);
+    await access.field('Contraseña').fill(CURRENT);
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByLabel('Tu contraseña', { exact: true })).toBeFocused();
+
+    await page.keyboard.press('Enter');
+
+    await expect(dialog.getByText('Marcá la casilla para confirmar.')).toBeVisible();
+    expect(api.callsTo('DELETE /api/me')).toHaveLength(0);
+  });
+});

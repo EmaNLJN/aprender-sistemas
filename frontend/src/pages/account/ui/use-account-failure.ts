@@ -5,7 +5,7 @@ import type { ApiFailure } from '../../../shared/api/http';
 import { useSubmitFailure } from '../../../shared/ui/form';
 import { useAccountContext } from '../model/account-context';
 import { describeAccountFailure, mayHaveHappened, passwordProblem } from '../model/account-failure';
-import { NOTHING_CHANGED } from './account-texts';
+import { SIGNED_IN_AGAIN } from './account-texts';
 
 export interface PasswordRule<T extends FieldValues> {
   readonly field: Path<T>;
@@ -15,6 +15,7 @@ export interface PasswordRule<T extends FieldValues> {
 export interface AccountForm<T extends FieldValues> {
   readonly setError: UseFormSetError<T>;
   readonly setFocus: UseFormSetFocus<T>;
+  onSignedInAgain?(): void;
 }
 
 export interface AccountFailureHandling {
@@ -25,7 +26,7 @@ export interface AccountFailureHandling {
 }
 
 const useAccountFailure = <T extends FieldValues>(
-  { setError, setFocus }: AccountForm<T>,
+  { setError, setFocus, onSignedInAgain }: AccountForm<T>,
   visibleFields: readonly Path<T>[],
   password: PasswordRule<T>,
 ): AccountFailureHandling => {
@@ -40,7 +41,8 @@ const useAccountFailure = <T extends FieldValues>(
   const signInAgain = async (): Promise<void> => {
     const outcome = await reauthenticate(account.id, { requestSignIn, reloadDocument });
     if (outcome !== 'same-account') return;
-    setError('root.serverError', { type: 'server', message: NOTHING_CHANGED });
+    onSignedInAgain?.();
+    setError('root.serverError', { type: 'server', message: SIGNED_IN_AGAIN });
     setReturns((count) => count + 1);
   };
   const handle = (failure: ApiFailure, doubtNotice?: string): void => {

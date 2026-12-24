@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApiClient } from '../../../shared/api/http';
+import { createApiClient, type ApiResult } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
-import { deleteOwnAccount } from './delete-own-account';
+import { deleteOwnAccount, type DeleteOwnAccountOutcome } from './delete-own-account';
 
 const DELETED: FakeReply = {
   status: 202,
@@ -123,5 +123,31 @@ describe('deleteOwnAccount', () => {
       expect(forget).toHaveBeenCalledOnce();
       expect(given.release).not.toHaveBeenCalled();
     });
+  });
+
+  it('stops waiting for the session after 10 s, and says that it does not know', async () => {
+    vi.useFakeTimers();
+    try {
+      const { client, ...rest } = dependencies('network-error', async () => {});
+      const hanging = {
+        ...client,
+        get: (_path: string, options: { readonly signal?: AbortSignal } = {}) =>
+          new Promise<ApiResult>((resolve) => {
+            options.signal?.addEventListener('abort', () =>
+              resolve({ ok: false, failure: { kind: 'network' } }),
+            );
+          }),
+      };
+      let outcome: DeleteOwnAccountOutcome | null = null;
+      void deleteOwnAccount({ ...rest, client: hanging }).then((settled) => {
+        outcome = settled;
+      });
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(outcome).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(outcome).toMatchObject({ kind: 'unknown' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

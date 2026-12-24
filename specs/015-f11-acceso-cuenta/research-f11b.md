@@ -347,7 +347,7 @@ Recorrido automático en Chromium contra el stack de Docker, con cuentas nuevas 
 - **Una respuesta perdida no es un «no pasó nada».** Ante la red, un 5xx o una respuesta ilegible, se pregunta `GET /api/session`: sin cuenta, el borrado ocurrió; con la misma, no; sin respuesta, se dice que no se sabe. El cambio de contraseña lo avisa.
 - **Sólo se guarda un archivo de datos de verdad:** un objeto JSON con `format`. Un HTML con 200 o un JSON cortado por una falla del servidor son una falla.
 - **No se cierra mientras el servidor decide.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`, así que se intercepta la tecla. Cerrar la descarga la cancela.
-- **El foco** vuelve al botón de origen también con «Listo» y «Volver», y a la contraseña después de reingresar.
+- **El foco** vuelve al botón de origen también con «Listo» y «Volver», y a la contraseña después de reingresar. Al borrar la cuenta, además, la casilla se desmarca: con ella puesta, un Enter de más la borraba.
 - **Una espera más larga que un temporizador** (el bloqueo de 30 días) se cumple entera.
 
-**Lo que queda:** los pedidos no tienen tope de tiempo propio, así que con la red colgada el diálogo espera hasta que el navegador abandone; y cerrar y reabrir un diálogo olvida la espera de un 429, que el servidor vuelve a aplicar.
+**Lo que queda:** el `PUT` y el `DELETE` no tienen tope de tiempo propio, así que con la red colgada el diálogo espera hasta que el navegador abandone (la consulta de sesión que sigue a una respuesta perdida, sí: 10 s); y cerrar y reabrir un diálogo olvida la espera de un 429, que el servidor vuelve a aplicar.

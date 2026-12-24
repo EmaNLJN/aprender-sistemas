@@ -279,7 +279,7 @@ describe('deleting the account', () => {
     expect(forgetCopy).not.toHaveBeenCalled();
   });
 
-  it('goes back to the password, and says that nothing changed, after signing in again', async () => {
+  it('goes back to the password, and says that it is still to be done, after signing in again', async () => {
     const { user } = renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, [
       errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
       { status: 200, json: { data: ANA } },
@@ -288,7 +288,26 @@ describe('deleting the account', () => {
     await screen.findByRole('dialog', { name: 'Ingresá al taller' });
     await signInAgain(user, ANA.email, PASSWORD);
     await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
-    expect(screen.getByRole('alert')).toHaveTextContent('No se hizo ningún cambio.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ya volviste a ingresar. Si todavía querés hacerlo, volvé a intentarlo.',
+    );
+  });
+
+  it('asks for the box again after signing in, so that one more Enter deletes nothing', async () => {
+    const { user, calls } = renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+      CONFIRMED,
+      DELETED,
+    ]);
+    await deleteWith(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    const sent = calls.length;
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Marcá la casilla para confirmar.')).toBeInTheDocument();
+    expect(calls).toHaveLength(sent);
   });
 
   it('sends once when the form is submitted twice before the button locks', async () => {
