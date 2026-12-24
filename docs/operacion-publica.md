@@ -205,7 +205,7 @@ Necesitás:
 - el equipo del taller, con Docker, gVisor, el repositorio y el `.env` (o su copia: con la misma `APP_KEY`);
 - otra máquina, con Docker, el repositorio, la clave privada de los respaldos y la credencial de lectura del destino. La clave privada no se copia al equipo del taller.
 
-Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando). Las cuentas suprimidas se vuelven a borrar con el libro de la copia más nueva: sólo vuelven las que se suprimieron después de la última copia.
+Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando). Las cuentas suprimidas se vuelven a borrar con los libros de las copias posteriores: sólo vuelven las que se suprimieron después de la última copia.
 
 ### 1. Bajar y descifrar, en la máquina que tiene la clave
 
@@ -218,7 +218,7 @@ sh backend/api/scripts/restore-check.sh --identity ~/taller-respaldos/clave-resp
 
 Toma la copia más nueva, la descifra en `~/taller-respaldos/copia` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`, si no hay avisos y si `cuentas en la copia` es un número razonable.
 
-Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor. Baja además la más nueva, sólo para sumar su libro de supresiones; si no la puede abrir, falla.
+Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor. Baja además todas las copias posteriores, sólo para sumar sus libros de supresiones, así que puede tardar. Si alguna no se puede abrir, falla y la nombra: si está dañada, borrala desde la consola del proveedor y repetí.
 
 ### 2. Llevar la copia al equipo del taller
 
@@ -299,7 +299,9 @@ Hacé los pasos 1 a 3 y, en el paso 4:
 sh docker/restore.sh ~/copia --binlog-volume taller-mysql-old --until '2026-12-24 15:30:00'
 ```
 
-La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Igual que sin binlog, todas las personas vuelven a ingresar, y los correos y trabajos que estaban pendientes no se envían ni se repiten. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer.
+La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Igual que sin binlog, todas las personas vuelven a ingresar, y los correos y trabajos que estaban pendientes no se envían ni se repiten. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer. Al terminar dice hasta qué momento llegó.
+
+`--until` tiene que ser posterior a la copia: si el error es anterior a ella, elegí una copia más vieja con `--object` en el paso 1. Si el volumen no trae nada posterior a la copia, o no es el de esa base, sale con error.
 
 Después de un corte de luz, el binlog queda sin cerrar: `restore.sh` aplica lo que está completo y descarta la operación que quedó a medias, aunque muestre un aviso en inglés (`WARNING`). Si además el archivo está dañado, sale con error y te dice con qué `--until` repetir; antes de repetir, borrá el volumen nuevo como en el paso 4.
 
@@ -312,7 +314,7 @@ No se puede:
 
 - si se perdió el disco o se borró el volumen;
 - si la copia tiene más de 7 días: el binlog se guarda 7 días;
-- deshacer una sola cosa conservando lo posterior: se aplica todo hasta la hora elegida y nada de lo que vino después. Las supresiones que figuran en la copia más nueva se vuelven a aplicar; las posteriores a ella hay que hacerlas de nuevo.
+- deshacer una sola cosa conservando lo posterior: se aplica todo hasta la hora elegida y nada de lo que vino después. Las supresiones que figuran en alguna copia posterior se vuelven a aplicar; las que se hicieron después de la última copia hay que hacerlas de nuevo.
 
 ## Problemas
 
