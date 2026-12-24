@@ -325,3 +325,18 @@ Sobre `master` en `073b2e70`, con F11a, A3 y A4 mergeadas. F12a se hace a la vez
 
 - **Borrar la cuenta borra la copia del contenido** (A3 la guarda desde diciembre): con el 202, y antes de mostrar el mensaje, `forgetContentCopy()`, como «Salir». Sin eso, un navegador sin cuenta abriría el taller con esa copia si el servidor no contesta.
 - **`DELETION_NOT_RESET` dice lo que es cierto hoy.** El texto de la spec dice que «Borrar todo» borra también lo de la cuenta, y eso llega con F8. Hasta entonces: «No es «Borrar todo» de Método, que sólo borra el progreso de este navegador. Ese progreso no se borra con la cuenta.» F8 pone el de la spec.
+
+### La verificación contra el stack (T053)
+
+Recorrido automático en Chromium contra el stack de Docker, con cuentas nuevas (2026-12-24):
+
+| Qué | Resultado |
+| --- | --- |
+| Cambiar la contraseña con la actual equivocada | «La contraseña actual no es correcta.», en el campo |
+| Con la buena | El mensaje, y la otra sesión abierta pide ingresar; el `PUT` lleva `X-XSRF-TOKEN` y `X-Taller-User` |
+| Descargar los datos | `taller-<id>-<AAAAMMDD>.json`, `taller-export-2`; ninguna contraseña ni email en `localStorage`, `sessionStorage`, la URL ni las cookies |
+| La cuarta descarga del día | «Demasiados intentos. (…) Podés volver a intentar en 24 horas.» |
+| Borrar sin la casilla | Ningún pedido |
+| Borrar | El mensaje del servidor; «Entendido» lleva al ingreso, no queda la copia del contenido y el progreso del navegador sigue; la cuenta sale de la base en segundos |
+| Ingresar con la cuenta borrada | «El email o la contraseña no son correctos.» |
+| El único admin | «Tiene que quedar al menos un admin activo.», y la sesión sigue |
