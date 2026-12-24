@@ -507,6 +507,49 @@ describe('the content source of the API', () => {
     expect((await failureOf(read())).kind).toBe('body');
   });
 
+  describe.each([
+    ['401', { status: 401, body: '{}' }],
+    ['403', { status: 403, body: '{}' }],
+  ])('a %s while another portion hangs', (status, reply) => {
+    it('cuts the round without waiting for it', async () => {
+      const { api, requestAccess, read } = setup({
+        answer: (name, _call, count) => {
+          if (name === 'guide' && count === 1) return reply;
+          return name === 'lab.rust' && count === 1 ? 'hang' : served(name);
+        },
+      });
+      const controller = new AbortController();
+      const outcome = read(controller.signal).then(
+        (reading) => reading.origin,
+        (error: ContentLoadError) => error.kind,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await outcome).toBe(status === '401' ? 'server' : 'access');
+      expect(requestAccess).toHaveBeenCalledTimes(status === '401' ? 1 : 0);
+      expect(api.calls.find((call) => call.path.includes('catalog=lab'))?.signal?.aborted).toBe(
+        true,
+      );
+      expect(controller.signal.aborted).toBe(false);
+    });
+  });
+
+  it('cuts a Retry-After wait too when another portion answers 403', async () => {
+    const { api, read } = setup({
+      answer: (name) => {
+        if (name === 'guide') return { status: 403, body: '{}' };
+        return name === 'lab.rust'
+          ? { status: 429, body: '{}', headers: { 'Retry-After': '15' } }
+          : served(name);
+      },
+    });
+    const failure = failureOf(read());
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await failure).kind).toBe('access');
+    expect(
+      api.calls.filter((call) => call.path.includes('catalog=lab&language=rust')),
+    ).toHaveLength(1);
+  });
+
   it('fails with timeout when the attempt aborts a request that hangs', async () => {
     const controller = new AbortController();
     const { read } = setup({ answer: (name) => (name === 'guide' ? 'hang' : served(name)) });
