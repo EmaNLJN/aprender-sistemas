@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import type { ProgressSync, ProgressSyncState } from '../../../features/progress-sync';
+import type {
+  ProgressSync,
+  ProgressSyncState,
+  StorageMode,
+  SyncStatus,
+} from '../../../features/progress-sync';
 import {
   signOut,
   useSignOutProgress,
@@ -29,13 +34,17 @@ interface SignOutOptions {
   focusWithoutButton(): void;
 }
 
-// The engine goes on while the question is open, and so do the other tabs.
-function useEngineState(sync: ProgressSync | null): ProgressSyncState | null {
+function useEngineValue<Value>(
+  sync: ProgressSync | null,
+  select: (state: ProgressSyncState) => Value,
+): Value | null {
   const subscribe = useCallback(
     (changed: () => void) => sync?.state.subscribe(changed) ?? (() => undefined),
     [sync],
   );
-  return useSyncExternalStore(subscribe, () => sync?.state.getState() ?? null);
+  return useSyncExternalStore(subscribe, () =>
+    sync === null ? null : select(sync.state.getState()),
+  );
 }
 
 const STILL_WRITING = 'still-writing';
@@ -43,18 +52,33 @@ const STILL_WRITING = 'still-writing';
 // The statuses that say why something is still here; each one names its reason.
 const TROUBLES: readonly (string | null)[] = ['offline', 'signed-out', 'error', 'outdated'];
 
-function reasonNow(engine: ProgressSyncState, asked: string): string {
-  if (engine.accountMismatch !== null) return 'account-changed';
-  return TROUBLES.includes(engine.status) ? String(engine.status) : asked;
+interface EngineNow {
+  readonly mode: StorageMode | null;
+  readonly status: SyncStatus | null;
+  readonly unsentCount: number | null;
+  readonly otherAccount: boolean | null;
 }
 
-// With the engine not running there is nothing newer than what was asked.
-function asItStands(
-  asked: SignOutQuestionState,
-  engine: ProgressSyncState | null,
-): SignOutQuestionState {
-  if (engine === null) return asked;
-  const keepable = asked.left.keepable && engine.mode === 'browser';
+// The engine goes on while the question is open, and so do the other tabs. With no engine, or one
+// that is not running, there is nothing newer than what was asked.
+function useQuestionAsItStands(
+  asked: SignOutQuestionState | null,
+  sync: ProgressSync | null,
+): SignOutQuestionState | null {
+  const mode = useEngineValue(sync, (state) => state.mode);
+  const status = useEngineValue(sync, (state) => state.status);
+  const unsentCount = useEngineValue(sync, (state) => state.unsentCount);
+  const otherAccount = useEngineValue(sync, (state) => state.accountMismatch !== null);
+  return asked === null ? null : asItStands(asked, { mode, status, unsentCount, otherAccount });
+}
+
+function reasonNow({ status, otherAccount }: EngineNow, asked: string): string {
+  if (otherAccount === true) return 'account-changed';
+  return TROUBLES.includes(status) ? String(status) : asked;
+}
+
+function asItStands(asked: SignOutQuestionState, engine: EngineNow): SignOutQuestionState {
+  const keepable = asked.left.keepable && (engine.mode === null || engine.mode === 'browser');
   const reason = reasonNow(engine, asked.left.reason);
   const count = engine.unsentCount || asked.left.count;
   return { ...asked, left: { count, reason, keepable } };
@@ -87,7 +111,7 @@ const useSignOut = ({
   const progress = useSignOutProgress();
   const countdown = useRetryCountdown();
   const { question, ask, answer } = useSignOutQuestion();
-  const engine = useEngineState(sync);
+  const shownQuestion = useQuestionAsItStands(question, sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const interruptedRef = useRef(false);
   const askedAtRef = useRef<ProgressSyncState | null>(null);
@@ -174,7 +198,7 @@ const useSignOut = ({
     buttonRef,
     leave,
     forgetFailure,
-    question: question === null ? null : asItStands(question, engine),
+    question: shownQuestion,
     answer,
     download,
   };
