@@ -174,7 +174,7 @@ RESTORE_S3_ACCESS_KEY_ID=…
 RESTORE_S3_SECRET_ACCESS_KEY=…
 ```
 
-Va sin comillas. Si cambiaste `BACKUP_S3_PREFIX`, sumá `RESTORE_S3_PREFIX` con el mismo valor.
+Si cambiaste `BACKUP_S3_PREFIX`, sumá `RESTORE_S3_PREFIX` con el mismo valor.
 
 ```sh
 sh backend/api/scripts/restore-check.sh --identity ~/taller-respaldos/clave-respaldos.txt \
@@ -205,7 +205,7 @@ Necesitás:
 - el equipo del taller, con Docker, gVisor, el repositorio y el `.env` (o su copia: con la misma `APP_KEY`);
 - otra máquina, con Docker, el repositorio, la clave privada de los respaldos y la credencial de lectura del destino. La clave privada no se copia al equipo del taller.
 
-Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando), y las cuentas que se suprimieron después de esa copia vuelven a aparecer.
+Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando). Las cuentas suprimidas se vuelven a borrar con el libro de la copia más nueva: sólo vuelven las que se suprimieron después de la última copia.
 
 ### 1. Bajar y descifrar, en la máquina que tiene la clave
 
@@ -216,9 +216,9 @@ sh backend/api/scripts/restore-check.sh --identity ~/taller-respaldos/clave-resp
   --remote-env ~/taller-respaldos/lectura.env --export ~/taller-respaldos/copia
 ```
 
-Toma la copia más nueva, la descifra en `~/taller-respaldos/copia` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`.
+Toma la copia más nueva, la descifra en `~/taller-respaldos/copia` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`, si no hay avisos y si `cuentas en la copia` es un número razonable.
 
-Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor.
+Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor. Baja además la más nueva, sólo para sumar su libro de supresiones; si no la puede abrir, falla.
 
 ### 2. Llevar la copia al equipo del taller
 
@@ -254,7 +254,7 @@ No borres el volumen si la copia dio error.
 - Borrá la línea `EXECUTOR_DOCKER_GID` del `.env` que copiaste y corré `sh backend/api/scripts/init-env.sh`: ese número es de cada equipo.
 - Construí las imágenes del sandbox: `docker compose --profile sandbox-images build`.
 - Cambiá en el router a qué equipo van los puertos.
-- **No corras `public.sh up` todavía.** El taller vacío haría enseguida una copia de una base vacía, que pasaría a ser la más nueva.
+- **No corras `public.sh up` todavía.** El taller vacío haría enseguida una copia de una base vacía, que pasaría a ser la más nueva. Si ya lo corriste, elegí en el paso 1 la última copia del taller viejo con `--object`.
 
 **Si lo que querés deshacer es una actualización que arruinó datos,** volvé primero a la versión anterior del repositorio y reconstruí. Si no, al cargar se vuelve a aplicar el mismo cambio:
 
@@ -299,7 +299,9 @@ Hacé los pasos 1 a 3 y, en el paso 4:
 sh docker/restore.sh ~/copia --binlog-volume taller-mysql-old --until '2026-12-24 15:30:00'
 ```
 
-La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer.
+La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Igual que sin binlog, todas las personas vuelven a ingresar, y los correos y trabajos que estaban pendientes no se envían ni se repiten. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer.
+
+Si el binlog quedó cortado (un corte de luz), `restore.sh` aplica lo que está completo, sale con error y te dice con qué `--until` repetir. Antes de repetir, borrá el volumen nuevo como en el paso 4.
 
 Se puede:
 
@@ -310,7 +312,7 @@ No se puede:
 
 - si se perdió el disco o se borró el volumen;
 - si la copia tiene más de 7 días: el binlog se guarda 7 días;
-- deshacer una sola cosa conservando lo posterior: se aplica todo hasta la hora elegida y nada de lo que vino después. Las cuentas suprimidas después de esa hora vuelven, y hay que suprimirlas de nuevo.
+- deshacer una sola cosa conservando lo posterior: se aplica todo hasta la hora elegida y nada de lo que vino después. Las supresiones que figuran en la copia más nueva se vuelven a aplicar; las posteriores a ella hay que hacerlas de nuevo.
 
 ## Problemas
 
