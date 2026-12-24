@@ -188,6 +188,31 @@ describe('verdictOfRun (A4, «Del resultado del servidor a lo que ve el alumno»
     });
   });
 
+  it('keeps what the student printed, whole, in the output', () => {
+    const marker = `__TALLER_TEST__${RUN_NONCE}:t1:PASS\n`;
+
+    expect(verdictOfRun(runOf({ stdout: `uno\n  dos\n${marker}tres` }), EXERCISE)).toMatchObject({
+      stdout: 'uno\n  dos\ntres',
+    });
+  });
+
+  it('a missing test does not count as passed and comes back as false', () => {
+    const tests = [
+      { key: 't1', outcome: 'pass' },
+      { key: 't2', outcome: 'missing' },
+      { key: 't3', outcome: 'pass' },
+    ];
+
+    expect(verdictOfRun(runOf({ status: 'failed', tests }), EXERCISE)).toMatchObject({
+      success: true,
+      tests: new Map([
+        ['t1', true],
+        ['t2', false],
+        ['t3', true],
+      ]),
+    });
+  });
+
   it('the custom test passes only with pass', () => {
     expect(verdictOfRun(runOf({ customTest: 'pass' }), EXERCISE)).toMatchObject({
       customPassed: true,
@@ -213,6 +238,12 @@ describe('verdictOfRun (A4, «Del resultado del servidor a lo que ve el alumno»
 
     it('passed with its three tests approves', () => {
       expect(approves({})).toBe(true);
+    });
+
+    it('passed with tests of other ids does not approve', () => {
+      const tests = ['x1', 'x2', 'x3'].map((key) => ({ key, outcome: 'pass' }));
+
+      expect(approves({ tests })).toBe(false);
     });
 
     it.for([

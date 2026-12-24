@@ -448,6 +448,130 @@ describe('the adapter of /api/runs (A4)', () => {
     expect(t.clock.waits).toEqual([300, 450, 10_000]);
   });
 
+  it('adds chance to the wait of its turn', async () => {
+    const t = setUp({ random: 0.5 });
+    t.api.reply(
+      RUNS,
+      apiError(429, 'quota_exceeded', ACTIVE_TEXT, { quota: 'active' }),
+      finished(),
+    );
+
+    await t.run();
+
+    expect(t.clock.waits).toEqual([3500]);
+  });
+
+  it('an abort while it waits its turn sends nothing else (FR-008)', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, apiError(429, 'quota_exceeded', ACTIVE_TEXT, { quota: 'active' }));
+    t.clock.after(1000, () => t.controller.abort());
+
+    await expect(t.run()).rejects.toMatchObject({ name: 'AbortError' });
+    expect(t.api.calls.map((call) => call.route)).toEqual([RUNS]);
+  });
+
+  it('polls with the signal of the run', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(POLL, finished());
+
+    await t.run();
+
+    expect(t.api.callsTo(POLL)[0]?.signal).toBe(t.controller.signal);
+  });
+
+  it('counts the 30 s of failures again after a good poll (FR-005)', async () => {
+    const t = setUp();
+    let recovered = false;
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(POLL, () => {
+      if (t.clock.time < 25_000) return NETWORK_DOWN;
+      if (!recovered) {
+        recovered = true;
+        return running();
+      }
+      return t.clock.time < 50_000 ? NETWORK_DOWN : finished();
+    });
+
+    expect(await t.run()).toMatchObject({ kind: 'executed' });
+  });
+
+  it('keeps the schedule growing after a failed poll', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(POLL, running(), running(), NETWORK_DOWN, running(), finished());
+
+    await t.run();
+
+    expect(t.clock.waits).toEqual([300, 450, 675, 1013, 1519]);
+  });
+
+  it.for([
+    { lasting: 29_999, kind: 'executed' },
+    { lasting: 30_000, kind: 'transport-failure' },
+  ])('after $lasting ms of failures the run ends as $kind (FR-005)', async ({ lasting, kind }) => {
+    const t = setUp();
+    let firstFailureAt: number | null = null;
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(
+      POLL,
+      () => {
+        firstFailureAt = t.clock.time;
+        return NETWORK_DOWN;
+      },
+      () => {
+        t.clock.time = (firstFailureAt ?? 0) + lasting;
+        return NETWORK_DOWN;
+      },
+      finished(),
+    );
+
+    expect((await t.run()).kind).toBe(kind);
+  });
+
+  it.for([
+    { at: 12 * 60_000 - 1, kind: 'executed', cancellations: 0 },
+    { at: 12 * 60_000, kind: 'transport-failure', cancellations: 1 },
+  ])('a run still going at $at ms ends as $kind (FR-006)', async ({ at, kind, cancellations }) => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(
+      POLL,
+      () => {
+        t.clock.time = at;
+        return running();
+      },
+      finished(),
+    );
+    t.api.reply(CANCEL, running());
+
+    expect((await t.run()).kind).toBe(kind);
+    expect(t.api.callsTo(CANCEL)).toHaveLength(cancellations);
+  });
+
+  it.for([
+    { over: 0, submissions: 3, kind: 'executed' },
+    { over: 1, submissions: 2, kind: 'transport-failure' },
+  ])(
+    'a turn that ends $over ms after the 2 minutes gives $submissions submissions (FR-010)',
+    async ({ over, submissions, kind }) => {
+      const t = setUp();
+      const busy = apiError(429, 'quota_exceeded', ACTIVE_TEXT, { quota: 'active' });
+      t.api.reply(
+        RUNS,
+        busy,
+        () => {
+          t.clock.time = 120_000 - 4500 + over;
+          return busy;
+        },
+        finished(),
+      );
+
+      expect((await t.run()).kind).toBe(kind);
+      expect(t.api.callsTo(RUNS)).toHaveLength(submissions);
+    },
+  );
+
   it('an abort while the submission is in flight cancels the accepted run and throws AbortError (Review Focus 1)', async () => {
     const t = setUp();
     let accept: (result: ApiResult) => void = () => undefined;

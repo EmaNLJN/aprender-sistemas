@@ -88,6 +88,22 @@ describe('the template of the server for the preview (A4 FR-029)', () => {
     expect(copies.written).toEqual([]);
   });
 
+  it('asks with the cookies of the session, from the same origin', async () => {
+    const credentials: (string | undefined)[] = [];
+    const { fetch } = fakeFetch({ status: 304 });
+    const holder = createHarnessHolder({
+      fetch: (input, init) => {
+        credentials.push(init.credentials);
+        return fetch(input, init);
+      },
+      copies: fakeCopies(null),
+    });
+
+    await holder.refresh();
+
+    expect(credentials).toEqual(['same-origin']);
+  });
+
   it('keeps a new template, tells the listeners and adds it to the copy', async () => {
     const copies = fakeCopies(usableRecord());
     const { fetch, calls } = fakeFetch(DOWNLOAD_NEW);
