@@ -146,6 +146,51 @@ test.describe('the same account in two tabs', () => {
   });
 });
 
+test.describe('the same account in two tabs of a shared computer', () => {
+  test.beforeEach(async ({ storage }) => {
+    await storage.seedRaw({ [CHOICE]: '1' });
+  });
+
+  test('a reflection written in one tab shows in the other, and a key there keeps it', async ({
+    lab,
+    api,
+    page,
+    otherTab,
+  }) => {
+    const account = api.progressOf(STUDENT.id);
+    const otherLab = new LabPage(otherTab.page);
+    await page.goto(urls.exercise('rust-01', 'reflect'));
+    await expect(lab.reflectionBox()).toBeVisible();
+    await otherTab.page.goto(urls.exercise('rust-01', 'reflect'));
+    await expect(otherLab.reflectionBox()).toBeVisible();
+
+    await lab.reflectionBox().pressSequentially(REFLECTION);
+    await expect.poll(() => reflectionOf(account), SENT).toBe(REFLECTION);
+    await expect(otherLab.reflectionBox()).toHaveValue(REFLECTION, SENT);
+
+    await otherLab.reflectionBox().click();
+    await typeAtTheEnd(otherTab.page, 'z');
+    await expect.poll(() => reflectionOf(account), SENT).toBe(`${REFLECTION}z`);
+    await expect(lab.reflectionBox()).toHaveValue(`${REFLECTION}z`, SENT);
+  });
+
+  test('«Salir» in one tab takes the other to the sign-in', async ({
+    shell,
+    access,
+    account,
+    otherTab,
+  }) => {
+    await shell.goto(urls.view('proyecto'));
+    await new ShellPage(otherTab.page).goto(urls.view('metodo'));
+
+    await account.open();
+    await account.signOut();
+
+    await expect(access.heading('Ingresá al taller')).toBeVisible();
+    await expect(new AccessPage(otherTab.page).heading('Ingresá al taller')).toBeVisible();
+  });
+});
+
 test.describe('two devices of the same account', () => {
   test('a mission approved in one shows its seal, its XP and what it unlocks in the other', async ({
     shell,
