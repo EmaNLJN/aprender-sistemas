@@ -4,7 +4,7 @@ import { urls } from '../lib/urls';
 import type { MethodPage } from '../pages/method';
 
 const RESET_DONE = 'Progreso reiniciado. Un nuevo comienzo.';
-const BLANK_LAB = { version: 1, records: {}, selected: { rust: null, go: null } };
+const SYNC_RECORDS = ['copia', 'cola', 'copia-epoca'];
 const BLANK_ROUTE = {
   version: 1,
   language: 'rust',
@@ -77,7 +77,7 @@ test.describe('the confirmation', () => {
 });
 
 test.describe('Borrar todo', () => {
-  test('KNOWN DEFECT: deletes the progress and its backups, writes the lab and the route back blank and returns to Rust', async ({
+  test('deletes the progress and its backups, leaves only the blank route in the account space and returns to Rust', async ({
     shell,
     method,
     storage,
@@ -88,12 +88,11 @@ test.describe('Borrar todo', () => {
     await expect(method.backupItem('taller-campaign-v1:respaldo')).toBeVisible();
     await method.resetEverything();
     await expect(shell.toast).toHaveText(RESET_DONE);
+    const space = storage.spaceKey('');
+    const left = Object.keys(await storage.rawSnapshot()).filter((key) => key.startsWith(space));
+    const progress = left.filter((key) => !SYNC_RECORDS.includes(key.slice(space.length)));
+    expect(progress).toEqual([`${space}taller-learning-v1`]);
     const stored = await storage.snapshot();
-    const deleted = ['taller-campaign-v1', 'taller-systems-v1'];
-    expect(
-      Object.keys(stored).filter((key) => deleted.includes(key) || key.includes(':respaldo')),
-    ).toEqual([]);
-    expect(JSON.parse(stored['taller-laboratorio-v1'] ?? 'null')).toEqual(BLANK_LAB);
     expect(JSON.parse(stored['taller-learning-v1'] ?? 'null')).toEqual(BLANK_ROUTE);
     await expect(method.journalHeading('Rust')).toBeVisible();
     await expect(method.learnedNote).toHaveValue('');

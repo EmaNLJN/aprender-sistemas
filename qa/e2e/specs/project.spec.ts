@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
+import type { StorageControl } from '../fixtures/storage-control';
 import {
   frozenProgress,
   routeMilestoneIds,
@@ -54,11 +54,9 @@ function routeProgress(language: Language, milestones: string[]): string {
   });
 }
 
-async function storedMilestones(page: Page): Promise<string[]> {
-  return page.evaluate((key) => {
-    const text = localStorage.getItem(key);
-    return text === null ? [] : (JSON.parse(text) as { milestones: string[] }).milestones;
-  }, ROUTE_KEY);
+async function storedMilestones(storage: StorageControl): Promise<string[]> {
+  const text = (await storage.rawSnapshot())[storage.spaceKey(ROUTE_KEY)];
+  return text === undefined ? [] : (JSON.parse(text) as { milestones: string[] }).milestones;
 }
 
 test.describe('the milestones of the project', () => {
@@ -91,7 +89,6 @@ test.describe('the milestones of the project', () => {
     shell,
     project,
     storage,
-    page,
   }) => {
     await storage.watchWrites();
     await shell.goto(urls.view('proyecto'));
@@ -102,14 +99,13 @@ test.describe('the milestones of the project', () => {
     await expect(project.milestone(TITLES[0])).toBeChecked();
     await expect(project.counter).toHaveText(counterText(1));
     expect(await storage.writes()).toEqual([`set ${ROUTE_KEY}`]);
-    expect(await storedMilestones(page)).toEqual(['rust-memory']);
+    expect(await storedMilestones(storage)).toEqual(['rust-memory']);
   });
 
   test('unchecking a milestone removes its id and lowers the counter', async ({
     shell,
     project,
     storage,
-    page,
   }) => {
     await storage.seed({ [ROUTE_KEY]: routeProgress('rust', ['rust-memory', 'rust-files']) });
     await shell.goto(urls.view('proyecto'));
@@ -119,10 +115,15 @@ test.describe('the milestones of the project', () => {
 
     await expect(project.milestone(TITLES[0])).not.toBeChecked();
     await expect(project.counter).toHaveText(counterText(1));
-    expect(await storedMilestones(page)).toEqual(['rust-files']);
+    expect(await storedMilestones(storage)).toEqual(['rust-files']);
   });
 
-  test('a checked milestone stays checked after a reload', async ({ shell, project, page }) => {
+  test('a checked milestone stays checked after a reload', async ({
+    shell,
+    project,
+    storage,
+    page,
+  }) => {
     await shell.goto(urls.view('proyecto'));
     await project.milestone(TITLES[2]).click();
     await expect(project.milestone(TITLES[2])).toBeChecked();
@@ -131,7 +132,7 @@ test.describe('the milestones of the project', () => {
 
     await expect(project.milestone(TITLES[2])).toBeChecked();
     await expect(project.counter).toHaveText(counterText(1));
-    expect(await storedMilestones(page)).toEqual(['rust-files']);
+    expect(await storedMilestones(storage)).toEqual(['rust-files']);
   });
 });
 
@@ -174,7 +175,7 @@ test.describe('the keyboard', () => {
 });
 
 test.describe('the languages and the saved progress', () => {
-  test('Rust and Go keep separate progress', async ({ shell, project, page }) => {
+  test('Rust and Go keep separate progress', async ({ shell, project, storage }) => {
     await shell.goto(urls.view('proyecto'));
     await project.milestone(TITLES[0]).click();
     await expect(project.counter).toHaveText(counterText(1));
@@ -184,7 +185,7 @@ test.describe('the languages and the saved progress', () => {
     await expect(project.milestone(TITLES[0])).not.toBeChecked();
     await project.milestone(TITLES[0]).click();
     await expect(project.milestone(TITLES[0])).toBeChecked();
-    expect(await storedMilestones(page)).toEqual(['rust-memory', 'go-memory']);
+    expect(await storedMilestones(storage)).toEqual(['rust-memory', 'go-memory']);
 
     await shell.switchLanguage('rust');
     await expect(project.counter).toHaveText(counterText(1));
@@ -215,7 +216,6 @@ test.describe('the languages and the saved progress', () => {
     shell,
     project,
     storage,
-    page,
   }) => {
     await storage.seed({
       'taller-laboratorio-v1': frozenProgress['taller-laboratorio-v1'],
@@ -227,13 +227,13 @@ test.describe('the languages and the saved progress', () => {
     for (const index of TITLES.keys()) {
       await project.milestoneChecks().nth(index).click();
       await expect(project.milestoneChecks().nth(index)).toBeChecked();
-      expect(await storedMilestones(page)).toEqual(routeMilestoneIds.slice(0, index + 1));
+      expect(await storedMilestones(storage)).toEqual(routeMilestoneIds.slice(0, index + 1));
     }
     await shell.switchLanguage('go');
     for (const index of TITLES.keys()) {
       await project.milestoneChecks().nth(index).click();
       await expect(project.milestoneChecks().nth(index)).toBeChecked();
-      expect(await storedMilestones(page)).toEqual(routeMilestoneIds.slice(0, 6 + index));
+      expect(await storedMilestones(storage)).toEqual(routeMilestoneIds.slice(0, 6 + index));
     }
 
     const stored = await storage.snapshot();
@@ -244,7 +244,6 @@ test.describe('the languages and the saved progress', () => {
     shell,
     project,
     storage,
-    page,
   }) => {
     await storage.seed(frozenProgress);
     await shell.goto(urls.view('proyecto'));
@@ -259,7 +258,7 @@ test.describe('the languages and the saved progress', () => {
 
     await expect(project.milestone(TITLES[0])).not.toBeChecked();
     await expect(project.counter).toHaveText(counterText(0));
-    expect(await storedMilestones(page)).toEqual([]);
+    expect(await storedMilestones(storage)).toEqual([]);
   });
 
   test('a saved id that the catalog does not know is dropped at load and not counted', async ({
@@ -298,7 +297,6 @@ test.describe('the storage that fails', () => {
     shell,
     project,
     storage,
-    page,
   }) => {
     await storage.blockWrites();
     await shell.goto(urls.view('proyecto'));
@@ -309,7 +307,7 @@ test.describe('the storage that fails', () => {
     await expect(project.milestone(TITLES[3])).toBeChecked();
     await expect(project.counter).toHaveText(counterText(1));
     await expect(shell.saveStatus('Exportá para conservar tu avance')).toBeVisible();
-    expect(await storedMilestones(page)).toEqual([]);
+    expect(await storedMilestones(storage)).toEqual([]);
   });
 });
 
