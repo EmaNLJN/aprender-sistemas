@@ -19,6 +19,7 @@ jobs:
     outputs:
       code: ${{ steps.classify.outputs.code }}
       react: ${{ steps.classify.outputs.react }}
+      acme: ${{ steps.classify.outputs.acme }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,15 +37,19 @@ jobs:
             files=$(git diff --name-only "$BASE...$HEAD")
             code=$(printf '%s\n' "$files" | sh .github/scripts/needs-full-ci.sh)
             react=$(printf '%s\n' "$files" | sh .github/scripts/touches-react.sh)
+            acme=$(printf '%s\n' "$files" | sh .github/scripts/touches-acme.sh)
           elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             code=true
             react=$(git diff --name-only "$BEFORE" "$AFTER" | sh .github/scripts/touches-react.sh)
+            acme=true
           else
             code=true
             react=true
+            acme=true
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "react=$react" >> "$GITHUB_OUTPUT"
+          echo "acme=$acme" >> "$GITHUB_OUTPUT"
 
   secrets:
     name: secrets
@@ -163,3 +168,41 @@ jobs:
           persist-credentials: false
       - run: npm run lint:executor
       - run: npm run test:executor
+
+  public:
+    name: public
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: sh backend/api/scripts/init-env.sh
+      - run: npm run public:check
+      # The privileges matrix runs against the local stack, with its tables and grants in place.
+      - run: docker compose up -d --build --wait php
+      - run: npm run api:grants:check
+      - run: docker compose down -v
+      - run: npm run public:backup-check
+      # The checks with a project of their own print its logs before they remove it.
+      - if: failure()
+        run: docker compose logs --no-color --tail 200
+
+  acme:
+    name: acme
+    needs: changes
+    if: needs.changes.outputs.acme == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm run public:acme-check
