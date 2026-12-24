@@ -90,3 +90,17 @@ it('stops before migrating when the long transaction check cannot run and exits 
 
     expect($exit)->toBe(2)->and($calls)->toBe(1)->and($output)->toContain('db-grants')->not->toContain('migrated');
 });
+
+it('says how to create the missing account when the check is denied access, and does not migrate', function () {
+    [$exit, $output, $calls] = runMigrateScript(["1|SQLSTATE[HY000] [1045] Access denied for user 'taller_migrate'@'172.18.0.3' (using password: YES)", '0|migrated', '0|imported']);
+
+    expect($exit)->toBe(1)->and($calls)->toBe(1)->and($output)->not->toContain('migrated')
+        ->toContain("Access denied for user 'taller_migrate'")
+        ->toContain('El usuario de MySQL no existe en este volumen: corré `docker compose run --rm grants-users` (o `sh backend/api/scripts/deploy.sh`)');
+});
+
+it('adds no advice about accounts when the check fails for another reason', function () {
+    [, $output] = runMigrateScript(['2|No se pudo consultar performance_schema', '0|never']);
+
+    expect($output)->not->toContain('grants-users');
+});

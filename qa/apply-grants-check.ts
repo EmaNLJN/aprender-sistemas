@@ -16,7 +16,12 @@ import { repoRoot } from './lib/sources.ts';
 
 const { test, done } = scenarios('apply-grants');
 
-const MAIL_PASSWORD = '0123456789abcdef0123456789abcdef0123456789abcdef';
+const ROLES = ['APP', 'RUNS', 'MAIL', 'MIGRATE', 'BACKUP', 'AUDIT'];
+// One distinct 48 character hexadecimal password per role, as `openssl rand -hex 24` makes them.
+const PASSWORDS = Object.fromEntries(
+  ROLES.map((role, index) => [`${role}_DB_PASSWORD`, `${index + 1}`.padEnd(48, 'abcdef')]),
+);
+const ACCOUNTS = ROLES.map((role) => `'taller_${role.toLowerCase()}'@'%'`);
 const ROOT_PASSWORD = 'root-de-ejemplo';
 const SCRIPT = path.join(repoRoot, 'docker/mysql/apply-grants.sh');
 const GRANTS = path.join(repoRoot, 'docker/mysql/db-grants.sql');
@@ -76,7 +81,7 @@ function call(
       RECORD: root,
       DB_GRANTS_SQL: GRANTS,
       MYSQL_ROOT_PASSWORD: ROOT_PASSWORD,
-      MAIL_DB_PASSWORD: MAIL_PASSWORD,
+      ...PASSWORDS,
       ...environment,
     },
     encoding: 'utf8',
@@ -110,10 +115,16 @@ test('it sends the SQL on standard input, outside the binlog and with a bounded 
 test('no password reaches the arguments, and root only through a private file that is removed', () => {
   const recorded = call(['--phase', 'users', '--host', 'mysql']);
   assert.ok(!recorded.input.includes('@@'));
-  assert.ok(recorded.input.includes(`IDENTIFIED BY '${MAIL_PASSWORD}'`));
+  for (const [role, password] of ROLES.map((r) => [r, PASSWORDS[`${r}_DB_PASSWORD`] ?? ''])) {
+    const account = `'taller_${role?.toLowerCase()}'@'%' IDENTIFIED BY '${password}';`;
+    assert.ok(recorded.input.includes(`CREATE USER IF NOT EXISTS ${account}`), account);
+    assert.ok(recorded.input.includes(`ALTER USER ${account}`), account);
+  }
   assert.deepEqual(recorded.arguments.slice(1), ['-uroot', '-h', 'mysql', '--batch']);
   assert.match(recorded.arguments[0] ?? '', /^--defaults-extra-file=.+/);
-  assert.ok(!recorded.arguments.join(' ').includes(MAIL_PASSWORD));
+  for (const password of Object.values(PASSWORDS)) {
+    assert.ok(!recorded.arguments.join(' ').includes(password));
+  }
   assert.ok(!recorded.arguments.join(' ').includes(ROOT_PASSWORD));
   assert.ok(!recorded.input.includes(ROOT_PASSWORD));
   assert.equal(recorded.options, `[client]\npassword=${ROOT_PASSWORD}\n`);
@@ -121,11 +132,13 @@ test('no password reaches the arguments, and root only through a private file th
   assert.ok(!existsSync(optionFileOf(recorded)));
 });
 
-test('the mail password is not an argument of any tool the script runs', () => {
+test('no role password is an argument of any tool the script runs', () => {
   const recorded = call([]);
   assert.equal(recorded.status, 0, recorded.stderr);
   assert.ok(recorded.toolArguments.length > 0);
-  assert.ok(!recorded.toolArguments.includes(MAIL_PASSWORD));
+  for (const password of Object.values(PASSWORDS)) {
+    assert.ok(!recorded.toolArguments.includes(password));
+  }
 });
 
 test('without the SQL file it fails without calling mysql', () => {
@@ -139,19 +152,36 @@ test('each phase sends only its own statements and all sends both', () => {
   const users = call(['--phase', 'users']).input;
   const tables = call(['--phase', 'tables']).input;
   const all = call([]).input;
-  const account = [
-    "CREATE USER IF NOT EXISTS 'taller_mail'@'%'",
-    "ALTER USER 'taller_mail'@'%'",
-    "ON performance_schema.events_transactions_current TO 'taller'@'%'",
+  const baseLevel = [
+    "GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON `taller`.* TO 'taller_migrate'@'%';",
+    "GRANT SELECT ON performance_schema.events_transactions_current TO 'taller_migrate'@'%';",
+    "GRANT FLUSH_TABLES, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';",
+    "GRANT SELECT ON `taller`.* TO 'taller_backup'@'%';",
+    ...ACCOUNTS.map((account) => `ALTER USER ${account}`),
   ];
-  for (const statement of account) {
+  const tableLevel = [
+    "GRANT SELECT, INSERT, UPDATE, DELETE ON `taller`.`users` TO 'taller_app'@'%';",
+    "GRANT SELECT, INSERT, UPDATE ON `taller`.`progress_heads` TO 'taller_runs'@'%';",
+    "GRANT SELECT, INSERT, UPDATE, DELETE ON `taller`.`mail_jobs` TO 'taller_mail'@'%';",
+    "GRANT SELECT (`id`, `token_hash`), UPDATE (`sent_at`, `send_failed_at`) ON `taller`.`invitations` TO 'taller_mail'@'%';",
+    "GRANT SELECT ON `taller`.`content_imports` TO 'taller_audit'@'%';",
+    "DROP USER ''taller''@''%''",
+  ];
+  for (const statement of baseLevel) {
     assert.ok(users.includes(statement), statement);
     assert.ok(all.includes(statement), statement);
     assert.ok(!tables.includes(statement), statement);
   }
-  assert.ok(!users.includes('`taller`.`mail_jobs`'));
-  assert.ok(tables.includes('`taller`.`mail_jobs`'));
-  assert.ok(all.includes('`taller`.`mail_jobs`'));
+  for (const statement of tableLevel) {
+    assert.ok(!users.includes(statement), statement);
+    assert.ok(all.includes(statement), statement);
+    assert.ok(tables.includes(statement), statement);
+  }
+  assert.doesNotMatch(users, /ON `taller`\.`/);
+});
+
+test('the retired taller account is granted nothing: a new volume does not have it', () => {
+  assert.doesNotMatch(call([]).input, /TO 'taller'@'%'/);
 });
 
 test('without a host it uses the socket', () => {
@@ -159,10 +189,15 @@ test('without a host it uses the socket', () => {
 });
 
 test('it rejects a bad password, phase or argument with 64 and says why in Spanish', () => {
+  const badPasswords = Object.entries(PASSWORDS).flatMap(([name, password]) =>
+    ['', 'corta12345', `${password}'`].map((bad): [string[], Record<string, string>, RegExp] => [
+      [],
+      { [name]: bad },
+      new RegExp(`^${name} falta o no tiene de 24 a 128 .*sh backend/api/scripts/init-env\\.sh`),
+    ]),
+  );
   const rejected: [string[], Record<string, string>, RegExp][] = [
-    [[], { MAIL_DB_PASSWORD: 'corta12345' }, /MAIL_DB_PASSWORD falta o no tiene de 24 a 128/],
-    [[], { MAIL_DB_PASSWORD: `${MAIL_PASSWORD}'` }, /MAIL_DB_PASSWORD falta/],
-    [[], { MAIL_DB_PASSWORD: '' }, /MAIL_DB_PASSWORD falta/],
+    ...badPasswords,
     [['--phase', 'otra'], {}, /fase inválida: otra/],
     [['--x'], {}, /^uso: apply-grants\.sh/],
     [[], { MYSQL_ROOT_PASSWORD: 'con"comillas' }, /MYSQL_ROOT_PASSWORD tiene caracteres/],

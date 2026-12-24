@@ -102,4 +102,37 @@ test('an empty mail database password fails saying what to do', () => {
   assert.match(result.stderr, /MAIL_DB_PASSWORD está vacía/);
 });
 
+const ROLE_PASSWORDS = [
+  'APP_DB_PASSWORD',
+  'RUNS_DB_PASSWORD',
+  'MIGRATE_DB_PASSWORD',
+  'BACKUP_DB_PASSWORD',
+  'AUDIT_DB_PASSWORD',
+  'MAIL_DB_PASSWORD',
+];
+
+test('it adds a different 48-hex password for each database role and keeps them', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run().status, 0);
+  const passwords = ROLE_PASSWORDS.map((name) => valueOf(workspace.envFile, name) ?? '');
+  for (const password of passwords) assert.match(password, /^[0-9a-f]{48}$/);
+  assert.equal(new Set(passwords).size, ROLE_PASSWORDS.length);
+  assert.equal(workspace.run().status, 0);
+  assert.deepEqual(
+    ROLE_PASSWORDS.map((name) => valueOf(workspace.envFile, name)),
+    passwords,
+  );
+});
+
+test('it no longer writes MYSQL_PASSWORD, and leaves the one of an older file alone', () => {
+  const fresh = createWorkspace();
+  assert.equal(fresh.run().status, 0);
+  assert.equal(valueOf(fresh.envFile, 'MYSQL_PASSWORD'), undefined);
+  const older = createWorkspace();
+  writeFileSync(older.envFile, 'MYSQL_PASSWORD=from-before\n');
+  assert.equal(older.run().status, 0);
+  assert.equal(valueOf(older.envFile, 'MYSQL_PASSWORD'), 'from-before');
+  assert.match(valueOf(older.envFile, 'APP_DB_PASSWORD') ?? '', /^[0-9a-f]{48}$/);
+});
+
 done();
