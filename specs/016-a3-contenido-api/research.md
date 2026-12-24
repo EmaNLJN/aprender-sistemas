@@ -57,7 +57,7 @@ Se planificó sin tocar el repositorio ni descargar nada. La base es `master` en
 
 - **Quién lo empieza:** la etapa de sesión, al arrancar, y la compuerta, en cada «Reintentar».
 - **Quién lo usa:** las dos etapas, y la fuente para saber si un `Retry-After` cabe.
-- **La pausa:** mientras dura «pedir el ingreso» (`pausedWhile`), el tiempo no corre.
+- **La pausa:** mientras dura «pedir el ingreso», el tiempo no corre. *(Desde la revisión, `restartAfter`: al terminar empieza un tope entero.)*
 - **El vencimiento:** avisa con `onExpired`, y quien escucha aborta su pedido.
 
 **Por qué.** Con dos topes de 20 s, uno por etapa, el intento podía durar 40 s, y el ingreso tenía que pararlos a los dos. El presupuesto usa `Date.now()`, que Vitest falsea por omisión (consulta 11), y un solo temporizador a la vez. Un temporizador reemplazado no hace nada cuando dispara, porque el arnés de `boot-check` corre todos y no cancela ninguno.
@@ -94,7 +94,7 @@ Se planificó sin tocar el repositorio ni descargar nada. La base es `master` en
 - cierra la base;
 - se resuelve con un valor:
   - `read()` da el registro o `null`;
-  - `write()` y `clear()` dan `true` cuando la transacción hizo `complete`, y `false` si no.
+  - `write()` y `clear()` dan `true` cuando la transacción hizo `complete`, y `false` si no. *(Desde la revisión, con la marca: data-model.md.)*
 
 Si IndexedDB no existe, si tocarlo lanza (`SecurityError`), si la apertura falla o queda bloqueada, o si no contesta en 3 000 ms, la operación se resuelve con su valor de respaldo (FR-019). Nunca rechaza.
 
@@ -412,8 +412,10 @@ Encontró cinco defectos, corregidos antes del PR, cada uno con su prueba:
 - **«Salir» no era definitivo** con otra pestaña cargando: una marca en el almacén, comparada dentro de la transacción de escritura, impide que la copia vuelva.
 - **Un 401 con otra porción lenta** esperaba a la lenta: corta la ronda. Después del ingreso empieza un tope entero (FR-010).
 
-La copia que nadie puede leer porque IndexedDB no contesta (Safari viejo) se espera una sola vez, 3 s.
+Una IndexedDB que no contesta (Safari viejo) se espera una sola vez, 3 s, hasta que algo responda.
 
-**Lo que queda:** dos pestañas que publican casi a la vez pueden terminar sin copia, y el arranque siguiente la guarda. Un daño del contenido que sólo rompa una vista posterior, y no el arranque, no borra la copia.
+Una segunda pasada sobre los arreglos no encontró ninguno de esos defectos.
+
+**Lo que queda:** dos pestañas que publican casi a la vez, o un «Reintentar» que pasa por el ingreso, pueden terminar sin copia, y el arranque siguiente la guarda. Un «Salir» en el milisegundo entre leer la marca y borrar no se detecta. Un daño del contenido que sólo rompa una vista posterior, y no el arranque, no borra la copia.
 
 Después de los arreglos, el arranque con PHP recién detenido abre la copia a los 5,4 s, contra 20,6 s antes.

@@ -1,3 +1,4 @@
+import { isPlainObject } from '../../lib/is-plain-object';
 import type { ContentCopy, ContentCopyStore, StoredCopy } from './content-copy';
 
 export const COPY_DATABASE = 'taller-contenido';
@@ -64,21 +65,28 @@ function readCopy(store: IDBObjectStore): () => StoredCopy {
 
 function writeCopy(copy: ContentCopy, expected: string | null) {
   return (store: IDBObjectStore, transaction: IDBTransaction): (() => boolean) => {
-    let written = false;
+    let saved = false;
+    const forgetOtherVersion = (): void => {
+      const stored = store.get(COPY_KEY);
+      stored.onsuccess = () => {
+        saved = isPlainObject(stored.result) && stored.result.version === copy.version;
+        if (!saved) forget(store);
+      };
+    };
     const current = store.get(COPY_MARK_KEY);
     current.onsuccess = () => {
       if (markOf(current.result) !== expected) {
-        forget(store);
+        forgetOtherVersion();
         return;
       }
       try {
         store.put(copy, COPY_KEY);
-        written = true;
+        saved = true;
       } catch {
         transaction.abort();
       }
     };
-    return () => written;
+    return () => saved;
   };
 }
 
@@ -91,7 +99,8 @@ export function createIndexedDbCopyStore({
   factory,
   limitMs,
 }: IndexedDbCopyStoreOptions): ContentCopyStore {
-  // Older Safari may leave every operation without an answer: only the first one is waited for.
+  // Older Safari may leave every operation without an answer: it is waited for only once, until
+  // something answers.
   let answers = true;
 
   function run<T>(
@@ -99,7 +108,11 @@ export function createIndexedDbCopyStore({
     operate: (store: IDBObjectStore, transaction: IDBTransaction) => () => T,
     fallback: T,
   ): Promise<T> {
-    const work = (finish: (value: T) => void): void => {
+    const work = (settle: (value: T) => void): void => {
+      const finish = (value: T): void => {
+        answers = true;
+        settle(value);
+      };
       const indexedDb = factory();
       if (indexedDb === undefined) {
         finish(fallback);

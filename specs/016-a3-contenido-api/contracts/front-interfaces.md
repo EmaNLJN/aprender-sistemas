@@ -70,10 +70,15 @@ export interface ContentCopy {
   readonly confirmedAt: string;
   readonly portions: Readonly<Record<PortionName, CopiedPortion>>;
 }
+export interface StoredCopy {
+  readonly record: unknown; // el registro o null
+  readonly mark: string | null; // cambia en cada clear()
+}
 export interface ContentCopyStore {
-  read(): Promise<unknown>; // el registro o null; nunca rechaza
-  write(copy: ContentCopy): Promise<boolean>; // true cuando la transacción hizo complete
-  clear(): Promise<boolean>;
+  read(): Promise<StoredCopy>; // nunca rechaza
+  // true si quedó una copia de esa versión. Con una marca vieja no escribe, y borra lo que haya de otra
+  write(copy: ContentCopy, mark: string | null): Promise<boolean>;
+  clear(): Promise<string | null>; // borra, deja una marca nueva y la devuelve
 }
 export function usableCopy(record: unknown): ContentCopy | null;
 export function copyOf(reading: ContentReading): ContentCopy;

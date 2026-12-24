@@ -74,6 +74,28 @@ describe('the copy store over IndexedDB', () => {
     expect(read).toEqual({ record: null, mark: null });
   });
 
+  it('waits again for a database that answered, even if it was late', async () => {
+    const { fake, store } = storeOver();
+    await store.write(COPY, null);
+    fake.openDelayMs = LIMIT_MS + 500;
+    const late = store.read();
+    await vi.advanceTimersByTimeAsync(LIMIT_MS);
+    expect(await late).toEqual({ record: null, mark: null });
+    await vi.advanceTimersByTimeAsync(500);
+    fake.openDelayMs = 300;
+    const next = store.read();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await next).toEqual({ record: COPY, mark: null });
+  });
+
+  it('keeps the copy of the same version that another tab saved', async () => {
+    const { store } = storeOver();
+    const mark = await store.clear();
+    expect(await store.write(COPY, mark)).toBe(true);
+    expect(await store.write(COPY, 'an older mark')).toBe(true);
+    expect(await store.read()).toEqual({ record: COPY, mark });
+  });
+
   it('waits only once for a database that never answers', async () => {
     const { store } = storeOver('silent');
     const read = store.read();

@@ -7,6 +7,7 @@ export interface FakeIndexedDb {
   readonly counts: { opened: number; closed: number };
   failWrites: boolean;
   throwOnPut: boolean;
+  openDelayMs: number;
 }
 
 interface Handlers {
@@ -26,7 +27,7 @@ export function createFakeIndexedDb(open: OpenBehavior = 'answer'): FakeIndexedD
   const records = new Map<string, unknown>();
   const upgrades: string[] = [];
   const counts = { opened: 0, closed: 0 };
-  const failures = { failWrites: false, throwOnPut: false };
+  const failures = { failWrites: false, throwOnPut: false, openDelayMs: 0 };
   // Transactions over one store run one after another, as readwrite ones do in a browser.
   let previous = Promise.resolve();
 
@@ -99,13 +100,15 @@ export function createFakeIndexedDb(open: OpenBehavior = 'answer'): FakeIndexedD
         onblocked: null,
         onupgradeneeded: null,
       };
-      queueMicrotask(() => {
+      const answer = () => {
         if (open === 'silent') return;
         if (open === 'error') return request.onerror?.();
         if (open === 'blocked') return request.onblocked?.();
         if (stores.size === 0) request.onupgradeneeded?.();
         request.onsuccess?.();
-      });
+      };
+      if (failures.openDelayMs > 0) setTimeout(answer, failures.openDelayMs);
+      else queueMicrotask(answer);
       return request;
     },
   } as unknown as IDBFactory;

@@ -182,6 +182,26 @@ describe('the boot wiring', () => {
     await vi.waitFor(() => expect(documentListeners.map(([type]) => type)).toContain('hashchange'));
   }
 
+  it('dates the copy again when the session confirms its version (FR-015)', async () => {
+    await bootAndKeepACopy();
+    const dateOfCopy = () =>
+      (database.records.get('ultima') as { confirmedAt: string }).confirmedAt;
+    const first = Date.parse(dateOfCopy());
+    await advance(60_000);
+    await bootAndKeepACopy();
+    expect(Date.parse(dateOfCopy()) - first).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('reloads when the access link was already there as the copy is published', async () => {
+    await bootAndKeepACopy();
+    server.session = () => 'down';
+    const { sessionStage, contentGate } = await loadBoot();
+    await sessionStage.run();
+    window.history.replaceState(null, '', '#invitacion=k3J8');
+    await contentGate.run();
+    expect(reloadDocument).toHaveBeenCalled();
+  });
+
   it('reloads for an access link opened while the copy is in use without the server', async () => {
     await bootAndKeepACopy();
     server.session = () => 'down';

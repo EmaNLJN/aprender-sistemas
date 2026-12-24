@@ -211,6 +211,34 @@ describe('the content source of the API', () => {
     );
   });
 
+  it('gives up at once when the attempt is over before the round starts', async () => {
+    const { read } = setup({ answer: () => 'hang' });
+    expect((await failureOf(read(AbortSignal.abort()))).kind).toBe('timeout');
+  });
+
+  it('sends the ETag it received last, not the one of the stored copy', async () => {
+    const { api, read } = setup({
+      copies: createFakeCopyStore(storedCopy(OLD)),
+      mayUseCopy: false,
+      answer: (name, _call, count) => {
+        if (name === 'lab.go' && count === 1) return { status: 500, body: '{}' };
+        if (name !== 'guide') return served(name);
+        return {
+          status: 200,
+          body: JSON.stringify(realPortion('guide')),
+          headers: { ETag: '"received"', 'Content-Version': VERSION },
+        };
+      },
+    });
+    await failureOf(read());
+    await read();
+    const guide = api.calls.filter((call) => call.path === '/api/guide');
+    expect(guide.map((call) => call.headers['If-None-Match'])).toEqual([
+      etagOf('guide'),
+      '"received"',
+    ]);
+  });
+
   it('fails with status for a 304 of a portion that the copy does not have', async () => {
     const { read } = setup({
       answer: (name) => (name === 'atlas.rust' ? notModified(name) : served(name)),

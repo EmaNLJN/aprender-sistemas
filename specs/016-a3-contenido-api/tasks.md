@@ -43,9 +43,9 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 y S2) est
 
   (FR-002, FR-005, FR-012, FR-014, FR-016, FR-019, FR-021, FR-023 a FR-026, FR-038 a FR-041; SC-002 a SC-006; plan 2.4)
 - [x] T013 K · La documentación en `AGENTS.md`, `README.md`, `docs/architecture.md`, `qa/AGENTS.md` y `docs/refactor-roadmap.md` (FR-018 y FR-043; plan 2.5)
-- [ ] T014 K · Compuerta de U2, con el peso y su condición de corte, `dump-globals` y la red tres veces, y el PR (FR-031, FR-034, FR-035 y FR-038; SC-001, SC-008 y SC-009; plan 2.6; quickstart §2)
+- [x] T014 K · Compuerta de U2, con el peso y su condición de corte, `dump-globals` y la red tres veces, y el PR (FR-031, FR-034, FR-035 y FR-038; SC-001, SC-008 y SC-009; plan 2.6; quickstart §2)
 
 ## Phase 4: Polish — U3, contra el stack y el cierre (onda 5: K)
 
 - [x] T015 [US5] K · Con permiso, `qa/classroom-boot-check.ts` y los 40 arranques contra el stack, con y sin copia (FR-042; SC-007 y SC-010; plan 3.1; quickstart §3)
-- [ ] T016 K · Con permiso, la imagen web sin `/content/`, la vista previa, `npm run dev`, la verificación a mano sin servidor, la compuerta final con la red cinco veces y el PR de `a3/base` a `master` (FR-030, FR-032 y FR-033; SC-003 y SC-009; plan 3.2; quickstart §3)
+- [x] T016 K · Con permiso, la imagen web sin `/content/`, la vista previa, `npm run dev`, la verificación a mano sin servidor, la compuerta final con la red cinco veces y el PR de `a3/base` a `master` (FR-030, FR-032 y FR-033; SC-003 y SC-009; plan 3.2; quickstart §3)
