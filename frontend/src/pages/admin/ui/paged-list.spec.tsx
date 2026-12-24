@@ -221,6 +221,27 @@ describe('the requests of a paged list', () => {
     expect(reloadDocument).not.toHaveBeenCalled();
   });
 
+  it('asks again when a row is replaced while a request is on its way', async () => {
+    const { result, pending } = renderPendingList();
+    await pending[0].settle(pageOf([{ id: 1, name: 'Ana Pérez' }], 1, 2, 26));
+    const { replace } = result.current;
+    act(() => result.current.search({ page: 1 }));
+    act(() => replace({ id: 1, name: 'Ana Gómez' }));
+    expect(pending).toHaveLength(3);
+    await pending[1].settle(pageOf([{ id: 1, name: 'Ana Pérez' }], 1, 2, 26));
+    expect(result.current.page?.items).toEqual([{ id: 1, name: 'Ana Gómez' }]);
+    await pending[2].settle(pageOf([{ id: 1, name: 'Ana Gómez' }], 1, 2, 26));
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('asks nothing when a row is replaced on a settled page', async () => {
+    const { result, pending } = renderPendingList();
+    await pending[0].settle(pageOf([{ id: 1, name: 'Ana Pérez' }], 1, 1, 1));
+    act(() => result.current.replace({ id: 1, name: 'Ana Gómez' }));
+    expect(result.current.page?.items).toEqual([{ id: 1, name: 'Ana Gómez' }]);
+    expect(pending).toHaveLength(1);
+  });
+
   it('goes back a page when the last row of the last page is removed', async () => {
     const { result, pending } = renderPendingList();
     act(() => result.current.search({ page: 2 }));

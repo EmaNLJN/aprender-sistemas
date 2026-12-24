@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiFailure } from '../../../shared/api/http';
 import { useRetryCountdown } from '../../../shared/ui/form';
 import type { AdminOutcome, ListPage } from '../model/types';
@@ -56,16 +56,19 @@ const usePagedList = <Q extends Paged, T extends Identified>(
   const [query, setQuery] = useState(initialQuery);
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<Q, T> | null>(null);
+  const inFlightRef = useRef(false);
   const { waiting, start } = useRetryCountdown();
 
   useEffect(() => {
     const controller = new AbortController();
+    inFlightRef.current = true;
     void load(query, controller.signal).then((outcome) => {
       if (controller.signal.aborted) return;
       if (outcome.ok && pastTheEnd(outcome.value, query.page)) {
         setQuery({ ...query, page: outcome.value.meta.lastPage });
         return;
       }
+      inFlightRef.current = false;
       setSettled({ query, attempt, outcome });
       if (outcome.ok || recoverSession(outcome.failure, ownId)) return;
       const { failure } = outcome;
@@ -75,11 +78,16 @@ const usePagedList = <Q extends Paged, T extends Identified>(
     return () => controller.abort();
   }, [load, query, attempt, ownId, start]);
 
-  const replace = useCallback((item: T) => {
-    setSettled((current) =>
-      withItems(current, (items) => items.map((each) => (each.id === item.id ? item : each))),
-    );
-  }, []);
+  const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const replace = useCallback(
+    (item: T) => {
+      setSettled((current) =>
+        withItems(current, (items) => items.map((each) => (each.id === item.id ? item : each))),
+      );
+      if (inFlightRef.current) reload();
+    },
+    [reload],
+  );
   const remove = useCallback((id: number) => {
     setSettled((current) => withItems(current, (items) => items.filter((each) => each.id !== id)));
   }, []);
@@ -93,7 +101,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
     loading: !current,
     waiting,
     search: (next) => setQuery({ ...next }),
-    reload: () => setAttempt((count) => count + 1),
+    reload,
     replace,
     remove,
   };
