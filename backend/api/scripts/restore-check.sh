@@ -233,13 +233,25 @@ open_copy() {
   docker exec "$worker" sh -c 'mkdir "/tmp/$1" && tar -xf "/tmp/$1.tar" -C "/tmp/$1" && rm "/tmp/$1.tar"' open "$2"
 }
 
-# The accounts deleted after a copy are only in the ledger of a later one (ADR 0006 D37, FR-048 of C3b).
+# Appends the ledger of a later copy to /tmp/ledgers. Only the ledger is extracted, and the copy is removed before
+# the next one is downloaded.
+add_ledger() {
+  docker exec "$worker" rclone copyto "source:$bucket/$prefix/$1" /tmp/later.tar.age || return 1
+  docker exec -i "$worker" age -d -i - -o /tmp/later.tar /tmp/later.tar.age <"$identity" || return 1
+  docker exec "$worker" sh -c 'members=$(tar -tf /tmp/later.tar) || exit 1
+    if printf "%s\n" "$members" | grep -qx ledger.tsv; then tar -xOf /tmp/later.tar ledger.tsv >>/tmp/ledgers || exit 1; fi
+    rm /tmp/later.tar /tmp/later.tar.age'
+}
+
+# The accounts deleted after a copy are only in the ledger of a later one (ADR 0006 D37, FR-048 of C3b). Every later
+# copy counts: the newest may be of a new, empty database, or be dated ahead.
 merge_ledgers() {
-  if [ "$object" != "$newest" ]; then
-    open_copy "$newest" newest ||
-      stop 2 "no pude abrir la copia más nueva ($newest): sin su libro de supresiones volverían cuentas suprimidas"
-  fi
-  rows=$(docker exec "$worker" sh -c 'cat /tmp/set/ledger.tsv /tmp/newest/ledger.tsv 2>/dev/null || true')
+  docker exec "$worker" sh -c 'cat /tmp/set/ledger.tsv >/tmp/ledgers 2>/dev/null || : >/tmp/ledgers'
+  for copy in $(printf '%s\n' "$copies" | awk -v chosen="$object" '$0 > chosen'); do
+    add_ledger "$copy" ||
+      stop 2 "no pude abrir la copia $copy, posterior a la elegida: sin su libro de supresiones volverían cuentas suprimidas"
+  done
+  rows=$(docker exec "$worker" cat /tmp/ledgers)
   if [ -n "$rows" ]; then
     {
       printf 'user_id\tuser_created_at\tdeleted_at\n'

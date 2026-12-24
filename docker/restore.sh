@@ -39,6 +39,13 @@ esac
 for member in manifest.json dump.sql.zst structure.sql; do
   [ -r "$set_directory/$member" ] || usage "en $set_directory falta $member"
 done
+# A copy already has whatever happened before it was made.
+created=$(sed -n 's/.*"createdAt": "\([0-9-]*\)T\([0-9:]*\)Z".*/\1 \2/p' "$set_directory/manifest.json")
+if [ -n "$until_time" ]; then
+  [ -n "$created" ] || usage 'el manifiesto no dice cuándo se hizo la copia'
+  [ "$(printf '%s' "$until_time" | tr -dc 0-9)" -ge "$(printf '%s' "$created" | tr -dc 0-9)" ] ||
+    usage "--until es anterior a la copia ($created UTC), que ya incluye lo que pasó hasta entonces: elegí una copia anterior"
+fi
 # The export may bring a ledger that this copy did not have: the one of a newer copy.
 has_ledger=no
 if [ -r "$set_directory/ledger.tsv" ]; then
@@ -85,24 +92,6 @@ echo '1/4 cargando la copia'
 in_mysql "zstd -dc | $root_mysql taller" <"$set_directory/dump.sql.zst" || stop 'falló la carga del volcado'
 in_mysql "$root_mysql taller" <"$set_directory/structure.sql" || stop 'falló la carga de las tablas efímeras'
 
-# The ephemeral tables come back empty, so the changes of the binary log to their rows find nothing and would stop
-# the replay. Their row events are dropped, one BINLOG statement per table, and everything else is applied strictly:
-# mysqlbinlog --idempotent would also hide an error in a table that matters. It keeps the time of the last event.
-# shellcheck disable=SC2016
-without_ephemeral='
-  /Table_map: `[^`]*`\.`[^`]*` mapped/ {
-    split($0, part, "`")
-    if (index(" " skip " ", " " part[4] " ")) ephemeral = 1; else other = 1
-  }
-  /^#[0-9][0-9][0-9][0-9][0-9][0-9] +[0-9:]+ server id/ { day = substr($1, 2); hour = $2 }
-  /^BINLOG \047/ { inside = 1; drop = ephemeral && !other; ephemeral = 0; other = 0 }
-  inside { if (!drop) print; if ($0 ~ /^\047\/\*!\*\/;/) inside = 0; next }
-  { print }
-  END {
-    if (length(hour) == 7) hour = "0" hour
-    if (day != "") printf "20%s-%s-%s %s\n", substr(day, 1, 2), substr(day, 3, 2), substr(day, 5, 2), hour > last
-  }'
-
 replay_binlog() {
   coordinates=$(sed -n 's/.*"binlog": { "file": "\([A-Za-z0-9._-]*\)", "position": \([0-9]*\) }.*/\1 \2/p' "$set_directory/manifest.json")
   [ -n "$coordinates" ] || stop 'el manifiesto no trae la posición del binlog'
@@ -114,6 +103,11 @@ replay_binlog() {
     first=$1 position=$2 until_time=$3 skip=$4 filter=$5
     cd /tmp/binlog
     [ -r "$first" ] || { echo "el volumen ya no tiene $first: el binlog se guarda 7 días" >&2; exit 1; }
+    size=$(stat -c %s "$first")
+    [ "$size" -ge "$position" ] || {
+      echo "$first llega sólo hasta el byte $size y la copia es del $position: no es el volumen de esa base, o está dañado" >&2
+      exit 1
+    }
     files=$(ls binlog.[0-9]* | awk -v first="$first" "\$0 >= first")
     /usr/libexec/mysqlsh/mysqlbinlog --start-position="$position" ${until_time:+--stop-datetime="$until_time"} $files |
       awk -v skip="$skip" -v last=/tmp/binlog/last "$filter" |
@@ -129,8 +123,13 @@ replay_binlog() {
       esac
       exit 1
     fi
+    [ "$(cat /tmp/binlog/last.transactions)" -gt 0 ] || {
+      echo "el binlog no trae ningún cambio posterior a la copia: si no lo hubo, cargala sin --binlog-volume" >&2
+      exit 1
+    }
+    echo "binlog aplicado hasta $(cat /tmp/binlog/last) UTC"
     rm -rf /tmp/binlog' \
-    replay "${coordinates% *}" "${coordinates#* }" "$until_time" "$ephemeral_tables" "$without_ephemeral" </dev/null ||
+    replay "${coordinates% *}" "${coordinates#* }" "$until_time" "$ephemeral_tables" "$(cat docker/binlog-filter.awk)" </dev/null ||
     stop 'falló la reproducción del binlog: la base quedó a medias, no la abras'
   empty_ephemeral_tables
 }
