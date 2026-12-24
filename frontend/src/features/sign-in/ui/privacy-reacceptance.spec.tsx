@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedUser } from '../../../entities/session';
+import type { FetchLike } from '../../../shared/api/http';
 import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
+import type { SignOutProgress } from '../model/sign-out';
 import { renderAccess, resetSession, stubDialogs, withReplies } from './render-access';
 
 const ANA_BEFORE: PublishedUser = {
@@ -93,6 +95,25 @@ describe('accepting the notice again', () => {
     await user.click(screen.getByRole('button', { name: 'Salir' }));
     expect(calls[0]?.path).toBe('/api/auth/logout');
     expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('sends the progress queue before «Salir» and keeps what could not leave', async () => {
+    const events: string[] = [];
+    const progress: SignOutProgress = {
+      flushNow: async () => {
+        events.push('flush');
+        return { kind: 'left', count: 2, reason: 'error' };
+      },
+      afterSignOut: (choice) => events.push(`after ${choice}`),
+    };
+    const fetch: FetchLike = async (path) => {
+      events.push(path);
+      return new Response(null, { status: 204 });
+    };
+    const { user, reloadDocument } = renderAccess(fetch, undefined, [], progress);
+    await user.click(screen.getByRole('button', { name: 'Salir' }));
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+    expect(events).toEqual(['flush', '/api/auth/logout', 'after keep']);
   });
 
   it('asks for the notice after a sign-in whose account has an older one', async () => {
