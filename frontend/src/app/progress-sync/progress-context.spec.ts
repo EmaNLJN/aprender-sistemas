@@ -23,7 +23,7 @@ const content = {
     lowlevel: [
       {
         id: 'ws-cache',
-        code: { rust: 'fn x() {}', go: 'func x() {}' },
+        code: { rust: 'rust-01', go: 'go-01' },
         objectives: [{ id: 'hit' }],
         steps: [{ id: 'e1' }, { id: 'e2' }],
         prediction: { answer: 0 },
@@ -66,6 +66,11 @@ describe('createProgressContext', () => {
       true,
       false,
     ]);
+  });
+
+  it('says which workshops take an exercise as their code', () => {
+    expect(context.workshopsBuiltOn('go-01')).toEqual([{ workshopId: 'ws-cache', language: 'go' }]);
+    expect(context.workshopsBuiltOn('rust-02')).toEqual([]);
   });
 
   it('hashes the starter as tools/content does, and grades with the published answers', () => {

@@ -16,6 +16,7 @@ import {
   pendingClocks,
   type PendingClocks,
 } from './apply-rows';
+import { applyOperations } from './converge';
 import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
@@ -115,6 +116,10 @@ export interface ProgressSyncEngine extends ProgressSync {
   onHidden(): void;
   onPageHide(): void;
   exclusive<T>(kind: 'import' | 'reset', task: () => Promise<T>, whenBusy: () => T): Promise<T>;
+  // Another tab of the account changed the copy or the queue: read them again, without the network.
+  onSpaceChanged(): void;
+  // Another tab chose «computadora compartida»: nothing more is written in the browser.
+  onSharedElsewhere(): void;
   // From the server's confirmation of «Borrar todo»: what is cleared next is not a change to send.
   beginOwnReset(): void;
   importFile(text: string): Promise<string>;
@@ -135,6 +140,16 @@ const INITIAL_STATE: ProgressSyncState = {
   importNotice: null,
   busy: null,
 };
+
+interface Projection {
+  // The stores are rebuilt from a blank state: the epoch moved.
+  readonly fromBlank?: boolean;
+  // Queued changes written over the stores before the rows, which win only where they are newer.
+  readonly replayed?: readonly Operation[];
+  readonly clocksOver?: (queued: PendingClocks) => PendingClocks;
+}
+
+const asQueued = (queued: PendingClocks): PendingClocks => queued;
 
 const PROBLEM_REASONS = {
   offline: 'offline',
@@ -322,14 +337,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function project(
     areas: ProgressAreas,
-    fromBlank: boolean,
-    clocksOver: (queued: PendingClocks) => PendingClocks = (queued) => queued,
+    { fromBlank = false, replayed = [], clocksOver = asQueued }: Projection = {},
   ): void {
     const { context } = opened();
     catchUp();
     const current = readAll();
     const next = applyRows(
-      fromBlank ? context.blankSnapshot() : current,
+      applyOperations(fromBlank ? context.blankSnapshot() : current, replayed, context),
       areas,
       clocksOver(pendingClocks(queueRecord().operations, copy.clockOffsetMs)),
       context,
@@ -346,6 +360,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     // What the stores kept, not what they were given: a store drops what the content lacks.
     baseline = readAll();
+  }
+
+  // What the stores show is the rows of the copy plus the queue, never the other way around.
+  function converge(fromBlank: boolean): void {
+    project(copy.areas, { fromBlank, replayed: queueRecord().operations });
   }
 
   function envelopeOf(operations: readonly Operation[], sentAtMs: number): SyncEnvelope {
@@ -457,7 +476,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     const moved = adoptEpoch(read.photo, read.etag);
     schedule.answered();
-    project(copy.areas, moved);
+    converge(moved);
     const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
     patch({ status });
     if (status === 'pending') schedule.sendSoon();
@@ -539,8 +558,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const released = new Set(
       answered.map(fieldKeyOf).filter((fieldKey) => !refusedFields.has(fieldKey)),
     );
-    project(changes, false, (queued) => holding(queued, refusedFields));
-    project(copy.areas, false, (queued) => onlyFields(queued, released));
+    project(changes, { clocksOver: (queued) => holding(queued, refusedFields) });
+    project(copy.areas, { clocksOver: (queued) => onlyFields(queued, released) });
   }
 
   function handleAnswer(
@@ -761,7 +780,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     baseline = readAll();
     dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
-    project(copy.areas, moved);
+    converge(moved);
     booted = true;
     refreshCounts();
     // A boot that stopped (403, another account) has no good answer to report: the status stays.
@@ -794,8 +813,31 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterFailure: handleFailure,
   });
 
+  function onSpaceChanged(): void {
+    if (session !== null && !stopped) refreshCounts();
+  }
+
+  // What the browser holds goes away with the choice: the queue, the copy and the older epoch stay
+  // in the memory of this document.
+  function moveOutOfBrowser(): void {
+    const { space } = opened();
+    const queue = queueRecord();
+    epochCopy = readEpochCopy(space) ?? epochCopy;
+    space.clear();
+    space.switchBacking(opened().createMemory());
+    writeRecord(space, QUEUE_KEY, queue);
+    writeRecord(space, COPY_KEY, copy);
+    if (epochCopy !== null) writeRecord(space, EPOCH_COPY_KEY, epochCopy);
+    patch({ mode: 'shared' });
+    refreshCounts();
+  }
+
   return {
     state,
+    onSpaceChanged,
+    onSharedElsewhere() {
+      if (session !== null && state.getState().mode !== 'shared') moveOutOfBrowser();
+    },
     isRunning: () => session !== null,
     boot,
     start,
@@ -878,15 +920,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       const options = opened();
       if (state.getState().mode === 'shared') return;
       options.rememberSharedMode(true);
-      const queue = queueRecord();
-      epochCopy = readEpochCopy(options.space) ?? epochCopy;
-      options.space.clear();
-      options.space.switchBacking(options.createMemory());
-      writeRecord(options.space, QUEUE_KEY, queue);
-      writeRecord(options.space, COPY_KEY, copy);
-      if (epochCopy !== null) writeRecord(options.space, EPOCH_COPY_KEY, epochCopy);
-      patch({ mode: 'shared' });
-      refreshCounts();
+      moveOutOfBrowser();
     },
     leaveSharedMode() {
       opened().rememberSharedMode(false);
@@ -896,6 +930,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (row === undefined) return null;
       const { attemptCount, legacyAttempts, serverSolvedAt } = row;
       return {
+        lastAttemptId: row.lastAttempt?.attemptId ?? null,
         attemptCount,
         legacyAttempts,
         serverSolvedAt,
