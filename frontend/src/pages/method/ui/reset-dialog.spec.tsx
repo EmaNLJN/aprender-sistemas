@@ -122,8 +122,11 @@ describe('the confirmation with the password', () => {
     const dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText('Tu contraseña'), PASSWORD);
     const confirm = within(dialog).getByRole('button', { name: 'Borrar todo' });
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
+    // One act: both clicks land before React disables the button.
+    await act(async () => {
+      confirm.click();
+      confirm.click();
+    });
     release();
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
     expect(rig.backup.calls.filter((call) => call === 'resetAll')).toHaveLength(1);
@@ -237,7 +240,7 @@ describe('the confirmation with the password', () => {
     expect(rig.backup.confirmations.map((sent) => sent?.password)).toEqual([PASSWORD, PASSWORD]);
   });
 
-  it('does not send with Enter while the Retry-After wait runs', async () => {
+  it('does not send while the Retry-After wait runs, with Enter or by submitting the form', async () => {
     const user = userEvent.setup();
     const rig = openMethod();
     rig.backup.resetOutcomes = [{ refusal: { ...NO_REFUSAL, retryAfterSeconds: 60 } }];
@@ -245,7 +248,12 @@ describe('the confirmation with the password', () => {
     await vi.waitFor(() =>
       expect(within(dialog).getByRole('button', { name: 'Borrar todo' })).toBeDisabled(),
     );
-    await user.type(within(dialog).getByLabelText('Tu contraseña'), '{Enter}');
+    const field = within(dialog).getByLabelText('Tu contraseña');
+    await user.type(field, '{Enter}');
+    // requestSubmit() and some assistive tools skip the disabled button.
+    await act(async () => {
+      fireEvent.submit(field.closest('form') as HTMLFormElement);
+    });
     expect(rig.backup.confirmations).toHaveLength(1);
   });
 
