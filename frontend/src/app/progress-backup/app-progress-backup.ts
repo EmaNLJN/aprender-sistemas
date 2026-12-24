@@ -13,11 +13,18 @@ import { labApi } from '../legacy/lab-api';
 import { appProgressSync } from '../progress-sync/app-progress-sync';
 import { createProgressAreas } from './progress-areas';
 import { createServerReset } from './server-reset';
-import { withProgressSync } from './with-progress-sync';
+import { beginningOwnReset, withProgressSync } from './with-progress-sync';
 
 let instance: ProgressBackup | null = null;
 
 function createAppProgressBackup(): ProgressBackup {
+  const sync = appProgressSync();
+  const serverReset = createServerReset({
+    client: apiClient,
+    accountId: () => sessionStore.getState().user?.id ?? null,
+    reauthenticate: (expectedUserId) =>
+      reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
+  });
   const backup = createProgressBackup({
     guide: getContent().guide,
     areas: createProgressAreas({
@@ -27,14 +34,9 @@ function createAppProgressBackup(): ProgressBackup {
       systems: systemsEngine,
     }),
     sessionResets: [resetSimulations, () => focusTimer.reset()],
-    serverReset: createServerReset({
-      client: apiClient,
-      accountId: () => sessionStore.getState().user?.id ?? null,
-      reauthenticate: (expectedUserId) =>
-        reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
-    }),
+    serverReset: beginningOwnReset(serverReset, sync),
   });
-  return withProgressSync(backup, appProgressSync());
+  return withProgressSync(backup, sync);
 }
 
 export function appProgressBackup(): ProgressBackup {

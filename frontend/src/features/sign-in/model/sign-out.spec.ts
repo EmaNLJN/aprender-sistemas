@@ -98,7 +98,7 @@ function progressThat(left: number, events: string[] = []) {
 const forget = async (): Promise<void> => {};
 
 describe('signOut with the progress of the account', () => {
-  it('sends the queue before the logout and, with nothing left, discards after the 204', async () => {
+  it('sends the queue before the logout and, with nothing left, keeps only what was written since', async () => {
     const events: string[] = [];
     const client = createApiClient({
       fetch: async () => {
@@ -114,7 +114,7 @@ describe('signOut with the progress of the account', () => {
     expect(await signOut({ client, userId: 41, forgetContentCopy, progress })).toEqual({
       kind: 'signed-out',
     });
-    expect(events).toEqual(['flush', 'logout', 'after discard', 'forget the copy']);
+    expect(events).toEqual(['flush', 'logout', 'after keep', 'forget the copy']);
   });
 
   it('keeps what was left when no screen asks', async () => {
@@ -167,7 +167,7 @@ describe('signOut with the progress of the account', () => {
     const { progress, events } = progressThat(0);
     const onPhase = (phase: string) => events.push(`phase ${phase}`);
     await signOut({ client, userId: 41, forgetContentCopy: forget, progress, onPhase });
-    expect(events).toEqual(['phase sending', 'flush', 'phase leaving', 'after discard']);
+    expect(events).toEqual(['phase sending', 'flush', 'phase leaving', 'after keep']);
   });
 
   it('applies the choice too when there was no session any more', async () => {

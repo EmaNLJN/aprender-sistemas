@@ -59,11 +59,10 @@ function borrarTodo(server: SyncServer, { engine, local }: Device, serverTakes =
     'reset',
     async () => {
       await serverTakes();
-      await engine.withoutEnqueuing(async () => {
-        server.reset();
-        local.edit('lab', (lab) => (lab.records = {}));
-        local.edit('route', (route) => (route.completed = []));
-      });
+      server.reset();
+      engine.beginOwnReset();
+      local.edit('lab', (lab) => (lab.records = {}));
+      local.edit('route', (route) => (route.completed = []));
       await engine.afterOwnReset();
     },
     () => undefined,

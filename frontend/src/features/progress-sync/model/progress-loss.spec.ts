@@ -155,7 +155,7 @@ describe('the copy of an old epoch (FR-071, FR-075)', () => {
 describe('«Borrar todo» of this tab without the new photo', () => {
   it('sends in the new epoch what was changed after the reset', async () => {
     const { engine, network, clock, local } = await booted();
-    await engine.withoutEnqueuing(async () => {});
+    engine.beginOwnReset();
     await engine.afterOwnReset();
     markStep(local, 'rust-1-1');
     network.reads.push(emptyEpoch(2));

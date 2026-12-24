@@ -3,6 +3,7 @@ import type {
   ProgressBackup,
   ResetConfirmation,
   ResetOutcome,
+  ServerResetResult,
 } from '../../features/progress-backup';
 import { BUSY, createProgressSync, type ProgressSyncEngine } from '../../features/progress-sync';
 import {
@@ -16,11 +17,23 @@ import { photoFactory } from '../../features/progress-sync/model/server-rows.fac
 import { createApiClient } from '../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../shared/api/http/fake-fetch';
 import { createServerReset, RESET_UNKNOWN } from './server-reset';
-import { withProgressSync } from './with-progress-sync';
+import { beginningOwnReset, withProgressSync } from './with-progress-sync';
 
 const RESTARTED = 'Progreso reiniciado. Un nuevo comienzo.';
 const IMPORTED_BY_SERVER = 'Copia importada y combinada con el progreso de tu cuenta.';
 const BUSY_REFUSED = { refusal: expect.objectContaining({ generalMessages: [BUSY] }) };
+
+const CONFIRMS: ServerResetResult = { confirmed: true };
+const REFUSES: ServerResetResult = {
+  confirmed: false,
+  refusal: {
+    passwordMessages: [],
+    generalMessages: ['No.'],
+    retryAfterSeconds: null,
+    offerReload: false,
+    clearPassword: false,
+  },
+};
 
 const CONFIRMED: FakeReply = { status: 201, json: {} };
 const SNAPSHOT: FakeReply = { status: 200, json: { epoch: 1 } };
@@ -51,11 +64,8 @@ function fakeSync(events: string[], running = true) {
       events.push(`exclusive ${kind}`);
       return task();
     },
-    withoutEnqueuing: async <T>(task: () => Promise<T>): Promise<T> => {
-      events.push('quiet start');
-      const result = await task();
-      events.push('quiet end');
-      return result;
+    beginOwnReset: () => {
+      events.push('own reset begins');
     },
     importFile: async (text: string) => {
       events.push(`server import ${text}`);
@@ -76,17 +86,22 @@ describe('withProgressSync', () => {
     expect(events).toEqual(['server import {"version":1}']);
   });
 
-  it('resets under the guard, without enqueueing, and then loads the new epoch', async () => {
+  it('resets under the guard and then lets the engine close the reset', async () => {
     const events: string[] = [];
     const backup = withProgressSync(fakeBackup(events), fakeSync(events));
     await backup.resetAll({ password: 'secreta' });
-    expect(events).toEqual([
-      'exclusive reset',
-      'quiet start',
-      'reset secreta',
-      'quiet end',
-      'new epoch',
-    ]);
+    expect(events).toEqual(['exclusive reset', 'reset secreta', 'new epoch']);
+  });
+
+  it.each([
+    { said: 'confirms', answer: CONFIRMS, running: true, events: ['own reset begins'] },
+    { said: 'refuses', answer: REFUSES, running: true, events: [] },
+    { said: 'confirms before the boot', answer: CONFIRMS, running: false, events: [] },
+  ])('tells the engine when the server $said', async ({ answer, running, events: told }) => {
+    const events: string[] = [];
+    const serverReset = beginningOwnReset(async () => answer, fakeSync(events, running));
+    expect(await serverReset({ password: 'secreta' })).toBe(answer);
+    expect(events).toEqual(told);
   });
 
   it('keeps what F8 does while the engine has not booted', async () => {
@@ -119,6 +134,7 @@ function backupOverServer(
   engine: ProgressSyncEngine,
   replies: readonly (FakeReply | 'network-error')[],
   heldPath?: string,
+  eraseLocally: () => void = () => {},
 ) {
   const fake = createFakeFetch(replies);
   let release: () => void = () => {};
@@ -137,14 +153,19 @@ function backupOverServer(
     },
     readCookies: () => 'XSRF-TOKEN=t',
   });
-  const serverReset = createServerReset({
-    client,
-    accountId: () => 41,
-    reauthenticate: async () => 'same-account',
-  });
+  const serverReset = beginningOwnReset(
+    createServerReset({
+      client,
+      accountId: () => 41,
+      reauthenticate: async () => 'same-account',
+    }),
+    engine,
+  );
   const resetAll = async (confirmation?: ResetConfirmation): Promise<ResetOutcome> => {
     const answer = await serverReset(confirmation ?? { password: '' });
-    return answer.confirmed ? { notice: RESTARTED } : { refusal: answer.refusal };
+    if (!answer.confirmed) return { refusal: answer.refusal };
+    eraseLocally();
+    return { notice: RESTARTED };
   };
   const backup = withProgressSync({ ...fakeBackup([]), resetAll }, engine);
   const paths = () => fake.calls.map((call) => call.path);
@@ -206,5 +227,77 @@ describe('withProgressSync over the real engine', () => {
       unsentCount: 0,
       epochChange: { copy: { count: 1 } },
     });
+  });
+
+  const completedOf = (local: ReturnType<typeof fakeStores>) => local.snapshot.route.completed;
+  const sentItems = (network: ReturnType<typeof fakeTransport>) =>
+    network.calls.sends.flatMap((envelope) =>
+      envelope.operations.map((operation) => ('itemKey' in operation ? operation.itemKey : '')),
+    );
+  const newEpoch = () => ({
+    kind: 'photo' as const,
+    photo: photoFactory.build({ epoch: 2 }),
+    etag: null,
+  });
+
+  // «Borrar todo» held at the reset itself, with a step marked before it and another while it waits.
+  async function typedWhileItWaits(
+    reply: FakeReply,
+    erase: (local: ReturnType<typeof fakeStores>) => void = () => {},
+  ) {
+    const booted = await bootedEngine();
+    const { engine, clock, local } = booted;
+    const server = backupOverServer(
+      engine,
+      [CONFIRMED, SNAPSHOT, reply],
+      '/api/progress/reset',
+      () => erase(local),
+    );
+    local.edit('route', (route) => route.completed.push('rust-1-1'));
+    const outcome = server.backup.resetAll({ password: 'secreta' });
+    await expect.poll(server.paths).toEqual(RESET_PATHS);
+    local.edit('route', (route) => route.completed.push('rust-1-2'));
+    await clock.advance(5_000);
+    return { ...booted, outcome, release: server.release };
+  }
+
+  it('sends what was typed while a reset waited, once it is refused', async () => {
+    const { network, clock, outcome, release } = await typedWhileItWaits({
+      status: 500,
+      json: {},
+    });
+    expect(network.calls.sends).toEqual([]);
+    release();
+    expect(await outcome).toHaveProperty('refusal');
+    await clock.advance(5_000);
+    expect(sentItems(network)).toEqual(['rust-1-1', 'rust-1-2']);
+  });
+
+  it('keeps no operation of a confirmed reset, of its clearing nor of what came before', async () => {
+    const { engine, network, clock, local, outcome, release } = await typedWhileItWaits(
+      RESET,
+      (stores) => stores.edit('route', (route) => (route.completed = [])),
+    );
+    network.reads.push(newEpoch());
+    release();
+    expect(await outcome).toEqual({ notice: RESTARTED });
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+    expect(completedOf(local)).toEqual([]);
+    expect(engine.state.getState()).toMatchObject({ unsentCount: 0, epochChange: null });
+    expect(engine.downloadUnsent()).toBeNull();
+  });
+
+  it('is in the new epoch and enqueuing again when clearing fails after the confirmation', async () => {
+    const { network, clock, local, outcome, release } = await typedWhileItWaits(RESET, () => {
+      throw new Error('no se pudo borrar');
+    });
+    network.reads.push(newEpoch());
+    release();
+    await expect(outcome).rejects.toThrow('no se pudo borrar');
+    local.edit('route', (route) => route.milestones.push('rust-memory'));
+    await clock.advance(10_000);
+    expect(network.calls.sends.map((envelope) => envelope.epoch)).toEqual([2]);
+    expect(sentItems(network)).toEqual(['rust-memory']);
   });
 });

@@ -804,9 +804,10 @@ describe('a result of the server saved in the lab', () => {
     expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([1]);
   });
 
-  it('asks nothing for what is written without enqueuing, as a reset or an import does', async () => {
+  it('asks nothing for what «Borrar todo» writes', async () => {
     const { engine, network, clock, local } = await booted();
-    await engine.withoutEnqueuing(async () => save(local, resultOf(1873)));
+    engine.beginOwnReset();
+    save(local, resultOf(1873));
     await clock.advance(10_000);
     expect(network.calls.sends).toEqual([]);
   });
@@ -1020,6 +1021,7 @@ describe('after the storage filled up', () => {
       photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
       etag: null,
     });
+    engine.beginOwnReset();
     await engine.afterOwnReset();
     expect(leftInBrowser(backing)).toEqual([]);
   });
@@ -1262,6 +1264,36 @@ describe('signing out (FR-068)', () => {
     markStep(second.local, 'rust-1-1');
     second.engine.afterSignOut('keep');
     expect(JSON.parse(second.backing.getItem('taller-v2:41:cola')!).operations).toHaveLength(1);
+  });
+});
+
+// Nobody chose to discard: only what already reached the server may go.
+describe('«Salir» without a choice to discard', () => {
+  it('leaves nothing of the account in the browser when everything was sent', async () => {
+    const { engine, network, clock, local, backing, options } = await booted();
+    backing.setItem('taller-learning-v1', 'v1 de otra persona');
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.afterSignOut('keep');
+    markStep(local, 'rust-1-2');
+    options.space.setItem('taller-learning-v1', 'lo que la vista guarda al irse');
+    await clock.advance(60_000);
+    expect(keysWithPrefix(backing, '')).toEqual(['taller-learning-v1']);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('keeps what was written while the sign-out travelled', async () => {
+    const { engine, local, backing, options } = await booted();
+    markStep(local, 'rust-1-1');
+    await engine.flushNow();
+    markStep(local, 'rust-1-2');
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    engine.afterSignOut('keep');
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toMatchObject([
+      { itemKey: 'rust-1-2' },
+    ]);
+    expect(options.space.getItem('taller-learning-v1')).toBe('texto de la cuenta');
   });
 });
 
@@ -1837,9 +1869,8 @@ describe('«Borrar todo» of this tab', () => {
       photo: photoFactory.build({ epoch: 2, resetAt: T1, areas: emptyAreas() }),
       etag: null,
     });
-    await engine.withoutEnqueuing(async () => {
-      local.edit('route', (route) => (route.completed = []));
-    });
+    engine.beginOwnReset();
+    local.edit('route', (route) => (route.completed = []));
     await engine.afterOwnReset();
     await clock.advance(70_000);
     expect(network.calls.sends).toHaveLength(1);
@@ -1849,6 +1880,78 @@ describe('«Borrar todo» of this tab', () => {
       unsentCount: 0,
     });
     expect(engine.exerciseSummary('rust-01')).toBeNull();
+  });
+});
+
+describe("«Borrar todo» of this tab, from the server's confirmation", () => {
+  const newEpoch = () => ({
+    kind: 'photo' as const,
+    photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+    etag: null,
+  });
+
+  it('writes nothing of an answer that was on its way', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let land = () => {};
+    network.transport.sendBatch = async (envelope, userId) => {
+      const answer = await send(envelope, userId);
+      await new Promise<void>((resolve) => (land = resolve));
+      return answer;
+    };
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'De antes', at: T1 } })],
+      });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.beginOwnReset();
+    local.edit('route', (route) => (route.completed = []));
+    land();
+    await clock.advance(0);
+    expect(local.snapshot.lab.records).toEqual({});
+  });
+
+  it('enqueues nothing of what was cleared without a notification', async () => {
+    const { engine, network, clock, local } = await booted();
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    network.reads.push(newEpoch());
+    engine.beginOwnReset();
+    local.snapshot.route.completed = [];
+    await engine.afterOwnReset();
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(1);
+    expect(engine.state.getState().unsentCount).toBe(0);
+  });
+
+  it('does nothing at its end when the server never confirmed', async () => {
+    const { engine, network, local } = await booted();
+    markStep(local, 'rust-1-1');
+    await engine.afterOwnReset();
+    expect(network.calls.reads).toHaveLength(1);
+    expect(engine.state.getState().unsentCount).toBe(1);
+  });
+
+  // The server moved the epoch before it answered, and a batch already on its way learned it first.
+  it('keeps what is written after it, when the epoch was found moved while it waited', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.beginOwnReset();
+    local.edit('route', (route) => (route.completed = []));
+    await engine.afterOwnReset();
+    markStep(local, 'rust-1-2');
+    network.reads.push(newEpoch());
+    await clock.advance(60_000);
+    expect(network.calls.sends.at(-1)?.operations).toMatchObject([{ itemKey: 'rust-1-2' }]);
+    expect(engine.downloadEpochCopy()).toBeNull();
+    expect(engine.state.getState().epochChange).toBeNull();
   });
 });
 
