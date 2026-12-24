@@ -102,16 +102,18 @@ async function settle(
 }
 
 export function createServerReset(dependencies: ServerResetDependencies): ServerReset {
-  return async ({ password }: ResetConfirmation) => {
+  return async ({ password, signal }: ResetConfirmation) => {
     const accountId = dependencies.accountId();
     if (accountId === null) return refused(general(ACCOUNT_LOST, true));
     const asAccount = { asUser: accountId };
     const confirmed = await confirmPassword(dependencies.client, accountId, password);
     if (!confirmed.ok) return settle(confirmed.failure, accountId, dependencies);
+    if (signal?.aborted) return refused(NOTHING);
     const snapshot = await dependencies.client.get('/api/progress');
     if (!snapshot.ok) return settle(snapshot.failure, accountId, dependencies);
     const epoch = epochOf(snapshot.body);
     if (epoch === null) return refused(general(SERVER_UNREACHABLE));
+    if (signal?.aborted) return refused(NOTHING);
     const reset = await dependencies.client.send(
       'POST',
       '/api/progress/reset',
