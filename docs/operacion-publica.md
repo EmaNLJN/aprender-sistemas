@@ -170,6 +170,8 @@ RESTORE_S3_ACCESS_KEY_ID=…
 RESTORE_S3_SECRET_ACCESS_KEY=…
 ```
 
+Va sin comillas. Si cambiaste `BACKUP_S3_PREFIX`, sumá `RESTORE_S3_PREFIX` con el mismo valor.
+
 ```sh
 sh backend/api/scripts/restore-check.sh --identity clave-respaldos.txt --remote-env lectura.env
 ```
@@ -180,7 +182,117 @@ Baja la última copia, la abre, la restaura, la compara con lo que había en el 
 sh docker/public.sh restore-record completa 388096 21 ok
 ```
 
-<!-- recuperacion -->
+La otra parte comprueba que se pueda volver a un momento exacto. Va **en el equipo del taller**, sin la clave, y no cambia nada: hace una copia temporal que borra al terminar y abre 20 sesiones de prueba.
+
+```sh
+sh backend/api/scripts/restore-check.sh --pitr --source-project taller-publico --allow-real-project \
+  --resolve <tu dominio>:443:127.0.0.1
+```
+
+Anotala igual, con `pitr` en lugar de `completa`.
+
+## Recuperar el taller a partir de una copia
+
+Para cuando se rompió el disco o la base. No es la prueba mensual: esto carga el taller de verdad.
+
+Necesitás:
+
+- el equipo del taller, con Docker, el repositorio y el `.env` (o su copia: con la misma `APP_KEY`);
+- otra máquina, con Docker, el repositorio, la clave privada de los respaldos y la credencial de lectura del destino. La clave privada no se copia al equipo del taller.
+
+Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando), y las cuentas que se suprimieron después de esa copia vuelven a aparecer.
+
+### 1. Bajar y descifrar, en la máquina que tiene la clave
+
+`lectura.env` es el mismo de la prueba mensual.
+
+```sh
+sh backend/api/scripts/restore-check.sh --identity clave-respaldos.txt --remote-env lectura.env --export copia
+```
+
+Toma la copia más nueva, la descifra en `copia/` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`.
+
+Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor.
+
+### 2. Llevar la copia al equipo del taller
+
+```sh
+scp -r copia usuario@equipo:~/copia
+```
+
+`copia/` tiene los datos personales de todas las cuentas, sin cifrar. Queda en las dos máquinas hasta que la borres (paso 6).
+
+### 3. Cortar el tráfico y apartar la base vieja, en el equipo del taller
+
+Desde la raíz del repositorio:
+
+```sh
+sh docker/public.sh down
+```
+
+Si el volumen de la base todavía existe, copialo antes de borrarlo: `restore.sh` no carga sobre una base con tablas, y de esa copia puede salir lo posterior al respaldo.
+
+```sh
+docker volume create taller-mysql-old
+docker run --rm --network none -v taller-publico_mysql-data:/from:ro -v taller-mysql-old:/to \
+  --entrypoint cp "$(sed -n 's/^x-mysql-image: &mysql-image //p' docker/compose.yaml)" -a /from/. /to/
+docker volume rm taller-publico_mysql-data
+```
+
+No borres el volumen si la copia dio error.
+
+### 4. Cargar
+
+En un equipo nuevo, construí primero las imágenes del sandbox: `docker compose --profile sandbox-images build`.
+
+```sh
+sh docker/restore.sh ~/copia
+```
+
+Levanta sólo `mysql`, carga la copia, crea las cuentas, corre las migraciones, aplica los permisos y reaplica las supresiones. Se niega si hay servicios corriendo o si la base ya tiene tablas, y no abre el tráfico. Si falla, no lo abras. Si falló después de empezar a cargar, borrá el volumen nuevo (`docker compose -p taller-publico -f compose.yaml -f docker/compose.public.yaml down` y `docker volume rm taller-publico_mysql-data`) y repetí.
+
+### 5. Abrir y comprobar
+
+```sh
+sh docker/public.sh up
+sh docker/public.sh status
+```
+
+Entrá con una cuenta que exista en la copia y mirá que esté su progreso. En un equipo nuevo, el certificado se pide otra vez, y el respaldo corre apenas arranca el servicio.
+
+### 6. Borrar la copia descifrada
+
+En las dos máquinas:
+
+```sh
+rm -rf ~/copia     # en el equipo del taller
+rm -rf copia       # en la máquina que tiene la clave
+```
+
+En un disco SSD, `rm` no garantiza que los datos desaparezcan del soporte: por eso conviene que las dos máquinas tengan el disco cifrado. Cuando ya no necesites el volumen viejo: `docker volume rm taller-mysql-old`.
+
+### Recuperar hasta un momento dado
+
+Sólo sirve si el volumen viejo se puede leer: el binlog vive ahí, junto a la base, y nunca sale del equipo.
+
+Hacé los pasos 1 a 3 y, en el paso 4:
+
+```sh
+sh docker/restore.sh ~/copia --binlog-volume taller-mysql-old --until '2026-12-24 15:30:00'
+```
+
+La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer.
+
+Se puede:
+
+- volver a justo antes de un borrado o de un cambio equivocado;
+- recuperar lo hecho después del último respaldo, si se dañaron las tablas pero el binlog se lee.
+
+No se puede:
+
+- si se perdió el disco o se borró el volumen;
+- si la copia tiene más de 7 días: el binlog se guarda 7 días;
+- deshacer una sola cosa conservando lo posterior: se aplica todo hasta la hora elegida y nada de lo que vino después. Las cuentas suprimidas después de esa hora vuelven, y hay que suprimirlas de nuevo.
 
 ## Problemas
 

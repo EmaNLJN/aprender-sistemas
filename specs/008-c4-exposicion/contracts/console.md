@@ -130,6 +130,13 @@ Con la credencial del host, y sin tocar nada existente, escribe `probe/<al azar>
 
 - **Parte (a), sin `--pitr`:** pide `--identity` (la clave privada) y `--remote-env` (variables `RESTORE_S3_*` con la credencial de lectura). Toma el objeto más nuevo (o `--object`), lo descifra, restaura `dump.sql.zst` y `structure.sql`, compara con `manifest.json` por la regla de [data-model.md](../data-model.md), corre `taller:reapply-deletions` con `ledger.tsv` si existe y mide el tiempo.
 - **Parte (b), con `--pitr`:** en el host, sin clave. Pide un volcado sin cifrar a `backup once --drill`, genera 20 sesiones con `GET /api/session`, copia los archivos del binlog con `docker compose cp`, restaura el volcado, aplica el binlog con `mysqlbinlog` desde la posición del encabezado hasta la actual y exige que la tabla `sessions` restaurada tenga al menos 20 filas más que la del volcado y no más que la del origen.
+  - **Contra el proyecto real** pide `--allow-real-project` y sólo vale como `--source-project` de `--pitr`: sin la opción, dice qué falta y qué va a hacer. `--resolve <dominio>:443:127.0.0.1` pide las sesiones por HTTPS sin salir a internet, con el certificado verificado. Durante un despliegue no corre, y sus fallos no se anotan como fallos del respaldo.
+  - El volcado sin cifrar es `/spool/drill/<id>.sql.zst`. `backup.sh drill-discard <id>` lo borra y corta sus procesos: es lo que corre al terminar, también con Ctrl+C.
+- **`--export <directorio>`:** la parte (a), y además deja el conjunto descifrado en un directorio 0700. Es el primer paso de una recuperación real.
+
+### `docker/restore.sh <directorio> [--binlog-volume <volumen> [--until 'AAAA-MM-DD HH:MM:SS']]`
+
+Carga en el modo público el conjunto que dejó `--export`: la copia, el binlog de un volumen viejo si se pide (hasta una hora en UTC), las cuentas, las migraciones, los permisos y las supresiones, con la cuenta de `migrate`. Se niega con servicios corriendo o con una base que ya tiene tablas, y no abre el tráfico. Sale con 0 si cargó, 3 si se negó o falló y 64 ante un uso equivocado. El procedimiento completo está en `docs/operacion-publica.md`, «Recuperar el taller a partir de una copia».
 - **Salida:** una línea `AAAA-MM-DD <completa|pitr> <bytes> <segundos> <ok|fallo>`; lo que se compara y no coincide va aparte. Sale con 0 si pasó; 1 si hay diferencias; 2 si no pudo bajar o descifrar; 3 si falló la restauración; 64 por uso inválido.
 
 ## Los checks
