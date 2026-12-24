@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import useListFocus from '../lib/use-list-focus';
 import type { PagedList } from '../lib/use-paged-list';
 import { reactionTo } from '../model/react-to-failure';
 import FailureNotice from './FailureNotice';
@@ -18,7 +19,7 @@ interface ListViewProps<Q extends { readonly page: number }, T> {
   children(items: readonly T[]): ReactNode;
 }
 
-const ListView = <Q extends { readonly page: number }, T>({
+const ListBody = <Q extends { readonly page: number }, T>({
   list,
   texts,
   onClear,
@@ -63,6 +64,15 @@ const ListView = <Q extends { readonly page: number }, T>({
         onPage={(page) => list.search({ ...list.query, page })}
       />
     </>
+  );
+};
+
+const ListView = <Q extends { readonly page: number }, T>(props: ListViewProps<Q, T>) => {
+  const focus = useListFocus();
+  return (
+    <div className="admin-section" {...focus}>
+      <ListBody {...props} />
+    </div>
   );
 };
 
