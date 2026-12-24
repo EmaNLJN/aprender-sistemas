@@ -184,7 +184,9 @@ describe('a device that does not know the epoch of the account', () => {
     await laptop.open(laptop.local.snapshot);
     await clock.advance(MINUTE);
     expect(reflectionKept()).toBeUndefined();
-    expect(laptop.link.sends.every((envelope) => envelope.epoch === 1)).toBe(true);
+    // The first document, still alive here, learns the new epoch from the copy and only asks in it.
+    const carrying = laptop.link.sends.filter((envelope) => envelope.operations.length > 0);
+    expect(carrying.every((envelope) => envelope.epoch === 1)).toBe(true);
   });
 });
 

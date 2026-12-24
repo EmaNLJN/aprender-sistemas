@@ -90,5 +90,5 @@ export async function twoTabWorld() {
     };
   }
 
-  return { openTab, advance: clock.advance };
+  return { openTab, advance: clock.advance, backing };
 }

@@ -75,6 +75,8 @@ export interface AreaStore<S> {
   read(): S;
   apply(state: S): void;
   subscribe(listener: () => void): () => void;
+  // A store this document never opened holds nothing the student did here.
+  isOpen?(): boolean;
   // Runs right before the store merges what another tab saved, with what this tab holds.
   beforeMerge?(listener: (own: S) => void): void;
 }
@@ -165,6 +167,12 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+function knowsLess(mine: CopyRecord, other: CopyRecord | null): boolean {
+  if (other === null) return false;
+  if (mine.epoch !== other.epoch) return mine.epoch < other.epoch;
+  return mine.revision < other.revision;
+}
+
 function isEmptyAreas(areas: ProgressAreas): boolean {
   return sameJson(areas, emptyAreas());
 }
@@ -176,6 +184,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The areas whose next notice brings what another tab saved.
   const merging = new Set<ProgressAreaName>();
   let convergence: unknown = null;
+  // Fields the server refused: the stores keep what was typed until it is typed again.
+  const refusedFields = new Set<string>();
+  // The text of the copy and the queue as last looked at.
+  let seenSpace = '';
   // A store merged while the rows were being written over it.
   let mergedWhileProjecting = false;
   const schedule = createSendSchedule(scheduler, (asks) => void flush(asks));
@@ -255,6 +267,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const untouched = copy.epoch === 1 && copy.revision === 0 && isEmptyAreas(copy.areas);
     if (untouched && !copyStored && queueRecord().operations.length === 0) return;
     copyStored = true;
+    // Another tab may have stored what this one has not heard of yet.
+    if (knowsLess(copy, readCopy(opened().space, copy.userId))) return;
     if (!writeRecord(opened().space, COPY_KEY, copy)) moveToMemory('blocked');
   }
 
@@ -310,6 +324,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function enqueueBodies(bodies: readonly OperationBody[]): void {
     if (bodies.length === 0) return;
+    for (const body of bodies) refusedFields.delete(fieldKeyOf(body));
     updateQueue((record) => ({
       ...record,
       operations: enqueue(record.operations, bodies, onItsWay(record), stamp),
@@ -344,7 +359,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (session === null || baseline === null || discarded) return;
     const merged = merging.delete(area);
     const value = stores[area].read();
-    if (suppressed > 0 || erasing || merged) {
+    const untouched = stores[area].isOpen?.() === false;
+    if (suppressed > 0 || erasing || merged || untouched) {
       baseline = { ...baseline, [area]: value } as ProgressSnapshot;
       if (merged) convergeSoon();
       return;
@@ -413,7 +429,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   // What the stores show is the rows of the copy plus the queue, never the other way around.
   function converge(fromBlank: boolean): void {
-    project(copy.areas, { fromBlank, replayed: queueRecord().operations });
+    project(copy.areas, {
+      fromBlank,
+      replayed: queueRecord().operations,
+      clocksOver: (queued) => holding(queued, refusedFields),
+    });
   }
 
   function envelopeOf(operations: readonly Operation[], sentAtMs: number): SyncEnvelope {
@@ -603,7 +623,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     answered: readonly Operation[],
     refused: readonly Operation[],
   ): void {
-    const refusedFields = new Set(refused.map(fieldKeyOf));
+    for (const operation of refused) refusedFields.add(fieldKeyOf(operation));
     const released = new Set(
       answered.map(fieldKeyOf).filter((fieldKey) => !refusedFields.has(fieldKey)),
     );
@@ -689,6 +709,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   async function flush(asks: boolean): Promise<void> {
+    onSpaceChanged();
     if (!canSend()) return;
     if (schedule.waitMs() > 0) {
       schedule.postpone(asks);
@@ -865,8 +886,52 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterFailure: handleFailure,
   });
 
+  function spaceText(): string {
+    const { space } = opened();
+    try {
+      return `${space.getItem(COPY_KEY)}\n${space.getItem(QUEUE_KEY)}`;
+    } catch {
+      return seenSpace;
+    }
+  }
+
+  // Adopts the copy another tab wrote when it knows as much or more. True when the epoch moved.
+  function adoptStoredCopy(): boolean {
+    const stored = readCopy(opened().space, opened().userId);
+    if (stored === null) return false;
+    const moved = epochKnown && stored.epoch > copy.epoch;
+    if (epochKnown && knowsLess(stored, copy)) return false;
+    copy = stored;
+    epochKnown = true;
+    copyStored = true;
+    // The copy of the epoch that moved answers what the failed photo would have.
+    if (moved) epochMovedWithoutPhoto = false;
+    return moved;
+  }
+
+  // The other tabs share the queue: what this one said about it may no longer be so.
+  function followQueue(): void {
+    refreshCounts();
+    const { status, unsentCount } = state.getState();
+    if (status === 'pending' && unsentCount === 0) patch({ status: 'synced' });
+    if (status === 'synced' && unsentCount > 0) {
+      patch({ status: 'pending' });
+      schedule.afterChange();
+    }
+  }
+
   function onSpaceChanged(): void {
-    if (session !== null && !stopped) refreshCounts();
+    if (!booted || stopped || erasing || state.getState().busy === 'reset') return;
+    const text = spaceText();
+    if (text === seenSpace) return;
+    seenSpace = text;
+    const moved = adoptStoredCopy();
+    if (moved) {
+      epochCopy = readEpochCopy(opened().space) ?? epochCopy;
+      if (epochCopy !== null) epochNotice(copy.resetAt);
+    }
+    converge(moved);
+    followQueue();
   }
 
   // What the browser holds goes away with the choice: the queue, the copy and the older epoch stay
@@ -904,6 +969,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (state.getState().status === 'offline') schedule.askSoon();
     },
     onVisible() {
+      onSpaceChanged();
       if (scheduler.now() - lastContactAt > MINUTE_MS) void flush(true);
     },
     onHidden() {

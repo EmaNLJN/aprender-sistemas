@@ -1174,6 +1174,33 @@ describe('what the other tabs of the account do', () => {
     expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 2 });
   });
 
+  it('keeps what the server refused when the space changes later', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: 'rejected' as const,
+      }));
+      const changes = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'La de antes', at: T1 } })],
+      });
+      return { ...answer, response: { ...answer.response, results, changes } };
+    });
+    local.edit('lab', (lab) => (lab.records['rust-01'] = { reflection: 'Rechazada' }));
+    await clock.advance(2_000);
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [fromAnotherTab] }),
+    );
+
+    engine.onSpaceChanged();
+
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Rechazada');
+    expect(local.snapshot.route.completed).toEqual(['rust-1-2']);
+  });
+
   it('counts again what is queued when the space changed', async () => {
     const { engine, backing } = await booted();
     backing.setItem(
