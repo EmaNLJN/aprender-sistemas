@@ -1,0 +1,60 @@
+# Stands alone: only taller and Pebble, for backend/api/scripts/acme-check.sh. Not a way to deploy.
+# Paths are relative to the repository root (--project-directory).
+services:
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:2.10.1@sha256:ddf230642b1a584f519f32e347de1b05a6e4c1f6c35c1863b33effeab5f78199
+    command: ['-config', '/test/config/taller-pebble.json']
+    environment:
+      PEBBLE_VA_NOSLEEP: '1'
+      # No reused authorizations: every renewal answers a challenge again.
+      PEBBLE_AUTHZREUSE: '0'
+    volumes:
+      - ./docker/nginx/acme-test/pebble.json:/test/config/taller-pebble.json:ro
+    ports: ['127.0.0.1:15000:15000']
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    pids_limit: 128
+
+  taller:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    entrypoint: ['/usr/local/bin/taller-public-entrypoint']
+    command: []
+    environment:
+      TALLER_DOMAIN: taller.test
+      ACME_CONTACT: acme@taller.test
+      ACME_ACCEPT_TOS: 'yes'
+      ACME_DIRECTORY_URL: https://pebble:14000/dir
+      ACME_TRUSTED_CA: /run/pebble/pebble.minica.pem
+      ACME_CHALLENGE: '${ACME_CHALLENGE:-http-01}'
+      HSTS_MAX_AGE: '300'
+    volumes:
+      - ./docker/nginx/acme-test/nginx.conf:/etc/nginx/nginx.conf:ro
+      - '${PEBBLE_CA_DIR:?el check copia ahí la CA de prueba de Pebble}:/run/pebble:ro'
+      - acme-state:/var/lib/taller/acme
+    ports: ['127.0.0.1:18080:8080', '127.0.0.1:18443:8443']
+    networks:
+      edge: { aliases: [taller.test] }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/healthz']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+      - /etc/nginx/taller.d:rw,noexec,nosuid,size=1m,uid=101,gid=101
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 128m
+    pids_limit: 64
+
+networks:
+  edge:
+
+volumes:
+  acme-state:
