@@ -26,9 +26,9 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 
 - [ ] T009 [P] [US3] Cabeceras en los cuatro bloques de la API, nonce, caché, cierre por CSRF, `connect-src` atado al cliente de Playgrounds y el primer escalón de los límites en `docker/nginx/` y `qa/nginx-headers-check.ts` (FR-013, FR-015, FR-016, FR-021, FR-025, FR-028; plan 2.1)
 - [ ] T010 [US1] La configuración pública y la imagen: plantillas, entrypoint y módulo ACME en `docker/nginx/public/` y `frontend/Dockerfile` (FR-004 a FR-009, FR-012; plan 2.2)
-- [ ] T011 [P] [US3] Sin `vite-plugin-singlefile`, con `codeSplitting: false` y `cssCodeSplit: false`: `frontend/vite.config.ts`, `qa/build-check.ts` (`BOOT_SIZE_LIMIT` 1 500 000 y el HTML bajo 20 000) y `qa/lib/built-page.ts` (FR-020, FR-023; SC-013; plan 3.1)
-- [ ] T012 [US3] El nonce en el editor: `frontend/src/shared/lib/csp-nonce.ts` y `create-code-editor.ts` (FR-018; plan 3.2)
-- [ ] T013 [US3] La guardia de regresión de la política en `qa/csp-guard-check.ts` (FR-017, FR-019; SC-005; plan 3.3)
+- [x] T011 [P] [US3] Sin `vite-plugin-singlefile`, con `codeSplitting: false` y `cssCodeSplit: false`: `frontend/vite.config.ts`, `qa/build-check.ts` (`BOOT_SIZE_LIMIT` 1 500 000 y el HTML bajo 20 000) y `qa/lib/built-page.ts` (FR-020, FR-023; SC-013; plan 3.1)
+- [x] T012 [US3] El nonce en el editor: `frontend/src/shared/lib/csp-nonce.ts` y `create-code-editor.ts` (FR-018; plan 3.2)
+- [x] T013 [US3] La guardia de regresión de la política en `qa/csp-guard-check.ts` (FR-017, FR-019; SC-005; plan 3.3)
 - [ ] T014 [P] [US5] `docker/mysql/db-grants.sql` con las seis cuentas, `apply-grants.sh` y `qa/apply-grants-check.ts` de C3c ampliados, y el aviso de `backend/api/docker/migrate.sh` (FR-030, FR-031, FR-032; plan 4.1)
 - [ ] T015 [US5] La prueba de la matriz, con `taller_audit`, `SELECT (id, token_hash)` de `taller_mail` y las sondas sin columnas de más: `qa/api-grants-check.ts` y `qa/fixtures/mysql-roles.json` (FR-031, FR-032, FR-033; SC-007; plan 4.2)
 

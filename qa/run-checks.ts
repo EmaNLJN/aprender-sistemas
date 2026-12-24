@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const webChecks = [
   'build-check.ts',
+  'csp-guard-check.ts',
   'dist-content-check.ts',
   'load-order-check.ts',
   'vite-proxy-check.ts',
