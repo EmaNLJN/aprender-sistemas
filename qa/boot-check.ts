@@ -32,7 +32,7 @@ import {
 } from './lib/content-server.ts';
 import { curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import { CAMPAIGN_ADAPTER_SOURCE, type AppShellModule } from './lib/legacy-sources.ts';
+import { CAMPAIGN_ADAPTER_SOURCE } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -324,18 +324,33 @@ interface GuideWithBrokenTitle {
   tracks: { rust: { modules: [{ title: unknown }] } };
 }
 
+const APP_SHELL = 'frontend/app.js';
+const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+
+interface ExposedApp {
+  startApp(progressBackup: unknown): void;
+  appProgressBackup(): unknown;
+}
+
 interface UnstartedApp {
   harness: BootHarness;
-  startApp: AppShellModule['startApp'];
+  startApp(): void;
+}
+
+function exposed<T>(harness: BootHarness): T {
+  return harness.context['__QA_EXPOSED__'] as T;
 }
 
 async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<UnstartedApp> {
   const harness = createBootHarness({ fetch: createContentServer().fetch, ...options });
-  vm.runInContext(await bundleApp(ENTRY, { withoutStartCall: true }), harness.context, {
-    filename: ENTRY,
+  const bundle = await bundleApp(ENTRY, {
+    withoutStartCall: true,
+    expose: [APP_SHELL, PROGRESS_BACKUP],
   });
+  vm.runInContext(bundle, harness.context, { filename: ENTRY });
   await harness.flush();
-  return { harness, startApp: harness.context['deferredStartApp'] as AppShellModule['startApp'] };
+  const app = exposed<ExposedApp>(harness);
+  return { harness, startApp: () => app.startApp(app.appProgressBackup()) };
 }
 
 await test('main.tsx without its call evaluates quietly and leaves #main empty', async () => {
