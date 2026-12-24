@@ -1,0 +1,235 @@
+import { act, screen, within } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accessRequests } from '../../../features/sign-in';
+import { reloadDocument } from '../../../shared/lib/reload-document';
+import { adminUserBodyFactory, pageBody } from '../model/admin.factory';
+import AccountsSection from './AccountsSection';
+import { OLGA, renderAdmin, signInAs, stubDialogs } from './render-admin';
+
+vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
+
+const ANA = adminUserBodyFactory.build({ id: 12, name: 'Ana Pérez', email: 'ana@x.com' });
+const BETO = adminUserBodyFactory.build({ id: 13, name: 'Beto Gómez', role: 'admin' });
+const OWN = adminUserBodyFactory.build({
+  id: OLGA.id,
+  name: OLGA.name,
+  email: OLGA.email,
+  role: 'admin',
+});
+const LEAVING = adminUserBodyFactory.build({ id: 14, name: 'Carla Díaz', status: 'deleting' });
+const UNVERIFIED = adminUserBodyFactory.build({ id: 15, name: 'Dani Paz', emailVerified: false });
+const LAST_ADMIN = { message: 'Tiene que quedar al menos un admin activo.', code: 'last_admin' };
+const NOT_JSON = { status: 502, text: '<html>Bad Gateway</html>' } as const;
+
+function queryOf(path: string | undefined): Record<string, string> {
+  return Object.fromEntries(new URL(path ?? '', 'http://taller').searchParams);
+}
+
+function renderSection(replies: Parameters<typeof renderAdmin>[1]) {
+  return renderAdmin(<AccountsSection ownId={OLGA.id} />, replies);
+}
+
+beforeAll(stubDialogs);
+beforeEach(() => signInAs());
+afterEach(() => {
+  vi.mocked(reloadDocument).mockClear();
+  act(() => accessRequests.finish(OLGA));
+});
+
+describe('the list of accounts', () => {
+  it('marks the own account and offers nothing on it nor on one being deleted', async () => {
+    renderSection([{ status: 200, json: pageBody([OWN, ANA, LEAVING, UNVERIFIED]) }]);
+    const table = await screen.findByRole('table', { name: 'Cuentas del taller, por nombre' });
+    const own = within(table).getByRole('row', { name: /Olga Ruiz \(vos\)/ });
+    expect(within(own).queryByRole('group', { name: /^Acciones sobre/ })).toBeNull();
+    const leaving = within(table).getByRole('row', { name: /Carla Díaz/ });
+    expect(leaving).toHaveTextContent('Borrándose');
+    expect(within(leaving).queryByRole('group', { name: /^Acciones sobre/ })).toBeNull();
+    expect(within(table).getByRole('row', { name: /Dani Paz/ })).toHaveTextContent('Sin verificar');
+    const ana = within(table).getByRole('row', { name: /Ana Pérez/ });
+    expect(
+      within(within(ana).getByRole('group', { name: 'Acciones sobre Ana Pérez' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([
+      'Deshabilitar a Ana Pérez',
+      'Hacer admin a Ana Pérez',
+      'Borrar la cuenta de Ana Pérez',
+    ]);
+  });
+
+  it('asks nothing while typing and asks once when the search is sent', async () => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([ANA]) }]);
+    await screen.findByRole('table');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'ana');
+    expect(calls).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    expect(queryOf(calls[1]?.path)).toEqual({ page: '1', perPage: '25', q: 'ana' });
+  });
+
+  it('goes back to the first page when a filter changes', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      { status: 200, json: pageBody([BETO]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await screen.findByText('Página 2 de 2 · 30 cuentas');
+    await user.selectOptions(screen.getByLabelText('Rol'), 'admin');
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25', role: 'admin' });
+  });
+
+  it('says when nothing matches and clears the search and the filters', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await screen.findByRole('table');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'zzz');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await user.click(await screen.findByRole('button', { name: 'Limpiar los filtros' }));
+    await screen.findByRole('table');
+    expect(screen.getByLabelText('Buscar por nombre o email')).toHaveValue('');
+    expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25' });
+  });
+
+  it('keeps the search when the list does not load and asks again with it', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      NOT_JSON,
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await screen.findByRole('table');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'ana');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las cuentas.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'El taller no respondió como esperábamos. Probá de nuevo en un rato.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await screen.findByRole('table');
+    expect(queryOf(calls[2]?.path).q).toBe('ana');
+    expect(screen.getByLabelText('Buscar por nombre o email')).toHaveValue('ana');
+  });
+});
+
+describe('the actions on an account', () => {
+  it('disables after the confirmation, updates the row, announces it and gives the focus back', async () => {
+    const disabled = { ...ANA, status: 'disabled' };
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 200, json: { data: disabled } },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Deshabilitar la cuenta de Ana Pérez?' });
+    expect(calls).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: 'Deshabilitar' }));
+    expect(calls[1]).toMatchObject({
+      method: 'PATCH',
+      path: '/api/admin/users/12',
+      body: { status: 'disabled' },
+    });
+    expect(calls[1]?.headers['x-taller-user']).toBe('1');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('row', { name: /Ana Pérez/ })).toHaveTextContent('Deshabilitada');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'La cuenta de Ana Pérez quedó deshabilitada.',
+    );
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Rehabilitar a Ana Pérez' })).toHaveFocus(),
+    );
+  });
+
+  it('keeps the row and asks for the page again when the server protects the last admin', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([BETO]) },
+      { status: 409, json: LAST_ADMIN },
+      { status: 200, json: pageBody([BETO]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Quitar admin a Beto Gómez' }));
+    await user.click(screen.getByRole('button', { name: 'Quitar admin' }));
+    const dialog = screen.getByRole('dialog', { name: '¿Quitarle el rol de admin a Beto Gómez?' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(LAST_ADMIN.message);
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(calls[2]?.method).toBe('GET');
+    expect(screen.getByRole('row', { name: /Beto Gómez/ })).toHaveTextContent('Admin');
+  });
+
+  it('deletes only after the box is checked and leaves the row in «Borrándose» without actions', async () => {
+    const message =
+      'Se está borrando la cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 202, json: { data: { id: 12, status: 'deleting' }, message } },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Borrar la cuenta de Ana Pérez' }));
+    const confirm = screen.getByRole('button', { name: 'Borrar la cuenta' });
+    expect(confirm).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }));
+    await user.click(confirm);
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/api/admin/users/12' });
+    const row = screen.getByRole('row', { name: /Ana Pérez/ });
+    expect(row).toHaveTextContent('Borrándose');
+    expect(within(row).queryByRole('group', { name: /^Acciones sobre/ })).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(message);
+    await vi.waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Cuentas del taller, por nombre' })).toHaveFocus(),
+    );
+  });
+
+  it('closes the confirmation without changes and asks to sign in again on a 401', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 401, json: { message: 'Iniciá sesión para continuar.', code: 'unauthenticated' } },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('No se hizo ningún cambio.');
+    expect(accessRequests.current()).toMatchObject({ presentation: 'dialog', reason: 'expired' });
+    await act(async () => accessRequests.finish(OLGA));
+    expect(reloadDocument).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' })).toHaveFocus(),
+    );
+  });
+
+  it('explains a lost role, offers to reload and does not retry', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 403, json: { message: 'No tenés permiso para hacer esto.', code: 'forbidden' } },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('No tenés permiso para hacer esto.');
+    expect(alert).toHaveTextContent(
+      'Puede que tu cuenta ya no tenga el rol de admin. Recargá la página.',
+    );
+    expect(screen.queryByRole('button', { name: 'Deshabilitar' })).toBeNull();
+    await user.click(within(alert).getByRole('button', { name: 'Recargar' }));
+    expect(reloadDocument).toHaveBeenCalledOnce();
+    expect(calls).toHaveLength(2);
+  });
+
+  it('waits for Retry-After before letting the action be sent again', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      {
+        status: 429,
+        headers: { 'Retry-After': '30' },
+        json: {
+          message: 'Demasiados intentos. Esperá un momento antes de volver a probar.',
+          code: 'too_many_requests',
+        },
+      },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Podés volver a intentar en 30 segundos.');
+    expect(screen.getByRole('button', { name: 'Deshabilitar' })).toBeDisabled();
+  });
+});
