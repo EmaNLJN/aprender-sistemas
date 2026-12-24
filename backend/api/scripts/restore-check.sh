@@ -2,6 +2,7 @@
 # Restore test of the backups (FR-042), in a throwaway MySQL that this script creates and removes.
 #   (a) full restore, on the machine that has the private key:
 #       sh backend/api/scripts/restore-check.sh --identity <key.age> --remote-env <read.env> [--object <name>]
+#       --export <directory> also leaves the decrypted set there, to recover the host with docker/restore.sh.
 #   (b) point in time drill, on the host, without the key:
 #       sh backend/api/scripts/restore-check.sh --pitr --source-project <compose project>
 #   The drill only reads the source; to use the real project as the source it also needs --allow-real-project.
@@ -14,7 +15,7 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 
 usage() {
   echo "$1" >&2
-  echo 'uso: restore-check.sh --identity <archivo> --remote-env <archivo> [--object <nombre>] [--keep]' >&2
+  echo 'uso: restore-check.sh --identity <archivo> --remote-env <archivo> [--object <nombre>] [--export <directorio>] [--keep]' >&2
   echo '     restore-check.sh --pitr --source-project <proyecto> [--allow-real-project] [--resolve <dom>:<puerto>:<ip>] [--keep]' >&2
   exit 64
 }
@@ -23,13 +24,13 @@ is_real_project() {
   case "$1" in taller-rust-go | taller-publico) return 0 ;; *) return 1 ;; esac
 }
 
-identity='' remote_env='' object='' source_project='' part=completa keep=no allow_real=no resolve=''
+identity='' remote_env='' object='' source_project='' part=completa keep=no allow_real=no resolve='' export_to=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --pitr) part=pitr; shift ;;
     --keep) keep=yes; shift ;;
     --allow-real-project) allow_real=yes; shift ;;
-    --identity | --remote-env | --object | --source-project | --resolve)
+    --identity | --remote-env | --object | --source-project | --resolve | --export)
       [ $# -ge 2 ] || usage "falta el valor de $1"
       case "$1" in
         --identity) identity=$2 ;;
@@ -37,6 +38,7 @@ while [ $# -gt 0 ]; do
         --object) object=$2 ;;
         --source-project) source_project=$2 ;;
         --resolve) resolve=$2 ;;
+        --export) export_to=$2 ;;
       esac
       shift 2
       ;;
@@ -50,6 +52,7 @@ fi
 if [ "$part" = completa ]; then
   [ "$allow_real" = no ] && [ -z "$resolve" ] || usage '--allow-real-project y --resolve sólo van con --pitr'
   ! is_real_project "$source_project" || usage "la restauración completa nunca corre sobre «$source_project»"
+  [ -z "$export_to" ] || [ -z "$(ls -A "$export_to" 2>/dev/null)" ] || usage "$export_to ya tiene archivos"
 elif is_real_project "$source_project"; then
   [ "$allow_real" = yes ] ||
     usage "«$source_project» es el proyecto real. El simulacro sólo lo lee: hace un volcado SIN CIFRAR que se borra al terminar y abre 20 sesiones. Si es lo que querés, agregá --allow-real-project"
@@ -219,6 +222,19 @@ set_member() {
   docker exec "$worker" cat "/tmp/set/$1"
 }
 
+# For docker/restore.sh: the decrypted set, only if it was asked for.
+export_set() {
+  [ -n "$export_to" ] || return 0
+  mkdir -p "$export_to"
+  chmod 700 "$export_to"
+  for member in manifest.json dump.sql.zst structure.sql ledger.tsv; do
+    if docker exec "$worker" test -e "/tmp/set/$member"; then
+      set_member "$member" >"$export_to/$member" || stop 3 "no se pudo exportar $member"
+    fi
+  done
+  echo "conjunto descifrado en $export_to: son datos personales. Borralo al terminar con rm -rf."
+}
+
 restore_set() {
   set_member dump.sql.zst | restore_compressed_dump || stop 3 'falló la restauración del volcado'
   set_member structure.sql | sql taller || stop 3 'falló la restauración de las tablas efímeras'
@@ -332,6 +348,7 @@ full_restore() {
   build_images
   start_worker
   download_and_decrypt
+  export_set
   start_database
   restore_set
   compare_with_manifest

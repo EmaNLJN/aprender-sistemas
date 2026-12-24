@@ -38,7 +38,12 @@ failures=0
 secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 
 compose() {
-  docker compose -p "$project" --env-file "$work/env" -f compose.yaml -f docker/compose.public.yaml \
+  compose_of "$project" "$@"
+}
+compose_of() {
+  compose_project=$1
+  shift
+  docker compose -p "$compose_project" --env-file "$work/env" -f compose.yaml -f docker/compose.public.yaml \
     -f docker/compose.backup-test.yaml ${BACKUP_CHECK_COMPOSE_OVERRIDE:+-f "$BACKUP_CHECK_COMPOSE_OVERRIDE"} "$@"
 }
 
@@ -49,8 +54,12 @@ cleanup() {
   docker rm -f "$tool" "$victim" "$tls" >/dev/null 2>&1
   for leftover in $(docker ps -aq --filter "name=^$restore_prefix-"); do docker rm -f -v "$leftover" >/dev/null 2>&1; done
   for leftover in $(docker network ls -q --filter "name=^$restore_prefix-"); do docker network rm "$leftover" >/dev/null 2>&1; done
-  compose down -v --remove-orphans >/dev/null 2>&1
-  docker image rm "$backup_image" "$php_image" "$project-migrate" >/dev/null 2>&1
+  for owned in "$project" "$project-recovered" "$project-rewound"; do
+    compose_of "$owned" down -v --remove-orphans >/dev/null 2>&1
+    docker image rm "$owned-migrate" >/dev/null 2>&1
+  done
+  docker volume rm "$project-old-mysql" >/dev/null 2>&1
+  docker image rm "$backup_image" "$php_image" >/dev/null 2>&1
   rm -rf "$work"
   echo "backup-check: $(($(date +%s) - started_at)) s"
   exit "$status"
@@ -595,6 +604,94 @@ check 'ni aparece después' no_plaintext
 exits 0 'y el cerrojo quedó libre' once_with BACKUP_LOCK_WAIT_SECONDS=5
 check 'no quedan contenedores ni redes de restauración' equals \
   "$(docker ps -aq --filter "name=^$restore_prefix-")$(docker network ls -q --filter "name=^$restore_prefix-")" ''
+
+echo '--- recuperar el taller de verdad: exportar en la máquina que tiene la clave'
+# A password that only this run knows, so that the recovered taller can be signed in to.
+password=$(secret)
+hash=$(compose exec -T php php -r 'echo password_hash($argv[1], PASSWORD_BCRYPT, ["cost" => 12]);' "$password")
+echo "UPDATE taller.users SET password = '$hash' WHERE id IN (1, 3)" | root_sql
+# Account 3 is in the ledger of deletions and still in this database: the recovery has to delete it again.
+exercise=$(echo 'SELECT exercise_id FROM taller.exercise_progress WHERE user_id = 1 ORDER BY exercise_id LIMIT 1' | root_sql)
+in_tool 'rm -f /state/last-success.json'
+exits 0 'hay una copia de antes del desastre' backup_sh once
+set_directory=$work/set
+exits 0 '--export restaura de prueba y deja el conjunto descifrado' full_restore --export "$set_directory"
+check 'con sus cuatro archivos' equals "$(ls "$set_directory" | tr '\n' ' ')" 'dump.sql.zst ledger.tsv manifest.json structure.sql '
+check 'que sólo lee quien lo exportó' equals "$(ls -ld "$set_directory" "$set_directory"/* | cut -c5-10 | sort -u)" '------'
+check 'y avisa que son datos personales' said 'datos personales'
+exits 64 '--export no escribe en un directorio con cosas' full_restore --export "$set_directory"
+
+# After the copy: one change worth keeping and, later, the mistake that loses the progress.
+sleep 2
+echo "INSERT INTO taller.invitations (email, delivery, token_hash, expires_at, created_at, updated_at)
+  VALUES ('despues@example.test', 'link', REPEAT('c', 64), NOW(3) + INTERVAL 1 DAY, NOW(3), NOW(3))" | root_sql
+sleep 2
+before_mistake=$(echo 'SELECT DATE_FORMAT(UTC_TIMESTAMP(), "%Y-%m-%d %H:%i:%s")' | root_sql)
+sleep 2
+echo 'DELETE FROM taller.exercise_progress' | root_sql
+compose stop >/dev/null 2>&1
+
+recover() {
+  # recover <project> <arguments of restore.sh...>
+  recovered_project=$1
+  shift
+  env RESTORE_COMPOSE_PROJECT="$recovered_project" TALLER_ENV_FILE="$work/env" \
+    RESTORE_COMPOSE_FILE="compose.yaml:docker/compose.public.yaml:docker/compose.backup-test.yaml${BACKUP_CHECK_COMPOSE_OVERRIDE:+:$BACKUP_CHECK_COMPOSE_OVERRIDE}" \
+    sh docker/restore.sh "$@"
+}
+query_of() {
+  compose_of "$1" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B taller -e "$1"' query "$2"
+}
+# sign_in <email>: the status of POST /api/auth/login with the cookie and the CSRF token of a new visit.
+sign_in() {
+  base=http://127.0.0.1:$web_port
+  rm -f "$work/jar"
+  curl -q -s -o /dev/null -c "$work/jar" "$base/api/session"
+  xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$work/jar" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g')
+  printf '{"email":"%s","password":"%s"}' "$1" "$password" |
+    curl -q -s -o /dev/null -w '%{http_code}' -b "$work/jar" -c "$work/jar" -H 'Content-Type: application/json' \
+      -H 'Accept: application/json' -H "X-XSRF-TOKEN: $xsrf" --data-binary @- "$base/api/auth/login"
+}
+has_progress_on() {
+  curl -q -s -b "$work/jar" -H 'Accept: application/json' "http://127.0.0.1:$web_port/api/progress" | grep -q "$1"
+}
+
+echo '--- cargar en un host con el volumen vacío'
+recovered=$project-recovered
+mkdir "$work/incomplete"
+cp "$set_directory/manifest.json" "$work/incomplete/"
+exits 64 'un conjunto incompleto se rechaza' recover "$recovered" "$work/incomplete"
+check 'sin levantar nada' equals "$(compose_of "$recovered" ps -aq)" ''
+exits 0 'restore.sh carga la copia' recover "$recovered" "$set_directory"
+check 'reaplica las supresiones' said '1 cuenta borrada'
+check 'y deja el tráfico cerrado' equals "$(compose_of "$recovered" ps --status running --services)" mysql
+exits 3 'se niega a escribir sobre una base con tablas' recover "$recovered" "$set_directory"
+check 'y lo dice' said 'ya tiene tablas'
+exits 0 'abrir el tráfico' compose_of "$recovered" up -d --wait php
+exits 3 'con el tráfico abierto se niega' recover "$recovered" "$set_directory"
+check 'y dice qué está corriendo' said 'php'
+sleep 2
+check 'una cuenta de la copia ingresa' equals "$(sign_in ana@example.test)" 200
+check 'con su progreso' has_progress_on "$exercise"
+check 'la cuenta suprimida no ingresa' not equals "$(sign_in ceci@example.test)" 200
+check 'ni existe' equals "$(query_of "$recovered" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
+check 'lo posterior a la copia se perdió' equals \
+  "$(query_of "$recovered" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 0
+compose_of "$recovered" down >/dev/null 2>&1
+
+echo '--- hasta un momento dado, con el volumen dañado a mano (mismos comandos que la guía)'
+rewound=$project-rewound
+docker volume create "$project-old-mysql" >/dev/null
+docker run --rm --network none -v "${project}_mysql-data:/from:ro" -v "$project-old-mysql:/to" --entrypoint cp \
+  "$(sed -n 's/^x-mysql-image: &mysql-image //p' docker/compose.yaml)" -a /from/. /to/
+exits 64 'un volumen de binlog que no existe se rechaza' recover "$rewound" "$set_directory" --binlog-volume "$project-nothing"
+check 'y no lo crea' not docker volume inspect "$project-nothing"
+exits 0 'restore.sh recupera hasta antes del error' \
+  recover "$rewound" "$set_directory" --binlog-volume "$project-old-mysql" --until "$before_mistake"
+check 'el cambio posterior a la copia está' equals \
+  "$(query_of "$rewound" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 1
+check 'y el progreso, sin el borrado' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM exercise_progress')" 4
+check 'la cuenta suprimida tampoco vuelve' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
 
 if [ "$failures" -gt 0 ]; then
   echo "backup-check: $failures fallas" >&2
