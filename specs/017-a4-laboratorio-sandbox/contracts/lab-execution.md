@@ -196,10 +196,9 @@ No importa React. La usa sólo `app/lab/server-execution.ts`.
 ```ts
 export const labTransport: ExerciseTransport<ApiRunProgress>;
 export const labHarness: HarnessHolder;
-export const labProgramBuilder: ProgramBuilder;
 ```
 
-`lab.js` (o `app/legacy/lab-api.ts`, si F7b entró antes) los usa en las dos líneas de la raíz de composición de F7a.
+La raíz de composición del laboratorio (`app/legacy/lab-api.ts`) usa los dos. La vista arma la vista previa con `buildServerProgram` y la plantilla de `labHarness.current()`, y se suscribe con `labHarness.subscribe`.
 
 ## `qa/e2e`: el doble
 
