@@ -124,3 +124,55 @@ describe('diagnose', () => {
     expect(diagnose(stderr, 'go').explanation.startsWith(explanationStart)).toBe(true);
   });
 });
+
+describe('diagnose with an explanation of the server first (A4 FR-018)', () => {
+  const COMPILER = '\n\nerror[E0308]: mismatched types\nerror: expected one of `;`';
+
+  it.for([
+    {
+      reason: 'timeout',
+      explanation: 'La ejecución superó el tiempo límite del taller y se cortó.',
+      action:
+        'Revisá bucles que no terminan y esperas entre hilos o goroutines que nunca se destraban.',
+    },
+    {
+      reason: 'memory while running',
+      explanation: 'El programa usó más memoria de la que el taller permite.',
+      action: 'Buscá estructuras que crecen sin límite o copias grandes que no hacen falta.',
+    },
+    {
+      reason: 'memory while compiling',
+      explanation: 'La compilación usó más memoria de la que el taller permite.',
+      action: 'Simplificá tipos o macros muy anidados y volvé a ejecutar.',
+    },
+    {
+      reason: 'threads',
+      explanation: 'El programa lanzó más hilos de los que el taller permite.',
+      action: 'Reducí la cantidad de hilos o goroutines que corren a la vez.',
+    },
+    {
+      reason: 'cut output',
+      explanation:
+        'El programa imprimió más de lo que el taller puede leer, y la salida se cortó antes de las pruebas.',
+      action: 'Quitá impresiones de más (por ejemplo, dentro de un bucle) y volvé a ejecutar.',
+    },
+    {
+      reason: 'invalid evidence',
+      explanation:
+        'El programa terminó sin dejar correr todas las pruebas, o imprimió marcas que imitan las del taller.',
+      action:
+        'Revisá que tu código no termine el programa antes de tiempo (por ejemplo, con `exit`) ni imprima líneas que empiecen como las marcas de las pruebas.',
+    },
+  ])('the $reason explanation wins over the rules of the compiler', ({ explanation, action }) => {
+    expect(diagnose(explanation + COMPILER, 'rust')).toEqual({ explanation, action });
+    expect(diagnose(explanation, 'go')).toEqual({ explanation, action });
+  });
+
+  it('only counts an explanation at the start of the output', () => {
+    const late = 'warning: unused\nLa ejecución superó el tiempo límite del taller y se cortó.';
+
+    expect(diagnose(late, 'rust').explanation).toBe(
+      'La ejecución no terminó correctamente. La salida original, abajo, muestra el diagnóstico que necesitamos interpretar.',
+    );
+  });
+});

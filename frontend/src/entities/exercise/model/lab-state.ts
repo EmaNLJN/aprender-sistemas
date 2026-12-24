@@ -1,3 +1,4 @@
+import type { LabResultV1 } from './lab-result';
 import type { LabRecord } from './merge-record';
 import { mergeRecord } from './merge-record';
 import { testPassed } from './passing-evidence';
@@ -28,12 +29,16 @@ function isFiniteNumber(value: unknown): value is number {
   return Number.isFinite(value);
 }
 
-export function sanitizeResult(result: RawObject, exercise: Exercise) {
+function isAttemptId(value: unknown): value is number {
+  return Number.isSafeInteger(value) && (value as number) > 0;
+}
+
+export function sanitizeResult(result: RawObject, exercise: Exercise): LabResultV1 {
   const tests = exercise.tests.map((test) => ({
     id: test.id,
     passed: testPassed(result, test.id),
   }));
-  return {
+  const clean: LabResultV1 = {
     code: typeof result.code === 'string' ? result.code.slice(0, 30000) : '',
     success: result.success === true,
     stdout: String(result.stdout || '').slice(0, 12000),
@@ -44,6 +49,8 @@ export function sanitizeResult(result: RawObject, exercise: Exercise) {
     customTest: typeof result.customTest === 'string' ? result.customTest.slice(0, 3000) : '',
     customPassed: result.customPassed === true,
   };
+  if (isAttemptId(result.attemptId)) clean.attemptId = result.attemptId;
+  return clean;
 }
 
 export function sanitizeRecord(record: RawObject, exercise: Exercise): LabRecord {

@@ -1,3 +1,4 @@
+import type { LabResultV1 } from './lab-result';
 import { hasPassingEvidence } from './passing-evidence';
 
 interface ExerciseTests {
@@ -18,17 +19,7 @@ interface RunContext {
 }
 
 export interface RunOutcome {
-  result: {
-    code: string;
-    success: boolean;
-    stdout: string;
-    stderr: string;
-    transportError: boolean;
-    tests: { id: string; passed: boolean }[];
-    time: number;
-    customTest: string;
-    customPassed: boolean;
-  };
+  result: LabResultV1;
   solved: boolean;
 }
 

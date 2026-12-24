@@ -1,3 +1,4 @@
+import { SERVER_EXPLANATIONS } from './server-explanations';
 import type { ExerciseLanguage } from './types';
 
 export interface Diagnosis {
@@ -101,6 +102,8 @@ const FALLBACK: Diagnosis = {
 };
 
 export function diagnose(stderr: string, language: ExerciseLanguage): Diagnosis {
+  for (const { explanation, action } of Object.values(SERVER_EXPLANATIONS))
+    if (stderr.startsWith(explanation)) return { explanation, action };
   const rules = language === 'rust' ? RUST_RULES : GO_RULES;
   for (const [pattern, explanation, action] of rules)
     if (pattern.test(stderr)) return { explanation, action };
