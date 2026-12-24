@@ -450,6 +450,31 @@ describe('what a document left in the memory of the tab after the browser filled
   });
 });
 
+describe('«No es mío»', () => {
+  const V1 = '{"version":1,"records":{"rust-01":{"solvedAt":5}}}';
+
+  async function visit(userId: number, local: EnumerableStorage, tab: EnumerableStorage) {
+    const page = await newDocument();
+    await page.bootProgressSync(userId, environmentWith(local, tab));
+    return page.appProgressSync();
+  }
+
+  it('is not asked again in the same visit, and is in a new one, or to another account', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-laboratorio-v1', V1);
+    const tab = createMemoryStorage();
+
+    await (await visit(41, local, tab)).answerImport(false);
+
+    expect((await visit(41, local, tab)).state.getState().importQuestion).toBeNull();
+    expect((await visit(7, local, tab)).state.getState().importQuestion).not.toBeNull();
+    expect(
+      (await visit(41, local, createMemoryStorage())).state.getState().importQuestion,
+    ).not.toBeNull();
+    expect(local.getItem('taller-laboratorio-v1')).toBe(V1);
+  });
+});
+
 describe('«Salir», through the port of the account screens', () => {
   async function signingOut(local: EnumerableStorage, tab = createMemoryStorage()) {
     const page = await newDocument();

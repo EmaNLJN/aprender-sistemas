@@ -130,8 +130,28 @@ const v1Parsers: V1Parsers = {
 let engine: ProgressSyncEngine | null = null;
 let space = createSpaceStorage(0, createMemoryStorage());
 
+// «No es mío» holds for the visit: each page of the workshop is another document.
+const declinedKey = (userId: number): string => `taller-v1-ajeno:${userId}`;
+let declineV1: () => void = () => undefined;
+
+function rememberingTheRefusal(created: ProgressSyncEngine): ProgressSyncEngine {
+  return {
+    ...created,
+    answerImport(yes) {
+      const question = created.state.getState().importQuestion;
+      if (!yes && question?.stage === 'offer') declineV1();
+      return created.answerImport(yes);
+    },
+  };
+}
+
 export function appProgressSync(): ProgressSyncEngine {
-  engine ??= createProgressSync({
+  engine ??= rememberingTheRefusal(createEngine());
+  return engine;
+}
+
+function createEngine(): ProgressSyncEngine {
+  return createProgressSync({
     transport: createSyncTransport({
       client: apiClient,
       fetch: (input, init) => window.fetch(input, init),
@@ -152,7 +172,6 @@ export function appProgressSync(): ProgressSyncEngine {
     },
     randomFill: (bytes) => crypto.getRandomValues(bytes),
   });
-  return engine;
 }
 
 // The stores never open over the v1 keys: without an account space they keep what they hold here.
@@ -244,6 +263,8 @@ async function prepareProgressSync(
       return current === 'browser' ? 'browser' : current === 'blocked' ? 'blocked' : 'memory';
     },
   });
+  declineV1 = () => tab.setItem(declinedKey(userId), '1');
+  const offersV1 = local !== null && tab.getItem(declinedKey(userId)) === null;
   const contentVersion = publishedVersion() ?? sessionStore.getState().contentVersion ?? '';
   await sync.boot({
     userId,
@@ -251,7 +272,7 @@ async function prepareProgressSync(
     space,
     context: createProgressContext(getContent(), contentVersion, blankSnapshot, MILESTONE_IDS),
     v1: {
-      candidate: local === null ? null : readV1Candidate(local, V1_KEYS, userId),
+      candidate: offersV1 ? readV1Candidate(local, V1_KEYS, userId) : null,
       keys: V1_KEYS,
       parsers: v1Parsers,
       storage: local ?? createMemoryStorage(),
