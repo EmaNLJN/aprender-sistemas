@@ -149,6 +149,22 @@ describe('CodePhase', () => {
     expect(fakes.refreshEngines).not.toHaveBeenCalled();
   });
 
+  it('announces the review politely', () => {
+    renderPhase();
+
+    expect(document.getElementById('lab-review')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('previews the custom test as it is sent, without the spaces around it', () => {
+    fakes.records['rust-01'] = { customTest: '\u00a0\u2003x == 1\u00a0' };
+    renderPhase(
+      false,
+      fakeHarness({ rust: '{{#tests}}\n[{{expression}}]\n{{/tests}}', go: '{{code}}' }),
+    );
+
+    expect(document.getElementById('lab-program-source')!.textContent).toBe('[true]\n[x == 1]');
+  });
+
   it('keeps the review region when a run ends (X2)', () => {
     const view = renderPhase(true);
     const region = document.getElementById('lab-review');

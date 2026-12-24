@@ -22,6 +22,7 @@ export interface FakeRunsApi {
 export interface FakeRunClock extends RunClock {
   readonly waits: number[];
   time: number;
+  advance(ms: number): void;
 }
 
 export function createFakeRunsApi(now: () => number): FakeRunsApi {
@@ -63,14 +64,32 @@ export function createFakeRunsApi(now: () => number): FakeRunsApi {
   };
 }
 
+// `wait` and `advance` move the time; a timer of `after` only fires when one of them reaches it.
 export function createFakeRunClock(random = 0): FakeRunClock {
+  const timers = new Set<{ readonly at: number; readonly run: () => void }>();
+  const nextDue = (end: number) =>
+    [...timers].filter((timer) => timer.at <= end).sort((left, right) => left.at - right.at)[0];
   const clock: FakeRunClock = {
     time: 0,
     waits: [],
     now: () => clock.time,
     async wait(ms) {
       clock.waits.push(ms);
-      clock.time += ms;
+      clock.advance(ms);
+    },
+    after(ms, run) {
+      const timer = { at: clock.time + ms, run };
+      timers.add(timer);
+      return () => void timers.delete(timer);
+    },
+    advance(ms) {
+      const end = clock.time + ms;
+      for (let timer = nextDue(end); timer !== undefined; timer = nextDue(end)) {
+        timers.delete(timer);
+        clock.time = timer.at;
+        timer.run();
+      }
+      clock.time = end;
     },
     random: () => random,
   };

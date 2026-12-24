@@ -6,11 +6,7 @@ import { reloadDocument } from '../../shared/lib/reload-document';
 import { wait } from '../../shared/lib/wait';
 import { apiClient } from '../account/api-client';
 
-function askToSignIn(accountId: number | null): void {
-  if (accountId === null) {
-    void requestSignIn({ presentation: 'dialog', reason: 'expired' });
-    return;
-  }
+function askToSignIn(accountId: number): void {
   void reauthenticate(accountId, { requestSignIn, reloadDocument });
 }
 
@@ -19,7 +15,15 @@ export const labTransport = createApiRunsTransport({
   currentAccount: () => sessionStore.getState().user?.id ?? null,
   askToSignIn,
   newRunId: () => crypto.randomUUID(),
-  clock: { now: () => Date.now(), wait, random: () => Math.random() },
+  clock: {
+    now: () => Date.now(),
+    wait,
+    after: (ms, run) => {
+      const timer = setTimeout(run, ms);
+      return () => clearTimeout(timer);
+    },
+    random: () => Math.random(),
+  },
 });
 
 export const labHarness = createHarnessHolder({

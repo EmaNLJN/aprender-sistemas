@@ -5,6 +5,7 @@ import {
   decidePoll,
   decideSubmit,
   NETWORK,
+  OFFLINE_START,
   type PollDecision,
   type SubmitDecision,
 } from './run-decisions';
@@ -16,6 +17,7 @@ import {
   SUBMIT_RETRY_DELAYS_MS,
   TURN_LIMIT_MS,
   pollDelayMs,
+  pollRetryDelayMs,
   turnDelayMs,
 } from './run-schedule';
 import { verdictOfRun } from './run-verdict';
@@ -24,13 +26,14 @@ import { FINAL_STATUSES, type ServerRun } from './server-run';
 export interface RunClock {
   now(): number;
   wait(ms: number, signal: AbortSignal): Promise<void>;
+  after(ms: number, run: () => void): () => void;
   random(): number;
 }
 
 export interface ApiRunsTransportOptions {
   readonly client: Pick<ApiClient, 'get' | 'send'>;
   readonly currentAccount: () => number | null;
-  readonly askToSignIn: (accountId: number | null) => void;
+  readonly askToSignIn: (accountId: number) => void;
   readonly newRunId: () => string;
   readonly clock: RunClock;
 }
@@ -85,12 +88,22 @@ class ServerRunSession {
     private readonly options: ApiRunsTransportOptions,
     private readonly request: RunRequest,
     private readonly report: ReportProgress<ApiRunProgress>,
+    private readonly accountId: number,
   ) {
     this.startedAt = options.clock.now();
   }
 
   async execute(): Promise<RunVerdict> {
     this.throwIfAborted();
+    const stopNotice = this.scheduleDelayNotice();
+    try {
+      return await this.submitAndFollow();
+    } finally {
+      stopNotice();
+    }
+  }
+
+  private async submitAndFollow(): Promise<RunVerdict> {
     const submitted = await this.submit(this.body());
     if ('verdict' in submitted) return submitted.verdict;
     try {
@@ -99,6 +112,20 @@ class ServerRunSession {
       if (this.request.signal.aborted) this.cancelQuietly(submitted.run.id);
       throw error;
     }
+  }
+
+  // A timer of its own, so that the notice also shows while a request hangs (FR-006).
+  private scheduleDelayNotice(): () => void {
+    const cancel = this.options.clock.after(DELAY_NOTICE_MS, () => {
+      this.delayed = true;
+      this.publish();
+    });
+    const { signal } = this.request;
+    signal.addEventListener('abort', cancel, { once: true });
+    return () => {
+      cancel();
+      signal.removeEventListener('abort', cancel);
+    };
   }
 
   private body(): SubmitBody {
@@ -153,7 +180,6 @@ class ServerRunSession {
     const state: PollState = { polls: 0, failingSince: null, nextDelay: pollDelayMs(0) };
     for (;;) {
       if (FINAL_STATUSES.has(run.status)) return verdictOfRun(run, this.request.exercise);
-      this.show(phaseOf(run));
       if (this.options.clock.now() - this.startedAt >= SAFETY_NET_MS) {
         this.cancelQuietly(run.id);
         return this.failure(WORKSHOP_FAILURE);
@@ -163,14 +189,12 @@ class ServerRunSession {
       if (decision.kind === 'stop') return this.stop(decision.message, decision.signIn);
       if (decision.kind === 'run') {
         run = decision.run;
+        if (!FINAL_STATUSES.has(run.status)) this.show(phaseOf(run));
         state.failingSince = null;
         state.nextDelay = pollDelayMs(state.polls);
       } else {
         if (this.failingTooLong(state)) return this.failure(NETWORK);
-        state.nextDelay =
-          decision.retryAfterSeconds === null
-            ? pollDelayMs(state.polls)
-            : decision.retryAfterSeconds * 1000;
+        state.nextDelay = pollRetryDelayMs(state.polls, decision.retryAfterSeconds);
       }
     }
   }
@@ -191,17 +215,7 @@ class ServerRunSession {
   }
 
   private async pause(ms: number): Promise<void> {
-    const { clock } = this.options;
-    const untilNotice = Math.max(0, this.startedAt + DELAY_NOTICE_MS - clock.now());
-    if (!this.delayed && untilNotice < ms) {
-      await clock.wait(untilNotice, this.request.signal);
-      this.throwIfAborted();
-      this.delayed = true;
-      this.publish();
-      await clock.wait(ms - untilNotice, this.request.signal);
-    } else {
-      await clock.wait(ms, this.request.signal);
-    }
+    await this.options.clock.wait(ms, this.request.signal);
     this.throwIfAborted();
   }
 
@@ -217,7 +231,7 @@ class ServerRunSession {
   }
 
   private stop(message: string, signIn: boolean): RunVerdict {
-    if (signIn) this.options.askToSignIn(this.options.currentAccount());
+    if (signIn) this.options.askToSignIn(this.accountId);
     return this.failure(message);
   }
 
@@ -232,8 +246,7 @@ class ServerRunSession {
   }
 
   private asUser(): ApiRequestOptions {
-    const account = this.options.currentAccount();
-    return account === null ? {} : { asUser: account };
+    return { asUser: this.accountId };
   }
 
   private throwIfAborted(): void {
@@ -246,6 +259,10 @@ export function createApiRunsTransport(
 ): ExerciseTransport<ApiRunProgress> {
   return {
     countsLocalAttempts: false,
-    run: (request, report) => new ServerRunSession(options, request, report).execute(),
+    async run(request, report) {
+      const accountId = options.currentAccount();
+      if (accountId === null) return { kind: 'transport-failure', message: OFFLINE_START };
+      return new ServerRunSession(options, request, report, accountId).execute();
+    },
   };
 }

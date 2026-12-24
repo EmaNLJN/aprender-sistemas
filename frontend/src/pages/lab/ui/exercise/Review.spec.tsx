@@ -57,10 +57,18 @@ describe('the review while a run waits (A4 FR-036 and FR-039)', () => {
 
     expect(view.line()).toHaveTextContent('Ejecutando código real…');
     expect(view.line()).toHaveAttribute('aria-live', 'off');
-    expect(view.announcement()).toHaveTextContent('Ejecutando código real…');
+    expect(view.announcement()).toBeEmptyDOMElement();
     expect(view.announcement()).toHaveClass('sr-only');
     expect(view.delay()).not.toBeVisible();
     expect(view.delay()).toHaveClass('coach-callout');
+  });
+
+  it('announces the run once the server says that it runs', () => {
+    const view = renderRunning();
+
+    view.report({ phase: { kind: 'running' }, delayed: false });
+
+    expect(view.announcement()).toHaveTextContent('Ejecutando código real…');
   });
 
   it('a new place in the queue changes the line, not the announcement nor the button', () => {

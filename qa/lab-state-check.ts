@@ -497,6 +497,7 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
   if (options.fetch) window.fetch = options.fetch;
   loadLabCatalogs(context);
   const module = loadLab(context);
+  module.sessionStore.getState().applyUser({ id: 41 });
   module.announceWith((message) => notices.push(message));
   return {
     lab: window.TallerLab as TallerLabApi,
