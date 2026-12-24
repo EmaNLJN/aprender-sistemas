@@ -231,6 +231,39 @@ describe('what the engine hears from the browser', () => {
   });
 });
 
+describe('a page restored by «Atrás»', () => {
+  async function restoredPage(shared: boolean) {
+    const local = createMemoryStorage();
+    if (shared) local.setItem('taller-v2-compartida:41', '1');
+    stubWindow(local);
+    const page = await newDocument();
+    await page.bootProgressSync(41);
+    return local;
+  }
+
+  it('starts again on a shared computer, whoever is in', async () => {
+    const local = await restoredPage(true);
+    local.setItem('taller-v2-cuenta', '41');
+
+    fire('pageshow', { persisted: false });
+    expect(reload).not.toHaveBeenCalled();
+    fire('pageshow', { persisted: true });
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts again in the browser mode only when its account is no longer the one of here', async () => {
+    const local = await restoredPage(false);
+
+    fire('pageshow', { persisted: true });
+    expect(reload).not.toHaveBeenCalled();
+    local.removeItem('taller-v2-cuenta');
+    fire('pageshow', { persisted: true });
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('what another tab does with the space', () => {
   // A booted document of account 41, listening to the browser.
   async function listeningPage() {

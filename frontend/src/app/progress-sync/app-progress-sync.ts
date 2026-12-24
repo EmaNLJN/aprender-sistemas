@@ -36,6 +36,7 @@ import { createProgressContext } from './progress-context';
 import {
   REMEMBERED_ACCOUNT_KEY,
   forgetRememberedAccount,
+  readRememberedAccount,
   rememberAccount,
 } from './remembered-account';
 import { progressStores } from './store-adapters';
@@ -75,6 +76,14 @@ function followOtherTab(
     reloadDocument();
 }
 
+// A page that «Atrás» brings back shows what it had: not to be trusted unless the browser keeps the
+// space and it is still of this account.
+function onRestored(engine: ProgressSyncEngine, userId: number, persisted: boolean): void {
+  if (!persisted) return;
+  const here = readRememberedAccount(browserEnvironment.localStorage());
+  if (engine.state.getState().mode !== 'browser' || here !== userId) reloadDocument();
+}
+
 // A document that found the browser full went on in the memory of the tab: what it holds goes back
 // when it fits, and the tab goes on in memory while it does not.
 function takeBackFromTab(
@@ -107,6 +116,7 @@ export const browserEnvironment: ProgressEnvironment = {
     }
   },
   listen(engine, userId) {
+    window.addEventListener('pageshow', ({ persisted }) => onRestored(engine, userId, persisted));
     window.addEventListener('storage', (event) =>
       followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
     );
