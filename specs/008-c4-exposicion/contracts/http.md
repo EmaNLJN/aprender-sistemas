@@ -30,7 +30,7 @@ Cada respuesta las lleva, una sola vez, con estos valores exactos. `Strict-Trans
 | 3 | Un 404 de Nginx | `GET /no-existe` | 404 | |
 | 4 | `/api/` con éxito | `GET /api/up` | 200 | |
 | 5 | `/api/` con un 404 de Laravel | `GET /api/no-existe` | 404 | JSON `{message, code}` |
-| 6 | `/api/` con un 419 de Laravel | `POST /api/auth/login` desde el mismo origen, sin token | 419 | Con la cookie de sesión que Laravel abre |
+| 6 | `/api/` con un 419 de Laravel | `POST /api/auth/login` sin `Sec-Fetch-Site` y sin token | 419 | Con la cookie de sesión que Laravel abre. Con `Sec-Fetch-Site: same-origin`, Laravel 13 acepta el pedido sin token |
 | 7 | La salud | `GET /healthz` | 200 | `ok` |
 | 8 | La redirección del puerto 80 | `GET http://<dominio>/ruta?x=1` | 301 | `Location: https://<dominio>/ruta?x=1`; sin HSTS (sólo por HTTPS) |
 | 9 | El cuerpo demasiado grande | `POST /api/runs` con más de 192 KiB | 413 | De Nginx |
@@ -43,7 +43,7 @@ Las clases 1 a 8 son las de SC-003. La 8 no lleva HSTS; las demás, si salen por
 ## La política de caché del front
 
 - `index.html`: `Cache-Control: no-cache`, sin validadores y con el nonce de la respuesta (FR-021).
-- Los archivos de `dist/assets/`: `Cache-Control: public, max-age=31536000, immutable`.
+- Los archivos de `dist/assets/`: `Cache-Control: public, max-age=31536000, immutable`, sólo cuando se sirven. Un 404 ahí no lleva `Cache-Control`: durante un despliegue quedaría guardado un año.
 - El resto de `dist/` (los avisos de licencia, el ícono): los valores por omisión de Nginx, con las seis cabeceras.
 - Los contenidos del currículo sólo salen por `/api/` con sesión (FR-022): `/content/` y `/content/curriculum.<versión>.json` responden 404.
 

@@ -182,6 +182,8 @@ add_header Cross-Origin-Opener-Policy same-origin always;
 - `ngx_http_sub_module` no se compila por omisión: V2 comprueba con `nginx -V` que la imagen lo tiene.
 - Lo que el nonce cubre en el taller es el `<style>` que CodeMirror arma al montarse. Los scripts no lo necesitan: `script-src 'self'` no admite ninguno en línea.
 
+**Lo que corrigió la implementación (T009).** `etag off` no alcanza: un pedido con `If-Modified-Since` igual a la fecha del archivo recibía un 304, con un nonce nuevo contra el cuerpo guardado, y hace falta `if_modified_since off`. `Cache-Control` de `/assets/` va sin `always`. Las ubicaciones con nombre que devuelven JSON vacían `types`: si no, la extensión del pedido (`.js`, `.html`) les cambiaba el tipo.
+
 **Alternativas descartadas.** Un hash del `<style>` de CodeMirror (el contenido cambia con cada versión del editor), `no-store` en `index.html` (FR-021 pide `no-cache`), un nonce generado en PHP (el HTML no pasa por PHP).
 
 ## R9. El cierre de sesión por CSRF

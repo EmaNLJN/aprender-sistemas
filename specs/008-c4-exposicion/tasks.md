@@ -24,7 +24,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 
 *Parten de S1. Dentro de la onda: T014 antes de la verificación de T018, y T018 antes de T015. T014 y T018 extienden lo que dejó C3c.*
 
-- [ ] T009 [P] [US3] Cabeceras en los cuatro bloques de la API, nonce, caché, cierre por CSRF, `connect-src` atado al cliente de Playgrounds y el primer escalón de los límites en `docker/nginx/` y `qa/nginx-headers-check.ts` (FR-013, FR-015, FR-016, FR-021, FR-025, FR-028; plan 2.1)
+- [x] T009 [P] [US3] Cabeceras en los cuatro bloques de la API, nonce, caché, cierre por CSRF, `connect-src` atado al cliente de Playgrounds y el primer escalón de los límites en `docker/nginx/` y `qa/nginx-headers-check.ts` (FR-013, FR-015, FR-016, FR-021, FR-025, FR-028; plan 2.1)
 - [ ] T010 [US1] La configuración pública y la imagen: plantillas, entrypoint y módulo ACME en `docker/nginx/public/` y `frontend/Dockerfile` (FR-004 a FR-009, FR-012; plan 2.2)
 - [x] T011 [P] [US3] Sin `vite-plugin-singlefile`, con `codeSplitting: false` y `cssCodeSplit: false`: `frontend/vite.config.ts`, `qa/build-check.ts` (`BOOT_SIZE_LIMIT` 1 500 000 y el HTML bajo 20 000) y `qa/lib/built-page.ts` (FR-020, FR-023; SC-013; plan 3.1)
 - [x] T012 [US3] El nonce en el editor: `frontend/src/shared/lib/csp-nonce.ts` y `create-code-editor.ts` (FR-018; plan 3.2)
