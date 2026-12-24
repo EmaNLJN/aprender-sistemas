@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../../entities/session';
@@ -93,5 +93,23 @@ describe('the entry to the administration', () => {
     await user.click(screen.getByRole('button', { name: 'Cerrar la administración de prueba' }));
     expect(screen.queryByRole('button', { name: 'Cerrar la administración de prueba' })).toBeNull();
     expect(entry).toHaveFocus();
+  });
+
+  it('takes the administration away when the account stops being an admin', async () => {
+    const { user, entry } = renderMenu(OLGA);
+    await user.click(entry);
+    await user.click(screen.getByRole('button', { name: 'Administrar el taller' }));
+    act(() => sessionStore.setState({ user: ANA }));
+    expect(screen.queryByRole('button', { name: 'Cerrar la administración de prueba' })).toBeNull();
+    expect(entry).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the two links of «Tu cuenta» apart', async () => {
+    const { user, entry } = renderMenu(OLGA);
+    await user.click(entry);
+    const privacy = screen.getByRole('button', { name: 'Aviso de privacidad' });
+    const administer = screen.getByRole('button', { name: 'Administrar el taller' });
+    expect(privacy.parentElement).toBe(administer.parentElement);
+    expect(privacy.parentElement).toHaveClass('account-links');
   });
 });
