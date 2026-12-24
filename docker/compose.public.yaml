@@ -73,9 +73,12 @@ services:
       - ALL
     mem_limit: 256m
     pids_limit: 64
+    # Its loop copies the database as soon as it starts: on a new volume, only after it has its tables.
     depends_on:
       mysql:
         condition: service_healthy
+      grants:
+        condition: service_completed_successfully
     restart: unless-stopped
     logging: *logging
 

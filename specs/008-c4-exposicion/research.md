@@ -309,6 +309,16 @@ Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` env�
 
 **El spool** guarda sólo lo que todavía no salió, con un tope (`BACKUP_SPOOL_MAX_MIB`, 2 048 por omisión): si no entra una copia más, el respaldo falla con un mensaje claro y no borra lo que está esperando (FR-041).
 
+**Resultado (T016 y T017, 2026-12-24).** La imagen pesa 307 MB comprimida (`mysql:9.7`, 263 MB). Con el contenido actual y datos inventados, el objeto cifrado pesa 379 KB. La restauración completa contra un S3 local tarda de 18 a 22 s, incluidos el arranque del MySQL descartable y `taller:reapply-deletions`, y compara 46 tablas sin diferencias. El simulacro tarda 13 a 14 s y recupera con el binlog las 20 sesiones posteriores al volcado. `backup-check.sh` corre 136 casos en unos 5 minutos.
+
+**Lo que cambió al implementarlo.**
+- **El cerrojo** guarda generaciones (`/spool/.lock/<n>/`) con una marca que se toca mientras corre: si el contenedor muere, otro lo toma a los 60 segundos y borra el volcado sin cifrar que haya quedado.
+- **El volcado** tiene que terminar en `-- Dump completed`, además de salir bien y no traer errores.
+- **Primero sube lo pendiente y después mira el lugar:** al revés, un spool lleno no se vaciaba nunca.
+- **El manifiesto** suma `absentTables`, las tablas que la base todavía no tiene (un primer despliegue que se cortó).
+- **La sonda del destino** escribe en `<prefijo>/probe/` y no usa `rclone deletefile` ni `cat`, que listan antes de actuar y darían un rechazo falso.
+- **`backup` espera a `grants`:** su bucle respalda apenas arranca, y en un volumen nuevo la base todavía estaría vacía.
+
 ## R16. El destino
 
 **Decisión.** Cualquier almacenamiento compatible con la API de S3, por `rclone` configurado con variables de entorno (`RCLONE_CONFIG_DEST_TYPE=s3`, `…_PROVIDER=Other`, `…_ENDPOINT`, `…_REGION`, `…_ACCESS_KEY_ID`, `…_SECRET_ACCESS_KEY`), sin un archivo de configuración con secretos. Sube con `rclone copyto --no-check-dest --s3-no-check-bucket --s3-no-head`, para que funcione con una credencial que sólo puede `PutObject`: sin listar, sin `HEAD` y sin comprobar el bucket. El servidor valida la integridad del envío (`Content-MD5` en los envíos simples y por parte en los multiparte); la integridad de lo guardado la prueba la restauración mensual.

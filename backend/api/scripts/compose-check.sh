@@ -166,6 +166,8 @@ check_public_backup() {
   expect "$model" '[.services.backup.volumes[] | .source + ":" + .target] == ["backup-spool:/spool", "backup-state:/state"]' \
     'backup monta sólo su spool y su estado, sin el socket de Docker'
   expect "$model" '.services.backup.depends_on.mysql.condition == "service_healthy"' 'backup espera a mysql sano'
+  expect "$model" '.services.backup.depends_on.grants.condition == "service_completed_successfully"' \
+    'backup espera a que la base esté migrada'
   expect "$model" '.services.backup.environment | .DB_USER == "taller_backup" and .DB_HOST == "mysql"' \
     'backup entra como taller_backup'
   expect "$model" '.services.backup.environment.BACKUP_TIME == "06:00"' 'el respaldo nocturno es a las 06:00 UTC'

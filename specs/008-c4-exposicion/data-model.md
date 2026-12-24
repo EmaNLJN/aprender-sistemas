@@ -187,6 +187,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
     "users": { "rows": { "before": 12, "after": 12 }, "checksum": { "before": 2193834017, "after": 2193834017 } },
     "exercises": { "rows": { "before": 274, "after": 274 } }
   },
+  "absentTables": [],
   "ledger": { "present": true, "rows": 3 }
 }
 ```

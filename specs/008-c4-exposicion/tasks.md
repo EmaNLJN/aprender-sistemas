@@ -36,7 +36,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 
 *T016 espera el lote 2 de descargas y el servicio `backup` de T019.*
 
-- [ ] T016 [P] [US6] La imagen y el script de respaldo con su check contra un S3 local en `docker/backup/` y `backend/api/scripts/backup-check.sh` (FR-011, FR-034 a FR-037, FR-039 a FR-041, FR-047; SC-009; plan 5.1)
+- [x] T016 [P] [US6] La imagen y el script de respaldo con su check contra un S3 local en `docker/backup/` y `backend/api/scripts/backup-check.sh` (FR-011, FR-034 a FR-037, FR-039 a FR-041, FR-047; SC-009; plan 5.1)
 - [ ] T017 [US6] La restauración completa y el simulacro de recuperación a un punto en el tiempo en `backend/api/scripts/restore-check.sh` (FR-037, FR-038, FR-042; SC-008; plan 5.2)
 
 ## Phase 5: User Story 1 y 7 - Compose y operación (Priority: P1 y P2) — dueño K (onda 2)
