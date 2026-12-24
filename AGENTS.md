@@ -5,7 +5,8 @@
 Taller educativo en español con ejercicios de Rust/Go y simulaciones de Sistemas.
 La interfaz migra por funcionalidades a **React con TypeScript/TSX**; Vite construye
 el HTML y Nginx lo sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/` (ADR 0004), que
-da el contenido a quien tiene sesión. Los compiladores son los Playgrounds oficiales.
+da el contenido a quien tiene sesión. El código del alumno se compila y
+se ejecuta en el sandbox propio, por `/api/runs` (ADR 0005, A4).
 Atlas, Proyecto, Sistemas, Campaña, Recorrido, Biblioteca y Laboratorio ya están migradas, cada una con su
 adaptador legacy temporal; el shell (`frontend/app.js`) es lo que falta.
 

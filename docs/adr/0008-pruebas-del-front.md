@@ -234,3 +234,9 @@ detalles que el ADR no fijaba o que no se sostenían tal cual al probarlos contr
   `vi.resetModules()` e importa con `import()` dinámico el almacén, la página y, si usa nuqs,
   `nuqs/adapters/testing`: así cada caso tiene su instancia y todos comparten la misma.
 - **nuqs** no espera al spike de F10: entró con F5 y la Biblioteca lo usa para sus filtros.
+
+## Nota (A4, la ejecución en el sandbox propio)
+
+- Los Playgrounds ya no existen en el front, y `runner-check` y `runtime-check` se retiraron. Las
+  E2E simulan `/api/runs` con `compiler-double.ts` sobre el doble de la API (`api-double.ts`), y la
+  red estricta sigue abortando todo pedido fuera del servidor de pruebas.
