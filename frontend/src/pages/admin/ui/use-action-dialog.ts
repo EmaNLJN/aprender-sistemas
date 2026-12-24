@@ -22,7 +22,8 @@ const useActionDialog = (
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
 
   const open = (request: DialogRequest, opener: HTMLElement | null): void => {
-    setDialog({ ...request, opener });
+    announce('');
+    setDialog((current) => current ?? { ...request, opener });
   };
 
   const finish = (end: DialogEnd): void => {

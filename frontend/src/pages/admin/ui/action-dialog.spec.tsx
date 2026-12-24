@@ -314,16 +314,23 @@ describe('the focus after the dialog', () => {
 });
 
 describe('the links', () => {
-  const links: DialogStart = {
-    kind: 'links',
+  const BATCH: DialogStart = {
+    kind: 'send',
     title: 'Crear las invitaciones',
-    entries: [BETO, CARLA],
+    pendingLabel: 'Creando…',
+    handBack: () => {},
   };
-  const done = () => Promise.resolve<ActionResult>({ kind: 'done' });
+
+  async function renderLinks(entries: readonly InviteEntry[], onFinish = vi.fn()) {
+    const send = () => Promise.resolve<ActionResult>({ kind: 'links', entries });
+    const rendered = renderAdmin(dialogWith(BATCH, send, onFinish), []);
+    await screen.findByRole('button', { name: 'Listo' });
+    return rendered;
+  }
 
   it('asks before closing while links are on screen, with Esc and with «Listo»', async () => {
     const onFinish = vi.fn();
-    const { user } = renderAdmin(dialogWith(links, done, onFinish), []);
+    const { user } = await renderLinks([BETO, CARLA], onFinish);
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
     expect(screen.getByText('¿Cerrar? Los enlaces no se vuelven a mostrar.')).toBeInTheDocument();
     const back = screen.getByRole('button', { name: 'Volver' });
@@ -337,18 +344,16 @@ describe('the links', () => {
 
   it('closes at once when there is no link to lose', async () => {
     const onFinish = vi.fn();
-    const start: DialogStart = {
-      kind: 'links',
-      title: 'Crear las invitaciones',
-      entries: [{ email: 'ana@x.com', result: 'user_exists', link: null }],
-    };
-    const { user } = renderAdmin(dialogWith(start, done, onFinish), []);
+    const { user } = await renderLinks(
+      [{ email: 'ana@x.com', result: 'user_exists', link: null }],
+      onFinish,
+    );
     await user.click(screen.getByRole('button', { name: 'Listo' }));
     expect(onFinish).toHaveBeenCalledWith('done');
   });
 
   it('copies one link and all of them, one line per invitation', async () => {
-    const { user } = renderAdmin(dialogWith(links, done), []);
+    const { user } = await renderLinks([BETO, CARLA]);
     await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
     expect(await navigator.clipboard.readText()).toBe('http://localhost:8080/#invitacion=b');
     expect(screen.getByRole('status')).toHaveTextContent('Copiado.');
@@ -359,7 +364,7 @@ describe('the links', () => {
   });
 
   it('leaves the link selected and says how to copy it when there is no clipboard', async () => {
-    const { user } = renderAdmin(dialogWith(links, done), []);
+    const { user } = await renderLinks([BETO, CARLA]);
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -370,9 +375,9 @@ describe('the links', () => {
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
   });
 
-  it('counts a close forced by the browser as «Cerrar igual»', () => {
+  it('counts a close forced by the browser as «Cerrar igual»', async () => {
     const onFinish = vi.fn();
-    renderAdmin(dialogWith(links, done, onFinish), []);
+    await renderLinks([BETO, CARLA], onFinish);
     fireEvent(screen.getByRole('dialog'), new Event('close'));
     expect(onFinish).toHaveBeenCalledWith('done');
   });

@@ -1,8 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accessRequests } from '../../../features/sign-in';
+import type { FetchLike } from '../../../shared/api/http';
+import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { adminInvitationBodyFactory, pageBody } from '../model/admin.factory';
 import InvitationsSection from './InvitationsSection';
-import { OLGA, pathsOf, renderAdmin, signInAs, stubDialogs } from './render-admin';
+import { OLGA, pathsOf, renderAdmin, renderWithFetch, signInAs, stubDialogs } from './render-admin';
 
 const PENDING_ADMIN = adminInvitationBodyFactory.build({
   id: 7,
@@ -48,6 +51,37 @@ function submitButton() {
 
 function renderSection(replies: Parameters<typeof renderAdmin>[1]) {
   return renderAdmin(<InvitationsSection ownId={OLGA.id} />, replies);
+}
+
+function renderGated(replies: readonly FakeReply[]) {
+  const calls: string[] = [];
+  const bodies: unknown[] = [];
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const queue = [...replies];
+  const answer = (status: number, json: unknown) =>
+    new Response(JSON.stringify(json ?? {}), { status });
+  const isRead = (method: string | undefined) => method === undefined || method === 'GET';
+  const fetch: FetchLike = async (path, init) => {
+    calls.push(`${init.method ?? 'GET'} ${path}`);
+    if (isRead(init.method)) return answer(200, pageBody([FROM_CONSOLE]));
+    if (path === '/api/admin/invitations') {
+      bodies.push(JSON.parse(String(init.body)));
+      if (bodies.length === 1) await gate;
+    }
+    const reply = queue.shift();
+    return answer(reply?.status ?? 500, reply?.json);
+  };
+  const user = renderWithFetch(<InvitationsSection ownId={OLGA.id} />, fetch);
+  return { user, calls, bodies, release: () => release() };
+}
+
+async function sendOneBatch(user: ReturnType<typeof renderGated>['user']) {
+  await user.type(emailsField(), 'beto@x.com');
+  await user.click(submitButton());
+  return screen.findByRole('dialog', { name: 'Crear las invitaciones' });
 }
 
 beforeAll(stubDialogs);
@@ -309,5 +343,87 @@ describe('inviting', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Podés volver a intentar en');
     expect(submitButton()).toBeDisabled();
     expect(emailsField()).toHaveValue('beto@x.com');
+  });
+});
+
+describe('the batch on its way', () => {
+  const RESULTS = { status: 200, json: { data: [CREATED] } };
+
+  it('waits in a modal that cannot be closed and shows the links in that same dialog', async () => {
+    const { user, release } = renderGated([RESULTS]);
+    const dialog = await sendOneBatch(user);
+    expect(dialog).toHaveTextContent('Creando…');
+    expect(within(dialog).queryByRole('button')).toBeNull();
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(dialog).toBeInTheDocument();
+    release();
+    await waitFor(() => expect(dialog).toHaveAccessibleName('Resultado'));
+    expect(screen.getByRole('textbox', { name: 'Enlace de beto@x.com' })).toHaveValue(CREATED.url);
+  });
+
+  it.each(['Revocar', 'Reenviar'])(
+    'is not replaced by «%s» on a row, so its links are not lost',
+    async (action) => {
+      const { user, release, calls } = renderGated([RESULTS]);
+      const row = await screen.findByRole('button', {
+        name: `${action} la invitación de beto@x.com`,
+      });
+      const dialog = await sendOneBatch(user);
+      await user.click(row);
+      expect(screen.getAllByRole('dialog')).toEqual([dialog]);
+      expect(dialog).toHaveAccessibleName('Crear las invitaciones');
+      release();
+      await waitFor(() => expect(dialog).toHaveAccessibleName('Resultado'));
+      expect(calls.filter((call) => call.includes('/invitations/8'))).toEqual([]);
+    },
+  );
+
+  it('repeats the same batch after the password, and nothing else', async () => {
+    const { user, release, calls, bodies } = renderGated([
+      { status: 423, json: LOCKED },
+      { status: 201, json: {} },
+      RESULTS,
+    ]);
+    const resend = await screen.findByRole('button', {
+      name: 'Reenviar la invitación de beto@x.com',
+    });
+    const dialog = await sendOneBatch(user);
+    await user.click(resend);
+    release();
+    await user.type(await screen.findByLabelText('Tu contraseña'), 'una frase larga');
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(dialog).toHaveAccessibleName('Resultado'));
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(calls.filter((call) => call.includes('resend'))).toEqual([]);
+  });
+
+  it('closes the dialog to show in the form what has to be corrected', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      invalid({ 'emails.0': ['Este email no es válido.'] }),
+    ]);
+    await user.type(emailsField(), 'ana@x');
+    await user.click(submitButton());
+    expect(await screen.findByText('ana@x: Este email no es válido.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(emailsField()).toHaveFocus());
+    expect(emailsField()).toHaveValue('ana@x');
+  });
+
+  it('says nothing changed on a 401 and gives the focus back after signing in again', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 401, json: { message: 'Tenés que ingresar.', code: 'unauthenticated' } },
+    ]);
+    await user.type(emailsField(), 'ana@x.com');
+    await user.click(submitButton());
+    await waitFor(() => expect(accessRequests.current()).not.toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('No se hizo ningún cambio.');
+    submitButton().blur();
+    accessRequests.finish(OLGA);
+    await waitFor(() => expect(submitButton()).toHaveFocus());
+    expect(emailsField()).toHaveValue('ana@x.com');
   });
 });

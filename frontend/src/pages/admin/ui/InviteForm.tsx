@@ -2,17 +2,10 @@ import { useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import type { AccountRole } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
-import { reloadDocument } from '../../../shared/lib/reload-document';
-import {
-  ServerError,
-  messagesOf,
-  showFailure,
-  useGuardedSubmit,
-  useRetryCountdown,
-} from '../../../shared/ui/form';
+import { ServerError, messagesOf, showFailure, useRetryCountdown } from '../../../shared/ui/form';
 import { invite } from '../api/admin-endpoints';
 import { checkEmailCount, emailMessages, isEmailsField, splitEmails } from '../model/emails';
-import { needsPassword, reactionTo } from '../model/react-to-failure';
+import { reactionTo } from '../model/react-to-failure';
 import type { AdminOutcome, InviteEntry } from '../model/types';
 import EmailsField from './EmailsField';
 
@@ -23,11 +16,14 @@ interface InviteValues {
 
 export type SendInvitations = () => Promise<AdminOutcome<readonly InviteEntry[]>>;
 
+export interface Batch {
+  send: SendInvitations;
+  reportFailure(failure: ApiFailure): void;
+}
+
 interface InviteFormProps {
   readonly adminId: number;
-  onInvited(entries: readonly InviteEntry[], opener: HTMLElement | null): void;
-  onPasswordRequired(retry: SendInvitations, opener: HTMLElement | null): void;
-  onSignedOut(): void;
+  onSend(batch: Batch, opener: HTMLElement | null): void;
 }
 
 const VISIBLE_FIELDS = ['emails'] as const;
@@ -36,7 +32,7 @@ function emailFieldsOf(failure: ApiFailure): string[] {
   return failure.kind === 'response' ? Object.keys(failure.fieldErrors).filter(isEmailsField) : [];
 }
 
-const InviteForm = ({ adminId, onInvited, onPasswordRequired, onSignedOut }: InviteFormProps) => {
+const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
   const client = useApiClient();
   const countdown = useRetryCountdown();
   const headingId = useId();
@@ -47,30 +43,29 @@ const InviteForm = ({ adminId, onInvited, onPasswordRequired, onSignedOut }: Inv
     handleSubmit,
     setError,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<InviteValues>({
     criteriaMode: 'all',
     defaultValues: { emails: '', role: 'student' },
   });
 
-  const submit = useGuardedSubmit(async ({ emails, role }: InviteValues) => {
+  const submit = ({ emails, role }: InviteValues): void => {
     const sent = splitEmails(emails);
     const send: SendInvitations = async () => {
       const invited = await invite(client, adminId, sent, role);
       if (invited.ok) reset();
       return invited;
     };
-    const outcome = await send();
-    if (outcome.ok) return onInvited(outcome.value, submitButtonRef.current);
-    if (needsPassword(outcome.failure)) return onPasswordRequired(send, submitButtonRef.current);
-    const reaction = reactionTo(outcome.failure, '', emailFieldsOf(outcome.failure));
-    if (reaction.kind === 'sign-in') return onSignedOut();
-    if (reaction.kind === 'reload') return reloadDocument();
-    const { description } = reaction;
-    const fieldMessages = { emails: emailMessages(description.fieldMessages, sent) };
-    showFailure(setError, { ...description, fieldMessages }, VISIBLE_FIELDS);
-    if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
-  });
+    const reportFailure = (failure: ApiFailure): void => {
+      const reaction = reactionTo(failure, '', emailFieldsOf(failure));
+      if (reaction.kind !== 'show') return;
+      const { description } = reaction;
+      const fieldMessages = { emails: emailMessages(description.fieldMessages, sent) };
+      showFailure(setError, { ...description, fieldMessages }, VISIBLE_FIELDS);
+      if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
+    };
+    onSend({ send, reportFailure }, submitButtonRef.current);
+  };
 
   return (
     <form
@@ -109,13 +104,8 @@ const InviteForm = ({ adminId, onInvited, onPasswordRequired, onSignedOut }: Inv
         </p>
       </div>
       <div className="form-actions">
-        <button
-          ref={submitButtonRef}
-          type="submit"
-          className="button"
-          disabled={isSubmitting || countdown.waiting}
-        >
-          {isSubmitting ? 'Creando…' : 'Crear las invitaciones'}
+        <button ref={submitButtonRef} type="submit" className="button" disabled={countdown.waiting}>
+          Crear las invitaciones
         </button>
       </div>
     </form>
