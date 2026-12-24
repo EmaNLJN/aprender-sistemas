@@ -70,10 +70,14 @@ names_in_env_file() {
   sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Z][A-Z0-9_]*\)[[:space:]]*=.*/\2/p' "$env_file"
 }
 
+names_in_compose_files() {
+  cat compose.yaml docker/compose.yaml docker/compose.public.yaml | grep -oE '\$\{[A-Z][A-Z0-9_]*' | cut -c 3- | sort -u
+}
+
 # Compose lets a variable of the terminal override the env file: here the env file is the only source.
 export_compose_environment() {
   # shellcheck disable=SC2046,SC2086 # lists of names
-  unset $required $secret_names $(names_in_env_file)
+  unset $required $secret_names $(names_in_env_file) $(names_in_compose_files)
   # Empty, not unset: the env file could define it and start the development services in public.
   export COMPOSE_PROFILES=
   domain=$(env_value TALLER_DOMAIN)

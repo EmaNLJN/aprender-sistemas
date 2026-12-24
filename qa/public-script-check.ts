@@ -227,11 +227,19 @@ test('it rejects an optional value that would only fail inside a container', () 
 
 test('the env file wins over what the terminal exports, and no profile of it gets in', () => {
   const workspace = createWorkspace({ HSTS_MAX_AGE: '86400', COMPOSE_PROFILES: 'dev,test' });
-  const result = workspace.run(['up'], { HSTS_MAX_AGE: '300', APP_KEY: 'from-the-terminal' });
+  const result = workspace.run(['up'], {
+    HSTS_MAX_AGE: '300',
+    APP_KEY: 'from-the-terminal',
+    REGISTRATION_OPEN: 'true',
+    PUBLIC_HTTP_BIND: '127.0.0.1',
+  });
   assert.equal(result.status, 0, result.stderr);
   const environment = workspace.environmentOf('docker compose up -d --wait');
   assert.equal(environment.HSTS_MAX_AGE, undefined);
   assert.equal(environment.APP_KEY, undefined);
+  // Not in the env file: Compose has a default for them, and the terminal would replace it unseen.
+  assert.equal(environment.REGISTRATION_OPEN, undefined);
+  assert.equal(environment.PUBLIC_HTTP_BIND, undefined);
   assert.equal(environment.COMPOSE_PROFILES, '');
 });
 

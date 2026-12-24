@@ -301,7 +301,7 @@ sh docker/restore.sh ~/copia --binlog-volume taller-mysql-old --until '2026-12-2
 
 La hora es **UTC**. Carga la copia y aplica encima lo que pasó después, hasta esa hora. Igual que sin binlog, todas las personas vuelven a ingresar, y los correos y trabajos que estaban pendientes no se envían ni se repiten. Sin `--until` aplica todo lo que haya, incluido el error que quizás querés deshacer.
 
-Si el binlog quedó cortado (un corte de luz), `restore.sh` aplica lo que está completo, sale con error y te dice con qué `--until` repetir. Antes de repetir, borrá el volumen nuevo como en el paso 4.
+Después de un corte de luz, el binlog queda sin cerrar: `restore.sh` aplica lo que está completo y descarta la operación que quedó a medias, aunque muestre un aviso en inglés (`WARNING`). Si además el archivo está dañado, sale con error y te dice con qué `--until` repetir; antes de repetir, borrá el volumen nuevo como en el paso 4.
 
 Se puede:
 

@@ -163,6 +163,8 @@ test('every API location limits the pace of an address, and a session more', () 
     assert.ok(location.includes(HEADERS_INCLUDE), opening);
     assert.ok(location.includes('limit_req zone=api burst=800 nodelay'), opening);
     assert.ok(location.includes('limit_req zone=session burst=60 nodelay'), opening);
+    // One of its own would stop inheriting the three of the server.
+    assert.ok(!location.some((line) => line.startsWith('limit_conn ')), opening);
   }
 });
 
