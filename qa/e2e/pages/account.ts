@@ -27,6 +27,13 @@ export class AccountPage {
     return this.dialog.getByRole('button', { name, exact: true });
   }
 
+  sharedComputer(): Locator {
+    return this.dialog.getByRole('checkbox', {
+      name: 'Estoy en una computadora compartida',
+      exact: true,
+    });
+  }
+
   async signOut(): Promise<void> {
     await this.button('Salir').click();
   }
