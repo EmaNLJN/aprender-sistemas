@@ -1,14 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useId, useRef } from 'react';
 import type { ProgressSync } from '../../../features/progress-sync';
 import ImportOutcomeView from './ImportOutcomeView';
+import ImportQuestionPrompt from './ImportQuestionPrompt';
 import ImportWaiting from './ImportWaiting';
-import {
-  ANSWER_CONFIRM,
-  ANSWER_NO,
-  ANSWER_YES,
-  QUESTION_TITLE,
-  questionText,
-} from './local-progress-texts';
+import { QUESTION_TITLE } from './local-progress-texts';
+import useImportDialog from './use-import-dialog';
 import useImportQuestion from './use-import-question';
 
 interface ImportQuestionFlowProps {
@@ -25,40 +21,15 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
   const textId = useId();
   const step = view.kind === 'question' ? view.question.stage : view.kind;
   const isOpen = view.kind !== 'hidden';
+  const isQuiet = view.kind === 'done' && view.quiet;
 
-  // The dialog leaves by being removed, which does not give the focus back by itself.
-  useLayoutEffect(() => {
-    if (!isOpen) return undefined;
-    const opener = document.activeElement;
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, [isOpen]);
-
-  // The sign-in dialog below takes every Escape at the document: this one listens before it.
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent): void => {
-      const dialog = dialogRef.current;
-      if (event.key !== 'Escape' || dialog?.contains(event.target as Node) !== true) return;
-      event.preventDefault();
-      dialog.close();
-    };
-    window.addEventListener('keydown', closeOnEscape, { capture: true });
-    return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
-  }, []);
-
-  useEffect(() => {
-    const element = dialogRef.current;
-    if (element === null) return;
-    if (!element.open) element.showModal();
-    const asking = step === 'offer' || step === 'confirm';
-    (asking ? titleRef : messageRef).current?.focus();
-  }, [step]);
+  useImportDialog({ dialogRef, titleRef, messageRef, step, isOpen, isQuiet });
 
   if (view.kind === 'hidden') return null;
+  const describedBy = view.kind === 'question' ? textId : undefined;
 
   const close = (): void => {
-    if (view.kind === 'done' && view.outcome.kind === 'report') {
+    if (view.kind === 'done' && !view.quiet && view.outcome.kind === 'report') {
       reloadDocument();
       return;
     }
@@ -79,36 +50,27 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
   return (
     <dialog
       ref={dialogRef}
-      className="import-question-dialog"
+      className={isQuiet ? 'import-result-notice' : 'import-question-dialog'}
+      open={isQuiet ? true : undefined}
       aria-labelledby={titleId}
-      aria-describedby={view.kind === 'question' ? textId : undefined}
+      aria-describedby={describedBy}
       onClose={dismiss}
     >
       <div className="dialog-content">
-        <h2
-          ref={titleRef}
-          id={titleId}
-          tabIndex={-1}
-          aria-describedby={view.kind === 'question' ? textId : undefined}
-        >
+        <h2 ref={titleRef} id={titleId} tabIndex={-1} aria-describedby={describedBy}>
           {QUESTION_TITLE}
         </h2>
         {view.kind === 'question' ? (
-          <>
-            <p id={textId}>{questionText(view.question)}</p>
-            <div className="dialog-actions">
-              <button type="button" className="button dark" onClick={() => void answer(true)}>
-                {view.question.stage === 'confirm' ? ANSWER_CONFIRM : ANSWER_YES}
-              </button>
-              <button type="button" className="button secondary" onClick={() => void answer(false)}>
-                {ANSWER_NO}
-              </button>
-            </div>
-          </>
+          <ImportQuestionPrompt question={view.question} textId={textId} onAnswer={answer} />
         ) : null}
         {view.kind === 'sending' ? <ImportWaiting regionRef={messageRef} onLeave={leave} /> : null}
         {view.kind === 'done' ? (
-          <ImportOutcomeView outcome={view.outcome} regionRef={messageRef} onDone={close} />
+          <ImportOutcomeView
+            outcome={view.outcome}
+            regionRef={messageRef}
+            quiet={view.quiet}
+            onDone={close}
+          />
         ) : null}
       </div>
     </dialog>

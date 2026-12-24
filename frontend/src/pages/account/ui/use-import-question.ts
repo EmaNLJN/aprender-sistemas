@@ -27,8 +27,11 @@ function whileSending(change: Partial<SendingPhase>) {
 }
 
 function afterSending(outcome: ImportOutcome) {
-  return (current: ImportPhase): ImportPhase =>
-    current.kind === 'sending' && current.declined ? IDLE : { kind: 'done', outcome };
+  return (current: ImportPhase): ImportPhase => {
+    if (current.kind !== 'sending') return current;
+    if (current.declined) return IDLE;
+    return { kind: 'done', outcome, quiet: current.dismissed };
+  };
 }
 
 async function sendOffer(sync: ProgressSync): Promise<ImportOutcome> {
@@ -70,7 +73,7 @@ const useImportQuestion = (sync: ProgressSync): ImportQuestionControls => {
     view,
     answer,
     leave: () => setPhase(whileSending({ dismissed: true })),
-    finish: () => setPhase(IDLE),
+    finish: () => setPhase({ kind: 'closed' }),
   };
 };
 

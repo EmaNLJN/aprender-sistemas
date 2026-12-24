@@ -262,16 +262,66 @@ describe('«¿Este progreso es tuyo?»', () => {
     return () => act(async () => server.resolve());
   }
 
-  it('can be closed from the start of the wait, and comes back with the result', async () => {
+  async function leftWaiting(end: Partial<ProgressSyncState>) {
+    const editor = document.body.appendChild(document.createElement('textarea'));
     const fake = renderQuestion(OFFER);
-    const answer = heldImport(fake, { importNotice: UNREACHABLE });
+    const answer = heldImport(fake, end);
     await fake.user.click(yes());
     await closeByEsc();
+    editor.focus();
+    return { ...fake, answer, editor };
+  }
+
+  it.each([
+    { result: 'the report', end: { lastImport: REPORT }, text: DONE },
+    { result: 'a failure', end: { importNotice: UNREACHABLE }, text: UNREACHABLE },
+  ])('brings $result back without taking the focus or the page', async ({ end, text }) => {
+    const { answer, editor, answerImport } = await leftWaiting(end);
     expect(document.querySelector('dialog')).toBeNull();
-    expect(fake.answerImport).toHaveBeenCalledOnce();
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
     await answer();
-    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
-    expect(screen.getByRole('alert')).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByRole('dialog', { name: TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(editor).toHaveFocus();
+    expect(answerImport).toHaveBeenCalledOnce();
+    showModal.mockRestore();
+    editor.remove();
+  });
+
+  it('only closes on «Entendido» when the report came back that way', async () => {
+    const { answer, editor, reloadDocument, user } = await leftWaiting({ lastImport: REPORT });
+    await answer();
+    await user.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(reloadDocument).not.toHaveBeenCalled();
+    expect(editor).toHaveFocus();
+    editor.remove();
+  });
+
+  it('leaves the focus where the person is when that report is closed', async () => {
+    const { answer, editor } = await leftWaiting({ lastImport: REPORT });
+    await answer();
+    const notes = document.body.appendChild(document.createElement('textarea'));
+    notes.focus();
+    // A click that does not focus the button, as in Safari.
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(notes).toHaveFocus();
+    notes.remove();
+    editor.remove();
+  });
+
+  it('stays closed while the client still asks for news after that report', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      await new Promise<void>(() => undefined);
+    });
+    await user.click(yes());
+    await closeByEsc();
+    act(() => store.setState({ lastImport: REPORT }));
+    await user.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('offers to keep studying once the import takes 8 seconds', async () => {
@@ -291,8 +341,11 @@ describe('«¿Este progreso es tuyo?»', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Seguir estudiando' }));
       });
       expect(screen.queryByRole('dialog')).toBeNull();
+      const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
       await answer();
       expect(screen.getByRole('status')).toHaveTextContent(DONE);
+      expect(showModal).not.toHaveBeenCalled();
+      showModal.mockRestore();
     } finally {
       vi.useRealTimers();
     }
