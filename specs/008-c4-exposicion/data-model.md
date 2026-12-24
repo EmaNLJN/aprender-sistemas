@@ -112,19 +112,21 @@ Cuentas con host `%`. Abreviaturas: **S**ELECT, **I**NSERT, **U**PDATE, **D**ELE
 | | `invitations` | S, I, U, D | — | `SELECT (id, token_hash)` y `UPDATE (sent_at, send_failed_at)` (plan de C3c: el `WHERE` de su `UPDATE` lee `id` y `token_hash`) | — | S |
 | | `password_reset_tokens` | S, I, U, D | — | — | — | S |
 | | `account_deletions` (C3b) | S, I, D | — | — | — | S |
-| Progreso y ejecuciones (B2) | `progress_heads` | S, I, U | S, U | — | — | S |
+| Progreso y ejecuciones (B2) | `progress_heads` | S, I, U | S, I, U | — | — | S |
 | | `exercise_progress` | S, I, U, D | S, I, U | — | — | S |
 | | `runs` | S, I, U, D | S, U | — | — | S |
-| | `attempts` | S, D | S, I | — | — | S |
-| | `attempt_tests` | S, D | S, I | — | — | S |
-| | `attempt_payloads` | S, U, D | S, I | — | — | S |
-| Progreso de D1 (entregado: D1a y D1b) | `sync_operations`, `progress_imports`, `drafts`, `campaign_seals`, `campaign_checkpoints`, `workshop_progress`, `workshop_observations`, `workshop_step_marks`, `route_marks`, `route_quiz_answers`, `route_notes`, `preferences` | S, I, U, D | — salvo lo que el cierre de una ejecución escriba (T001 lo lee en `backend/api/app/Runs/` y T015 lo prueba) | — | — | S |
+| | `attempts` | S, I, D | S, I | — | — | S |
+| | `attempt_tests` | S, I, D | S, I | — | — | S |
+| | `attempt_payloads` | S, I, U, D | S, I | — | — | S |
+| Progreso de D1 (entregado: D1a y D1b) | `sync_operations`, `progress_imports`, `drafts`, `campaign_seals`, `campaign_checkpoints`, `workshop_progress`, `workshop_observations`, `workshop_step_marks`, `route_marks`, `route_quiz_answers`, `route_notes`, `preferences` | S, I, U, D | — (el cierre de una ejecución no escribe ninguna) | — | — | S |
 | Operación | `sessions`, `cache_locks` | S, I, U, D | — | — | — | S (el volcado toma sólo la estructura) |
 | | `cache` | S, I, U, D | S (la señal de reinicio de `queue:work`) | — | — | S (sólo la estructura) |
 | | `jobs` | S, I, U, D | S, I, U, D (la cola `runs`) | — | — | S (sólo la estructura) |
 | | `failed_jobs` | S, I, D | I | S, I, U, D | — | S (sólo la estructura) |
 | | `mail_jobs` (C3c) | I | — | S, I, U, D | — | S (sólo la estructura) |
 | Sólo `migrate` | `migrations`, `job_batches` | — | — | — | — | S |
+
+`taller_app` también inserta intentos: cancelar una ejecución, barrer las vencidas (`runs:sweep`, en `scheduler`) e importar el progreso los escriben desde la aplicación. `taller_runs` inserta en `progress_heads` porque `AccountLock` usa `INSERT … ON DUPLICATE KEY UPDATE`, que pide `INSERT` aunque la fila exista. `taller:reapply-deletions` corre con `taller_migrate`: hace un `ALTER TABLE users AUTO_INCREMENT` que `taller_app` no puede.
 
 Reglas para lo que sumen D1, C3b, C3c y C5:
 - Una tabla de contenido: S para `app` y `backup`, y escribe sólo `migrate`.

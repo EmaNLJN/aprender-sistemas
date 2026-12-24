@@ -29,7 +29,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 - [x] T011 [P] [US3] Sin `vite-plugin-singlefile`, con `codeSplitting: false` y `cssCodeSplit: false`: `frontend/vite.config.ts`, `qa/build-check.ts` (`BOOT_SIZE_LIMIT` 1 500 000 y el HTML bajo 20 000) y `qa/lib/built-page.ts` (FR-020, FR-023; SC-013; plan 3.1)
 - [x] T012 [US3] El nonce en el editor: `frontend/src/shared/lib/csp-nonce.ts` y `create-code-editor.ts` (FR-018; plan 3.2)
 - [x] T013 [US3] La guardia de regresión de la política en `qa/csp-guard-check.ts` (FR-017, FR-019; SC-005; plan 3.3)
-- [ ] T014 [P] [US5] `docker/mysql/db-grants.sql` con las seis cuentas, `apply-grants.sh` y `qa/apply-grants-check.ts` de C3c ampliados, y el aviso de `backend/api/docker/migrate.sh` (FR-030, FR-031, FR-032; plan 4.1)
+- [x] T014 [P] [US5] `docker/mysql/db-grants.sql` con las seis cuentas, `apply-grants.sh` y `qa/apply-grants-check.ts` de C3c ampliados, y el aviso de `backend/api/docker/migrate.sh` (FR-030, FR-031, FR-032; plan 4.1)
 - [ ] T015 [US5] La prueba de la matriz, con `taller_audit`, `SELECT (id, token_hash)` de `taller_mail` y las sondas sin columnas de más: `qa/api-grants-check.ts` y `qa/fixtures/mysql-roles.json` (FR-031, FR-032, FR-033; SC-007; plan 4.2)
 
 ## Phase 4: User Story 6 - Un respaldo cifrado fuera del host que se restaura (Priority: P1) — dueño B (onda 2)
@@ -42,7 +42,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 ## Phase 5: User Story 1 y 7 - Compose y operación (Priority: P1 y P2) — dueño K (onda 2)
 
 - [ ] T018 [P] [US7] La base de Compose con los roles, `grants-users` antes de `migrate` y `grants` en la fase de las tablas, `init-env.sh`, `deploy.sh`, `qa/compose-mail-check.ts` y `backend/api/scripts/compose-check.sh`, y el `up` a secas sobre un volumen viejo (FR-002, FR-024, FR-030, FR-032, FR-038, FR-040; SC-012; plan 6.1)
-- [ ] T019 [P] [US1] `docker/compose.public.yaml` y `docker/public.sh` con su check y sus costuras de prueba, `TALLER_ENV_FILE` y `TALLER_DEPLOY_SCRIPT` (FR-001 a FR-003, FR-011, FR-014, FR-024, FR-029, FR-039 a FR-041; plan 6.2)
+- [x] T019 [P] [US1] `docker/compose.public.yaml` y `docker/public.sh` con su check y sus costuras de prueba, `TALLER_ENV_FILE` y `TALLER_DEPLOY_SCRIPT` (FR-001 a FR-003, FR-011, FR-014, FR-024, FR-029, FR-039 a FR-041; plan 6.2)
 
 ## Phase 6: User Story 1, 3 y 4 - Verificación de punta a punta (dueño Q; onda 3)
 
