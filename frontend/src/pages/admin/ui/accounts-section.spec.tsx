@@ -208,6 +208,24 @@ describe('the actions on an account', () => {
     expect(screen.getByRole('row', { name: /Beto Gómez/ })).toHaveTextContent('Admin');
   });
 
+  it('says that a deletion with a lost answer may have been made and asks for the page', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 504, text: '<html>Gateway Timeout</html>' },
+      { status: 200, json: pageBody([{ ...ANA, status: 'deleting' }]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Borrar la cuenta de Ana Pérez' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar la cuenta' }));
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent(
+        'Puede que se haya hecho igual: volvimos a pedir la lista para que veas cómo quedó.',
+      ),
+    );
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(calls[2]?.method).toBe('GET');
+  });
+
   it('deletes only after the box is checked and leaves the row in «Borrándose» without actions', async () => {
     const message =
       'Se está borrando la cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
@@ -281,5 +299,168 @@ describe('the actions on an account', () => {
     await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Podés volver a intentar en 30 segundos.');
     expect(screen.getByRole('button', { name: 'Deshabilitar' })).toBeDisabled();
+  });
+});
+
+function heldFetch(replies: Parameters<typeof createFakeFetch>[0], heldFrom: number) {
+  const fake = createFakeFetch(replies);
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let count = 0;
+  const fetch: FetchLike = async (input, init) => {
+    count += 1;
+    const reply = fake.fetch(input, init);
+    if (count >= heldFrom) await gate;
+    return reply;
+  };
+  return { fetch, release: () => act(async () => release()) };
+}
+
+const title = () => screen.getByRole('heading', { name: 'Cuentas del taller, por nombre' });
+
+describe('the focus when what held it leaves the list', () => {
+  it('goes to the title of the table on the last page and back on the first', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    await screen.findByText('Página 1 de 2 · 30 cuentas');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+    expect(queryOf(calls[2]?.path).page).toBe('1');
+  });
+
+  it('goes to the title of the table after clearing the filters', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Limpiar los filtros' }));
+    await screen.findByRole('table');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('goes to the title of the table after retrying', async () => {
+    const { user } = renderSection([NOT_JSON, { status: 200, json: pageBody([ANA]) }]);
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    await screen.findByRole('table');
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('goes to the title of the table when the focused row leaves after the dialog closed', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA, BETO]) },
+        { status: 404, json: { message: 'No existe lo que pedís.', code: 'not_found' } },
+        { status: 200, json: pageBody([BETO]) },
+      ],
+      3,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esa cuenta ya no existe.');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' })).toHaveFocus(),
+    );
+    await release();
+    await vi.waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('stays on the row that is still there when the page arrives again', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([BETO]) },
+        { status: 409, json: LAST_ADMIN },
+        { status: 200, json: pageBody([BETO]) },
+      ],
+      3,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Quitar admin a Beto Gómez' }));
+    await user.click(screen.getByRole('button', { name: 'Quitar admin' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await release();
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Quitar admin a Beto Gómez' })).toHaveFocus(),
+    );
+  });
+
+  it('leaves the focus where the person moved it', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA], 1, 2, 30) },
+        { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      ],
+      2,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByLabelText('Buscar por nombre o email'));
+    await release();
+    await screen.findByText('Página 2 de 2 · 30 cuentas');
+    expect(screen.getByLabelText('Buscar por nombre o email')).toHaveFocus();
+  });
+});
+
+describe('a list that is asking for another page', () => {
+  it('says that it loads, keeps the rows and does not let act on them', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA], 1, 2, 30) },
+        { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      ],
+      2,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await screen.findByRole('table');
+    expect(screen.queryByText('Cargando las cuentas…')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('Cargando las cuentas…')).toBeInTheDocument();
+    const disable = screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' });
+    expect(disable).toHaveAttribute('aria-disabled', 'true');
+    await user.click(disable);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await release();
+    expect(screen.queryByText('Cargando las cuentas…')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Quitar admin a Beto Gómez' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+  });
+});
+
+describe('the search and the filters together', () => {
+  it('keeps each one when the other changes', async () => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([ANA]) }]);
+    await screen.findByRole('table');
+    await user.selectOptions(screen.getByLabelText('Rol'), 'admin');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'ana');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25', q: 'ana', role: 'admin' });
+    await user.selectOptions(screen.getByLabelText('Rol'), 'student');
+    await vi.waitFor(() => expect(calls).toHaveLength(4));
+    expect(queryOf(calls[3]?.path)).toEqual({
+      page: '1',
+      perPage: '25',
+      q: 'ana',
+      role: 'student',
+    });
+  });
+
+  it('keeps apart two accounts with the same name', async () => {
+    const warnings = vi.spyOn(console, 'error');
+    const twin = { ...ANA, id: 99, email: 'ana2@x.com' };
+    renderSection([{ status: 200, json: pageBody([ANA, twin]) }]);
+    expect(await screen.findAllByRole('row', { name: /Ana Pérez/ })).toHaveLength(2);
+    expect(warnings).not.toHaveBeenCalled();
+    warnings.mockRestore();
   });
 });

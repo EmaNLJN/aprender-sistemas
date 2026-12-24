@@ -33,14 +33,16 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
           <p className="account-identity">
             {account.name} · {account.email}
           </p>
-          <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
-            Aviso de privacidad
-          </button>
-          {onAdminister === undefined ? null : (
-            <button type="button" className="text-button" onClick={onAdminister}>
-              Administrar el taller
+          <div className="account-links">
+            <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
+              Aviso de privacidad
             </button>
-          )}
+            {onAdminister === undefined ? null : (
+              <button type="button" className="text-button" onClick={onAdminister}>
+                Administrar el taller
+              </button>
+            )}
+          </div>
           <AccountContext value={{ account, reloadDocument }}>
             <AccountActions />
           </AccountContext>

@@ -19,6 +19,11 @@
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
 .account-sign-out {
   display: grid;
   gap: 12px;

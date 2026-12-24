@@ -39,6 +39,20 @@ interface AdminPageProps {
 - **Lo que guarda:** nombres, emails y enlaces viven en el estado de los componentes y se descartan al desmontar. Nada va al almacenamiento, a la URL ni a un store compartido (FR-008).
 - **Sus diálogos:** abre como mucho uno a la vez, dentro de su propio árbol (FR-005). Son modales sobre lo que la contenga.
 
+## Las listas y las acciones (dentro de `pages/admin`)
+
+```ts
+// pages/admin/model/react-to-failure.ts
+export const MAYBE_DONE: string; // «Puede que se haya hecho igual: volvimos a pedir la lista…»
+export function unconfirmedIfLost(failure: ApiFailure): ApiFailure;
+export function staleList(failure: ApiFailure): boolean; // también red, respuesta ilegible y 5xx
+```
+
+- **Una respuesta perdida.** `changeUser`, `deleteUser`, `resendInvitation` y `revokeInvitation` marcan con `unconfirmedIfLost` una falla de red, ilegible o 5xx, y `reactionTo` le suma `MAYBE_DONE`. Las listas y `invite` no la marcan.
+- **La confirmación de una cuenta** empieza con «{nombre} · {email}» (`userActionTexts`).
+- **El foco de una lista.** Si lo que tenía el foco desaparece o queda deshabilitado, `ListView` lo lleva al `h3` de su `.admin-section`.
+- **Mientras carga** una lista que ya tiene filas, `ListView` lo dice y las acciones de las filas quedan con `aria-disabled`.
+
 ## `entities/session`: la condición de admin
 
 ```ts
@@ -187,5 +201,4 @@ Las rutas de `/api/admin` se suman en cada escenario con `api.on('GET /api/admin
 
 **F11b (el pedido de la contraseña, compartido):**
 
-- **Lo que hay hoy:** `confirmPassword` (`pages/admin/api/admin-endpoints.ts`) y `PasswordStep` (`pages/admin/ui/PasswordStep.tsx`).
-- **Lo que hace F11b,** si llega segunda: los muda a un slice compartido, por ejemplo `features/confirm-password`, con su API pública. `pages/admin` pasa a importarlo de ahí, sin cambiar su comportamiento: las specs de `action-dialog.spec.tsx` siguen en verde sin editarse.
+- **Dónde está:** `confirmPassword` vive en `features/confirm-password`, el slice que F11b y F12a comparten; `pages/admin` lo importa de su índice. `PasswordStep` (`pages/admin/ui/PasswordStep.tsx`) sigue siendo de la administración.

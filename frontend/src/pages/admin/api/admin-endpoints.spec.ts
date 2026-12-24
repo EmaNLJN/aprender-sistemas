@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createApiClient } from '../../../shared/api/http';
+import { createApiClient, type ApiClient } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import { adminInvitationBodyFactory, adminUserBodyFactory, pageBody } from '../model/admin.factory';
 import {
@@ -36,15 +36,39 @@ describe('the lists', () => {
     expect(calls[0]?.headers['x-taller-user']).toBeUndefined();
   });
 
+  it('lets the request of the accounts be aborted', async () => {
+    const signals: unknown[] = [];
+    const fake = createFakeFetch([{ status: 200, json: pageBody([]) }]);
+    const client = createApiClient({
+      fetch: (path, init) => {
+        signals.push(init.signal);
+        return fake.fetch(path, init);
+      },
+      readCookies: () => '',
+    });
+    await listUsers(client, { page: 1, q: '', role: '', status: '' }, NEVER);
+    expect(signals).toEqual([NEVER]);
+  });
+
   it('asks for the invitations with their own filters', async () => {
     const body = pageBody(adminInvitationBodyFactory.buildList(1));
-    const { client, calls } = clientWith([{ status: 200, json: body }]);
+    const fake = createFakeFetch([{ status: 200, json: body }]);
+    const controller = new AbortController();
+    const signals: unknown[] = [];
+    const client = createApiClient({
+      fetch: (path, init) => {
+        signals.push(init.signal);
+        return fake.fetch(path, init);
+      },
+      readCookies: () => 'XSRF-TOKEN=abc',
+    });
     const outcome = await listInvitations(
       client,
       { page: 2, role: 'admin', state: 'pending' },
-      NEVER,
+      controller.signal,
     );
-    const url = new URL(calls[0]?.path ?? '', 'http://taller');
+    expect(signals).toEqual([controller.signal]);
+    const url = new URL(fake.calls[0]?.path ?? '', 'http://taller');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       page: '2',
       perPage: '25',
@@ -100,6 +124,30 @@ describe('the actions on an account', () => {
     expect(await changeUser(client, OLGA_ID, 2, { role: 'student' })).toMatchObject({
       ok: false,
       failure: { kind: 'response', status: 409, code: 'last_admin' },
+    });
+  });
+});
+
+describe('a change whose answer is lost', () => {
+  it.each([
+    ['changing', (client: ApiClient) => changeUser(client, OLGA_ID, 2, { role: 'admin' })],
+    ['deleting', (client: ApiClient) => deleteUser(client, OLGA_ID, 2)],
+    ['resending', (client: ApiClient) => resendInvitation(client, OLGA_ID, 5)],
+    ['revoking', (client: ApiClient) => revokeInvitation(client, OLGA_ID, 5)],
+  ])('is marked as maybe done when %s', async (_, change) => {
+    const { client, calls } = clientWith(['network-error']);
+    expect(await change(client)).toEqual({
+      ok: false,
+      failure: { kind: 'network', unconfirmed: true },
+    });
+    expect(calls[0]?.headers['x-taller-user']).toBe('1');
+  });
+
+  it('is not marked when a list does not load', async () => {
+    const { client } = clientWith(['network-error']);
+    expect(await listUsers(client, { page: 1, q: '', role: '', status: '' }, NEVER)).toEqual({
+      ok: false,
+      failure: { kind: 'network' },
     });
   });
 });

@@ -9,6 +9,7 @@ import {
   parseIssuedLink,
   parsePage,
 } from '../model/parse-admin';
+import { unconfirmedIfLost } from '../model/react-to-failure';
 import type {
   AdminInvitation,
   AdminOutcome,
@@ -33,6 +34,11 @@ function decode<T>(result: ApiResult, parse: (body: unknown) => T | null): Admin
 
 function dataOf<T>(parse: (value: unknown) => T | null): (body: unknown) => T | null {
   return (body) => (isPlainObject(body) ? parse(body.data) : null);
+}
+
+function decodeChange<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
+  const outcome = decode(result, parse);
+  return outcome.ok ? outcome : { ok: false, failure: unconfirmedIfLost(outcome.failure) };
 }
 
 function accepted(): true {
@@ -72,7 +78,7 @@ export async function changeUser(
   const result = await client.send('PATCH', `/api/admin/users/${userId}`, change, {
     asUser: adminId,
   });
-  return decode(result, dataOf(parseAdminUser));
+  return decodeChange(result, dataOf(parseAdminUser));
 }
 
 export async function deleteUser(
@@ -83,7 +89,7 @@ export async function deleteUser(
   const result = await client.send('DELETE', `/api/admin/users/${userId}`, undefined, {
     asUser: adminId,
   });
-  return decode(result, parseDeletion);
+  return decodeChange(result, parseDeletion);
 }
 
 export async function listInvitations(
@@ -119,7 +125,7 @@ export async function resendInvitation(
 ): Promise<AdminOutcome<IssuedLink>> {
   const path = `/api/admin/invitations/${invitationId}/resend`;
   const result = await client.send('POST', path, { delivery: 'link' }, { asUser: adminId });
-  return decode(result, dataOf(parseIssuedLink));
+  return decodeChange(result, dataOf(parseIssuedLink));
 }
 
 export async function revokeInvitation(
@@ -129,5 +135,5 @@ export async function revokeInvitation(
 ): Promise<AdminOutcome<true>> {
   const path = `/api/admin/invitations/${invitationId}`;
   const result = await client.send('DELETE', path, undefined, { asUser: adminId });
-  return decode(result, accepted);
+  return decodeChange(result, accepted);
 }

@@ -58,7 +58,10 @@ const AccountsTable = ({ titleId, users, ownId, busy, onAction }: AccountsTableP
                         key={ACTION_SLOTS[index]}
                         type="button"
                         className="button secondary small"
-                        onClick={(event) => onAction(action, user, event.currentTarget)}
+                        aria-disabled={busy}
+                        onClick={(event) => {
+                          if (!busy) onAction(action, user, event.currentTarget);
+                        }}
                       >
                         {userActionTexts(action, user).button}
                       </button>
