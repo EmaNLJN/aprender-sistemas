@@ -3,7 +3,7 @@
 # removes volumes and never prints a secret.
 set -eu
 
-usage='uso: sh docker/public.sh config|up|deploy|down|status|backup|grants|retry-certificate|logs [servicio]|restore-record <completa|pitr> <bytes> <segundos> <ok|fallo>'
+usage='uso: sh docker/public.sh config|up|deploy|down|status|backup|grants|retry-certificate|probe-destination|artisan <comando>|logs [servicio]|restore-record <completa|pitr> <bytes> <segundos> <ok|fallo>'
 
 required='TALLER_DOMAIN ACME_CONTACT ACME_ACCEPT_TOS BACKUP_AGE_RECIPIENTS BACKUP_S3_ENDPOINT BACKUP_S3_REGION
   BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY'
@@ -319,11 +319,23 @@ cmd_restore_record() {
     docker compose run --rm --no-deps -T --entrypoint sh backup -c 'cat >> /state/restore-checks.log'
 }
 
+# Docker only accepts a terminal when there is one, as in a script or a pipe.
+cmd_artisan() {
+  if [ -t 0 ]; then
+    docker compose exec php php artisan "$@"
+  else
+    docker compose exec -T php php artisan "$@"
+  fi
+}
+
 [ $# -ge 1 ] || refuse_usage
 command=$1
 shift
 case "$command" in
-  config | up | deploy | down | status | backup | grants | retry-certificate) [ $# -eq 0 ] || refuse_usage ;;
+  config | up | deploy | down | status | backup | grants | retry-certificate | probe-destination)
+    [ $# -eq 0 ] || refuse_usage
+    ;;
+  artisan) [ $# -ge 1 ] || refuse_usage ;;
   logs) [ $# -le 1 ] || refuse_usage ;;
   restore-record) validate_restore_record "$@" ;;
   *) refuse_usage ;;
@@ -346,6 +358,8 @@ case "$command" in
   backup) backup_run once --reason manual ;;
   grants) docker compose --profile ops run --rm db-grants ;;
   retry-certificate) docker compose restart taller ;;
+  probe-destination) backup_run probe-destination ;;
+  artisan) cmd_artisan "$@" ;;
   logs) docker compose logs --tail 200 "$@" ;;
   restore-record) cmd_restore_record "$@" ;;
 esac

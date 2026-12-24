@@ -479,6 +479,12 @@ Se conservan `server.proxy` y `preview.proxy: {}` de F11a (`qa/vite-proxy-check.
 
 Es la prueba de T027 de C3c, extendida a las seis cuentas.
 
+**Resultado (T015 y T018, 2026-12-24).** Con los servicios reales, cada cuenta alcanza para lo suyo y ninguna recibió una negativa que no se esperara (contadas por usuario en `performance_schema`): el ingreso, el progreso, las importaciones, la administración, las estadísticas, una ejecución real, cancelarla, barrerla, los comandos programados, el correo en modo `log` y la auditoría de un ejercicio. `api:grants:check` recorre 6 cuentas, 52 tablas y 1613 sondas.
+- **Volumen nuevo:** `docker compose up --build -d --wait` a secas termina bien, y `api:smoke`, `api:content:check` y `deploy-check.sh` pasan sin editarlos.
+- **Volumen anterior a C4,** con una cuenta, su progreso y una invitación: `init-env.sh` y después `up` a secas o `deploy.sh` conservan los datos y borran `taller`. Sin correr `init-env.sh`, cualquier comando de Compose falla, dice qué correr y no toca nada.
+- **El corte al actualizar:** `php` y `taller` tienen una sola réplica, así que un despliegue corta unos 2 segundos. El primero sobre un volumen anterior también recrea `mysql` (cambian sus opciones), y lo que toca la base falla unos 4 segundos: de 9 a 12 pedidos fallidos en cada corrida. La spec deja la disponibilidad fuera de alcance; la guía de operación lo dice.
+- **`taller:reapply-deletions`** necesita `taller_migrate`: se corre con el servicio `migrate`, no con `php`.
+
 ## R28. `taller_audit`, para la auditoría de B3 (hallazgo C4-5)
 
 **Decisión.** Un sexto rol, `taller_audit`, con `SELECT` sobre las cuatro tablas que lee la auditoría (data-model de B3, «Lo que se lee»): `content_imports`, `harness_templates`, `exercises` y `exercise_tests`. Nada más: ni escritura, ni DDL, ni `GRANT`.

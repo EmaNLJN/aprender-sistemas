@@ -374,6 +374,11 @@ test('backup, grants and logs run their one command', () => {
     [['backup'], `${BACKUP} once --reason manual`],
     [['grants'], 'docker compose --profile ops run --rm db-grants'],
     [['retry-certificate'], 'docker compose restart taller'],
+    [['probe-destination'], `${BACKUP} probe-destination`],
+    [
+      ['artisan', 'taller:invite', 'ana@example.test', '--role=admin'],
+      'docker compose exec -T php php artisan taller:invite ana@example.test --role=admin',
+    ],
     [['logs'], 'docker compose logs --tail 200'],
     [['logs', 'php'], 'docker compose logs --tail 200 php'],
   ] as const) {
@@ -386,6 +391,12 @@ test('backup, grants and logs run their one command', () => {
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+test('artisan needs a command', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run(['artisan']).status, 64);
+  assert.deepEqual(workspace.calls(), []);
+});
 
 test('restore-record appends one line with the date of today', () => {
   const workspace = createWorkspace();

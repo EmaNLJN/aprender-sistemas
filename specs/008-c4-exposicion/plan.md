@@ -791,10 +791,10 @@ PREPARE retire FROM @retire; EXECUTE retire; DEALLOCATE PREPARE retire;
 3. Con el stack local y los roles (T018), el check pasa. Mutaciones, que se revierten: un `GRANT DELETE ON taller.exercises TO 'taller_app'@'%'` a mano lo hace fallar; una tabla nueva sin fila en la matriz, también. Si B3 está integrada, `COMPOSE_PROJECT_NAME=taller-c4-d npm run api:audit -- --exercise=rust-01` corre con `taller_audit` sin un 1142; si pide otra tabla, se suma a la matriz con su motivo (R28).
 4. En un volumen que tenía a `taller` (un stack creado con el `docker/compose.yaml` de la base de T001):
    - `sh backend/api/scripts/deploy.sh` deja a los servicios con sus usuarios;
-   - `curl -s http://127.0.0.1:$TALLER_PORT/api/up` en un bucle durante el despliegue no registra ningún fallo;
+   - `curl -s http://127.0.0.1:$TALLER_PORT/api/up` en un bucle durante el despliegue, con los fallos contados (corregido al implementar: hay una sola réplica de `php` y `taller`, y la disponibilidad está fuera del alcance de la spec);
    - el check pasa.
 
-**Compuerta:** `npm run api:grants:check` en verde con las dos mutaciones fallando y el caso de `taller_mail`, y el traspaso de un volumen viejo sin interrupción, anotado. El `up` a secas sobre un volumen viejo lo prueba T018.
+**Compuerta:** `npm run api:grants:check` en verde con las dos mutaciones fallando y el caso de `taller_mail`, y el traspaso de un volumen viejo sin perder datos, con su corte medido. El `up` a secas sobre un volumen viejo lo prueba T018.
 
 ## 5. Respaldos (dueño B, onda 2)
 

@@ -16,6 +16,8 @@
 | `backup` | `backup once --reason manual` |
 | `grants` | `docker compose --profile ops run --rm db-grants` (las dos fases) |
 | `retry-certificate` | `docker compose restart taller`: vuelve a pedir el certificado. Después de una orden rechazada, el módulo espera hasta 24 horas (V1) |
+| `probe-destination` | `backup.sh probe-destination`: comprueba que la credencial del host sólo pueda agregar copias (V5) |
+| `artisan <comando>` | `docker compose exec php php artisan <comando>`, sobre el proyecto público: por ejemplo, `taller:invite` |
 | `logs [servicio]` | `docker compose logs --tail 200 [servicio]` |
 | `restore-record <parte> <bytes> <segundos> <resultado>` | Agrega una línea con la fecha de hoy a `/state/restore-checks.log` de `backup-state` (`<parte>` es `completa` o `pitr`) |
 
