@@ -12,7 +12,7 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S4 y S5) est
 
 ## Phase 1: Setup — la línea base (coordinador K, onda 0)
 
-- [ ] T036 K · La línea base sobre `f11b/base`: «Tu cuenta» de F11a, F12a y las rutas del doble, el tamaño, los checks, Vitest, los avisos de lint y los E2E, en `specs/015-f11-acceso-cuenta/research-f11b.md` (FR-073 y FR-076; plan 0.1; quickstart-f11b §1)
+- [x] T036 K · La línea base sobre `f11b/base`: «Tu cuenta» de F11a, F12a y las rutas del doble, el tamaño, los checks, Vitest, los avisos de lint y los E2E, en `specs/015-f11-acceso-cuenta/research-f11b.md` (FR-073 y FR-076; plan 0.1; quickstart-f11b §1)
 
 ## Phase 2: Foundational — U5, las piezas compartidas (onda 1: C y W; onda 2: M; onda 3: K)
 
