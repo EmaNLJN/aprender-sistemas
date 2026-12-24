@@ -496,6 +496,64 @@ describe('the content source of the API', () => {
     expect(copies.events).toEqual(['read', 'clear']);
   });
 
+  it('waits a 503 that fits, like the 5 s of maintenance (FR-009)', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1
+          ? { status: 503, body: '{}', headers: { 'Retry-After': '5' } }
+          : served(name),
+    });
+    const reading = read();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await reading).origin).toBe('server');
+    expect(api.calls).toHaveLength(18);
+  });
+
+  const unauthorized: FakeAnswer = { status: 401, body: '{}' };
+  const forbidden: FakeAnswer = { status: 403, body: '{}' };
+
+  // lab.rust is asked before guide, so arriving first is never what decides.
+  it.each<[string, FakeAnswer, FakeAnswer, string]>([
+    ['a 401 beats a 403', forbidden, unauthorized, 'server'],
+    ['a 401 beats a failure', 'network-error', unauthorized, 'server'],
+    ['a 403 beats a failure', 'network-error', forbidden, 'access'],
+    ['a failure beats another version', served('lab.rust', NEXT), 'network-error', 'network'],
+  ])('in one round %s', async (_case, labRust, guide, expected) => {
+    const { read } = setup({
+      answer: (name, _call, count) => {
+        if (count > 1) return served(name);
+        if (name === 'lab.rust') return labRust;
+        return name === 'guide' ? guide : served(name);
+      },
+    });
+    const outcome = await read().then(
+      (reading) => reading.origin,
+      (error: ContentLoadError) => error.kind,
+    );
+    expect(outcome).toBe(expected);
+  });
+
+  it('hands the server reading only once the old copy is gone (FR-016)', async () => {
+    const copies = createFakeCopyStore(storedCopy(OLD));
+    const clear = copies.clear.bind(copies);
+    let release = (): void => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    copies.clear = () => released.then(clear);
+    let reading: ContentReading | undefined;
+    const pending = setup({ copies })
+      .read()
+      .then((value) => {
+        reading = value;
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reading).toBeUndefined();
+    release();
+    await pending;
+    expect(reading?.origin).toBe('server');
+  });
+
   describe('the mark of the copy', () => {
     async function publishAndSave(
       reading: ContentReading,
