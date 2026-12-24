@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures';
 import { frozenProgress } from '../lib/curriculum';
 import { routeFile } from '../lib/method-files';
+import { serveImportOf } from '../lib/progress-import';
 import { urls } from '../lib/urls';
 
 const AUTOMATIC = 'Tus notas se guardan automáticamente en este navegador.';
@@ -98,14 +99,17 @@ test.describe('the journal', () => {
   test('shows an imported note with HTML as text in the journal and in the prompt', async ({
     shell,
     method,
+    api,
     page,
   }) => {
     const note = '<img src=x onerror=alert(1)>';
+    const copy = routeFile({ version: 1, notes: { rust: { learned: note, next: note } } });
+    serveImportOf(api, copy.buffer.toString('utf8'));
     await shell.goto(urls.view('metodo'));
-    await method.importFile(
-      routeFile({ version: 1, notes: { rust: { learned: note, next: note } } }),
+    await method.importFile(copy);
+    await expect(shell.toast).toHaveText(
+      'Copia importada y combinada con el progreso de tu cuenta.',
     );
-    await expect(shell.toast).toContainText('Copia importada');
     await expect(method.learnedNote).toHaveValue(note);
     await expect(method.tutorPrompt).toContainText(`Mi próximo paso: ${note}`);
     await expect(page.locator('#main img, body > img')).toHaveCount(0);
