@@ -476,8 +476,9 @@ await test('main.tsx without its call evaluates quietly and leaves #main empty',
   const { harness } = await evaluateWithoutStartCall({ blockStorage: true });
   // The content copy and the progress stage ask once each whether the browser lets them save.
   assert.equal(harness.storageAccesses, 2);
-  // The other tabs, the connection that comes back and the page that closes (D1c).
-  assert.equal(harness.listenerCount(), 3);
+  // The other tabs, the window and the page that come back, the connection and the page that
+  // closes (D1c).
+  assert.equal(harness.listenerCount(), 5);
   assert.equal(harness.intervals, 0);
   assert.equal(harness.elements['main']?.innerHTML, '');
 });
