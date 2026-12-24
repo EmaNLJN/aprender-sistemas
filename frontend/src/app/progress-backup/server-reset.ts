@@ -101,11 +101,31 @@ async function settle(
   return refused(outcome === 'same-account' ? { ...NOTHING, clearPassword: true } : NOTHING);
 }
 
+async function sendReset(
+  epoch: number,
+  accountId: number,
+  dependencies: ServerResetDependencies,
+): Promise<ServerResetResult> {
+  const reset = await dependencies.client.send(
+    'POST',
+    '/api/progress/reset',
+    { format: RESET_FORMAT, epoch },
+    { asUser: accountId },
+  );
+  if (!reset.ok) {
+    if (mayHaveHappened(reset.failure)) return refused(general(RESET_UNKNOWN));
+    return settle(reset.failure, accountId, dependencies);
+  }
+  if (reset.status !== RESET_DONE || epochOf(reset.body) === null) {
+    return refused(general(RESET_UNKNOWN));
+  }
+  return { confirmed: true };
+}
+
 export function createServerReset(dependencies: ServerResetDependencies): ServerReset {
   return async ({ password, signal }: ResetConfirmation) => {
     const accountId = dependencies.accountId();
     if (accountId === null) return refused(general(ACCOUNT_LOST, true));
-    const asAccount = { asUser: accountId };
     const confirmed = await confirmPassword(dependencies.client, accountId, password);
     if (!confirmed.ok) return settle(confirmed.failure, accountId, dependencies);
     if (signal?.aborted) return refused(NOTHING);
@@ -114,19 +134,6 @@ export function createServerReset(dependencies: ServerResetDependencies): Server
     const epoch = epochOf(snapshot.body);
     if (epoch === null) return refused(general(SERVER_UNREACHABLE));
     if (signal?.aborted) return refused(NOTHING);
-    const reset = await dependencies.client.send(
-      'POST',
-      '/api/progress/reset',
-      { format: RESET_FORMAT, epoch },
-      asAccount,
-    );
-    if (!reset.ok) {
-      if (mayHaveHappened(reset.failure)) return refused(general(RESET_UNKNOWN));
-      return settle(reset.failure, accountId, dependencies);
-    }
-    if (reset.status !== RESET_DONE || epochOf(reset.body) === null) {
-      return refused(general(RESET_UNKNOWN));
-    }
-    return { confirmed: true };
+    return sendReset(epoch, accountId, dependencies);
   };
 }
