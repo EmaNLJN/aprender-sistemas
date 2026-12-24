@@ -12,32 +12,60 @@ import {
 import { repoRoot as root } from './lib/sources.ts';
 
 const BOOT_SIZE_LIMIT = 1500000;
+// FR-020: a bigger HTML embeds code or the curriculum again.
+const HTML_SIZE_LIMIT = 20000;
+// Vite's html.cspNonce placeholder: Nginx replaces it on each response (research R8).
+const NONCE = 'nonce="__CSP_NONCE__"';
+const NOTICES = ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt'];
 
-function assertSinglefileDocument(page: BuiltPage): void {
-  const styles = [...page.html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
-  const documentMarkup = page.html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '<script></script>')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '<style></style>');
-  assert.equal(page.scripts.length, 1, 'Vite must inline one application bundle');
-  assert.equal(styles.length, 1, 'Vite must inline one stylesheet bundle');
+const dist = path.join(root, 'dist');
+
+function assertOneBundle(): void {
+  const directory = path.join(dist, 'assets');
+  assert(fs.existsSync(directory), 'dist/assets is missing: the page is still a single document');
+  const assets = fs.readdirSync(directory);
+  const scripts = assets.filter((name) => name.endsWith('.js'));
+  const styles = assets.filter((name) => name.endsWith('.css'));
   assert.equal(
-    (page.html.match(/<!DOCTYPE html>/gi) || []).length,
+    scripts.length,
     1,
-    'bundle must not duplicate the document',
+    `el build partió las importaciones dinámicas: falta codeSplitting: false (${scripts.length} archivos de JS)`,
   );
-  assert(!/<script\b[^>]*\bsrc=/.test(documentMarkup), 'no external runtime script dependencies');
-  assert(
-    !/<link\b[^>]*\brel="stylesheet"/.test(documentMarkup),
-    'no external runtime stylesheet dependencies',
-  );
-  assert(
-    !/<link\b[^>]*\brel="modulepreload"/.test(documentMarkup),
-    'no external module preload dependencies',
-  );
-  assert(
-    !/play\.rust-lang\.org|play\.golang\.org|go\.dev\/play/.test(page.html),
-    'the page names no public Playground (A4 SC-003)',
-  );
+  assert.equal(styles.length, 1, 'dist/assets must hold one stylesheet');
+  for (const name of [...scripts, ...styles]) {
+    assert.match(name, /-[\w-]{8}\.(js|css)$/, `${name} must carry the hash of its content`);
+  }
+}
+
+function assertNothingInline(html: string): void {
+  assert(!/<style\b/i.test(html), 'no inline <style>: the policy admits only linked sheets');
+  for (const [tag, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    assert(/\bsrc=/.test(attributes) && body.trim() === '', `no inline <script>: ${tag}`);
+  }
+  assert(!/<link\b[^>]*\brel="modulepreload"/.test(html), 'no module preload: one bundle');
+}
+
+function assertLocalReferences(html: string): void {
+  for (const [, reference] of html.matchAll(/\s(?:src|href)="([^"]*)"/g)) {
+    assert(!/^(?:[a-z][a-z+.-]*:|\/\/)/i.test(reference), `no external src or href: ${reference}`);
+    const file = reference.split(/[?#]/)[0];
+    if (file !== '') {
+      assert(fs.existsSync(path.join(dist, file)), `dist must hold ${file}, named by the HTML`);
+    }
+  }
+}
+
+function assertNonceTags(html: string): void {
+  const viteTags = {
+    'module script': /<script type="module"[^>]*\bsrc="\/assets\/[^"]+\.js"[^>]*>/g,
+    stylesheet: /<link rel="stylesheet"[^>]*\bhref="\/assets\/[^"]+\.css"[^>]*>/g,
+    'csp-nonce meta': /<meta property="csp-nonce"[^>]*>/g,
+  };
+  for (const [name, pattern] of Object.entries(viteTags)) {
+    const tags = html.match(pattern) ?? [];
+    assert.equal(tags.length, 1, `dist/index.html must have one ${name}`);
+    assert(tags[0].includes(NONCE), `the ${name} must carry ${NONCE}`);
+  }
 }
 
 function assertParsesAsModule(script: { name: string; source: string }): void {
@@ -52,57 +80,76 @@ function assertParsesAsModule(script: { name: string; source: string }): void {
   }
 }
 
-const source = fs.readFileSync(path.join(root, 'frontend', 'src', 'index.html'), 'utf8');
-const page = readBuiltPage();
+function assertRetainedLicenses(page: BuiltPage): void {
+  const bundle = page.scripts.map((script) => script.source).join('\n');
+  assert(bundle.includes('Permission is hereby granted'), 'editor license retained');
+  assert(bundle.includes('Copyright (c) Meta Platforms'), 'React license retained in the bundle');
+  assert(/Copyright \(c\) \d{4} Arjun Barrett/.test(bundle), 'fflate license retained');
+  for (const notice of NOTICES) {
+    assert(
+      fs
+        .readFileSync(path.join(dist, notice))
+        .equals(fs.readFileSync(path.join(root, 'frontend', notice))),
+      `dist must carry ${notice} with the frontend bytes`,
+    );
+  }
+}
 
+function assertContentStaysOutside(page: BuiltPage): void {
+  assert(
+    !/play\.rust-lang\.org|play\.golang\.org|go\.dev\/play/.test(page.bootText),
+    'the page names no public Playground (A4 SC-003)',
+  );
+  assert(
+    !fs.existsSync(path.join(dist, 'content')),
+    'dist/content must not exist: the content comes from the API (A3)',
+  );
+  const curriculumText = curriculumDocumentText();
+  for (const { family, markers } of curriculumMarkers()) {
+    for (const marker of markers) {
+      assert(
+        curriculumText.includes(marker),
+        `marker «${marker}» of ${family} must be in build/curriculum.json`,
+      );
+      assert(
+        !page.bootText.includes(marker),
+        `marker «${marker}» of ${family} must not be in the page: the curriculum comes from the API`,
+      );
+    }
+  }
+  assert(
+    !page.bootText.includes(contentVersion()),
+    'the page must not carry a content version: the session gives it (A3 FR-013)',
+  );
+}
+
+const source = fs.readFileSync(path.join(root, 'frontend', 'src', 'index.html'), 'utf8');
 assert(
   source.includes('type="module" src="./app/main.tsx"'),
   'Vite source must use the TypeScript ESM entry',
 );
-assertSinglefileDocument(page);
-page.scripts.forEach(assertParsesAsModule);
 
-assert(page.bootText.includes('Permission is hereby granted'), 'editor license retained');
-assert(
-  page.bootText.includes('Copyright (c) Meta Platforms'),
-  'React license retained in standalone HTML',
+assertOneBundle();
+const page = readBuiltPage();
+assert.equal(
+  (page.html.match(/<!DOCTYPE html>/gi) || []).length,
+  1,
+  'bundle must not duplicate the document',
 );
+assertNothingInline(page.html);
+assertLocalReferences(page.html);
+assertNonceTags(page.html);
+page.scripts.forEach(assertParsesAsModule);
+assertRetainedLicenses(page);
 assert(
-  /Copyright \(c\) \d{4} Arjun Barrett/.test(page.bootText),
-  'fflate license retained in standalone HTML',
+  page.html.length <= HTML_SIZE_LIMIT,
+  `dist/index.html weighs ${page.html.length} characters and the limit is ${HTML_SIZE_LIMIT}`,
 );
 assert(
   page.bootSize < BOOT_SIZE_LIMIT,
   `the page weighs ${page.bootSize} characters and the limit is ${BOOT_SIZE_LIMIT}: the curriculum must not travel inside the HTML`,
 );
-
-assert(
-  !fs.existsSync(path.join(root, 'dist', 'content')),
-  'dist/content must not exist: the content comes from the API (A3)',
+assertContentStaysOutside(page);
+console.log(
+  `Vite produced one module and one stylesheet apart from the HTML, with retained licenses (boot size ${page.bootSize}). PASS`,
 );
-const curriculumText = curriculumDocumentText();
-for (const { family, markers } of curriculumMarkers()) {
-  for (const marker of markers) {
-    assert(
-      curriculumText.includes(marker),
-      `marker «${marker}» of ${family} must be in build/curriculum.json`,
-    );
-    assert(
-      !page.bootText.includes(marker),
-      `marker «${marker}» of ${family} must not be in the HTML: the curriculum comes from the API`,
-    );
-  }
-}
-assert(
-  !page.bootText.includes(contentVersion()),
-  'the HTML must not carry a content version: the session gives it (A3 FR-013)',
-);
-for (const notice of ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt']) {
-  assert(
-    fs
-      .readFileSync(path.join(root, 'dist', notice))
-      .equals(fs.readFileSync(path.join(root, 'frontend', notice))),
-    `dist must carry ${notice} with the frontend bytes`,
-  );
-}
-console.log('Vite produced one standalone document with inline JS/CSS and retained licenses. PASS');

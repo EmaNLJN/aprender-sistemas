@@ -6,6 +6,7 @@ import { repoRoot } from './sources.ts';
 export interface BuiltScript {
   readonly name: string;
   readonly source: string;
+  readonly url: string;
 }
 
 export interface BuiltPage {
@@ -15,18 +16,30 @@ export interface BuiltPage {
   readonly bootSize: number;
 }
 
-const SCRIPT = /<script\b[^>]*>([\s\S]*?)<\/script>/g;
+const SCRIPT_SOURCE = /<script\b[^>]*\bsrc="([^"]+)"/g;
+const STYLESHEET_SOURCE = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g;
+const BUILT_PAGE_URL = 'http://taller.test/';
 
-export function readBuiltPage(root: string = repoRoot): BuiltPage {
-  const html = readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
-  const scripts = [...html.matchAll(SCRIPT)].map((match, index) => ({
-    name: `dist/index.html:inline-script-${index + 1}`,
-    source: match[1] ?? '',
-  }));
-  return { html, scripts, bootText: html, bootSize: html.length };
+function linkedFiles(html: string, pattern: RegExp, root: string) {
+  return [...html.matchAll(pattern)].map((match) => {
+    const url = new URL(match[1], BUILT_PAGE_URL);
+    const name = `dist${url.pathname}`;
+    return { name, source: readFileSync(path.join(root, name), 'utf8'), url: url.href };
+  });
 }
 
-const BUILT_PAGE_URL = 'http://taller.test/';
+// bootText and bootSize cover what the browser downloads to start: the HTML, its module and its sheet.
+export function readBuiltPage(root: string = repoRoot): BuiltPage {
+  const html = readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
+  const scripts = linkedFiles(html, SCRIPT_SOURCE, root);
+  const styles = linkedFiles(html, STYLESHEET_SOURCE, root);
+  const bootText = [html, ...[...scripts, ...styles].map((file) => file.source)].join('\n');
+  const bootSize = [...scripts, ...styles].reduce(
+    (size, file) => size + file.source.length,
+    html.length,
+  );
+  return { html, scripts, bootText, bootSize };
+}
 
 export async function evaluateBuiltPage(page: BuiltPage, context: vm.Context): Promise<void> {
   for (const script of page.scripts) {
@@ -34,7 +47,7 @@ export async function evaluateBuiltPage(page: BuiltPage, context: vm.Context): P
       context,
       identifier: script.name,
       initializeImportMeta(meta) {
-        meta.url = BUILT_PAGE_URL;
+        meta.url = script.url;
       },
       importModuleDynamically() {
         throw new Error('la salida usa import() dinámico real: la compuerta no lo espera');
