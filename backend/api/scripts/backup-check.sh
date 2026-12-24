@@ -58,7 +58,7 @@ cleanup() {
     compose_of "$owned" down -v --remove-orphans >/dev/null 2>&1
     docker image rm "$owned-migrate" >/dev/null 2>&1
   done
-  docker volume rm "$project-old-mysql" >/dev/null 2>&1
+  docker volume rm "$project-old-mysql" "$project-cut-mysql" >/dev/null 2>&1
   docker image rm "$backup_image" "$php_image" >/dev/null 2>&1
   rm -rf "$work"
   echo "backup-check: $(($(date +%s) - started_at)) s"
@@ -384,6 +384,22 @@ in_tool 'rm -f /state/last-failure.json /state/restore-checks.log /state/last-su
 exits 0 'sin nada que informar sale con 0' backup_sh status
 check 'y no imprime nada' equals "$(cat "$work/out")" ''
 
+echo '--- un fallo que no se pudo escribir, una tabla que falta y un MySQL que no responde'
+in_tool ': >/state/last-failure.json'
+exits 0 'status con el registro del fallo vacío' backup_sh status
+check 'un archivo vacío es un fallo' said '^failure {.*"stage":"record".*vacío'
+in_tool 'rm -f /state/last-failure.json'
+echo 'RENAME TABLE taller.preferences TO taller.preferences_aside' | root_sql
+exits 1 'sin una tabla verificada, el respaldo falla' backup_sh once
+check 'y la nombra' said 'falta la tabla preferences'
+exits 0 'antes de un despliegue esa tabla puede faltar' backup_sh once --reason pre-deploy
+echo 'RENAME TABLE taller.preferences_aside TO taller.preferences' | root_sql
+exits 1 'con la contraseña mal, el respaldo falla' once_with DB_PASSWORD=not-the-password-of-anyone
+exits 0 'status después del fallo' backup_sh status
+check 'dice la causa que dio MySQL' said '"stage":"measure".*ERROR 1045'
+check 'sin la contraseña' not said 'not-the-password-of-anyone'
+exits 0 'y la corrida siguiente limpia el fallo' backup_sh once
+
 echo '--- (i) probe-destination'
 kept=$(object_count)
 exits 70 'contra un S3 sin permisos finos sale con 70' in_new_container probe-destination
@@ -405,16 +421,17 @@ check 'no tocó las copias' equals "$(object_count)" "$kept"
   done
 } >"$work/read.env"
 
+restore_shell=$(command -v dash || echo sh)
 restore() {
   env RESTORE_PREFIX="$restore_prefix" RESTORE_DOCKER_NETWORK="${project}_backup-out" RESTORE_BACKUP_IMAGE="$backup_image" \
     RESTORE_PHP_IMAGE="${restore_php_image:-$php_image}" RESTORE_DB_MEMORY=1536m RESTORE_DB_TMPFS=768m \
     RESTORE_SESSION_URL="http://127.0.0.1:$web_port/api/session" ${restore_setting:-} \
-    ${restore_wrapper:-} sh backend/api/scripts/restore-check.sh "$@"
+    ${restore_wrapper:-} "$restore_shell" backend/api/scripts/restore-check.sh "$@"
 }
 full_restore() { restore --identity "$work/identity" --remote-env "$work/read.env" "$@"; }
 relative() { echo "${1#/data/$bucket/taller/}"; }
 new_object() {
-  backup_sh once >"$work/out" 2>&1 || { fail 'once'; return; }
+  backup_sh once --reason pre-deploy >"$work/out" 2>&1 || { fail 'once'; return; }
   relative "$(newest_object)"
 }
 
@@ -430,6 +447,26 @@ grep -E '^(tablas comparadas|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
 granted=$(sed -n 's/^  grants=${RESTORE_TEST_GRANTS:-\(.*\)}$/\1/p' backend/api/scripts/restore-check.sh)
 check 'la cuenta de la restauración tiene los permisos de taller_migrate' \
   grep -qF "GRANT $granted ON \`taller\`.* TO 'taller_migrate'@'%';" docker/mysql/db-grants.sql
+
+check 'dice cuántas cuentas trae la copia' said '^cuentas en la copia: 3$'
+
+echo '--- lectura.env como lo escribe la gente, y un listado que falla'
+sed 's/=\(.*\)$/="\1"/' "$work/read.env" | awk '{ printf "%s\r\n", $0 }' >"$work/quoted.env"
+exits 0 'con comillas y fin de línea de Windows' restore --identity "$work/identity" --remote-env "$work/quoted.env"
+sed 's/^RESTORE_S3_SECRET_ACCESS_KEY=.*/RESTORE_S3_SECRET_ACCESS_KEY=wrong-secret/' "$work/read.env" >"$work/wrong.env"
+exits 2 'con la credencial mal sale con 2' restore --identity "$work/identity" --remote-env "$work/wrong.env"
+check 'y dice que no pudo listar' said 'no pude listar'
+{ cat "$work/read.env"; echo 'RESTORE_S3_PREFIX=nothing-here'; } >"$work/elsewhere.env"
+exits 2 'con un prefijo sin copias sale con 2' restore --identity "$work/identity" --remote-env "$work/elsewhere.env"
+check 'y dice que no hay copias' said 'no hay copias'
+
+echo '--- una copia fechada en el futuro'
+future=2099-01/taller-20990101T000000Z-feedface.tar.age
+s3 cat "$(newest_object)" >"$work/copy"
+s3 sh -c "mkdir -p /data/$bucket/taller/2099-01 && cat >/data/$bucket/taller/$future" <"$work/copy"
+exits 0 'se restaura como la más nueva' full_restore
+check 'y avisa que su fecha es futura' said '^AVISO.*fecha futura.*20990101'
+s3 rm "/data/$bucket/taller/$future"
 
 echo '--- restauración: mutaciones'
 good=$(relative "$(newest_object)")
@@ -493,6 +530,8 @@ check 'ledger ausente' equals "$(manifest '$.ledger.present')" false
 exits 0 'y se restaura sin diferencias' full_restore --object "$half"
 exits 0 'pre-deploy con la base todavía vacía' once_with DB_DATABASE=taller_empty --reason pre-deploy
 exits 1 'una base vacía fuera del despliegue es un fallo' once_with DB_DATABASE=taller_empty
+exits 0 'la copia de una base vacía se restaura' full_restore
+check 'y avisa que no trae ninguna cuenta' said '^AVISO: la copia no trae ninguna cuenta'
 
 echo '--- uso de restore-check'
 exits 64 'sin --identity sale con 64' restore --remote-env "$work/read.env"
@@ -612,10 +651,26 @@ hash=$(compose exec -T php php -r 'echo password_hash($argv[1], PASSWORD_BCRYPT,
 echo "UPDATE taller.users SET password = '$hash' WHERE id IN (1, 3)" | root_sql
 # Account 3 is in the ledger of deletions and still in this database: the recovery has to delete it again.
 exercise=$(echo 'SELECT exercise_id FROM taller.exercise_progress WHERE user_id = 1 ORDER BY exercise_id LIMIT 1' | root_sql)
+# A session and a cache entry older than the copy, which the application keeps touching afterwards.
+echo "INSERT INTO taller.sessions (id, payload, last_activity) VALUES ('before-the-copy', 'x', UNIX_TIMESTAMP());
+  INSERT INTO taller.cache (\`key\`, value, expiration) VALUES ('before-the-copy', 'x', UNIX_TIMESTAMP() + 600)" | root_sql
 in_tool 'rm -f /state/last-success.json'
 exits 0 'hay una copia de antes del desastre' backup_sh once
+old_copy=$(relative "$(newest_object)")
+# After that copy: account 2 is deleted, and a newer copy has it in its ledger.
+echo "INSERT INTO taller.account_deletions SELECT id, created_at, NOW(3) FROM taller.users WHERE id = 2;
+  DELETE FROM taller.users WHERE id = 2" | root_sql
+sleep 1
+exits 0 'y otra copia, posterior a una supresión' backup_sh once
+newer=2099-01/taller-20990101T000000Z-0badcafe.tar.age
+s3 sh -c "mkdir -p /data/$bucket/taller/2099-01 && echo damaged >/data/$bucket/taller/$newer"
+exits 2 'si la copia más nueva no se puede abrir, restaurar una vieja falla' full_restore --object "$old_copy"
+check 'y dice por qué' said 'la copia más nueva.*supresiones'
+s3 rm "/data/$bucket/taller/$newer"
 set_directory=$work/set
-exits 0 '--export restaura de prueba y deja el conjunto descifrado' full_restore --export "$set_directory"
+exits 0 '--export de la copia vieja deja el conjunto descifrado' full_restore --object "$old_copy" --export "$set_directory"
+check 'con el libro de la copia más nueva' grep -q "^2$(printf '\t')" "$set_directory/ledger.tsv"
+check 'y reaplica las dos supresiones' said '2 cuentas borradas'
 check 'con sus cuatro archivos' equals "$(ls "$set_directory" | tr '\n' ' ')" 'dump.sql.zst ledger.tsv manifest.json structure.sql '
 check 'que sólo lee quien lo exportó' equals "$(ls -ld "$set_directory" "$set_directory"/* | cut -c5-10 | sort -u)" '------'
 check 'y avisa que son datos personales' said 'datos personales'
@@ -625,6 +680,9 @@ exits 64 '--export no escribe en un directorio con cosas' full_restore --export 
 sleep 2
 echo "INSERT INTO taller.invitations (email, delivery, token_hash, expires_at, created_at, updated_at)
   VALUES ('despues@example.test', 'link', REPEAT('c', 64), NOW(3) + INTERVAL 1 DAY, NOW(3), NOW(3))" | root_sql
+echo "UPDATE taller.sessions SET payload = 'y' WHERE id = 'before-the-copy';
+  DELETE FROM taller.cache WHERE \`key\` = 'before-the-copy';
+  UPDATE taller.invitations SET updated_at = NOW(3) WHERE email = 'uno@example.test'" | root_sql
 sleep 2
 before_mistake=$(echo 'SELECT DATE_FORMAT(UTC_TIMESTAMP(), "%Y-%m-%d %H:%i:%s")' | root_sql)
 sleep 2
@@ -663,7 +721,7 @@ cp "$set_directory/manifest.json" "$work/incomplete/"
 exits 64 'un conjunto incompleto se rechaza' recover "$recovered" "$work/incomplete"
 check 'sin levantar nada' equals "$(compose_of "$recovered" ps -aq)" ''
 exits 0 'restore.sh carga la copia' recover "$recovered" "$set_directory"
-check 'reaplica las supresiones' said '1 cuenta borrada'
+check 'reaplica las supresiones' said '2 cuentas borradas'
 check 'y deja el tráfico cerrado' equals "$(compose_of "$recovered" ps --status running --services)" mysql
 exits 3 'se niega a escribir sobre una base con tablas' recover "$recovered" "$set_directory"
 check 'y lo dice' said 'ya tiene tablas'
@@ -675,8 +733,12 @@ check 'una cuenta de la copia ingresa' equals "$(sign_in ana@example.test)" 200
 check 'con su progreso' has_progress_on "$exercise"
 check 'la cuenta suprimida no ingresa' not equals "$(sign_in ceci@example.test)" 200
 check 'ni existe' equals "$(query_of "$recovered" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
+check 'la suprimida después de la copia tampoco vuelve' equals "$(query_of "$recovered" 'SELECT COUNT(*) FROM users WHERE id = 2')" 0
 check 'lo posterior a la copia se perdió' equals \
   "$(query_of "$recovered" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 0
+echo '--- el simulacro en el taller recuperado, cuyo servidor conoce dos historias de GTID'
+compose_of "$recovered" up -d --no-deps backup >"$work/out" 2>&1 || fail 'up backup recuperado'
+exits 0 'el simulacro pasa' restore --pitr --source-project "$recovered"
 compose_of "$recovered" down >/dev/null 2>&1
 
 echo '--- hasta un momento dado, con el volumen dañado a mano (mismos comandos que la guía)'
@@ -691,7 +753,32 @@ exits 0 'restore.sh recupera hasta antes del error' \
 check 'el cambio posterior a la copia está' equals \
   "$(query_of "$rewound" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 1
 check 'y el progreso, sin el borrado' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM exercise_progress')" 4
-check 'la cuenta suprimida tampoco vuelve' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
+check 'las cuentas suprimidas tampoco vuelven' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM users WHERE id IN (2, 3)')" 0
+# The command that reapplies the deletions may use the cache: nobody keeps a session and nothing is left to send.
+check 'sin sesiones, correos ni trabajos, como sin binlog' equals "$(query_of "$rewound" "SELECT
+  (SELECT COUNT(*) FROM sessions) + (SELECT COUNT(*) FROM jobs) + (SELECT COUNT(*) FROM mail_jobs) +
+  (SELECT COUNT(*) FROM failed_jobs) + (SELECT COUNT(*) FROM cache WHERE \`key\` = 'before-the-copy')")" 0
+query_of "$rewound" "SELECT CONCAT('      | cache después de reaplicar: ', COUNT(*)) FROM cache"
+
+echo '--- un error del binlog en una tabla que importa no se calla'
+compose_of "$rewound" down -v >/dev/null 2>&1
+cp -R "$set_directory" "$work/short"
+echo "DELETE FROM invitations WHERE email = 'uno@example.test';" |
+  docker run --rm -i --network none --entrypoint zstd "$backup_image" -q >>"$work/short/dump.sql.zst"
+exits 3 'sin una fila que el binlog actualiza, se corta' recover "$rewound" "$work/short" --binlog-volume "$project-old-mysql"
+check 'y nombra la tabla' said "Can't find record in 'invitations'"
+
+echo '--- binlog con la cola cortada'
+compose_of "$rewound" down -v >/dev/null 2>&1
+docker volume create "$project-cut-mysql" >/dev/null
+docker run --rm --network none -v "$project-old-mysql:/from:ro" -v "$project-cut-mysql:/to" --user root --entrypoint sh \
+  "$backup_image" -c 'cp -a /from/. /to/ && last=$(ls /to/binlog.[0-9]* | tail -n 1) && truncate -s -10 "$last"'
+exits 3 'se aplica lo completo y sale con 3' recover "$rewound" "$set_directory" --binlog-volume "$project-cut-mysql"
+check 'dice hasta cuándo aplicó' said 'se aplicó todo lo completo, hasta 20[0-9-]* [0-9:]* UTC'
+suggested=$(sed -n "s/.*repetí con --until '\([0-9: -]*\)'.*/\1/p" "$work/out" | head -n 1)
+check 'y sugiere un --until' sh -c "[ -n '$suggested' ]"
+compose_of "$rewound" down -v >/dev/null 2>&1
+exits 0 'con ese --until termina bien' recover "$rewound" "$set_directory" --binlog-volume "$project-cut-mysql" --until "$suggested"
 
 if [ "$failures" -gt 0 ]; then
   echo "backup-check: $failures fallas" >&2

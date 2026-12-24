@@ -180,8 +180,13 @@ restore_compressed_dump() {
 
 # --- Part (a)
 
+# Reads one variable as docker/public.sh reads .env: quotes, a " #" comment and Windows line ends are not part of it.
 remote_value() {
-  sed -n "s/^RESTORE_S3_$1=//p" "$remote_env" | tail -n 1
+  tr -d '\r' <"$remote_env" |
+    sed -n "s/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}RESTORE_S3_$1[[:space:]]*=[[:space:]]*//p" |
+    tail -n 1 |
+    sed -e 's/^"\([^"]*\)".*$/\1/' -e t -e "s/^'\([^']*\)'.*\$/\1/" -e t \
+      -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//'
 }
 
 start_worker() {
@@ -202,20 +207,57 @@ start_worker() {
     -e RCLONE_CONFIG_SOURCE_SECRET_ACCESS_KEY "$backup_image" infinity >/dev/null
 }
 
-download_and_decrypt() {
-  if [ -z "$object" ]; then
-    object=$(docker exec "$worker" rclone lsf -R --files-only "source:$bucket/$prefix" |
-      grep -E '/taller-[0-9]{8}T[0-9]{6}Z-[0-9a-f]+\.tar\.age$' | sort | tail -n 1) || true
-    [ -n "$object" ] || stop 2 "no hay copias en $bucket/$prefix"
+# Sets $copies to the backups of the destination, oldest first by name.
+list_copies() {
+  listing=$(docker exec "$worker" rclone lsf -R --files-only "source:$bucket/$prefix") ||
+    stop 2 "no pude listar $bucket/$prefix: revisá lectura.env y la conexión"
+  copies=$(printf '%s\n' "$listing" | grep -E '/taller-[0-9]{8}T[0-9]{6}Z-[0-9a-f]+\.tar\.age$' | sort) || true
+  [ -n "$copies" ] || stop 2 "no hay copias en $bucket/$prefix"
+}
+
+# A copy dated in the future (the clock of the host was ahead) stays "the newest" until it expires.
+warn_future_dates() {
+  now=$(date -u +%Y%m%d%H%M%S)
+  stamp=${1##*/taller-}
+  stamp=$(printf '%s\n' "${stamp%%Z-*}" | tr -d 'T')
+  if [ "$stamp" -gt "$now" ]; then
+    printf 'AVISO: la copia más nueva tiene fecha futura (%s): revisá el reloj del equipo y elegí otra con --object\n' "$1"
   fi
-  echo "copia: $object"
-  docker exec "$worker" rclone copyto "source:$bucket/$prefix/$object" /tmp/set.tar.age || stop 2 'no se pudo bajar la copia'
-  bytes=$(docker exec "$worker" stat -c %s /tmp/set.tar.age) || stop 2 'no se pudo bajar la copia'
+}
+
+# open_copy <object> <name>: leaves the decrypted members in /tmp/<name> of the worker.
+open_copy() {
+  docker exec "$worker" rclone copyto "source:$bucket/$prefix/$1" "/tmp/$2.tar.age" || return 1
   # The key goes through stdin: it is never an argument nor a file inside the container.
-  docker exec -i "$worker" age -d -i - -o /tmp/set.tar /tmp/set.tar.age <"$identity" ||
-    stop 2 'no se pudo descifrar: la clave no es, o la copia está dañada'
-  docker exec "$worker" sh -c 'mkdir /tmp/set && tar -xf /tmp/set.tar -C /tmp/set' || stop 2 'el archivo está dañado'
+  docker exec -i "$worker" age -d -i - -o "/tmp/$2.tar" "/tmp/$2.tar.age" <"$identity" || return 1
+  docker exec "$worker" sh -c 'mkdir "/tmp/$1" && tar -xf "/tmp/$1.tar" -C "/tmp/$1" && rm "/tmp/$1.tar"' open "$2"
+}
+
+# The accounts deleted after a copy are only in the ledger of a later one (ADR 0006 D37, FR-048 of C3b).
+merge_ledgers() {
+  if [ "$object" != "$newest" ]; then
+    open_copy "$newest" newest ||
+      stop 2 "no pude abrir la copia más nueva ($newest): sin su libro de supresiones volverían cuentas suprimidas"
+  fi
+  rows=$(docker exec "$worker" sh -c 'cat /tmp/set/ledger.tsv /tmp/newest/ledger.tsv 2>/dev/null || true')
+  if [ -n "$rows" ]; then
+    {
+      printf 'user_id\tuser_created_at\tdeleted_at\n'
+      printf '%s\n' "$rows" | grep -v '^user_id' | sort -u || true
+    } >"$work/ledger.tsv"
+  fi
+}
+
+download_and_decrypt() {
+  list_copies
+  newest=$(printf '%s\n' "$copies" | tail -n 1)
+  object=${object:-$newest}
+  warn_future_dates "$newest"
+  printf 'copia: %s\n' "$object"
+  open_copy "$object" set || stop 2 'no se pudo bajar o abrir la copia: la clave no es, o la copia está dañada'
+  bytes=$(docker exec "$worker" stat -c %s /tmp/set.tar.age)
   docker exec "$worker" cat /tmp/set/manifest.json >"$work/manifest.json" || stop 2 'la copia no trae el manifiesto'
+  merge_ledgers
 }
 
 set_member() {
@@ -227,17 +269,31 @@ export_set() {
   [ -n "$export_to" ] || return 0
   mkdir -p "$export_to"
   chmod 700 "$export_to"
-  for member in manifest.json dump.sql.zst structure.sql ledger.tsv; do
-    if docker exec "$worker" test -e "/tmp/set/$member"; then
-      set_member "$member" >"$export_to/$member" || stop 3 "no se pudo exportar $member"
-    fi
+  for member in manifest.json dump.sql.zst structure.sql; do
+    set_member "$member" >"$export_to/$member" || stop 3 "no se pudo exportar $member"
   done
+  # The merged ledger, not the one of this copy.
+  [ ! -e "$work/ledger.tsv" ] || cp "$work/ledger.tsv" "$export_to/ledger.tsv"
   echo "conjunto descifrado en $export_to: son datos personales. Borralo al terminar con rm -rf."
 }
 
 restore_set() {
   set_member dump.sql.zst | restore_compressed_dump || stop 3 'falló la restauración del volcado'
   set_member structure.sql | sql taller || stop 3 'falló la restauración de las tablas efímeras'
+}
+
+# A copy of an empty database restores without differences: say how many accounts this one has.
+count_accounts() {
+  accounts=0
+  has_users=$(echo "SHOW TABLES LIKE 'users'" | sql taller) || stop 3 'no se pudo leer la base restaurada'
+  if [ -n "$has_users" ]; then
+    accounts=$(echo 'SELECT COUNT(*) FROM users' | sql taller) || stop 3 'no se pudieron contar las cuentas'
+  fi
+  if [ "$accounts" = 0 ]; then
+    echo 'AVISO: la copia no trae ninguna cuenta: ¿es de una base recién creada? Elegí otra con --object'
+  else
+    echo "cuentas en la copia: $accounts"
+  fi
 }
 
 # Reads manifest.json with MySQL's own JSON functions: one line per table, "name rows_before rows_after
@@ -321,7 +377,10 @@ has_ledger() {
 # Without this, the accounts deleted after the dump would come back: a failure fails the restore.
 reapply_deletions() {
   present=$(has_ledger) || stop 3 'no se pudo leer manifest.json'
-  if [ "$present" != true ]; then
+  if [ "$present" = true ] && ! docker exec "$worker" test -e /tmp/set/ledger.tsv; then
+    stop 3 'el manifiesto dice que hay libro y la copia no lo trae'
+  fi
+  if [ ! -e "$work/ledger.tsv" ]; then
     echo 'supresiones: la copia no trae libro, no hay nada que reaplicar'
     return 0
   fi
@@ -335,7 +394,6 @@ reapply_deletions() {
   grants=${RESTORE_TEST_GRANTS:-SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES}
   printf "CREATE USER 'restore'@'%%' IDENTIFIED BY '%s'; GRANT %s ON taller.* TO 'restore'@'%%';\n" \
     "$DB_PASSWORD" "$grants" | sql
-  set_member ledger.tsv >"$work/ledger.tsv" || stop 3 'el manifiesto dice que hay libro y la copia no lo trae'
   docker run --rm -i --name "$run-php" --network "$network" --memory 512m \
     -e APP_KEY -e LOG_HMAC_KEY -e DB_PASSWORD -e APP_ENV=production -e LOG_CHANNEL=stderr -e DB_CONNECTION=mysql \
     -e DB_HOST="$db" -e DB_DATABASE=taller -e DB_USERNAME=restore -e CACHE_STORE=array -e SESSION_DRIVER=array \
@@ -351,6 +409,7 @@ full_restore() {
   export_set
   start_database
   restore_set
+  count_accounts
   compare_with_manifest
   reapply_deletions
   [ "$differences" = 0 ] || exit 1
@@ -430,8 +489,9 @@ drill() {
   dumped=$(count_sessions)
   create_sessions
   status_line=$(source_query -e 'SHOW BINARY LOG STATUS')
-  end_file=$(echo "$status_line" | cut -f 1)
-  end_position=$(echo "$status_line" | cut -f 2)
+  # printf, not echo: the GTID set comes with a literal \n that the echo of dash would turn into a line break.
+  end_file=$(printf '%s\n' "$status_line" | cut -f 1)
+  end_position=$(printf '%s\n' "$status_line" | cut -f 2)
   [ "${RESTORE_TEST_SKIP_BINLOG:-}" = 1 ] || replay_binlog
   recovered=$(count_sessions)
   at_source=$(source_query "$(docker exec "$source_backup" sh -c 'echo "${DB_DATABASE:-taller}"')" -e 'SELECT COUNT(*) FROM sessions')
