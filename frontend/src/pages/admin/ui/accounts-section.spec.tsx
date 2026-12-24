@@ -373,6 +373,25 @@ describe('the focus when what held it leaves the list', () => {
     await vi.waitFor(() => expect(title()).toHaveFocus());
   });
 
+  it('stays on the row that is still there when the page arrives again', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([BETO]) },
+        { status: 409, json: LAST_ADMIN },
+        { status: 200, json: pageBody([BETO]) },
+      ],
+      3,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: 'Quitar admin a Beto Gómez' }));
+    await user.click(screen.getByRole('button', { name: 'Quitar admin' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await release();
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Quitar admin a Beto Gómez' })).toHaveFocus(),
+    );
+  });
+
   it('leaves the focus where the person moved it', async () => {
     const { fetch, release } = heldFetch(
       [
@@ -414,5 +433,34 @@ describe('a list that is asking for another page', () => {
       'aria-disabled',
       'false',
     );
+  });
+});
+
+describe('the search and the filters together', () => {
+  it('keeps each one when the other changes', async () => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([ANA]) }]);
+    await screen.findByRole('table');
+    await user.selectOptions(screen.getByLabelText('Rol'), 'admin');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'ana');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25', q: 'ana', role: 'admin' });
+    await user.selectOptions(screen.getByLabelText('Rol'), 'student');
+    await vi.waitFor(() => expect(calls).toHaveLength(4));
+    expect(queryOf(calls[3]?.path)).toEqual({
+      page: '1',
+      perPage: '25',
+      q: 'ana',
+      role: 'student',
+    });
+  });
+
+  it('keeps apart two accounts with the same name', async () => {
+    const warnings = vi.spyOn(console, 'error');
+    const twin = { ...ANA, id: 99, email: 'ana2@x.com' };
+    renderSection([{ status: 200, json: pageBody([ANA, twin]) }]);
+    expect(await screen.findAllByRole('row', { name: /Ana Pérez/ })).toHaveLength(2);
+    expect(warnings).not.toHaveBeenCalled();
+    warnings.mockRestore();
   });
 });

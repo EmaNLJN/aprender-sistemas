@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiFailure } from '../../../shared/api/http';
 import { reloadDocument } from '../../../shared/lib/reload-document';
+import { accessRequests } from '../../../features/sign-in';
 import usePagedList, { type LoadPage } from '../lib/use-paged-list';
 import type { AdminOutcome, ListPage } from '../model/types';
 import ListView from './ListView';
+import { OLGA } from './render-admin';
 import Pagination from './Pagination';
 
 vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
@@ -303,5 +305,41 @@ describe('a list left without rows while it asks again', () => {
     expect(screen.getByText('Cargando las cuentas…')).toBeInTheDocument();
     expect(screen.queryByText(TEXTS.empty)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Limpiar los filtros' })).toBeNull();
+  });
+});
+
+describe('an empty page that is not past the end', () => {
+  it('asks for nothing else when the pages reach the one asked', async () => {
+    const { result, pending } = renderPendingList();
+    act(() => result.current.search({ page: 2 }));
+    await pending[1].settle(pageOf([], 2, 2, 26));
+    expect(pending).toHaveLength(2);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('asks for nothing else on the first page', async () => {
+    const { result, pending } = renderPendingList();
+    await pending[0].settle(pageOf([], 1, 0, 0));
+    expect(pending).toHaveLength(1);
+    expect(result.current.page?.items).toEqual([]);
+  });
+});
+
+describe('a list without a session', () => {
+  it('asks to sign in again', async () => {
+    renderList(
+      failed({
+        kind: 'response',
+        status: 401,
+        code: 'unauthenticated',
+        message: 'Iniciá sesión para continuar.',
+        fieldErrors: {},
+        retryAfterSeconds: null,
+      }),
+    );
+    await waitFor(() =>
+      expect(accessRequests.current()).toMatchObject({ presentation: 'dialog', reason: 'expired' }),
+    );
+    act(() => accessRequests.finish({ ...OLGA }));
   });
 });

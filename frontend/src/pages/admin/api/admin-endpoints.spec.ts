@@ -36,6 +36,20 @@ describe('the lists', () => {
     expect(calls[0]?.headers['x-taller-user']).toBeUndefined();
   });
 
+  it('lets the request of the accounts be aborted', async () => {
+    const signals: unknown[] = [];
+    const fake = createFakeFetch([{ status: 200, json: pageBody([]) }]);
+    const client = createApiClient({
+      fetch: (path, init) => {
+        signals.push(init.signal);
+        return fake.fetch(path, init);
+      },
+      readCookies: () => '',
+    });
+    await listUsers(client, { page: 1, q: '', role: '', status: '' }, NEVER);
+    expect(signals).toEqual([NEVER]);
+  });
+
   it('asks for the invitations with their own filters', async () => {
     const body = pageBody(adminInvitationBodyFactory.buildList(1));
     const fake = createFakeFetch([{ status: 200, json: body }]);
