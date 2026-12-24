@@ -161,23 +161,25 @@ const v1Parsers: V1Parsers = {
 let engine: ProgressSyncEngine | null = null;
 let space = createSpaceStorage(0, createMemoryStorage());
 
-// «No es mío» holds for the visit: each page of the workshop is another document.
-const declinedKey = (userId: number): string => `taller-v1-ajeno:${userId}`;
-let declineV1: () => void = () => undefined;
+// Once answered, the question about the v1 waits for another visit: each page of the workshop is
+// another document, and a «Sí» may still be on its way when the student leaves this one.
+const answeredKey = (userId: number): string => `taller-v1-respondido:${userId}`;
+let settleV1: () => void = () => undefined;
 
-function rememberingTheRefusal(created: ProgressSyncEngine): ProgressSyncEngine {
+function rememberingTheAnswer(created: ProgressSyncEngine): ProgressSyncEngine {
   return {
     ...created,
     answerImport(yes) {
       const question = created.state.getState().importQuestion;
-      if (!yes && question?.source === 'storage') declineV1();
+      // The second question of a file from Método is not about the v1.
+      if (question?.source === 'storage' && (question.stage === 'offer' || !yes)) settleV1();
       return created.answerImport(yes);
     },
   };
 }
 
 export function appProgressSync(): ProgressSyncEngine {
-  engine ??= rememberingTheRefusal(createEngine());
+  engine ??= rememberingTheAnswer(createEngine());
   return engine;
 }
 
@@ -310,8 +312,8 @@ async function prepareProgressSync(
       return current === 'browser' ? 'browser' : current === 'blocked' ? 'blocked' : 'memory';
     },
   });
-  declineV1 = () => tab.setItem(declinedKey(userId), '1');
-  const offersV1 = local !== null && tab.getItem(declinedKey(userId)) === null;
+  settleV1 = () => tab.setItem(answeredKey(userId), '1');
+  const offersV1 = local !== null && tab.getItem(answeredKey(userId)) === null;
   const contentVersion = publishedVersion() ?? sessionStore.getState().contentVersion ?? '';
   await sync.boot({
     userId,

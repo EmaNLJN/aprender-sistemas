@@ -609,7 +609,7 @@ describe('what a document left in the memory of the tab after the browser filled
   });
 });
 
-describe('«No es mío»', () => {
+describe('the question about the v1 of the browser, once answered', () => {
   const V1 = '{"version":1,"records":{"rust-01":{"solvedAt":5}}}';
 
   async function visit(userId: number, local: EnumerableStorage, tab: EnumerableStorage) {
@@ -618,7 +618,7 @@ describe('«No es mío»', () => {
     return page.appProgressSync();
   }
 
-  it('is not asked again in the same visit, and is in a new one, or to another account', async () => {
+  it('is not asked again in the visit after «No es mío», and is to another account or in another one', async () => {
     const local = createMemoryStorage();
     local.setItem('taller-laboratorio-v1', V1);
     const tab = createMemoryStorage();
@@ -627,6 +627,22 @@ describe('«No es mío»', () => {
 
     expect((await visit(41, local, tab)).state.getState().importQuestion).toBeNull();
     expect((await visit(7, local, tab)).state.getState().importQuestion).not.toBeNull();
+    expect(
+      (await visit(41, local, createMemoryStorage())).state.getState().importQuestion,
+    ).not.toBeNull();
+    expect(local.getItem('taller-laboratorio-v1')).toBe(V1);
+  });
+
+  it('is not asked again in the visit after a «Sí» that did not get through either', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-laboratorio-v1', V1);
+    const tab = createMemoryStorage();
+    const first = await visit(41, local, tab);
+
+    await first.answerImport(true);
+
+    expect(first.state.getState().importNotice).not.toBeNull();
+    expect((await visit(41, local, tab)).state.getState().importQuestion).toBeNull();
     expect(
       (await visit(41, local, createMemoryStorage())).state.getState().importQuestion,
     ).not.toBeNull();
