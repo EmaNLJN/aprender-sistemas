@@ -1388,6 +1388,100 @@ describe('a difference found while booting', () => {
   });
 });
 
+// A request is dated with the clock of when it leaves, so a clock set right before sending moves what
+// was typed earlier into the past.
+describe('the clock of the device set right with changes still queued', () => {
+  const HOUR = 60 * 60_000;
+
+  // `ahead` is how far the server is ahead of the device when it answers.
+  async function typedOffline() {
+    const setup = await booted();
+    const { network, clock, local } = setup;
+    const server = { ahead: 3 * HOUR, online: true };
+    const answer = (envelope: SyncEnvelope): SendOutcome => {
+      network.sends.push(answer);
+      const outcome = upToDate(envelope);
+      if (!server.online) return { kind: 'failed', failure: { kind: 'offline' } };
+      if (outcome.kind !== 'answered') return outcome;
+      const serverTime = new Date(Date.parse(envelope.sentAt) + server.ahead).toISOString();
+      return { ...outcome, response: { ...outcome.response, serverTime } };
+    };
+    network.sends.push(answer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    server.online = false;
+    markStep(local, 'rust-1-2');
+    const typedAt = clock.scheduler.now();
+    await clock.advance(60_000);
+    const sendsBefore = network.calls.sends.length;
+    const since = () => network.calls.sends.slice(sendsBefore);
+    return { ...setup, server, typedAt, since };
+  }
+
+  const datesOf = (envelopes: SyncEnvelope[]) =>
+    envelopes.map((envelope) => envelope.operations.map(({ at }) => Date.parse(at)));
+
+  it('asks first, and moves what was typed by as much as the clock moved', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt + 3 * HOUR]]);
+  });
+
+  it('moves nothing when the device only slept', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * HOUR);
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  it('does not ask first for a clock that did not jump', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[typedAt]]);
+  });
+
+  it('does not ask first for a small adjustment of the clock', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(60_000);
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[typedAt]]);
+  });
+
+  it('sends everything on «Salir», the question included', async () => {
+    const { engine, clock, server } = await typedOffline();
+    clock.jump(3 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    expect(await engine.flushNow()).toEqual({ kind: 'sent' });
+  });
+
+  it('leaves it queued when the page goes away before the question is answered', async () => {
+    const { engine, network, clock } = await typedOffline();
+    clock.jump(3 * HOUR);
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads).toEqual([]);
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({

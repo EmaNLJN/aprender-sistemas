@@ -17,6 +17,7 @@ import {
   pendingClocks,
   type PendingClocks,
 } from './apply-rows';
+import { createClockWatch } from './clock-watch';
 import { applyOperations } from './converge';
 import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
@@ -192,6 +193,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // A store merged while the rows were being written over it.
   let mergedWhileProjecting = false;
   const schedule = createSendSchedule(scheduler, (asks) => void flush(asks));
+  const clock = createClockWatch(
+    () => scheduler.now(),
+    () => scheduler.monotonic?.() ?? performance.now(),
+  );
   let session: BootOptions | null = null;
   let copy: CopyRecord = blankCopy(0);
   let epochCopy: EpochCopyRecord | null = null;
@@ -268,6 +273,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const before = queueRecord();
     const changed = { ...change(before), touchedAt: nowIso() };
     const next = stampEpochs(before, changed, epochOfNow());
+    const known = new Set(before.operations.map((operation) => operation.id));
+    const added = next.operations.filter((operation) => !known.has(operation.id));
+    clock.note(added, copy.clockOffsetMs);
     if (!writeRecord(opened().space, QUEUE_KEY, next)) {
       moveToMemory('blocked');
       writeRecord(opened().space, QUEUE_KEY, next);
@@ -698,7 +706,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       const remaining = dateFollowers(settlement.remaining, batch, onItsWay(record), stamp);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       regradedCount = regraded.length;
-      return { ...record, operations: enqueue(remaining, regraded, onItsWay(record), stamp) };
+      const queued = enqueue(remaining, regraded, onItsWay(record), stamp);
+      return { ...record, operations: clock.correct(queued, offset, stamp) };
     });
     projectAnswer(response.changes, answered, refused);
     const rejectedCount = state.getState().rejectedCount + refused.length;
@@ -771,11 +780,15 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     // Another tab's request may have landed since this queue was last dated.
     dateQueuedFollowers();
     const waiting = currentOperations();
-    const batch = nextBatch(waiting, inFlight, {
-      maxOperations: MAX_BATCH_OPERATIONS,
-      maxBytes: MAX_BATCH_BYTES,
-    });
-    if (batch.length === 0 && !asks) return;
+    // After a jump of the clock, an empty request first: its answer says whether to move the dates.
+    const jumped = clock.jumped(waiting);
+    const batch = jumped
+      ? []
+      : nextBatch(waiting, inFlight, {
+          maxOperations: MAX_BATCH_OPERATIONS,
+          maxBytes: MAX_BATCH_BYTES,
+        });
+    if (batch.length === 0 && !asks && !jumped) return;
     schedule.requested();
     sending = send(batch, waiting.length > batch.length);
     await sending.finally(() => (sending = null));
@@ -801,18 +814,25 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     return (status === 'offline' || status === 'error') && queueRecord().operations.length > 0;
   }
 
+  // One request of «Salir», and whether it got anywhere: learning the epoch or the time of the
+  // server sends nothing and is not giving up.
+  async function flushOnce(): Promise<boolean> {
+    const before = queueRecord().operations.length;
+    const knewEpoch = epochKnown;
+    const askedTheTime = clock.jumped(currentOperations());
+    await flush(false);
+    const learnedEpoch = !knewEpoch && epochKnown;
+    return learnedEpoch || askedTheTime || queueRecord().operations.length < before;
+  }
+
   async function flushNow(): Promise<FlushOutcome> {
     if (session === null) return { kind: 'sent' };
     if (await gaveUpOnItsWay()) return leftReason();
     while (queueRecord().operations.length > 0) {
       if (!canSend()) return leftReason();
-      const before = queueRecord().operations.length;
-      const knewEpoch = epochKnown;
-      await flush(false);
+      const progressed = await flushOnce();
       const { status } = state.getState();
-      if (status !== 'synced' && status !== 'pending') return leftReason();
-      const learnedEpoch = !knewEpoch && epochKnown;
-      if (!learnedEpoch && queueRecord().operations.length >= before) return leftReason();
+      if ((status !== 'synced' && status !== 'pending') || !progressed) return leftReason();
     }
     return { kind: 'sent' };
   }
@@ -1028,6 +1048,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (session === null || stopped || outdated || waitingForSignIn) return;
       if (!epochKnown || epochMovedWithoutPhoto) return;
       dateQueuedFollowers();
+      if (clock.jumped(currentOperations())) return;
       const batch = nextBatch(currentOperations(), new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,

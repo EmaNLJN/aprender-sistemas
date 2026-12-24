@@ -14,7 +14,7 @@ import type { AreaStore, ProgressSnapshot, ProgressStores } from '../../features
 import { cloneJson } from '../../shared/lib/clone-json';
 import { isPlainObject } from '../../shared/lib/is-plain-object';
 import { watchMerge } from '../../shared/lib/progress-storage';
-import type { StorageLike } from '../../shared/lib/versioned-storage';
+import { secureBackup, type StorageLike } from '../../shared/lib/versioned-storage';
 
 export interface OpenableArea<S> {
   readonly key: string;
@@ -47,15 +47,18 @@ export function areaStore<S>(
     }
   }
 
-  function stored(): S {
-    const text = storedText();
-    if (text === null) return blank();
+  function readable(text: string): S | null {
     try {
       const value: unknown = JSON.parse(text);
-      return isPlainObject(value) && value.version === 1 ? (value as S) : blank();
+      return isPlainObject(value) && value.version === 1 ? (value as S) : null;
     } catch {
-      return blank();
+      return null;
     }
+  }
+
+  function stored(): S {
+    const text = storedText();
+    return (text === null ? null : readable(text)) ?? blank();
   }
 
   return {
@@ -69,6 +72,9 @@ export function areaStore<S>(
       const text = JSON.stringify(state);
       const current = storedText();
       if (current === text || (current === null && text === JSON.stringify(blank()))) return;
+      // ADR 0003: what cannot be read is backed up before anything is written over it.
+      const unreadable = current !== null && readable(current) === null;
+      if (unreadable && secureBackup(space, area.key, current) === null) return;
       try {
         space.setItem(area.key, text);
       } catch {

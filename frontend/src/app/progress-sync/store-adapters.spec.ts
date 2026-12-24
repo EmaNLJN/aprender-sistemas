@@ -49,6 +49,25 @@ describe('areaStore', () => {
     expect(space.items.get('k')).toBe('{"version":1,"n":4}');
   });
 
+  // The store would have backed it up when opening, but the projection gets there first (ADR 0003).
+  it('keeps a copy of a text it cannot read before writing over it', () => {
+    const space = mapStorage({ k: '{roto' });
+    areaStore(area(false), space, blank).apply({ version: 1, n: 4 });
+    expect(space.items.get('k:respaldo')).toBe('{roto');
+    expect(space.items.get('k')).toBe('{"version":1,"n":4}');
+  });
+
+  it('leaves a text it cannot read where it is when there is no room for the copy', () => {
+    const space = mapStorage({ k: '{roto' });
+    const write = space.setItem;
+    space.setItem = (key, value) => {
+      if (key !== 'k') throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    areaStore(area(false), space, blank).apply({ version: 1, n: 4 });
+    expect(space.items.get('k')).toBe('{roto');
+  });
+
   it('goes through the open store, never through its key (FR-061)', () => {
     const applied: unknown[] = [];
     const space = mapStorage();

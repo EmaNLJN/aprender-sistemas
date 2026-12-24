@@ -75,7 +75,7 @@ function readItem(storage: StorageLike, key: string): { available: boolean; text
   }
 }
 
-function secureBackup(storage: StorageLike, key: string, text: string): string | null {
+export function secureBackup(storage: StorageLike, key: string, text: string): string | null {
   try {
     let firstEmpty: string | null = null;
     for (const slot of backupKeysFor(key)) {
