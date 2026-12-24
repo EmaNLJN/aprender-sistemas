@@ -126,6 +126,7 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
   const document: Record<string, unknown> = {
     nodeType: 9,
     nodeName: '#document',
+    cookie: '',
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
     activeElement: null,

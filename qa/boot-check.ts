@@ -60,6 +60,34 @@ async function bootApp(initialStorage: Record<string, string> = {}): Promise<Boo
   return harness;
 }
 
+const APP_SHELL = 'frontend/app.js';
+const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+
+interface ExposedProgressBackup {
+  resetAll(confirmation: { password: string }): Promise<unknown>;
+}
+
+interface ExposedApp {
+  startApp(progressBackup: ExposedProgressBackup): void;
+  appProgressBackup(): ExposedProgressBackup;
+}
+
+function exposed<T>(harness: BootHarness): T {
+  return harness.context['__QA_EXPOSED__'] as T;
+}
+
+async function bootExposingBackup(): Promise<{
+  harness: BootHarness;
+  backup: ExposedProgressBackup;
+}> {
+  const harness = createBootHarness({ fetch: createContentServer().fetch });
+  const bundle = await bundleApp(ENTRY, { expose: [PROGRESS_BACKUP] });
+  vm.runInContext(bundle, harness.context, { filename: ENTRY });
+  await harness.flush();
+  const { appProgressBackup } = exposed<ExposedApp>(harness);
+  return { harness, backup: appProgressBackup() };
+}
+
 let passed = 0;
 let failed = 0;
 async function test(name: string, run: () => Promise<void> | void): Promise<void> {
@@ -145,10 +173,13 @@ await test('navegación: cada vista se renderiza por hash sin lanzar', async () 
 
 const STORAGE_KEY = 'taller-learning-v1';
 const BACKUP_KEY = 'taller-learning-v1:respaldo';
-const RESET_METHODS = [
+const STORE_RESET_METHODS = [
   ['TallerLab', 'reset'],
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
+] as const;
+const RESET_METHODS = [
+  ...STORE_RESET_METHODS,
   ['TallerSystems', 'resetSimulations'],
   ['TallerRoute', 'resetTimer'],
 ] as const;
@@ -180,6 +211,34 @@ await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorri
   const saved = JSON.parse(harness.storage.get(STORAGE_KEY) ?? 'null') as { completed: string[] };
   assert.deepEqual(saved.completed, []);
   assert.equal(harness.elements['toast']?.textContent, 'Progreso reiniciado. Un nuevo comienzo.');
+});
+
+await test('borrar todo: los tres pedidos del servidor van antes del primer reinicio local', async () => {
+  const { harness, backup } = await bootExposingBackup();
+  const events: string[] = [];
+  const realFetch = harness.context['fetch'] as (
+    url: string,
+    init?: { method?: string },
+  ) => Promise<unknown>;
+  harness.context['fetch'] = (url: string, init?: { method?: string }) => {
+    if (url.startsWith('/api/progress') || url === '/api/auth/confirm-password') {
+      events.push(`${init?.method ?? 'GET'} ${url}`);
+    }
+    return realFetch(url, init);
+  };
+  for (const [adapter, method] of STORE_RESET_METHODS) {
+    const target = harness.context[adapter] as Record<string, (...args: unknown[]) => unknown>;
+    const original = target[method];
+    if (!original) continue;
+    target[method] = (...args) => (events.push(`${adapter}.${method}`), original(...args));
+  }
+  await backup.resetAll({ password: 'contraseña de prueba' });
+  assert.deepEqual(events, [
+    'POST /api/auth/confirm-password',
+    'GET /api/progress',
+    'POST /api/progress/reset',
+    ...STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
+  ]);
 });
 
 // Las cuatro claves que escribió master 2a278ad: contrato congelado de compatibilidad.
@@ -324,21 +383,9 @@ interface GuideWithBrokenTitle {
   tracks: { rust: { modules: [{ title: unknown }] } };
 }
 
-const APP_SHELL = 'frontend/app.js';
-const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
-
-interface ExposedApp {
-  startApp(progressBackup: unknown): void;
-  appProgressBackup(): unknown;
-}
-
 interface UnstartedApp {
   harness: BootHarness;
   startApp(): void;
-}
-
-function exposed<T>(harness: BootHarness): T {
-  return harness.context['__QA_EXPOSED__'] as T;
 }
 
 async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<UnstartedApp> {
