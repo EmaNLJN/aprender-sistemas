@@ -54,18 +54,18 @@ const useSignOut = ({ userId, sync, reloadDocument }: SignOutOptions) => {
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
-  // The dialog of another account takes over: nothing is decided under it.
+  // The session is of another account: the sign-out gets its 409, which says so and discards nothing.
   useEffect(
     () =>
       sync?.state.subscribe(({ accountMismatch }) => {
-        if (accountMismatch !== null) answer('stay');
+        if (accountMismatch !== null) answer('keep');
       }),
     [sync, answer],
   );
 
   const choose = (left: SignOutLeftover): Promise<SignOutAnswer> => {
     if (sync !== null && sync.state.getState().accountMismatch !== null) {
-      return Promise.resolve('stay');
+      return Promise.resolve('keep');
     }
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
     return ask({ left, downloadable });

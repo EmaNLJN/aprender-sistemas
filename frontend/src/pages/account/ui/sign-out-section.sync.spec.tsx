@@ -17,6 +17,7 @@ import SignOutSection from './SignOutSection';
 vi.mock('../../../shared/lib/download-file', () => ({ downloadJsonFile: vi.fn() }));
 
 const TITLE = 'Hay cambios que no llegaron a tu cuenta';
+const MISMATCH = 'La sesión cambió de cuenta: recargá la página.';
 const FILE = { fileName: 'taller-cambios-sin-enviar.json', text: '{}' };
 
 type Flushed = Awaited<ReturnType<SignOutProgress['flushNow']>>;
@@ -55,7 +56,8 @@ function renderSignOut(state: Partial<ProgressSyncState> = {}, logoutStatus = 20
         finishLogout = resolve;
       });
       if (logoutStatus === 204) return new Response(null, { status: 204 });
-      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus });
+      const body = logoutStatus === 409 ? { code: 'account_mismatch', message: MISMATCH } : {};
+      return Response.json(apiErrorBodyFactory.build(body), { status: logoutStatus });
     },
     readCookies: () => 'XSRF-TOKEN=abc',
   });
@@ -201,27 +203,31 @@ describe('«Salir» with changes that did not leave', () => {
     expect(button('Salir sin enviarlos')).toBeEnabled();
   });
 
-  it('stays without asking when the tab is left with another account', async () => {
-    const section = renderSignOut({ accountMismatch: { lostOnReload: 2 } });
+  it('closes without asking when the tab is left with another account, and says why it cannot', async () => {
+    const section = renderSignOut({ accountMismatch: { lostOnReload: 2 } }, 409);
     await section.leave();
 
     await section.finishFlush(left({ reason: 'account-changed' }));
+    await section.finishLogout();
 
     expect(question()).toBeNull();
-    expect(button('Salir')).toBeEnabled();
-    expect(section.events).toEqual(['flush']);
+    expect(screen.getByRole('alert')).toHaveTextContent(MISMATCH);
+    expect(button('Recargar')).toBeEnabled();
+    expect(section.events).toEqual(['flush', 'logout']);
   });
 
-  it('withdraws the question when the account changes while it is open', async () => {
-    const section = renderSignOut();
+  it('withdraws the question and does the same when the account changes while it is open', async () => {
+    const section = renderSignOut({}, 409);
     await section.leave();
     await section.finishFlush(left());
 
     await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
+    await section.finishLogout();
 
     expect(question()).toBeNull();
-    expect(button('Salir')).toBeEnabled();
-    expect(section.events).toEqual(['flush']);
+    expect(screen.getByRole('alert')).toHaveTextContent(MISMATCH);
+    expect(button('Recargar')).toBeEnabled();
+    expect(section.events).toEqual(['flush', 'logout']);
   });
 });
 
