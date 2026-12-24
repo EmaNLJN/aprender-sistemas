@@ -76,7 +76,7 @@ El 2026-10-03 se investigaron:
   - PHP-FPM: `ping.path` del pool, consultado con `cgi-fcgi`.
 - **Secretos:** contraseñas, `APP_KEY` y el token interno del ejecutor viven en `.env`,
   fuera de Git y del contexto de Docker.
-- **Exposición con certificado propio:**
+- **Exposición con certificado propio** (las piezas las fija el [ADR 0009](0009-exposicion-publica.md)):
   - Nginx o Caddy terminan TLS con Let's Encrypt, con renovación automática: los
     certificados pasan a 64 días en 2027 y a 45 en 2028.
   - Se abren los puertos 80 y 443, con DNS dinámico si la IP del hogar cambia.

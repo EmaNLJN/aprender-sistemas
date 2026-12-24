@@ -87,10 +87,17 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     despliegue desde `docker/migrate.sh`.
   - El rol y el estado de una cuenta se cambian por `/api/admin` (C3b), que pasa siempre por
     `AccountChanges`.
+  - **Cada servicio entra a MySQL con su usuario (C4):** `php` y `scheduler`, con `taller_app`;
+    `worker-runs`, con `taller_runs`; `worker-mail`, con `taller_mail`; `migrate`, con `taller_migrate`, el
+    único con DDL; `audit`, con `taller_audit`; y el respaldo, con `taller_backup`. `x-laravel-base-env` no
+    fija usuario.
   - `docker/mysql/db-grants.sql` es el único lugar de usuarios y privilegios de MySQL, en dos fases
-    (`-- @phase users` y `-- @phase tables`) que aplica `docker/mysql/apply-grants.sh`. El servicio
-    `grants` lo corre en cada arranque; en un volumen que ya existe, también
-    `docker compose --profile ops run --rm db-grants`, que `deploy.sh` ejecuta.
+    (`-- @phase users` y `-- @phase tables`) que aplica `docker/mysql/apply-grants.sh`. En cada arranque,
+    `grants-users` crea las cuentas antes de `migrate` y `grants` da los permisos por tabla después;
+    `docker compose --profile ops run --rm db-grants` corre las dos, y `deploy.sh` lo ejecuta.
+  - Una tabla nueva, o una operación nueva sobre una que ya existe, va en el mismo cambio a
+    `db-grants.sql` y a la matriz `qa/fixtures/mysql-roles.json`: lo comprueba `npm run api:grants:check`.
+    Sin eso, el servicio recibe un 1142 en producción y la suite de Pest, que entra como root, no lo ve.
 - **Ejecuciones (B2):** contratos en `specs/005-b2-api-ejecuciones/contracts/`.
   - `app/Runs/` se reparte en `Admission` (las cuotas y el tope de la cola), `Program` (el programa
     con la plantilla), `Evidence` (lee la salida del sandbox y clasifica), `Execution` (el cliente del
@@ -158,7 +165,8 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
     cambia el `format`.
   - `PurgeUserData` borra una cuenta por lotes en la cola `default` y la anota en el libro
     `account_deletions`. `taller:resume-purges` vuelve a pedir las que quedaron en `deleting`, y
-    `taller:reapply-deletions` reaplica una copia del libro sobre una base restaurada.
+    `taller:reapply-deletions` reaplica una copia del libro sobre una base restaurada; hace un
+    `ALTER TABLE`, así que corre con el servicio `migrate`, no con `php`.
   - El `scheduler` suma el `queue:work` de la cola `default` (la cola `runs` es de `worker-runs`), la
     poda de `failed_jobs`, la de `account_deletions` y el barrido de las purgas.
   - Las carreras se prueban en la suite `Concurrency`, con `Tests\Support\Parallel`.

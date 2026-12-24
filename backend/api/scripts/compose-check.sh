@@ -206,6 +206,8 @@ check_public_taller() {
     and .ACME_CHALLENGE == "http-01" and .TLS_SOURCE == "acme"
     and .ACME_DIRECTORY_URL == "https://acme-v02.api.letsencrypt.org/directory"' \
     'taller recibe el dominio y los valores por omisión'
+  expect "$model" '.services.executor.environment.EXECUTOR_INSTANCE == "publico"' \
+    'el ejecutor público no barre los sandboxes del modo local'
   volumes=$(public_config --volumes | sort | tr '\n' ' ')
   for volume in acme-state backup-spool backup-state mysql-data; do
     case " $volumes" in

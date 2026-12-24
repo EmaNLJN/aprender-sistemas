@@ -22,7 +22,7 @@ La primera vez, desde esta carpeta, creá el archivo `.env` con los secretos de 
 sh backend/api/scripts/init-env.sh
 ```
 
-El script agrega `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `MAIL_DB_PASSWORD` aleatorios sin tocar lo que el archivo ya tenga. También agrega `EXECUTOR_DOCKER_GID`, el grupo del socket de Docker con el que el ejecutor crea los sandboxes. Si el socket no está en `/var/run/docker.sock`, indicá su ruta con `DOCKER_SOCKET=<ruta>`. Sin socket, el script falla y no deja la variable vacía. Un `.env` creado antes de la API de ejecuciones o del correo necesita correr el script otra vez, porque Compose exige esas variables. `.env` queda fuera de Git y de las imágenes.
+El script agrega `APP_KEY`, `MYSQL_ROOT_PASSWORD`, `LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y la contraseña de cada usuario de MySQL (`APP_DB_PASSWORD`, `RUNS_DB_PASSWORD`, `MAIL_DB_PASSWORD`, `MIGRATE_DB_PASSWORD`, `BACKUP_DB_PASSWORD` y `AUDIT_DB_PASSWORD`), aleatorios, sin tocar lo que el archivo ya tenga. También agrega `EXECUTOR_DOCKER_GID`, el grupo del socket de Docker con el que el ejecutor crea los sandboxes. Si el socket no está en `/var/run/docker.sock`, indicá su ruta con `DOCKER_SOCKET=<ruta>`. Sin socket, el script falla y no deja la variable vacía. Un `.env` creado antes de los usuarios por servicio necesita correr el script otra vez, porque Compose exige esas variables; `MYSQL_PASSWORD` ya no se usa. `.env` queda fuera de Git y de las imágenes.
 
 El código del alumno corre en dos imágenes de sandbox, una de Rust y otra de Go, que Compose no construye con el resto. Sin ellas, el ejecutor no arranca. Construilas la primera vez y reconstruilas al menos una vez por semana: el caché precalentado de Go se recorta a los cinco días sin uso (ADR 0005).
 
@@ -51,6 +51,10 @@ Para usar otro puerto, agregá `TALLER_PORT=8090` al `.env` y ejecutá el mismo 
 La imagen de la API genera su propio `curriculum.json` y `curriculum.meta.json` con el mismo generador que usa el front, y el servicio de migraciones los importa. Para que la base registre el commit del contenido, pasalo al construir: `CONTENT_SOURCE_COMMIT=$(git rev-parse HEAD) docker compose up --build -d --wait`; sin él queda nulo y el import lo avisa.
 
 Para desplegar una versión nueva sin cortar el servicio si fallan las migraciones o el import, usá `sh backend/api/scripts/deploy.sh`: construye las imágenes, corre las migraciones y el import con la nueva y recién entonces reemplaza PHP, el ejecutor y sus workers; si fallan, el PHP anterior sigue sirviendo. Con `docker compose up --build`, Compose detiene el PHP anterior antes de esperar a las migraciones. `sh backend/api/scripts/deploy-check.sh` comprueba ese comportamiento contra el stack.
+
+## Publicarlo en internet
+
+El taller se puede publicar desde un equipo propio, con tu dominio, HTTPS automático y respaldos cifrados. Es un modo aparte, que se maneja con `sh docker/public.sh`: seguí [`docs/operacion-publica.md`](docs/operacion-publica.md).
 
 ## Aprender en el taller
 

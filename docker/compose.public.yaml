@@ -95,7 +95,10 @@ services:
     logging: *logging
   grants:
     logging: *logging
+  # The local stack on the same machine labels its sandboxes `servicio`: each one sweeps only its own.
   executor:
+    environment:
+      EXECUTOR_INSTANCE: publico
     logging: *logging
   worker-runs:
     logging: *logging
