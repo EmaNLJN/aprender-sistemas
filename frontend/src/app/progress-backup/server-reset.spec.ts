@@ -6,6 +6,7 @@ import { createFakeFetch, type FakeReply } from '../../shared/api/http/fake-fetc
 import {
   ACCOUNT_LOST,
   EPOCH_MOVED,
+  RESET_UNKNOWN,
   SERVER_UNREACHABLE,
   createServerReset,
   refusalFor,
@@ -110,14 +111,6 @@ describe('createServerReset', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('treats a network failure of the reset as a server that does not answer', async () => {
-    const { step } = stepWith([CONFIRMED, SNAPSHOT, 'network-error']);
-    expect(await step({ password: 'secreta' })).toEqual({
-      confirmed: false,
-      refusal: { ...NOTHING, generalMessages: [SERVER_UNREACHABLE] },
-    });
-  });
-
   it('asks to sign in again after a 401 and, with the same account, empties the password', async () => {
     const { step, calls, reauthenticate } = stepWith([
       CONFIRMED,
@@ -184,18 +177,53 @@ describe('createServerReset keeps the local progress unless the reset answers 20
     },
   });
   const unreachable = { ...NOTHING, generalMessages: [SERVER_UNREACHABLE] };
+  const unknown = {
+    ...NOTHING,
+    generalMessages: [
+      'No sabemos si se llegó a borrar tu progreso de la cuenta: el taller no respondió. En este navegador no se borró nada; probá de nuevo para terminar.',
+    ],
+  };
+  const SERVER_BROKE = errorReply(500, 'server_error', 'Algo salió mal de nuestro lado.');
+  const BAD_GATEWAY: FakeReply = { status: 502, text: '<html></html>' };
 
   it.each<[string, FakeReply | 'network-error']>([
     ['201', { status: 201, json: {} }],
     ['204', { status: 204 }],
     ['a 200 page that is not JSON', { status: 200, text: '<html></html>' }],
+    ['500', SERVER_BROKE],
+    ['502 from the proxy', BAD_GATEWAY],
     ['a network error', 'network-error'],
-  ])('does not confirm a reset answered with %s', async (_name, reply) => {
+  ])('says it does not know whether a reset answered with %s happened', async (_name, reply) => {
     const { step } = stepWith([CONFIRMED, SNAPSHOT, reply]);
+    expect(await step({ password: 'secreta' })).toEqual({ confirmed: false, refusal: unknown });
+    expect(RESET_UNKNOWN).toBe(unknown.generalMessages[0]);
+  });
+
+  it.each<[string, readonly (FakeReply | 'network-error')[]]>([
+    ['the confirmation gets no answer', ['network-error']],
+    ['the confirmation answers 500', [SERVER_BROKE]],
+    ['the epoch read gets no answer', [CONFIRMED, 'network-error']],
+    ['the epoch read answers 502', [CONFIRMED, BAD_GATEWAY]],
+  ])('says that nothing was erased when %s', async (_name, replies) => {
+    const { step } = stepWith(replies);
     expect(await step({ password: 'secreta' })).toEqual({
       confirmed: false,
       refusal: unreachable,
     });
+  });
+
+  it('finishes on the second attempt, with the epoch the lost reset left', async () => {
+    const { step, calls } = stepWith([
+      CONFIRMED,
+      SNAPSHOT,
+      'network-error',
+      CONFIRMED,
+      { status: 200, json: { userId: 41, epoch: 8, revision: 4, resetAt: null } },
+      { status: 200, json: { epoch: 9, revision: 5 } },
+    ]);
+    expect(await step({ password: 'secreta' })).toEqual({ confirmed: false, refusal: unknown });
+    expect(await step({ password: 'secreta' })).toEqual({ confirmed: true });
+    expect(calls[5]?.body).toEqual({ format: 2, epoch: 8 });
   });
 
   it('does not confirm when another tab moved the epoch', async () => {
