@@ -115,7 +115,8 @@ export interface ProgressSyncEngine extends ProgressSync {
   onHidden(): void;
   onPageHide(): void;
   exclusive<T>(kind: 'import' | 'reset', task: () => Promise<T>, whenBusy: () => T): Promise<T>;
-  withoutEnqueuing<T>(task: () => Promise<T>): Promise<T>;
+  // From the server's confirmation of «Borrar todo»: what is cleared next is not a change to send.
+  beginOwnReset(): void;
   importFile(text: string): Promise<string>;
   afterOwnReset(): Promise<void>;
 }
@@ -169,6 +170,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The epoch comes from a stored copy or from a photo: nothing is sent before one of them says it.
   let epochKnown = false;
   let copyStored = false;
+  // Between the two ends of the own «Borrar todo».
+  let erasing = false;
   // From the end of the boot the views are open.
   let booted = false;
   let epochMovedWithoutPhoto = false;
@@ -235,6 +238,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   function forgetEpoch(): void {
     copy = { ...blankCopy(copy.userId), clockOffsetMs: copy.clockOffsetMs };
     epochKnown = false;
+    epochMovedWithoutPhoto = false;
     copyStored = false;
     removeRecord(opened().space, COPY_KEY);
   }
@@ -307,7 +311,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     } as ProgressSnapshot;
     const before = baseline;
     baseline = current;
-    if (suppressed > 0) return;
+    if (suppressed > 0 || erasing) return;
     if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
     enqueueBodies(diffArea(area, before, current, session.context));
   }
@@ -898,19 +902,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       };
     },
     exclusive,
-    async withoutEnqueuing<T>(task: () => Promise<T>): Promise<T> {
-      catchUp();
-      suppressed += 1;
-      try {
-        return await task();
-      } finally {
-        suppressed -= 1;
-      }
+    beginOwnReset() {
+      erasing = true;
+      // Answers to requests made until now say nothing about what is left.
+      resets += 1;
     },
     importFile: imports.importFile,
     async afterOwnReset() {
+      if (!erasing) return;
+      // A store may have been cleared without a notice.
+      catchUp();
+      erasing = false;
       schedule.cancel();
-      resets += 1;
       epochCopy = null;
       opened().space.clear();
       forgetEpoch();

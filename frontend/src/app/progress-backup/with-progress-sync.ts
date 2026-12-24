@@ -3,6 +3,7 @@ import type {
   ProgressImportPlan,
   ResetOutcome,
   ResetRefusal,
+  ServerReset,
 } from '../../features/progress-backup';
 import { BUSY, type ProgressSyncEngine } from '../../features/progress-sync';
 
@@ -16,12 +17,24 @@ const BUSY_REFUSAL: ResetRefusal = {
 
 type SyncForBackup = Pick<
   ProgressSyncEngine,
-  'isRunning' | 'exclusive' | 'withoutEnqueuing' | 'importFile' | 'afterOwnReset'
+  'isRunning' | 'exclusive' | 'beginOwnReset' | 'importFile' | 'afterOwnReset'
 >;
 
+// The engine keeps enqueuing while the server answers: only what is cleared after its yes is left out.
+export function beginningOwnReset(
+  serverReset: ServerReset,
+  sync: Pick<SyncForBackup, 'isRunning' | 'beginOwnReset'>,
+): ServerReset {
+  return async (confirmation) => {
+    const answer = await serverReset(confirmation);
+    if (answer.confirmed && sync.isRunning()) sync.beginOwnReset();
+    return answer;
+  };
+}
+
 // D1c reimplements the import and «Borrar todo» of the feature without touching Método (F8):
-// the import goes to the server, and the reset enqueues nothing and loads the new epoch. While
-// the engine has not booted, Método keeps what F8 does.
+// the import goes to the server, and the reset loads the new epoch. While the engine has not booted,
+// Método keeps what F8 does.
 export function withProgressSync(backup: ProgressBackup, sync: SyncForBackup): ProgressBackup {
   const texts = new WeakMap<ProgressImportPlan, string>();
   return {
@@ -41,9 +54,12 @@ export function withProgressSync(backup: ProgressBackup, sync: SyncForBackup): P
       return sync.exclusive<ResetOutcome>(
         'reset',
         async () => {
-          const outcome = await sync.withoutEnqueuing(() => backup.resetAll(confirmation));
-          if (!('refusal' in outcome)) await sync.afterOwnReset();
-          return outcome;
+          try {
+            return await backup.resetAll(confirmation);
+          } finally {
+            // Does nothing unless the server confirmed: it cleared even if clearing here failed.
+            await sync.afterOwnReset();
+          }
         },
         () => ({ refusal: BUSY_REFUSAL }),
       );
