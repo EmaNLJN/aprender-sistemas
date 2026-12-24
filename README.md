@@ -221,11 +221,11 @@ El email de una cuenta se cambia sólo por consola: `docker compose exec php php
 
 El avance se guarda en tu cuenta: entrás desde otro dispositivo y seguís donde estabas. Incluye borradores, casos propios, resultados, predicciones, notas, repasos, recursos favoritos, recorrido, campaña y sellos, etapas y notas de Sistemas. La escena momentánea de un simulador puede reiniciarse al volver; las observaciones ya obtenidas se conservan.
 
-- **Sin conexión:** cada cuenta tiene además su espacio en el navegador (`taller-v2:<id>:…` en `localStorage`), con una copia de lo último que supo del servidor y la cola de lo que falta enviar. Con la página abierta se puede seguir estudiando sin red; al volver la conexión, sale solo.
-- **Dos dispositivos:** se combinan campo por campo y gana la última escritura; lo ya aprobado no se pierde. El lenguaje, los minutos de foco y el ejercicio elegido de otro dispositivo se aplican al abrir el taller, no a mitad de una sesión.
+- **Sin conexión:** cada cuenta tiene además su espacio en el navegador (`taller-v2:<id>:…` en `localStorage`), con una copia de lo último que supo del servidor y la cola de lo que falta enviar. Se puede seguir estudiando sin red, también después de recargar si no saliste de tu cuenta; al volver la conexión, los cambios salen solos.
+- **Dos dispositivos o dos pestañas:** se combinan campo por campo y gana la última escritura; lo ya aprobado no se pierde. El lenguaje, los minutos de foco y el ejercicio elegido de otro dispositivo se aplican al abrir el taller, no a mitad de una sesión.
 - **«Salir»** manda lo pendiente y borra de ese navegador lo que guardó la cuenta. Lo que no se pudo enviar queda en su espacio hasta que vuelvas a entrar. Los espacios de otras cuentas se borran al entrar si no tenían nada pendiente, o a los 30 días.
-- **«Estoy en una computadora compartida»,** en «Tu cuenta», borra en el momento lo que esa cuenta guardó en el navegador y sigue en memoria: lo que no llegue al servidor se pierde al cerrar la pestaña.
-- **El avance de antes de tener cuenta** (las claves `taller-*-v1`) no se toca. Al entrar, el taller pregunta «¿Este progreso es tuyo?» y sólo con un sí lo suma a la cuenta; el original queda archivado en ese navegador.
+- **«Estoy en una computadora compartida»,** en «Tu cuenta», borra en el momento lo que esa cuenta guardó en el navegador y sigue en la memoria de la pestaña: lo que no llegue al servidor se pierde al cerrarla.
+- **El avance de antes de tener cuenta** (las claves `taller-*-v1`) no se toca. Al entrar, el taller pregunta «¿Este progreso es tuyo?» y sólo con un sí lo suma a la cuenta; el original queda archivado en ese navegador hasta que salgas.
 
 **Exportar mi progreso** descarga una copia en JSON, e **Importar una copia**, en **Método y notas**, la suma a la cuenta: nunca pisa un valor más nuevo y pide confirmación si la copia parece de otra persona o llega después de un «Borrar todo». Se aceptan copias anteriores sin campaña o Sistemas. El servidor guarda el crudo de cada importación 90 días y después lo borra (`progress:prune-import-payloads`, cada hora).
 

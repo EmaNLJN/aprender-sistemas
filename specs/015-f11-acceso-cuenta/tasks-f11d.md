@@ -22,7 +22,7 @@ Las ondas y los dueños de archivos están en «Reparto en paralelo» de [plan-f
 - [x] T064 [US9] M · `use-import-question.ts`, `ImportQuestionDialog`, `ImportQuestionFlow`, `ImportOutcomeView`, `ImportReportSummary`, `account.css` e `index.ts` (FR-064 a FR-069; plan 9.4)
 - [x] T065 [US9] K · `<ImportQuestionDialog />` en `frontend/src/app/account/AccountRoot.tsx`, dentro del contexto de T020 de D1c; `boot-check` en verde (FR-064 y FR-076; plan 9.5)
 - [x] T066 [P] [US9] E · `qa/e2e/pages/progress-question.ts`, `qa/e2e/lib/progress-import.ts`, el fixture `progressQuestion` y el E2E `progress-question.spec.ts` (FR-064 a FR-067 y FR-075; SC-004, SC-007 y SC-010; Review Focus 4; plan 9.6)
-- [ ] T067 [US9] E · Con la aprobación del usuario, «No es mío» antes de «Borrar todo» en `qa/e2e/specs/progress-sync.spec.ts`, de D1c (FR-076; plan 9.7)
+- [x] T067 [US9] E · Con la aprobación del usuario, «No es mío» antes de «Borrar todo» en `qa/e2e/specs/progress-sync.spec.ts`, de D1c (FR-076; plan 9.7)
 - [ ] T068 K · Compuerta y PR de U9 contra `f11d/base` (FR-076 y FR-077; plan 9.8; quickstart-f11d §2)
 
 ## Phase 3: User Story 9 - «Computadora compartida» (Priority: P3) — U10 (onda 1: A; onda 3: M y E; onda 4: K)

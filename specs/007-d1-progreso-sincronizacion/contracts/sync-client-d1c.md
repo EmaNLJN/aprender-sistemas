@@ -71,6 +71,7 @@ export interface ExerciseSummary {
   readonly legacyAttempts: number;
   readonly proofState: ProofState | null;
   readonly serverSolvedAt: string | null;
+  readonly lastAttemptId: number | null; // el último intento que cuenta esta fila
 }
 
 export interface ProgressSyncState {
@@ -108,8 +109,8 @@ Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la col
 | Valor | Cuándo | Dónde viven la copia y la cola | Lo que dicen los almacenes |
 | --- | --- | --- | --- |
 | `browser` | `localStorage` responde y la cuenta no eligió el modo compartido | En el espacio `taller-v2:<id>:…` | `storageAvailable()` como hoy |
-| `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En memoria | `storageAvailable()` en `false`, sin aviso de carga |
-| `blocked` | Leer `localStorage` lanza | En memoria | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
+| `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En la memoria de la pestaña (`sessionStorage`) | `storageAvailable()` en `false`, sin aviso de carga |
+| `blocked` | Leer `localStorage` lanza, no entra un registro, o no hay sesión ni cuenta recordada | En la memoria de la pestaña | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
 
 **El desfase** (`clockSkewMs`) sale sólo de las respuestas de `POST /api/sync`: `sentAt − serverTime`, en milisegundos y con signo. Positivo es un reloj adelantado. `GET /api/progress` no lo mueve, así que el `serverTime` de la lectura no importa (research-d1c.md, R9).
 
@@ -191,6 +192,7 @@ D1c suma un puerto a `features/sign-in` sin importar su slice (FR-068: la mecán
 export interface SignOutProgress {
   flushNow(): Promise<{ readonly kind: 'sent' } | { readonly kind: 'left'; readonly count: number; readonly reason: string }>;
   afterSignOut(choice: 'keep' | 'discard'): void;
+  forgetAccount(): void; // después de borrar la cuenta: no queda nada, tampoco la copia de la época
 }
 
 export type SignOutLeftover = { readonly count: number; readonly reason: string };
@@ -223,7 +225,7 @@ export function useSignOutProgress(): SignOutProgress | null;
 3. `onPhase?.('leaving')` (F13: «Saliendo…») y `POST /api/auth/logout`; si falla, `{kind: 'failed'}` y nada se descartó;
 4. con el 204, el 401 o el 403 `account_disabled`: `progress.afterSignOut(choice)`, después `forgetContentCopy()`, y `{kind: 'signed-out'}`.
 
-`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` lo provee con el motor de D1c. D1c no pasa `choose` ni `onPhase`: los pasa F13 cuando dibuja la espera y la pregunta (F13 FR-030 a FR-033). La nota junto al botón ya es la de F13 (FR-034), porque la de F11a deja de ser cierta con D1c. En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
+`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` provee el de `app/progress-sync/sign-out-port.ts`: espera al motor si está arrancando y, si no arrancó, mira la cola guardada de la cuenta (`left`, con su cantidad) y limpia el espacio sólo si está vacía. D1c no pasa `choose` ni `onPhase`: los pasa F13 cuando dibuja la espera y la pregunta (F13 FR-030 a FR-033). La nota junto al botón ya es la de F13 (FR-034), porque la de F11a deja de ser cierta con D1c. En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
 
 ## 6. El armado de `app/progress-backup` con D1c
 
@@ -237,6 +239,18 @@ export function useSignOutProgress(): SignOutProgress | null;
 | `resetAll(confirmation)` | El paso del servidor de F8 y el borrado local | Lo mismo, bajo la guarda y sin encolar nada: limpia el espacio de la cuenta (nunca las claves v1, FR-074 enmendado), descarta la cola, carga la foto de la época nueva y deja `epochChange` en `null` |
 
 Con la guarda ocupada, `applyImport` resuelve `{notice: BUSY}` y `resetAll`, `{refusal}` con `generalMessages: [BUSY]`. Mientras el motor no arrancó (`isRunning()` en `false`: antes de la etapa, sin cuenta o si la etapa falló), los dos hacen lo de F8, sin cambios.
+
+### Las otras pestañas de la cuenta
+
+Las pestañas comparten el espacio, y la verdad es siempre **filas de `copia` más operaciones de `cola`**: lo que muestran los almacenes se deduce de ahí.
+
+| Qué cambia otra pestaña | Qué hace ésta |
+| --- | --- |
+| `copia` o `cola` | `onSpaceChanged()`: relee, adopta una época o revisión mayor y proyecta, sin red. También al volver a la pestaña y antes de cada envío |
+| `taller-v2-compartida:<id>` pasa a `'1'` | `onSharedElsewhere()`: todo pasa a la memoria de la pestaña y no se escribe más en el navegador |
+| `taller-v2-cuenta` se borra o cambia de cuenta | Recarga el documento: salió o entró otra persona |
+
+Lo que un almacén fusiona de otra pestaña no se encola: la vinculación avisa antes (`beforeMerge`), se compara con lo que tenía esta pestaña y después se vuelve a proyectar.
 
 ## 7. El archivo de lo no enviado
 

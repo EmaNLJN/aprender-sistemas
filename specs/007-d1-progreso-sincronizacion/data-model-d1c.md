@@ -18,6 +18,7 @@
 | `taller-v2:<id>:cola` | `QueueRecord`: la cola | El motor, en cada cambio y en cada respuesta |
 | `taller-v2:<id>:copia-epoca` | `EpochCopyRecord`: lo que no se envió antes de un «Borrar todo» de otro dispositivo | El motor, ante un `epoch_mismatch` |
 | `taller-v2-compartida:<id>` | `'1'` si la cuenta eligió «computadora compartida». No es progreso: es una preferencia del dispositivo, fuera del espacio para que la limpieza de FR-069 no la borre | `enterSharedMode()`; la borra `leaveSharedMode()` |
+| `taller-v2-cuenta` | El número de la última cuenta que usó este navegador en modo `browser`, para arrancar con su espacio cuando la sesión no responde. No es progreso | El arranque; la borran «Salir», «computadora compartida», borrar la cuenta y una sesión sin usuario |
 | `taller-v1-importado:<id>` | `V1Archive`: las claves v1 y sus respaldos que la cuenta importó (FR-072), con el texto que se envió. Una clave que cambió después del envío no se importó: queda donde está, y la marca la cubre | La importación del v1 confirmada (201 o 200) |
 | `taller-v1-importado-marca` | `{userId}`: la primera cuenta cuya importación del v1 del navegador pudo llegar al servidor. A las demás no se les ofrece el v1 ni pueden tomar la marca; a ella, sí. Una marca vieja con `sha256` vale igual. No es progreso | Antes de enviar cada importación del v1. Se quita sólo si la puso ese intento y la negativa asegura que el servidor no aplicó nada (rechazada, demasiado grande, pide confirmación, sesión vencida, otra cuenta, época, cliente viejo o cuenta deshabilitada); confirmada o incierta (sin red, error, pestaña cerrada), queda. Al reenviar con confirmación se vuelve a escribir. La marca no depende del texto porque una pestaña anterior a D1c sigue guardando en las claves v1 todo el progreso de esa cuenta, con cualquier cambio encima, y ofrecerlo a otra mezclaba las cuentas (SC-004, US3). Costo aceptado: un v1 escrito entero por otra persona con una pestaña vieja, después de que la primera importó, no se le ofrece; queda intacto en sus claves. Tampoco se le ofrece a su dueño si otra cuenta contestó «Sí» por error y el resultado fue incierto: la marca queda a nombre de la equivocada, con el v1 intacto |
 
@@ -47,6 +48,8 @@ export interface QueueRecord {
   readonly operations: readonly Operation[];
   // Hasta cuándo puede llegar al servidor cada operación que salió, en el reloj del dispositivo.
   readonly travelling?: Readonly<Record<string, number>>;
+  // La época en la que se encoló cada operación, por id: se envía sólo lo de la vigente.
+  readonly epochs?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {
@@ -153,7 +156,7 @@ Al arrancar en modo `browser`, para cada `<otro>` que aparezca en una clave `tal
 | Ausente | Presente | Vence igual, a los 30 días del `createdAt` de la copia; si no se puede leer, queda |
 | Ilegible | — | Queda: no se sabe si tiene algo sin enviar |
 
-Nunca toca `taller-v2-compartida:*`, `taller-v1-importado:*`, `taller-v1-importado-marca` ni las claves v1.
+Nunca toca `taller-v2-compartida:*`, `taller-v1-importado-marca` ni las claves v1. El archivo `taller-v1-importado:<otro>` se borra con el espacio de su cuenta (2026-12-24).
 
 ## 5. La traducción de la forma v1 a operaciones
 
@@ -226,3 +229,10 @@ Una fila ausente no borra nada: sólo «Borrar todo» borra, y lo informa la ép
 | Espera de la foto al arrancar | 3 000 ms con una copia local; 10 000 ms sin ella | research-d1c.md, R8 |
 | Vencimiento de un espacio | 30 días | FR-069 |
 | Aviso del reloj | más de 120 000 ms | FR-078 |
+
+## Cambios del 2026-12-24
+
+- **El archivo del v1** (`taller-v1-importado:<id>`) vive lo que vive el espacio: lo borran «Salir», la computadora compartida, «Borrar todo», borrar la cuenta y la limpieza que hace el arranque de otra cuenta. El servidor guarda el crudo 90 días.
+- **La memoria** de los modos `shared` y `blocked` es el `sessionStorage` de la pestaña, con el mismo prefijo, y un `Map` para lo que no entre. Sobrevive a cambiar de página y se va con la pestaña.
+- **`taller-v1-ajeno:<id>`**, también en `sessionStorage`: «No es mío» vale para la visita.
+- **La marca del v1** guarda además `imports`, los `importId` que pudieron llegar al servidor.

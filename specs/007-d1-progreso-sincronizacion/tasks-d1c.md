@@ -53,11 +53,11 @@
 ## Phase 6: User Story 4 - Trabajo sin conexión y no pierdo nada (Priority: P2)
 
 - [x] T023 [US4] El doble de la API sincroniza y `StorageControl` traduce al espacio (`qa/e2e/fixtures/`)
-- [ ] T024 [US4] Las ediciones de E2E aprobadas por el usuario, una por commit
-- [ ] T025 [US4] Los E2E de D1c (`qa/e2e/specs/progress-sync.spec.ts`)
+- [x] T024 [US4] Las ediciones de E2E aprobadas por el usuario, una por commit
+- [x] T025 [US4] Los E2E de D1c (`qa/e2e/specs/progress-sync.spec.ts`)
 - [ ] T026 [US4] Compuerta de U5
 
 ## Phase 7: Polish
 
-- [ ] T027 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md`
+- [x] T027 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md`
 - [ ] T028 Cierre: checks, tamaño, `api:sync:check` y `api:import:check` con permiso, y la verificación a mano de FR-086

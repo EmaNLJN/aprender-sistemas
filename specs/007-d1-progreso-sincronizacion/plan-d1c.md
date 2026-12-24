@@ -42,6 +42,12 @@ La implementación de las unidades 3 a 5 encontró estos casos. Los fragmentos d
 - **«Borrar todo».** `beginOwnReset()` reemplaza a `withoutEnqueuing()`: lo escrito mientras el servidor contesta se encola, y sólo queda afuera el borrado local, que empieza con su sí.
 - **«Salir».** `discard` es sólo la decisión de la persona. Con todo enviado se usa `keep`, que con la cola vacía limpia el espacio y no pierde lo escrito mientras viajaba el cierre.
 - **La marca del v1** guarda los `importId` que pudieron llegar al servidor, y se borra sólo si todos recibieron una negativa segura. Si no entra uno más, queda permanente.
+- **Dos revisiones adversariales** encontraron pérdidas entre pestañas y dispositivos que las pruebas no veían, porque el doble de la API devolvía `changes` vacío y los almacenes de las specs no compartían el espacio. De ahí salen:
+  - la proyección de filas más cola (`converge.ts`), los avisos entre pestañas y la época de cada operación;
+  - los sellos de campaña y de Sistemas desde `exercises[].proof` (FR-035);
+  - el arranque con la cuenta recordada cuando la sesión no responde: los almacenes nunca se abren sobre las claves v1;
+  - la corrección de un reloj que cambia antes de enviar (`clock-watch.ts`);
+  - el navegador lleno, que pasa el espacio entero a la memoria de la pestaña.
 - **La etapa** muestra «Cargando tu progreso…» a los 400 ms, y `resume()` corre sólo cuando la sesión publica la cuenta de nuevo.
 
 ## Summary
