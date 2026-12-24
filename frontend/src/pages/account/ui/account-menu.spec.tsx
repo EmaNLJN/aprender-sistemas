@@ -13,7 +13,8 @@ const ANA: PublishedUser = {
   role: 'student',
   privacyAccepted: true,
 };
-const NOTE = 'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
+const NOTE =
+  'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

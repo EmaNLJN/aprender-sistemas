@@ -5,7 +5,8 @@ import { frozenProgress, type StorageKey } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls } from '../lib/urls';
 
-const NOTE = 'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
+const NOTE =
+  'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
 
 async function expectReload(page: Page, action: () => Promise<void>): Promise<void> {
   await markDocument(page);
