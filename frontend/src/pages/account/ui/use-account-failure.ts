@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FieldValues, Path, UseFormSetError, UseFormSetFocus } from 'react-hook-form';
 import { reauthenticate, requestSignIn } from '../../../features/sign-in';
-import type { ApiFailure } from '../../../shared/api/http';
+import { mayHaveHappened, type ApiFailure } from '../../../shared/api/http';
 import { useSubmitFailure } from '../../../shared/ui/form';
 import { useAccountContext } from '../model/account-context';
-import { describeAccountFailure, mayHaveHappened, passwordProblem } from '../model/account-failure';
+import { describeAccountFailure, passwordProblem } from '../model/account-failure';
 import { SIGNED_IN_AGAIN } from './account-texts';
 
 export interface PasswordRule<T extends FieldValues> {

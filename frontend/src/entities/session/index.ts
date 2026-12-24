@@ -15,3 +15,4 @@ export {
   PASSWORD_MIN_LENGTH,
   checkNewPasswordLength,
 } from './model/password-length';
+export { isAdmin } from './model/is-admin';

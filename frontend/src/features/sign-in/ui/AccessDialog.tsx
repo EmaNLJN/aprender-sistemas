@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 interface AccessDialogProps {
   readonly children: ReactNode;
@@ -14,6 +14,18 @@ const AccessDialog = ({ children }: AccessDialogProps) => {
       element?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
+  }, []);
+  // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
+  // It is captured so that a dialog behind this one does not take it as its own.
+  useEffect(() => {
+    const keepEscape = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      const inner = dialogRef.current?.querySelector('dialog[open]') ?? null;
+      if (inner === null) event.preventDefault();
+    };
+    document.addEventListener('keydown', keepEscape, { capture: true });
+    return () => document.removeEventListener('keydown', keepEscape, { capture: true });
   }, []);
   return (
     <dialog

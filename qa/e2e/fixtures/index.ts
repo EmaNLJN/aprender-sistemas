@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test';
 import { STUDENT, type PublishedAccount } from '../lib/api-contract';
 import { AccountPage } from '../pages/account';
 import { AccessPage } from '../pages/access';
+import { AdminPage } from '../pages/admin';
 import { AtlasPage } from '../pages/atlas';
 import { CampaignPage } from '../pages/campaign';
 import { LabPage } from '../pages/lab';
@@ -38,6 +39,7 @@ interface Fixtures {
   method: MethodPage;
   access: AccessPage;
   account: AccountPage;
+  admin: AdminPage;
 }
 
 export const test = base.extend<Fixtures & Options>({
@@ -78,6 +80,7 @@ export const test = base.extend<Fixtures & Options>({
   project: async ({ page }, use) => use(new ProjectPage(page)),
   method: async ({ page }, use) => use(new MethodPage(page)),
   account: async ({ page }, use) => use(new AccountPage(page)),
+  admin: async ({ page, account }, use) => use(new AdminPage(page, account)),
   access: async ({ page }, use) => use(new AccessPage(page)),
 });
 

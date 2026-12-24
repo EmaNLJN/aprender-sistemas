@@ -4,6 +4,7 @@ import { AccountMenu } from '../../pages/account';
 import { ApiClientContext, type ApiClient } from '../../shared/api/http';
 import { reloadDocument } from '../../shared/lib/reload-document';
 import { readAccessToken } from '../boot/access-tokens';
+import AdminDialog from './AdminDialog';
 import { setShellInert } from './shell-inertness';
 
 interface AccountRootProps {
@@ -28,7 +29,11 @@ const AccountRoot = ({ client, entryHost }: AccountRootProps) => {
         setShellInert={setShellInert}
         reloadDocument={reloadDocument}
       />
-      <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
+      <AccountMenu
+        entryHost={entryHost}
+        administration={AdminDialog}
+        reloadDocument={reloadDocument}
+      />
     </ApiClientContext>
   );
 };

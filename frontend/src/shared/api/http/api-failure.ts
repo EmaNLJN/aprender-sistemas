@@ -27,3 +27,11 @@ export type ApiDownload =
       readonly filename: string | null;
     }
   | { readonly ok: false; readonly failure: ApiFailure };
+
+const SERVER_ERROR = 500;
+
+/** Whether the server may have done it even though the answer did not say so. */
+export function mayHaveHappened(failure: ApiFailure): boolean {
+  if (failure.kind === 'response') return failure.status >= SERVER_ERROR;
+  return failure.kind === 'network' || failure.kind === 'unexpected';
+}

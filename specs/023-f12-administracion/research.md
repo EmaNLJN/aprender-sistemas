@@ -43,7 +43,7 @@ Este documento junta las decisiones técnicas de F12a con sus alternativas, la t
 
 - **Un solo diálogo de acción,** `ActionDialog`, con pasos: confirmar, la contraseña, el error final, los enlaces y la pregunta antes de cerrar con enlaces a la vista. El 423 se resuelve en el mismo diálogo (FR-005), y como mucho hay uno abierto a la vez, porque la sección guarda un solo diálogo en su estado.
 - **Los eventos del `<dialog>` burbujean en React.** La documentación de React dice que `onCancel` y `onClose`, «unlike browser events, they bubble in React». Sin cuidado, cerrar una confirmación cerraría también la administración. Cada diálogo compara `event.target` con `event.currentTarget` (Review Focus 1, con su spec en T023).
-- **Un segundo Esc puede cerrar igual.** El estándar HTML («close watchers») hace que el `cancel` sea cancelable sólo con activación del usuario, y Esc no la da. En Chromium, dos o tres Esc seguidos cierran el diálogo aunque `cancel` llame a `preventDefault()`. El diálogo de acción lo trata así:
+- **Un segundo Esc puede cerrar igual.** El estándar HTML («close watchers») hace que el `cancel` sea cancelable sólo con activación del usuario, y Esc no la da. En Chromium, dos o tres Esc seguidos cierran el diálogo aunque `cancel` llame a `preventDefault()`. El diálogo de acción intercepta la tecla (ver «Lo que cambió la revisión»), así que el cierre forzado sólo puede venir de otro gesto, como «atrás» en un teléfono. Lo trata así:
   - con un pedido en curso, vuelve a abrirse (`showModal()`);
   - con los enlaces a la vista o la pregunta, el cierre forzado cuenta como «Cerrar igual»: el primer Esc después de un clic siempre es cancelable, así que la pregunta aparece al menos una vez (FR-031);
   - en cualquier otro paso, cuenta como cancelar.
@@ -93,7 +93,7 @@ Este documento junta las decisiones técnicas de F12a con sus alternativas, la t
 - **Un 422:** los `emails` y `emails.<n>` van al campo, cada uno precedido por el email de la posición `n` de la lista enviada. Los demás errores van al error general (FR-027). Lo fija la prueba de Pest `'an email repeated once canonicalized' => [['a@x.com', 'A@X.com'], 'emails.1']`.
 - **El resultado se muestra en un diálogo,** «Resultado», sobre la administración. Mientras haya enlaces a la vista, ni el resultado ni la administración se cierran sin preguntar (FR-031): la administración queda inerte detrás del diálogo modal. «Listo» también pregunta si hay enlaces, porque FR-031 dice «Cerrar el resultado» sin excepción. Si ninguna fila trae enlace (por ejemplo, todas son `user_exists`), «Listo» cierra.
 - **Un lote de admin con 423:** el formulario abre el diálogo directo en el paso de la contraseña, y el diálogo reenvía el mismo lote una sola vez.
-- **El formulario no se vacía después de invitar.** React Hook Form pide no llamar a `reset` dentro de `onSubmit`, y la spec no lo exige. Volver a enviar el mismo lote es inofensivo, porque el servidor responde `invitation_pending`.
+- **El formulario sí se vacía después de un lote que el servidor aceptó** (también el que se reenvía después de confirmar la contraseña), con `reset()` al volver la respuesta. Ante un error conserva lo escrito.
 
 ### R9. Los enlaces y el portapapeles (FR-029 y FR-030)
 
@@ -139,7 +139,7 @@ Context7, segundo servidor (`mcp__44441c24-…`), el 2026-10-28. Cuando no tení
 | React | 19.2.8 | `/websites/react_dev_reference` | `useLayoutEffect` contra `useEffect` | `useLayoutEffect` corre después de mutar el DOM y antes de pintar; `useEffect`, después | Sí: el contenedor abre con `showModal()` en `useLayoutEffect` (R3) |
 | React | 19.2.8 | `/react/react/v19.2.8` | `autoFocus` y `commitMount` | `autoFocus` enfoca en el commit, no pone el atributo | Sí: el foco del título va en un efecto, no con `autoFocus` |
 | React Hook Form | 7.89.0 | `/react-hook-form/documentation` | `setError` con `root.serverError`, `types` y `shouldFocus` | `root.*` desde 7.43.0; `shouldFocus` necesita el `ref` registrado | No: se usa `showFailure` de F11a |
-| React Hook Form | 7.89.0 | `/react-hook-form/documentation` | `reset`, `isSubmitting`, `handleSubmit` | No llamar a `reset` dentro de `onSubmit`; `isSubmitting` dura lo que la promesa | Sí: «Invitar» no se vacía (R8); «Limpiar los filtros» llama a `reset` fuera del envío |
+| React Hook Form | 7.89.0 | `/react-hook-form/documentation` | `reset`, `isSubmitting`, `handleSubmit` | No llamar a `reset` dentro de `onSubmit`; `isSubmitting` dura lo que la promesa | En parte: «Invitar» se vacía con `reset` cuando el lote se acepta (R8); «Limpiar los filtros» llama a `reset` fuera del envío |
 | React Hook Form | 7.89.0 | Los tipos de `node_modules/react-hook-form` (en `impl-f11a`), no Context7 | El tipo de `errors.root.serverError` | Es `GlobalError` (`Partial<{type; message}>`), no `FieldError` | Sí: hallazgo para F11a, porque `messagesOf(errors.root?.serverError)` no tipa con la firma del contrato. F11a lo aplicó en T017 (`impl-f11a`, `frontend/src/shared/ui/form/show-failure.ts:8`) |
 | Testing Library (user-event) | 14.6.7 | `/testing-library/testing-library-docs` | El portapapeles | `userEvent.setup()` reemplaza `navigator.clipboard` por un stub | Sí: las specs leen `navigator.clipboard.readText()` |
 | Testing Library (react) | 16.3.3 | `/testing-library/testing-library-docs` | `getByRole` con `name`, `within`, `toHaveFocus` y el recorrido con `user.tab()` | Sin cambios respecto de F11a | No |
@@ -244,3 +244,49 @@ La spec no los fija. Van como propuesta, para que el usuario los corrija.
   - lo comprueba la verificación a mano de T026 (quickstart §4).
 - **El lector de pantalla** sobre los anuncios (`role="status"`) y los diálogos anidados.
 - **SC-006 queda cubierto en parte.** Un solo flujo se recorre entero con el teclado en E2E: de «Tu cuenta» a deshabilitar una cuenta. Las demás historias usan los mismos controles nativos, pero no se recorren enteras.
+
+## Línea base de la implementación (2026-12-24)
+
+Sobre `master` en `073b2e70`, con F11a, A3 y A4 mergeadas. F11b se hace a la vez, en su propia rama.
+
+| Qué | Base |
+| --- | --- |
+| Vitest | 2114 pruebas |
+| Checks de `qa/` | 42 |
+| E2E | 484 |
+| ESLint | 0 errores y 28 avisos |
+| `dist/index.html` | 1 288 351 caracteres, con tope de 1 500 000 |
+
+- **Las ramas:** B1, F11a está completa; B2, sin la rama: `AccountMenu` no tiene `administration`; B3, F8 no entró; B4, A3 entró: `SignOutSection` llama a `forgetContentCopy` y el doble tiene `ifNoneMatch`; B5, el tope es 1 500 000; B6, la guarda de `useStore` está.
+- **Las firmas de F11a** son las que usa el plan. `ApiCall` suma `ifNoneMatch` y `ApiReply`, `abort`.
+- **T002:** `reloadDocument` está en `shared/lib`.
+- **`confirmPassword`** nace en `pages/admin`, como dice el plan; la que entre segunda entre F11b y F12a lo unifica.
+
+### La verificación contra el stack (T026)
+
+Recorrido automático en Chromium contra el stack de Docker, con un admin y dos alumnos nuevos (2026-12-24):
+
+| Qué | Resultado |
+| --- | --- |
+| Abrir | El foco va a «Administración» y la URL no cambia; al cerrar vuelve a «Tu cuenta» |
+| Invitar a tres con uno repetido en mayúsculas | El 422 marca las dos copias; corregido, tres enlaces, y «Copiar todos los enlaces» copia los tres |
+| Revocar y reenviar | Funcionan, y el enlace viejo dice «La invitación no existe o ya se usó.» |
+| Deshabilitar, rehabilitar, hacer y quitar admin | Las cuatro, con la contraseña pedida una sola vez |
+| Un alumno deshabilitado | Al recargar tiene que ingresar, y el ingreso dice «Tu cuenta está deshabilitada. Consultá con quien administra el taller.» |
+| Borrar | Con la casilla sin marcar, el botón está deshabilitado; con ella, la fila queda «Borrándose» |
+| Un alumno | No ve la entrada, y no sale ningún pedido a `/api/admin` |
+| Los rastros | Ningún enlace, email ni contraseña en `localStorage`, `sessionStorage`, la URL, las cookies ni el historial; todos los cambios llevan `X-XSRF-TOKEN` y `X-Taller-User` |
+
+**Para C4:** el servidor admite 10 pedidos de invitación por minuto y por red, y cada alta usa dos. Un aula detrás de una misma IP podría crear unas 5 cuentas por minuto.
+
+### Lo que cambió la revisión
+
+- **Crear las invitaciones es una acción modal.** Antes, mientras el lote viajaba, el resto de la administración seguía activo: se podían perder los enlaces sin aviso, o mandar el lote con la contraseña pedida para otra acción. Ningún diálogo pisa a otro.
+- **Esc no pierde los enlaces.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`; se intercepta la tecla, y las repeticiones no cuentan. El ingreso hace lo mismo cuando está encima, y su Esc no llega al diálogo de atrás.
+- **Una respuesta perdida se dice:** la lista se vuelve a pedir y el aviso agrega que puede haberse hecho igual.
+- **La confirmación nombra la cuenta** con su email, porque dos personas pueden llamarse igual, y borrar a un admin avisa que caen las invitaciones que creó.
+- **Los avisos viejos se vacían** al empezar otra acción, y «Recargar» aparece en todos los lugares donde el texto lo pide.
+- **«Copiado: {email}.»** va junto al botón que se usó, y se vuelve a anunciar.
+- **Las listas** dicen que están cargando, no dejan actuar sobre filas viejas, no se mueven al volver a cargar y no pierden el foco. Si el 401 lo recibe la lista, al reingresar con la misma cuenta se vuelve a pedir sola: es una lectura, no una acción. La administración desaparece si la cuenta deja de ser admin.
+
+**Lo que queda:** cerrar y reabrir un diálogo olvida la espera de un 429, y la búsqueda y los filtros no la miran: el servidor la vuelve a aplicar; y «El taller todavía no manda correos» deja de ser cierto en un taller con correo, hasta F12b. El plan de F12b tiene que sumar `titleRef` a `ListView`.

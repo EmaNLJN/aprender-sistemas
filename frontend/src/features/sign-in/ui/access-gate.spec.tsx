@@ -133,4 +133,30 @@ describe('the access gate', () => {
     fireEvent(container.querySelector('dialog.inner')!, inner);
     expect(inner.defaultPrevented).toBe(false);
   });
+
+  it.each([
+    ['takes the Esc for itself', false],
+    ['leaves the Esc to a dialog open inside it', true],
+  ])('%s, and what is behind never hears it', (_, innerOpen) => {
+    const behind = vi.fn();
+    document.addEventListener('keydown', behind);
+    try {
+      render(
+        <AccessDialog>
+          <dialog open={innerOpen} aria-label="Aviso" />
+          <button type="button">Ingresar</button>
+        </AccessDialog>,
+      );
+      const escape = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      fireEvent(screen.getByRole('button', { name: 'Ingresar' }), escape);
+      expect(escape.defaultPrevented).toBe(!innerOpen);
+      expect(behind).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener('keydown', behind);
+    }
+  });
 });

@@ -8,10 +8,11 @@ import SignOutSection from './SignOutSection';
 interface AccountDialogProps {
   readonly account: PublishedUser;
   onClose(): void;
+  onAdminister?(): void;
   reloadDocument(): void;
 }
 
-const AccountDialog = ({ account, onClose, reloadDocument }: AccountDialogProps) => {
+const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: AccountDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -32,9 +33,16 @@ const AccountDialog = ({ account, onClose, reloadDocument }: AccountDialogProps)
           <p className="account-identity">
             {account.name} · {account.email}
           </p>
-          <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
-            Aviso de privacidad
-          </button>
+          <div className="account-links">
+            <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
+              Aviso de privacidad
+            </button>
+            {onAdminister === undefined ? null : (
+              <button type="button" className="text-button" onClick={onAdminister}>
+                Administrar el taller
+              </button>
+            )}
+          </div>
           <AccountContext value={{ account, reloadDocument }}>
             <AccountActions />
           </AccountContext>

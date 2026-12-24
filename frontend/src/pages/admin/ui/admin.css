@@ -1,0 +1,124 @@
+.admin-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.admin-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px;
+}
+.admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.admin-top h2 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.admin-sections {
+  display: flex;
+  gap: 18px;
+  margin: 20px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.admin-section-button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  padding: 10px 2px;
+  font-size: 14px;
+}
+.admin-section-button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  font-weight: 550;
+}
+.admin-section {
+  display: grid;
+  gap: 16px;
+}
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.admin-notice {
+  margin: 0;
+  color: var(--green);
+}
+.admin-table-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.admin-table-scroll table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.admin-table-scroll th,
+.admin-table-scroll td {
+  padding: 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.admin-row-actions,
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.admin-row-actions [aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
+.admin-loading {
+  min-height: 1lh;
+}
+.admin-mark {
+  display: block;
+  color: var(--accent-dark);
+  font-size: 11px;
+  font-weight: 550;
+}
+.admin-emails {
+  min-height: 140px;
+  resize: vertical;
+}
+.admin-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.admin-results p {
+  overflow-wrap: anywhere;
+}
+.admin-action h2 {
+  overflow-wrap: anywhere;
+}
+.admin-warning {
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-soft);
+}
+@media (max-width: 590px) {
+  .admin-page {
+    padding: 20px 16px;
+  }
+  .admin-top h2 {
+    font-size: 26px;
+  }
+}
