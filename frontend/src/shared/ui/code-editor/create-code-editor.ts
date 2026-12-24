@@ -217,7 +217,7 @@ const highlighting = HighlightStyle.define([
   { tag: [tags.invalid], color: '#ffb2a4', textDecoration: 'underline' },
 ]);
 
-// CodeMirror mounts its own <style>: the policy admits it only with the nonce of the response.
+// CodeMirror mounts its own style element: the policy admits it only with the nonce of the response.
 function cspNonceExtensions(): Extension[] {
   const nonce = readCspNonce();
   return nonce === undefined ? [] : [EditorView.cspNonce.of(nonce)];
