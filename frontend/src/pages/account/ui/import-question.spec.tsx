@@ -143,6 +143,18 @@ describe('«¿Este progreso es tuyo?»', () => {
     expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
   });
 
+  it('stays open when the browser closes it while the import runs', async () => {
+    const { answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(() => new Promise<void>(() => undefined));
+    await user.click(yes());
+    const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
+    await act(async () => {
+      dialog.close();
+    });
+    expect(dialog.open).toBe(true);
+    expect(answerImport).toHaveBeenCalledOnce();
+  });
+
   it('asks again without the reason when the server wants a confirmation, and sends the second yes', async () => {
     const { store, answerImport, user } = renderQuestion(OFFER);
     const server = deferred();

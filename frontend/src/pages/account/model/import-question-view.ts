@@ -30,9 +30,8 @@ export function selectOpenQuestion(state: ProgressSyncState): ImportQuestion | n
 
 export function importViewOf(question: ImportQuestion | null, phase: ImportPhase): ImportView {
   if (phase.kind === 'sending') {
-    return question !== null && question.stage === 'confirm'
-      ? { kind: 'question', question }
-      : SENDING;
+    if (question !== null && question.stage === 'confirm') return { kind: 'question', question };
+    return phase.declined ? HIDDEN : SENDING;
   }
   if (question !== null) return { kind: 'question', question };
   if (phase.kind === 'done') return { kind: 'done', outcome: phase.outcome };
