@@ -427,3 +427,39 @@ describe('the batch on its way', () => {
     expect(emailsField()).toHaveValue('ana@x.com');
   });
 });
+
+describe('an old notice', () => {
+  const REVOKED = 'Revocamos la invitación de beto@x.com.';
+
+  async function revokeFirst(user: ReturnType<typeof renderSection>['user']) {
+    await user.click(
+      await screen.findByRole('button', { name: 'Revocar la invitación de beto@x.com' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Revocar' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(REVOKED));
+  }
+
+  const REPLIES = [
+    { status: 200, json: pageBody([FROM_CONSOLE]) },
+    { status: 204 },
+    { status: 200, json: pageBody([PENDING_ADMIN]) },
+  ];
+
+  it('is cleared when a batch goes out', async () => {
+    const { user } = renderSection([...REPLIES, { status: 200, json: { data: [CREATED] } }]);
+    await revokeFirst(user);
+    await user.type(emailsField(), 'beto@x.com');
+    await user.click(submitButton());
+    await screen.findByRole('dialog', { name: /Resultado|Crear las invitaciones/ });
+    expect(screen.queryByText(REVOKED)).toBeNull();
+  });
+
+  it('is cleared when another action opens its dialog', async () => {
+    const { user } = renderSection(REPLIES);
+    await revokeFirst(user);
+    await user.click(
+      await screen.findByRole('button', { name: 'Revocar la invitación de root@x.com' }),
+    );
+    expect(screen.queryByText(REVOKED)).toBeNull();
+  });
+});
