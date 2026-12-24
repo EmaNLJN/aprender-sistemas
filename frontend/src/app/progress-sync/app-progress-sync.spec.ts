@@ -187,6 +187,24 @@ describe('bootProgressSync', () => {
   });
 });
 
+describe('what the engine hears from the browser', () => {
+  it.each([
+    ['online', 'visible', 'onOnline'],
+    ['pagehide', 'visible', 'onPageHide'],
+    ['visibilitychange', 'hidden', 'onHidden'],
+    ['visibilitychange', 'visible', 'onVisible'],
+  ] as const)('%s with the page %s calls %s', async (event, visibility, method) => {
+    const page = await newDocument();
+    await page.bootProgressSync(41);
+    const heard = vi.spyOn(page.appProgressSync(), method);
+    Object.assign(document, { visibilityState: visibility });
+
+    fire(event);
+
+    expect(heard).toHaveBeenCalledOnce();
+  });
+});
+
 describe('what another tab does with the space', () => {
   // A booted document of account 41, listening to the browser.
   async function listeningPage() {
