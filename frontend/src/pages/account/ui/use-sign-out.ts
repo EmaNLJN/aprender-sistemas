@@ -38,14 +38,31 @@ function useEngineState(sync: ProgressSync | null): ProgressSyncState | null {
   return useSyncExternalStore(subscribe, () => sync?.state.getState() ?? null);
 }
 
+// The statuses that say why something is still here; each one names its reason.
+const TROUBLES: readonly (string | null)[] = ['offline', 'signed-out', 'error', 'outdated'];
+
+function reasonNow(engine: ProgressSyncState, asked: string): string {
+  if (engine.accountMismatch !== null) return 'account-changed';
+  return TROUBLES.includes(engine.status) ? String(engine.status) : asked;
+}
+
+// With the engine not running there is nothing newer than what was asked.
 function asItStands(
   asked: SignOutQuestionState,
   engine: ProgressSyncState | null,
 ): SignOutQuestionState {
   if (engine === null) return asked;
   const keepable = asked.left.keepable && engine.mode === 'browser';
-  const reason = engine.accountMismatch === null ? asked.left.reason : 'account-changed';
-  return { ...asked, left: { ...asked.left, reason, keepable } };
+  const reason = reasonNow(engine, asked.left.reason);
+  const count = engine.unsentCount || asked.left.count;
+  return { ...asked, left: { count, reason, keepable } };
+}
+
+// Everything arrived, so the sign-out goes on as the person asked. With another account in the
+// session, what waits in the browser is safe: the sign-out gets its 409, which says so.
+function nothingToAsk({ accountMismatch, mode, status, unsentCount }: ProgressSyncState): boolean {
+  if (accountMismatch !== null) return mode === 'browser';
+  return status === 'synced' && unsentCount === 0;
 }
 
 const useSignOut = ({
@@ -64,12 +81,10 @@ const useSignOut = ({
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
-  // What waits in the browser is safe whatever happens: with another account in the session, the
-  // sign-out gets its 409, which says so.
   useEffect(
     () =>
-      sync?.state.subscribe(({ accountMismatch, mode }) => {
-        if (accountMismatch !== null && mode === 'browser') answer('keep');
+      sync?.state.subscribe((state) => {
+        if (nothingToAsk(state)) answer('keep');
       }),
     [sync, answer],
   );

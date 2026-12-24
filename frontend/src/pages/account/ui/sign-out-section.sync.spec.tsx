@@ -35,7 +35,7 @@ function left(overrides: Partial<SignOutLeftover> = {}): Flushed {
 }
 
 function renderSignOut(state: Partial<ProgressSyncState> = {}, logoutStatus = 204) {
-  const { sync, store } = fakeProgressSync(state);
+  const { sync, store } = fakeProgressSync({ status: 'offline', unsentCount: 2, ...state });
   const events: string[] = [];
   let finishFlush: (outcome: Flushed) => void = () => undefined;
   let finishLogout: () => void = () => undefined;
@@ -236,6 +236,61 @@ describe('«Salir» with changes that did not leave', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(MISMATCH);
     expect(button('Recargar')).toBeEnabled();
     expect(section.events).toEqual(['flush', 'logout']);
+  });
+});
+
+describe('the question of «Salir» while the engine goes on', () => {
+  it('says what is left and why, as it changes', async () => {
+    const section = renderSignOut();
+    await section.leave();
+    await section.finishFlush(left());
+
+    act(() => section.store.setState({ status: 'error', unsentCount: 3 }));
+
+    expect(
+      screen.getByText('3 cambios no se pudieron enviar: el taller no responde.'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps what it said while the engine is trying again', async () => {
+    const section = renderSignOut();
+    await section.leave();
+    await section.finishFlush(left());
+
+    act(() => section.store.setState({ status: 'pending' }));
+
+    expect(
+      screen.getByText('2 cambios no se pudieron enviar: no hay conexión con el taller.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['in the browser', 'browser'],
+    ['in memory', 'shared'],
+  ] as const)('leaves by itself when everything arrives, %s', async (_name, mode) => {
+    const section = renderSignOut({ mode });
+    await section.leave();
+    await section.finishFlush(left({ keepable: mode === 'browser' }));
+
+    await act(async () => section.store.setState({ status: 'synced', unsentCount: 0 }));
+    expect(question()).toBeNull();
+    await section.finishLogout();
+
+    expect(section.events).toEqual(['flush', 'logout', 'after keep']);
+    expect(section.reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('stays as asked when the engine never ran', async () => {
+    const section = renderSignOut({ status: null, unsentCount: 0 });
+    await section.leave();
+    await section.finishFlush(left({ reason: 'error' }));
+
+    act(() => section.store.setState({ clockSkewMs: 1 }));
+
+    expect(
+      screen.getByText('2 cambios no se pudieron enviar: el taller no responde.'),
+    ).toBeInTheDocument();
+    expect(section.events).toEqual(['flush']);
   });
 });
 
