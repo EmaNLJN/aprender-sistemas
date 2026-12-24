@@ -1,0 +1,514 @@
+#!/bin/sh
+# End to end check of the backup image and of restore-check.sh (FR-034 to FR-042), against a local S3 and a MySQL
+# with the real schema and made up data. It creates its own Compose project and removes it.
+#   sh backend/api/scripts/backup-check.sh
+# BACKUP_CHECK_PROJECT, BACKUP_CHECK_WEB_PORT and BACKUP_CHECK_COMPOSE_OVERRIDE (one more -f) are optional.
+set -eu
+cd "$(dirname "$0")/../../.."
+
+project=${BACKUP_CHECK_PROJECT:-taller-backup-check-$$}
+case "$project" in
+  taller-rust-go | taller-publico)
+    echo "backup-check: no corre sobre el proyecto real «$project»" >&2
+    exit 64
+    ;;
+esac
+web_port=${BACKUP_CHECK_WEB_PORT:-18870}
+for command in docker curl od; do
+  command -v "$command" >/dev/null || { echo "backup-check: falta $command" >&2; exit 1; }
+done
+
+unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES
+for variable in $(env | sed -n 's/^\(BACKUP_S3_[A-Z_]*\|BACKUP_AGE_RECIPIENTS\|BACKUP_HEARTBEAT[A-Z_]*\|BACKUP_TIME\|BACKUP_SPOOL_MAX_MIB\|BACKUP_TEST_[A-Z_]*\|DB_DATABASE\)=.*/\1/p'); do
+  unset "$variable"
+done
+
+work=$(mktemp -d)
+chmod 700 "$work"
+tool=$project-tool
+victim=$project-victim
+restore_prefix=$project-restore
+backup_image=$project-backup:test
+php_image=$project-php:test
+started_at=$(date +%s)
+failures=0
+
+secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+
+compose() {
+  docker compose -p "$project" --env-file "$work/env" -f compose.yaml -f docker/compose.public.yaml \
+    -f docker/compose.backup-test.yaml ${BACKUP_CHECK_COMPOSE_OVERRIDE:+-f "$BACKUP_CHECK_COMPOSE_OVERRIDE"} "$@"
+}
+
+cleanup() {
+  status=$?
+  trap - EXIT
+  set +e
+  docker rm -f "$tool" "$victim" >/dev/null 2>&1
+  for leftover in $(docker ps -aq --filter "name=^$restore_prefix-"); do docker rm -f -v "$leftover" >/dev/null 2>&1; done
+  for leftover in $(docker network ls -q --filter "name=^$restore_prefix-"); do docker network rm "$leftover" >/dev/null 2>&1; done
+  compose down -v --remove-orphans >/dev/null 2>&1
+  docker image rm "$backup_image" "$php_image" "$project-migrate" >/dev/null 2>&1
+  rm -rf "$work"
+  echo "backup-check: $(($(date +%s) - started_at)) s"
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+
+ok() { echo "ok    $1"; }
+fail() {
+  echo "FALLA $1"
+  [ ! -s "$work/out" ] || sed 's/^/      | /' "$work/out" | tail -n 15
+  failures=$((failures + 1))
+}
+# check <description> <command...>: passes when the command succeeds.
+check() {
+  description=$1
+  shift
+  if "$@"; then ok "$description"; else fail "$description"; fi
+}
+# exits <code> <description> <command...>: leaves the output of the command in $work/out.
+exits() {
+  expected=$1 description=$2
+  shift 2
+  actual=0
+  "$@" >"$work/out" 2>&1 || actual=$?
+  if [ "$actual" = "$expected" ]; then ok "$description"; else fail "$description (salió con $actual, se esperaba $expected)"; fi
+}
+said() { grep -q -- "$1" "$work/out"; }
+not() { ! "$@"; }
+equals() { [ "$1" = "$2" ]; }
+
+root_sql() {
+  compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B "$@"' sql "$@"
+}
+
+# --- The backup container that the cases share
+
+backup_sh() { docker exec "$tool" backup.sh "$@"; }
+in_tool() { docker exec -i "$tool" sh -c "$1"; }
+once_with() {
+  # once_with <VARIABLE=value> <arguments of once...>
+  setting=$1
+  shift
+  docker exec -e "$setting" "$tool" backup.sh once "$@"
+}
+# The way docker/public.sh calls it: every subcommand in a new container.
+in_new_container() { compose run --rm --no-deps -T --entrypoint backup.sh backup "$@"; }
+
+s3() { compose exec -T s3 "$@"; }
+objects() { s3 find "/data/$bucket" -type f -name '*.tar.age' 2>/dev/null | sort; }
+object_count() { objects | wc -l | tr -d ' '; }
+newest_object() { s3 sh -c "find /data/$bucket -type f -name '*.tar.age' | xargs ls -t | head -n 1" | tr -d '\r'; }
+beats() { compose logs --no-log-prefix beat 2>/dev/null | grep -c "beat /$1\$" || true; }
+pending_count() { in_tool 'find /spool/pending -type f 2>/dev/null | wc -l' | tr -d ' '; }
+work_is_empty() { in_tool '[ ! -e /spool/work ] || [ -z "$(ls -A /spool/work)" ]'; }
+lock_generation_alive() {
+  in_tool 'g=$(ls /spool/.lock 2>/dev/null | sort -n | tail -n 1); [ -n "$g" ] && [ ! -e /spool/.lock/$g/released ]'
+}
+wait_until() {
+  # wait_until <seconds> <command...>
+  limit=$(($(date +%s) + $1))
+  shift
+  until "$@" >/dev/null 2>&1; do
+    [ "$(date +%s)" -lt "$limit" ] || return 1
+    sleep 1
+  done
+}
+
+# Brings the object to the tool container and decrypts it into /tmp/open.
+open_object() {
+  s3 cat "$1" | in_tool 'cat >/tmp/object'
+  in_tool 'rm -rf /tmp/open && mkdir /tmp/open'
+  docker exec -i "$tool" age -d -i - -o /tmp/open/set.tar /tmp/object <"$work/identity" &&
+    in_tool 'cd /tmp/open && tar -xf set.tar && rm set.tar'
+}
+member() { in_tool "cat /tmp/open/$1"; }
+# manifest <JSON path>: the value in the manifest of the opened object, read by MySQL's JSON functions.
+manifest() {
+  echo "SELECT JSON_UNQUOTE(JSON_EXTRACT(CONVERT(X'$(member manifest.json | od -An -v -tx1 | tr -d ' \n')' USING utf8mb4), '$1'))" |
+    root_sql
+}
+
+# --- Setup
+
+{
+  echo "APP_KEY=base64:$(head -c 32 /dev/urandom | base64)"
+  for name in MYSQL_PASSWORD MYSQL_ROOT_PASSWORD LOG_HMAC_KEY EXECUTOR_TOKEN MAIL_DB_PASSWORD APP_DB_PASSWORD \
+    RUNS_DB_PASSWORD MIGRATE_DB_PASSWORD BACKUP_DB_PASSWORD AUDIT_DB_PASSWORD BACKUP_S3_ACCESS_KEY_ID \
+    BACKUP_S3_SECRET_ACCESS_KEY; do
+    echo "$name=$(secret)"
+  done
+  cat <<ENV
+EXECUTOR_DOCKER_GID=999
+MAIL_REQUIRED=false
+TALLER_DOMAIN=taller.example.test
+ACME_CONTACT=ops@example.test
+ACME_ACCEPT_TOS=yes
+BACKUP_S3_ENDPOINT=http://s3:9000
+BACKUP_S3_REGION=test-region
+BACKUP_S3_BUCKET=taller-backup-test
+BACKUP_HEARTBEAT_URL=http://beat:8001/ok
+BACKUP_HEARTBEAT_FAIL_URL=http://beat:8001/fail
+BACKUP_TEST_IMAGE=$backup_image
+BACKUP_TEST_PHP_IMAGE=$php_image
+BACKUP_TEST_WEB_PORT=$web_port
+ENV
+} >"$work/env"
+value_of() { sed -n "s/^$1=//p" "$work/env"; }
+bucket=$(value_of BACKUP_S3_BUCKET)
+
+# Placeholder until the image that generates the real key is built.
+echo 'BACKUP_AGE_RECIPIENTS=age1placeholder' >>"$work/env"
+check 'la configuración de los tres archivos es válida' compose config -q
+echo 'construyendo las imágenes…'
+compose build backup migrate php >"$work/out" 2>&1 || { fail 'build'; exit 1; }
+
+docker run --rm --network none --entrypoint age-keygen "$backup_image" >"$work/identity" 2>/dev/null
+docker run --rm --network none --entrypoint age-keygen "$backup_image" >"$work/other-identity" 2>/dev/null
+recipient=$(docker run --rm -i --network none --entrypoint age-keygen "$backup_image" -y <"$work/identity")
+sed -i.bak "s/^BACKUP_AGE_RECIPIENTS=.*/BACKUP_AGE_RECIPIENTS=$recipient/" "$work/env"
+
+echo 'levantando mysql, el S3 local, el latido y la API…'
+compose up -d --wait mysql s3 beat >"$work/out" 2>&1 || { fail 'up'; exit 1; }
+compose up -d --wait php >"$work/out" 2>&1 || { fail 'up php (migraciones)'; exit 1; }
+
+# The account as V4 measured it; docker/mysql/ owns the real one. The invented data hangs from real exercises.
+{
+  cat <<SQL
+CREATE USER IF NOT EXISTS 'taller_backup'@'%' IDENTIFIED BY '$(value_of BACKUP_DB_PASSWORD)';
+ALTER USER 'taller_backup'@'%' IDENTIFIED BY '$(value_of BACKUP_DB_PASSWORD)';
+GRANT FLUSH_TABLES, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
+GRANT SELECT ON taller.* TO 'taller_backup'@'%';
+SQL
+  cat <<'SQL'
+USE taller;
+INSERT INTO users (id, name, email, password, email_verified_at, created_at, updated_at) VALUES
+  (1, 'Ana', 'ana@example.test', 'x', NOW(3), '2026-01-01 10:00:00.000', NOW(3)),
+  (2, 'Beto', 'beto@example.test', 'x', NOW(3), '2026-01-02 10:00:00.000', NOW(3)),
+  (3, 'Ceci', 'ceci@example.test', 'x', NOW(3), '2026-01-03 10:00:00.000', NOW(3));
+INSERT INTO invitations (email, delivery, token_hash, expires_at, created_at, updated_at) VALUES
+  ('uno@example.test', 'link', REPEAT('a', 64), NOW(3) + INTERVAL 1 DAY, NOW(3), NOW(3)),
+  ('dos@example.test', 'link', REPEAT('b', 64), NOW(3) + INTERVAL 1 DAY, NOW(3), NOW(3));
+INSERT INTO exercise_progress (user_id, exercise_id, created_at, updated_at)
+  SELECT 1, id, NOW(3), NOW(3) FROM exercises ORDER BY id LIMIT 4;
+INSERT INTO account_deletions (user_id, user_created_at, deleted_at) VALUES
+  (3, '2026-01-03 10:00:00.000', '2026-02-01 00:00:00.000'),
+  (90, '2026-01-04 10:00:00.000', '2026-02-02 00:00:00.000');
+INSERT INTO sessions (id, payload, last_activity) VALUES ('seeded-1', 'x', UNIX_TIMESTAMP()), ('seeded-2', 'x', UNIX_TIMESTAMP());
+INSERT INTO cache (`key`, value, expiration) VALUES ('seeded', 'x', UNIX_TIMESTAMP() + 600);
+SQL
+} | root_sql >"$work/out" 2>&1 || { fail 'datos inventados'; exit 1; }
+
+compose run -d --name "$tool" --no-deps --entrypoint sleep backup infinity >"$work/out" 2>&1 || { fail 'contenedor'; exit 1; }
+
+echo '--- (a) una corrida'
+exits 0 'once sale con 0' backup_sh once
+check 'hay un objeto en el destino' equals "$(object_count)" 1
+first=$(newest_object)
+check 'el nombre tiene la forma taller/AAAA-MM/taller-AAAAMMDDTHHMMSSZ-<8 hex>.tar.age' \
+  sh -c "echo '$first' | grep -Eq '/$bucket/taller/[0-9]{4}-[0-9]{2}/taller-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.tar\.age\$'"
+check 'el latido llegó una vez' equals "$(beats ok)" 1
+s3 cat "$first" | in_tool 'cat >/tmp/object'
+check 'sin la identidad, age no lo abre' not in_tool 'age -d /tmp/object >/dev/null 2>&1 </dev/null'
+exits 1 'con otra clave, age no lo abre' sh -c "docker exec -i $tool age -d -i - /tmp/object <'$work/other-identity'"
+check 'con la identidad, se abre' open_object "$first"
+check 'el tar trae el volcado, la estructura, el libro y el manifiesto' \
+  equals "$(in_tool 'ls /tmp/open | tr "\n" " "')" 'dump.sql.zst ledger.tsv manifest.json structure.sql '
+check 'last-success.json nombra el objeto' in_tool "grep -q '\"object\":\"${first#/data/$bucket/}\"' /state/last-success.json"
+check 'no queda nada en el spool' sh -c "[ $(pending_count) = 0 ]"
+check 'no queda el directorio de trabajo' work_is_empty
+
+echo '--- (b) el manifiesto, el volcado y el libro'
+check 'format es 1' equals "$(manifest '$.format')" 1
+check 'la posición del binlog está' sh -c "echo '$(manifest '$.binlog.file') $(manifest '$.binlog.position')' | grep -Eq '^binlog\.[0-9]+ [0-9]+\$'"
+check 'users: 3 filas antes y después' equals "$(manifest '$.tables.users.rows.before') $(manifest '$.tables.users.rows.after')" '3 3'
+check 'exercise_progress: 4 filas' equals "$(manifest '$.tables.exercise_progress.rows.before')" 4
+check 'users tiene huella' sh -c "echo '$(manifest '$.tables.users.checksum.before')' | grep -Eq '^[0-9]+\$'"
+dumped_tables=$(echo "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'taller' AND TABLE_TYPE = 'BASE TABLE'
+  AND TABLE_NAME NOT IN ('sessions', 'cache', 'cache_locks', 'jobs', 'mail_jobs', 'failed_jobs')" | root_sql)
+check 'están todas las tablas del volcado' equals "$(manifest "\$.tables" | grep -o '"rows"' | wc -l | tr -d ' ')" "$dumped_tables"
+check 'no hay tablas ausentes' equals "$(manifest '$.absentTables')" '[]'
+check 'el libro está, con 2 filas' equals "$(manifest '$.ledger.present') $(manifest '$.ledger.rows')" 'true 2'
+in_tool 'zstd -dc /tmp/open/dump.sql.zst >/tmp/open/dump.sql'
+check 'el volcado trae CHANGE REPLICATION SOURCE TO' in_tool 'grep -q "^-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE" /tmp/open/dump.sql'
+check 'ledger.tsv tiene el encabezado y las fechas en UTC' equals "$(member ledger.tsv | head -n 2)" \
+  "$(printf 'user_id\tuser_created_at\tdeleted_at\n3\t2026-01-03 10:00:00.000\t2026-02-01 00:00:00.000')"
+
+echo '--- (c) las tablas efímeras'
+for table in sessions cache cache_locks jobs mail_jobs failed_jobs; do
+  check "$table: estructura sí, datos no" in_tool "grep -q 'CREATE TABLE \`$table\`' /tmp/open/structure.sql &&
+    ! grep -q -E '(CREATE TABLE|INSERT INTO) \`$table\`' /tmp/open/dump.sql &&
+    ! grep -q 'INSERT INTO \`$table\`' /tmp/open/structure.sql"
+done
+
+echo '--- las tablas de usuarios están verificadas o excluidas'
+listed=$(sed -n 's/^!\{0,1\}\([a-z_]*\).*/\1/p' docker/backup/verified-tables.txt | grep .)
+user_tables="users $(grep -o "UserTable::[a-z]*('[a-z_]*'" backend/api/app/Accounts/UserTables.php | cut -d "'" -f 2 | tr '\n' ' ')"
+check 'UserTables.php se leyó' sh -c "[ $(echo "$user_tables" | wc -w) -ge 15 ]"
+for table in $user_tables; do
+  echo "$listed" | grep -qx "$table" || { : >"$work/out"; fail "$table no está en verified-tables.txt ni excluida"; }
+done
+schema=$(echo "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'taller'" | root_sql)
+for table in $listed; do
+  echo "$schema" | grep -qx "$table" || { : >"$work/out"; fail "verified-tables.txt nombra $table, que no existe"; }
+done
+ok 'verified-tables.txt cubre UserTables.php'
+
+echo '--- un volcado cortado o con errores nunca se sella'
+fake_dump() {
+  printf '#!/bin/sh\n%s\n' "$1" >"$work/mysqldump"
+  chmod 755 "$work/mysqldump"
+}
+for case_name in cortado fallido silencioso; do
+  case "$case_name" in
+    cortado) fake_dump '/usr/bin/mysqldump "$@" | head -c 2000' ;;
+    fallido) fake_dump '/usr/bin/mysqldump "$@"; exit 2' ;;
+    silencioso) fake_dump '/usr/bin/mysqldump "$@"; echo "mysqldump: Error: Binlogging on server not active" >&2' ;;
+  esac
+  before=$(object_count) ok_beats=$(beats ok)
+  exits 1 "volcado $case_name: once sale con 1" compose run --rm --no-deps -T -v "$work/mysqldump:/usr/local/bin/mysqldump:ro" backup once
+  check "volcado $case_name: nada sube, nada queda pendiente y no hay latido" \
+    equals "$(object_count) $(pending_count) $(beats ok)" "$before 0 $ok_beats"
+  check "volcado $case_name: queda anotada la etapa dump" in_tool 'grep -q "\"stage\":\"dump\"" /state/last-failure.json'
+done
+
+echo '--- (d) y (f) el destino caído'
+compose stop s3 >/dev/null 2>&1
+ok_beats=$(beats ok) fail_beats=$(beats fail)
+exits 2 'con el destino caído, once sale con 2' backup_sh once
+check 'el cifrado queda en el spool' equals "$(pending_count)" 1
+waiting=$(in_tool 'ls /spool/pending')
+check 'queda anotada la etapa upload' in_tool 'grep -q "\"stage\":\"upload\"" /state/last-failure.json'
+check 'no hubo latido de éxito' equals "$(beats ok)" "$ok_beats"
+check 'sí hubo latido de fallo' equals "$(beats fail)" "$((fail_beats + 1))"
+
+echo '--- (e) el spool sin lugar'
+in_tool 'dd if=/dev/zero of=/spool/pending/taller-20200101T000000Z-00000000.tar.age bs=1M count=2 2>/dev/null'
+exits 4 'con el tope chico sale con 4' once_with BACKUP_SPOOL_MAX_MIB=1
+check 'no borra lo que espera' equals "$(pending_count)" 2
+in_tool 'rm -f /spool/pending/taller-20200101T000000Z-00000000.tar.age'
+
+compose start s3 >/dev/null 2>&1
+before=$(object_count)
+exits 0 'con el destino de vuelta, once sale con 0' backup_sh once
+check 'sube lo pendiente y la copia nueva' equals "$(object_count)" "$((before + 2))"
+check 'lo pendiente está en el destino' sh -c "echo '$(objects | tr '\n' ' ')' | grep -q '$waiting'"
+check 'el pendiente sube antes que la copia nueva' sh -c "[ \"\$(grep -n 'subido lo que esperaba' '$work/out' | cut -d: -f1)\" -lt \"\$(grep -n 'respaldo subido' '$work/out' | cut -d: -f1)\" ]"
+check 'el spool quedó vacío' equals "$(pending_count)" 0
+check 'el fallo anotado se borró' in_tool '[ ! -e /state/last-failure.json ]'
+check 'el latido llegó' equals "$(beats ok)" "$((ok_beats + 1))"
+
+echo '--- configuración inválida'
+exits 64 'una clave privada como destinatario sale con 64' once_with BACKUP_AGE_RECIPIENTS=AGE-SECRET-KEY-1NOTAKEY
+check 'sin repetirla en la salida' not said NOTAKEY
+
+echo '--- el cerrojo'
+once_with BACKUP_TEST_PAUSE_SECONDS=8 >"$work/first" 2>&1 &
+first_run=$!
+check 'la primera corrida tiene el cerrojo' wait_until 30 lock_generation_alive
+exits 3 'una segunda corrida a la vez sale con 3' docker exec -e BACKUP_LOCK_WAIT_SECONDS=2 "$tool" backup.sh once
+check 'la primera termina bien' wait "$first_run"
+
+compose run -d --name "$victim" --no-deps -e BACKUP_TEST_PAUSE_SECONDS=300 backup once >/dev/null 2>&1
+check 'la víctima llegó a volcar' wait_until 40 in_tool '[ -s /spool/work/dump.sql.zst ] && [ -e /spool/work/measures.tsv ]'
+sleep 2
+docker kill "$victim" >/dev/null
+docker rm "$victim" >/dev/null
+check 'el contenedor muerto dejó el volcado sin cifrar y el cerrojo' \
+  sh -c "docker exec $tool sh -c '[ -e /spool/work/dump.sql.zst ]'"
+exits 0 'la corrida siguiente toma el cerrojo abandonado' once_with BACKUP_LOCK_WAIT_SECONDS=60
+check 'y no queda el volcado sin cifrar' work_is_empty
+
+echo '--- (g) respaldo y despliegue no se solapan, cada subcomando en un contenedor nuevo'
+rm -f "$work/finished"
+{ once_with BACKUP_TEST_PAUSE_SECONDS=8 && : >"$work/finished"; } >"$work/first" 2>&1 &
+first_run=$!
+check 'hay un respaldo en curso' wait_until 30 lock_generation_alive
+exits 0 'deploy-begin vuelve con 0' in_new_container deploy-begin
+check 'y esperó a que termine el respaldo' sh -c "sleep 1; [ -e '$work/finished' ]"
+wait "$first_run" || true
+exits 75 'con la marca puesta, el respaldo nocturno se posterga' in_new_container once --reason nightly
+exits 0 'el respaldo previo al despliegue corre igual' in_new_container once --reason pre-deploy
+exits 0 'deploy-end' in_new_container deploy-end
+check 'deploy-end borra la marca' in_tool '[ ! -e /spool/.deploying ]'
+
+in_tool 'rm -f /state/last-success.json'
+in_new_container deploy-begin >/dev/null 2>&1
+before=$(object_count)
+compose up -d --no-deps backup >"$work/out" 2>&1 || fail 'up backup'
+sleep 6
+check 'con la marca puesta, el bucle posterga' equals "$(object_count)" "$before"
+in_new_container deploy-end >/dev/null 2>&1
+grew() { [ "$(object_count)" -gt "$1" ]; }
+check 'al borrarse la marca, corre' wait_until 60 grew "$before"
+check 'y anota el éxito' wait_until 30 in_tool 'grep -q "\"reason\":\"nightly\"" /state/last-success.json'
+
+echo '--- (h) el contenedor del servicio'
+container=$(compose ps -q backup)
+inspect() { docker inspect -f "$1" "$container"; }
+check 'sin puertos' equals "$(inspect '{{len .HostConfig.PortBindings}}')" 0
+check 'disco de sólo lectura' equals "$(inspect '{{.HostConfig.ReadonlyRootfs}}')" true
+check 'cap_drop ALL' equals "$(inspect '{{.HostConfig.CapDrop}}')" '[ALL]'
+check 'usuario no root' equals "$(inspect '{{.Config.User}}')" '999:999'
+check 'sin el socket de Docker' not sh -c "docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' $container | grep -q docker.sock"
+
+echo '--- los reintentos del bucle'
+compose stop backup s3 >/dev/null 2>&1
+in_tool 'rm -f /state/last-success.json'
+fail_beats=$(beats fail)
+compose start backup >/dev/null 2>&1
+retried() { [ "$(beats fail)" -ge $((fail_beats + 2)) ]; }
+check 'con el destino caído, el bucle reintenta' wait_until 60 retried
+compose stop backup >/dev/null 2>&1
+compose start s3 >/dev/null 2>&1
+exits 0 'y lo acumulado sale cuando vuelve el destino' backup_sh once
+check 'el spool quedó vacío' equals "$(pending_count)" 0
+
+echo '--- status'
+exits 0 'status sale con 0' in_new_container status
+check 'una línea success con el JSON' said '^success {"at":".*"object":".*}$'
+check 'sin failure ni restore cuando no existen' not grep -q -E '^(failure|restore) ' "$work/out"
+in_tool 'printf "{\"at\":\"x\"}\n" >/state/last-failure.json; printf "vieja\n2026-01-01 completa 1 2 ok\n" >/state/restore-checks.log'
+exits 0 'status con fallo y restauración' backup_sh status
+check 'las líneas failure y restore' equals "$(grep -E '^(failure|restore) ' "$work/out")" \
+  "$(printf 'failure {"at":"x"}\nrestore 2026-01-01 completa 1 2 ok')"
+in_tool 'rm -f /state/last-failure.json /state/restore-checks.log /state/last-success.json'
+exits 0 'sin nada que informar sale con 0' backup_sh status
+check 'y no imprime nada' equals "$(cat "$work/out")" ''
+
+echo '--- (i) probe-destination'
+kept=$(object_count)
+exits 70 'contra un S3 sin permisos finos sale con 70' in_new_container probe-destination
+for line in 'ok    escribir' 'FALLO leer' 'FALLO listar' 'FALLO borrar' 'ok    sobrescribir'; do
+  check "informa: $line" said "^$line"
+done
+exits 70 'con una credencial rechazada sale con 70' docker exec -e BACKUP_S3_SECRET_ACCESS_KEY=wrong-secret-wrong-secret \
+  "$tool" backup.sh probe-destination
+for line in 'FALLO escribir' 'ok    leer: rechazado' 'ok    listar: rechazado' 'ok    borrar: rechazado'; do
+  check "reconoce el rechazo: $line" said "^$line"
+done
+check 'no tocó las copias' equals "$(object_count)" "$kept"
+
+# --- Restore
+
+{
+  for name in ENDPOINT REGION BUCKET ACCESS_KEY_ID SECRET_ACCESS_KEY; do
+    echo "RESTORE_S3_$name=$(value_of "BACKUP_S3_$name")"
+  done
+} >"$work/read.env"
+
+restore() {
+  env RESTORE_PREFIX="$restore_prefix" RESTORE_DOCKER_NETWORK="${project}_backup-out" RESTORE_BACKUP_IMAGE="$backup_image" \
+    RESTORE_PHP_IMAGE="${restore_php_image:-$php_image}" RESTORE_DB_MEMORY=1536m RESTORE_DB_TMPFS=768m \
+    RESTORE_SESSION_URL="http://127.0.0.1:$web_port/api/session" ${restore_setting:-} \
+    sh backend/api/scripts/restore-check.sh "$@"
+}
+full_restore() { restore --identity "$work/identity" --remote-env "$work/read.env" "$@"; }
+relative() { echo "${1#/data/$bucket/taller/}"; }
+new_object() {
+  backup_sh once >"$work/out" 2>&1 || { fail 'once'; return; }
+  relative "$(newest_object)"
+}
+
+echo '--- restauración (a) completa'
+backup_sh once >/dev/null 2>&1
+exits 0 'restaura la copia más nueva' full_restore
+check 'sin diferencias' said 'diferencias: 0$'
+check 'reaplica el libro' said '1 cuenta borrada'
+check 'y sube el contador de ids, con ALTER TABLE' said 'El próximo id de cuenta será 91'
+check 'la línea de resultado' said "^[0-9-]\{10\} completa [1-9][0-9]* [0-9]* ok\$"
+grep -E '^(tablas comparadas|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
+
+echo '--- restauración: mutaciones'
+good=$(relative "$(newest_object)")
+tampered=2099-01/taller-20990101T000000Z-deadbeef.tar.age
+s3 cat "/data/$bucket/taller/$good" >"$work/copy"
+size=$(wc -c <"$work/copy" | tr -d ' ')
+byte=$(od -An -j "$((size / 2))" -N1 -tu1 "$work/copy" | tr -d ' ')
+# shellcheck disable=SC2059 # the format is the byte to write
+printf "\\$(printf '%03o' $(((byte + 1) % 256)))" | dd of="$work/copy" bs=1 seek="$((size / 2))" conv=notrunc 2>/dev/null
+s3 sh -c "mkdir -p /data/$bucket/taller/2099-01 && cat >/data/$bucket/taller/$tampered" <"$work/copy"
+exits 2 'un byte cambiado: sale con 2' full_restore --object "$tampered"
+s3 rm "/data/$bucket/taller/$tampered"
+
+docker exec -e 'BACKUP_TEST_APPEND_SQL=DELETE FROM `invitations` LIMIT 1;' "$tool" backup.sh once >/dev/null 2>&1
+exits 1 'una fila borrada del volcado: sale con 1' full_restore --object "$(relative "$(newest_object)")"
+check 'y nombra la tabla' said '^DIFERENCIA invitations'
+
+once_with BACKUP_TEST_PAUSE_SECONDS=10 >"$work/first" 2>&1 &
+first_run=$!
+wait_until 30 in_tool '[ -s /spool/work/dump.sql.zst ] && [ -e /spool/work/measures.tsv ]' || fail 'la corrida no llegó a la pausa'
+sleep 2
+echo "UPDATE taller.users SET name = 'Beto B.' WHERE id = 2" | root_sql
+wait "$first_run" || fail 'once'
+exits 0 '(c) una tabla que cambió durante el volcado no hace fallar' full_restore --object "$(relative "$(newest_object)")"
+check 'y sale como no concluyente' said '^no concluyente users'
+
+# RESTORE_TEST_GRANTS with the privileges of taller_app: the ALTER TABLE of the command is denied.
+restore_setting='RESTORE_TEST_GRANTS=SELECT,INSERT,UPDATE,DELETE'
+exits 3 'con los permisos de taller_app, reapply-deletions falla y la restauración también' full_restore --object "$good"
+restore_setting=
+
+restore_php_image=$backup_image
+exits 3 'si reapply-deletions falla, la restauración falla' full_restore --object "$good"
+check 'y la línea dice fallo' said ' completa [0-9]* [0-9]* fallo$'
+restore_php_image=
+
+echo 'RENAME TABLE taller.account_deletions TO taller.account_deletions_aside' | root_sql
+without_ledger=$(new_object)
+echo 'RENAME TABLE taller.account_deletions_aside TO taller.account_deletions' | root_sql
+open_object "/data/$bucket/taller/$without_ledger"
+check 'sin la tabla, ledger.present es false' equals "$(manifest '$.ledger.present')" false
+check 'y no viaja ledger.tsv' in_tool '[ ! -e /tmp/open/ledger.tsv ]'
+exits 0 'esa copia se restaura' full_restore --object "$without_ledger"
+check 'y dice que no hay libro' said 'la copia no trae libro'
+
+echo '--- una base a medio migrar (primer despliegue cortado)'
+{
+  echo 'CREATE DATABASE taller_half; CREATE DATABASE taller_empty;'
+  echo "GRANT SELECT ON taller_half.* TO 'taller_backup'@'%'; GRANT SELECT ON taller_empty.* TO 'taller_backup'@'%';"
+  echo 'CREATE TABLE taller_half.users LIKE taller.users; CREATE TABLE taller_half.cache LIKE taller.cache;'
+  echo 'INSERT INTO taller_half.users SELECT * FROM taller.users;'
+} | root_sql
+exits 0 'pre-deploy vuelca lo que hay' once_with DB_DATABASE=taller_half --reason pre-deploy
+half=$(relative "$(newest_object)")
+open_object "/data/$bucket/taller/$half"
+check 'mide las que existen' equals "$(manifest '$.tables.users.rows.before')" 3
+check 'anota como ausentes las que faltan' in_tool 'grep -q "\"absentTables\": \[.*\"account_deletions\".*\"sessions\"" /tmp/open/manifest.json'
+check 'users no figura como ausente' not sh -c "docker exec $tool sh -c 'grep absentTables /tmp/open/manifest.json' | grep -q '\"users\"'"
+check 'ledger ausente' equals "$(manifest '$.ledger.present')" false
+exits 0 'y se restaura sin diferencias' full_restore --object "$half"
+exits 0 'pre-deploy con la base todavía vacía' once_with DB_DATABASE=taller_empty --reason pre-deploy
+exits 1 'una base vacía fuera del despliegue es un fallo' once_with DB_DATABASE=taller_empty
+
+echo '--- uso de restore-check'
+exits 64 'sin --identity sale con 64' restore --remote-env "$work/read.env"
+restore_setting=COMPOSE_PROJECT_NAME=taller-publico
+exits 64 'se niega con COMPOSE_PROJECT_NAME=taller-publico' full_restore
+restore_setting=
+exits 64 'se niega con --source-project taller-rust-go' restore --pitr --source-project taller-rust-go
+
+echo '--- restauración (b), el simulacro'
+in_tool 'rm -f /state/last-success.json'
+compose up -d --no-deps backup >"$work/out" 2>&1 || fail 'up backup'
+wait_until 60 in_tool '[ -e /state/last-success.json ]' || fail 'el bucle no corrió'
+kept=$(object_count) ok_beats=$(beats ok)
+exits 0 'el simulacro recupera las sesiones' restore --pitr --source-project "$project"
+check 'la línea de resultado' said "^[0-9-]\{10\} pitr [1-9][0-9]* [0-9]* ok\$"
+grep -E '^(sesiones|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
+check '(e) no queda el volcado sin cifrar' in_tool '[ ! -e /spool/drill ]'
+check 'el simulacro no sube nada ni manda latido' equals "$(object_count) $(beats ok)" "$kept $ok_beats"
+restore_setting=RESTORE_TEST_SKIP_BINLOG=1
+exits 1 'sin aplicar el binlog, el simulacro falla' restore --pitr --source-project "$project"
+restore_setting=
+check '(e) tampoco queda después de un fallo' in_tool '[ ! -e /spool/drill ]'
+check 'no quedan contenedores ni redes de restauración' equals \
+  "$(docker ps -aq --filter "name=^$restore_prefix-")$(docker network ls -q --filter "name=^$restore_prefix-")" ''
+
+if [ "$failures" -gt 0 ]; then
+  echo "backup-check: $failures fallas" >&2
+  exit 1
+fi
+echo 'backup-check: todo en orden'
