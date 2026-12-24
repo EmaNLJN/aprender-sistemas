@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { STUDENT, errorBody } from '../lib/api-contract';
 import { PREVIEW_MARKER, RUST_01, runIdOf } from '../lib/compiler-results';
+import { copySaved, watchCopySaved } from '../lib/content-copy';
+import { isSession } from '../lib/content-portions';
 import { ATTEMPTS_LINE } from '../lib/lab-copy';
 import { LAB_KEY } from '../lib/lab-storage';
 import { urls } from '../lib/urls';
@@ -12,6 +14,8 @@ const NOT_RUN = 'No pude ejecutar esta vez.';
 const RUNNING = 'Ejecutando código real…';
 const DELAY =
   'Está tardando más de lo habitual. Podés seguir esperando o cancelar; tu código sigue guardado.';
+const OPENED_FROM_COPY =
+  'El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.';
 const TRANSPORT_CALLOUT =
   'Tu código sigue guardado. No se aprobaron ni desaprobaron pruebas sin ejecutarlas. Podés seguir con las pistas y volver a ejecutar en un rato.';
 
@@ -98,6 +102,32 @@ test.describe('the wait in the sandbox of the workshop (A4)', () => {
     await expect(lab.cancelRunButton()).toBeFocused();
     release();
     await expect(lab.reviewHeading()).toHaveText(SOLVED);
+  });
+
+  test('on the usual path, queued and then running, it announces only that it runs, once (FR-039)', async ({
+    shell,
+    lab,
+    compiler,
+  }) => {
+    const release = await compiler.answerLater(RUST_01, 'passed');
+    await shell.goto(urls.exercise(RUST_01.id, 'code'));
+    const announcements = await lab.reviewLiveRegion().evaluateHandle((region) => {
+      const seen: string[] = [];
+      let current = '';
+      new MutationObserver(() => {
+        const text = region.querySelector('#lab-run-announcement')?.textContent ?? '';
+        if (text !== current && text !== '') seen.push(text);
+        current = text;
+      }).observe(region, { childList: true, characterData: true, subtree: true });
+      return seen;
+    });
+
+    await lab.runCode();
+    await expect(lab.runLine()).toHaveText(RUNNING);
+    release();
+    await expect(lab.reviewHeading()).toHaveText(SOLVED);
+
+    expect(await announcements.jsonValue()).toEqual([RUNNING]);
   });
 
   test('after 15 s the review adds the delay notice and keeps «Cancelar ejecución» (Q3, US4-3)', async ({
@@ -272,6 +302,39 @@ test.describe('the wait in the sandbox of the workshop (A4)', () => {
     await expect(lab.reviewHeading()).toHaveText(NOT_RUN);
     await expect(lab.review()).toContainText('La sesión cambió de cuenta: recargá la página.');
     expect(api.callsTo('POST /api/runs')).toHaveLength(1);
+  });
+});
+
+test.describe('a workshop opened from the saved copy (A4)', () => {
+  test('does not send the run and asks to reload, and after reloading it runs', async ({
+    shell,
+    lab,
+    compiler,
+    api,
+    context,
+    page,
+    pageIssues,
+  }) => {
+    pageIssues.expectIssue(/net::ERR_FAILED/, 'the session request is aborted on purpose');
+    await watchCopySaved(context);
+    await compiler.answer(RUST_01, 'passed');
+    await shell.goto(urls.exercise(RUST_01.id, 'code'));
+    expect(await copySaved(page)).toBe(true);
+    await page.route(isSession, (route) => route.abort());
+    await page.reload();
+    await expect(page.locator('#content-copy-notice')).toBeVisible();
+    await page.unroute(isSession);
+
+    await lab.runCode();
+
+    await expect(lab.reviewHeading()).toHaveText(NOT_RUN);
+    await expect(lab.review()).toContainText(OPENED_FROM_COPY);
+    expect(api.callsTo('POST /api/runs')).toHaveLength(0);
+    await page.reload();
+    await expect(page.locator('#content-copy-notice')).toBeHidden();
+    await lab.runCode();
+    await expect(lab.reviewHeading()).toHaveText(SOLVED);
+    expect(compiler.requests).toHaveLength(1);
   });
 });
 
