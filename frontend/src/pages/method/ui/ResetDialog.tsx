@@ -16,13 +16,14 @@ import {
   useGuardedSubmit,
   useRetryCountdown,
 } from '../../../shared/ui/form';
+import type { RetryWait } from '../model/retry-wait';
 
 interface ResetValues {
   password: string;
 }
 
 interface ResetDialogProps {
-  readonly initialWaitSeconds: number;
+  readonly wait: RetryWait | null;
   onConfirm(confirmation: ResetConfirmation): Promise<ResetOutcome>;
   onDone(notice: string): void;
   onLeftBehind(outcome: ResetOutcome): void;
@@ -33,7 +34,7 @@ interface ResetDialogProps {
 const VISIBLE_FIELDS = ['password'] as const;
 
 const ResetDialog = ({
-  initialWaitSeconds,
+  wait,
   onConfirm,
   onDone,
   onLeftBehind,
@@ -43,6 +44,8 @@ const ResetDialog = ({
   const unmountSignal = useUnmountSignal();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [offerReload, setOfferReload] = useState(false);
+  // A refusal brought back on opening is announced, but the focus stays on the password.
+  const [restored, setRestored] = useState(wait !== null);
   const {
     register,
     handleSubmit,
@@ -53,7 +56,21 @@ const ResetDialog = ({
   } = useForm<ResetValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
   const { waiting, start: startWait } = useRetryCountdown();
 
-  useEffect(() => startWait(initialWaitSeconds), [startWait, initialWaitSeconds]);
+  useEffect(() => {
+    if (wait === null) return;
+    startWait(wait.seconds);
+    showFailure(
+      setError,
+      {
+        fieldMessages: {},
+        generalMessages: wait.messages,
+        retryAfterSeconds: wait.seconds,
+        offerReload: false,
+        signedOut: false,
+      },
+      VISIBLE_FIELDS,
+    );
+  }, [wait, startWait, setError]);
 
   useEffect(() => {
     const element = dialogRef.current;
@@ -100,6 +117,7 @@ const ResetDialog = ({
   const submit = useGuardedSubmit(async ({ password }: ResetValues) => {
     if (waiting) return;
     setOfferReload(false);
+    setRestored(false);
     const signal = unmountSignal();
     const outcome = await onConfirm({ password, signal });
     if (signal.aborted) {
@@ -141,7 +159,7 @@ const ResetDialog = ({
           <div className="form-stack">
             <ServerError
               messages={messagesOf(errors.root?.serverError)}
-              takeFocus={errors.password === undefined}
+              takeFocus={!restored && errors.password === undefined}
             >
               {offerReload ? (
                 <button className="button secondary" type="button" onClick={reloadDocument}>

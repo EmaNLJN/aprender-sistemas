@@ -26,12 +26,16 @@ const NOTHING: FailureDescription = {
   signedOut: false,
 };
 
+export function retryAfterMessage(seconds: number): string {
+  return `Podés volver a intentar en ${formatWait(seconds)}.`;
+}
+
 function describeRateLimit(failure: ResponseFailure): FailureDescription {
   const seconds = failure.retryAfterSeconds;
   if (seconds === null) return { ...NOTHING, generalMessages: [failure.message] };
   return {
     ...NOTHING,
-    generalMessages: [failure.message, `Podés volver a intentar en ${formatWait(seconds)}.`],
+    generalMessages: [failure.message, retryAfterMessage(seconds)],
     retryAfterSeconds: seconds,
   };
 }
