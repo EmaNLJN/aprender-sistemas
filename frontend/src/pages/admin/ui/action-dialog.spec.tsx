@@ -486,3 +486,148 @@ describe('the links', () => {
     expect(onFinish).toHaveBeenCalledWith('done');
   });
 });
+
+describe('the dialog keeps its own events and state', () => {
+  const failed = (status: number, code: string, message: string): ActionResult => ({
+    kind: 'failed',
+    failure: { ...LOCKED.failure, status, code, message },
+  });
+
+  async function reachPassword(replies: Parameters<typeof renderAdmin>[1], onFinish = vi.fn()) {
+    const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
+    const { user } = renderAdmin(dialogWith(CONFIRM, send, onFinish), replies);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByLabelText('Tu contraseña');
+    return { user, send };
+  }
+
+  const submitPassword = async (user: ReturnType<typeof renderAdmin>['user']) => {
+    await user.type(screen.getByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+  };
+
+  it('ignores the cancel and close of what is inside it', () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    const inside = screen.getByRole('button', { name: 'Cancelar' });
+    expect(fireEvent(inside, new Event('cancel', { bubbles: true, cancelable: true }))).toBe(true);
+    fireEvent(inside, new Event('close', { bubbles: true }));
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('holds the cancel of the browser and ends only once', () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    const dialog = screen.getByRole('dialog');
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+    fireEvent(dialog, new Event('close'));
+    expect(onFinish).toHaveBeenCalledOnce();
+  });
+
+  it('focuses its title again when the step changes', async () => {
+    await reachPassword([]);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Confirmá tu contraseña para seguir' }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it('drops the old failure while it tries again', async () => {
+    const send = vi
+      .fn<() => Promise<ActionResult>>()
+      .mockResolvedValueOnce(failed(500, 'server_error', 'Algo falló.'))
+      .mockReturnValue(new Promise(() => {}));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('reloads when the account was disabled', async () => {
+    vi.mocked(reloadDocument).mockClear();
+    const send = () => Promise.resolve(failed(403, 'account_disabled', 'No.'));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+  });
+
+  it('says for how long the password will not be asked again', async () => {
+    await reachPassword([]);
+    expect(
+      screen.getByText('Durante 15 minutos no te la vamos a volver a pedir.'),
+    ).toBeInTheDocument();
+  });
+
+  it('asks for a password before sending it', async () => {
+    const { user } = await reachPassword([]);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('ends as signed out when confirming the password answers 401', async () => {
+    const onFinish = vi.fn();
+    const { user } = await reachPassword(
+      [{ status: 401, json: { message: 'Tenés que ingresar.', code: 'unauthenticated' } }],
+      onFinish,
+    );
+    await submitPassword(user);
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('signed-out'));
+  });
+
+  it('reloads when confirming the password says the account was disabled', async () => {
+    vi.mocked(reloadDocument).mockClear();
+    const { user } = await reachPassword([
+      { status: 403, json: { message: 'No.', code: 'account_disabled' } },
+    ]);
+    await submitPassword(user);
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+  });
+
+  it('stays busy, without a way to cancel, until the repeated action answers', async () => {
+    const send = vi
+      .fn<() => Promise<ActionResult>>()
+      .mockResolvedValueOnce(LOCKED)
+      .mockReturnValue(new Promise(() => {}));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), [{ status: 201, json: {} }]);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByLabelText('Tu contraseña');
+    await submitPassword(user);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Confirmando…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  });
+
+  it('says nothing when a confirmation is cancelled', async () => {
+    const onFinish = vi.fn();
+    const Cancelled = () => {
+      const fallbackRef = useRef<HTMLHeadingElement>(null);
+      const [notice, setNotice] = useState('');
+      const actions = useActionDialog(OLGA.id, fallbackRef, setNotice);
+      return (
+        <>
+          <p role="status">{notice}</p>
+          <button
+            type="button"
+            onClick={() =>
+              actions.open({ start: CONFIRM, notFoundMessage: '', send: onFinish }, null)
+            }
+          >
+            Abrir
+          </button>
+          {actions.dialog === null ? null : (
+            <ActionDialog adminId={OLGA.id} {...actions.dialog} onFinish={actions.finish} />
+          )}
+        </>
+      );
+    };
+    const { user } = renderAdmin(<Cancelled />, []);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});

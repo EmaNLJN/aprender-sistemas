@@ -525,3 +525,145 @@ describe('a batch whose answer was lost', () => {
     expect(reads(calls)).toHaveLength(1);
   });
 });
+
+describe('what the confirmations and the form say', () => {
+  it.each([
+    [
+      'Reenviar la invitación de beto@x.com',
+      '¿Generar un enlace nuevo para beto@x.com?',
+      'El enlace anterior deja de valer. El nuevo vence en 7 días, o en 48 horas si la invitación es de admin.',
+      'Generar el enlace',
+      'Generando…',
+    ],
+    [
+      'Revocar la invitación de beto@x.com',
+      '¿Revocar la invitación de beto@x.com?',
+      'El enlace deja de valer, y nadie puede crear la cuenta con él.',
+      'Revocar',
+      'Revocando…',
+    ],
+  ])('explains «%s» before doing it', async (action, title, body, confirm, pending) => {
+    const fetch: FetchLike = (_, init) =>
+      init.method === 'GET' || init.method === undefined
+        ? Promise.resolve(new Response(JSON.stringify(pageBody([FROM_CONSOLE]))))
+        : new Promise(() => {});
+    const user = renderWithFetch(<InvitationsSection ownId={OLGA.id} />, fetch);
+    await user.click(await screen.findByRole('button', { name: action }));
+    const dialog = screen.getByRole('dialog', { name: title });
+    expect(within(dialog).getByText(body)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: confirm }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: pending })).toBeDisabled(),
+    );
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  });
+
+  it('says how long each kind of invitation lasts', () => {
+    renderSection([{ status: 200, json: pageBody([]) }]);
+    expect(inviteForm().getByLabelText('Rol')).toHaveAccessibleDescription(
+      'Una invitación de admin vence a las 48 horas; la de un alumno, a los 7 días.',
+    );
+  });
+});
+
+describe('the rows of the table', () => {
+  const cellsOf = (email: RegExp) =>
+    within(screen.getByRole('row', { name: email }))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+  const rowsOf = [
+    adminInvitationBodyFactory.build({
+      id: 7,
+      email: 'root@x.com',
+      role: 'admin',
+      expiresAt: '2026-10-12T12:00:00.000Z',
+      createdAt: '2026-10-05T12:00:00.000Z',
+      invitedBy: { name: 'Olga Ruiz' },
+    }),
+    adminInvitationBodyFactory.build({ id: 8, email: 'beto@x.com', role: 'student' }),
+    adminInvitationBodyFactory.build({
+      id: 9,
+      email: 'carla@x.com',
+      role: 'admin',
+      expired: true,
+    }),
+  ];
+
+  it('shows when each one expires, who created it and when, and marks only a pending admin', async () => {
+    renderSection([{ status: 200, json: pageBody(rowsOf) }]);
+    await screen.findByRole('table', { name: 'Invitaciones' });
+    expect(screen.getByRole('columnheader', { name: 'Vence' })).toBeInTheDocument();
+    expect(cellsOf(/root@x\.com/).slice(0, 3)).toEqual([
+      'AdminAdmin pendiente',
+      expect.stringMatching(/^12 de octubre de 2026 a las /),
+      expect.stringMatching(/^Olga Ruiz · 5 de octubre de 2026 a las /),
+    ]);
+    expect(cellsOf(/beto@x\.com/)[0]).toBe('Alumno');
+    expect(cellsOf(/carla@x\.com/).slice(0, 2)).toEqual(['Admin', 'Vencida']);
+  });
+
+  it('is marked busy while the list is asked again', async () => {
+    let reads = 0;
+    const fetch: FetchLike = () => {
+      reads += 1;
+      return reads === 1
+        ? Promise.resolve(new Response(JSON.stringify(pageBody(rowsOf))))
+        : new Promise(() => {});
+    };
+    const user = renderWithFetch(<InvitationsSection ownId={OLGA.id} />, fetch);
+    const region = await screen.findByRole('region', { name: 'Invitaciones' });
+    expect(region).toHaveAttribute('aria-busy', 'false');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'expired');
+    await waitFor(() => expect(region).toHaveAttribute('aria-busy', 'true'));
+  });
+});
+
+describe('the filters of the invitations', () => {
+  it.each([
+    ['Rol', 'admin', 'role=admin'],
+    ['Estado', 'expired', 'state=expired'],
+  ])('go back to the first page when «%s» changes', async (label, value, query) => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([FROM_CONSOLE], 1, 2) }]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toContain('page=2'));
+    const filters = screen.getAllByLabelText(label);
+    await user.selectOptions(filters[filters.length - 1] as HTMLElement, value);
+    await waitFor(() =>
+      expect(calls.at(-1)?.path).toBe(`/api/admin/invitations?page=1&perPage=25&${query}`),
+    );
+  });
+
+  it('are cleared from the empty list', async () => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([]) }]);
+    await user.selectOptions(screen.getByLabelText('Estado'), 'expired');
+    await user.click(await screen.findByRole('button', { name: 'Limpiar los filtros' }));
+    await waitFor(() =>
+      expect(calls.at(-1)?.path).toBe('/api/admin/invitations?page=1&perPage=25'),
+    );
+  });
+});
+
+describe('where the focus goes after a batch', () => {
+  it('returns to «Crear las invitaciones» after the links', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: { data: [{ email: 'ana@x.com', result: 'user_exists' }] } },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.type(emailsField(), 'ana@x.com');
+    await user.click(submitButton());
+    await user.click(await screen.findByRole('button', { name: 'Listo' }));
+    await waitFor(() => expect(submitButton()).toHaveFocus());
+  });
+
+  it('goes to the message when the error is not of the emails', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      invalid({ role: ['El rol tiene que ser admin o student.'] }),
+    ]);
+    await user.type(emailsField(), 'ana@x.com');
+    await user.click(submitButton());
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(alert).toHaveFocus());
+  });
+});
