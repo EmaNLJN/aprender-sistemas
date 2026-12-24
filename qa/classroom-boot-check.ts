@@ -1,10 +1,14 @@
 // Forty starts at once from one IP against the stack (A3, FR-042 and SC-007).
 // With the stack up and the web image of A3: node qa/classroom-boot-check.ts
+// CLASSROOM_BASE_URL points it at another address; with https: it is the public test stack of
+// backend/api/scripts/public-check.sh, and CLASSROOM_COOKIE brings the account that script opened.
 import assert from 'node:assert/strict';
 import { chromium, type BrowserContext } from '@playwright/test';
 import { openAccount } from './lib/api-account.ts';
 
-const BASE = `http://127.0.0.1:${process.env.TALLER_PORT ?? '8080'}`;
+const BASE =
+  process.env.CLASSROOM_BASE_URL ?? `http://127.0.0.1:${process.env.TALLER_PORT ?? '8080'}`;
+const SECURE = BASE.startsWith('https:');
 const CLASSROOM = 40;
 const FIRST_VIEW = '#main h1, #main [data-content-gate="failed"]';
 const FAILED = '#main [data-content-gate="failed"]';
@@ -49,13 +53,17 @@ function summary(name: string, starts: readonly Start[]): string {
   return `${name}: ${failures.length} errores${kinds}; primera vista en ${times[0]} ms la más rápida, ${times[Math.floor(times.length / 2)]} ms la mediana y ${times.at(-1)} ms la última`;
 }
 
-const account = await openAccount(BASE);
-const browser = await chromium.launch();
+const account = process.env.CLASSROOM_COOKIE === undefined ? await openAccount(BASE) : undefined;
+const cookie = account?.cookie ?? process.env.CLASSROOM_COOKIE ?? '';
+// The test certificate is self-signed and its name only exists for the browser.
+const browser = await chromium.launch({
+  args: SECURE ? ['--host-resolver-rules=MAP taller.test 127.0.0.1', '--no-proxy-server'] : [],
+});
 try {
   const contexts = await Promise.all(
     Array.from({ length: CLASSROOM }, async () => {
-      const context = await browser.newContext();
-      await context.addCookies(cookiesOf(account.cookie));
+      const context = await browser.newContext({ ignoreHTTPSErrors: SECURE });
+      await context.addCookies(cookiesOf(cookie));
       await context.addInitScript({ content: RECORD_SAVED_COPIES });
       await context.newPage();
       return context;
@@ -78,5 +86,5 @@ try {
   );
 } finally {
   await browser.close();
-  account.close();
+  account?.close();
 }
