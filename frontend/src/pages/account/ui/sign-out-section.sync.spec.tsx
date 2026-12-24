@@ -317,6 +317,33 @@ describe('the question of «Salir» while the engine goes on', () => {
   });
 });
 
+describe('«Salir» while the student goes on writing', () => {
+  const REASON = '2 cambios no se pudieron enviar: seguiste escribiendo mientras salías.';
+
+  it('keeps what is left without asking, where it can be kept', async () => {
+    const section = renderSignOut({ status: 'pending' });
+    await section.leave();
+
+    await section.finishFlush(left({ reason: 'still-writing' }));
+    await section.finishLogout();
+
+    expect(question()).toBeNull();
+    expect(section.events).toEqual(['flush', 'logout', 'after keep']);
+  });
+
+  it('asks in memory, and leaves by itself once everything arrives', async () => {
+    const section = renderSignOut({ mode: 'shared', status: 'pending' });
+    await section.leave();
+    await section.finishFlush(left({ keepable: false, reason: 'still-writing' }));
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+
+    await act(async () => section.store.setState({ status: 'synced', unsentCount: 0 }));
+
+    expect(question()).toBeNull();
+    expect(section.events).toEqual(['flush', 'logout']);
+  });
+});
+
 describe('«Salir» in memory with another account in the session', () => {
   const REASON = '2 cambios no se pudieron enviar: la sesión cambió de cuenta.';
 

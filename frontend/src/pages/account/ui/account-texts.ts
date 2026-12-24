@@ -40,6 +40,7 @@ const UNSENT_REASONS: Readonly<Record<string, string>> = {
   offline: 'no hay conexión con el taller',
   'signed-out': 'tu sesión venció',
   'account-changed': 'la sesión cambió de cuenta',
+  'still-writing': 'seguiste escribiendo mientras salías',
 };
 
 export function unsentChanges(count: number, reason: string): string {

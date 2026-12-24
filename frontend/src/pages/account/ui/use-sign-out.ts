@@ -38,6 +38,8 @@ function useEngineState(sync: ProgressSync | null): ProgressSyncState | null {
   return useSyncExternalStore(subscribe, () => sync?.state.getState() ?? null);
 }
 
+const STILL_WRITING = 'still-writing';
+
 // The statuses that say why something is still here; each one names its reason.
 const TROUBLES: readonly (string | null)[] = ['offline', 'signed-out', 'error', 'outdated'];
 
@@ -101,10 +103,16 @@ const useSignOut = ({
     [sync, answer],
   );
 
+  // Another account in the session, or the student still writing: keeping loses nothing.
+  const keepsWithoutAsking = ({ keepable, reason }: SignOutLeftover): boolean => {
+    if (!keepable) return false;
+    return (
+      reason === STILL_WRITING || (sync !== null && sync.state.getState().accountMismatch !== null)
+    );
+  };
+
   const choose = (left: SignOutLeftover): Promise<SignOutAnswer> => {
-    if (left.keepable && sync !== null && sync.state.getState().accountMismatch !== null) {
-      return Promise.resolve('keep');
-    }
+    if (keepsWithoutAsking(left)) return Promise.resolve('keep');
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
     const interrupting = isAwayFrom(buttonRef.current);
     interruptedRef.current = interrupting;
