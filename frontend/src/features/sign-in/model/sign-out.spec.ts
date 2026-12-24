@@ -91,6 +91,7 @@ function progressThat(left: number, events: string[] = []) {
       return left === 0 ? { kind: 'sent' } : { kind: 'left', count: left, reason: 'offline' };
     },
     afterSignOut: (choice: SignOutChoice) => events.push(`after ${choice}`),
+    forgetAccount: () => undefined,
   };
   return { progress, events };
 }

@@ -84,7 +84,7 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
       return;
     }
     // Nothing of a deleted account stays behind in this browser.
-    if (deleted.kind === 'deleted') progress?.afterSignOut('discard');
+    if (deleted.kind === 'deleted') progress?.forgetAccount();
     if (signal.aborted) {
       void deleted.copyForgotten.then(reloadDocument);
       return;

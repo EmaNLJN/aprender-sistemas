@@ -1,17 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { MESSAGES, STUDENT, errorBody } from '../lib/api-contract';
-import { frozenProgress } from '../lib/curriculum';
+import { V1_LEFT, frozenProgress } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls } from '../lib/urls';
 
 const NOTE =
   'Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.';
-// The v1 keys of before the account, already imported by another one: nobody asks about them.
-const V1_LEFT = {
-  ...frozenProgress,
-  'taller-v1-importado-marca': JSON.stringify({ userId: 999 }),
-};
 
 async function expectReload(page: Page, action: () => Promise<void>): Promise<void> {
   await markDocument(page);

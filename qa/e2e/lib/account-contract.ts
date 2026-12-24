@@ -14,7 +14,7 @@ export const DELETION_UNKNOWN =
   'No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la página para comprobarlo.';
 
 export const DELETION_NOT_RESET =
-  'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta. El progreso de este navegador no se borra con la cuenta.';
+  'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta. También se borra lo que tu cuenta guardó en este navegador.';
 
 export const CONFIRMED_MISMATCH = 'La confirmación de contraseña no coincide.';
 

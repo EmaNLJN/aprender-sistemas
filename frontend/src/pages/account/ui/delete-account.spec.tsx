@@ -83,7 +83,7 @@ describe('deleting the account', () => {
     expect(dialog).toHaveTextContent(
       'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta.',
     );
-    expect(dialog).toHaveTextContent('El progreso de este navegador no se borra con la cuenta.');
+    expect(dialog).toHaveTextContent('También se borra lo que tu cuenta guardó en este navegador.');
     expect(
       screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
     ).not.toBeChecked();
@@ -123,7 +123,7 @@ describe('deleting the account', () => {
     expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-required', 'true');
     const dialog = screen.getByRole('dialog', { name: 'Borrar tu cuenta' });
     expect(dialog).toHaveAccessibleDescription(
-      /^Se borra tu cuenta con todo lo que guardó.*El progreso de este navegador no se borra con la cuenta\.$/,
+      /^Se borra tu cuenta con todo lo que guardó.*También se borra lo que tu cuenta guardó en este navegador\.$/,
     );
   });
 
@@ -238,6 +238,7 @@ describe('deleting the account', () => {
     const progress = {
       flushNow: vi.fn(async () => ({ kind: 'sent' as const })),
       afterSignOut: vi.fn(),
+      forgetAccount: vi.fn(),
     };
     const rendered = renderWithReplies(
       <SignOutProgressContext value={progress}>
@@ -252,7 +253,7 @@ describe('deleting the account', () => {
     const { user, progress } = renderDeletionWithProgress([CONFIRMED, DELETED]);
     await deleteWith(user);
     await screen.findByRole('status');
-    expect(progress.afterSignOut).toHaveBeenCalledExactlyOnceWith('discard');
+    expect(progress.forgetAccount).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -270,7 +271,7 @@ describe('deleting the account', () => {
     const { user, progress } = renderDeletionWithProgress(replies);
     await deleteWith(user);
     await screen.findByRole(region);
-    expect(progress.afterSignOut).not.toHaveBeenCalled();
+    expect(progress.forgetAccount).not.toHaveBeenCalled();
   });
 
   it('forgets the copy of the content when the deletion is accepted', async () => {

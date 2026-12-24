@@ -105,6 +105,7 @@ describe('accepting the notice again', () => {
         return { kind: 'left', count: 2, reason: 'error' };
       },
       afterSignOut: (choice) => events.push(`after ${choice}`),
+      forgetAccount: () => undefined,
     };
     const fetch: FetchLike = async (path) => {
       events.push(path);

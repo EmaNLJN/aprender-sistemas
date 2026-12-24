@@ -9,7 +9,7 @@ export const DELETION_TITLE = 'Borrar tu cuenta';
 export const DELETION_WARNING =
   'Se borra tu cuenta con todo lo que guardó en el servidor: el progreso, los intentos, el código y las importaciones. No se puede deshacer. Las copias de seguridad lo conservan un tiempo: el aviso de privacidad dice cuánto.';
 export const DELETION_NOT_RESET =
-  'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta. El progreso de este navegador no se borra con la cuenta.';
+  'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta. También se borra lo que tu cuenta guardó en este navegador.';
 export const DELETION_STARTED =
   'Se está borrando tu cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
 export const DELETION_UNKNOWN =

@@ -525,6 +525,30 @@ describe('«Salir», through the port of the account screens', () => {
     expect(local.length).toBe(0);
   });
 
+  it.each(['with', 'without'])(
+    'forgets everything of a deleted account, %s the engine running',
+    async (engine) => {
+      const setAside = JSON.stringify({
+        ...(JSON.parse(QUEUED_NOTE) as object),
+        epoch: 1,
+        createdAt: '2026-10-28T12:00:00.000Z',
+      });
+      const local = browserWith({
+        'taller-v2:41:cola': QUEUED_NOTE,
+        'taller-v2:41:copia-epoca': setAside,
+        'taller-v1-importado:41': '{}',
+        'taller-v2:7:cola': QUEUED_NOTE,
+      });
+      Object.assign(window, { fetch: answeringFetch([]) });
+      const { page, environment, port } = await signingOut(local);
+      if (engine === 'with') await page.bootProgressSync(41, environment);
+
+      port.forgetAccount();
+
+      expect(keysWithPrefix(local, '')).toEqual(['taller-v2:7:cola']);
+    },
+  );
+
   it('waits for the engine that is booting and lets it send', async () => {
     const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
     const sent: unknown[] = [];

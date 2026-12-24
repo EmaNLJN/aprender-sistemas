@@ -279,7 +279,7 @@ test('after a run, the review shows the attempts that the server counted (D1c-6)
   compiler,
   api,
 }) => {
-  api.on(PHOTO, () => photo({ revision: 1, exercises: [exerciseRow(RUST_01.id, 2, 99)] }));
+  api.on(PHOTO, () => photo({ revision: 1, exercises: [exerciseRow(RUST_01.id, 2, 100)] }));
   api.on(SYNC, (call) => {
     const { epoch, sentAt, operations } = call.body as {
       epoch: number;
@@ -294,7 +294,7 @@ test('after a run, the review shows the attempts that the server counted (D1c-6)
         serverTime: sentAt,
         contentVersion: api.contentVersion,
         results: operations.map(({ id }) => ({ id, status: 'applied' })),
-        changes: { full: false, ...EMPTY_AREAS, exercises: [exerciseRow(RUST_01.id, 3, 100)] },
+        changes: { full: false, ...EMPTY_AREAS, exercises: [exerciseRow(RUST_01.id, 3, 101)] },
       },
     };
   });

@@ -14,7 +14,7 @@ import {
 import { ADMIN, STUDENT, errorBody } from '../lib/api-contract';
 import { copySaved, readStoredCopy, watchCopySaved } from '../lib/content-copy';
 import { isSession } from '../lib/content-portions';
-import { frozenProgress, type StorageKey } from '../lib/curriculum';
+import { V1_LEFT, frozenProgress } from '../lib/curriculum';
 import { urls } from '../lib/urls';
 
 const PASSWORD = 'una frase larga para el taller';
@@ -99,7 +99,7 @@ test.describe('downloading the data of the account', () => {
 });
 
 test.describe('deleting the account', () => {
-  test('deletes with X-Taller-User, shows the message of the server and reloads, and the progress of the browser stays', async ({
+  test('deletes with X-Taller-User, shows the message of the server and reloads, keeping nothing of the account and the v1 keys intact', async ({
     access,
     account,
     api,
@@ -108,9 +108,13 @@ test.describe('deleting the account', () => {
     page,
   }) => {
     await storage.seed(frozenProgress);
+    await storage.seedRaw(V1_LEFT);
     answerConfirmation(api);
     answerDeletion(api);
     await shell.goto(urls.view('recorrido'));
+    expect(Object.keys(await storage.rawSnapshot())).toContain(
+      storage.spaceKey('taller-learning-v1'),
+    );
     await account.open();
     const dialog = await account.openAction('Borrar mi cuenta');
     await expect(dialog).toContainText(DELETION_NOT_RESET);
@@ -123,10 +127,7 @@ test.describe('deleting the account', () => {
       dialog.getByRole('button', { name: 'Entendido', exact: true }).click(),
     );
     await expect(access.heading('Ingresá al taller')).toBeVisible();
-    const stored = await storage.snapshot();
-    for (const key of Object.keys(frozenProgress) as StorageKey[]) {
-      expect(stored[key]).toBe(frozenProgress[key]);
-    }
+    expect(await storage.rawSnapshot()).toEqual(V1_LEFT);
   });
 
   test('leaves no copy of the content, and without the server the workshop does not open with it', async ({

@@ -11,6 +11,8 @@ export interface SignOutLeftover {
 export interface SignOutProgress {
   flushNow(): Promise<{ readonly kind: 'sent' } | ({ readonly kind: 'left' } & SignOutLeftover)>;
   afterSignOut(choice: SignOutChoice): void;
+  // Nothing of a deleted account stays, not even what an older «Borrar todo» set aside.
+  forgetAccount(): void;
 }
 
 export type ChooseAfterLeftover = (left: SignOutLeftover) => Promise<SignOutChoice | 'stay'>;

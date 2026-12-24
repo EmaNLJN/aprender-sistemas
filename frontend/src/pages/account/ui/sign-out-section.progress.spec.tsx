@@ -21,6 +21,7 @@ describe('«Salir» in «Tu cuenta» with the progress of the account', () => {
         return { kind: 'sent' };
       },
       afterSignOut: (choice) => events.push(`after ${choice}`),
+      forgetAccount: () => undefined,
     };
     const reloadDocument = vi.fn<() => void>();
     render(

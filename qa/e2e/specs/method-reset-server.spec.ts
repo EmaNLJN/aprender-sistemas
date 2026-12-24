@@ -2,7 +2,7 @@ import type { ApiDouble, ApiReply, ApiRoute } from '../fixtures/api-double';
 import type { StorageControl } from '../fixtures/storage-control';
 import { expect, test } from '../fixtures';
 import { ADMIN, MESSAGES, STUDENT, errorBody, type ApiCode } from '../lib/api-contract';
-import { frozenProgress } from '../lib/curriculum';
+import { V1_LEFT, frozenProgress } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { E2E_PASSWORD } from '../lib/method-files';
 import { urls } from '../lib/urls';
@@ -35,11 +35,6 @@ const BLANK_ROUTE = {
   quizAnswers: {},
   notes: { rust: { learned: '', next: '' }, go: { learned: '', next: '' } },
   minutes: 25,
-};
-// The v1 keys of before the account, already imported by another one: nobody asks about them.
-const V1_LEFT = {
-  ...frozenProgress,
-  'taller-v1-importado-marca': JSON.stringify({ userId: 999 }),
 };
 const PROGRESS_ROUTES: readonly string[] = [CONFIRM, READ, RESET];
 
