@@ -1,5 +1,5 @@
 import type { PublishedUser } from './types';
 
-export const isAdmin: (user: PublishedUser | null) => boolean = () => {
-  throw new Error('not implemented');
-};
+export function isAdmin(user: PublishedUser | null): boolean {
+  return user?.role === 'admin';
+}
