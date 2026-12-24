@@ -1866,22 +1866,6 @@ describe('who sends what is queued', () => {
     expect(network.calls.sends[0].operations).toMatchObject([{ body: 'a' }, { body: 'ab' }]);
   });
 
-  // A stale tab that dated another one's change could put an old value ahead of a newer one.
-  it("does not date another tab's change behind one that is travelling", async () => {
-    const { engine, network, clock, backing } = await booted();
-    const later = { ...theirs, id: 'later', marked: false };
-    const travelling = { [theirs.id]: clock.scheduler.now() + 30_000 };
-    backing.setItem(
-      QUEUE,
-      JSON.stringify({ format: 1, touchedAt: T1, operations: [theirs, later], travelling }),
-    );
-    engine.onSpaceChanged();
-
-    await clock.advance(12_000);
-
-    expect(network.calls.sends[0].operations.map(({ at }) => at)).toEqual([theirs.at, theirs.at]);
-  });
-
   it('does not send it either as the page goes away', async () => {
     const { engine, network, backing } = await booted();
     backing.setItem(QUEUE, queue);

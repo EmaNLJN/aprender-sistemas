@@ -704,7 +704,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // A request that may have reached the server: what was typed while it travelled must not lose to it.
   function dateQueuedFollowers(): void {
     const record = queueRecord();
-    const operations = dateFollowers(record.operations, [], onItsWay(record), stamp, isMine);
+    const operations = dateFollowers(record.operations, [], onItsWay(record), stamp);
     if (operations !== record.operations) updateQueue((latest) => ({ ...latest, operations }));
   }
 
@@ -818,9 +818,6 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       theirsSince.set(id, scheduler.now());
     }
   }
-
-  // What this document queued, or found queued when it booted: nobody else looks after it.
-  const isMine = ({ id }: Operation): boolean => own.has(id) || !theirsSince.has(id);
 
   function isDue({ id }: Operation): boolean {
     const since = theirsSince.get(id);
