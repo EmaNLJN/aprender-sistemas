@@ -1,0 +1,65 @@
+# Only for backend/api/scripts/backup-check.sh, on top of compose.yaml and docker/compose.public.yaml: a local S3
+# (rclone), a heartbeat receiver, short waits and the API served by PHP's own server for the recovery drill.
+x-capped: &capped
+  mem_limit: 256m
+
+services:
+  mysql:
+    mem_limit: 1g
+
+  grants-users: *capped
+
+  grants: *capped
+
+  migrate:
+    mem_limit: 512m
+
+  php:
+    <<: *capped
+    image: '${BACKUP_TEST_PHP_IMAGE:?}'
+    command: ['php', '-S', '0.0.0.0:8000', '-t', 'public', 'public/index.php']
+    healthcheck:
+      disable: true
+    ports:
+      - '127.0.0.1:${BACKUP_TEST_WEB_PORT:-18870}:8000'
+    networks: [probe]
+
+  s3:
+    <<: *capped
+    image: rclone/rclone:1.75.1@sha256:45401ad7410db1d67ffdb58e19059ad20b0d8e0285a60e38bbec55cc1019c7a5
+    entrypoint:
+      [
+        'sh',
+        '-c',
+        'mkdir -p "/data/$$BUCKET" && exec rclone serve s3 --addr :9000 --dir-cache-time 0s /data',
+      ]
+    environment:
+      BUCKET: '${BACKUP_S3_BUCKET}'
+      # rclone reads this flag as CSV: the quotes keep the pair together.
+      RCLONE_AUTH_KEY: '"${BACKUP_S3_ACCESS_KEY_ID},${BACKUP_S3_SECRET_ACCESS_KEY}"'
+    networks: [backup-out]
+
+  beat:
+    <<: *capped
+    image: '${BACKUP_TEST_PHP_IMAGE:?}'
+    pull_policy: never
+    # The router writes each request to the log, where the check counts them.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        printf '%s' '<?php error_log("beat " . $$_SERVER["REQUEST_URI"]);' > /tmp/beat.php
+        exec php -S 0.0.0.0:8001 /tmp/beat.php
+    networks: [backup-out]
+
+  backup:
+    image: '${BACKUP_TEST_IMAGE:?}'
+    environment:
+      BACKUP_UPLOAD_RETRIES: '1'
+      BACKUP_LOCK_STALE_SECONDS: '10'
+      BACKUP_LOCK_WAIT_SECONDS: '120'
+      BACKUP_RETRY_SECONDS: '5'
+      BACKUP_TICK_SECONDS: '1'
+
+networks:
+  probe: {}

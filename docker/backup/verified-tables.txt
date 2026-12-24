@@ -1,0 +1,26 @@
+# Tables whose CHECKSUM TABLE goes into manifest.json: accounts, progress and attempts (data-model of C4, section 4).
+# A line starting with ! leaves a user table out on purpose, followed by the reason.
+# backup-check.sh requires every table of backend/api/app/Accounts/UserTables.php to be listed here either way.
+users
+invitations
+account_deletions
+progress_heads
+exercise_progress
+attempts
+attempt_tests
+attempt_payloads
+sync_operations
+progress_imports
+drafts
+campaign_seals
+campaign_checkpoints
+workshop_progress
+workshop_observations
+workshop_step_marks
+route_marks
+route_quiz_answers
+route_notes
+preferences
+!password_reset_tokens single-use tokens that expire within an hour
+!runs queue state of executions that lives 14 days; its code and output are in attempt_payloads
+!sessions ephemeral: only its structure is backed up
