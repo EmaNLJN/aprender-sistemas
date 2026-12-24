@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import masterStorage from '../../../../../qa/fixtures/progress-master-2a278ad-storage.json';
-import { bindProgressStorage, type ProgressPersistence } from '../../../shared/lib/progress-storage';
+import {
+  bindProgressStorage,
+  type ProgressPersistence,
+} from '../../../shared/lib/progress-storage';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
 import { buildGuide } from './guide-fixture';
 import type { RouteProgressV1 } from './route-progress';
