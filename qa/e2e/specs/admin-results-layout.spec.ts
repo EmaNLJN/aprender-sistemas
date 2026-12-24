@@ -1,14 +1,22 @@
 import { expect, test } from '../fixtures';
 import { ADMIN } from '../lib/api-contract';
-import { ANA_ROW, OWN_ROW, linkFor, pageOf } from '../lib/admin-contract';
+import { ANA_ROW, OWN_ROW, adminUser, linkFor, pageOf } from '../lib/admin-contract';
 import { urls } from '../lib/urls';
 
 const LONG_EMAIL = 'maria.de.los.angeles.fernandez.etcheverry@universidad.example';
+const LONG_NAME = adminUser({
+  id: 20,
+  name: 'María de los Ángeles Fernández Etcheverry',
+  email: LONG_EMAIL,
+});
 
 test.use({ sessionAccount: ADMIN });
 
 test.beforeEach(({ api }) => {
-  api.on('GET /api/admin/users', () => ({ status: 200, json: pageOf([OWN_ROW, ANA_ROW]) }));
+  api.on('GET /api/admin/users', () => ({
+    status: 200,
+    json: pageOf([OWN_ROW, ANA_ROW, LONG_NAME]),
+  }));
   api.on('GET /api/admin/invitations', () => ({ status: 200, json: pageOf([]) }));
   api.on('POST /api/admin/invitations', () => ({
     status: 200,
