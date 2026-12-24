@@ -2,3 +2,18 @@ export const PASSWORD_TITLE = 'Cambiar la contraseña';
 export const PASSWORD_CHANGED =
   'Tu contraseña cambió. Cerramos tus otras sesiones; esta sigue abierta.';
 export const CURRENT_PASSWORD_WRONG = 'La contraseña actual no es correcta.';
+export const DATA_TITLE = 'Descargá los datos de tu cuenta';
+export const DATA_DESCRIPTION =
+  'Un archivo JSON con tu cuenta, el progreso guardado en el servidor, tus intentos y tus importaciones. No es el mismo archivo que «Exportar mi progreso» y no se importa en Método. Podés descargarlo hasta 3 veces por día.';
+export const DELETION_TITLE = 'Borrar tu cuenta';
+export const DELETION_WARNING =
+  'Se borra tu cuenta con todo lo que guardó en el servidor: el progreso, los intentos, el código y las importaciones. No se puede deshacer. Las copias de seguridad lo conservan un tiempo: el aviso de privacidad dice cuánto.';
+export const DELETION_NOT_RESET =
+  'No es «Borrar todo» de Método, que sólo borra el progreso de este navegador. Ese progreso no se borra con la cuenta.';
+export const DELETION_STARTED =
+  'Se está borrando tu cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
+export const UNDERSTOOD_REQUIRED = 'Marcá la casilla para confirmar.';
+
+export function dataSaved(filename: string): string {
+  return `Listo: se descargó ${filename}.`;
+}

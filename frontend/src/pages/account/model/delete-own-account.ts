@@ -1,4 +1,5 @@
 import type { ApiClient, ApiFailure } from '../../../shared/api/http';
+import { deleteAccount } from '../api/account-endpoints';
 
 export interface DeleteOwnAccountDependencies {
   readonly client: ApiClient;
@@ -14,6 +15,13 @@ export interface AccountDeletion {
 export type DeleteOwnAccountOutcome =
   ({ readonly ok: true } & AccountDeletion) | { readonly ok: false; readonly failure: ApiFailure };
 
-export const deleteOwnAccount: (
-  dependencies: DeleteOwnAccountDependencies,
-) => Promise<DeleteOwnAccountOutcome> = () => Promise.reject(new Error('not implemented'));
+export async function deleteOwnAccount({
+  client,
+  userId,
+  forgetContentCopy,
+}: DeleteOwnAccountDependencies): Promise<DeleteOwnAccountOutcome> {
+  const deleted = await deleteAccount(client, userId);
+  if (!deleted.ok) return deleted;
+  const copyForgotten = forgetContentCopy().catch(() => {});
+  return { ok: true, message: deleted.value, copyForgotten };
+}
