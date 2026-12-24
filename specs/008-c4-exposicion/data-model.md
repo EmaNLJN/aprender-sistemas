@@ -37,7 +37,7 @@
 | `BACKUP_S3_BUCKET` | sí | | `backup` | |
 | `BACKUP_S3_PREFIX` | no | `taller` | `backup` | |
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | sí | | `backup` | La credencial que sólo agrega objetos (la del host) |
-| `BACKUP_TIME` | no | `03:00` | `backup` | UTC, `HH:MM` |
+| `BACKUP_TIME` | no | `06:00` | `backup` | UTC, `HH:MM`: las 3 de la mañana en Argentina |
 | `BACKUP_SPOOL_MAX_MIB` | no | `2048` | `backup` | Tope de lo que espera para salir |
 | `BACKUP_HEARTBEAT_URL`, `BACKUP_HEARTBEAT_FAIL_URL` | no | | `backup` | Del monitor externo; la segunda es opcional |
 | `LOG_MAX_SIZE`, `LOG_MAX_FILE` | no | `20m`, `10` | Compose | Rotación de los registros de Docker (R21) |
@@ -100,7 +100,7 @@ Cuentas con host `%`. Abreviaturas: **S**ELECT, **I**NSERT, **U**PDATE, **D**ELE
 | --- | --- | --- | --- |
 | `root` | todo | todo | sólo `db-grants`, `grants` y la inicialización de la imagen |
 | `taller_migrate` | — | SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES | `SELECT` sobre `performance_schema.events_transactions_current`. Sin `GRANT OPTION`, `LOCK TABLES`, `TRIGGER`, `EVENT`, vistas ni rutinas |
-| `taller_backup` | `RELOAD`, `REPLICATION CLIENT` | SELECT, SHOW VIEW | Sin `TRIGGER`, `EVENT`, `PROCESS` ni `SHOW_ROUTINE` (R14) |
+| `taller_backup` | `FLUSH_TABLES`, `REPLICATION CLIENT` | SELECT | Sin `RELOAD` (dejaría borrar el binlog), `SHOW VIEW`, `TRIGGER`, `EVENT`, `PROCESS` ni `SHOW_ROUTINE` (R14 y V4) |
 | `taller_app`, `taller_runs`, `taller_mail`, `taller_audit` | — | nada a nivel base: sólo lo de la tabla siguiente | |
 
 ### Por tabla (los cuatro roles de aplicación y el respaldo)
@@ -148,7 +148,7 @@ Reglas para lo que sumen D1, C3b, C3c y C5:
     "taller_mail": { "tables": { "mail_jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"] }, "columns": { "invitations": { "SELECT": ["id", "token_hash"], "UPDATE": ["sent_at", "send_failed_at"] } } },
     "taller_audit": { "tables": { "content_imports": ["SELECT"], "harness_templates": ["SELECT"], "exercises": ["SELECT"], "exercise_tests": ["SELECT"] } }
   },
-  "global": { "taller_backup": ["RELOAD", "REPLICATION CLIENT"] },
+  "global": { "taller_backup": ["FLUSH_TABLES", "REPLICATION CLIENT"] },
   "tablesWithoutAccess": ["migrations", "job_batches"]
 }
 ```
@@ -165,7 +165,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
 
 | Miembro | Qué es |
 | --- | --- |
-| `dump.sql.zst` | El volcado lógico y consistente de `taller` sin las tablas efímeras, comprimido con `zstd`, con `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --hex-blob`. Su encabezado trae el comentario `CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE=…, SOURCE_LOG_POS=…` |
+| `dump.sql.zst` | El volcado lógico y consistente de `taller` sin las tablas efímeras, comprimido con `zstd`, con `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --skip-masking-policies --hex-blob`. Su encabezado trae el comentario `CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE=…, SOURCE_LOG_POS=…` |
 | `structure.sql` | Sólo la estructura de `sessions`, `cache`, `cache_locks`, `jobs`, `mail_jobs` y `failed_jobs` |
 | `ledger.tsv` | El libro de supresiones, con el encabezado `user_id`, `user_created_at`, `deleted_at` y las fechas en UTC. Falta si `account_deletions` no existe |
 | `manifest.json` | El de abajo |
@@ -200,7 +200,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
 | `/state/last-success.json` | `backup once`, después de subir | `{"at","reason","object","bytes","seconds","manifestSha256"}` |
 | `/state/last-failure.json` | `backup once`, ante un fallo | `{"at","reason","stage","message"}`; se borra con el siguiente éxito |
 | `/state/restore-checks.log` | `public.sh restore-record` | Una línea por prueba: `AAAA-MM-DD <parte> <bytes> <segundos> <resultado>` |
-| `/spool/.lock` | `backup once`, con `flock` | |
+| `/spool/.lock/` | `backup once`, con `mkdir` (la imagen no trae `flock`) | |
 | `/spool/.deploying` | `backup deploy-begin` | Vale 30 minutos desde su fecha de modificación |
 | `/spool/work/` | `backup once` | Lo que está armándose; se vacía al terminar o al fallar |
 | `/spool/pending/<nombre>.tar.age` | `backup once` | Lo cifrado que todavía no salió |

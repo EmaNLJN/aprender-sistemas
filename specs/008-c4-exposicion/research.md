@@ -281,9 +281,13 @@ Se prueban con conexiones lentas desde un contenedor y con un aula simulada desd
 
 Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` envía `SHOW BINARY LOG STATUS`, que exige `REPLICATION CLIENT`, y exige `RELOAD`; `PROCESS` hace falta salvo con `--no-tablespaces`; `--routines` exige `SHOW_ROUTINE` (en la tabla del manual, «SHOW CREATE ROUTINE») y `--events`, `EVENT`; los triggers exigen `TRIGGER`. FR-031 de la spec nombraba `RELOAD` pero no `REPLICATION CLIENT`.
 
-**Decisión.** `taller_backup`: globales `RELOAD` y `REPLICATION CLIENT`; sobre `taller.*`, `SELECT` y `SHOW VIEW`. El volcado usa `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --hex-blob`, sin `--routines` ni `--events`. `TRIGGER` y `EVENT` son privilegios de escritura (crear triggers y eventos), así que no se le dan a un usuario que no puede escribir. El esquema no tiene triggers, rutinas ni eventos, y la prueba de la matriz lo exige (lee `information_schema` como root): quien los cree edita el respaldo a propósito. V4 parte de este conjunto, saca privilegios de a uno y anota el mínimo que funciona.
+**Decisión (corregida por V4).** `taller_backup`: globales `FLUSH_TABLES` y `REPLICATION CLIENT`; sobre `taller.*`, sólo `SELECT`. Con `RELOAD`, la cuenta podría correr `RESET BINARY LOGS AND GTIDS` y borrar el binlog; `FLUSH_TABLES` alcanza y lo rechaza. `SHOW VIEW` no hace falta: no hay vistas y, si aparece una, el volcado falla a la vista. El volcado usa `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --skip-masking-policies --hex-blob`, sin `--routines` ni `--events`. `TRIGGER` y `EVENT` son privilegios de escritura (crear triggers y eventos), así que no se le dan a un usuario que no puede escribir. El esquema no tiene triggers, rutinas ni eventos, y la prueba de la matriz lo exige (lee `information_schema` como root): quien los cree edita el respaldo a propósito. V4 parte de este conjunto, saca privilegios de a uno y anota el mínimo que funciona.
 
-**Un riesgo que V4 mide.** Con `--source-data`, el `FLUSH TABLES WITH READ LOCK` con que empieza el volcado espera a que terminen las sentencias en curso y, mientras espera, frena las escrituras nuevas (documentación de `mysqldump`). Una consulta larga a la hora del volcado se las frena a todos. A las 3 de la mañana y con el `MAX_EXECUTION_TIME` de las estadísticas (D35) el riesgo es chico, y V4 lo mide: cuánto se frenan las escrituras con una sentencia de 30 segundos en curso.
+**El freno de las escrituras (V4 lo midió).** El volcado hace primero `FLUSH TABLES`, que espera a las sentencias que tienen tablas abiertas, y después `FLUSH TABLES WITH READ LOCK`. Una sentencia larga frena las consultas nuevas a su tabla hasta que termina; el freno de todas las escrituras pide dos sentencias largas solapadas. El volcado fija `--init-command="SET SESSION lock_wait_timeout=10"`: ante una sentencia larga aborta con el error 1205 y se reintenta a los 15 minutos, en lugar de esperar el año que da el valor por omisión. Las consultas de estadísticas tienen un tope de 5 segundos, así que no lo disparan.
+
+**El código de salida no alcanza (V4).** `mysqldump` 9.7 imprime algunos `Error:` y sale con 0. El respaldo falla también ante cualquier línea `mysqldump: Error` en su salida de errores.
+
+**La hora.** `BACKUP_TIME` vale `06:00` UTC por omisión, las 3 de la mañana en Argentina. El plan decía `03:00` UTC, que allá es medianoche.
 
 ## R15. El respaldo
 
@@ -299,7 +303,7 @@ Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` env�
 
 **Nombre del objeto.** `taller/AAAA-MM/taller-AAAAMMDDTHHMMSSZ-<8 hex al azar>.tar.age`. El sufijo al azar impide que la credencial que sólo agrega adivine el nombre de una copia vieja para escribir encima.
 
-**El ritmo.** El servicio es un bucle propio (`restart: unless-stopped`) que espera a `BACKUP_TIME` (UTC, 03:00 por omisión); si no hay un éxito en las últimas 26 horas al arrancar, corre uno de inmediato. Una falla se reintenta a los 15 minutos, hasta cuatro veces; después espera la noche siguiente. No es un `cron` del host: un respaldo que depende de una configuración de la máquina fuera del repositorio es el que falla en silencio. ADR 0006 §9 y D34 lo ubican en el perfil `ops`, pensando en un `docker compose run`; con el bucle propio vive en el archivo público y, para el modo local, no existe.
+**El ritmo.** El servicio es un bucle propio (`restart: unless-stopped`) que espera a `BACKUP_TIME` (UTC, 06:00 por omisión); si no hay un éxito en las últimas 26 horas al arrancar, corre uno de inmediato. Una falla se reintenta a los 15 minutos, hasta cuatro veces; después espera la noche siguiente. No es un `cron` del host: un respaldo que depende de una configuración de la máquina fuera del repositorio es el que falla en silencio. ADR 0006 §9 y D34 lo ubican en el perfil `ops`, pensando en un `docker compose run`; con el bucle propio vive en el archivo público y, para el modo local, no existe.
 
 **El spool** guarda sólo lo que todavía no salió, con un tope (`BACKUP_SPOOL_MAX_MIB`, 2 048 por omisión): si no entra una copia más, el respaldo falla con un mensaje claro y no borra lo que está esperando (FR-041).
 
@@ -320,7 +324,7 @@ Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` env�
 ## R17. El despliegue y el volcado no se solapan
 
 **Decisión.** Una exclusión explícita, con la red de seguridad que ya existe.
-- El volcado toma `flock` sobre `/spool/.lock` (si `flock` no está en la imagen, `mkdir` como cerrojo atómico) durante todo el `once`.
+- El volcado toma un cerrojo atómico con `mkdir` sobre `/spool/.lock` durante todo el `once` (V4: la imagen no trae `flock`).
 - `deploy.sh` en el modo público corre `backup once --reason pre-deploy` (el respaldo previo que pide el ADR 0006 §10): si hay un volcado en curso, espera hasta 15 minutos a que termine; después toma el suyo, y recién entonces migra. Antes crea el marcador `/spool/.deploying` (`deploy-begin`) y lo borra al terminar (`deploy-end`, también desde un `trap`). El bucle nocturno posterga su corrida mientras el marcador existe y no tiene más de 30 minutos.
 - La segunda línea es lo que C3a y MySQL ya hacen: un volcado de más de 30 segundos abierto hace fallar el chequeo de transacciones largas de C3a antes de migrar; un DDL durante un volcado espera el bloqueo de metadatos de las tablas que el volcado ya leyó (`lock_wait_timeout=5` en `migrate`) o hace fallar al volcado con el error 1412 (la definición de la tabla cambió). Los dos casos son visibles y se reintentan.
 - Una prueba cubre los dos órdenes: un despliegue mientras corre un volcado largo (espera y migra después), y un volcado que le toca durante un despliegue (se posterga y corre después).
@@ -605,7 +609,24 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **Decide.** La lista final de privilegios (`data-model.md`), el nivel de `zstd`, si `flock` está o hay que usar `mkdir`, y si el tiempo mantiene a `mysqldump` o adelanta el cambio de herramienta del ADR 0006 §9.
 
-**Dueño y momento.** D, en la onda 1. **Resultado.** Se anota al correrla.
+**Dueño y momento.** D, en la onda 1.
+
+**Resultado (2026-12-24): alcanza, con menos privilegios que los planeados.** MySQL 9.7.2 (la imagen que fija Compose, Oracle Linux 9.8), `zstd` 1.5.5, una máquina de 4 núcleos y 15 GB compartida con otras cargas.
+- **La imagen** trae `curl`, `zstd`, `gzip`, `openssl`, `bash`, `microdnf`, `tar` y `mysqldump`. No trae `flock`, `age` ni `rclone`. `mysqlbinlog` no está en el `PATH`: viene en `/usr/libexec/mysqlsh/mysqlbinlog` (9.7.1).
+- **El servidor:** `log_bin=ON`, `gtid_mode=ON`, `binlog_row_image=FULL` y `lock_wait_timeout=31536000`. `--source-data=2` escribe `CHANGE REPLICATION SOURCE TO` y el encabezado trae además `GTID_PURGED`: la estructura de las tablas efímeras se vuelca con `--set-gtid-purged=OFF`, o restaurarla después del volcado principal falla con el error 3546.
+- **El mínimo,** con una cuenta nueva por intento y las 52 tablas del stack: `FLUSH_TABLES` y `REPLICATION CLIENT` globales, y `SELECT` sobre `taller.*`. Sin cualquiera de los tres, `mysqldump` sale con 2.
+- **Lo que se omite en silencio:** con un procedimiento o un disparador en el esquema y sin sus privilegios, el volcado sale con 0, sin aviso y sin ellos. La prueba de la matriz sobre `information_schema` es la única defensa.
+- **El volcado de hoy** (1 497 774 bytes, 356 140 comprimidos): 0,28 a 0,48 s; la restauración, 0,67 a 0,88 s (3 corridas).
+- **El volumen sintético** (filas de unos 2 KiB, dos índices):
+
+  | Crudo | Comprimido | Volcado | Restauración |
+  | --- | --- | --- | --- |
+  | 1,15 GB | 0,29 GB | 11,5 a 12,6 s (3 corridas) | 25,1 a 25,8 s (3) |
+  | 5,74 GB | 1,46 GB | 51 a 93 s (2) | 129 a 158 s (2) |
+
+  La extrapolación lineal a 20 GB da de 3 a 5,5 minutos de volcado y de 7,5 a 9,5 de restauración, lejos del disparador de una hora: se mantienen `mysqldump` y `zstd -3`. Con esa compresión, `BACKUP_SPOOL_MAX_MIB=2048` deja de alcanzar cerca de los 8 GB crudos.
+- **El freno de las escrituras,** con una sentencia larga en curso: las escrituras a su tabla esperan lo que le queda (15,1 s de 15) y las demás no se frenan (0,24 s como mucho). Con otra sentencia larga que arranca mientras el volcado espera, se frenan todas (20,2 s de 20). Con `lock_wait_timeout=5`, el volcado aborta a los 5 s.
+- **Sin medir:** el volcado desde la imagen de respaldo y la reproducción del binlog, que prueban T016 y T017.
 
 ### V5. El destino de los respaldos
 

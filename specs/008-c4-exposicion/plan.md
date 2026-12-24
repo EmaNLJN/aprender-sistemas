@@ -727,8 +727,8 @@ ALTER USER 'taller_migrate'@'%' IDENTIFIED BY '@@MIGRATE_DB_PASSWORD@@';
 -- … lo mismo para taller_app, taller_runs, taller_backup y taller_audit (taller_mail ya está, de C3c) …
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON `taller`.* TO 'taller_migrate'@'%';
 GRANT SELECT ON performance_schema.events_transactions_current TO 'taller_migrate'@'%';
-GRANT RELOAD, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
-GRANT SELECT, SHOW VIEW ON `taller`.* TO 'taller_backup'@'%';
+GRANT FLUSH_TABLES, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
+GRANT SELECT ON `taller`.* TO 'taller_backup'@'%';
 
 -- @phase tables
 GRANT SELECT ON `taller`.`exercises` TO 'taller_app'@'%';
@@ -828,7 +828,7 @@ PREPARE retire FROM @retire; EXECUTE retire; DEALLOCATE PREPARE retire;
 set -eu
 # subcomandos: loop | once [--reason …] [--drill] | status | deploy-begin | deploy-end | probe-destination
 once() {
-  acquire_lock            # flock -w 900 /spool/.lock, o mkdir; sale con 3 si no lo consigue
+  acquire_lock            # mkdir /spool/.lock, hasta 900 s; sale con 3 si no lo consigue
   check_spool_space       # sale con 4 si lo que espera + 2 × el último volcado supera BACKUP_SPOOL_MAX_MIB
   upload_pending          # lo que quedó de una corrida anterior
   measure before          # COUNT(*) de todas las tablas y CHECKSUM TABLE de verified-tables.txt
