@@ -50,12 +50,17 @@ test('a php that went away is answered well within the 20 s that a start waits f
 });
 
 test('the CSP lets the page connect only to its own origin (A4 FR-032)', () => {
-  const policy = config.match(/\$content_security_policy \{ default "([^"]+)"; \}/)?.[1] ?? '';
-  const connect = policy
+  const headers = readFileSync(path.join(repoRoot, 'docker/nginx/headers.conf'), 'utf8');
+  const policies = [
+    ...headers.matchAll(/^add_header Content-Security-Policy "([^"]+)" always;$/gm),
+  ];
+  assert.equal(policies.length, 1, 'headers.conf declares one policy');
+  assert.doesNotMatch(config, /add_header Content-Security-Policy/);
+  const connect = policies[0][1]
     .split(';')
     .map((directive) => directive.trim())
-    .find((directive) => directive.startsWith('connect-src'));
-  assert.equal(connect, "connect-src 'self'");
+    .filter((directive) => directive.startsWith('connect-src'));
+  assert.deepEqual(connect, ["connect-src 'self'"]);
 });
 
 done();
