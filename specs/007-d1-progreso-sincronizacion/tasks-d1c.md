@@ -36,7 +36,7 @@
   - **Pendiente para esta unidad (revisión de U2).** Después de cada respuesta hay que proyectar en los almacenes las filas de los campos que salieron de la cola, aunque la respuesta no las traiga de nuevo: un dispositivo que perdió una fusión puede seguir mostrando su texto hasta el próximo arranque. Sin pisar lo rechazado, que F13 conserva en los almacenes.
   - **Pendiente para esta unidad (revisión de U2).** Dos documentos de la misma cuenta importando el v1: si el que puso la marca recibe una negativa segura (un 429, por ejemplo) después de que el otro ya importó, la quita. Sólo importa si además quedó algo en las claves v1.
 - [x] T017 [US2] La etapa en `main.tsx` y `load-order-check`, `afterPublish` y `boot-check`
-- [ ] T018 [US2] Compuerta de U3
+- [x] T018 [US2] Compuerta de U3
 
 ## Phase 4: User Story 1 - Mi progreso de hoy llega a mi cuenta sin perder nada (Priority: P1)
 
@@ -48,14 +48,14 @@
 - [x] T020 [US3] El puerto de «Salir» (`frontend/src/features/sign-in/model/sign-out.ts`, sus dos llamadores y `AccountRoot`)
   - **Anotado (revisión de U2).** Lo que se escribe mientras viaja `POST /api/auth/logout`, después de un envío completo, lo borra el `discard` automático sin avisar.
 - [x] T021 [US3] El número de intentos vuelve a la revisión (D1c-6)
-- [ ] T022 [US3] Compuerta de U4
+- [x] T022 [US3] Compuerta de U4
 
 ## Phase 6: User Story 4 - Trabajo sin conexión y no pierdo nada (Priority: P2)
 
 - [x] T023 [US4] El doble de la API sincroniza y `StorageControl` traduce al espacio (`qa/e2e/fixtures/`)
 - [x] T024 [US4] Las ediciones de E2E aprobadas por el usuario, una por commit
 - [x] T025 [US4] Los E2E de D1c (`qa/e2e/specs/progress-sync.spec.ts`)
-- [ ] T026 [US4] Compuerta de U5
+- [x] T026 [US4] Compuerta de U5
 
 ## Phase 7: Polish
 

@@ -47,7 +47,12 @@ La implementación de las unidades 3 a 5 encontró estos casos. Los fragmentos d
   - los sellos de campaña y de Sistemas desde `exercises[].proof` (FR-035);
   - el arranque con la cuenta recordada cuando la sesión no responde: los almacenes nunca se abren sobre las claves v1;
   - la corrección de un reloj que cambia antes de enviar (`clock-watch.ts`);
-  - el navegador lleno, que pasa el espacio entero a la memoria de la pestaña.
+  - el navegador lleno, que pasa el espacio entero a la memoria de la pestaña;
+  - la cola que se repara sola cuando otra pestaña la pisa (`own-operations.ts`) y los avisos por `BroadcastChannel` (`tab-channel.ts`), de la segunda revisión.
+- **Queda anotado, sin corregir:**
+  - un reloj que el sistema corrige mientras el alumno escribe puede hacer ganar un texto anterior si además la pestaña se recarga, envía otra pestaña o había un pedido en camino;
+  - sin red y con la sesión sin responder, «Tu cuenta» no aparece hasta recargar;
+  - al activar «computadora compartida», el pie dice «Guardado en este navegador» hasta el próximo cambio. Lo toma F13, que hace visible el estado.
 - **La etapa** muestra «Cargando tu progreso…» a los 400 ms, y `resume()` corre sólo cuando la sesión publica la cuenta de nuevo.
 
 ## Summary

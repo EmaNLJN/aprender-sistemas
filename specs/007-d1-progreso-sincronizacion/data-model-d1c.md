@@ -50,6 +50,8 @@ export interface QueueRecord {
   readonly travelling?: Readonly<Record<string, number>>;
   // La época en la que se encoló cada operación, por id: se envía sólo lo de la vigente.
   readonly epochs?: Readonly<Record<string, number>>;
+  // Cuándo se escribió cada una: su `at` puede ir adelantado para viajar detrás de otra.
+  readonly typed?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {

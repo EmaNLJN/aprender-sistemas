@@ -246,7 +246,7 @@ Las pestañas comparten el espacio, y la verdad es siempre **filas de `copia` m�
 
 | Qué cambia otra pestaña | Qué hace ésta |
 | --- | --- |
-| `copia` o `cola` | `onSpaceChanged()`: relee, adopta una época o revisión mayor y proyecta, sin red. También al volver a la pestaña y antes de cada envío |
+| `copia` o `cola` | `onSpaceChanged()`: relee, adopta una época o revisión mayor y proyecta, sin red. El primer aviso se mira al instante y los de los 100 ms siguientes, juntos. También se relee al volver a la pestaña y antes de cada envío |
 | `taller-v2-compartida:<id>` pasa a `'1'` | `onSharedElsewhere()`: todo pasa a la memoria de la pestaña y no se escribe más en el navegador |
 | `taller-v2-cuenta` se borra o cambia de cuenta | Recarga el documento: salió o entró otra persona |
 
@@ -258,6 +258,13 @@ En `shared` y `blocked` cada pestaña guarda en su `sessionStorage` y no hay eve
 | `signed-out` | «Salir», borrar la cuenta o el ingreso de otra | Borra de su espacio lo que no espera envío y recarga. Vale en los tres modos, también mientras la pestaña está abriendo |
 
 Donde no hay canal queda como respaldo el evento de `taller-v2-cuenta`. Una página que vuelve con «Atrás» desde la caché del navegador se recarga en `shared` y `blocked`, y en `browser` si la cuenta recordada ya no es la suya. Volver a la ventana (`focus`) cuenta como volver a la pestaña.
+
+Las pestañas escriben `cola` sin candado, porque `navigator.locks` exige un contexto seguro. Por eso la cola **se repara sola**:
+
+- Cada documento recuerda lo que encoló hasta saberlo en la cuenta. Si una operación suya falta y nada lo explica, la repone con su mismo `id` antes de proyectar. La explican: su resultado, otra más nueva del mismo campo, una fila que ya la cumple, `copia-epoca` o un «Borrar todo». Reponer de más es inofensivo, porque el servidor contesta `duplicate`.
+- **Envía quien escribió.** Lo que encoló otra pestaña sale desde ésta recién 15 segundos después de su último cambio. `flushNow()` envía todo; al cerrar la pestaña sale lo propio y lo ya vencido.
+- La respuesta a un pedido se descarta si otra pestaña dejó atrás su época o vació el espacio.
+- Una operación de un tipo que esta versión no conoce queda en la cola, no se envía y no cuenta en `unsentCount`.
 
 Lo que un almacén fusiona de otra pestaña no se encola: la vinculación avisa antes (`beforeMerge`), se compara con lo que tenía esta pestaña y después se vuelve a proyectar.
 
