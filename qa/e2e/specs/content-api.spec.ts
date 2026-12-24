@@ -172,6 +172,8 @@ test.describe('two tabs', () => {
     api.contentVersion = NEXT_VERSION;
 
     const other = await context.newPage();
+    // Without the channel between tabs, this one does not hear the sign-out and goes on loading.
+    await other.addInitScript(() => Reflect.deleteProperty(window, 'BroadcastChannel'));
     await api.serve(other);
     let releaseGuide = () => {};
     const released = new Promise<void>((resolve) => (releaseGuide = resolve));
