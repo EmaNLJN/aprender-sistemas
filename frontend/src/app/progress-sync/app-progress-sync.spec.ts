@@ -42,9 +42,32 @@ function fire(type: string, event: object = {}): void {
   for (const listener of listeners.get(type) ?? []) listener(event);
 }
 
+// Like the real one: what a channel posts reaches the others of its name, never itself.
+const channels = new Set<FakeChannel>();
+
+class FakeChannel {
+  private readonly heard: Listener[] = [];
+  constructor(readonly name: string) {
+    channels.add(this);
+  }
+  addEventListener(_type: 'message', listener: Listener): void {
+    this.heard.push(listener);
+  }
+  postMessage(data: unknown): void {
+    for (const other of channels)
+      if (other !== this && other.name === this.name)
+        for (const listener of other.heard) listener({ data });
+  }
+  close(): void {
+    channels.delete(this);
+  }
+}
+
 function stubWindow(localStorage: EnumerableStorage): void {
   listeners = new Map();
+  channels.clear();
   vi.stubGlobal('window', {
+    BroadcastChannel: FakeChannel,
     localStorage,
     fetch: () => Promise.reject(new TypeError('offline')),
     setTimeout: () => 1,
@@ -117,15 +140,15 @@ const PHOTO = {
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
 
-// Answers the photo and applies every operation of a batch.
-function answeringFetch(sent: unknown[]) {
+// Answers the photo and applies every operation of a batch, leaving the account in `revision`.
+function answeringFetch(sent: unknown[], revision = 0) {
   return (input: string, init: RequestInit = {}) => {
     if (input === '/api/progress') return Promise.resolve(json(PHOTO));
     const batch = JSON.parse(String(init.body)) as { operations: { id: string }[] };
     sent.push(...batch.operations);
     const results = batch.operations.map(({ id }) => ({ id, status: 'applied' }));
     return Promise.resolve(
-      json({ ...PHOTO, results, changes: { ...PHOTO, full: false }, serverTime: PHOTO.serverTime }),
+      json({ ...PHOTO, revision, results, changes: { ...PHOTO, revision, full: false } }),
     );
   };
 }
@@ -228,6 +251,109 @@ describe('what the engine hears from the browser', () => {
     fire(event);
 
     expect(heard).toHaveBeenCalledOnce();
+  });
+});
+
+describe('what a tab tells the others of its account', () => {
+  // A document of account 41 with its own tab storage, listening to the browser.
+  async function openTab(local: EnumerableStorage, userId = 41) {
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(userId));
+    const tab = createMemoryStorage();
+    const environment = { ...page.browserEnvironment, sessionStorage: () => tab };
+    await page.bootProgressSync(userId, environment);
+    return { page, tab, port: page.createSignOutPort(environment) };
+  }
+
+  function sharedComputer() {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    stubWindow(local);
+    return local;
+  }
+
+  it.each(['afterSignOut', 'forgetAccount'] as const)(
+    'starts the other tabs again after %s, also on a shared computer',
+    async (leave) => {
+      const local = sharedComputer();
+      const leaving = await openTab(local);
+      const other = await openTab(local);
+      other.page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'private');
+
+      leaving.port[leave]('discard');
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(keysWithPrefix(other.tab, 'taller-v2:')).toEqual([]);
+    },
+  );
+
+  it('keeps in the other tab what it had not sent yet', async () => {
+    const local = sharedComputer();
+    const leaving = await openTab(local);
+    const other = await openTab(local);
+    other.page.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+
+    leaving.port.afterSignOut('keep');
+
+    expect(other.tab.getItem('taller-v2:41:cola')).toBe(QUEUED_NOTE);
+  });
+
+  it.each([
+    ['on a shared computer', true, 1],
+    ['in the browser mode, where storage already says it', false, 0],
+  ])(
+    'asks the others for news when its changes move the account, %s',
+    async (_name, shared, asked) => {
+      const local = createMemoryStorage();
+      if (shared) local.setItem('taller-v2-compartida:41', '1');
+      stubWindow(local);
+      Object.assign(window, { fetch: answeringFetch([], 3) });
+      const writing = await openTab(local);
+      const other = await openTab(local);
+      const heard = vi.spyOn(other.page.appProgressSync(), 'onNews');
+      writing.page.routeStore.open({ resources: [], tracks: {} } as never);
+      writing.page.routeStore.getProgress().notes.rust.learned = 'written';
+      writing.page.routeStore.save();
+
+      await writing.page.appProgressSync().flushNow();
+
+      expect(heard).toHaveBeenCalledTimes(asked);
+    },
+  );
+
+  it('says nothing when what it sent left the account as it was', async () => {
+    const local = sharedComputer();
+    Object.assign(window, { fetch: answeringFetch([], 0) });
+    const writing = await openTab(local);
+    const other = await openTab(local);
+    const heard = vi.spyOn(other.page.appProgressSync(), 'onNews');
+    writing.page.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+
+    await writing.page.appProgressSync().flushNow();
+
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('starts them again when another account comes into the browser', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    await openTab(local);
+
+    await openTab(local, 7);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts them again when another account signs in over this session', async () => {
+    const local = sharedComputer();
+    await openTab(local);
+    const expired = await openTab(local);
+
+    expired.page.sessionStore.getState().applyUser(account(41));
+    expect(reload).not.toHaveBeenCalled();
+    expired.page.sessionStore.getState().applyUser(account(7));
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -15,6 +15,7 @@ import {
   createTabStorage,
   mergeSpace,
   createSyncTransport,
+  queuedIds,
   readV1Candidate,
   sharedModeKey,
   shareProgressSync,
@@ -23,6 +24,7 @@ import {
   type ProgressSyncEngine,
   type SignOutChoice,
   type SpaceStorage,
+  type SyncTransport,
   type StorageMode,
   type V1Keys,
   type V1Parsers,
@@ -40,6 +42,7 @@ import {
   rememberAccount,
 } from './remembered-account';
 import { progressStores } from './store-adapters';
+import { joinTabs, tellTabs } from './tab-channel';
 
 export const V1_KEYS: V1Keys = {
   route: ROUTE_PROGRESS_KEY,
@@ -51,7 +54,7 @@ export const V1_KEYS: V1Keys = {
 export interface ProgressEnvironment {
   localStorage(): EnumerableStorage | null;
   sessionStorage(): EnumerableStorage | null;
-  listen(engine: ProgressSyncEngine, userId: number): void;
+  listen(engine: ProgressSyncEngine, userId: number, tab: EnumerableStorage): void;
   now(): number;
 }
 
@@ -74,6 +77,21 @@ function followOtherTab(
   // Turning the shared computer on forgets the account too, and this document goes on in memory.
   if (accountLeft && newValue !== oldValue && chooseMode(local, userId) !== 'shared')
     reloadDocument();
+}
+
+// What the tabs tell each other works where `storage` says nothing: in the memory of each tab.
+function hearTab(
+  engine: ProgressSyncEngine,
+  userId: number,
+  tab: EnumerableStorage,
+  news: unknown,
+): void {
+  const { mode } = engine.state.getState();
+  if (news === 'news' && mode !== 'browser') engine.onNews();
+  if (news !== 'signed-out') return;
+  // What this tab had not sent waits for its account; with nothing waiting, nothing of it stays.
+  if (queuedIds(tab, userId).length === 0) createSpaceStorage(userId, tab).clear();
+  reloadDocument();
 }
 
 // A page that «Atrás» brings back shows what it had: not to be trusted unless the browser keeps the
@@ -115,13 +133,14 @@ export const browserEnvironment: ProgressEnvironment = {
       return null;
     }
   },
-  listen(engine, userId) {
+  listen(engine, userId, tab) {
+    joinTabs(userId, (news) => hearTab(engine, userId, tab, news));
     window.addEventListener('pageshow', ({ persisted }) => onRestored(engine, userId, persisted));
+    // The window may stay visible while the student goes on in another device.
+    window.addEventListener('focus', () => engine.onVisible());
     window.addEventListener('storage', (event) =>
       followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
     );
-    // The window may stay visible while the student goes on in another device.
-    window.addEventListener('focus', () => engine.onVisible());
     window.addEventListener('online', () => engine.onOnline());
     window.addEventListener('pagehide', () => engine.onPageHide());
     document.addEventListener('visibilitychange', () => {
@@ -162,13 +181,27 @@ export function appProgressSync(): ProgressSyncEngine {
   return engine;
 }
 
+function announcingNews(transport: SyncTransport): SyncTransport {
+  return {
+    ...transport,
+    async sendBatch(envelope, userId) {
+      const outcome = await transport.sendBatch(envelope, userId);
+      if (outcome.kind === 'answered' && outcome.response.revision > envelope.knownRevision)
+        tellTabs(userId, 'news');
+      return outcome;
+    },
+  };
+}
+
 function createEngine(): ProgressSyncEngine {
   return createProgressSync({
-    transport: createSyncTransport({
-      client: apiClient,
-      fetch: (input, init) => window.fetch(input, init),
-      readCookies: () => document.cookie,
-    }),
+    transport: announcingNews(
+      createSyncTransport({
+        client: apiClient,
+        fetch: (input, init) => window.fetch(input, init),
+        readCookies: () => document.cookie,
+      }),
+    ),
     stores: progressStores(
       {
         getItem: (key) => space.getItem(key),
@@ -201,6 +234,8 @@ function openAccountSpace(
   let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
     sweepSpaces(local, userId, environment.now());
+    const before = readRememberedAccount(local);
+    if (before !== null && before !== userId) tellTabs(before, 'signed-out');
     rememberAccount(local, userId);
     mode = takeBackFromTab(tab, local, userId);
   } else forgetRememberedAccount(local);
@@ -299,9 +334,12 @@ async function prepareProgressSync(
   sync.start();
   running = true;
   shareProgressSync(sync);
-  environment.listen(sync, userId);
+  environment.listen(sync, userId, tab);
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
-    if (state.user !== previous.user && state.user?.id === userId) sync.resume();
+    if (state.user === previous.user || state.user === null) return;
+    if (state.user.id === userId) sync.resume();
+    // Another account signed in over this document: the tabs of this one start again.
+    else tellTabs(userId, 'signed-out');
   });
 }
