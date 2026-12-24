@@ -23,9 +23,8 @@ archivo y nombre de función: los números de línea del diagnóstico original y
   `npm run format:check` y `git diff --check`.
 - **Oráculo de equivalencia** para cambios que no deben alterar comportamiento: volcado JSON
   canónico de todos los globals de datos, de `initial`/`view`/`achieved` de los 25 modelos de
-  Sistemas y del contenido de Atlas; hash de `dist/index.html`; y
-  `node qa/runtime-check.ts {rust,go} --audit-record` (137/137 por lenguaje en la línea
-  base). Un refactor «puro» que cambia el volcado no es puro.
+  Sistemas y del contenido de Atlas; y hash de `dist/index.html`. (`runtime-check --audit-record`,
+  que completaba el oráculo, se retiró con A4: ahora es `npm run api:audit`.) Un refactor «puro» que cambia el volcado no es puro.
 - **Separación de commits:** lo mecánico (formato, movimientos, ports equivalentes) nunca se
   mezcla con cambios de comportamiento. Cada corrección de comportamiento lleva su propio
   commit TDD: primero se caracteriza lo actual, después la prueba cambia deliberadamente.

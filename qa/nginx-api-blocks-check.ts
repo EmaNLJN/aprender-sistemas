@@ -49,4 +49,13 @@ test('a php that went away is answered well within the 20 s that a start waits f
   assert.ok(Number(seconds) > 0 && Number(seconds) <= 5, `fastcgi_connect_timeout is "${seconds}"`);
 });
 
+test('the CSP lets the page connect only to its own origin (A4 FR-032)', () => {
+  const policy = config.match(/\$content_security_policy \{ default "([^"]+)"; \}/)?.[1] ?? '';
+  const connect = policy
+    .split(';')
+    .map((directive) => directive.trim())
+    .find((directive) => directive.startsWith('connect-src'));
+  assert.equal(connect, "connect-src 'self'");
+});
+
 done();

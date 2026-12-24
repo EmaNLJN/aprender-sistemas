@@ -14,3 +14,6 @@ export { copyOf } from './content-copy';
 export { createApiContentSource } from './api-content-source';
 export type { SessionRead } from './api-content-source';
 export { contentCopies, forgetContentCopy } from './content-copies';
+export type { HarnessData } from './harness-copy';
+export { createHarnessHolder } from './harness-holder';
+export type { HarnessHolder } from './harness-holder';
