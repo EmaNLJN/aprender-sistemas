@@ -247,19 +247,31 @@ describe('exporting and importing', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('explains a broken JSON', async () => {
+  it('explains a broken JSON and empties the picker', async () => {
     const user = userEvent.setup();
     const rig = openMethod();
     rig.backup.planFailure = new SyntaxError('Unexpected end of JSON input');
-    await user.upload(
-      document.getElementById('import-file') as HTMLInputElement,
-      new File(['{'], 'roto.json'),
-    );
+    const input = document.getElementById('import-file') as HTMLInputElement;
+    await user.upload(input, new File(['{'], 'roto.json'));
     await vi.waitFor(() =>
       expect(rig.events).toEqual([
         'notify No se pudo importar: el archivo no contiene JSON válido.',
       ]),
     );
+    expect(input.value).toBe('');
+  });
+
+  it('explains an import that cannot be applied and empties the picker', async () => {
+    const user = userEvent.setup();
+    const rig = openMethod();
+    rig.backup.applyFailure = new Error('No se pudo aplicar la copia.');
+    const input = document.getElementById('import-file') as HTMLInputElement;
+    await user.upload(input, new File(['{}'], 'copia.json'));
+    await vi.waitFor(() =>
+      expect(rig.events).toEqual(['notify No se pudo importar: No se pudo aplicar la copia.']),
+    );
+    expect(rig.backup.calls).toEqual(['planImport {}', 'applyImport']);
+    expect(input.value).toBe('');
   });
 
   it('shows the imported notes without remounting and keeps the note status', async () => {
