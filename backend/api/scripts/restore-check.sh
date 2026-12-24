@@ -4,6 +4,8 @@
 #       sh backend/api/scripts/restore-check.sh --identity <key.age> --remote-env <read.env> [--object <name>]
 #   (b) point in time drill, on the host, without the key:
 #       sh backend/api/scripts/restore-check.sh --pitr --source-project <compose project>
+#   The drill only reads the source; to use the real project as the source it also needs --allow-real-project.
+#   In the public mode: --resolve <domain>:443:127.0.0.1 asks for the sessions over HTTPS on this host.
 # <read.env> has RESTORE_S3_ENDPOINT, _REGION, _BUCKET, _ACCESS_KEY_ID, _SECRET_ACCESS_KEY and, optionally, _PREFIX.
 # Exit codes: 0 passed; 1 differences; 2 could not download or decrypt; 3 the restore failed; 64 wrong usage.
 set -eu
@@ -13,7 +15,7 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 usage() {
   echo "$1" >&2
   echo 'uso: restore-check.sh --identity <archivo> --remote-env <archivo> [--object <nombre>] [--keep]' >&2
-  echo '     restore-check.sh --pitr --source-project <proyecto> [--keep]' >&2
+  echo '     restore-check.sh --pitr --source-project <proyecto> [--allow-real-project] [--resolve <dom>:<puerto>:<ip>] [--keep]' >&2
   exit 64
 }
 
@@ -21,18 +23,20 @@ is_real_project() {
   case "$1" in taller-rust-go | taller-publico) return 0 ;; *) return 1 ;; esac
 }
 
-identity='' remote_env='' object='' source_project='' part=completa keep=no
+identity='' remote_env='' object='' source_project='' part=completa keep=no allow_real=no resolve=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --pitr) part=pitr; shift ;;
     --keep) keep=yes; shift ;;
-    --identity | --remote-env | --object | --source-project)
+    --allow-real-project) allow_real=yes; shift ;;
+    --identity | --remote-env | --object | --source-project | --resolve)
       [ $# -ge 2 ] || usage "falta el valor de $1"
       case "$1" in
         --identity) identity=$2 ;;
         --remote-env) remote_env=$2 ;;
         --object) object=$2 ;;
         --source-project) source_project=$2 ;;
+        --resolve) resolve=$2 ;;
       esac
       shift 2
       ;;
@@ -40,11 +44,28 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-for project in "${COMPOSE_PROJECT_NAME:-}" "$source_project"; do
-  if is_real_project "$project"; then
-    usage "restore-check no corre sobre el proyecto real «$project»"
-  fi
-done
+if is_real_project "${COMPOSE_PROJECT_NAME:-}"; then
+  usage "restore-check no corre con COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME, que es el proyecto real"
+fi
+if [ "$part" = completa ]; then
+  [ "$allow_real" = no ] && [ -z "$resolve" ] || usage '--allow-real-project y --resolve sólo van con --pitr'
+  ! is_real_project "$source_project" || usage "la restauración completa nunca corre sobre «$source_project»"
+elif is_real_project "$source_project"; then
+  [ "$allow_real" = yes ] ||
+    usage "«$source_project» es el proyecto real. El simulacro sólo lo lee: hace un volcado SIN CIFRAR que se borra al terminar y abre 20 sesiones. Si es lo que querés, agregá --allow-real-project"
+  [ "$source_project" != taller-publico ] || [ -n "$resolve${RESTORE_SESSION_URL:-}" ] ||
+    usage 'en taller-publico pasá --resolve <dominio>:443:127.0.0.1'
+fi
+session_url=${RESTORE_SESSION_URL:-http://localhost:${TALLER_PORT:-8080}/api/session}
+if [ -n "$resolve" ]; then
+  case "$resolve" in *:*:*) ;; *) usage '--resolve es <dominio>:<puerto>:<ip>' ;; esac
+  host=${resolve%%:*}
+  port=${resolve#*:}
+  port=${port%%:*}
+  [ "$port" = 443 ] || host=$host:$port
+  session_url=${RESTORE_SESSION_URL:-https://$host/api/session}
+  case "$session_url" in https://*) ;; *) usage 'con --resolve las sesiones se piden por https' ;; esac
+fi
 
 if [ "$part" = completa ]; then
   [ -n "$identity" ] || usage 'falta --identity (la clave privada de age)'
@@ -69,8 +90,10 @@ cleanup() {
   status=$?
   trap - EXIT
   set +e
+  # A second Ctrl+C must not interrupt the removal of the unencrypted dump.
+  trap '' INT TERM HUP
   if [ "$part" = pitr ] && [ -n "$source_backup" ]; then
-    docker exec "$source_backup" rm -rf /spool/drill
+    discard_drill_dump || echo "restore-check: BORRÁ A MANO /spool/drill en el contenedor de respaldo de $source_project" >&2
   fi
   if [ "$keep" = no ]; then
     docker rm -f -v "$db" "$worker" "$run-php" >/dev/null 2>&1
@@ -86,6 +109,11 @@ cleanup() {
 }
 trap cleanup EXIT
 trap 'exit 3' INT TERM HUP
+
+# Stops the drill if it is still running in the container (docker exec does not forward Ctrl+C) and removes its file.
+discard_drill_dump() {
+  docker exec "$source_backup" backup.sh drill-discard "$run"
+}
 
 stop() {
   code=$1
@@ -322,11 +350,20 @@ source_query() {
   docker exec "$source_backup" sh -c 'MYSQL_PWD="$DB_PASSWORD" exec mysql -h "$DB_HOST" -u "$DB_USER" -N -B "$@"' source "$@"
 }
 
+# The certificate is always verified: no -k, and -q so that a .curlrc cannot turn it off.
+create_session() {
+  if [ -n "$resolve" ]; then
+    curl -q -sS -o /dev/null -m 10 -w '%{http_code}' -H 'Accept: application/json' --noproxy '*' --resolve "$resolve" "$session_url"
+  else
+    curl -q -sS -o /dev/null -m 10 -w '%{http_code}' -H 'Accept: application/json' "$session_url"
+  fi
+}
+
 create_sessions() {
-  url=${RESTORE_SESSION_URL:-http://localhost:${TALLER_PORT:-8080}/api/session}
   count=0
   while [ "$count" -lt 20 ]; do
-    curl -sS -o /dev/null -m 10 -H 'Accept: application/json' "$url" || stop 3 "no responde $url"
+    code=$(create_session) || stop 3 "no responde $session_url"
+    [ "$code" = 200 ] || stop 3 "$session_url respondió $code y no 200"
     count=$((count + 1))
   done
 }
@@ -360,17 +397,19 @@ drill() {
   source_backup=$(source_container backup)
   [ -n "$source_mysql" ] && [ -n "$source_backup" ] ||
     stop 3 "el proyecto $source_project no tiene mysql y backup corriendo"
-  docker exec "$source_backup" backup.sh once --drill || stop 3 'no se pudo hacer el volcado del simulacro'
-  header=$(docker exec "$source_backup" sh -c 'zstd -dc /spool/drill/dump.sql.zst 2>/dev/null | head -n 100' |
+  dump=/spool/drill/$run.sql.zst
+  docker exec -e BACKUP_DRILL_ID="$run" -e BACKUP_TEST_PAUSE_SECONDS="${RESTORE_TEST_DRILL_PAUSE:-0}" \
+    "$source_backup" backup.sh once --drill || stop 3 'no se pudo hacer el volcado del simulacro'
+  header=$(docker exec "$source_backup" sh -c 'zstd -dc "$1" 2>/dev/null | head -n 100' header "$dump" |
     sed -n "s/^-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='\([A-Za-z0-9._-]*\)', SOURCE_LOG_POS=\([0-9]*\);.*/\1 \2/p")
   [ -n "$header" ] || stop 3 'el volcado no trae la posición del binlog'
   dump_file=${header% *}
   dump_position=${header#* }
-  bytes=$(docker exec "$source_backup" stat -c %s /spool/drill/dump.sql.zst)
+  bytes=$(docker exec "$source_backup" stat -c %s "$dump")
   start_database
   # Straight from one container to the other: the unencrypted dump never touches the disk of the host.
-  docker exec "$source_backup" cat /spool/drill/dump.sql.zst | restore_compressed_dump || stop 3 'falló la restauración del volcado'
-  docker exec "$source_backup" rm -rf /spool/drill
+  docker exec "$source_backup" cat "$dump" | restore_compressed_dump || stop 3 'falló la restauración del volcado'
+  discard_drill_dump || stop 3 'no se pudo borrar el volcado sin cifrar'
   dumped=$(count_sessions)
   create_sessions
   status_line=$(source_query -e 'SHOW BINARY LOG STATUS')

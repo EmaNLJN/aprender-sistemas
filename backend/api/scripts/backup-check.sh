@@ -14,7 +14,7 @@ case "$project" in
     ;;
 esac
 web_port=${BACKUP_CHECK_WEB_PORT:-18870}
-for command in docker curl od; do
+for command in docker curl od perl; do
   command -v "$command" >/dev/null || { echo "backup-check: falta $command" >&2; exit 1; }
 done
 
@@ -27,6 +27,8 @@ work=$(mktemp -d)
 chmod 700 "$work"
 tool=$project-tool
 victim=$project-victim
+tls=$project-tls
+tls_port=$((web_port + 1))
 restore_prefix=$project-restore
 backup_image=$project-backup:test
 php_image=$project-php:test
@@ -44,7 +46,7 @@ cleanup() {
   status=$?
   trap - EXIT
   set +e
-  docker rm -f "$tool" "$victim" >/dev/null 2>&1
+  docker rm -f "$tool" "$victim" "$tls" >/dev/null 2>&1
   for leftover in $(docker ps -aq --filter "name=^$restore_prefix-"); do docker rm -f -v "$leftover" >/dev/null 2>&1; done
   for leftover in $(docker network ls -q --filter "name=^$restore_prefix-"); do docker network rm "$leftover" >/dev/null 2>&1; done
   compose down -v --remove-orphans >/dev/null 2>&1
@@ -398,7 +400,7 @@ restore() {
   env RESTORE_PREFIX="$restore_prefix" RESTORE_DOCKER_NETWORK="${project}_backup-out" RESTORE_BACKUP_IMAGE="$backup_image" \
     RESTORE_PHP_IMAGE="${restore_php_image:-$php_image}" RESTORE_DB_MEMORY=1536m RESTORE_DB_TMPFS=768m \
     RESTORE_SESSION_URL="http://127.0.0.1:$web_port/api/session" ${restore_setting:-} \
-    sh backend/api/scripts/restore-check.sh "$@"
+    ${restore_wrapper:-} sh backend/api/scripts/restore-check.sh "$@"
 }
 full_restore() { restore --identity "$work/identity" --remote-env "$work/read.env" "$@"; }
 relative() { echo "${1#/data/$bucket/taller/}"; }
@@ -488,7 +490,28 @@ exits 64 'sin --identity sale con 64' restore --remote-env "$work/read.env"
 restore_setting=COMPOSE_PROJECT_NAME=taller-publico
 exits 64 'se niega con COMPOSE_PROJECT_NAME=taller-publico' full_restore
 restore_setting=
-exits 64 'se niega con --source-project taller-rust-go' restore --pitr --source-project taller-rust-go
+
+echo '--- el proyecto real sólo es origen del simulacro, y pidiéndolo'
+exits 64 'sin --allow-real-project se niega con taller-publico' restore --pitr --source-project taller-publico
+check 'dice qué opción falta' said '--allow-real-project'
+check 'y qué va a hacer el simulacro' said 'SIN CIFRAR que se borra al terminar y abre 20 sesiones'
+exits 64 'la parte (a) no acepta la opción' full_restore --allow-real-project
+exits 64 'ni un proyecto real como origen' full_restore --source-project taller-publico --allow-real-project
+restore_setting=RESTORE_SESSION_URL=
+exits 64 'en taller-publico pide --resolve' restore --pitr --source-project taller-publico --allow-real-project
+# A docker that finds nothing: the guard is passed without ever looking at a real stack of this machine.
+mkdir "$work/fake"
+printf '#!/bin/sh\nexit 0\n' >"$work/fake/docker"
+chmod 755 "$work/fake/docker"
+restore_setting="PATH=$work/fake:$PATH RESTORE_SESSION_URL="
+for real in taller-publico taller-rust-go; do
+  exits 3 "con --allow-real-project, $real puede ser el origen" \
+    restore --pitr --source-project "$real" --allow-real-project --resolve taller.example.test:443:127.0.0.1
+  check 'y llega a buscar sus contenedores' said 'no tiene mysql y backup corriendo'
+done
+restore_setting=COMPOSE_PROJECT_NAME=taller-publico
+exits 64 'COMPOSE_PROJECT_NAME real sigue rechazado' restore --pitr --source-project "$project" --allow-real-project
+restore_setting=
 
 echo '--- restauración (b), el simulacro'
 in_tool 'rm -f /state/last-success.json'
@@ -498,12 +521,78 @@ kept=$(object_count) ok_beats=$(beats ok)
 exits 0 'el simulacro recupera las sesiones' restore --pitr --source-project "$project"
 check 'la línea de resultado' said "^[0-9-]\{10\} pitr [1-9][0-9]* [0-9]* ok\$"
 grep -E '^(sesiones|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
-check '(e) no queda el volcado sin cifrar' in_tool '[ ! -e /spool/drill ]'
+no_plaintext() { in_tool '[ -z "$(ls -A /spool/drill 2>/dev/null)" ]' && work_is_empty; }
+drill() { restore --pitr --source-project "$project" "$@"; }
+check '(e) no queda el volcado sin cifrar' no_plaintext
 check 'el simulacro no sube nada ni manda latido' equals "$(object_count) $(beats ok)" "$kept $ok_beats"
 restore_setting=RESTORE_TEST_SKIP_BINLOG=1
 exits 1 'sin aplicar el binlog, el simulacro falla' restore --pitr --source-project "$project"
 restore_setting=
-check '(e) tampoco queda después de un fallo' in_tool '[ ! -e /spool/drill ]'
+check '(e) tampoco queda después de un fallo' no_plaintext
+
+echo '--- el simulacro por HTTPS: el nombre se resuelve a mano y el certificado se verifica'
+docker run -d --name "$tls" --memory 128m -p "127.0.0.1:$tls_port:8443" --entrypoint sh "$backup_image" -c '
+  cd /tmp && openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=taller.example.test \
+    -addext subjectAltName=DNS:taller.example.test -keyout key.pem -out cert.pem 2>/dev/null &&
+  exec openssl s_server -quiet -www -accept 8443 -cert cert.pem -key key.pem' >/dev/null
+wait_until 30 docker exec "$tls" sh -c '[ -s /tmp/cert.pem ]' || fail 'el servidor TLS de prueba no arrancó'
+docker exec "$tls" cat /tmp/cert.pem >"$work/cert.pem"
+sleep 2
+mkdir "$work/insecure"
+echo insecure >"$work/insecure/.curlrc"
+by_name="taller.example.test:$tls_port:127.0.0.1"
+restore_setting="RESTORE_SESSION_URL= CURL_HOME=$work/insecure"
+exits 3 'un certificado que no verifica corta el simulacro, aunque .curlrc diga insecure' drill --resolve "$by_name"
+check 'y dice que es el certificado' said 'certificate'
+restore_setting="RESTORE_SESSION_URL= CURL_CA_BUNDLE=$work/cert.pem"
+exits 1 'con su autoridad, llega al nombre (que no crea sesiones)' drill --resolve "$by_name"
+check 'y lo nota' said '^DIFERENCIA sessions'
+restore_setting="RESTORE_SESSION_URL=http://127.0.0.1:$web_port/nothing"
+exits 3 'una respuesta que no es 200 corta el simulacro' drill
+check 'y dice cuál fue' said 'respondió 404'
+restore_setting=
+check 'sin volcado sin cifrar' no_plaintext
+
+echo '--- el simulacro a la vez que un despliegue o un respaldo'
+in_tool 'rm -f /state/last-failure.json'
+in_new_container deploy-begin >/dev/null 2>&1
+fail_beats=$(beats fail)
+exits 3 'durante un despliegue no vuelca' drill
+check 'y lo dice' said 'despliegue en curso'
+check 'sin anotar un fallo del respaldo' in_tool '[ ! -e /state/last-failure.json ]'
+check 'ni avisar al monitor' equals "$(beats fail)" "$fail_beats"
+in_new_container deploy-end >/dev/null 2>&1
+once_with BACKUP_TEST_PAUSE_SECONDS=8 >"$work/first" 2>&1 &
+first_run=$!
+wait_until 30 lock_generation_alive || fail 'el respaldo no tomó el cerrojo'
+exits 0 'con un respaldo en curso, espera y pasa' drill
+check 'y el respaldo termina bien' wait "$first_run"
+
+echo '--- Ctrl+C en pleno volcado del simulacro'
+# Ctrl+C signals the whole process group; a background job of a script ignores it unless it is reset.
+cat >"$work/own-group" <<'PERL'
+#!/usr/bin/env perl
+$SIG{INT} = 'DEFAULT';
+setpgrp(0, 0);
+open my $file, '>', $ENV{PIDFILE} or die; print $file $$; close $file;
+exec @ARGV;
+PERL
+chmod 755 "$work/own-group"
+restore_wrapper=$work/own-group
+restore_setting="PIDFILE=$work/pid RESTORE_TEST_DRILL_PAUSE=25"
+drill >"$work/out" 2>&1 &
+interrupted=$!
+restore_wrapper= restore_setting=
+check 'el volcado sin cifrar existe' wait_until 60 in_tool '[ -s /spool/work/dump.sql.zst ]'
+sleep 2
+kill -s INT -- "-$(cat "$work/pid")" 2>/dev/null || fail 'el simulacro ya había terminado'
+actual=0
+wait "$interrupted" || actual=$?
+check 'el simulacro interrumpido sale con 3' equals "$actual" 3
+check 'no deja el volcado sin cifrar' no_plaintext
+sleep 30
+check 'ni aparece después' no_plaintext
+exits 0 'y el cerrojo quedó libre' once_with BACKUP_LOCK_WAIT_SECONDS=5
 check 'no quedan contenedores ni redes de restauración' equals \
   "$(docker ps -aq --filter "name=^$restore_prefix-")$(docker network ls -q --filter "name=^$restore_prefix-")" ''
 
