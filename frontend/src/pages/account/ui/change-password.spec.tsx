@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
 import ChangePasswordDialog from './ChangePasswordDialog';
@@ -149,6 +149,19 @@ describe('changing the password', () => {
     await fillChange(user);
     await user.dblClick(screen.getByRole('button', { name: 'Cambiar la contraseña' }));
     expect(await screen.findByRole('button', { name: 'Cambiando la contraseña…' })).toBeDisabled();
+    held.release();
+    await screen.findByRole('status');
+    expect(held.calls).toHaveLength(1);
+  });
+
+  it('sends once when the form is submitted twice before the button locks', async () => {
+    const held = holdFirstReply([CHANGE_ACCEPTED]);
+    const { user } = renderWithFetch(dialog(), held.fetch, held.calls);
+    await fillChange(user);
+    const form = screen.getByLabelText('Contraseña actual').closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await screen.findByRole('button', { name: 'Cambiando la contraseña…' });
     held.release();
     await screen.findByRole('status');
     expect(held.calls).toHaveLength(1);
