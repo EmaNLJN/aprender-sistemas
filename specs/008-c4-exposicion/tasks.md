@@ -7,18 +7,18 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 ## Phase 1: Setup — Línea de base y descargas (coordinador, onda 0)
 
 - [x] T001 [US7] Línea de base: A3 (con F11a), C3a, C3b y C3c integrados; las suites y los checks de hoy en verde; las tablas, los servicios y los volúmenes anotados; `bootSize`, los `style=` y `cssText` y el aula en HTTP/1.1 medidos; el estado de F11b, F12a, B3 y A4 registrado; la confirmación del usuario de 80 y 443 sin CGNAT y del dominio propio con DNS editable (decidido por el usuario el 2026-10-28) (FR-002, FR-017, FR-020, FR-028, FR-046; plan 0.1)
-- [ ] T002 [US2] Lote 1 de descargas, con permiso: el módulo ACME de Nginx y Pebble 2.10.1 (FR-047; plan 0.2)
+- [x] T002 [US2] Lote 1 de descargas, con permiso: el módulo ACME de Nginx y Pebble 2.10.1 (FR-047; plan 0.2)
 
 ## Phase 2: Foundational — Verificaciones previas (onda 1; V5, en la onda 2)
 
 *N, F, K y D parten de S0 y corren a la vez. Cada uno deja su resultado en `research.md` por T008.*
 
-- [ ] T003 [P] [US2] V1 (N): el módulo ACME en la imagen sin privilegios, con Pebble, y `backend/api/scripts/acme-check.sh` (FR-006 a FR-010; SC-002; plan 1.1)
+- [x] T003 [P] [US2] V1 (N): el módulo ACME en la imagen sin privilegios, con Pebble, y `backend/api/scripts/acme-check.sh` (FR-006 a FR-010; SC-002; plan 1.1)
 - [x] T004 [P] [US3] V2 (F): la CSP con nonce y el editor, sin `vite-plugin-singlefile` y con un solo módulo, contra el stack local (FR-016 a FR-019; SC-004; plan 1.2)
 - [x] T005 [P] [US4] V3a (K): la publicación en IPv4 explícito, sin `[::]` (FR-001, FR-027; plan 1.3)
 - [x] T006 [P] [US5] V4 (D): los privilegios de `taller_backup` y el tiempo de restauración (FR-031, FR-034, FR-042; plan 1.4)
 - [ ] T007 [US6] V5 (B con el usuario): el destino de los respaldos, después de T016 (FR-036; SC-009, SC-010; plan 1.5)
-- [ ] T008 [US3] S1: los resultados de V1 a V4 en `specs/008-c4-exposicion/research.md` y las decisiones de Q1 y Q3 (FR-006, FR-016; plan 1.6)
+- [x] T008 [US3] S1: los resultados de V1 a V4 en `specs/008-c4-exposicion/research.md` y las decisiones de Q1 y Q3 (FR-006, FR-016; plan 1.6)
 
 ## Phase 3: Foundational — Nginx, front y MySQL (dueños N, F y D; onda 2)
 

@@ -560,7 +560,29 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 - Si sólo TLS-ALPN-01 funciona, el desafío por omisión pasa a ser ese y el 80 queda en `127.0.0.1`.
 - La versión del módulo y su digest quedan fijados.
 
-**Dueño y momento.** N, en la onda 1, después del lote 1 de descargas. **Resultado.** Se anota al correrla.
+**Dueño y momento.** N, en la onda 1, después del lote 1 de descargas.
+
+**Resultado (2026-12-24): pasa.** Q1 queda en la opción A y el desafío por omisión, en `http-01`; `tls-alpn-01` es una alternativa probada si el puerto 80 no se puede abrir. El módulo corre en la imagen sin privilegios (uid 101, disco de sólo lectura, sin capacidades y un volumen de estado), con los desafíos en los puertos internos 8080 y 8443.
+
+*Versiones.* Nginx 1.30.5 (OpenSSL 3.5, `--with-compat`, `http_ssl`, `http_v2` y `http_sub`), `nginx-module-acme` 1.30.5.0.4.1-r1 y Pebble 2.10.1 (`sha256:ddf230642b1a584f519f32e347de1b05a6e4c1f6c35c1863b33effeab5f78199`). El paquete se baja por URL con `ADD --checksum`, uno por arquitectura (los sha256 están en `frontend/Dockerfile`), y `apk verify` comprueba la firma de nginx.org: `apk fetch` sólo ofrece la versión más nueva del repositorio y no sirve para fijarla. El `.so` pesa 898 824 bytes; la imagen pasa de 81,5 a 84,8 MB y no trae estado.
+
+*Método.* `sh backend/api/scripts/acme-check.sh`, tres veces seguidas (unos 11 minutos cada una): certificados de 180 segundos, sin reutilizar autorizaciones, y una ráfaga de unas 18 conexiones nuevas por segundo que verifican la cadena.
+
+| Desafío | Pedidos y fallos en cada corrida | Certificados vistos en cada corrida |
+| --- | --- | --- |
+| HTTP-01 | 3300 y 0, 3360 y 0, 3140 y 0 | tres: la emisión y dos renovaciones |
+| TLS-ALPN-01 | 3240 y 0, 3320 y 0, 2980 y 0 | tres: la emisión y dos renovaciones |
+
+- **La emisión** tarda menos de un segundo con la autoridad disponible. Si no lo estaba al arrancar, el módulo reintenta a los 60 segundos.
+- **Reiniciar** `taller` conserva el certificado y no pide una orden nueva.
+- **Con la autoridad inaccesible,** queda un `[warn]` con la causa, el certificado vigente sigue sirviendo y al volver se recupera.
+- **Con el volumen vacío,** el 8443 rechaza el apretón de manos sin entregar un autofirmado.
+- **El 301 del 8080 no pisa al desafío:** el módulo lo atiende antes.
+- **El check detecta fallas:** se puso rojo con un autofirmado, con el fallo fuera del registro y con el certificado perdido.
+
+*Para tener en cuenta.* Los reintentos del módulo son a los 60 segundos, 10 minutos, 100 minutos y después cada 24 horas (leído en el código de la 0.4.1; sólo se vio el primero). La ventana ARI de Pebble cubre toda la vida del certificado y el módulo elige un punto al azar: en una corrida renovó justo al vencer y hubo 29 fallos. Por eso el check quita ARI del directorio, y no lo ejercita.
+
+*Sin medir:* Let's Encrypt real (G2), el build en `arm64` (sólo la firma y el sha256) y ARI con ventanas realistas.
 
 ### V2. La CSP con nonce y el editor
 
