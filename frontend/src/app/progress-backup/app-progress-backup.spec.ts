@@ -38,6 +38,9 @@ async function assemble(replies: readonly FakeReply[], { signedInAs = 41 }: Setu
     routeStore: { reset: record('route') },
   }));
   vi.doMock('../legacy/lab-api', () => ({ labApi: { reset: record('lab') } }));
+  vi.doMock('../progress-sync/app-progress-sync', () => ({
+    appProgressSync: () => ({ isRunning: () => false }),
+  }));
   vi.doMock('../../entities/campaign', () => ({ campaignEngine: engine('campaign') }));
   vi.doMock('../../entities/systems-workshop', () => ({ systemsEngine: engine('systems') }));
   vi.doMock('../../pages/systems/session', () => ({ resetSimulations: record('simulations') }));

@@ -11,6 +11,7 @@ import {
   createSyncTransport,
   readV1Candidate,
   sharedModeKey,
+  shareProgressSync,
   sweepSpaces,
   type EnumerableStorage,
   type ProgressSyncEngine,
@@ -137,6 +138,7 @@ export async function bootProgressSync(
     },
   });
   sync.start();
+  shareProgressSync(sync);
   environment.listen(sync);
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {

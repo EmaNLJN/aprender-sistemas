@@ -10,13 +10,15 @@ import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
 import { labApi } from '../legacy/lab-api';
+import { appProgressSync } from '../progress-sync/app-progress-sync';
 import { createProgressAreas } from './progress-areas';
 import { createServerReset } from './server-reset';
+import { withProgressSync } from './with-progress-sync';
 
 let instance: ProgressBackup | null = null;
 
 function createAppProgressBackup(): ProgressBackup {
-  return createProgressBackup({
+  const backup = createProgressBackup({
     guide: getContent().guide,
     areas: createProgressAreas({
       route: routeStore,
@@ -32,6 +34,7 @@ function createAppProgressBackup(): ProgressBackup {
         reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
     }),
   });
+  return withProgressSync(backup, appProgressSync());
 }
 
 export function appProgressBackup(): ProgressBackup {
