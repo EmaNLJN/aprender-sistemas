@@ -65,7 +65,6 @@ export interface ContentServer {
   fetch: (url: string, init?: FetchInit) => Promise<FakeResponse>;
   requests: string[];
   sessionRequests: string[];
-  apiRequests: string[];
   order: string[];
 }
 
@@ -163,7 +162,6 @@ export function createContentServer(
   const document = curriculumDocument<unknown>();
   const requests: string[] = [];
   const sessionRequests: string[] = [];
-  const apiRequests: string[] = [];
   const order: string[] = [];
   const counts = new Map<string, number>();
 
@@ -212,15 +210,11 @@ export function createContentServer(
   return {
     requests,
     sessionRequests,
-    apiRequests,
     order,
     fetch(url, init) {
       const route = `${init?.method ?? 'GET'} ${url}`;
       const answer = PROGRESS_API[route];
-      if (answer !== undefined) {
-        apiRequests.push(route);
-        return Promise.resolve(answer());
-      }
+      if (answer !== undefined) return Promise.resolve(answer());
       order.push(url);
       const count = counts.get(url) ?? 0;
       counts.set(url, count + 1);

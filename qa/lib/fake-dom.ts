@@ -8,10 +8,6 @@ export interface FakeEvent {
   preventDefault(): void;
   [extra: string]: unknown;
 }
-export interface FakeFile {
-  size: number;
-  text(): Promise<string>;
-}
 
 export class FakeClassList {
   readonly names = new Set<string>();
@@ -75,7 +71,6 @@ export class FakeElement {
   parentNode: FakeElement | null = null;
   ownerDocument: unknown = null;
   readonly nodeType = 1;
-  files: FakeFile[] = [];
   innerHTML = '';
   private text = '';
   value = '';
@@ -166,9 +161,6 @@ export class FakeElement {
     this.clicks++;
     void this.dispatch('click');
   }
-  closest(): FakeElement | null {
-    return null;
-  }
   querySelector(): FakeElement | null {
     return null;
   }
@@ -197,14 +189,6 @@ export class FakeElement {
     this.parentNode?.removeChild(this);
   }
   scrollIntoView(): void {}
-  select(): void {}
-  showModal(): void {
-    this.open = true;
-  }
-  close(): void {
-    this.open = false;
-    void this.dispatch('close');
-  }
 }
 
 export class FakeBlob {

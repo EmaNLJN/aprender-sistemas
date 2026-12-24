@@ -5,8 +5,7 @@
  * Cubre lo que los checks por módulo no ven: que cada adaptador real publique los
  * métodos que app.js consume (qa/lib/app-adapters.ts), que la app arranque, que cada
  * vista se pueda navegar por hash y que «Borrar todo» termine. Un adaptador al que le
- * falta un método (unmount, resetSimulations, reset...) rompe el arranque o deja el
- * reinicio a medias, y ningún check con adaptadores falsos lo detecta.
+ * falta un método rompe el arranque, y ningún check con adaptadores falsos lo detecta.
  *
  * Límite: el DOM falso no parsea HTML ni calcula layout; sólo se verifica que renderizar
  * no lance y que las vistas dejen contenido, no su aspecto.
@@ -183,7 +182,7 @@ const STORE_RESET_METHODS = [
   ['TallerSystemsEngine', 'reset'],
 ] as const;
 
-await test('borrar todo: resetAll del armado reinicia cada almacén y deja el recorrido en blanco', async () => {
+await test('resetting everything resets each store and leaves a blank route', async () => {
   const { harness, backup } = await bootExposingBackup();
   const progress = { version: 1, completed: ['rust-ownership'], favorites: ['rustlings'] };
   harness.storage.set(STORAGE_KEY, JSON.stringify(progress));
@@ -208,7 +207,7 @@ await test('borrar todo: resetAll del armado reinicia cada almacén y deja el re
   assert.equal(notice, 'Progreso reiniciado. Un nuevo comienzo.');
 });
 
-await test('borrar todo: los tres pedidos del servidor van antes del primer reinicio local', async () => {
+await test('resetting everything makes the three requests before the first local reset', async () => {
   const { harness, backup } = await bootExposingBackup();
   const events: string[] = [];
   const realFetch = harness.context['fetch'] as (

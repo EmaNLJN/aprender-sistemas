@@ -293,7 +293,7 @@ await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza 
   assert.equal(harness.context.document.body.dataset.language, 'rust');
 });
 
-await test('shell: una escritura del recorrido desde una página actualiza el pie, la barra lateral y el idioma', () => {
+await test('a write of the route from a page updates the footer, the sidebar and the language', () => {
   const harness = buildHarness({ stored: localProgress, writesBlocked: true });
   assert.equal(harness.elements['sidebar-language']?.textContent, 'GO');
   harness.writeNote('learned', 'nota nueva');
