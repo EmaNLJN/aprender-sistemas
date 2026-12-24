@@ -37,7 +37,7 @@ export interface RunClock {
 export interface ApiRunsTransportOptions {
   readonly client: Pick<ApiClient, 'get' | 'send'>;
   readonly currentAccount: () => number | null;
-  readonly askToSignIn: (accountId: number | null) => void;
+  readonly askToSignIn: (accountId: number) => void;
   readonly newRunId: () => string;
   readonly clock: RunClock;
 }
@@ -69,13 +69,14 @@ export function exceedsCodeLimit(code: string): boolean;
 
 - `countsLocalAttempts` es `false`.
 - `run(request, report)`:
-  - envía `{clientRunId, exerciseId, code, customTest?}` a `POST /api/runs`, sin la señal y con `asUser` igual a la cuenta (sin `asUser` si es `null`). `customTest` no viaja cuando es `''`;
+  - fija la cuenta al empezar con `currentAccount()`. Si es `null` (el taller abrió con la copia guardada, sin `/api/session`), no envía nada y devuelve un `transport-failure` con `OFFLINE_START`: «El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.»;
+  - envía `{clientRunId, exerciseId, code, customTest?}` a `POST /api/runs`, sin la señal y con `asUser` igual a esa cuenta, la misma en los reintentos y en la cancelación. `customTest` no viaja cuando es `''`;
   - espera turno, reintenta o se detiene según `decideSubmit`;
   - consulta `GET /api/runs/{id}` con la señal y con el calendario de `pollDelayMs`, hasta un estado final;
   - devuelve `verdictOfRun(run, exercise)` o un `transport-failure` con el texto de la decisión;
   - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia.
 - **Si la señal se aborta**, pide `POST /api/runs/{id}/cancel` (sin la señal, sin esperar) si ya tiene id y lanza un `DOMException` de nombre `AbortError`. Con la señal abortada antes de empezar, no envía nada.
-- **Ante un 401 o una sesión que no está,** llama a `askToSignIn(currentAccount())` una vez y devuelve el texto de la sesión vencida.
+- **Ante un 401 o una sesión que no está,** llama a `askToSignIn(cuenta)` con la cuenta que envió, una vez, y devuelve el texto de la sesión vencida.
 - **No guarda, no avisa al alumno y no lee el almacén:** lo hace la feature de F7a.
 
 ## `entities/exercise`: lo que suma A4 al índice

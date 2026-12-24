@@ -6,11 +6,7 @@ import { reloadDocument } from '../../shared/lib/reload-document';
 import { wait } from '../../shared/lib/wait';
 import { apiClient } from '../account/api-client';
 
-function askToSignIn(accountId: number | null): void {
-  if (accountId === null) {
-    void requestSignIn({ presentation: 'dialog', reason: 'expired' });
-    return;
-  }
+function askToSignIn(accountId: number): void {
   void reauthenticate(accountId, { requestSignIn, reloadDocument });
 }
 

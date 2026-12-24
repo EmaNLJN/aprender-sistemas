@@ -5,6 +5,7 @@ import {
   decidePoll,
   decideSubmit,
   NETWORK,
+  OFFLINE_START,
   type PollDecision,
   type SubmitDecision,
 } from './run-decisions';
@@ -30,7 +31,7 @@ export interface RunClock {
 export interface ApiRunsTransportOptions {
   readonly client: Pick<ApiClient, 'get' | 'send'>;
   readonly currentAccount: () => number | null;
-  readonly askToSignIn: (accountId: number | null) => void;
+  readonly askToSignIn: (accountId: number) => void;
   readonly newRunId: () => string;
   readonly clock: RunClock;
 }
@@ -85,6 +86,7 @@ class ServerRunSession {
     private readonly options: ApiRunsTransportOptions,
     private readonly request: RunRequest,
     private readonly report: ReportProgress<ApiRunProgress>,
+    private readonly accountId: number,
   ) {
     this.startedAt = options.clock.now();
   }
@@ -217,7 +219,7 @@ class ServerRunSession {
   }
 
   private stop(message: string, signIn: boolean): RunVerdict {
-    if (signIn) this.options.askToSignIn(this.options.currentAccount());
+    if (signIn) this.options.askToSignIn(this.accountId);
     return this.failure(message);
   }
 
@@ -232,8 +234,7 @@ class ServerRunSession {
   }
 
   private asUser(): ApiRequestOptions {
-    const account = this.options.currentAccount();
-    return account === null ? {} : { asUser: account };
+    return { asUser: this.accountId };
   }
 
   private throwIfAborted(): void {
@@ -246,6 +247,10 @@ export function createApiRunsTransport(
 ): ExerciseTransport<ApiRunProgress> {
   return {
     countsLocalAttempts: false,
-    run: (request, report) => new ServerRunSession(options, request, report).execute(),
+    async run(request, report) {
+      const accountId = options.currentAccount();
+      if (accountId === null) return { kind: 'transport-failure', message: OFFLINE_START };
+      return new ServerRunSession(options, request, report, accountId).execute();
+    },
   };
 }

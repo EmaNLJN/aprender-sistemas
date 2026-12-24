@@ -73,7 +73,8 @@ interface Harness {
   readonly api: FakeRunsApi;
   readonly clock: FakeRunClock;
   readonly reports: { at: number; progress: ApiRunProgress }[];
-  readonly signIns: (number | null)[];
+  readonly signIns: number[];
+  account: number | null;
   readonly controller: AbortController;
   readonly countsLocalAttempts: boolean;
   run(request?: Partial<RunRequest>): Promise<RunVerdict>;
@@ -83,12 +84,13 @@ function setUp({ account = 41 as number | null, random = 0 } = {}): Harness {
   const clock = createFakeRunClock(random);
   const api = createFakeRunsApi(clock.now);
   const reports: Harness['reports'] = [];
-  const signIns: (number | null)[] = [];
+  const signIns: number[] = [];
+  const session = { account };
   const controller = new AbortController();
   let ids = 0;
   const transport = createApiRunsTransport({
     client: api.client,
-    currentAccount: () => account,
+    currentAccount: () => session.account,
     askToSignIn: (accountId) => {
       signIns.push(accountId);
     },
@@ -103,6 +105,12 @@ function setUp({ account = 41 as number | null, random = 0 } = {}): Harness {
     clock,
     reports,
     signIns,
+    get account() {
+      return session.account;
+    },
+    set account(next) {
+      session.account = next;
+    },
     controller,
     countsLocalAttempts: transport.countsLocalAttempts,
     run: (request = {}) =>
@@ -142,17 +150,46 @@ describe('the adapter of /api/runs (A4)', () => {
     ]);
   });
 
-  it('leaves out an empty custom test, and the account when there is none', async () => {
-    const t = setUp({ account: null });
+  it('leaves out an empty custom test', async () => {
+    const t = setUp();
     t.api.reply(RUNS, finished());
 
     await t.run();
 
-    expect(t.api.calls[0]).toMatchObject({
-      body: { clientRunId: 'client-run-1', exerciseId: 'rust-01', code: DRAFT },
-      asUser: undefined,
+    expect(t.api.calls[0]?.body).toEqual({
+      clientRunId: 'client-run-1',
+      exerciseId: 'rust-01',
+      code: DRAFT,
     });
-    expect(t.api.calls[0].body).not.toHaveProperty('customTest');
+  });
+
+  it('sends nothing without a known account and asks to reload (FR-012)', async () => {
+    const t = setUp({ account: null });
+
+    expect(await t.run()).toEqual({
+      kind: 'transport-failure',
+      message:
+        'El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.',
+    });
+    expect(t.api.calls).toEqual([]);
+    expect(t.signIns).toEqual([]);
+  });
+
+  it('retries and asks to sign in as the account that started the run', async () => {
+    const t = setUp();
+    t.api.reply(
+      RUNS,
+      () => {
+        t.account = 77;
+        return NETWORK_DOWN;
+      },
+      apiError(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+    );
+
+    await t.run();
+
+    expect(t.api.callsTo(RUNS).map((call) => call.asUser)).toEqual([41, 41]);
+    expect(t.signIns).toEqual([41]);
   });
 
   it('follows the queue and the run, reports each state once and returns the verdict with the attempt', async () => {
@@ -384,13 +421,14 @@ describe('the adapter of /api/runs (A4)', () => {
     const t = setUp();
     t.api.reply(RUNS, queued(1));
     t.api.reply(POLL, () => {
+      t.account = 77;
       t.controller.abort();
       return queued(1);
     });
     t.api.reply(CANCEL, ok(waitingRunBody('queued', 1)));
 
     await expect(t.run()).rejects.toMatchObject({ name: 'AbortError' });
-    expect(t.api.callsTo(CANCEL)[0].asUser).toBe(41);
+    expect(t.api.callsTo(CANCEL)[0]?.asUser).toBe(41);
   });
 
   it('an abort while a rejected submission is in flight sends nothing else and throws AbortError', async () => {

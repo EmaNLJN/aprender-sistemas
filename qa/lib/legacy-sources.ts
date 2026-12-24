@@ -3,7 +3,7 @@
 // dependencias por window.* (ver qa/load-order-check.ts); los checks no repiten listas.
 import type vm from 'node:vm';
 import { SYSTEMS_DOMAINS, type SystemsDomain } from '../../tools/content/catalogs.ts';
-import { runModule, runModuleEntry, runSource, type RunOptions } from './sources.ts';
+import { runModuleEntry, runSource, type RunOptions } from './sources.ts';
 
 export type Language = 'rust' | 'go';
 
@@ -87,12 +87,19 @@ export interface LabModule {
   labRunner: { run(exercise: unknown): Promise<void> };
   labCatalog: { byId: ReadonlyMap<string, unknown> };
   announceWith(notify: (message: string) => void): void;
+  sessionStore: { getState(): { applyUser(user: { id: number }): void } };
 }
+
+// The lab sends nothing without a known account (A4 FR-012), so a check needs to reach the session.
+const LAB_ENTRY = [
+  `export * from './${LAB_SOURCE}';`,
+  "export { sessionStore } from './frontend/src/entities/session';",
+].join('\n');
 
 // lab-api.ts is the part of window.TallerLab that does not draw: the check publishes it
 // as app.js finds it, without the page, and starts it like startApp().
 export function loadLab(context: vm.Context): LabModule {
-  const module = runModule<LabModule>(context, LAB_SOURCE);
+  const module = runModuleEntry<LabModule>(context, 'lab-entry.js', LAB_ENTRY);
   (context.window as { TallerLab?: unknown }).TallerLab = module.labApi;
   module.labApi.init();
   return module;

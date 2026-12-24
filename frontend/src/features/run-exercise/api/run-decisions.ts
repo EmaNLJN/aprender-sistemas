@@ -9,6 +9,8 @@ export const UNAVAILABLE =
 export const UNREADABLE = 'El taller devolvió una respuesta que no se pudo leer. Volvé a intentar.';
 export const SESSION_EXPIRED =
   'Tu sesión venció: volvé a ingresar para ejecutar. Tu código sigue guardado.';
+export const OFFLINE_START =
+  'El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.';
 export const RELOAD_CONTENT = 'Recargá la página para traer el contenido al día.';
 
 export function rejected(status: number): string {
