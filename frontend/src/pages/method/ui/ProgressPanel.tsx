@@ -101,8 +101,8 @@ const ProgressPanel = ({
         </button>
       </div>
       <p className="data-explainer">
-        Importar combina los pasos y favoritos. Para notas y respuestas del mismo tema, conserva los
-        valores de la copia importada. El temporizador no forma parte del respaldo.
+        Importar suma la copia a tu cuenta. Si ya escribiste algo más nuevo en una nota o una
+        respuesta, queda lo tuyo. El temporizador no forma parte del respaldo.
       </p>
       <input
         id="import-file"

@@ -147,9 +147,10 @@ function renderFinished(record: LabRecord = PASSED) {
 }
 
 // The engine as the review reads it: a row per exercise, and a state that changes with each answer.
-function sharedEngine(attempts: Record<string, number>) {
+function sharedEngine(attempts: Record<string, number>, lastAttemptId: number | null = null) {
   const state = createStore<Pick<ProgressSyncState, 'unsentCount'>>(() => ({ unsentCount: 0 }));
-  const exerciseSummary = (id: string) => (id in attempts ? { attemptCount: attempts[id] } : null);
+  const exerciseSummary = (id: string) =>
+    id in attempts ? { attemptCount: attempts[id], lastAttemptId } : null;
   shareProgressSync({ state, exerciseSummary } as unknown as ProgressSync);
   const answer = () => act(() => state.setState({ unsentCount: 0 }));
   return { attempts, answer };
@@ -164,13 +165,42 @@ describe('the attempts in the finished review (D1c-6)', () => {
   it.each([
     [1, '1 intento. '],
     [3, '3 intentos. '],
-    [0, '0 intentos. '],
   ])('counts %i before the closing line', (count, line) => {
     sharedEngine({ 'rust-01': count });
 
     renderFinished();
 
     expect(closing().textContent).toBe(`${line}Revisar es parte de aprender. ${APPROVAL}`);
+  });
+
+  const fromServer: LabRecord = { ...PASSED, result: { ...PASSED.result!, attemptId: 7 } };
+  const closingLine = `Revisar es parte de aprender. ${APPROVAL}`;
+
+  it('never says «0 intentos»', () => {
+    sharedEngine({ 'rust-01': 0 });
+
+    renderFinished();
+
+    expect(closing().textContent).toBe(closingLine);
+  });
+
+  it.each([
+    ['the account has not counted this run yet', 6],
+    ['the account knows of no run', null],
+  ])('says nothing while %s', (_, lastAttemptId) => {
+    sharedEngine({ 'rust-01': 2 }, lastAttemptId);
+
+    renderFinished(fromServer);
+
+    expect(closing().textContent).toBe(closingLine);
+  });
+
+  it.each([7, 9])('counts them once the account includes this run (%i)', (lastAttemptId) => {
+    sharedEngine({ 'rust-01': 3 }, lastAttemptId);
+
+    renderFinished(fromServer);
+
+    expect(closing().textContent).toBe(`3 intentos. ${closingLine}`);
   });
 
   it('puts them between the support notice and the closing line', () => {

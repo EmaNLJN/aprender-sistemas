@@ -10,7 +10,14 @@ export type ImportOutcome =
 
 export type ImportPhase =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'sending'; readonly declined: boolean }
+  | {
+      readonly kind: 'sending';
+      readonly declined: boolean;
+      // The person closed the wait: the dialog comes back with the result.
+      readonly dismissed: boolean;
+      // The report there was before: a different one means the import ended.
+      readonly before: ImportReport | null;
+    }
   | { readonly kind: 'done'; readonly outcome: ImportOutcome };
 
 export type ImportView =
@@ -28,11 +35,27 @@ export function selectOpenQuestion(state: ProgressSyncState): ImportQuestion | n
   return state.status === null ? null : state.importQuestion;
 }
 
-export function importViewOf(question: ImportQuestion | null, phase: ImportPhase): ImportView {
-  if (phase.kind === 'sending') {
-    if (question !== null && question.stage === 'confirm') return { kind: 'question', question };
-    return phase.declined ? HIDDEN : SENDING;
+type SendingPhase = Extract<ImportPhase, { kind: 'sending' }>;
+
+function viewWhileSending(
+  question: ImportQuestion | null,
+  phase: SendingPhase,
+  lastImport: ImportReport | null,
+): ImportView {
+  if (question !== null && question.stage === 'confirm') return { kind: 'question', question };
+  if (phase.declined) return HIDDEN;
+  if (lastImport !== null && lastImport !== phase.before) {
+    return { kind: 'done', outcome: { kind: 'report', report: lastImport } };
   }
+  return phase.dismissed ? HIDDEN : SENDING;
+}
+
+export function importViewOf(
+  question: ImportQuestion | null,
+  phase: ImportPhase,
+  lastImport: ImportReport | null,
+): ImportView {
+  if (phase.kind === 'sending') return viewWhileSending(question, phase, lastImport);
   if (question !== null) return { kind: 'question', question };
   if (phase.kind === 'done') return { kind: 'done', outcome: phase.outcome };
   return HIDDEN;

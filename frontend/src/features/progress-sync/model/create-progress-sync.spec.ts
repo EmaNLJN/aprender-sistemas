@@ -1154,6 +1154,101 @@ describe('an answer that arrives after «Salir»', () => {
   });
 });
 
+describe('what the other tabs of the account do', () => {
+  const fromAnotherTab = {
+    id: '00000000-0000-4000-8000-0000000000aa',
+    at: T1,
+    type: 'route.mark',
+    kind: 'step',
+    itemKey: 'rust-1-2',
+    marked: true,
+  };
+
+  it('moves to memory when another one chose the shared computer, and writes no more', async () => {
+    const { engine, local, backing, options } = await booted();
+    markStep(local, 'rust-1-1');
+    engine.onSharedElsewhere();
+    markStep(local, 'rust-1-2');
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
+    expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 2 });
+  });
+
+  it('counts again what is queued when the space changed', async () => {
+    const { engine, backing } = await booted();
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [fromAnotherTab] }),
+    );
+    engine.onSpaceChanged();
+    expect(engine.state.getState().unsentCount).toBe(1);
+  });
+});
+
+describe('the last attempt the account counted', () => {
+  it.each([
+    { said: 'the one of the row', lastAttempt: { attemptId: 1873 }, expected: 1873 },
+    { said: 'none', lastAttempt: null, expected: null },
+  ])('is $said', async ({ lastAttempt, expected }) => {
+    const row = exerciseRowFactory.build({ lastAttempt } as Partial<ExerciseRow>);
+    const network = fakeTransport();
+    const photo = photoFactory.build({ areas: areasWith({ exercises: [row] }) });
+    network.reads.push({ kind: 'photo', photo, etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await engine.boot(bootOptions().options);
+    expect(engine.exerciseSummary('rust-01')?.lastAttemptId).toBe(expected);
+  });
+});
+
+// The stores may hold what another tab left there: the rows of the copy plus the queue are the truth.
+describe('a boot with changes still queued', () => {
+  const queued = (at: string) => ({
+    format: 1,
+    touchedAt: at,
+    operations: [
+      {
+        id: '00000000-0000-4000-8000-0000000000bb',
+        at,
+        type: 'exercise.reflection',
+        exerciseId: 'rust-01',
+        text: 'En la cola',
+      },
+    ],
+  });
+  const theirs = exerciseRowFactory.build({ reflection: { text: 'De la cuenta', at: T1 } });
+
+  async function bootedOver(at: string) {
+    const network = fakeTransport();
+    const photo = photoFactory.build({ areas: areasWith({ exercises: [theirs] }) });
+    network.reads.push({ kind: 'photo', photo, etag: null });
+    const local = fakeStores();
+    local.snapshot.lab.records['rust-01'] = { reflection: 'Vieja, de otra pestaña' };
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions();
+    options.space.setItem('cola', JSON.stringify(queued(at)));
+    await engine.boot(options);
+    return local.snapshot.lab.records['rust-01'].reflection;
+  }
+
+  it('shows the queued change when it is newer than the row', async () => {
+    expect(await bootedOver('2026-10-28T11:30:00.000Z')).toBe('En la cola');
+  });
+
+  it('shows the row when it is newer than the queued change', async () => {
+    expect(await bootedOver('2026-10-28T10:00:00.000Z')).toBe('De la cuenta');
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({

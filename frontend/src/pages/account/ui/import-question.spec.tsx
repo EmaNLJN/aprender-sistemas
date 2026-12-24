@@ -5,8 +5,10 @@ import {
   ProgressSyncContext,
   type ImportQuestion,
   type ImportReport,
+  type ProgressSyncState,
   type SyncStatus,
 } from '../../../features/progress-sync';
+import AccessDialog from '../../../features/sign-in/ui/AccessDialog';
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import ImportQuestionDialog from './ImportQuestionDialog';
 import { fakeProgressSync } from './progress-sync.fixture';
@@ -20,9 +22,11 @@ const OFFER: ImportQuestion = {
 const CONFIRM: ImportQuestion = { ...OFFER, stage: 'confirm' };
 const FROM_FILE: ImportQuestion = { ...CONFIRM, source: 'export' };
 const SUMMARY =
-  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
-const FILE_SUMMARY =
-  'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
+  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos. La última ejecución fue el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const CONFIRM_QUESTION =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const CONFIRM_FILE_QUESTION =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
 const REPORT: ImportReport = {
   written: { exercises: 11, drafts: 0, routeMarks: 4 },
   omitted: [{ path: 'lab.records.rust-02.reviewAt', reason: 'date_out_of_range' }],
@@ -33,6 +37,9 @@ const IMPORTED = 'Copia importada y combinada con el progreso de tu cuenta.';
 const NOT_IMPORTED = 'No se importó la copia.';
 const UNREACHABLE = 'No se pudo importar: el taller no responde. Probá de nuevo más tarde.';
 const ASKED_AGAIN = 'Te lo volvemos a preguntar la próxima vez que abras el taller.';
+const SLOW =
+  'Está tardando más de lo habitual. Podés seguir estudiando: te avisamos cuando termine.';
+const UNEXPECTED = 'El taller no respondió como esperábamos. Probá de nuevo en un rato.';
 const DONE = 'Listo: sumamos este progreso a tu cuenta.';
 
 function deferred() {
@@ -55,6 +62,7 @@ function renderQuestion(question: ImportQuestion | null, status: SyncStatus | nu
 }
 
 const yes = () => screen.getByRole('button', { name: 'Sí, es mío' });
+const confirmYes = () => screen.getByRole('button', { name: 'Sí, confirmo que es mío' });
 const no = () => screen.getByRole('button', { name: 'No es mío' });
 
 beforeAll(() => {
@@ -79,6 +87,7 @@ describe('«¿Este progreso es tuyo?»', () => {
   it('asks with the summary and the two answers, with the focus on the title', () => {
     renderQuestion(OFFER);
     expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveAccessibleDescription(SUMMARY);
     expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
     expect([yes(), no()]).toHaveLength(2);
   });
@@ -133,6 +142,100 @@ describe('«¿Este progreso es tuyo?»', () => {
     expect(reloadDocument).toHaveBeenCalledOnce();
   });
 
+  it('does not say the account had it all when everything was kept or left out', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      const lastImport = { ...REPORT, written: { exercises: 0 } };
+      store.setState({ importQuestion: null, lastImport });
+    });
+    await user.click(yes());
+    expect(await screen.findByRole('status')).toHaveTextContent('No hubo nada nuevo para guardar.');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Tu cuenta ya tenía todo');
+  });
+
+  it('lists each kind of entry under its own heading', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      const lastImport: ImportReport = {
+        ...REPORT,
+        replaced: [{ path: 'route.notes.go.next', reason: 'replacement_character' }],
+      };
+      store.setState({ importQuestion: null, lastImport });
+    });
+    await user.click(yes());
+    const under = (heading: string) => screen.getByText(heading).parentElement;
+    expect(await screen.findByText(DONE)).toBeVisible();
+    expect(under('No se guardaron estos datos:')).toHaveTextContent(/reviewAt/);
+    expect(under('No se guardaron estos datos:')).not.toHaveTextContent(/reflection|go\.next/);
+    expect(
+      under('Estos textos tenían caracteres que no se podían leer, y los reemplazamos:'),
+    ).toHaveTextContent('route.notes.go.next: tenía caracteres que no se podían leer');
+    expect(
+      under('En estos datos, tu cuenta ya tenía algo más nuevo, y lo conservamos:'),
+    ).toHaveTextContent(/reflection/);
+  });
+
+  // The client may fail after sending: its question stays open unless the screen closes it.
+  it.each([
+    { said: 'that something unexpected happened', wrote: {}, region: 'alert', text: UNEXPECTED },
+    {
+      said: 'the report it already had',
+      wrote: { lastImport: REPORT },
+      region: 'status',
+      text: DONE,
+    },
+  ])('says $said when the answer throws', async ({ wrote, region, text }) => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async (accepted) => {
+      if (!accepted) {
+        store.setState({ importQuestion: null });
+        return;
+      }
+      store.setState(wrote);
+      throw new Error('boom');
+    });
+    await user.click(yes());
+    expect(await screen.findByRole(region)).toHaveTextContent(text);
+    expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
+  });
+
+  it.each([
+    { over: 'the report', end: { lastImport: REPORT }, reloads: 1 },
+    { over: 'the notice of a failure', end: { importNotice: UNREACHABLE }, reloads: 0 },
+  ])('takes Esc over $over as «Entendido»', async ({ end, reloads }) => {
+    const { store, answerImport, reloadDocument, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null, ...end });
+    });
+    await user.click(yes());
+    await screen.findByRole('button', { name: 'Entendido' });
+    const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
+    await act(async () => {
+      dialog.close();
+    });
+    expect(reloadDocument).toHaveBeenCalledTimes(reloads);
+    expect(document.querySelector('dialog') === null).toBe(reloads === 0);
+  });
+
+  // The sign-in below keeps every Escape for itself unless the dialog on top takes it first.
+  it('closes by Esc with the sign-in open underneath', async () => {
+    const fake = fakeProgressSync();
+    fake.answerImport.mockImplementation(async () => {
+      fake.store.setState({ importQuestion: null });
+    });
+    render(
+      <ProgressSyncContext value={fake.sync}>
+        <AccessDialog>Ingreso</AccessDialog>
+        <ImportQuestionDialog reloadDocument={vi.fn()} />
+      </ProgressSyncContext>,
+    );
+    act(() => fake.store.setState({ importQuestion: OFFER }));
+    await userEvent.setup().keyboard('{Escape}');
+    expect(fake.answerImport).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.queryByRole('dialog', { name: TITLE })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Ingresá al taller' })).toBeVisible();
+  });
+
   it('a second click on «Sí, es mío» while the import runs sends nothing more', async () => {
     const { answerImport, user } = renderQuestion(OFFER);
     answerImport.mockImplementation(() => new Promise<void>(() => undefined));
@@ -143,16 +246,85 @@ describe('«¿Este progreso es tuyo?»', () => {
     expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
   });
 
-  it('stays open when the browser closes it while the import runs', async () => {
-    const { answerImport, user } = renderQuestion(OFFER);
-    answerImport.mockImplementation(() => new Promise<void>(() => undefined));
-    await user.click(yes());
+  const closeByEsc = async (): Promise<void> => {
     const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
     await act(async () => {
       dialog.close();
     });
-    expect(dialog.open).toBe(true);
-    expect(answerImport).toHaveBeenCalledOnce();
+  };
+
+  function heldImport(fake: ReturnType<typeof renderQuestion>, end: Partial<ProgressSyncState>) {
+    const server = deferred();
+    fake.answerImport.mockImplementation(async () => {
+      await server.promise;
+      fake.store.setState({ importQuestion: null, ...end });
+    });
+    return () => act(async () => server.resolve());
+  }
+
+  it('can be closed from the start of the wait, and comes back with the result', async () => {
+    const fake = renderQuestion(OFFER);
+    const answer = heldImport(fake, { importNotice: UNREACHABLE });
+    await fake.user.click(yes());
+    await closeByEsc();
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(fake.answerImport).toHaveBeenCalledOnce();
+    await answer();
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
+    expect(screen.getByRole('alert')).toHaveFocus();
+  });
+
+  it('offers to keep studying once the import takes 8 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = renderQuestion(OFFER);
+      const answer = heldImport(fake, { lastImport: REPORT });
+      await act(async () => {
+        fireEvent.click(yes());
+      });
+      await act(async () => vi.advanceTimersByTime(7_999));
+      expect(screen.queryByRole('button', { name: 'Seguir estudiando' })).toBeNull();
+      expect(screen.getByRole('status')).not.toHaveTextContent(SLOW);
+      await act(async () => vi.advanceTimersByTime(1));
+      expect(screen.getByRole('status')).toHaveTextContent(SLOW);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Seguir estudiando' }));
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await answer();
+      expect(screen.getByRole('status')).toHaveTextContent(DONE);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the report without waiting for what the client asks after importing', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ lastImport: REPORT });
+      await new Promise<void>(() => undefined);
+    });
+    await user.click(yes());
+    expect(await screen.findByRole('status')).toHaveTextContent(DONE);
+    expect(screen.getByRole('button', { name: 'Entendido' })).toBeVisible();
+  });
+
+  it('asks to confirm even after leaving the wait, and waits on screen after the yes', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    const server = deferred();
+    answerImport.mockImplementationOnce(async () => {
+      await server.promise;
+      store.setState({ importQuestion: CONFIRM });
+      await new Promise<void>(() => undefined);
+    });
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: null });
+    });
+    await user.click(yes());
+    await closeByEsc();
+    await act(async () => server.resolve());
+    await user.click(confirmYes());
+    expect(screen.getByRole('status')).toHaveTextContent('Sumando tu progreso…');
   });
 
   it('asks again without the reason when the server wants a confirmation, and sends the second yes', async () => {
@@ -168,10 +340,13 @@ describe('«¿Este progreso es tuyo?»', () => {
       server.resolve();
     });
     await user.click(yes());
-    expect(await screen.findByRole('button', { name: 'Sí, es mío' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
-    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
-    await user.click(yes());
+    const title = screen.getByRole('heading', { name: TITLE });
+    expect(await screen.findByRole('button', { name: 'Sí, confirmo que es mío' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
+    expect(title).toHaveFocus();
+    expect(title).toHaveAccessibleDescription(CONFIRM_QUESTION);
+    expect(screen.getByRole('dialog', { name: TITLE })).not.toHaveTextContent(SUMMARY);
+    await user.click(confirmYes());
     expect(await screen.findByText(DONE)).toBeInTheDocument();
     expect(answerImport.mock.calls).toEqual([[true], [true]]);
   });
@@ -215,8 +390,8 @@ describe('«¿Este progreso es tuyo?»', () => {
     answerImport.mockImplementation(async () => {
       store.setState({ importQuestion: null, busy: 'import' });
     });
-    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(FILE_SUMMARY);
-    await user.click(yes());
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(CONFIRM_FILE_QUESTION);
+    await user.click(confirmYes());
     expect(answerImport).toHaveBeenCalledWith(true);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

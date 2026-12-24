@@ -10,23 +10,36 @@ const FROM_BROWSER: ImportQuestion = {
 };
 
 describe('questionText', () => {
-  it('writes the summary of the browser with the count and the day of the last result', () => {
-    expect(questionText(FROM_BROWSER, BUENOS_AIRES)).toBe(
-      'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
-    );
+  const INTRO = 'Este navegador tiene progreso guardado sin cuenta';
+  const OUTRO = 'Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+  const SINCE = 'La última ejecución fue el 3 de octubre de 2026.';
+  const summed = (solvedCount: number, lastResultAt: string | null): string =>
+    questionText({ ...FROM_BROWSER, summary: { solvedCount, lastResultAt } }, BUENOS_AIRES);
+  const RAN = FROM_BROWSER.summary.lastResultAt;
+
+  it('counts the solved ones and dates the last execution, which may have failed', () => {
+    expect(summed(9, RAN)).toBe(`${INTRO}: 9 ejercicios resueltos. ${SINCE} ${OUTRO}`);
   });
 
   it('writes one exercise in singular and leaves out the date it does not have', () => {
-    const one = { ...FROM_BROWSER, summary: { solvedCount: 1, lastResultAt: null } };
-    expect(questionText(one, BUENOS_AIRES)).toBe(
-      'Este navegador tiene progreso guardado sin cuenta: 1 ejercicio resuelto. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
+    expect(summed(1, null)).toBe(`${INTRO}: 1 ejercicio resuelto. ${OUTRO}`);
+  });
+
+  it('says that nothing is solved yet, with the date of the last execution if there is one', () => {
+    expect(summed(0, RAN)).toBe(`${INTRO}. Ningún ejercicio resuelto todavía. ${SINCE} ${OUTRO}`);
+    expect(summed(0, null)).toBe(`${INTRO}. Ningún ejercicio resuelto todavía. ${OUTRO}`);
+  });
+
+  it('asks to confirm, without the reason, when the server wants it (FR-065)', () => {
+    expect(questionText({ ...FROM_BROWSER, stage: 'confirm' }, BUENOS_AIRES)).toBe(
+      'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
     );
   });
 
-  it('speaks of the chosen copy when the question comes from a file of Método', () => {
+  it('says that a file is not imported when the answer to confirm it is no', () => {
     const fromFile: ImportQuestion = { ...FROM_BROWSER, source: 'export', stage: 'confirm' };
     expect(questionText(fromFile, BUENOS_AIRES)).toBe(
-      'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.',
+      'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, no se importa.',
     );
   });
 });
@@ -59,6 +72,11 @@ describe('writtenText', () => {
     );
   });
 
+  it('does not say the account had everything when some data was left out or kept', () => {
+    expect(writtenText({ exercises: 0 }, true)).toBe('No hubo nada nuevo para guardar.');
+    expect(writtenText({ exercises: 1 }, true)).toBe('Guardamos 1 ejercicio.');
+  });
+
   it('says the account already had everything when nothing was written', () => {
     expect(writtenText({ exercises: 0, routeMarks: 0 })).toBe(
       'Tu cuenta ya tenía todo lo que traía este progreso.',
@@ -75,6 +93,10 @@ describe('reasonText', () => {
       'tu cuenta tenía un valor más nuevo',
       'tenía caracteres que no se podían leer',
     ]);
+  });
+
+  it('says that this version does not recognize what only the browser left out', () => {
+    expect(reasonText('not_recognized')).toBe('esta versión del taller no lo reconoce');
   });
 
   it('shows a reason it does not know as it came', () => {

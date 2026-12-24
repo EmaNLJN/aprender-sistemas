@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ProgressSync } from '../../../features/progress-sync';
 import ImportOutcomeView from './ImportOutcomeView';
+import ImportWaiting from './ImportWaiting';
 import {
+  ANSWER_CONFIRM,
   ANSWER_NO,
   ANSWER_YES,
-  IMPORTING,
   QUESTION_TITLE,
   questionText,
 } from './local-progress-texts';
@@ -16,11 +17,12 @@ interface ImportQuestionFlowProps {
 }
 
 const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) => {
-  const { view, answer, finish } = useImportQuestion(sync);
+  const { view, answer, leave, finish } = useImportQuestion(sync);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const textId = useId();
   const step = view.kind === 'question' ? view.question.stage : view.kind;
   const isOpen = view.kind !== 'hidden';
 
@@ -32,6 +34,18 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, [isOpen]);
+
+  // The sign-in dialog below takes every Escape at the document: this one listens before it.
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent): void => {
+      const dialog = dialogRef.current;
+      if (event.key !== 'Escape' || dialog?.contains(event.target as Node) !== true) return;
+      event.preventDefault();
+      dialog.close();
+    };
+    window.addEventListener('keydown', closeOnEscape, { capture: true });
+    return () => window.removeEventListener('keydown', closeOnEscape, { capture: true });
+  }, []);
 
   useEffect(() => {
     const element = dialogRef.current;
@@ -56,7 +70,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       return;
     }
     if (view.kind === 'sending') {
-      dialogRef.current?.showModal();
+      leave();
       return;
     }
     close();
@@ -67,18 +81,24 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       ref={dialogRef}
       className="import-question-dialog"
       aria-labelledby={titleId}
+      aria-describedby={view.kind === 'question' ? textId : undefined}
       onClose={dismiss}
     >
       <div className="dialog-content">
-        <h2 ref={titleRef} id={titleId} tabIndex={-1}>
+        <h2
+          ref={titleRef}
+          id={titleId}
+          tabIndex={-1}
+          aria-describedby={view.kind === 'question' ? textId : undefined}
+        >
           {QUESTION_TITLE}
         </h2>
         {view.kind === 'question' ? (
           <>
-            <p>{questionText(view.question)}</p>
+            <p id={textId}>{questionText(view.question)}</p>
             <div className="dialog-actions">
               <button type="button" className="button dark" onClick={() => void answer(true)}>
-                {ANSWER_YES}
+                {view.question.stage === 'confirm' ? ANSWER_CONFIRM : ANSWER_YES}
               </button>
               <button type="button" className="button secondary" onClick={() => void answer(false)}>
                 {ANSWER_NO}
@@ -86,11 +106,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
             </div>
           </>
         ) : null}
-        {view.kind === 'sending' ? (
-          <div ref={messageRef} role="status" tabIndex={-1}>
-            <p>{IMPORTING}</p>
-          </div>
-        ) : null}
+        {view.kind === 'sending' ? <ImportWaiting regionRef={messageRef} onLeave={leave} /> : null}
         {view.kind === 'done' ? (
           <ImportOutcomeView outcome={view.outcome} regionRef={messageRef} onDone={close} />
         ) : null}

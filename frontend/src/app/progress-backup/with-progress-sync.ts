@@ -1,11 +1,12 @@
 import type {
+  AreaName,
   ProgressBackup,
   ProgressImportPlan,
   ResetOutcome,
   ResetRefusal,
   ServerReset,
 } from '../../features/progress-backup';
-import { BUSY, type ProgressSyncEngine } from '../../features/progress-sync';
+import { BUSY, IMPORTED, type ProgressSyncEngine } from '../../features/progress-sync';
 
 const BUSY_REFUSAL: ResetRefusal = {
   passwordMessages: [],
@@ -14,6 +15,18 @@ const BUSY_REFUSAL: ResetRefusal = {
   offerReload: false,
   clearPassword: false,
 };
+
+const NOTICE_AREAS: readonly AreaName[] = ['recorrido', 'laboratorio', 'campaña', 'Sistemas'];
+
+// ADR 0003, decision 4: the same sentence as the import without the server.
+function noticeOfImport(notice: string, plan: ProgressImportPlan): string {
+  if (notice !== IMPORTED) return notice;
+  const lossy = new Set(plan.sections.filter((item) => item.plan.lossy).map((item) => item.area));
+  if (plan.route.lossy) lossy.add('recorrido');
+  const areas = NOTICE_AREAS.filter((area) => lossy.has(area));
+  if (areas.length === 0) return notice;
+  return `${notice} Se omitieron datos que esta versión no reconoce: ${areas.join(', ')}.`;
+}
 
 type SyncForBackup = Pick<
   ProgressSyncEngine,
@@ -47,7 +60,7 @@ export function withProgressSync(backup: ProgressBackup, sync: SyncForBackup): P
     async applyImport(plan) {
       const text = texts.get(plan);
       if (text === undefined || !sync.isRunning()) return backup.applyImport(plan);
-      return { notice: await sync.importFile(text) };
+      return { notice: noticeOfImport(await sync.importFile(text), plan) };
     },
     resetAll(confirmation) {
       if (!sync.isRunning()) return backup.resetAll(confirmation);

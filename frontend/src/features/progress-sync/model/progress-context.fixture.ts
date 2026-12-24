@@ -21,6 +21,8 @@ export const progressContext: ProgressContext = {
   knowsGuideStep: (id) => ['rust-1-1', 'rust-1-2'].includes(id),
   knowsGuideResource: (id) => id === 'book',
   knowsMilestone: (id) => id === 'rust-memory',
+  workshopsBuiltOn: (exerciseId) =>
+    exerciseId === 'rust-01' ? [{ workshopId: 'ws-cache', language: 'rust' }] : [],
   knowsWorkshop: (id, language) => `${language}:${id}` in STEPS,
   knowsObjective: (id, language, key) => OBJECTIVES[`${language}:${id}`]?.includes(key) ?? false,
   stepKeyAt: (id, language, position) => STEPS[`${language}:${id}`]?.[position] ?? null,

@@ -37,6 +37,15 @@ beforeEach(() => {
   vi.mocked(downloadJsonFile).mockClear();
 });
 
+describe('the import explanation', () => {
+  it('says that what was written last stays, as the server merges it', () => {
+    openMethod(storedRoute());
+    expect(screen.getByText(/^Importar suma la copia a tu cuenta\./)).toHaveTextContent(
+      'Importar suma la copia a tu cuenta. Si ya escribiste algo más nuevo en una nota o una respuesta, queda lo tuyo. El temporizador no forma parte del respaldo.',
+    );
+  });
+});
+
 describe('the journal', () => {
   it('shows the notes of the active language and writes once per keystroke', async () => {
     const user = userEvent.setup();

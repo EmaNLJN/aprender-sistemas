@@ -24,33 +24,57 @@ describe('selectOpenQuestion', () => {
   });
 });
 
+const SENDING = { kind: 'sending', declined: false, dismissed: false, before: null } as const;
+
 describe('importViewOf', () => {
   it('shows nothing without a question nor an answer', () => {
-    expect(importViewOf(null, IDLE)).toEqual({ kind: 'hidden' });
+    expect(importViewOf(null, IDLE, null)).toEqual({ kind: 'hidden' });
   });
 
   it('shows the open question', () => {
-    expect(importViewOf(OFFER, IDLE)).toEqual({ kind: 'question', question: OFFER });
+    expect(importViewOf(OFFER, IDLE, null)).toEqual({ kind: 'question', question: OFFER });
   });
 
   it('keeps waiting while the first question is still open after the yes', () => {
-    expect(importViewOf(OFFER, { kind: 'sending', declined: false })).toEqual({ kind: 'sending' });
+    expect(importViewOf(OFFER, SENDING, null)).toEqual({ kind: 'sending' });
   });
 
   it('asks again while sending when the server wants a confirmation', () => {
-    expect(importViewOf(CONFIRM, { kind: 'sending', declined: false })).toEqual({
+    expect(importViewOf(CONFIRM, SENDING, null)).toEqual({
       kind: 'question',
       question: CONFIRM,
     });
   });
 
   it('shows nothing while the engine winds down an import that was declined', () => {
-    expect(importViewOf(null, { kind: 'sending', declined: true })).toEqual({ kind: 'hidden' });
+    expect(importViewOf(null, { ...SENDING, declined: true }, null)).toEqual({ kind: 'hidden' });
   });
 
   it('shows the outcome once the question is closed', () => {
     const outcome = { kind: 'report', report: REPORT } as const;
-    expect(importViewOf(null, { kind: 'done', outcome })).toEqual({ kind: 'done', outcome });
+    expect(importViewOf(null, { kind: 'done', outcome }, null)).toEqual({ kind: 'done', outcome });
+  });
+});
+
+describe('importViewOf while the import runs', () => {
+  it('shows the report as soon as there is a new one, with the question still open', () => {
+    expect(importViewOf(OFFER, SENDING, REPORT)).toEqual({
+      kind: 'done',
+      outcome: { kind: 'report', report: REPORT },
+    });
+  });
+
+  it('does not take the report from before for the new one', () => {
+    expect(importViewOf(OFFER, { ...SENDING, before: REPORT }, REPORT)).toEqual({
+      kind: 'sending',
+    });
+  });
+
+  it('stays out of the way once the person left, until the report or a confirmation', () => {
+    const left = { ...SENDING, dismissed: true };
+    expect(importViewOf(OFFER, left, null)).toEqual({ kind: 'hidden' });
+    expect(importViewOf(CONFIRM, left, null)).toEqual({ kind: 'question', question: CONFIRM });
+    expect(importViewOf(null, left, REPORT).kind).toBe('done');
   });
 });
 

@@ -1,4 +1,5 @@
 import type { StoreApi } from 'zustand/vanilla';
+import { isLosslessNormalization } from '../../../shared/lib/is-lossless-normalization';
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
 import type { SyncFailure, SyncTransport } from '../api/sync-transport';
 import type { BootOptions } from './create-progress-sync';
@@ -15,7 +16,14 @@ import {
   IMPORT_UNREADABLE,
   NOT_IMPORTED,
 } from './sync-texts';
-import type { ImportQuestion, ImportSource, ProgressSyncState, V1Summary } from './types';
+import type {
+  ImportQuestion,
+  ImportReport,
+  ImportSource,
+  ProgressSyncState,
+  ReportEntry,
+  V1Summary,
+} from './types';
 import { uuidV4, type FillRandom } from './uuid-v4';
 import {
   archiveV1,
@@ -24,10 +32,13 @@ import {
   markAsImported,
   storageImportBody,
   summarizeLab,
+  V1_SECTIONS,
   withdrawImport,
   type ImportBody,
   type ImportTicket,
   type V1Candidate,
+  type V1Parsers,
+  type V1Section,
 } from './v1-import';
 
 // What the engine lends to an import.
@@ -66,6 +77,8 @@ interface ImportSteps {
   sending(ticket: ImportTicket): void;
   notApplied(ticket: ImportTicket): void;
   imported(ticket: ImportTicket): void;
+  // What was left out before sending, which the server cannot report.
+  lost(): readonly ReportEntry[];
 }
 
 const FILE_STEPS: ImportSteps = {
@@ -73,7 +86,31 @@ const FILE_STEPS: ImportSteps = {
   sending: () => undefined,
   notApplied: () => undefined,
   imported: () => undefined,
+  // Método says it from its own plan of the file.
+  lost: () => [],
 };
+
+const AREA_OF: Readonly<Record<V1Section, string>> = {
+  route: 'recorrido',
+  lab: 'laboratorio',
+  campaign: 'campaña',
+  systems: 'Sistemas',
+};
+
+// ADR 0003, decision 4: the parsers drop what they do not know without saying so.
+function lostSections(candidate: V1Candidate, parsers: V1Parsers): ReportEntry[] {
+  return V1_SECTIONS.filter((section) => {
+    const text = candidate.texts[section];
+    if (text === undefined) return false;
+    // Parsed twice: a parser may change its input.
+    const kept = parsers[section](JSON.parse(text));
+    return !isLosslessNormalization(JSON.parse(text), kept);
+  }).map((section) => ({ path: AREA_OF[section], reason: 'not_recognized' }));
+}
+
+function withLost(report: ImportReport, lost: readonly ReportEntry[]): ImportReport {
+  return lost.length === 0 ? report : { ...report, omitted: [...report.omitted, ...lost] };
+}
 
 // A file that is not JSON has no lab to summarize: building the body says it cannot be read.
 function labOf(text: string): unknown {
@@ -158,7 +195,7 @@ export function createImportFlow(dependencies: ImportHost) {
       outcome = await send(build({ ...ticket, confirm: true }));
     }
     if (outcome.kind === 'imported') {
-      state.setState({ lastImport: outcome.report });
+      state.setState({ lastImport: withLost(outcome.report, steps.lost()) });
       steps.imported(ticket);
       await dependencies.askForNews();
       return IMPORTED;
@@ -177,6 +214,7 @@ export function createImportFlow(dependencies: ImportHost) {
         const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
         archiveV1(v1.storage, v1.keys, userId, entry, candidate);
       },
+      lost: () => lostSections(candidate, v1.parsers),
     };
   }
 
