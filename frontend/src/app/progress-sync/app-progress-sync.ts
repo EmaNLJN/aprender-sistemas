@@ -139,7 +139,7 @@ function rememberingTheRefusal(created: ProgressSyncEngine): ProgressSyncEngine 
     ...created,
     answerImport(yes) {
       const question = created.state.getState().importQuestion;
-      if (!yes && question?.stage === 'offer') declineV1();
+      if (!yes && question?.source === 'storage') declineV1();
       return created.answerImport(yes);
     },
   };

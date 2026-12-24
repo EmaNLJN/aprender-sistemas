@@ -120,7 +120,6 @@ const json = (body: unknown) =>
 // Answers the photo and applies every operation of a batch.
 function answeringFetch(sent: unknown[]) {
   return (input: string, init: RequestInit = {}) => {
-    console.log('FETCH', input, init.method, String(init.body).slice(0, 200));
     if (input === '/api/progress') return Promise.resolve(json(PHOTO));
     const batch = JSON.parse(String(init.body)) as { operations: { id: string }[] };
     sent.push(...batch.operations);
@@ -472,6 +471,24 @@ describe('«No es mío»', () => {
       (await visit(41, local, createMemoryStorage())).state.getState().importQuestion,
     ).not.toBeNull();
     expect(local.getItem('taller-laboratorio-v1')).toBe(V1);
+  });
+
+  it.each([
+    ['of the v1 of the browser', 'storage', null],
+    ['of a file from Método', 'export', 'offered'],
+  ] as const)('said to the second question %s', async (_name, source, expected) => {
+    const local = createMemoryStorage();
+    local.setItem('taller-laboratorio-v1', V1);
+    const tab = createMemoryStorage();
+    const first = await visit(41, local, tab);
+    first.state.setState({
+      importQuestion: { source, stage: 'confirm', summary: { solvedCount: 1, lastResultAt: null } },
+    });
+
+    await first.answerImport(false);
+
+    const next = (await visit(41, local, tab)).state.getState().importQuestion;
+    expect(next === null ? null : 'offered').toBe(expected);
   });
 });
 
