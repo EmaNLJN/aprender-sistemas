@@ -88,6 +88,8 @@ services:
     logging: *logging
   scheduler:
     logging: *logging
+  grants-users:
+    logging: *logging
   grants:
     logging: *logging
   executor:

@@ -10,13 +10,16 @@ command -v jq >/dev/null 2>&1 || {
 }
 
 unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES TALLER_PORT TALLER_APP_URL \
-  TALLER_SESSION_COOKIE TALLER_SESSION_SECURE TALLER_DEVICE_COOKIE TALLER_DEVICE_SECURE PUBLIC_HTTP_BIND
+  TALLER_SESSION_COOKIE TALLER_SESSION_SECURE TALLER_DEVICE_COOKIE TALLER_DEVICE_SECURE PUBLIC_HTTP_BIND \
+  PRIVACY_VERSION
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 # Example values only; the real .env is never read.
-secrets='APP_KEY MYSQL_PASSWORD MYSQL_ROOT_PASSWORD LOG_HMAC_KEY EXECUTOR_TOKEN MAIL_DB_PASSWORD BACKUP_DB_PASSWORD'
+role_passwords='APP_DB_PASSWORD RUNS_DB_PASSWORD MAIL_DB_PASSWORD MIGRATE_DB_PASSWORD BACKUP_DB_PASSWORD AUDIT_DB_PASSWORD'
+# MYSQL_PASSWORD stays in the .env of an older installation: nothing may read it anymore.
+secrets="APP_KEY MYSQL_PASSWORD MYSQL_ROOT_PASSWORD LOG_HMAC_KEY EXECUTOR_TOKEN $role_passwords"
 public_required='TALLER_DOMAIN ACME_CONTACT ACME_ACCEPT_TOS BACKUP_DB_PASSWORD BACKUP_AGE_RECIPIENTS BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_BUCKET
   BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY'
 {
@@ -37,6 +40,10 @@ BACKUP_S3_SECRET_ACCESS_KEY=example-secret-key
 ENV
 } > "$work/env"
 
+local_config() {
+  docker compose --env-file "${ENV_FILE:-$work/env}" "$@"
+}
+
 public_config() {
   docker compose --env-file "${ENV_FILE:-$work/env}" -f compose.yaml -f docker/compose.public.yaml config "$@"
 }
@@ -55,6 +62,92 @@ expect() {
   else
     fail "$3"
   fi
+}
+
+value_of() {
+  sed -n "s/^$1=//p" "$work/env"
+}
+
+check_local_services() {
+  model=$(local_config config --format json)
+  expect "$model" '[.services | to_entries[] | select(.value.ports) | .key] == ["taller"]' \
+    'en local sólo taller publica puertos'
+  expect "$model" '[.services.taller.ports[] | "\(.host_ip):\(.published)->\(.target)"] == ["127.0.0.1:8080->8080"]' \
+    'taller publica sólo en 127.0.0.1:8080'
+  expect "$model" '.services | keys == ["executor", "grants", "grants-users", "migrate", "mysql", "php", "scheduler",
+    "taller", "worker-mail", "worker-runs"]' 'al arranque sólo se suma grants-users'
+  expect "$model" '.volumes | keys == ["mysql-data"]' 'el modo local no suma volúmenes'
+  expect "$(local_config --profile ops config --format json)" '.services["db-grants"] != null' \
+    'db-grants existe con el perfil ops'
+}
+
+check_local_order() {
+  model=$(local_config --profile audit config --format json)
+  expect "$model" '.services.migrate.depends_on["grants-users"].condition == "service_completed_successfully"' \
+    'migrate espera a que existan las cuentas'
+  for service in php scheduler worker-runs worker-mail audit; do
+    expect "$model" ".services[\"$service\"].depends_on.grants.condition == \"service_completed_successfully\"" \
+      "$service espera los permisos por tabla"
+  done
+}
+
+# expect_role <model> <service> <user> <password variable>
+expect_role() {
+  expect "$1" ".services[\"$2\"].environment | .DB_USERNAME == \"$3\" and .DB_PASSWORD == \"$(value_of "$4")\"" \
+    "$2 entra como $3"
+}
+
+check_local_roles() {
+  model=$(local_config --profile audit --profile ops config --format json)
+  expect_role "$model" php taller_app APP_DB_PASSWORD
+  expect_role "$model" scheduler taller_app APP_DB_PASSWORD
+  expect_role "$model" migrate taller_migrate MIGRATE_DB_PASSWORD
+  expect_role "$model" worker-runs taller_runs RUNS_DB_PASSWORD
+  expect_role "$model" worker-mail taller_mail MAIL_DB_PASSWORD
+  expect_role "$model" audit taller_audit AUDIT_DB_PASSWORD
+  expect "$model" '[.services[].environment.DB_USERNAME // empty | select(. == "root" or . == "taller")] == []' \
+    'ningún servicio entra como root ni como taller'
+  expect "$model" "[.. | strings | select(contains(\"$(value_of MYSQL_PASSWORD)\"))] == []" \
+    'nada lee MYSQL_PASSWORD'
+  expect "$model" '.services.mysql.environment | has("MYSQL_USER") or has("MYSQL_PASSWORD") | not' \
+    'mysql ya no crea el usuario taller'
+  for name in $role_passwords; do
+    expect "$model" ".services.mysql.environment.$name == \"$(value_of "$name")\"
+      and .services.grants.environment.$name == \"$(value_of "$name")\"" "mysql y grants reciben $name"
+  done
+  expect "$model" '.services.mysql.command | contains(["--binlog-expire-logs-seconds=604800", "--binlog-row-image=MINIMAL"])' \
+    'el binlog vence a los 7 días y guarda lo mínimo'
+}
+
+# expect_web <model> <APP_URL> <session cookie> <secure> <device cookie>
+expect_web() {
+  for service in php migrate scheduler worker-runs worker-mail; do
+    expect "$1" ".services[\"$service\"].environment | .APP_URL == \"$2\" and .SESSION_COOKIE == \"$3\"
+      and .SESSION_SECURE_COOKIE == \"$4\" and .DEVICE_COOKIE_NAME == \"$5\" and .DEVICE_COOKIE_SECURE == \"$4\"" \
+      "$service usa $2 y la cookie $3"
+  done
+}
+
+check_local_web() {
+  model=$(local_config config --format json)
+  expect_web "$model" http://localhost:8080 taller-session false taller-device
+  overridden=$(TALLER_APP_URL=https://x.test TALLER_SESSION_COOKIE=__Host-s TALLER_SESSION_SECURE=true \
+    TALLER_DEVICE_COOKIE=__Host-d TALLER_DEVICE_SECURE=true local_config config --format json)
+  expect_web "$overridden" https://x.test __Host-s true __Host-d
+  for service in php migrate scheduler worker-runs; do
+    expect "$model" ".services[\"$service\"].environment.PRIVACY_VERSION == \"2026-12-dev-2\"" \
+      "$service conserva PRIVACY_VERSION"
+  done
+}
+
+check_profiles() {
+  for profile in dev test stats-bench audit ops sandbox-images; do
+    if local_config --profile "$profile" config --quiet; then
+      echo "ok: el perfil $profile resuelve"
+    else
+      fail "el perfil $profile no resuelve"
+    fi
+  done
 }
 
 check_public_backup() {
@@ -157,8 +250,21 @@ check_public_script() {
     *'TALLER_DOMAIN: taller.example.test'*) echo 'ok: public.sh config muestra el modo público' ;;
     *) fail 'public.sh config no muestra el dominio público' ;;
   esac
+  case "$shown" in
+    *'SESSION_COOKIE: __Host-taller-session'*) echo 'ok: public.sh config usa las cookies públicas' ;;
+    *) fail 'public.sh config no usa las cookies públicas' ;;
+  esac
+  case "$shown" in
+    *'APP_URL: https://taller.example.test'*) echo 'ok: public.sh config usa el APP_URL público' ;;
+    *) fail 'public.sh config no usa el APP_URL público' ;;
+  esac
 }
 
+check_local_services
+check_local_order
+check_local_roles
+check_local_web
+check_profiles
 check_public_backup
 check_public_ports
 check_public_taller
