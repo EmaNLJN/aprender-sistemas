@@ -1,6 +1,5 @@
-/* Cuarenta arranques a la vez desde una misma IP contra el stack (A3, FR-042 y SC-007).
- * Con el stack levantado y la imagen web de A3: node qa/classroom-boot-check.ts
- */
+// Forty starts at once from one IP against the stack (A3, FR-042 and SC-007).
+// With the stack up and the web image of A3: node qa/classroom-boot-check.ts
 import assert from 'node:assert/strict';
 import { chromium, type BrowserContext } from '@playwright/test';
 import { openAccount } from './lib/api-account.ts';
