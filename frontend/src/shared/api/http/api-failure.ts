@@ -18,3 +18,12 @@ export type ApiFailure =
 export type ApiResult =
   | { readonly ok: true; readonly status: number; readonly body: unknown }
   | { readonly ok: false; readonly failure: ApiFailure };
+
+export type ApiDownload =
+  | {
+      readonly ok: true;
+      readonly status: number;
+      readonly blob: Blob;
+      readonly filename: string | null;
+    }
+  | { readonly ok: false; readonly failure: ApiFailure };

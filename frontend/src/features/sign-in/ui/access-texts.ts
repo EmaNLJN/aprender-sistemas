@@ -1,7 +1,4 @@
-export const REQUIRED = 'Completá este campo.';
-export const MISMATCH = 'La confirmación de la contraseña no coincide.';
-export const PASSWORD_HINT =
-  'Entre 15 y 64 caracteres. Puede ser una frase; no hace falta mezclar símbolos.';
+export { MISMATCH, PASSWORD_HINT, REQUIRED } from '../../../shared/ui/form';
 export const EXPIRED_NOTICE = 'Tu sesión venció. Ingresá de nuevo para seguir.';
 export const ASK_NEW_LINK = 'Pedile uno nuevo a quien administra el taller.';
 export const PASSWORD_CHANGED =

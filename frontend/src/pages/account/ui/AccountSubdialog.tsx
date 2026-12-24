@@ -1,0 +1,75 @@
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+
+interface AccountSubdialogProps {
+  readonly title: string;
+  readonly children: ReactNode;
+  readonly busy?: boolean;
+  readonly describedBy?: string;
+  onClose(): void;
+}
+
+const AccountSubdialog = ({
+  title,
+  children,
+  busy = false,
+  describedBy,
+  onClose,
+}: AccountSubdialogProps) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useLayoutEffect(() => {
+    const element = dialogRef.current;
+    const opener = document.activeElement;
+    if (element !== null && !element.open) element.showModal();
+    return () => {
+      // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
+      element?.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+  // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const keepOpen = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', keepOpen);
+    return () => document.removeEventListener('keydown', keepOpen);
+  }, [busy]);
+  return (
+    <dialog
+      ref={dialogRef}
+      className="account-subdialog"
+      aria-labelledby={titleId}
+      aria-describedby={describedBy}
+      onCancel={(event) => {
+        event.stopPropagation();
+        if (busy) event.preventDefault();
+      }}
+      onClose={(event) => {
+        event.stopPropagation();
+        // Any other way out, such as the back gesture: the answer on its way still needs it.
+        if (busy) event.currentTarget.showModal();
+        else onClose();
+      }}
+    >
+      <div className="dialog-content">
+        <div className="dialog-top">
+          <h2 id={titleId}>{title}</h2>
+          <button
+            type="button"
+            className="close-dialog"
+            aria-label="Cerrar"
+            disabled={busy}
+            onClick={() => dialogRef.current?.close()}
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+};
+
+export default AccountSubdialog;

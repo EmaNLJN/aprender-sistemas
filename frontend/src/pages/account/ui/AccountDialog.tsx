@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PrivacyNoticeDialog } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
+import { AccountContext } from '../model/account-context';
+import AccountActions from './AccountActions';
 import SignOutSection from './SignOutSection';
 
 interface AccountDialogProps {
@@ -33,6 +35,9 @@ const AccountDialog = ({ account, onClose, reloadDocument }: AccountDialogProps)
           <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
             Aviso de privacidad
           </button>
+          <AccountContext value={{ account, reloadDocument }}>
+            <AccountActions />
+          </AccountContext>
           <SignOutSection userId={account.id} reloadDocument={reloadDocument} />
           <div className="dialog-actions">
             <button
