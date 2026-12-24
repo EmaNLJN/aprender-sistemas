@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import type { ApiReply } from '../fixtures/api-double';
+import type { SentBatch } from '../fixtures/account-progress';
+import type { ApiDouble, ApiReply } from '../fixtures/api-double';
 import { STUDENT } from '../lib/api-contract';
 import { urls } from '../lib/urls';
 
@@ -78,6 +79,55 @@ for (const { where, shared, offline } of EPISODES) {
     await expect(shell.toast).toHaveText(BACK);
     await page.clock.runFor(120_000);
     expect(await toasts()).toEqual([offline, BACK]);
+  });
+}
+
+const LOST = [
+  {
+    when: 'the server refused them',
+    expected: null,
+    lose: (api: ApiDouble) =>
+      api.on(SYNC, (call) => {
+        const batch = call.body as SentBatch;
+        const answer = api
+          .progressOf(STUDENT.id)
+          .sync({ ...batch, operations: [] }, api.contentVersion);
+        const results = batch.operations.map(({ id }) => ({ id, status: 'rejected' }));
+        return { ...answer, json: { ...(answer.json as object), results } };
+      }),
+  },
+  {
+    when: 'another device erased the progress',
+    expected: /status of 409/,
+    lose: (api: ApiDouble) => api.progressOf(STUDENT.id).reset(1, START.toISOString()),
+  },
+];
+
+for (const { when, expected, lose } of LOST) {
+  test(`coming back says nothing about the changes arriving when ${when}`, async ({
+    shell,
+    project,
+    account,
+    api,
+    page,
+    pageIssues,
+  }) => {
+    pageIssues.expectIssue(/net::ERR_FAILED/, 'the connection is down');
+    if (expected !== null) pageIssues.expectIssue(expected, 'the queue is of an older epoch');
+    const toasts = await recordToasts(page);
+    await page.clock.install({ time: START });
+    api.reply(SYNC, ...DOWN);
+    await shell.goto(urls.view('proyecto'));
+    await project.milestone(MILESTONES[0]).click();
+    await page.clock.runFor(2_500);
+    await expect(shell.toast).toContainText('Sin conexión');
+
+    lose(api);
+    api.reply(SYNC);
+    await comeBackOnline(page);
+    await account.open();
+    await expect(account.progress).toHaveText('Sincronizado con tu cuenta');
+    expect(await toasts()).toHaveLength(1);
   });
 }
 

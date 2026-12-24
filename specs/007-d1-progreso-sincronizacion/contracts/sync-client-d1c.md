@@ -81,6 +81,7 @@ export interface ProgressSyncState {
   readonly lostOnUnload: number; // cola más copia de la época, sólo si viven en memoria
   readonly clockSkewMs: number | null; // reloj del dispositivo menos el del servidor
   readonly rejectedCount: number; // rechazos acumulados hasta acknowledgeRejected()
+  readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
@@ -111,6 +112,8 @@ Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la col
 | `browser` | `localStorage` responde y la cuenta no eligió el modo compartido | En el espacio `taller-v2:<id>:…` | `storageAvailable()` como hoy |
 | `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En la memoria de la pestaña (`sessionStorage`) | `storageAvailable()` en `false`, sin aviso de carga |
 | `blocked` | Leer `localStorage` lanza, no entra un registro, o no hay sesión ni cuenta recordada | En la memoria de la pestaña | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
+
+**Lo aceptado** (`acceptedCount`) sólo crece, con las respuestas de `POST /api/sync` a este documento: cuenta los resultados `applied` y `duplicate`, no los `rejected`, `uuid_reused` ni `stale_content`. Con él F13 sabe que algo de lo que esperaba llegó: la cola vacía no alcanza, porque también la vacían un «Borrar todo» ajeno o un rechazo.
 
 **El desfase** (`clockSkewMs`) sale sólo de las respuestas de `POST /api/sync`: `sentAt − serverTime`, en milisegundos y con signo. Positivo es un reloj adelantado. `GET /api/progress` no lo mueve, así que el `serverTime` de la lectura no importa (research-d1c.md, R9).
 

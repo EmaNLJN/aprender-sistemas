@@ -3048,3 +3048,25 @@ describe('«Salir» while something new is written', () => {
     expect(setup.network.calls.sends).toHaveLength(6);
   });
 });
+
+describe('what the server accepted', () => {
+  it.each([
+    ['applied', 1],
+    ['duplicate', 1],
+    ['rejected', 0],
+    ['uuid_reused', 0],
+    ['stale_content', 0],
+  ] as const)('counts an operation answered «%s» as %i', async (status, counted) => {
+    const { engine, network, local } = await booted();
+    network.sends.push((envelope) => {
+      const outcome = upToDate(envelope);
+      if (outcome.kind !== 'answered') return outcome;
+      const results = envelope.operations.map(({ id }) => ({ id, status }));
+      return { ...outcome, response: { ...outcome.response, results } };
+    });
+    markStep(local, 'rust-1-1');
+    expect(engine.state.getState().acceptedCount).toBe(0);
+    await engine.flushNow();
+    expect(engine.state.getState().acceptedCount).toBe(counted);
+  });
+});

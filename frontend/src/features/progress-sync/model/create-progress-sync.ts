@@ -147,6 +147,7 @@ const INITIAL_STATE: ProgressSyncState = {
   lostOnUnload: 0,
   clockSkewMs: null,
   rejectedCount: 0,
+  acceptedCount: 0,
   accountMismatch: null,
   epochChange: null,
   importQuestion: null,
@@ -161,6 +162,11 @@ interface Projection {
   // Queued changes written over the stores before the rows, which win only where they are newer.
   readonly replayed?: readonly Operation[];
   readonly clocksOver?: (queued: PendingClocks) => PendingClocks;
+}
+
+// What the account holds now: a duplicate had arrived already.
+function countAccepted(results: SyncResponse['results']): number {
+  return results.filter(({ status }) => status === 'applied' || status === 'duplicate').length;
 }
 
 const asQueued = (queued: PendingClocks): PendingClocks => queued;
@@ -784,10 +790,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     });
     projectAnswer(response.changes, answered, refused);
     const rejectedCount = state.getState().rejectedCount + refused.length;
+    const acceptedCount = state.getState().acceptedCount + countAccepted(response.results);
     const status = unsentOperations().length === 0 ? 'synced' : 'pending';
     patch({
       clockSkewMs: sentAtMs - Date.parse(response.serverTime),
       rejectedCount,
+      acceptedCount,
       status,
     });
     if (status !== 'pending') return;
