@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { LabPage, enterLab, type LabWorkshop } from '../../pages/lab';
 import { readLinkQuery } from '../../shared/config/url-grammar';
 import { getContent } from '../content/content';
+import { labHarness } from '../lab/server-execution';
 import {
   announceWith,
   currentLabSession,
@@ -10,7 +11,6 @@ import {
   labApi,
   labCatalog,
   labRunner,
-  programBuilder,
 } from './lab-api';
 
 let root: Root | null = null;
@@ -35,6 +35,7 @@ function mount(
   if (!host) return;
   const language = requestedLanguage === 'go' ? 'go' : 'rust';
   announceWith(toast);
+  void labHarness.refresh();
   const session = enterLab(
     currentLabSession(),
     language,
@@ -56,7 +57,7 @@ function mount(
         catalog={labCatalog}
         workshops={workshops()}
         runner={labRunner}
-        programBuilder={programBuilder}
+        harness={labHarness}
         initialSession={session}
         notify={toast}
         scrollToTop={() => host.scrollIntoView({ block: 'start' })}

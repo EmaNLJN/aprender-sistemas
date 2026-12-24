@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import {
   draftOf,
   ensureRecord,
@@ -9,7 +9,14 @@ import {
   type Exercise,
   type LabRecord,
 } from '../../../../entities/exercise';
-import type { ExerciseRunner, ProgramBuilder } from '../../../../features/run-exercise';
+import {
+  CODE_TOO_LONG_NOTICE,
+  buildServerProgram,
+  exceedsCodeLimit,
+  type ApiRunProgress,
+  type ExerciseRunner,
+} from '../../../../features/run-exercise';
+import type { HarnessHolder } from '../../../../shared/api/content';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import { useCodeEditor } from '../../../../shared/ui/code-editor';
 import { copyText } from '../../lib/copy-text';
@@ -22,6 +29,12 @@ import HintsPanel from './HintsPanel';
 import Review from './Review';
 
 const DRAFT_LIMIT = 30000;
+const PROGRAM_NOTE =
+  'Este es el programa que el taller arma con tu borrador al ejecutar. Incluye la entrada del programa y las comprobaciones. Los números de línea del compilador corresponden a este programa completo. Al ejecutar, cada marca de prueba lleva un código propio de esa ejecución, que acá se muestra con ceros. Podés copiarlo y explorar cómo cada condición produce un resultado.';
+const PROGRAM_UNAVAILABLE =
+  'La vista previa no está disponible ahora: el taller todavía no mandó la plantilla del programa. Ejecutar y revisar sigue funcionando.';
+const COPY_UNAVAILABLE =
+  'Todavía no se puede copiar el programa completo: falta la plantilla del taller.';
 const RESTORE_COPY = {
   title: '¿Volver al código inicial?',
   message:
@@ -36,10 +49,10 @@ const LOAD_SOLUTION_COPY = {
 interface CodePhaseProps {
   exercise: Exercise;
   record: LabRecord;
-  runner: ExerciseRunner;
+  runner: ExerciseRunner<ApiRunProgress>;
   running: boolean;
   runningHere: boolean;
-  programBuilder: ProgramBuilder;
+  harness: Pick<HarnessHolder, 'current' | 'subscribe'>;
   notify: (message: string) => void;
   onPhase: (phase: ExercisePhase) => void;
 }
@@ -50,7 +63,7 @@ const CodePhase = ({
   runner,
   running,
   runningHere,
-  programBuilder,
+  harness,
   notify,
   onPhase,
 }: CodePhaseProps) => {
@@ -59,13 +72,28 @@ const CodePhase = ({
   const customPanelRef = useRef<HTMLDetailsElement>(null);
   const customInputRef = useRef<HTMLTextAreaElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const program = programBuilder(
+  const templates = useSyncExternalStore(harness.subscribe, harness.current);
+  const program = buildServerProgram(
+    templates,
     exercise,
     draftOf(exercise, record),
     normalizeCustomTest(record.customTest),
   );
 
-  const run = () => void runner.run(exercise);
+  const run = () => {
+    if (runner.state.getState().status === 'running') return;
+    const storedRecord = ensureRecord(labStore.getProgress(), exercise.id);
+    if (exceedsCodeLimit(draftOf(exercise, storedRecord))) {
+      notify(CODE_TOO_LONG_NOTICE);
+      return;
+    }
+    void runner.run(exercise);
+  };
+
+  const copyProgram = () => {
+    if (program === null) notify(COPY_UNAVAILABLE);
+    else void copyText(program, notify);
+  };
 
   const writeField = (field: 'draft' | 'customTest', value: string) => {
     ensureRecord(labStore.getProgress(), exercise.id)[field] = value;
@@ -167,7 +195,7 @@ const CodePhase = ({
                 '▷ Ejecutar y revisar'
               )}
             </button>
-            <button className="text-button" onClick={() => void copyText(program, notify)}>
+            <button className="text-button" onClick={copyProgram}>
               Copiar programa completo ↗
             </button>
           </div>
@@ -189,16 +217,13 @@ const CodePhase = ({
           </p>
           <details className="lab-program-preview">
             <summary>Ver el programa completo y sus pruebas</summary>
-            <p>
-              Este es el código que se enviará al ejecutar. Incluye tu borrador, la entrada del
-              programa y las comprobaciones. Los números de línea del compilador corresponden a este
-              programa completo. Podés copiarlo y explorar cómo cada condición produce un resultado.
-            </p>
+            <p id="lab-program-note">{program === null ? PROGRAM_UNAVAILABLE : PROGRAM_NOTE}</p>
             <pre
               id="lab-program-source"
               tabIndex={0}
               aria-label="Programa completo con pruebas"
               translate="no"
+              hidden={program === null}
             >
               {program}
             </pre>

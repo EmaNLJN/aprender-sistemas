@@ -9,7 +9,8 @@ import {
   type ExerciseLanguage,
 } from '../../../entities/exercise';
 import { systemsEngine } from '../../../entities/systems-workshop';
-import type { ExerciseRunner, ProgramBuilder, RunState } from '../../../features/run-exercise';
+import type { ApiRunProgress, ExerciseRunner, RunState } from '../../../features/run-exercise';
+import type { HarnessHolder } from '../../../shared/api/content';
 import type { ExercisePhase } from '../../../shared/config/url-grammar';
 import { navigateTo } from '../lib/browser';
 import { showExercise } from '../model/enter-lab';
@@ -35,8 +36,8 @@ export interface LabPageProps {
   language: ExerciseLanguage;
   catalog: ExerciseCatalog;
   workshops: readonly LabWorkshop[];
-  runner: ExerciseRunner;
-  programBuilder: ProgramBuilder;
+  runner: ExerciseRunner<ApiRunProgress>;
+  harness: Pick<HarnessHolder, 'current' | 'subscribe'>;
   initialSession: LabSession;
   notify: (message: string) => void;
   scrollToTop: () => void;
@@ -44,7 +45,8 @@ export interface LabPageProps {
 }
 
 const selectRevision = (state: { revision: number }) => state.revision;
-const selectRunningId = (state: RunState) => (state.status === 'running' ? state.exerciseId : null);
+const selectRunningId = (state: RunState<ApiRunProgress>) =>
+  state.status === 'running' ? state.exerciseId : null;
 const EMPTY_RECORD = Object.freeze({});
 
 const LabPage = ({
@@ -52,7 +54,7 @@ const LabPage = ({
   catalog,
   workshops,
   runner,
-  programBuilder,
+  harness,
   initialSession,
   notify,
   scrollToTop,
@@ -186,7 +188,7 @@ const LabPage = ({
           runner={runner}
           running={runningId !== null}
           runningHere={runningId === exercise.id}
-          programBuilder={programBuilder}
+          harness={harness}
           notify={notify}
           onPhase={changePhase}
         />
