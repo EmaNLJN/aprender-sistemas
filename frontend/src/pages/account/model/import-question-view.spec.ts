@@ -44,6 +44,10 @@ describe('importViewOf', () => {
     });
   });
 
+  it('shows nothing while the engine winds down an import that was declined', () => {
+    expect(importViewOf(null, { kind: 'sending', declined: true })).toEqual({ kind: 'hidden' });
+  });
+
   it('shows the outcome once the question is closed', () => {
     const outcome = { kind: 'report', report: REPORT } as const;
     expect(importViewOf(null, { kind: 'done', outcome })).toEqual({ kind: 'done', outcome });
