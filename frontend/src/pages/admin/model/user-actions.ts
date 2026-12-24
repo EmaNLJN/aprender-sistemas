@@ -40,7 +40,7 @@ export function changeFor(action: Exclude<UserAction, 'delete'>): UserChange {
   }
 }
 
-export function userActionTexts(action: UserAction, { name, role }: AdminUser): UserActionTexts {
+function textsFor(action: UserAction, { name, role }: AdminUser): UserActionTexts {
   switch (action) {
     case 'disable':
       return {
@@ -88,4 +88,9 @@ export function userActionTexts(action: UserAction, { name, role }: AdminUser): 
         done: '',
       };
   }
+}
+
+export function userActionTexts(action: UserAction, user: AdminUser): UserActionTexts {
+  const texts = textsFor(action, user);
+  return { ...texts, body: [`${user.name} · ${user.email}`, ...texts.body] };
 }
