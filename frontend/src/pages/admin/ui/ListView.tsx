@@ -44,8 +44,10 @@ const ListBody = <Q extends { readonly page: number }, T>({
       </FailureNotice>
     );
   }
-  if (list.page === null) return <p>{texts.loading}</p>;
+  const loading = <p>{texts.loading}</p>;
+  if (list.page === null) return loading;
   if (list.page.items.length === 0) {
+    if (list.loading) return loading;
     return (
       <div className="admin-empty">
         <p>{texts.empty}</p>
@@ -57,7 +59,7 @@ const ListBody = <Q extends { readonly page: number }, T>({
   }
   return (
     <>
-      {list.loading ? <p>{texts.loading}</p> : null}
+      {list.loading ? loading : null}
       {children(list.page.items)}
       <Pagination
         meta={list.page.meta}
