@@ -242,6 +242,7 @@ Se prueban con conexiones lentas desde un contenedor y con un aula simulada desd
 | `limit_conn large_bodies 100` | `/api/sync` (2 MiB) y `/api/runs` (192 KiB) | 200 MiB por IP. Un aula de 40 sincroniza y ejecuta a la vez con 80 |
 | `worker_processes 4` y `mem_limit: 640m` | antes, `auto` y 128 MiB | El tmpfs cuenta como memoria. Con 128 MiB, 3 500 conexiones con la cabecera a medias desde una IP hacían que el sistema matara procesos de Nginx |
 
+- **Medido (2026-12-24), desde una sola IP y a la vez:** 3 importaciones de 23 MiB, 100 sincronizaciones de 2 MB y 3 500 conexiones con la cabecera a medias durante 30 segundos. El disco llegó a 264 de 320 MiB, la memoria a 442 de 640 MiB, no murió ningún proceso de Nginx y otra IP recibió la página las 95 veces que la pidió. `public-check.sh` repite la parte de los cuerpos.
 - **Se cuenta por ruta y no por método:** un `GET` también puede traer cuerpo, y en HTTP/2 sin declararlo.
 - **`/api/runs` pasa a ser una ubicación exacta:** sólo el envío lleva un cuerpo grande; la consulta y la cancelación quedan con el tope general.
 - **Lo que sigue sin cubrir:** varias IP a la vez pueden llenar ese disco, y `limit_conn` no cuenta una conexión hasta que su cabecera llega completa. Es el volumen distribuido que la spec deja fuera de alcance.
