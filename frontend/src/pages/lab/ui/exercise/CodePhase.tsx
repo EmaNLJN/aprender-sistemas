@@ -219,7 +219,7 @@ const CodePhase = ({
           </details>
           <CustomTestPanel
             exercise={exercise}
-            initialValue={viewOf(record).customTest}
+            value={viewOf(record).customTest}
             languageName={languageName}
             panelRef={customPanelRef}
             inputRef={customInputRef}

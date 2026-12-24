@@ -115,7 +115,7 @@ const ReflectPhase = ({
               autoComplete="off"
               maxLength={10000}
               placeholder="Mi primera idea era… Ahora entiendo que… Un caso que tengo que cuidar es…"
-              defaultValue={view.reflection}
+              value={view.reflection}
               onChange={(event) => writeReflection(event.target.value)}
             />
           </label>

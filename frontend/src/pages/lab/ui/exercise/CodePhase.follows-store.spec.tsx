@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { act, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
 import { labStore, type Exercise, type LabRecord } from '../../../../entities/exercise';
@@ -76,6 +77,7 @@ function renderPhase() {
 beforeEach(() => {
   localStorage.clear();
   labStore.reset();
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 describe('the code editor follows the lab store', () => {
@@ -121,5 +123,64 @@ describe('the code editor follows the lab store', () => {
 
     expect(shown()).toBe('');
     expect(screen.getByText('Borrador guardado')).toBeInTheDocument();
+  });
+});
+
+const customInput = () =>
+  screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Tu hipótesis en Rust' });
+const customPanel = () => customInput().closest('details')!;
+const storedCustomTest = () => labStore.getProgress().records['rust-01']?.customTest;
+
+describe('the custom test follows the lab store', () => {
+  it('shows the text that replaced the stored one, and the next key adds to it', async () => {
+    const user = userEvent.setup();
+    renderPhase();
+    await user.type(customInput(), 'viejo');
+
+    arriveFromTheServer({ customTest: 'nuevo' });
+
+    expect(customInput()).toHaveValue('nuevo');
+    await user.type(customInput(), 'z');
+    expect(storedCustomTest()).toBe('nuevoz');
+  });
+
+  it('keeps the cursor where the student types', async () => {
+    const user = userEvent.setup();
+    renderPhase();
+    await user.type(customInput(), 'ac');
+
+    await user.type(customInput(), 'b', { initialSelectionStart: 1, initialSelectionEnd: 1 });
+
+    expect(customInput()).toHaveValue('abc');
+    expect(customInput().selectionStart).toBe(2);
+  });
+
+  it('neither opens nor closes its panel when the text changes', () => {
+    renderPhase();
+
+    arriveFromTheServer({ customTest: 'nuevo' });
+    expect(customPanel().open).toBe(false);
+
+    customPanel().open = true;
+    arriveFromTheServer({ customTest: '' });
+    expect(customInput()).toHaveValue('');
+    expect(customPanel().open).toBe(true);
+  });
+
+  it.each([
+    ['writes the case of the test into an empty field', '', 'true'],
+    ['keeps the case that was there', 'mi caso', 'mi caso'],
+  ])('«Inventar una variante» %s, open, focused and selected', async (_name, before, after) => {
+    const user = userEvent.setup();
+    renderPhase();
+    arriveFromTheServer({ customTest: before });
+
+    await user.click(screen.getByRole('button', { name: 'Inventar una variante ↗' }));
+
+    expect(customInput()).toHaveValue(after);
+    expect(storedCustomTest()).toBe(after);
+    expect(customPanel().open).toBe(true);
+    expect(customInput()).toHaveFocus();
+    expect([customInput().selectionStart, customInput().selectionEnd]).toEqual([0, after.length]);
   });
 });
