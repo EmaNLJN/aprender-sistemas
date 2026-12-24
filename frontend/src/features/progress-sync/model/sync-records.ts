@@ -25,6 +25,9 @@ export interface QueueRecord {
   // Until when each operation that left may still reach the server. Every tab and the next document
   // read it: replacing one of these would leave the newer value nothing to travel behind.
   readonly travelling?: Readonly<Record<string, number>>;
+  // The epoch each operation was made in: only the tab that knows that epoch sends it, and only a
+  // later one sets it aside. One queued before any epoch was known has none.
+  readonly epochs?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {

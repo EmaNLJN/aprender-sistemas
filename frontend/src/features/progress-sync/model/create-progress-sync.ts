@@ -29,6 +29,7 @@ import {
   type ProgressSnapshot,
 } from './progress-snapshot';
 import { dateFollowers, enqueue, nextBatch, settle, type Stamp } from './queue';
+import { operationsOfEpoch, stampEpochs } from './queue-epochs';
 import { reevaluate, unflaggedAnswers } from './reevaluate';
 import {
   emptyAreas,
@@ -75,6 +76,8 @@ export interface AreaStore<S> {
   read(): S;
   apply(state: S): void;
   subscribe(listener: () => void): () => void;
+  // A store this document never opened holds nothing the student did here.
+  isOpen?(): boolean;
   // Runs right before the store merges what another tab saved, with what this tab holds.
   beforeMerge?(listener: (own: S) => void): void;
 }
@@ -165,6 +168,12 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+function knowsLess(mine: CopyRecord, other: CopyRecord | null): boolean {
+  if (other === null) return false;
+  if (mine.epoch !== other.epoch) return mine.epoch < other.epoch;
+  return mine.revision < other.revision;
+}
+
 function isEmptyAreas(areas: ProgressAreas): boolean {
   return sameJson(areas, emptyAreas());
 }
@@ -176,6 +185,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The areas whose next notice brings what another tab saved.
   const merging = new Set<ProgressAreaName>();
   let convergence: unknown = null;
+  // Fields the server refused: the stores keep what was typed until it is typed again.
+  const refusedFields = new Set<string>();
+  // The text of the copy and the queue as last looked at.
+  let seenSpace = '';
   // A store merged while the rows were being written over it.
   let mergedWhileProjecting = false;
   const schedule = createSendSchedule(scheduler, (asks) => void flush(asks));
@@ -239,8 +252,22 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     patch({ mode });
   }
 
+  // The stored copy may be of an epoch this tab has not heard of: what is typed now belongs there.
+  function epochOfNow(): number | null {
+    const stored = readCopy(opened().space, opened().userId);
+    if (stored === null) return epochKnown ? copy.epoch : null;
+    return epochKnown ? Math.max(stored.epoch, copy.epoch) : stored.epoch;
+  }
+
+  // What this document may send or show: nothing made in another epoch than its own.
+  function currentOperations(): Operation[] {
+    return operationsOfEpoch(queueRecord(), copy.epoch);
+  }
+
   function updateQueue(change: (record: QueueRecord) => QueueRecord): void {
-    const next = { ...change(queueRecord()), touchedAt: nowIso() };
+    const before = queueRecord();
+    const changed = { ...change(before), touchedAt: nowIso() };
+    const next = stampEpochs(before, changed, epochOfNow());
     if (!writeRecord(opened().space, QUEUE_KEY, next)) {
       moveToMemory('blocked');
       writeRecord(opened().space, QUEUE_KEY, next);
@@ -255,6 +282,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const untouched = copy.epoch === 1 && copy.revision === 0 && isEmptyAreas(copy.areas);
     if (untouched && !copyStored && queueRecord().operations.length === 0) return;
     copyStored = true;
+    // Another tab may have stored what this one has not heard of yet.
+    if (knowsLess(copy, readCopy(opened().space, copy.userId))) return;
     if (!writeRecord(opened().space, COPY_KEY, copy)) moveToMemory('blocked');
   }
 
@@ -310,6 +339,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function enqueueBodies(bodies: readonly OperationBody[]): void {
     if (bodies.length === 0) return;
+    for (const body of bodies) refusedFields.delete(fieldKeyOf(body));
     updateQueue((record) => ({
       ...record,
       operations: enqueue(record.operations, bodies, onItsWay(record), stamp),
@@ -344,7 +374,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (session === null || baseline === null || discarded) return;
     const merged = merging.delete(area);
     const value = stores[area].read();
-    if (suppressed > 0 || erasing || merged) {
+    const untouched = stores[area].isOpen?.() === false;
+    if (suppressed > 0 || erasing || merged || untouched) {
       baseline = { ...baseline, [area]: value } as ProgressSnapshot;
       if (merged) convergeSoon();
       return;
@@ -413,7 +444,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   // What the stores show is the rows of the copy plus the queue, never the other way around.
   function converge(fromBlank: boolean): void {
-    project(copy.areas, { fromBlank, replayed: queueRecord().operations });
+    project(copy.areas, {
+      fromBlank,
+      replayed: currentOperations(),
+      clocksOver: (queued) => holding(queued, refusedFields),
+    });
   }
 
   function envelopeOf(operations: readonly Operation[], sentAtMs: number): SyncEnvelope {
@@ -460,9 +495,23 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   // The copy is written before the queue is emptied: a failed write leaves the stored queue whole.
-  function setQueueAside(epoch = copy.epoch): void {
-    keepEpochCopy(queueRecord().operations, epoch);
-    updateQueue((record) => ({ ...record, operations: [] }));
+  // True when something was set aside.
+  function setAside(isStale: (operation: Operation) => boolean, epoch: number): boolean {
+    const stale = queueRecord().operations.filter(isStale);
+    if (stale.length === 0) return false;
+    keepEpochCopy(stale, epoch);
+    const gone = new Set(stale.map((operation) => operation.id));
+    updateQueue((record) => ({
+      ...record,
+      operations: record.operations.filter((operation) => !gone.has(operation.id)),
+    }));
+    return true;
+  }
+
+  // Made before `epoch`; `unstamped` answers for the ones made when no epoch was known.
+  function madeBefore(epoch: number, unstamped: boolean): (operation: Operation) => boolean {
+    const { epochs = {} } = queueRecord();
+    return ({ id }) => (epochs[id] === undefined ? unstamped : epochs[id] < epoch);
   }
 
   function epochNotice(resetAt: string | null): void {
@@ -495,18 +544,23 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     );
   }
 
-  // FR-075: a queue of an older epoch is set aside; one of an unknown epoch, only when it holds
-  // something older than the last reset.
+  // FR-075: what was made in an older epoch is set aside; what was made when none was known, only
+  // when something of it is older than the last reset.
   function adoptEpoch(photo: ProgressPhoto, etag: string | null): boolean {
-    const moved = epochKnown ? photo.epoch !== copy.epoch : !queueOutlivedReset(photo);
-    if (moved) setQueueAside(epochKnown ? copy.epoch : photo.epoch - 1);
+    const moved = epochKnown && photo.epoch !== copy.epoch;
+    const unstamped = epochKnown ? moved : !queueOutlivedReset(photo);
+    const aside = setAside(
+      madeBefore(photo.epoch, unstamped),
+      epochKnown && moved ? copy.epoch : photo.epoch - 1,
+    );
+    const rebuilt = moved || (!epochKnown && aside);
     epochKnown = true;
     epochMovedWithoutPhoto = false;
     adoptPhoto(photo, etag);
     lastContactAt = scheduler.now();
-    if (moved) epochNotice(photo.resetAt);
+    if (rebuilt || aside) epochNotice(photo.resetAt);
     regradeFromRows();
-    return moved;
+    return rebuilt;
   }
 
   async function loadPhoto(): Promise<void> {
@@ -532,7 +586,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   async function epochMoved(): Promise<void> {
-    setQueueAside();
+    setAside(madeBefore(copy.epoch + 1, true), copy.epoch);
     epochMovedWithoutPhoto = true;
     await loadPhoto();
   }
@@ -603,7 +657,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     answered: readonly Operation[],
     refused: readonly Operation[],
   ): void {
-    const refusedFields = new Set(refused.map(fieldKeyOf));
+    for (const operation of refused) refusedFields.add(fieldKeyOf(operation));
     const released = new Set(
       answered.map(fieldKeyOf).filter((fieldKey) => !refusedFields.has(fieldKey)),
     );
@@ -665,6 +719,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const { userId } = opened();
     const generation = resets;
     const sentAtMs = scheduler.now();
+    const sentEpoch = copy.epoch;
     const over = departure(batch);
     for (const operation of batch) inFlight.add(operation.id);
     let outcome: SendOutcome;
@@ -680,6 +735,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       return;
     }
     over();
+    // Another tab already moved on from the epoch this request was refused for.
+    if (outcome.kind === 'failed' && outcome.failure.kind === 'epoch-mismatch') {
+      onSpaceChanged();
+      if (copy.epoch > sentEpoch) {
+        schedule.sendSoon();
+        return;
+      }
+    }
     if (outcome.kind === 'answered') {
       handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
       return;
@@ -689,6 +752,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   async function flush(asks: boolean): Promise<void> {
+    onSpaceChanged();
     if (!canSend()) return;
     if (schedule.waitMs() > 0) {
       schedule.postpone(asks);
@@ -702,7 +766,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     // Another tab's request may have landed since this queue was last dated.
     dateQueuedFollowers();
-    const waiting = queueRecord().operations;
+    const waiting = currentOperations();
     const batch = nextBatch(waiting, inFlight, {
       maxOperations: MAX_BATCH_OPERATIONS,
       maxBytes: MAX_BATCH_BYTES,
@@ -865,8 +929,54 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     afterFailure: handleFailure,
   });
 
+  function spaceText(): string {
+    const { space } = opened();
+    try {
+      return `${space.getItem(COPY_KEY)}\n${space.getItem(QUEUE_KEY)}`;
+    } catch {
+      return seenSpace;
+    }
+  }
+
+  // Adopts the copy another tab wrote when it knows as much or more. True when the epoch moved.
+  function adoptStoredCopy(): boolean {
+    const stored = readCopy(opened().space, opened().userId);
+    if (stored === null) return false;
+    const moved = epochKnown && stored.epoch > copy.epoch;
+    if (epochKnown && knowsLess(stored, copy)) return false;
+    copy = stored;
+    epochKnown = true;
+    copyStored = true;
+    // The copy of the epoch that moved answers what the failed photo would have.
+    if (moved) epochMovedWithoutPhoto = false;
+    return moved;
+  }
+
+  // The other tabs share the queue: what this one said about it may no longer be so.
+  function followQueue(): void {
+    refreshCounts();
+    const { status, unsentCount } = state.getState();
+    if (status === 'pending' && unsentCount === 0) patch({ status: 'synced' });
+    if (status === 'synced' && unsentCount > 0) {
+      patch({ status: 'pending' });
+      schedule.afterChange();
+    }
+  }
+
   function onSpaceChanged(): void {
-    if (session !== null && !stopped) refreshCounts();
+    if (!booted || stopped || erasing || state.getState().busy === 'reset') return;
+    const text = spaceText();
+    if (text === seenSpace) return;
+    seenSpace = text;
+    const previous = copy.epoch;
+    const moved = adoptStoredCopy();
+    const aside = setAside(madeBefore(copy.epoch, false), previous);
+    if (moved || aside) {
+      epochCopy = readEpochCopy(opened().space) ?? epochCopy;
+      if (epochCopy !== null) epochNotice(copy.resetAt);
+    }
+    converge(moved);
+    followQueue();
   }
 
   // What the browser holds goes away with the choice: the queue, the copy and the older epoch stay
@@ -904,6 +1014,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (state.getState().status === 'offline') schedule.askSoon();
     },
     onVisible() {
+      onSpaceChanged();
       if (scheduler.now() - lastContactAt > MINUTE_MS) void flush(true);
     },
     onHidden() {
@@ -913,7 +1024,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (session === null || stopped || outdated || waitingForSignIn) return;
       if (!epochKnown || epochMovedWithoutPhoto) return;
       dateQueuedFollowers();
-      const batch = nextBatch(queueRecord().operations, new Set(), {
+      const batch = nextBatch(currentOperations(), new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
       });

@@ -59,6 +59,7 @@ export function areaStore<S>(
   }
 
   return {
+    isOpen,
     read: () => (isOpen() ? cloneJson(area.readOpen()) : stored()),
     apply(state) {
       if (isOpen()) {
