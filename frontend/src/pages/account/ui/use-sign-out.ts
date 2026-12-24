@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import type { ProgressSync } from '../../../features/progress-sync';
+import type { ProgressSync, ProgressSyncState } from '../../../features/progress-sync';
 import {
   signOut,
   useSignOutProgress,
@@ -29,21 +29,47 @@ interface SignOutOptions {
   focusWithoutButton(): void;
 }
 
-// Another tab may turn the shared computer on while the question is open.
-function useKeptInBrowser(sync: ProgressSync | null): boolean {
+// The engine goes on while the question is open, and so do the other tabs.
+function useEngineState(sync: ProgressSync | null): ProgressSyncState | null {
   const subscribe = useCallback(
     (changed: () => void) => sync?.state.subscribe(changed) ?? (() => undefined),
     [sync],
   );
-  return useSyncExternalStore(
-    subscribe,
-    () => sync === null || sync.state.getState().mode === 'browser',
-  );
+  return useSyncExternalStore(subscribe, () => sync?.state.getState() ?? null);
 }
 
-function asItStands(asked: SignOutQuestionState, inBrowser: boolean): SignOutQuestionState {
-  const keepable = asked.left.keepable && inBrowser;
-  return { ...asked, left: { ...asked.left, keepable } };
+// The statuses that say why something is still here; each one names its reason.
+const TROUBLES: readonly (string | null)[] = ['offline', 'signed-out', 'error', 'outdated'];
+
+function reasonNow(engine: ProgressSyncState, asked: string): string {
+  if (engine.accountMismatch !== null) return 'account-changed';
+  return TROUBLES.includes(engine.status) ? String(engine.status) : asked;
+}
+
+// With the engine not running there is nothing newer than what was asked.
+function asItStands(
+  asked: SignOutQuestionState,
+  engine: ProgressSyncState | null,
+): SignOutQuestionState {
+  if (engine === null) return asked;
+  const keepable = asked.left.keepable && engine.mode === 'browser';
+  const reason = reasonNow(engine, asked.left.reason);
+  const count = engine.unsentCount || asked.left.count;
+  return { ...asked, left: { count, reason, keepable } };
+}
+
+// Everything arrived, so the sign-out goes on as the person asked. With another account in the
+// session, what waits in the browser is safe: the sign-out gets its 409, which says so.
+function nothingToAsk({ accountMismatch, mode, status, unsentCount }: ProgressSyncState): boolean {
+  if (accountMismatch !== null) return mode === 'browser';
+  return status === 'synced' && unsentCount === 0;
+}
+
+// Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
+function isAwayFrom(button: HTMLButtonElement | null): boolean {
+  if (button === null) return true;
+  const dialog = document.activeElement?.closest('dialog') ?? null;
+  return dialog !== null && dialog !== button.closest('dialog');
 }
 
 const useSignOut = ({
@@ -57,29 +83,40 @@ const useSignOut = ({
   const progress = useSignOutProgress();
   const countdown = useRetryCountdown();
   const { question, ask, answer } = useSignOutQuestion();
-  const inBrowser = useKeptInBrowser(sync);
+  const engine = useEngineState(sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const interruptedRef = useRef(false);
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
-  // The session is of another account: the sign-out gets its 409, which says so and discards nothing.
   useEffect(
     () =>
-      sync?.state.subscribe(({ accountMismatch }) => {
-        if (accountMismatch !== null) answer('keep');
+      sync?.state.subscribe((state) => {
+        if (nothingToAsk(state)) answer('keep');
       }),
     [sync, answer],
   );
 
   const choose = (left: SignOutLeftover): Promise<SignOutAnswer> => {
-    if (sync !== null && sync.state.getState().accountMismatch !== null) {
+    if (left.keepable && sync !== null && sync.state.getState().accountMismatch !== null) {
       return Promise.resolve('keep');
     }
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
-    return ask({ left, downloadable });
+    const interrupting = isAwayFrom(buttonRef.current);
+    interruptedRef.current = interrupting;
+    return ask({ left, downloadable, interrupting });
+  };
+
+  // The closing question gave the focus back where it was, unless that place is gone.
+  const focusAfterStaying = (): void => {
+    const restored = interruptedRef.current && document.activeElement !== document.body;
+    if (restored) return;
+    if (buttonRef.current === null) focusWithoutButton();
+    else buttonRef.current.focus();
   };
 
   const leave = useGuardedSubmit(async () => {
+    interruptedRef.current = false;
     setFailure(null);
     const outcome = await signOut({
       client,
@@ -96,8 +133,7 @@ const useSignOut = ({
     if (outcome.kind === 'stayed') {
       // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- a disabled button cannot take the focus
       flushSync(() => setPhase(null));
-      if (buttonRef.current === null) focusWithoutButton();
-      else buttonRef.current.focus();
+      focusAfterStaying();
       return;
     }
     const description = describeFailure(outcome.failure, []);
@@ -106,6 +142,12 @@ const useSignOut = ({
     onFailed();
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
   });
+
+  const stopCountdown = countdown.stop;
+  const forgetFailure = useCallback((): void => {
+    setFailure(null);
+    stopCountdown();
+  }, [stopCountdown]);
 
   const download = (): void => {
     const file = sync?.downloadUnsent();
@@ -118,7 +160,8 @@ const useSignOut = ({
     waiting: countdown.waiting,
     buttonRef,
     leave,
-    question: question === null ? null : asItStands(question, inBrowser),
+    forgetFailure,
+    question: question === null ? null : asItStands(question, engine),
     answer,
     download,
   };

@@ -8,6 +8,7 @@ export interface SignOutContextValue {
   readonly waiting: boolean;
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   leave(): Promise<void>;
+  forgetFailure(): void;
   reloadDocument(): void;
 }
 

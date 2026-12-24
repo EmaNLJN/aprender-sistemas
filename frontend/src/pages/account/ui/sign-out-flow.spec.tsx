@@ -1,13 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { sessionStore } from '../../../entities/session';
 import { ProgressSyncContext } from '../../../features/progress-sync';
 import { SignOutProgressContext, type SignOutProgress } from '../../../features/sign-in';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory';
 import AccountMenu from './AccountMenu';
-import { installDialogMethods } from './dialog-methods.fixture';
 import { fakeProgressSync } from './progress-sync.fixture';
 import { ANA } from './render-account';
 
@@ -17,13 +17,9 @@ type Flushed = Awaited<ReturnType<SignOutProgress['flushNow']>>;
 
 const LEFT: Flushed = { kind: 'left', count: 2, reason: 'offline', keepable: true };
 
-let restoreDialogs: () => void;
 let entryHost: HTMLElement;
 
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 beforeEach(() => {
   entryHost = document.createElement('div');
   document.body.append(entryHost);
@@ -36,7 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => entryHost.remove());
 
-function renderMenu(logoutStatus = 204) {
+function renderMenu(logoutStatus = 204, headers?: Record<string, string>) {
   const events: string[] = [];
   let finishFlush: (outcome: Flushed) => void = () => undefined;
   const progress: SignOutProgress = {
@@ -51,7 +47,7 @@ function renderMenu(logoutStatus = 204) {
     fetch: async () => {
       events.push('logout');
       if (logoutStatus === 204) return new Response(null, { status: 204 });
-      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus });
+      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus, headers });
     },
     readCookies: () => 'XSRF-TOKEN=abc',
   });
@@ -138,7 +134,99 @@ describe('«Salir» when «Tu cuenta» is closed while the changes are on their 
   });
 });
 
+describe('a «Salir» that failed, once «Tu cuenta» is closed', () => {
+  async function failAndReopen(status: number, headers?: Record<string, string>) {
+    const menu = renderMenu(status, headers);
+    await menu.open();
+    await menu.click('Salir');
+    await menu.finishFlush({ kind: 'sent' });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await menu.click('Volver al taller');
+    await menu.open();
+    return menu;
+  }
+
+  it('is forgotten when it opens again', async () => {
+    await failAndReopen(500);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeEnabled();
+  });
+
+  it('is forgotten with the wait of its rate limit', async () => {
+    await failAndReopen(429, { 'Retry-After': '60' });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeEnabled();
+  });
+});
+
+const heading = () => screen.getByRole('heading', { name: TITLE });
+
+describe('the question of «Salir» when it interrupts', () => {
+  async function interrupted() {
+    const editor = document.createElement('textarea');
+    document.body.append(editor);
+    const menu = renderMenu();
+    await leaveAndClose(menu);
+    editor.focus();
+    await menu.finishFlush(LEFT);
+    return { menu, editor };
+  }
+
+  afterEach(() => document.querySelectorAll('textarea').forEach((editor) => editor.remove()));
+
+  it('takes the focus on its title, so no key meant for the page answers it', async () => {
+    await interrupted();
+
+    expect(heading()).toHaveFocus();
+  });
+
+  it('gives the focus back where it was', async () => {
+    const { menu, editor } = await interrupted();
+
+    await menu.click('Volver al taller');
+
+    expect(editor).toHaveFocus();
+  });
+
+  it('gives it to «Tu cuenta» when that place is gone', async () => {
+    const { menu, editor } = await interrupted();
+    editor.remove();
+
+    await menu.click('Volver al taller');
+
+    expect(menu.entry()).toHaveFocus();
+  });
+
+  it('does the same over a dialog of «Tu cuenta»', async () => {
+    const menu = renderMenu();
+    await menu.open();
+    await menu.click('Salir');
+    await menu.click('Cambiar la contraseña');
+    const field = screen.getByLabelText('Contraseña actual');
+    field.focus();
+
+    await menu.finishFlush(LEFT);
+    expect(heading()).toHaveFocus();
+    await act(async () => heading().closest('dialog')!.close());
+
+    expect(field).toHaveFocus();
+  });
+});
+
 describe('the question of «Salir» over «Tu cuenta»', () => {
+  it('starts on the way back, after the click on «Salir»', async () => {
+    const menu = renderMenu();
+    await menu.open();
+    await menu.click('Salir');
+
+    await menu.finishFlush(LEFT);
+
+    const asked = screen.getByRole('dialog', { name: TITLE });
+    expect(within(asked).getByRole('button', { name: 'Volver al taller' })).toHaveFocus();
+  });
+
   it('closes without closing «Tu cuenta», and the focus goes back to «Salir»', async () => {
     const menu = renderMenu();
     await menu.open();

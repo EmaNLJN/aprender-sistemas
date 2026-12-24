@@ -877,6 +877,27 @@ describe('«Salir», through the port of the account screens', () => {
     },
   );
 
+  it.each(['with', 'without'])(
+    'discards its own and leaves the other account remembered, %s the engine running',
+    async (engine) => {
+      const local = browserWith({
+        'taller-v2:41:cola': QUEUED_NOTE,
+        'taller-v2:52:cola': QUEUED_NOTE,
+      });
+      Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+      const { page, environment, port } = await signingOut(local);
+      if (engine === 'with') await page.bootProgressSync(41, environment);
+      // The other account signed in to this browser since.
+      local.setItem('taller-v2-cuenta', '52');
+
+      port.afterSignOut('discard');
+
+      expect(keysWithPrefix(local, 'taller-v2:41:')).toEqual([]);
+      expect(local.getItem('taller-v2:52:cola')).toBe(QUEUED_NOTE);
+      expect(local.getItem('taller-v2-cuenta')).toBe('52');
+    },
+  );
+
   it('waits for the engine that is booting and lets it send', async () => {
     const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
     const sent: unknown[] = [];

@@ -182,6 +182,44 @@ describe('signOut with the progress of the account', () => {
     expect(events).toEqual(['flush', 'after keep']);
   });
 
+  const anotherAccount = {
+    status: 409,
+    json: { message: 'La sesión cambió de cuenta: recargá la página.', code: 'account_mismatch' },
+  };
+
+  it.each([
+    ['discard', ['flush', 'after discard']],
+    ['keep', ['flush']],
+  ] as const)(
+    'with another account in the session, «%s» still fails and applies only a discard',
+    async (answer, done) => {
+      const { client } = clientWith([anotherAccount]);
+      const { progress, events } = progressThat(2);
+      const choose = async () => answer;
+      const forgetContentCopy = vi.fn(forget);
+      const outcome = await signOut({
+        client,
+        userId: 41,
+        forgetContentCopy,
+        progress,
+        choose,
+      });
+      expect(outcome).toMatchObject({ kind: 'failed', failure: { code: 'account_mismatch' } });
+      expect(events).toEqual(done);
+      expect(forgetContentCopy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps what was to be discarded when the sign-out fails for another reason', async () => {
+    const { client } = clientWith([
+      { status: 500, json: { message: 'Falló.', code: 'server_error' } },
+    ]);
+    const { progress, events } = progressThat(2);
+    const choose = async () => 'discard' as const;
+    await signOut({ client, userId: 41, forgetContentCopy: forget, progress, choose });
+    expect(events).toEqual(['flush']);
+  });
+
   it('discards nothing when the sign-out fails', async () => {
     const { client } = clientWith(['network-error']);
     const { progress, events } = progressThat(0);

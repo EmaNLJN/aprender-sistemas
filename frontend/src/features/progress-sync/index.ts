@@ -30,7 +30,7 @@ export type { ProgressContext, ProgressSnapshot } from './model/progress-snapsho
 export { LANGUAGES, type Language } from './model/operations';
 export { readV1Candidate } from './model/v1-import';
 export type { V1Keys, V1Parsers } from './model/v1-import';
-export { BUSY, IMPORTED } from './model/sync-texts';
+export { BUSY, IMPORTED, UNSENT_FILE_FORMAT } from './model/sync-texts';
 export { ProgressSyncContext, useProgressSync } from './ui/progress-sync-context';
 export { watchSyncToasts } from './ui/sync-toasts';
 export { watchUnloadGuard } from './ui/unload-guard';

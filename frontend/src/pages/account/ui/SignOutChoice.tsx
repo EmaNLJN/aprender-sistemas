@@ -3,16 +3,17 @@ import { useId } from 'react';
 interface SignOutChoiceProps {
   readonly label: string;
   readonly hint: string;
+  readonly emphasis?: 'dark' | 'secondary';
   onChoose(): void;
 }
 
-const SignOutChoice = ({ label, hint, onChoose }: SignOutChoiceProps) => {
+const SignOutChoice = ({ label, hint, emphasis = 'secondary', onChoose }: SignOutChoiceProps) => {
   const hintId = useId();
   return (
     <div className="sign-out-choice">
       <button
         type="button"
-        className="button secondary"
+        className={`button ${emphasis}`}
         aria-describedby={hintId}
         onClick={onChoose}
       >

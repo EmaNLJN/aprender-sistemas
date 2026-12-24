@@ -37,6 +37,7 @@ export type SignOutOutcome =
 
 const UNAUTHENTICATED = 401;
 const ACCOUNT_DISABLED = 'account_disabled';
+const ACCOUNT_MISMATCH = 'account_mismatch';
 const SIGN_OUT_FAILED = 'No pudimos cerrar la sesión.';
 
 export function signOutFailureMessages(description: FailureDescription): readonly string[] {
@@ -50,6 +51,12 @@ function alreadySignedOut(failure: ApiFailure): boolean {
   if (failure.kind === 'signed-out') return true;
   if (failure.kind !== 'response') return false;
   return failure.status === UNAUTHENTICATED || failure.code === ACCOUNT_DISABLED;
+}
+
+// With another account in the session this one is signed out already: what the person chose to
+// lose goes now, though the logout fails and says so.
+function losesAnyway(failure: ApiFailure, choice: SignOutChoice): boolean {
+  return choice === 'discard' && failure.kind === 'response' && failure.code === ACCOUNT_MISMATCH;
 }
 
 // FR-068 of D1: the queue goes before the sign-out. Only the person discards (F13): «keep» also
@@ -82,6 +89,7 @@ export async function signOut({
   onPhase?.('leaving');
   const result = await client.send('POST', '/api/auth/logout', undefined, { asUser: userId });
   if (!result.ok && !alreadySignedOut(result.failure)) {
+    if (losesAnyway(result.failure, choice)) progress?.afterSignOut(choice);
     return { kind: 'failed', failure: result.failure };
   }
   progress?.afterSignOut(choice);

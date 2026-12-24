@@ -44,7 +44,11 @@ export function assertImportSize(size: number): void {
   if (size > MAX_IMPORT_BYTES) throw new Error('El archivo supera el tamaño permitido (10 MB).');
 }
 
+// A file the workshop knows it cannot take: its message is the whole notice.
+export class ImportRefusal extends Error {}
+
 export function importFailureNotice(error: unknown): string {
+  if (error instanceof ImportRefusal) return error.message;
   const reason =
     error instanceof SyntaxError ? 'el archivo no contiene JSON válido.' : (error as Error).message;
   return 'No se pudo importar: ' + reason;

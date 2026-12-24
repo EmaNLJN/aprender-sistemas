@@ -215,6 +215,34 @@ test.describe('«Salir» with changes that did not leave', () => {
     expect(dialogs).toEqual([]);
   });
 
+  test('the downloaded copy is refused by «Importar una copia», before anything is sent', async ({
+    api,
+    shell,
+    project,
+    account,
+    method,
+    storage,
+    page,
+  }) => {
+    await storage.seedRaw({ [SHARED_MODE]: '1' });
+    await leaveWithAChange(api, { shell, project, account });
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      account.questionButton('Descargar una copia').click(),
+    ]);
+    const text = await readFile((await download.path())!, 'utf8');
+    await account.questionButton('Volver al taller').click();
+    await account.button('Volver al taller').click();
+
+    await shell.openFromMenu('metodo');
+    await method.importCopy(text);
+
+    await expect(shell.toast).toHaveText(
+      'Ese archivo es una copia de cambios sin enviar: el taller no lo puede importar.',
+    );
+    expect(api.callsTo('POST /api/progress/import')).toHaveLength(0);
+  });
+
   test('«Volver al taller» and Esc keep the session, the changes and the focus', async ({
     api,
     shell,
@@ -340,6 +368,43 @@ for (const { computer, stored, choice } of [
   });
 }
 
+test('the question that interrupts takes no key meant for the page, and gives the focus back', async ({
+  api,
+  shell,
+  account,
+  method,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(OFFLINE_ISSUE, 'the sync cannot reach the server');
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.on(SYNC, async () => {
+    await held;
+    return OFFLINE;
+  });
+  await shell.goto(urls.view('metodo'));
+  await method.nextNote.fill('una nota');
+  await account.open();
+  await account.signOut();
+  await account.button('Volver al taller').click();
+  await method.learnedNote.click();
+  await page.keyboard.type('hoy entendí');
+
+  release();
+  const title = account.question.getByRole('heading');
+  await expect(title).toBeFocused();
+  await page.keyboard.type(' el préstamo\n');
+  await expect(account.question).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(account.question).toBeHidden();
+  await expect(method.learnedNote).toBeFocused();
+  expect(api.callsTo(LOGOUT)).toHaveLength(0);
+});
+
 test('a sign-out that fails with «Tu cuenta» closed opens it again on the error', async ({
   api,
   shell,
@@ -368,6 +433,37 @@ test('a sign-out that fails with «Tu cuenta» closed opens it again on the erro
   const alert = account.dialog.getByRole('alert');
   await expect(alert).toContainText('No pudimos cerrar la sesión.');
   await expect(alert).toBeFocused();
+});
+
+test('with another account in the session, «Salir sin enviarlos» leaves nothing of the first', async ({
+  api,
+  shell,
+  project,
+  account,
+  storage,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 409/, 'the session is of another account');
+  await storage.seedRaw({ [SHARED_MODE]: '1' });
+  api.reply(LOGOUT, { status: 409, json: errorBody('account_mismatch') });
+  await shell.goto(urls.view('proyecto'));
+  api.account = { ...STUDENT, id: 52, name: 'Beto', email: 'beto@x.com' };
+  await project.milestone(FIRST).check();
+  await account.open();
+  await expect(account.progress).toHaveText('La sesión cambió de cuenta');
+  await account.signOut();
+  await expect(account.question).toContainText('la sesión cambió de cuenta');
+  expect(await tabKeys(page)).not.toEqual([]);
+
+  await account.questionButton('Salir sin enviarlos').click();
+
+  await expect(account.dialog.getByRole('alert')).toContainText(
+    'La sesión cambió de cuenta: recargá la página.',
+  );
+  await expect(account.button('Recargar')).toBeVisible();
+  expect(keysOfTheAccount(await storage.rawSnapshot())).toEqual([]);
+  expect(await tabKeys(page)).toEqual([]);
 });
 
 test('with the session over, asks because of it and cleans after the 401', async ({

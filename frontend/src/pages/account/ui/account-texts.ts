@@ -30,6 +30,8 @@ export const KEEP_AND_LEAVE_HINT =
 export const DISCARD_AND_LEAVE = 'Descartarlos y salir';
 export const DISCARD_AND_LEAVE_HINT = 'Se pierden y no se pueden recuperar.';
 export const DOWNLOAD_COPY = 'Descargar una copia';
+export const DOWNLOAD_COPY_HINT =
+  'Es un archivo para guardar aparte: el taller no lo puede volver a importar.';
 export const LEAVE_UNSENT = 'Salir sin enviarlos';
 export const LEAVE_UNSENT_HINT = 'Se pierden: en este navegador no queda nada guardado.';
 export const BACK_TO_WORKSHOP = 'Volver al taller';
@@ -37,6 +39,7 @@ export const BACK_TO_WORKSHOP = 'Volver al taller';
 const UNSENT_REASONS: Readonly<Record<string, string>> = {
   offline: 'no hay conexión con el taller',
   'signed-out': 'tu sesión venció',
+  'account-changed': 'la sesión cambió de cuenta',
 };
 
 export function unsentChanges(count: number, reason: string): string {
@@ -45,3 +48,4 @@ export function unsentChanges(count: number, reason: string): string {
 }
 export const SENDING_CHANGES = 'Enviando tus cambios…';
 export const PROGRESS_LABEL = 'Tu progreso';
+export const ANOTHER_ACCOUNT_LINE = 'La sesión cambió de cuenta';

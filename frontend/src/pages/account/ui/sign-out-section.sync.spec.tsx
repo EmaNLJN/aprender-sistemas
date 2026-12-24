@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { ProgressSyncContext, type ProgressSyncState } from '../../../features/progress-sync';
 import {
   SignOutProgressContext,
@@ -10,7 +11,6 @@ import {
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
-import { installDialogMethods } from './dialog-methods.fixture';
 import { fakeProgressSync } from './progress-sync.fixture';
 import SignOutFlow from './SignOutFlow';
 import SignOutSection from './SignOutSection';
@@ -23,11 +23,7 @@ const FILE = { fileName: 'taller-cambios-sin-enviar.json', text: '{}' };
 
 type Flushed = Awaited<ReturnType<SignOutProgress['flushNow']>>;
 
-let restoreDialogs: () => void;
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 beforeEach(() => vi.mocked(downloadJsonFile).mockClear());
 
 function left(overrides: Partial<SignOutLeftover> = {}): Flushed {
@@ -35,7 +31,7 @@ function left(overrides: Partial<SignOutLeftover> = {}): Flushed {
 }
 
 function renderSignOut(state: Partial<ProgressSyncState> = {}, logoutStatus = 204) {
-  const { sync, store } = fakeProgressSync(state);
+  const { sync, store } = fakeProgressSync({ status: 'offline', unsentCount: 2, ...state });
   const events: string[] = [];
   let finishFlush: (outcome: Flushed) => void = () => undefined;
   let finishLogout: () => void = () => undefined;
@@ -239,6 +235,87 @@ describe('«Salir» with changes that did not leave', () => {
   });
 });
 
+describe('the question of «Salir» while the engine goes on', () => {
+  it('says what is left and why, as it changes', async () => {
+    const section = renderSignOut();
+    await section.leave();
+    await section.finishFlush(left());
+
+    act(() => section.store.setState({ status: 'error', unsentCount: 3 }));
+
+    expect(
+      screen.getByText('3 cambios no se pudieron enviar: el taller no responde.'),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps what it said while the engine is trying again', async () => {
+    const section = renderSignOut();
+    await section.leave();
+    await section.finishFlush(left());
+
+    act(() => section.store.setState({ status: 'pending' }));
+
+    expect(
+      screen.getByText('2 cambios no se pudieron enviar: no hay conexión con el taller.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['in the browser', 'browser'],
+    ['in memory', 'shared'],
+  ] as const)('leaves by itself when everything arrives, %s', async (_name, mode) => {
+    const section = renderSignOut({ mode });
+    await section.leave();
+    await section.finishFlush(left({ keepable: mode === 'browser' }));
+
+    await act(async () => section.store.setState({ status: 'synced', unsentCount: 0 }));
+    expect(question()).toBeNull();
+    await section.finishLogout();
+
+    expect(section.events).toEqual(['flush', 'logout', 'after keep']);
+    expect(section.reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('stays as asked when the engine never ran', async () => {
+    const section = renderSignOut({ status: null, unsentCount: 0 });
+    await section.leave();
+    await section.finishFlush(left({ reason: 'error' }));
+
+    act(() => section.store.setState({ clockSkewMs: 1 }));
+
+    expect(
+      screen.getByText('2 cambios no se pudieron enviar: el taller no responde.'),
+    ).toBeInTheDocument();
+    expect(section.events).toEqual(['flush']);
+  });
+});
+
+describe('«Salir» in memory with another account in the session', () => {
+  const REASON = '2 cambios no se pudieron enviar: la sesión cambió de cuenta.';
+
+  it('asks, because nothing can be kept for later', async () => {
+    const section = renderSignOut({ mode: 'shared', accountMismatch: { lostOnReload: 2 } });
+    await section.leave();
+
+    await section.finishFlush(left({ keepable: false, reason: 'account-changed' }));
+
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(button('Salir sin enviarlos')).toBeEnabled();
+    expect(section.events).toEqual(['flush']);
+  });
+
+  it('keeps the open question and changes its reason when the account changes', async () => {
+    const section = renderSignOut({ mode: 'shared', status: 'offline', unsentCount: 2 });
+    await section.leave();
+    await section.finishFlush(left({ keepable: false }));
+
+    await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
+
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(section.events).toEqual(['flush']);
+  });
+});
+
 describe('«Tu progreso» in «Tu cuenta»', () => {
   it.each([
     ['synced', 'Sincronizado con tu cuenta'],
@@ -261,6 +338,15 @@ describe('«Tu progreso» in «Tu cuenta»', () => {
 
     expect(screen.getByRole('definition')).toHaveTextContent('Sincronizado con tu cuenta');
   });
+
+  it.each(['pending', 'synced', null] as const)(
+    'says the session changed account, over a %s status',
+    (status) => {
+      renderSignOut({ status, accountMismatch: { lostOnReload: 0 } });
+
+      expect(screen.getByRole('definition')).toHaveTextContent('La sesión cambió de cuenta');
+    },
+  );
 
   it('is not there before the engine says anything', () => {
     renderSignOut({ status: null });

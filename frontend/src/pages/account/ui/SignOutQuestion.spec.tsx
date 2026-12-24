@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { installDialogMethods } from './dialog-methods.fixture';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import SignOutQuestion from './SignOutQuestion';
 import type { SignOutQuestionState } from './use-sign-out-question';
 
@@ -11,17 +11,14 @@ const KEPT_HINT =
 const DISCARD_HINT = 'Se pierden y no se pueden recuperar.';
 const UNSENT_HINT = 'Se pierden: en este navegador no queda nada guardado.';
 
-let restoreDialogs: () => void;
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 
 function questionAbout(
   left: Partial<SignOutQuestionState['left']> = {},
   downloadable = false,
 ): SignOutQuestionState {
-  return { left: { count: 2, reason: 'offline', keepable: true, ...left }, downloadable };
+  const asked = { count: 2, reason: 'offline', keepable: true, ...left };
+  return { left: asked, downloadable, interrupting: false };
 }
 
 function renderQuestion(question: SignOutQuestionState) {
@@ -40,17 +37,47 @@ describe('the question of «Salir» about what was not sent', () => {
     [1, 'signed-out', '1 cambio no se pudo enviar: tu sesión venció.'],
     [3, 'error', '3 cambios no se pudieron enviar: el taller no responde.'],
     [2, 'outdated', '2 cambios no se pudieron enviar: el taller no responde.'],
-    [2, 'account-changed', '2 cambios no se pudieron enviar: el taller no responde.'],
+    [2, 'account-changed', '2 cambios no se pudieron enviar: la sesión cambió de cuenta.'],
   ])('says that %s changes stayed because of «%s»', (count, reason, text) => {
     renderQuestion(questionAbout({ count, reason }));
 
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it('describes itself with how many stayed and why', () => {
+    const { dialog } = renderQuestion(questionAbout());
+
+    expect(dialog).toHaveAccessibleDescription(
+      '2 cambios no se pudieron enviar: no hay conexión con el taller.',
+    );
+  });
+
+  it('closes with its cross, as the other dialogs of «Tu cuenta»', async () => {
+    const { answer } = renderQuestion(questionAbout());
+
+    await userEvent.setup().click(button('Cerrar'));
+
+    expect(answer).toHaveBeenCalledWith('stay');
+  });
+
   it('starts on the way back', () => {
     renderQuestion(questionAbout());
 
     expect(button('Volver al taller')).toHaveFocus();
+  });
+
+  it('starts on the title when it interrupts, whatever the browser focuses first', () => {
+    const open = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+      this.querySelector('button')!.focus();
+    });
+
+    renderQuestion({ ...questionAbout(), interrupting: true });
+
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
+    open.mockRestore();
   });
 
   it.each([
@@ -101,6 +128,14 @@ describe('the question of «Salir» about what was not sent', () => {
     expect(download).toHaveBeenCalledOnce();
     expect(answer).not.toHaveBeenCalled();
     expect(dialog.open).toBe(true);
+  });
+
+  it('says that the copy cannot be imported back', () => {
+    renderQuestion(questionAbout({ keepable: false }, true));
+
+    expect(button('Descargar una copia')).toHaveAccessibleDescription(
+      'Es un archivo para guardar aparte: el taller no lo puede volver a importar.',
+    );
   });
 
   it('offers no copy when there is nothing to download', () => {
