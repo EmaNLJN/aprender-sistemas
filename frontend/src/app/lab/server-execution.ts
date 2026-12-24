@@ -15,7 +15,15 @@ export const labTransport = createApiRunsTransport({
   currentAccount: () => sessionStore.getState().user?.id ?? null,
   askToSignIn,
   newRunId: () => crypto.randomUUID(),
-  clock: { now: () => Date.now(), wait, random: () => Math.random() },
+  clock: {
+    now: () => Date.now(),
+    wait,
+    after: (ms, run) => {
+      const timer = setTimeout(run, ms);
+      return () => clearTimeout(timer);
+    },
+    random: () => Math.random(),
+  },
 });
 
 export const labHarness = createHarnessHolder({

@@ -246,6 +246,49 @@ describe('the adapter of /api/runs (A4)', () => {
     expect(Math.max(...gaps)).toBeLessThanOrEqual(2000);
   });
 
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const hang = () => new Promise<ApiResult>(() => undefined);
+  const DELAYED = { phase: { kind: 'running' }, delayed: true };
+
+  it.for(['the submission', 'a poll'])(
+    'shows the delay notice at 15 s while %s hangs (FR-006)',
+    async (hung) => {
+      const t = setUp();
+      t.api.reply(RUNS, hung === 'the submission' ? hang : queued(1));
+      t.api.reply(POLL, hang);
+      void t.run();
+      await settle();
+
+      t.clock.advance(15_000 - t.clock.time - 1);
+      expect(t.reports).toEqual([]);
+      t.clock.advance(1);
+
+      expect(t.reports).toEqual([{ at: 15_000, progress: DELAYED }]);
+    },
+  );
+
+  it('shows no delay notice after the run ended', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, finished());
+
+    await t.run();
+    t.clock.advance(60_000);
+
+    expect(t.reports).toEqual([]);
+  });
+
+  it('shows no delay notice after an abort, even while the submission still hangs', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, hang);
+    void t.run();
+    await settle();
+
+    t.controller.abort();
+    t.clock.advance(60_000);
+
+    expect(t.reports).toEqual([]);
+  });
+
   it('sends a lost submission again with the same clientRunId and gets the same run (FR-003, SC-008)', async () => {
     const t = setUp();
     t.api.reply(RUNS, NETWORK_DOWN, finished());

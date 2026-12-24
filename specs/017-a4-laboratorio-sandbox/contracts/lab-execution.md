@@ -32,6 +32,7 @@ export function describeRunProgress(progress: ApiRunProgress | null): RunProgres
 export interface RunClock {
   now(): number;
   wait(ms: number, signal: AbortSignal): Promise<void>;
+  after(ms: number, run: () => void): () => void; // devuelve cómo cortarlo
   random(): number;
 }
 export interface ApiRunsTransportOptions {
@@ -75,6 +76,7 @@ export function exceedsCodeLimit(code: string): boolean;
   - consulta `GET /api/runs/{id}` con la señal y con el calendario de `pollDelayMs`, hasta un estado final;
   - devuelve `verdictOfRun(run, exercise)` o un `transport-failure` con el texto de la decisión;
   - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia. El `queued` que trae la aceptación del envío no se avisa: lo primero sale de la primera consulta o de la espera de turno (FR-039). `describeRunProgress(null)` muestra «Ejecutando código real…» con el anuncio vacío.
+- **El aviso de demora (FR-006)** sale de un temporizador propio (`clock.after`), lanzado al empezar y cortado al terminar o abortar, así que aparece a los 15 s aunque un pedido esté colgado.
 - **Si la señal se aborta**, pide `POST /api/runs/{id}/cancel` (sin la señal, sin esperar) si ya tiene id y lanza un `DOMException` de nombre `AbortError`. Con la señal abortada antes de empezar, no envía nada.
 - **Ante un 401 o una sesión que no está,** llama a `askToSignIn(cuenta)` con la cuenta que envió, una vez, y devuelve el texto de la sesión vencida.
 - **No guarda, no avisa al alumno y no lee el almacén:** lo hace la feature de F7a.

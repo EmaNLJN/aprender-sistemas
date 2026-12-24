@@ -25,6 +25,7 @@ import { FINAL_STATUSES, type ServerRun } from './server-run';
 export interface RunClock {
   now(): number;
   wait(ms: number, signal: AbortSignal): Promise<void>;
+  after(ms: number, run: () => void): () => void;
   random(): number;
 }
 
@@ -93,6 +94,15 @@ class ServerRunSession {
 
   async execute(): Promise<RunVerdict> {
     this.throwIfAborted();
+    const stopNotice = this.scheduleDelayNotice();
+    try {
+      return await this.submitAndFollow();
+    } finally {
+      stopNotice();
+    }
+  }
+
+  private async submitAndFollow(): Promise<RunVerdict> {
     const submitted = await this.submit(this.body());
     if ('verdict' in submitted) return submitted.verdict;
     try {
@@ -101,6 +111,20 @@ class ServerRunSession {
       if (this.request.signal.aborted) this.cancelQuietly(submitted.run.id);
       throw error;
     }
+  }
+
+  // A timer of its own, so that the notice also shows while a request hangs (FR-006).
+  private scheduleDelayNotice(): () => void {
+    const cancel = this.options.clock.after(DELAY_NOTICE_MS, () => {
+      this.delayed = true;
+      this.publish();
+    });
+    const { signal } = this.request;
+    signal.addEventListener('abort', cancel, { once: true });
+    return () => {
+      cancel();
+      signal.removeEventListener('abort', cancel);
+    };
   }
 
   private body(): SubmitBody {
@@ -193,17 +217,7 @@ class ServerRunSession {
   }
 
   private async pause(ms: number): Promise<void> {
-    const { clock } = this.options;
-    const untilNotice = Math.max(0, this.startedAt + DELAY_NOTICE_MS - clock.now());
-    if (!this.delayed && untilNotice < ms) {
-      await clock.wait(untilNotice, this.request.signal);
-      this.throwIfAborted();
-      this.delayed = true;
-      this.publish();
-      await clock.wait(ms - untilNotice, this.request.signal);
-    } else {
-      await clock.wait(ms, this.request.signal);
-    }
+    await this.options.clock.wait(ms, this.request.signal);
     this.throwIfAborted();
   }
 
