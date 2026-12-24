@@ -39,10 +39,12 @@ esac
 for member in manifest.json dump.sql.zst structure.sql; do
   [ -r "$set_directory/$member" ] || usage "en $set_directory falta $member"
 done
+# The export may bring a ledger that this copy did not have: the one of a newer copy.
 has_ledger=no
-if grep -q '"ledger": { "present": true' "$set_directory/manifest.json"; then
-  [ -r "$set_directory/ledger.tsv" ] || usage "en $set_directory falta ledger.tsv, el libro de supresiones"
+if [ -r "$set_directory/ledger.tsv" ]; then
   has_ledger=yes
+elif grep -q '"ledger": { "present": true' "$set_directory/manifest.json"; then
+  usage "en $set_directory falta ledger.tsv, el libro de supresiones"
 fi
 
 cd "$(dirname "$0")/.."
@@ -51,6 +53,7 @@ export COMPOSE_PROJECT_NAME="${RESTORE_COMPOSE_PROJECT:-taller-publico}"
 export COMPOSE_FILE="${RESTORE_COMPOSE_FILE:-compose.yaml:docker/compose.public.yaml}"
 export COMPOSE_PATH_SEPARATOR=:
 export COMPOSE_ENV_FILES="${TALLER_ENV_FILE:-.env}"
+ephemeral_tables='sessions cache cache_locks jobs mail_jobs failed_jobs'
 mysql_image=$(sed -n 's/^x-mysql-image: &mysql-image //p' docker/compose.yaml)
 
 if [ -n "$binlog_volume" ]; then
@@ -82,6 +85,24 @@ echo '1/4 cargando la copia'
 in_mysql "zstd -dc | $root_mysql taller" <"$set_directory/dump.sql.zst" || stop 'falló la carga del volcado'
 in_mysql "$root_mysql taller" <"$set_directory/structure.sql" || stop 'falló la carga de las tablas efímeras'
 
+# The ephemeral tables come back empty, so the changes of the binary log to their rows find nothing and would stop
+# the replay. Their row events are dropped, one BINLOG statement per table, and everything else is applied strictly:
+# mysqlbinlog --idempotent would also hide an error in a table that matters. It keeps the time of the last event.
+# shellcheck disable=SC2016
+without_ephemeral='
+  /Table_map: `[^`]*`\.`[^`]*` mapped/ {
+    split($0, part, "`")
+    if (index(" " skip " ", " " part[4] " ")) ephemeral = 1; else other = 1
+  }
+  /^#[0-9][0-9][0-9][0-9][0-9][0-9] +[0-9:]+ server id/ { day = substr($1, 2); hour = $2 }
+  /^BINLOG \047/ { inside = 1; drop = ephemeral && !other; ephemeral = 0; other = 0 }
+  inside { if (!drop) print; if ($0 ~ /^\047\/\*!\*\/;/) inside = 0; next }
+  { print }
+  END {
+    if (length(hour) == 7) hour = "0" hour
+    if (day != "") printf "20%s-%s-%s %s\n", substr(day, 1, 2), substr(day, 3, 2), substr(day, 5, 2), hour > last
+  }'
+
 replay_binlog() {
   coordinates=$(sed -n 's/.*"binlog": { "file": "\([A-Za-z0-9._-]*\)", "position": \([0-9]*\) }.*/\1 \2/p' "$set_directory/manifest.json")
   [ -n "$coordinates" ] || stop 'el manifiesto no trae la posición del binlog'
@@ -90,16 +111,37 @@ replay_binlog() {
     -c 'cd /old && tar -cf - binlog.[0-9]*' | in_mysql 'tar -xf - -C /tmp/binlog' ||
     stop "no se pudo leer el binlog de $binlog_volume"
   in_mysql '
-    first=$1 position=$2 until_time=$3
+    first=$1 position=$2 until_time=$3 skip=$4 filter=$5
     cd /tmp/binlog
     [ -r "$first" ] || { echo "el volumen ya no tiene $first: el binlog se guarda 7 días" >&2; exit 1; }
     files=$(ls binlog.[0-9]* | awk -v first="$first" "\$0 >= first")
     /usr/libexec/mysqlsh/mysqlbinlog --start-position="$position" ${until_time:+--stop-datetime="$until_time"} $files |
+      awk -v skip="$skip" -v last=/tmp/binlog/last "$filter" |
       MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --binary-mode
-    status=$?
-    rm -rf /tmp/binlog
-    exit $status' replay "${coordinates% *}" "${coordinates#* }" "$until_time" </dev/null ||
-    stop 'falló la reproducción del binlog'
+    statuses="${PIPESTATUS[*]}"
+    if [ "$statuses" != "0 0 0" ]; then
+      case "$statuses" in
+        *" 0 0")
+          reached=$(cat /tmp/binlog/last)
+          echo "el binlog está cortado o dañado (¿un corte de luz?): se aplicó todo lo completo, hasta $reached UTC." >&2
+          printf "Para quedarte ahí, borrá el volumen nuevo y repetí con --until \047%s\047, que deja afuera sólo ese último segundo.\n" "$reached" >&2
+          ;;
+      esac
+      exit 1
+    fi
+    rm -rf /tmp/binlog' \
+    replay "${coordinates% *}" "${coordinates#* }" "$until_time" "$ephemeral_tables" "$without_ephemeral" </dev/null ||
+    stop 'falló la reproducción del binlog: la base quedó a medias, no la abras'
+  empty_ephemeral_tables
+}
+
+# Without the binary log they come back empty: with it too, so nobody keeps a session and no old mail or job runs.
+empty_ephemeral_tables() {
+  in_mysql '
+    export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+    for table in $1; do
+      [ -z "$(mysql -uroot -N taller -e "SHOW TABLES LIKE \"$table\"")" ] || mysql -uroot taller -e "TRUNCATE TABLE $table" || exit 1
+    done' empty "$ephemeral_tables" </dev/null || stop 'no se pudieron vaciar las tablas efímeras'
 }
 
 if [ -n "$binlog_volume" ]; then
@@ -124,4 +166,4 @@ else
   echo '4/4 la copia no trae libro de supresiones'
 fi
 
-echo "Listo. El tráfico sigue cerrado: abrilo con sh docker/public.sh up, comprobá el ingreso y borrá $set_directory."
+printf '%s\n' "Listo. El tráfico sigue cerrado: abrilo con sh docker/public.sh up, comprobá el ingreso y borrá $set_directory."

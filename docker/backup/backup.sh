@@ -40,7 +40,7 @@ FAIL_MESSAGE=''
 RECORD_FAILURES=yes
 REASON=manual
 
-log() { echo "backup: $*" >&2; }
+log() { printf 'backup: %s\n' "$*" >&2; }
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 now_seconds() { date +%s; }
 die_config() {
@@ -142,9 +142,18 @@ heartbeat() {
 
 record_failure() {
   mkdir -p "$STATE"
-  printf '{"at":"%s","reason":"%s","stage":"%s","message":"%s"}\n' \
-    "$(now_utc)" "$REASON" "$STAGE" "$(json_text "$FAIL_MESSAGE")" >"$STATE/last-failure.json.tmp"
-  mv "$STATE/last-failure.json.tmp" "$STATE/last-failure.json"
+  # A command that stopped the run on its own left its reason here: MySQL never prints the password.
+  if [ -z "$FAIL_MESSAGE" ] && [ -n "$OPTIONS_FILE" ]; then
+    FAIL_MESSAGE=$(grep -m 1 'ERROR' "$OPTIONS_FILE.errors" 2>/dev/null || true)
+  fi
+  [ -n "$FAIL_MESSAGE" ] || FAIL_MESSAGE='sin detalle: mirá los registros del servicio de respaldo'
+  # On a full disk the text cannot be written: the file is left empty, and status reads that as a failure.
+  if printf '{"at":"%s","reason":"%s","stage":"%s","message":"%s"}\n' \
+    "$(now_utc)" "$REASON" "$STAGE" "$(json_text "$FAIL_MESSAGE")" >"$STATE/last-failure.json.tmp"; then
+    mv "$STATE/last-failure.json.tmp" "$STATE/last-failure.json"
+  else
+    : >"$STATE/last-failure.json"
+  fi
   log "FALLÓ la etapa $STAGE: ${FAIL_MESSAGE:-ver los mensajes anteriores}"
   heartbeat "${BACKUP_HEARTBEAT_FAIL_URL:-}"
 }
@@ -159,7 +168,7 @@ on_exit() {
   fi
   if own_lock; then rm -rf "${WORK:?}"; fi
   release_lock
-  [ -z "$OPTIONS_FILE" ] || rm -f "$OPTIONS_FILE"
+  [ -z "$OPTIONS_FILE" ] || rm -f "$OPTIONS_FILE" "$OPTIONS_FILE.errors"
   exit "$status"
 }
 
@@ -186,7 +195,10 @@ prepare_database_client() {
 }
 
 db() {
-  mysql --defaults-extra-file="$OPTIONS_FILE" -h "$DB_HOST" -u "$DB_USER" -N -B "$@"
+  query_status=0
+  mysql --defaults-extra-file="$OPTIONS_FILE" -h "$DB_HOST" -u "$DB_USER" -N -B "$@" 2>"$OPTIONS_FILE.errors" || query_status=$?
+  cat "$OPTIONS_FILE.errors" >&2
+  return "$query_status"
 }
 
 all_tables() {
@@ -207,6 +219,12 @@ measure() {
   count_queries=''
   checksum_list=''
   verified=" $(verified_tables | tr '\n' ' ') "
+  # Only the backup taken before a deploy may find a schema that does not have all of them yet.
+  if [ "$REASON" != pre-deploy ] && [ -n "$tables" ]; then
+    for table in $verified; do
+      printf '%s\n' "$tables" | grep -qx "$table" || fail_stage "falta la tabla $table (está en verified-tables.txt)"
+    done
+  fi
   for table in $tables; do
     case "$table" in *[!A-Za-z0-9_]*) fail_stage "nombre de tabla inesperado: $table" ;; esac
     if is_ephemeral "$table"; then continue; fi
@@ -293,7 +311,7 @@ copy_ledger() {
   LEDGER_ROWS=''
   # Assigned first: inside a pipeline a failed query would read as "there is no ledger".
   tables=$(all_tables)
-  echo "$tables" | grep -qx account_deletions || return 0
+  printf '%s\n' "$tables" | grep -qx account_deletions || return 0
   db "$DATABASE" -e 'SELECT user_id, user_created_at, deleted_at FROM account_deletions ORDER BY user_id' >"$WORK/ledger.rows"
   { printf 'user_id\tuser_created_at\tdeleted_at\n' && cat "$WORK/ledger.rows"; } >"$WORK/ledger.tsv"
   LEDGER_ROWS=$(wc -l <"$WORK/ledger.rows" | tr -d ' ')
@@ -312,7 +330,7 @@ absent_tables() {
   separator=''
   printf '['
   for table in $(verified_tables) $EPHEMERAL; do
-    if ! echo "$tables" | grep -qx "$table"; then
+    if ! printf '%s\n' "$tables" | grep -qx "$table"; then
       printf '%s"%s"' "$separator" "$table"
       separator=', '
     fi
@@ -654,9 +672,14 @@ deploy_begin() {
 
 # One line per datum that exists, for docker/public.sh status: nothing to report prints nothing.
 status() {
-  if [ -e "$STATE/last-success.json" ]; then echo "success $(cat "$STATE/last-success.json")"; fi
-  if [ -e "$STATE/last-failure.json" ]; then echo "failure $(cat "$STATE/last-failure.json")"; fi
-  if [ -s "$STATE/restore-checks.log" ]; then echo "restore $(tail -n 1 "$STATE/restore-checks.log")"; fi
+  if [ -s "$STATE/last-success.json" ]; then printf 'success %s\n' "$(cat "$STATE/last-success.json")"; fi
+  if [ -s "$STATE/last-failure.json" ]; then
+    printf 'failure %s\n' "$(cat "$STATE/last-failure.json")"
+  elif [ -e "$STATE/last-failure.json" ]; then
+    printf 'failure {"at":"%s","reason":"","stage":"record","message":"el registro del fallo quedó vacío: ¿se llenó el disco?"}\n' \
+      "$(date -u -r "$STATE/last-failure.json" +%Y-%m-%dT%H:%M:%SZ)"
+  fi
+  if [ -s "$STATE/restore-checks.log" ]; then printf 'restore %s\n' "$(tail -n 1 "$STATE/restore-checks.log")"; fi
 }
 
 # A direct request for one object: without --no-traverse rclone lists first, and a credential that cannot
