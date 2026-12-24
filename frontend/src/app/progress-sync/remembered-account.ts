@@ -9,6 +9,7 @@ export function readRememberedAccount(local: StorageLike | null): number | null 
 }
 
 export function rememberAccount(local: StorageLike, userId: number): void {
+  if (readRememberedAccount(local) === userId) return;
   try {
     local.setItem(REMEMBERED_ACCOUNT_KEY, String(userId));
   } catch {

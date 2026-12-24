@@ -562,6 +562,17 @@ describe('the remembered account of the browser', () => {
     expect(local.getItem('taller-v2-cuenta')).toBe('41');
   });
 
+  it('is not written again when the browser already remembers it', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    const written = vi.spyOn(local, 'setItem');
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(written).not.toHaveBeenCalled();
+  });
+
   it('is forgotten when this account keeps nothing here', async () => {
     const page = await newDocument();
     const local = createMemoryStorage();
