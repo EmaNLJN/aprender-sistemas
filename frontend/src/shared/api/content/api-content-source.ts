@@ -158,7 +158,29 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
       }
       if (waitMs > options.remainingMs()) return failed('status');
       await wait(waitMs, signal);
+      if (signal.aborted) return failed('timeout');
     }
+  }
+
+  // A 401 or a 403 settles the round: the portions still in flight are aborted, not waited for.
+  async function fetchAnswers(
+    names: readonly PortionName[],
+    copy: ContentCopy | null,
+    signal: AbortSignal,
+  ): Promise<readonly PortionAnswer[]> {
+    const round = new AbortController();
+    const abortRound = (): void => round.abort();
+    if (signal.aborted) abortRound();
+    signal.addEventListener('abort', abortRound);
+    const answers = await Promise.all(
+      names.map(async (name) => {
+        const answer = await fetchPortion(name, copy?.portions[name], round.signal);
+        if (answer.kind === 'unauthorized' || answer.kind === 'forbidden') abortRound();
+        return answer;
+      }),
+    );
+    signal.removeEventListener('abort', abortRound);
+    return answers;
   }
 
   async function fetchRound(
@@ -167,9 +189,7 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
     copy: ContentCopy | null,
     signal: AbortSignal,
   ): Promise<RoundOutcome> {
-    const answers = await Promise.all(
-      names.map((name) => fetchPortion(name, copy?.portions[name], signal)),
-    );
+    const answers = await fetchAnswers(names, copy, signal);
     const problem = firstProblem(answers);
     if (problem !== null) return problem;
     const portions = answers.flatMap((answer) =>
