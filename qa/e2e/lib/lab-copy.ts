@@ -2,3 +2,6 @@
 export function attemptsLine(count: number): string {
   return `${count} intento${count === 1 ? '' : 's'}. Revisar es parte de aprender.`;
 }
+
+export const ATTEMPTS_LINE = 'Revisar es parte de aprender.';
+export const ATTEMPT_COUNT = /\d+ intentos?\./;

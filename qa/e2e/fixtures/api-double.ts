@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, type BrowserContext, type Page, type Request, type Route } from '@playwright/test';
 import { INVITATION, STUDENT, errorBody, type PublishedAccount } from '../lib/api-contract';
 import {
@@ -35,6 +37,14 @@ export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 
 const MODIFYING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FEATURES = { passwordReset: false, registration: false };
+const BUILD = resolve(import.meta.dirname, '../../../build');
+const HARNESS_BODY = readFileSync(resolve(BUILD, 'harness.json'), 'utf8');
+const HARNESS_ETAG = `"${(
+  JSON.parse(readFileSync(resolve(BUILD, 'curriculum.meta.json'), 'utf8')) as {
+    portions: { harness: string };
+  }
+).portions.harness.slice(0, 32)}"`;
+
 function callOf(request: Request): ApiCall {
   const headers = request.headers();
   const url = new URL(request.url());
@@ -169,6 +179,16 @@ export class ApiDouble {
     return { status: 200, headers, body: portionBody(name), contentType: 'application/json' };
   }
 
+  private harnessReply(call: ApiCall): ApiReply {
+    const headers = {
+      ETag: HARNESS_ETAG,
+      'Content-Version': this.contentVersion,
+      'Cache-Control': 'private, no-cache',
+    };
+    if (call.ifNoneMatch === HARNESS_ETAG) return { status: 304, headers };
+    return { status: 200, headers, body: HARNESS_BODY, contentType: 'application/json' };
+  }
+
   private installDefaults(): void {
     this.on('GET /api/session', () => ({
       status: 200,
@@ -214,5 +234,6 @@ export class ApiDouble {
     for (const name of PORTION_NAMES) {
       this.on(`GET ${PORTION_PATHS[name]}`, (call) => this.portionReply(name, call));
     }
+    this.on('GET /api/harness', (call) => this.harnessReply(call));
   }
 }
