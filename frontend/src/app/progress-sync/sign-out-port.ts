@@ -64,7 +64,9 @@ export function createSignOutPort(
       if (!endRunningProgressSync(choice) && userId !== null) {
         if (choice === 'discard' || unsentOf(userId) === 0) discardSpace(userId, places());
       }
-      forgetRememberedAccount(environment.localStorage());
+      // Another account may have signed in to this browser: its memory and its tabs are not ours.
+      const local = environment.localStorage();
+      if (readRememberedAccount(local) === userId) forgetRememberedAccount(local);
       if (userId !== null) tellTabs(userId, 'signed-out');
     },
     forgetAccount() {
