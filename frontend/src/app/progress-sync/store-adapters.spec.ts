@@ -40,6 +40,33 @@ describe('areaStore', () => {
     expect(areaStore(area(true), space, blank).read()).toEqual({ version: 1, n: 7 });
   });
 
+  it.each([
+    ['without its fields', '{"version":1}'],
+    ['with fields of another shape', '{"version":1,"list":{},"notes":{"rust":4},"text":null}'],
+  ])('completes a record %s from the blank one, so the engine can compare it', (_, text) => {
+    const complete = { version: 1, list: [] as string[], notes: { rust: { next: '' } }, text: '' };
+    const store = areaStore(
+      { ...area(false), applyOpen: () => undefined } as unknown as OpenableArea<typeof complete>,
+      mapStorage({ k: text }),
+      () => complete,
+    );
+    expect(store.read()).toEqual(complete);
+  });
+
+  it('keeps what the record adds to the blank one', () => {
+    const blankRecords = () => ({ version: 1, records: {} as Record<string, unknown> });
+    const store = areaStore(
+      area(false) as unknown as OpenableArea<ReturnType<typeof blankRecords>>,
+      mapStorage({ k: '{"version":1,"records":{"rust-01":{"hints":1}},"extra":true}' }),
+      blankRecords,
+    );
+    expect(store.read()).toEqual({
+      version: 1,
+      records: { 'rust-01': { hints: 1 } },
+      extra: true,
+    });
+  });
+
   it('writes the space only when the projection changes it, and never a blank on an empty key', () => {
     const space = mapStorage();
     const store = areaStore(area(false), space, blank);
@@ -86,9 +113,12 @@ describe('progressStores', () => {
       'taller-systems-v1': '{"version":1,"records":{"go:ws-cache":{}}}',
     });
     const stores = progressStores(space, blankSnapshot);
-    expect(stores.route.read()).toEqual({ version: 1, minutes: 40 });
-    expect(stores.lab.read()).toEqual({ version: 1, records: { 'rust-01': {} } });
-    expect(stores.campaign.read()).toEqual({ version: 1, seals: { 'rust-01': {} } });
+    expect(stores.route.read()).toEqual({ ...blankSnapshot().route, minutes: 40 });
+    expect(stores.lab.read()).toEqual({ ...blankSnapshot().lab, records: { 'rust-01': {} } });
+    expect(stores.campaign.read()).toEqual({
+      ...blankSnapshot().campaign,
+      seals: { 'rust-01': {} },
+    });
     expect(stores.systems.read()).toEqual({ version: 1, records: { 'go:ws-cache': {} } });
   });
 });

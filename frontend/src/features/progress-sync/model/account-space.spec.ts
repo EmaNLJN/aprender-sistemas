@@ -215,6 +215,26 @@ const queuedIds = (storage: ReturnType<typeof createMemoryStorage>, key = 'cola'
   ).map((operation) => operation.id);
 
 describe('mergeSpace', () => {
+  it('keeps the epoch each queued change was made in, from both sides', () => {
+    const withEpochs = (text: string, epochs: Record<string, number>) =>
+      JSON.stringify({ ...(JSON.parse(text) as object), epochs });
+    const tab = storageWith({
+      cola: withEpochs(queueOf({ id: 'in-the-tab', minute: 5 }), { 'in-the-tab': 2 }),
+    });
+    const browser = storageWith({
+      cola: withEpochs(queueOf({ id: 'in-the-browser', minute: 3, field: 'next' }), {
+        'in-the-browser': 1,
+      }),
+    });
+
+    mergeSpace(tab, browser, 41);
+
+    const { epochs } = JSON.parse(browser.getItem('taller-v2:41:cola') ?? '{}') as {
+      epochs: Record<string, number>;
+    };
+    expect(epochs).toEqual({ 'in-the-tab': 2, 'in-the-browser': 1 });
+  });
+
   it('joins the queues field by field, keeping the newer of each one', () => {
     const tab = storageWith({
       cola: queueOf(

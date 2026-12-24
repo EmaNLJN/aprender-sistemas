@@ -23,6 +23,19 @@ export interface OpenableArea<S> {
   subscribe(listener: () => void): () => void;
 }
 
+// What was saved, with the shape of the blank state: the parser of the store runs later, when it opens.
+function shapedLike(blank: unknown, saved: unknown): unknown {
+  if (Array.isArray(blank)) return Array.isArray(saved) ? saved : blank;
+  if (blank === null) return saved ?? null;
+  if (!isPlainObject(blank)) return typeof saved === typeof blank ? saved : blank;
+  if (!isPlainObject(saved)) return blank;
+  const fields = Object.entries(blank).map(([name, value]) => [
+    name,
+    shapedLike(value, saved[name]),
+  ]);
+  return { ...saved, ...Object.fromEntries(fields) };
+}
+
 // Before the views open a store, D1c reads and writes its key in the account space; once it is
 // open, it goes through the store, so no second instance ever touches the key (FR-061).
 export function areaStore<S>(
@@ -50,7 +63,7 @@ export function areaStore<S>(
   function readable(text: string): S | null {
     try {
       const value: unknown = JSON.parse(text);
-      return isPlainObject(value) && value.version === 1 ? (value as S) : null;
+      return isPlainObject(value) && value.version === 1 ? (shapedLike(blank(), value) as S) : null;
     } catch {
       return null;
     }

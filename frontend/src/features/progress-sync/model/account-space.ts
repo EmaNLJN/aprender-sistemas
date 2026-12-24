@@ -208,6 +208,7 @@ interface StoredRecord {
 interface StoredOperations extends StoredRecord {
   readonly operations: readonly Operation[];
   readonly travelling?: Readonly<Record<string, number>>;
+  readonly epochs?: Readonly<Record<string, number>>;
 }
 
 function storedRecord<R extends StoredRecord>(storage: StorageLike, key: string): R | null {
@@ -263,6 +264,7 @@ function joinQueues(
     touchedAt: [into?.touchedAt, from.touchedAt].map(String).sort().at(-1),
     operations,
     travelling,
+    epochs: { ...into?.epochs, ...from.epochs },
   };
 }
 
