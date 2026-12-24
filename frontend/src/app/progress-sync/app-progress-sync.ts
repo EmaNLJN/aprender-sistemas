@@ -110,6 +110,8 @@ export const browserEnvironment: ProgressEnvironment = {
     window.addEventListener('storage', (event) =>
       followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
     );
+    // The window may stay visible while the student goes on in another device.
+    window.addEventListener('focus', () => engine.onVisible());
     window.addEventListener('online', () => engine.onOnline());
     window.addEventListener('pagehide', () => engine.onPageHide());
     document.addEventListener('visibilitychange', () => {

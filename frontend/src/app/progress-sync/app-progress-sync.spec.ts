@@ -218,6 +218,7 @@ describe('what the engine hears from the browser', () => {
     ['pagehide', 'visible', 'onPageHide'],
     ['visibilitychange', 'hidden', 'onHidden'],
     ['visibilitychange', 'visible', 'onVisible'],
+    ['focus', 'visible', 'onVisible'],
   ] as const)('%s with the page %s calls %s', async (event, visibility, method) => {
     const page = await newDocument();
     await page.bootProgressSync(41);
