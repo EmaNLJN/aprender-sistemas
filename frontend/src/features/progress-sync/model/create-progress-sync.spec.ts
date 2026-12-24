@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { LabRecord, LabResultV1 } from '../../../entities/exercise';
 import type { ImportOutcome, SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
 import { createMemoryStorage, keysWithPrefix, type EnumerableStorage } from './account-space';
 import { createProgressSync } from './create-progress-sync';
@@ -726,6 +727,130 @@ describe('the fields whose operations left the queue', () => {
     type('Primero');
     await clock.advance(2_000);
     expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Segundo');
+  });
+});
+
+// The server counts an attempt when its run closes, and nothing the run saves travels back.
+describe('a result of the server saved in the lab', () => {
+  const resultOf = (attemptId?: number): LabResultV1 => ({
+    code: 'fn main() {}',
+    success: true,
+    stdout: '',
+    stderr: '',
+    transportError: false,
+    tests: [],
+    time: START,
+    customTest: '',
+    customPassed: false,
+    ...(attemptId === undefined ? {} : { attemptId }),
+  });
+  const counted = exerciseRowFactory.build({ attemptCount: 3 });
+
+  function save(local: ReturnType<typeof fakeStores>, result: LabResultV1) {
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { ...lab.records['rust-01'], result } as LabRecord;
+    });
+  }
+
+  function countedAnswer(envelope: SyncEnvelope): SendOutcome {
+    const answer = upToDate(envelope);
+    if (answer.kind !== 'answered') return answer;
+    const changes = areasWith({ exercises: [counted] });
+    return { ...answer, response: { ...answer.response, changes } };
+  }
+
+  it('asks for news with an empty queue and learns the attempts counted', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(countedAnswer);
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    expect(engine.exerciseSummary('rust-01')?.attemptCount).toBe(3);
+  });
+
+  it('asks once for a result, however often the record is saved after it', async () => {
+    const { network, clock, local } = await booted();
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    local.edit('lab', (lab) => (lab.records['rust-01'].reflection = 'Entendí'));
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('asks again for the next attempt', async () => {
+    const { network, clock, local } = await booted();
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    save(local, resultOf(1874));
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('asks nothing for a result the server did not number', async () => {
+    const { network, clock, local } = await booted();
+    save(local, { ...resultOf(), success: false, transportError: true });
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('makes a single request when there are changes to send too', async () => {
+    const { network, clock, local } = await booted();
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { reflection: 'Entendí', result: resultOf(1873) } as LabRecord;
+    });
+    await clock.advance(10_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([1]);
+  });
+
+  it('asks nothing for what is written without enqueuing, as a reset or an import does', async () => {
+    const { engine, network, clock, local } = await booted();
+    await engine.withoutEnqueuing(async () => save(local, resultOf(1873)));
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('asks nothing for the rows it writes into the stores itself', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(countedAnswer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('waits for Retry-After before asking', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'error', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    save(local, resultOf(1873));
+    await clock.advance(29_000);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1_000);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('asks after the request on its way, which may have left before the run closed', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let land = () => {};
+    network.transport.sendBatch = async (envelope, userId) => {
+      const answer = await send(envelope, userId);
+      if (network.calls.sends.length === 1) await new Promise<void>((resolve) => (land = resolve));
+      return answer;
+    };
+    network.sends.push(upToDate, countedAnswer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    save(local, resultOf(1873));
+    await clock.advance(1_000);
+    land();
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(2);
+    expect(engine.exerciseSummary('rust-01')?.attemptCount).toBe(3);
   });
 });
 

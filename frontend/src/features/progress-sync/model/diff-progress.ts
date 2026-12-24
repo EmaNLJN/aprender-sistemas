@@ -1,5 +1,5 @@
 import type { CampaignStateV1 } from '../../../entities/campaign';
-import type { LabRecord, LabStateV1 } from '../../../entities/exercise';
+import type { LabRecord, LabResultV1, LabStateV1 } from '../../../entities/exercise';
 import type { RouteProgressV1 } from '../../../entities/guide';
 import type { SystemsStateV1, WorkshopRecord } from '../../../entities/systems-workshop';
 import { wellFormed } from '../../../shared/lib/well-formed';
@@ -244,6 +244,18 @@ export function diffLab(
     ];
   });
   return [...selectedChanges(before.selected, after.selected), ...records];
+}
+
+function attemptOf(record: LabRecord | undefined): number | undefined {
+  return (record?.result as LabResultV1 | undefined)?.attemptId;
+}
+
+// Whether a result the server numbered was saved: nothing in it is sent, so no diff says so.
+export function newAttempt(before: LabStateV1, after: LabStateV1): boolean {
+  return Object.entries(after.records).some(([exerciseId, record]) => {
+    const attempt = attemptOf(record);
+    return attempt !== undefined && attempt !== attemptOf(before.records[exerciseId]);
+  });
 }
 
 export function diffCampaign(

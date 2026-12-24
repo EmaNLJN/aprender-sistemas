@@ -9,7 +9,7 @@ import {
   type SpaceStorage,
 } from './account-space';
 import { applyRows, holding, onlyFields, pendingClocks, type PendingClocks } from './apply-rows';
-import { diffArea } from './diff-progress';
+import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
 import { fieldKeyOf, type Operation, type OperationBody } from './operations';
@@ -283,6 +283,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     schedule.afterChange();
   }
 
+  // A request on its way may have left before the run closed, and a timer that fires meanwhile is
+  // spent: ask once it is over.
+  function askAboutAttempt(): void {
+    if (sending === null) schedule.askSoon();
+    else void sending.then(() => schedule.askSoon());
+  }
+
   function onStoreChange(area: ProgressAreaName): void {
     if (session === null || baseline === null || discarded) return;
     const current = {
@@ -292,6 +299,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const before = baseline;
     baseline = current;
     if (suppressed > 0) return;
+    if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
     enqueueBodies(diffArea(area, before, current, session.context));
   }
 
