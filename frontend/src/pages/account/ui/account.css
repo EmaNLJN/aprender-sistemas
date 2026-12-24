@@ -68,3 +68,40 @@
     border-radius: 0;
   }
 }
+.import-report {
+  display: grid;
+  gap: 10px;
+}
+.import-report p {
+  margin: 0;
+}
+.import-report-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 590px) {
+  .import-question-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+.account-shared-computer {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.account-shared-computer p {
+  margin: 0;
+}
+.account-shared-confirm {
+  display: grid;
+  gap: 12px;
+}

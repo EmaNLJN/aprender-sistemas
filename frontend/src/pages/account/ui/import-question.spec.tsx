@@ -1,0 +1,250 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  ProgressSyncContext,
+  type ImportQuestion,
+  type ImportReport,
+  type SyncStatus,
+} from '../../../features/progress-sync';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
+import ImportQuestionDialog from './ImportQuestionDialog';
+import { fakeProgressSync } from './progress-sync.fixture';
+
+const TITLE = '¿Este progreso es tuyo?';
+const OFFER: ImportQuestion = {
+  source: 'storage',
+  summary: { solvedCount: 9, lastResultAt: '2026-10-04T12:00:00.000Z' },
+  stage: 'offer',
+};
+const CONFIRM: ImportQuestion = { ...OFFER, stage: 'confirm' };
+const FROM_FILE: ImportQuestion = { ...CONFIRM, source: 'export' };
+const SUMMARY =
+  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const FILE_SUMMARY =
+  'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
+const REPORT: ImportReport = {
+  written: { exercises: 11, drafts: 0, routeMarks: 4 },
+  omitted: [{ path: 'lab.records.rust-02.reviewAt', reason: 'date_out_of_range' }],
+  replaced: [],
+  conflicts: [{ path: 'lab.records.rust-06.reflection', reason: 'newer_value_kept' }],
+};
+const IMPORTED = 'Copia importada y combinada con el progreso de tu cuenta.';
+const NOT_IMPORTED = 'No se importó la copia.';
+const UNREACHABLE = 'No se pudo importar: el taller no responde. Probá de nuevo más tarde.';
+const ASKED_AGAIN = 'Te lo volvemos a preguntar la próxima vez que abras el taller.';
+const DONE = 'Listo: sumamos este progreso a tu cuenta.';
+
+function deferred() {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function renderQuestion(question: ImportQuestion | null, status: SyncStatus | null = 'synced') {
+  const fake = fakeProgressSync({ importQuestion: question, status });
+  const reloadDocument = vi.fn<() => void>();
+  render(
+    <ProgressSyncContext value={fake.sync}>
+      <ImportQuestionDialog reloadDocument={reloadDocument} />
+    </ProgressSyncContext>,
+  );
+  return { ...fake, reloadDocument, user: userEvent.setup() };
+}
+
+const yes = () => screen.getByRole('button', { name: 'Sí, es mío' });
+const no = () => screen.getByRole('button', { name: 'No es mío' });
+
+beforeAll(() => {
+  stubDialogs();
+});
+
+describe('«¿Este progreso es tuyo?»', () => {
+  it('shows nothing without the progress client', () => {
+    render(<ImportQuestionDialog reloadDocument={vi.fn()} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not ask while the progress engine is still booting', () => {
+    const { store } = renderQuestion(OFFER, null);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => {
+      store.setState({ status: 'synced' });
+    });
+    expect(screen.getByRole('dialog', { name: TITLE })).toBeInTheDocument();
+  });
+
+  it('asks with the summary and the two answers, with the focus on the title', () => {
+    renderQuestion(OFFER);
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
+    expect([yes(), no()]).toHaveLength(2);
+  });
+
+  it('«No es mío» answers no and closes', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null });
+    });
+    await user.click(no());
+    expect(answerImport).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('takes the close of the dialog by Esc as «No es mío»', async () => {
+    const { store, answerImport } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null });
+    });
+    const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
+    await act(async () => {
+      dialog.close();
+    });
+    expect(answerImport).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('«Sí, es mío» waits, shows the report and reloads on «Entendido»', async () => {
+    const { store, answerImport, reloadDocument, user } = renderQuestion(OFFER);
+    const server = deferred();
+    answerImport.mockImplementation(async () => {
+      await server.promise;
+      store.setState({ importQuestion: null, lastImport: REPORT, importNotice: IMPORTED });
+    });
+    await user.click(yes());
+    expect(screen.getByRole('status')).toHaveTextContent('Sumando tu progreso…');
+    expect(screen.getByRole('status')).toHaveFocus();
+    await act(async () => {
+      server.resolve();
+    });
+    await screen.findByText(DONE);
+    const report = screen.getByRole('status');
+    expect(report).toHaveTextContent('Guardamos 11 ejercicios y 4 marcas del recorrido.');
+    expect(report).toHaveTextContent('No se guardaron estos datos:');
+    expect(report).toHaveTextContent('lab.records.rust-02.reviewAt: la fecha está fuera de rango');
+    expect(report).toHaveTextContent(
+      'lab.records.rust-06.reflection: tu cuenta tenía un valor más nuevo',
+    );
+    expect(report).not.toHaveTextContent('Estos textos tenían caracteres');
+    expect(report).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('a second click on «Sí, es mío» while the import runs sends nothing more', async () => {
+    const { answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(() => new Promise<void>(() => undefined));
+    const button = yes();
+    await user.click(button);
+    fireEvent.click(button);
+    expect(answerImport).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
+  });
+
+  it('stays open when the browser closes it while the import runs', async () => {
+    const { answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(() => new Promise<void>(() => undefined));
+    await user.click(yes());
+    const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
+    await act(async () => {
+      dialog.close();
+    });
+    expect(dialog.open).toBe(true);
+    expect(answerImport).toHaveBeenCalledOnce();
+  });
+
+  it('asks again without the reason when the server wants a confirmation, and sends the second yes', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    const server = deferred();
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: CONFIRM });
+      await server.promise;
+      store.setState({ importQuestion: null, lastImport: REPORT, importNotice: IMPORTED });
+    });
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: null });
+      server.resolve();
+    });
+    await user.click(yes());
+    expect(await screen.findByRole('button', { name: 'Sí, es mío' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
+    await user.click(yes());
+    expect(await screen.findByText(DONE)).toBeInTheDocument();
+    expect(answerImport.mock.calls).toEqual([[true], [true]]);
+  });
+
+  it('closes without a notice when the second answer is no', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    const server = deferred();
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: CONFIRM });
+      await server.promise;
+      store.setState({ importQuestion: null, importNotice: NOT_IMPORTED });
+    });
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: null });
+      server.resolve();
+    });
+    await user.click(yes());
+    await user.click(await screen.findByRole('button', { name: 'No es mío' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(answerImport.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('shows the notice of the client and that it asks again next time when the import fails', async () => {
+    const { store, answerImport, reloadDocument, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null, importNotice: UNREACHABLE });
+    });
+    await user.click(yes());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(UNREACHABLE);
+    expect(alert).toHaveTextContent(ASKED_AGAIN);
+    expect(alert).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(reloadDocument).not.toHaveBeenCalled();
+  });
+
+  it('asks about the copy chosen in Método and leaves the result to Método', async () => {
+    const { store, answerImport, user } = renderQuestion(FROM_FILE);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null, busy: 'import' });
+    });
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(FILE_SUMMARY);
+    await user.click(yes());
+    expect(answerImport).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('gives the focus back to what had it when the dialog closes', async () => {
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null });
+    });
+    await user.click(no());
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
+
+  it('closes as soon as the second answer is no, without going back to the wait', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: CONFIRM });
+      await new Promise<void>(() => undefined);
+    });
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: null });
+    });
+    await user.click(yes());
+    await user.click(await screen.findByRole('button', { name: 'No es mío' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
