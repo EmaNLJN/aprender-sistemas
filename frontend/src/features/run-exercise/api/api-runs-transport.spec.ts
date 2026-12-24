@@ -404,6 +404,17 @@ describe('the adapter of /api/runs (A4)', () => {
     expect(t.api.calls.map((call) => call.route)).toEqual([RUNS]);
   });
 
+  it('an abort while the submission is in flight does not ask to sign in for its late 401', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, () => {
+      t.controller.abort();
+      return apiError(401, 'unauthenticated', 'Iniciá sesión para continuar.');
+    });
+
+    await expect(t.run()).rejects.toMatchObject({ name: 'AbortError' });
+    expect(t.signIns).toEqual([]);
+  });
+
   it('sends nothing with a signal aborted before it starts', async () => {
     const t = setUp();
     t.controller.abort();
