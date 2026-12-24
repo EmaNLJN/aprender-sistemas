@@ -1,16 +1,11 @@
-import { useState } from 'react';
 import { useStore } from 'zustand';
 import { useProgressSync, type ProgressSync } from '../../../features/progress-sync';
-import { signOut, signOutFailureMessages, useSignOutProgress } from '../../../features/sign-in';
-import { forgetContentCopy } from '../../../shared/api/content';
-import { useApiClient } from '../../../shared/api/http';
-import {
-  ServerError,
-  describeFailure,
-  useGuardedSubmit,
-  useRetryCountdown,
-  type FailureDescription,
-} from '../../../shared/ui/form';
+import { signOutFailureMessages, type SignOutPhase } from '../../../features/sign-in';
+import { ServerError, type FailureDescription } from '../../../shared/ui/form';
+import { SENDING_CHANGES } from './account-texts';
+import AccountProgressLine from './AccountProgressLine';
+import SignOutQuestion from './SignOutQuestion';
+import useSignOut from './use-sign-out';
 
 interface SignOutSectionProps {
   readonly userId: number;
@@ -27,43 +22,23 @@ const SignOutNote = ({ sync }: { readonly sync: ProgressSync }) => {
   return saves ? SAVED_NOTE : UNSAVED_NOTE;
 };
 
-function buttonLabel(pending: boolean, failure: FailureDescription | null): string {
-  if (pending) return 'Saliendo…';
+function buttonLabel(phase: SignOutPhase | null, failure: FailureDescription | null): string {
+  if (phase === 'sending') return SENDING_CHANGES;
+  if (phase === 'leaving') return 'Saliendo…';
   return failure === null ? 'Salir' : 'Reintentar';
 }
 
 const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
-  const client = useApiClient();
-  const progress = useSignOutProgress();
   const sync = useProgressSync();
-  const countdown = useRetryCountdown();
-  const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<FailureDescription | null>(null);
-  const leave = useGuardedSubmit(async () => {
-    setPending(true);
-    setFailure(null);
-    const outcome = await signOut({
-      client,
-      userId,
-      forgetContentCopy,
-      progress: progress ?? undefined,
-    });
-    if (outcome.kind === 'signed-out') {
-      reloadDocument();
-      return;
-    }
-    if (outcome.kind === 'stayed') {
-      setPending(false);
-      return;
-    }
-    const description = describeFailure(outcome.failure, []);
-    setPending(false);
-    setFailure(description);
-    if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
+  const { phase, failure, waiting, buttonRef, leave, question, answer, download } = useSignOut({
+    userId,
+    sync,
+    reloadDocument,
   });
   const offerReload = failure?.offerReload === true;
   return (
     <div className="account-sign-out">
+      {sync === null ? null : <AccountProgressLine sync={sync} />}
       <p className="form-hint">{sync === null ? SAVED_NOTE : <SignOutNote sync={sync} />}</p>
       <ServerError messages={failure === null ? [] : signOutFailureMessages(failure)} takeFocus>
         {offerReload ? (
@@ -74,13 +49,17 @@ const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
       </ServerError>
       {offerReload ? null : (
         <button
+          ref={buttonRef}
           className="button dark"
           type="button"
-          disabled={pending || countdown.waiting}
+          disabled={phase !== null || waiting}
           onClick={() => void leave()}
         >
-          {buttonLabel(pending, failure)}
+          {buttonLabel(phase, failure)}
         </button>
+      )}
+      {question === null ? null : (
+        <SignOutQuestion question={question} onAnswer={answer} onDownload={download} />
       )}
     </div>
   );

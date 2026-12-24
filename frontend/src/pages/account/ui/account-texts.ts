@@ -43,3 +43,5 @@ export function unsentChanges(count: number, reason: string): string {
   const stayed = count === 1 ? 'cambio no se pudo enviar' : 'cambios no se pudieron enviar';
   return `${count} ${stayed}: ${UNSENT_REASONS[reason] ?? 'el taller no responde'}.`;
 }
+export const SENDING_CHANGES = 'Enviando tus cambios…';
+export const PROGRESS_LABEL = 'Tu progreso';
