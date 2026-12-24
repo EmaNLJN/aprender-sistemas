@@ -34,6 +34,7 @@ final class RunPresenter
             'stderr' => $run->stderr,
             'tests' => $tests,
             'customTest' => $view->custom?->value,
+            'attemptId' => $run->attemptId,
         ];
     }
 }

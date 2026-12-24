@@ -22,7 +22,7 @@ it('reads BCRYPT_ROUNDS from the environment', function () {
 });
 
 it('exposes the taller keys with typed accessors', function () {
-    expect(config()->string('taller.privacy_version'))->toBe('2026-12-dev')
+    expect(config()->string('taller.privacy_version'))->toBe('2026-12-dev-2')
         ->and(config()->string('taller.password_blocklist'))->toBe(resource_path('passwords/blocked-15plus.txt'))
         ->and(config()->array('taller.invitations'))->toBe(['student_days' => 7, 'admin_hours' => 48, 'prune_days' => 30])
         ->and(config()->integer('taller.session_max_hours'))->toBe(8)

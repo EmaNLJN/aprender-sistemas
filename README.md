@@ -151,14 +151,11 @@ El editor es **CodeMirror 6**, incluido en el paquete. Ofrece resaltado de Rust 
 
 Las pruebas se ejecutan a pedido con **Ejecutar y revisar** o **Ctrl/⌘ + Enter**. No se ejecutan por cada pulsación. La sección **Ver el programa completo y sus pruebas** muestra el programa actualizado; **Inventar una variante** copia un caso al editor de hipótesis, conservando un caso propio existente.
 
-Al pulsar **Ejecutar y revisar**, el navegador envía únicamente el programa del ejercicio y sus pruebas al Playground oficial del lenguaje:
-
-- Rust: `https://play.rust-lang.org/execute`, canal estable, edición 2024.
-- Go: `https://play.golang.org/compile`, versión estable que ofrezca el servicio.
+Al pulsar **Ejecutar y revisar**, el navegador manda el ejercicio, tu borrador y tu caso propio a `/api/runs`. El servidor arma el programa con su plantilla y lo compila y ejecuta en el sandbox del taller: contenedores aislados con gVisor, sin red, con Rust estable (edición 2024) y Go. El código no sale a ningún servicio externo.
 
 El taller agrega una función de entrada y evalúa las expresiones booleanas de cada caso. Son comprobaciones reales de comportamiento; no lanza un proyecto completo con `cargo test` o `go test`.
 
-Se necesita conexión para compilar. Los Playgrounds son servicios externos con sus propios límites; pueden cambiar de versión o quedar temporalmente indisponibles. El taller distingue fallos de conexión, errores de compilación y casos fallidos. Nunca aprueba una prueba que no se ejecutó. Docker sirve la web y la API Laravel con MySQL; no instala compiladores ni ejecuta código del alumno en el host.
+Sin el servidor del taller no se compila. Mientras espera, la revisión muestra tu lugar en la fila y avisa si tarda más de lo normal; con otra ejecución en curso, espera su turno y vuelve a mandar sola; y si llegaste a un límite, dice cuándo volver a probar. «Cancelar ejecución» avisa al servidor: si seguía en la fila, no corre; si ya corría, termina en segundos y su resultado se descarta, así que la siguiente puede esperar ese turno. El taller distingue fallos de conexión, errores de compilación y casos fallidos, y nunca aprueba una prueba que el servidor no ejecutó.
 
 Las lecturas, preguntas, modelos, notas, edición y generación de kits ZIP funcionan sin conexión una vez cargada la página. `dist/index.html` no es autónomo: pide la sesión y el contenido a la API, así que abierto como archivo local no carga. Servilo con Docker; `npm run preview` no pasa la API. Si el servidor no responde, quien ya estudió en ese navegador y no salió de su cuenta sigue con la última copia del contenido y un aviso con su fecha. Para desarrollar, `npm run dev` pasa `/api/` al stack levantado en el puerto de la variable de entorno `TALLER_PORT` (8080 por omisión). Ejecutar un kit descargado requiere el compilador local correspondiente; el contenedor web no lo proporciona.
 
@@ -184,7 +181,7 @@ Las cuentas son por invitación: el registro abierto existe, pero viene apagado 
 - **Alta:** `docker compose exec php php artisan taller:invite ana@example.com` imprime el link de aceptación; para el primer administrador, agregá `--role=admin`. Repetirlo renueva la invitación.
 - **Recuperación:** `docker compose exec php php artisan taller:password-reset-link ana@example.com` imprime el link para elegir una contraseña nueva.
 - **Ingreso:** el taller pide la sesión al abrir. El link de alta crea la cuenta y muestra el aviso de privacidad; «Tu cuenta», en la barra superior, permite salir sin tocar el progreso guardado en el navegador.
-- **Aviso de privacidad:** el texto es provisional: antes de abrir el taller al público hay que completar quién responde por los datos y subir la versión. La que acepta cada cuenta es `PRIVACY_VERSION` en `.env` (opcional; por omisión, `2026-12-dev`) y tiene que coincidir con la de `frontend/src/entities/privacy-notice/config/privacy-notice.ts`; si no coinciden, ninguna alta se completa y tampoco entra quien ya tiene cuenta, porque el taller no puede registrar que aceptó el aviso.
+- **Aviso de privacidad:** el texto es provisional: antes de abrir el taller al público hay que completar quién responde por los datos y subir la versión. La que acepta cada cuenta es `PRIVACY_VERSION` en `.env` (opcional; por omisión, `2026-12-dev-2`) y tiene que coincidir con la de `frontend/src/entities/privacy-notice/config/privacy-notice.ts`; si no coinciden, ninguna alta se completa y tampoco entra quien ya tiene cuenta, porque el taller no puede registrar que aceptó el aviso.
 - **Despliegue sobre un taller en uso:** antes de publicar la versión que exige la sesión, invitá a cada alumno con `taller:invite` y entregale su link. Quien olvidó la contraseña recibe uno nuevo con `taller:password-reset-link`.
 - **Administración:** un admin gestiona usuarios e invitaciones por la API (`/api/admin`): el rol, el estado, la recuperación y las invitaciones, sin `tinker`.
 - **Exportar y suprimir:** `POST /api/me/export` descarga un JSON con todo lo que la cuenta guardó (hasta tres veces por día). `DELETE /api/me` (la propia) o `DELETE /api/admin/users/{id}` (un admin) borra la cuenta entera en segundo plano: el progreso, los intentos, el código y las importaciones. Las dos piden la contraseña reconfirmada.
@@ -241,7 +238,7 @@ Prettier formatea todo el código propio (`npm run format`). Para que `git blame
 
 Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`. El currículo no va en el build: el arranque lo pide a la API, con la sesión, antes de evaluar las vistas. Los checks validan 137 ejercicios por lenguaje (100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
 
-Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, transporte a los Playgrounds en `api/playground`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/src/pages/lab/` (el laboratorio en React: mapa, editor, ejecución, revisión y exploradores), `frontend/app.js` (el shell), `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`) y su adaptador `frontend/src/app/legacy/register-campaign.tsx`.
+Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (entrada, la compuerta de arranque en `boot/` y los adaptadores legacy, que publican los catálogos del contenido que carga la compuerta), `frontend/src/shared/` (helpers comunes, el cliente de la API en `api/http`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/src/pages/lab/` (el laboratorio en React: mapa, editor, ejecución, revisión y exploradores), `frontend/app.js` (el shell), `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`) y su adaptador `frontend/src/app/legacy/register-campaign.tsx`.
 
 Sistemas separa los datos y modelos puros: `frontend/src/entities/systems-simulation/` define el contrato común (`defineModel`) y contiene los 25 modelos de los cuatro dominios; las fichas de los talleres están en `content/workshops/` y los núcleos Rust/Go, en la sección `systems` de `content/<lenguaje>/manifest.yaml`, con una carpeta por núcleo en `content/<lenguaje>/exercises/`. `frontend/src/entities/systems-workshop/` conserva los sellos e importa progreso, y `frontend/src/entities/campaign/` aplica las reglas de la campaña; `frontend/src/pages/systems/` (React: `ui`, con su hoja `systems.css`, y `model`) muestra el catálogo, los controles y las escenas SVG, con la selección en la URL, y `frontend/src/app/legacy/register-systems.tsx` la publica como `window.TallerSystems` para el shell legacy. `frontend/src/features/download-project-kit/` genera proyectos y archivos ZIP con `fflate`; Vite lo incluye en la aplicación sin CDN y su check lo empaqueta en memoria con esbuild.
 
@@ -289,7 +286,7 @@ npm test
 
 `make check` corre lo mismo que el job del front de la CI (sin los E2E), y además `git diff --check`; `make e2e` construye y corre Playwright. `make secrets` busca secretos con gitleaks en toda la historia de Git, como el job `secrets` de la CI sobre los commits de cada PR (`tools/quality/AGENTS.md`).
 
-`npm test` ejecuta, en el orden de `qa/run-checks.ts`, todos los checks locales en TypeScript; cada uno corre también por separado con `node qa/<check>.ts`. Comprueban el documento sin el currículo, el arranque contra una API simulada y su orden, contrato de IDs del currículo, contenido, transporte sin red, respaldo del recorrido, reglas de campaña, contexto de campaña y Sistemas dentro del laboratorio y los modelos de robot/paquetes. `systems-check` cubre el catálogo y el motor de sellos; los cuatro checks de dominio prueban reglas de sus simulaciones. El check de kits crea ZIP, los vuelve a leer con un decodificador independiente y compara archivos, CRC y contenido del borrador. Estos comandos son comprobaciones locales; por sí solos no demuestran que un programa haya compilado.
+`npm test` ejecuta, en el orden de `qa/run-checks.ts`, todos los checks locales en TypeScript; cada uno corre también por separado con `node qa/<check>.ts`. Comprueban el documento sin el currículo, el arranque contra una API simulada y su orden, contrato de IDs del currículo, contenido, respaldo del recorrido, reglas de campaña, contexto de campaña y Sistemas dentro del laboratorio y los modelos de robot/paquetes. `systems-check` cubre el catálogo y el motor de sellos; los cuatro checks de dominio prueban reglas de sus simulaciones. El check de kits crea ZIP, los vuelve a leer con un decodificador independiente y compara archivos, CRC y contenido del borrador. Estos comandos son comprobaciones locales; por sí solos no demuestran que un programa haya compilado.
 
 Para ejecutar además `cargo test` y `go test` sobre los kits en contenedores descartables:
 
@@ -297,25 +294,11 @@ Para ejecutar además `cargo test` y `go test` sobre los kits en contenedores de
 node qa/project-kit-check.ts --docker
 ```
 
-Esta comprobación opcional requiere Docker y las imágenes `rust:1.90-alpine` y `golang:1.25-alpine` disponibles localmente; el script no las descarga. Está separada de la construcción del contenedor web y no requiere compilar contra los servicios públicos. Para actualizar deliberadamente el registro de evidencia después de esa ejecución completa, agregá `--write-report`. No lo uses en una comprobación solamente estructural: reemplazaría evidencia previa de compiladores.
+Esta comprobación opcional requiere Docker y las imágenes `rust:1.90-alpine` y `golang:1.25-alpine` disponibles localmente; el script no las descarga. Está separada de la construcción del contenedor web y no usa el sandbox del taller. Para actualizar deliberadamente el registro de evidencia después de esa ejecución completa, agregá `--write-report`. No lo uses en una comprobación solamente estructural: reemplazaría evidencia previa de compiladores.
 
-Para comprobar sin red que los programas actuales coinciden con las soluciones ya verificadas y registradas en los manifiestos:
+Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
 
-```sh
-node qa/runtime-check.ts rust --audit-record
-node qa/runtime-check.ts go --audit-record
-```
-
-Para recompilar unas pocas soluciones de referencia con los servicios reales (requiere conexión), elegí los IDs afectados:
-
-```sh
-node qa/runtime-check.ts rust --ids=rust-113
-node qa/runtime-check.ts go --ids=go-113
-```
-
-Desde B3 la auditoría masiva es `npm run api:audit`: estos comandos quedan para verificar pocos IDs contra los Playgrounds hasta que A4 los retire. Las pruebas del navegador también deben comprobar editor, guardado, importación/exportación, respuesta del revisor, accesibilidad de teclado y diseño móvil.
-
-La auditoría del currículo corre la solución y el código inicial de cada ejercicio en el sandbox propio, con runsc y una instancia del ejecutor sólo para ella, y no escribe nada en la base. Es la auditoría masiva desde B3: reemplaza a `runtime-check` para eso, que queda hasta A4 para lo que todavía usa los Playgrounds.
+La auditoría del currículo corre la solución y el código inicial de cada ejercicio en el sandbox propio, con runsc y una instancia del ejecutor sólo para ella, y no escribe nada en la base. Es la única verificación del currículo con compiladores reales.
 
 ```sh
 npm run api:audit   # con el stack levantado: soluciones que aprueban e iniciales que fallan, con su informe

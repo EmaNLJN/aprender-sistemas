@@ -2,7 +2,6 @@ import type { LabRecord } from '../../../entities/exercise';
 
 export interface RecordView {
   hints: number;
-  attempts: number;
   customTest: string;
   reflection: string;
   reviewAt: number;
@@ -22,7 +21,6 @@ function textOr(value: unknown): string {
 export function viewOf(record: LabRecord): RecordView {
   return {
     hints: numberOr(record.hints, 0),
-    attempts: numberOr(record.attempts, 0),
     customTest: textOr(record.customTest),
     reflection: textOr(record.reflection),
     reviewAt: numberOr(record.reviewAt, 0),

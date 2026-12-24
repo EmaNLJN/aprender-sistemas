@@ -14,6 +14,7 @@ const CUSTOM_CASE = '＋ Inventá tu propio caso';
 const REASONING = 'Contrastar con el razonamiento del revisor';
 const OUTPUT = 'Ver la salida del compilador y del programa';
 const FAILING_CASE = 'Reactor vacío';
+const FAILED_HEADING = '2 de 3: encontramos algo para explorar.';
 const RUST_01 = 'rust-01';
 
 test.describe('the map after a filter', () => {
@@ -140,7 +141,8 @@ test.describe('the review after running again', () => {
 
     await lab.runCode();
 
-    await expect(lab.review()).toContainText('2 intentos.');
+    await expect.poll(() => compiler.requests.length).toBe(2);
+    await expect(lab.reviewHeading()).toHaveText(FAILED_HEADING);
     await expect(lab.testCase(FAILING_CASE)).not.toHaveAttribute('open');
     await expect(lab.panel(OUTPUT)).toHaveAttribute('open', '');
   });
@@ -160,7 +162,8 @@ test.describe('the review after running again', () => {
     await expect(lab.reviewHeading()).toHaveText('El código cambió. Revisémoslo.');
     await lab.runCode();
 
-    await expect(lab.review()).toContainText('2 intentos.');
+    await expect.poll(() => compiler.requests.length).toBe(2);
+    await expect(lab.reviewHeading()).toHaveText(FAILED_HEADING);
     await expect(lab.testCase(FAILING_CASE)).toHaveAttribute('open', '');
   });
 });
@@ -201,7 +204,13 @@ test.describe('the text the student writes', () => {
     await lab.programPreviewToggle().click();
     await lab.runCode();
     await expect(lab.reviewHeading()).toHaveText('La idea funciona en estos casos.');
-    expect(await lab.programPreview().textContent()).toBe(JSON.parse(compiler.bodies[0]).code);
+    expect(JSON.parse(compiler.bodies[0])).toMatchObject({
+      code: draft,
+      customTest: 'energia(1) == 7',
+    });
+    const preview = await lab.programPreview().textContent();
+    expect(preview).toContain(draft);
+    expect(preview).toContain('energia(1) == 7');
 
     await lab.tab('reflect').click();
     await lab.reflectionBox().fill('\nPorque multiplica.');

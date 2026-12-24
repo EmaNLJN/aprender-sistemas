@@ -80,6 +80,6 @@ Rust y Go implementan simuladores de estas reglas dentro de sus entornos ordinar
 
 ## Entrega y trazabilidad
 
-Los modelos se ejecutan localmente en JavaScript. Sus núcleos se escriben en Rust o Go y se envían a los Playgrounds oficiales únicamente cuando la persona ejecuta las pruebas. Los kits ZIP se producen localmente con [fflate](https://github.com/101arrowz/fflate) y contienen un proyecto para `cargo test` o `go test`, con el borrador y sus casos; no empaquetan estos cursos externos.
+Los modelos se ejecutan localmente en JavaScript. Sus núcleos se escriben en Rust o Go y se ejecutan en el sandbox del taller únicamente cuando la persona ejecuta las pruebas. Los kits ZIP se producen localmente con [fflate](https://github.com/101arrowz/fflate) y contienen un proyecto para `cargo test` o `go test`, con el borrador y sus casos; no empaquetan estos cursos externos.
 
 Esta nota documenta selección y alcance. Los resultados de pruebas, hashes y validaciones de navegador pertenecen a sus registros de QA. Añadir una fuente o un comando aquí no equivale a declarar pasada una compilación o verificada una interfaz externa.

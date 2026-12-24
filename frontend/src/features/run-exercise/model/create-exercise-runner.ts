@@ -141,6 +141,11 @@ export function createExerciseRunner<Progress = never>(
       dependencies.notify(LOCKED_NOTICE);
       return;
     }
+    const unavailable = dependencies.transport.unavailableReason();
+    if (unavailable !== null) {
+      dependencies.notify(unavailable);
+      return;
+    }
     const record = ensureRecord(dependencies.store.getProgress(), exercise.id);
     const draft = draftOf(exercise, record);
     const customTest = normalizeCustomTest(record.customTest);

@@ -77,12 +77,12 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y el oráculo de la fila anterior |
-| Ejercicios o contratos de revisión | `node qa/content-check.ts`, `node qa/runner-check.ts` y `npm run test:unit -- features/run-exercise entities/exercise` |
+| Ejercicios o contratos de revisión | `node qa/content-check.ts` y `npm run test:unit -- features/run-exercise entities/exercise` |
 | Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` (su opción `asyncAdapters` prueba áreas que devuelven promesas, como las de D1c) y, con `npm run test:unit`, las specs de `features/progress-backup` y de `pages/route`; los E2E `route-steps.spec.ts`, `route-lesson.spec.ts`, `route-timer.spec.ts`, `route-progress.spec.ts` y `route-kept-state.spec.ts`; para la Biblioteca, `qa/e2e/specs/library.spec.ts` y las specs de `pages/library` |
 | Lectura, respaldo o avisos de carga del progreso | `node qa/versioned-storage-check.ts` (incluida la regla de dos pestañas: el elemento que una quitó vuelve al guardar la otra, ADR 0003, decisión 9) y el check del almacén afectado |
 | Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, entre las fuentes legacy y `app/`, ningún valor de los cuatro índices fuera de su dueño (R4) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
 | Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). |
-| Evidencia de aprobación o interpretación de ejecuciones | `node qa/exercise-evidence-check.ts` |
+| Evidencia de aprobación | `node qa/exercise-evidence-check.ts` y, para el veredicto de una ejecución del servidor, `run-verdict.spec.ts` y `run-decisions.spec.ts` (`npm run test:unit -- features/run-exercise`) |
 | Atlas | `node qa/atlas-check.ts` |
 | Mundos, desbloqueos, XP o progreso de campaña | `node qa/campaign-check.ts`, `node qa/campaign-content-check.ts`; con `npm run test:unit`, `entities/campaign/model/selectors.spec.ts` y las specs de `pages/campaign` |
 | Página del laboratorio: mapa, fases, editor, ejecución o reflexión | `npm run test:unit -- pages/lab features/run-exercise entities/exercise shared/ui/code-editor` y los E2E `lab-*.spec.ts` y `cycle.spec.ts` |
@@ -137,8 +137,8 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   sesión), y `api.on` y `api.reply` fijan las respuestas de una ruta. Un pedido a `/api` sin respuesta en
   el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión y las
   porciones desde `qa/lib/content-server.ts`, que separa `sessionRequests` de `requests`.
-- **Ninguna prueba toca un servicio público.** Los Playgrounds se simulan con `page.route`, y un pedido
-  fuera del servidor de pruebas sin respuesta simulada hace fallar el test. Una excepción de la
+- **Ninguna prueba toca un servicio público.** `/api/runs` se simula sobre el doble de la API
+  (`qa/e2e/fixtures/compiler-double.ts`), y un pedido fuera del servidor de pruebas hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de
   `qa/e2e/lib/console-allowlist.ts` o en un `expectIssue` de la prueba, siempre con su motivo.
 - **Los valores esperados salen del contrato:** el README, el mapa del front y las fixtures
@@ -191,12 +191,6 @@ Usá respuestas simuladas para comprobar transporte sin llamadas públicas masiv
 - `node qa/project-kit-check.ts --docker` ejecuta Cargo/Go en contenedores
   descartables. Necesita las imágenes locales `rust:1.90-alpine` y
   `golang:1.25-alpine`; el script no las descarga.
-- `node qa/runtime-check.ts` importa `buildProgram` de `entities/exercise`. `node qa/runtime-check.ts rust --audit-record` y su variante `go` comparan
-  hashes con registros locales previos, sin red. Sólo tienen sentido si existen
-  manifiestos actuales; en un clon limpio no hay evidencia previa garantizada.
-- `node qa/runtime-check.ts rust --ids=rust-113` y su variante
-  `go --ids=go-113` envían código a los Playgrounds oficiales. Elegí los IDs
-  afectados; la verificación masiva ya no va por los Playgrounds: es `npm run api:audit`.
 - Usá `--write-report` en el check de kits sólo después de una ejecución real
   con compiladores. Una ejecución estructural no debe reemplazar esa evidencia.
 - Los manifiestos `*-validation.json`, previews, logs y resultados de pruebas

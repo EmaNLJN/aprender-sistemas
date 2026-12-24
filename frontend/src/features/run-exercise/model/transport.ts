@@ -36,11 +36,7 @@ export type ReportProgress<Progress> = (progress: Progress) => void;
 
 export interface ExerciseTransport<Progress = never> {
   readonly countsLocalAttempts: boolean;
+  // What to tell the student when nothing can run now: no run starts and no result is stored.
+  unavailableReason(): string | null;
   run(request: RunRequest, report: ReportProgress<Progress>): Promise<RunVerdict>;
 }
-
-export type ProgramBuilder = (
-  exercise: RunnableExercise,
-  draft: string,
-  customTest: string,
-) => string;

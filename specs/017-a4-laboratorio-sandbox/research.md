@@ -180,7 +180,7 @@ Guardar la plantilla «como porción opcional» sin tocar eso la perdería en ca
   - **`features/sign-in/requests.ts`** es una segunda entrada del slice, sin vista, con `requestSignIn` y `reauthenticate`. El precedente es `pages/lab/composition.ts` de F7b (`plan-f7b.md:200`) y los `bridge.ts` de F2b;
   - **`app/lab/server-execution.ts`** arma `labTransport` (el adaptador con el cliente de F11a, la cuenta de `sessionStore`, «pedir el ingreso», `crypto.randomUUID`, `wait` y el reloj), `labHarness` (la plantilla) y `labProgramBuilder`. Ningún import de un índice de `entities` (R4 de `seams-guard`) ni un import profundo (R6);
   - **`lab.js`** importa esos tres nombres y cambia las dos líneas de F7a (`transport:` y `programBuilder`). Así F7b T018 detecta la rama B con su `grep` (`plan-f7b.md:308`), porque `createPlaygroundTransport` y `buildPlaygroundProgram` desaparecen de `lab.js`.
-- **La cuenta:** `sessionStore.getState().user?.id`. Si es `null` (no debería pasar después del arranque), el envío sale sin `X-Taller-User`, el servidor responde 401 y el laboratorio pide el ingreso.
+- **La cuenta:** `sessionStore.getState().user?.id`. Si es `null` (no debería pasar después del arranque), el envío sale sin `X-Taller-User`, el servidor responde 401 y el laboratorio pide el ingreso. *(Desde la revisión: es `null` cuando el taller arrancó con la copia, sin servidor. No se envía nada y un aviso pide recargar.)*
 
 ## R12 · El tope de 64 KiB (FR-002, A4-8)
 
@@ -346,3 +346,81 @@ En el scratchpad, con Node 24 y el código de los bloques del plan copiado tal c
 | La traza de la demora | El aviso a los 15 000 ms; las consultas en 300, 750, 1425, 2438, 3957, 5957, 7957, 9957, 11 957, 13 957, 15 957, 17 957 y 19 957 ms |
 
 No corrieron, porque necesitan F7a, F11a y A3 integrados: el adaptador con sus 20 pruebas, `decideSubmit` y `decidePoll`, la copia en IndexedDB, `lab.js` y las E2E. Sus valores esperados salen de los contratos y de la traza de arriba.
+
+## Línea base de la implementación (2026-12-24)
+
+Sobre `master` en `84848374`, con F7a, F7b, F11a, A3 y B3 mergeadas:
+
+| Qué | Base |
+| --- | --- |
+| Vitest | 1896 pruebas en 148 archivos |
+| Checks de `qa/` | 43 |
+| E2E | 463 pruebas en 36 archivos |
+| ESLint | 0 errores y 29 avisos |
+| `dist/index.html` | 1 276 844 caracteres, con tope de 1 500 000; 20 `import.meta` |
+
+- **Las firmas de R0** están todas, salvo las dos de la copia que cambió A3 (abajo).
+- **Los pedidos:** ninguna E2E cuenta todos los pedidos a `/api/` en una URL del laboratorio, así que no hace falta la variante B de T020.
+
+### F7b entró primero: rige R18, con estas precisiones
+
+- **La plantilla en la vista.** `LabPage` recibe `harness` (`Pick<HarnessHolder, 'current' | 'subscribe'>`) en lugar de `programBuilder`, y `CodePhase` se suscribe con `useSyncExternalStore`. El programa sale de una función pura, `buildServerProgram(templates, exercise, draft, customTest): string | null`, que reemplaza a `createServerProgramBuilder`, a `labProgramBuilder` y al tipo `ProgramBuilder`: un constructor que lee la plantilla por dentro no le avisa a React que cambió.
+- **El progreso en la vista.** `RunningReview` se suscribe al estado del runner y dibuja `describeRunProgress(progress)`. Los tres nodos conservan los ids del plan (`lab-run-line`, `lab-run-announcement` y `lab-run-delay`).
+- **`lab-state-check`** ejecuta con `labRunner.run`, sin clics.
+
+### La copia que dejó A3
+
+- `read()` da `{record, mark}`, y `write(copy, mark)` no escribe si alguien borró la copia en el medio.
+- **El arrastre de la plantilla va dentro de `write`,** en su misma transacción: así ni `content-stage.ts` ni la marca cambian. `update(change)` queda sólo para quien suma la plantilla.
+
+### Las pruebas que se editan de más
+
+R14 midió antes de F7b. Tres pruebas de `lab-react.spec.ts`, que entraron con F7b, afirman lo que cambian FR-038 y FR-030:
+
+- «a case that still fails and the output stay as the student left them» y «a case that fails again after an edit opens, though it was closed before» esperan «2 intentos.»;
+- «a first empty line is kept in the three fields, and the preview shows what is sent» compara la vista previa con el programa que viajaba al Playground.
+
+Con ellas, las E2E editadas son 23 y no 20.
+
+### El aviso de privacidad
+
+El código deja de ir a los servicios públicos, y cada ejecución guarda su código y su resultado en el servidor. El aviso lo dice y sube de versión, a `2026-12-dev-2`, así que cada cuenta lo acepta de nuevo.
+
+### La verificación contra el stack con gVisor (T028)
+
+Recorrido automático en Chromium contra el stack de Docker con `EXECUTOR_RUNTIME=runsc`, con dos cuentas nuevas (2026-12-24):
+
+| Qué | Resultado |
+| --- | --- |
+| `rust-01` y `go-01`, código inicial | No aprueban: 0 de 3 y 1 de 3 |
+| `rust-01` y `go-01`, solución razonada | Aprueban, en 1,6 s y 2,6 s |
+| El `attemptId` guardado | Existe en `attempts`, con esa cuenta y ese ejercicio; `attempts` no suma |
+| Un error de sintaxis en la segunda línea | El compilador nombra la línea 2, y es la misma línea de la vista previa |
+| «Copiar programa completo» | Copia exactamente la vista previa |
+| Un bucle sin fin | Se corta a los 10 s, con la explicación del tiempo límite |
+| `std::process::exit(0)` antes de las pruebas | No aprueba (`evidence_invalid`) |
+| Cancelar mientras corre | No guarda nada; el servidor la termina `canceled` a los 10 s y la siguiente esperó dos turnos |
+| Dos cuentas a la vez | Las dos terminan, en 1,5 s y 2,7 s; la segunda vio «sos el número 2» y después el 1 |
+| Los hosts que contactó el navegador | Sólo el del taller; la CSP dice `connect-src 'self'` |
+
+La primera ejecución después de levantar el stack tardó 18 s, con la máquina cargada.
+
+**La medición de SC-007** (`npm run api:runs:check`, máquina de 4 núcleos, 4 lugares, gVisor): con 30 cuentas a la vez y el calendario del laboratorio, mediana de 6,3 s y 10,4 s para la última, sin ningún 429 de Nginx en las consultas ni ningún 503. Una cuenta sola, 1,1 s de mediana.
+
+**Falta** la comprobación con un lector de pantalla real (quickstart §5).
+
+### Lo que cambió la revisión
+
+- **Sin cuenta conocida no se envía** (FR-012): si el taller arrancó con la copia, la API respondía 409 con un aviso falso, o 401 sin poder pedir el ingreso. Ahora es un aviso, y no un resultado: el último resultado del ejercicio se conserva.
+- **Un solo anuncio en el camino normal** (FR-039): el estado que trae la aceptación se guarda sin avisarlo, salvo que ya se haya mostrado una espera de turno, falle una consulta o salga el aviso de demora; y sin progreso el anuncio está vacío. Antes, con el taller libre, se oía «Ejecutando…», «En la fila…» y «Ejecutando…» en 450 ms.
+- **El aviso de los 15 s tiene su propio temporizador** (FR-006): antes sólo se evaluaba entre pedidos.
+- **`Retry-After` acotado:** en la consulta, entre el paso del calendario y 10 s; en la espera de turno, 1 s como mínimo.
+- **El doble de las E2E exige `X-Taller-User`,** como la API.
+
+**Lo que queda,** con una consecuencia chica (la ejecución siguiente espera su turno):
+
+- si la respuesta del envío se pierde y el alumno cancela antes del reintento, no hay id para cancelar;
+- un enlace que carga otro documento (la misión que vuelve a su mundo), como cerrar la pestaña, puede no cancelar;
+- «Podés volver a ejecutar en 40 s.» se guarda con el resultado y sigue ahí después de recargar.
+
+**Para D1c:** cuando el progreso se sincronice, cambian la nota de «Salir» en «Tu cuenta» («En tu cuenta se guarda sólo lo que ejecutaste») y el aviso de privacidad, que hoy dice que el resto del avance queda en el navegador.

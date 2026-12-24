@@ -50,6 +50,11 @@ export class LabPage {
     return this.page.getByRole('complementary', { name: 'Revisión del ejercicio' });
   }
 
+  // The live region of the review has no role or name of its own: the id is its contract.
+  reviewLiveRegion(): Locator {
+    return this.page.locator('#lab-review');
+  }
+
   reviewHeading(): Locator {
     return this.review().getByRole('heading', { level: 3 }).first();
   }
@@ -244,6 +249,30 @@ export class LabPage {
 
   cancelRunButton(): Locator {
     return this.page.getByRole('button', { name: 'Cancelar ejecución' });
+  }
+
+  runLine(): Locator {
+    return this.page.locator('#lab-run-line');
+  }
+
+  runAnnouncement(): Locator {
+    return this.page.locator('#lab-run-announcement');
+  }
+
+  delayNotice(): Locator {
+    return this.page.locator('#lab-run-delay');
+  }
+
+  programNote(): Locator {
+    return this.page.locator('#lab-program-note');
+  }
+
+  executionGuide(): Locator {
+    return this.page.locator('.lab-execution-guide');
+  }
+
+  runDisclosure(): Locator {
+    return this.page.locator('.lab-run-disclosure');
   }
 
   explainButton(): Locator {

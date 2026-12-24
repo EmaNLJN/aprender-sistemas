@@ -455,7 +455,7 @@ const SLOT_KEYS = [LAB_BACKUP_KEY, ...[2, 3, 4, 5].map((number) => `${LAB_BACKUP
 
 interface TabOptions {
   failRemove?: boolean;
-  fetch?: () => Promise<unknown>;
+  fetch?: (url: string) => Promise<unknown>;
 }
 interface Tab {
   lab: TallerLabApi;
@@ -480,6 +480,9 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
     console: { error: () => undefined },
     fetch: options.fetch,
     TextEncoder,
+    crypto: globalThis.crypto,
+    DOMException: globalThis.DOMException,
+    document: { cookie: '' },
     setTimeout,
     clearTimeout,
     localStorage: {
@@ -491,8 +494,10 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
       },
     },
   });
+  if (options.fetch) window.fetch = options.fetch;
   loadLabCatalogs(context);
   const module = loadLab(context);
+  module.sessionStore.getState().applyUser({ id: 41 });
   module.announceWith((message) => notices.push(message));
   return {
     lab: window.TallerLab as TallerLabApi,
@@ -515,6 +520,39 @@ function storedRecords(saved: Map<string, string>): Record<string, LabRecord> {
   return JSON.parse(saved.get(LAB_KEY) ?? '{}').records;
 }
 
+// The answers of /api/runs for the lab (A4): a 422 ends the run at once, without retries.
+function rejectedRun() {
+  return {
+    ok: false,
+    status: 422,
+    headers: new Headers(),
+    text: async () =>
+      JSON.stringify({ message: 'Hay datos que corregir.', code: 'validation_failed', errors: {} }),
+  };
+}
+
+function acceptedRun() {
+  return {
+    ok: true,
+    status: 202,
+    headers: new Headers(),
+    text: async () =>
+      JSON.stringify({
+        data: {
+          id: '0199f4a2-0000-7000-8000-000000000001',
+          status: 'queued',
+          reason: null,
+          queuePosition: 1,
+          stdout: null,
+          stderr: null,
+          tests: [],
+          customTest: null,
+          attemptId: null,
+        },
+      }),
+  };
+}
+
 // The run holds its record across two saves: the attempt (which merges what tab A saved)
 // and, back from the compiler, the result.
 await testAsync(
@@ -522,35 +560,52 @@ await testAsync(
   async () => {
     const saved = new Map<string, string>();
     const tabA = openTab(saved);
-    const tabB = openTab(saved, { fetch: () => Promise.reject(new TypeError('sin red')) });
+    const sent: string[] = [];
+    const tabB = openTab(saved, {
+      fetch: (url) => {
+        sent.push(url);
+        return url === '/api/runs'
+          ? Promise.resolve(rejectedRun())
+          : Promise.reject(new TypeError('sin red'));
+      },
+    });
     const { lab } = tabA;
     lab.applyImport(
       lab.planImport({ version: 1, records: { 'rust-01': fullProof(lab, 'rust-01') } }),
     );
     await tabB.run('rust-02');
     const records = storedRecords(saved);
+    assert.deepEqual(sent, ['/api/runs']);
     assert.equal(records['rust-01'].solvedAt, 100);
-    assert.equal(records['rust-02'].attempts, 1);
+    assert.equal(records['rust-02'].attempts, undefined);
     assert.equal((records['rust-02'].result as { transportError?: boolean }).transportError, true);
   },
 );
 
+// «Borrar todo» while a run waits: TallerLab.reset aborts it, the late acceptance only asks to
+// cancel, and nothing is written (spec 021, FR-050; A4 FR-008).
 await testAsync('Reset during a run aborts it and the late answer writes nothing', async () => {
   const saved = new Map<string, string>();
+  const sent: string[] = [];
   let answer: (value: unknown) => void = () => undefined;
   const tab = openTab(saved, {
-    fetch: () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
+    fetch: (url) => {
+      sent.push(url);
+      return url === '/api/runs'
+        ? new Promise((resolve) => {
+            answer = resolve;
+          })
+        : Promise.reject(new TypeError('sin red'));
+    },
   });
   const running = tab.run('rust-02');
-  assert.equal(storedRecords(saved)['rust-02'].attempts, 1);
+  assert.equal(storedRecords(saved)?.['rust-02']?.attempts, undefined);
 
   assert.equal(tab.lab.reset(), true);
-  answer({ ok: true, status: 200, json: async () => ({ success: true, stdout: '', stderr: '' }) });
+  answer(acceptedRun());
   await running;
 
+  assert.deepEqual(sent, ['/api/runs', `/api/runs/0199f4a2-0000-7000-8000-000000000001/cancel`]);
   assert.deepEqual(storedRecords(saved), {});
   assert.deepEqual(tab.notices, []);
 });

@@ -5,11 +5,7 @@ import {
   type ExerciseCatalog,
   type LabImportPlan,
 } from '../../entities/exercise';
-import {
-  buildPlaygroundProgram,
-  createExerciseRunner,
-  createPlaygroundTransport,
-} from '../../features/run-exercise';
+import { createExerciseRunner, type ApiRunProgress } from '../../features/run-exercise';
 import {
   campaignLock,
   clearSelection,
@@ -17,6 +13,7 @@ import {
   type LabSession,
 } from '../../pages/lab/composition';
 import { readLinkQuery } from '../../shared/config/url-grammar';
+import { labTransport } from '../lab/server-execution';
 
 let session: LabSession = createLabSession();
 let notifyShell: (message: string) => void = () => {};
@@ -31,9 +28,9 @@ function isLinkedMissionLocked(exercise: Exercise): boolean {
   return lock !== null;
 }
 
-export const labRunner = createExerciseRunner({
+export const labRunner = createExerciseRunner<ApiRunProgress>({
   store: labStore,
-  transport: createPlaygroundTransport(),
+  transport: labTransport,
   now: () => Date.now(),
   notify: (message) => notifyShell(message),
   isLocked: isLinkedMissionLocked,
@@ -44,7 +41,6 @@ export const labRunner = createExerciseRunner({
   logError: (error) => console.error(error),
 });
 
-export const programBuilder = buildPlaygroundProgram;
 export const labCatalog: ExerciseCatalog = exerciseCatalog;
 
 export function currentLabSession(): LabSession {

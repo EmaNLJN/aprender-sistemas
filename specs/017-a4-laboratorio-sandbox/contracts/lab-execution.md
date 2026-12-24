@@ -32,12 +32,13 @@ export function describeRunProgress(progress: ApiRunProgress | null): RunProgres
 export interface RunClock {
   now(): number;
   wait(ms: number, signal: AbortSignal): Promise<void>;
+  after(ms: number, run: () => void): () => void; // devuelve cómo cortarlo
   random(): number;
 }
 export interface ApiRunsTransportOptions {
   readonly client: Pick<ApiClient, 'get' | 'send'>;
   readonly currentAccount: () => number | null;
-  readonly askToSignIn: (accountId: number | null) => void;
+  readonly askToSignIn: (accountId: number) => void;
   readonly newRunId: () => string;
   readonly clock: RunClock;
 }
@@ -47,9 +48,12 @@ export function createApiRunsTransport(
 
 // api/server-program.ts
 export const PREVIEW_NONCE: string; // 32 ceros
-export function createServerProgramBuilder(
-  templates: () => HarnessTemplates | null,
-): ProgramBuilder;
+export function buildServerProgram(
+  templates: HarnessTemplates | null,
+  exercise: RunnableExercise,
+  draft: string,
+  customTest: string,
+): string | null;
 
 // model/code-limit.ts
 export const SERVER_CODE_LIMIT_BYTES = 65_536;
@@ -59,20 +63,23 @@ export function exceedsCodeLimit(code: string): boolean;
 
 **Lo que cambia del contrato de F7a:**
 
-- `ProgramBuilder` devuelve `string | null`. `null` quiere decir que la plantilla no está disponible (FR-029), y la vista lo dice.
+- La vista previa sale de `buildServerProgram`. `null` quiere decir que la plantilla no está disponible (FR-029), y la vista lo dice. `ProgramBuilder` no cambia: lo usan el adaptador de los Playgrounds y la vista hasta T024.
 - Desde T024 salen del índice `createPlaygroundTransport`, `buildPlaygroundProgram` y `RunCode`.
 
 **El adaptador (`createApiRunsTransport`):**
 
 - `countsLocalAttempts` es `false`.
+- `unavailableReason()` da `OFFLINE_START` si no hay cuenta conocida (el taller abrió con la copia guardada, sin `/api/session`): «El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.» La feature lo avisa y no guarda nada.
 - `run(request, report)`:
-  - envía `{clientRunId, exerciseId, code, customTest?}` a `POST /api/runs`, sin la señal y con `asUser` igual a la cuenta (sin `asUser` si es `null`). `customTest` no viaja cuando es `''`;
+  - fija la cuenta al empezar con `currentAccount()`. Sin cuenta no envía nada;
+  - envía `{clientRunId, exerciseId, code, customTest?}` a `POST /api/runs`, sin la señal y con `asUser` igual a esa cuenta, la misma en los reintentos y en la cancelación. `customTest` no viaja cuando es `''`;
   - espera turno, reintenta o se detiene según `decideSubmit`;
-  - consulta `GET /api/runs/{id}` con la señal y con el calendario de `pollDelayMs`, hasta un estado final;
+  - consulta `GET /api/runs/{id}` con la señal y con el calendario de `pollDelayMs`, hasta un estado final. El `Retry-After` de una consulta se acota: nunca menos que la espera de esa vuelta ni más de 10 s. En la espera de turno nunca cuenta menos de 1 s;
   - devuelve `verdictOfRun(run, exercise)` o un `transport-failure` con el texto de la decisión;
-  - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia.
+  - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia. El `queued` que trae la aceptación del envío se guarda sin avisarlo, para que con el taller libre no parpadee la fila (FR-039). Se avisa si ya se mostró algo (una espera de turno), si una consulta falla o al salir el aviso de demora. `describeRunProgress(null)` muestra «Ejecutando código real…» con el anuncio vacío.
+- **El aviso de demora (FR-006)** sale de un temporizador propio (`clock.after`), lanzado al empezar y cortado al terminar o abortar, así que aparece a los 15 s aunque un pedido esté colgado.
 - **Si la señal se aborta**, pide `POST /api/runs/{id}/cancel` (sin la señal, sin esperar) si ya tiene id y lanza un `DOMException` de nombre `AbortError`. Con la señal abortada antes de empezar, no envía nada.
-- **Ante un 401 o una sesión que no está,** llama a `askToSignIn(currentAccount())` una vez y devuelve el texto de la sesión vencida.
+- **Ante un 401 o una sesión que no está,** llama a `askToSignIn(cuenta)` con la cuenta que envió, una vez, y devuelve el texto de la sesión vencida.
 - **No guarda, no avisa al alumno y no lee el almacén:** lo hace la feature de F7a.
 
 ## `entities/exercise`: lo que suma A4 al índice
@@ -168,9 +175,11 @@ export interface HarnessHolder {
 export function createHarnessHolder(options: HarnessHolderOptions): HarnessHolder;
 ```
 
-- `update` lee el registro y escribe lo que devuelve `change` en **una** transacción `readwrite`. Si `change` devuelve `null`, no escribe.
-- `afterPublish` (`app/boot/content-stage.ts`) escribe con `update((previous) => withHarness(copyOf(reading), harnessToCarry(previous)))`.
+- `update` lee el registro y escribe lo que devuelve `change` en **una** transacción `readwrite`. Si `change` devuelve `null`, no escribe. No mira la marca: es sólo para sumar la plantilla, y con la copia borrada `change` recibe `null`.
+- `write(copy, mark)`, con la marca vigente, lee en su misma transacción el registro anterior y guarda `withHarness(copy, harnessToCarry(anterior))`. Con la marca cambiada no arrastra nada. `app/boot/content-stage.ts` no cambia.
+- `current` y `subscribe` no dependen de `this`, y `current` devuelve la misma referencia mientras no cambie el `ETag`.
 - `refresh`:
+  - con otra llamada en curso, devuelve esa misma promesa y no hace otro pedido;
   - la primera vez lee la plantilla de la copia;
   - pide `GET /api/harness` con `If-None-Match` si conoce un `ETag`;
   - con un 200 legible, la guarda en memoria, avisa a los oyentes y la suma a la copia con `update` (sólo si hay una copia usable).
@@ -191,10 +200,9 @@ No importa React. La usa sólo `app/lab/server-execution.ts`.
 ```ts
 export const labTransport: ExerciseTransport<ApiRunProgress>;
 export const labHarness: HarnessHolder;
-export const labProgramBuilder: ProgramBuilder;
 ```
 
-`lab.js` (o `app/legacy/lab-api.ts`, si F7b entró antes) los usa en las dos líneas de la raíz de composición de F7a.
+La raíz de composición del laboratorio (`app/legacy/lab-api.ts`) usa los dos. La vista arma la vista previa con `buildServerProgram` y la plantilla de `labHarness.current()`, y se suscribe con `labHarness.subscribe`.
 
 ## `qa/e2e`: el doble
 

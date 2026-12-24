@@ -191,7 +191,15 @@ describe('the lab adapter', () => {
     await act(() => api.labRunner.run(api.labCatalog.byId.get('rust-103')!));
 
     expect(toast).toHaveBeenCalledWith('Completá los requisitos de esta misión en tu campaña.');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalledWith('/api/runs', expect.anything());
     expect(adapter()!.exportState().records['rust-103']).toBeUndefined();
+  });
+
+  it('asks the server for the template of the programs when it mounts (A4 FR-029)', async () => {
+    const { fetch, open } = await loadAdapter();
+
+    open('?ejercicio=rust-02&paso=code');
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/harness', expect.anything()));
   });
 });

@@ -64,6 +64,7 @@ function failureOf(response: Response, body: unknown): ApiFailure {
     message: body.message,
     fieldErrors: fieldErrorsOf(body.errors),
     retryAfterSeconds: retryAfterOf(response.headers),
+    ...(typeof body.quota === 'string' ? { quota: body.quota } : {}),
   };
 }
 

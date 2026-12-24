@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { openAccount, type CheckAccount } from './lib/api-account.ts';
+import { importModule } from './lib/sources.ts';
 
 interface Session {
   account: CheckAccount;
@@ -72,6 +73,10 @@ const TERMINAL_STATUSES = new Set([
   'infra_error',
   'canceled',
 ]);
+
+const { pollDelayMs } = await importModule<{ pollDelayMs: (poll: number) => number }>(
+  'frontend/src/features/run-exercise/api/run-schedule.ts',
+);
 
 const root = join(import.meta.dirname, '..');
 const sentinel = `TALLER_CENTINELA_${randomBytes(8).toString('hex')}`;
@@ -516,6 +521,62 @@ async function measureIdle(base: string, session: Session, exercise: Exercise): 
   summarize('idle, one account (ADR 0005 expects a median of 1.5 to 3 s)', timings);
 }
 
+interface LabTiming {
+  seconds: number;
+  rejected: boolean;
+  nginx429: number;
+}
+
+async function waitWithLabSchedule(
+  base: string,
+  session: Session,
+  runId: string,
+): Promise<{ run: Run; nginx429: number }> {
+  const deadline = Date.now() + FINAL_STATE_TIMEOUT_MS;
+  let nginx429 = 0;
+  for (let poll = 0; Date.now() < deadline; poll += 1) {
+    await sleep(pollDelayMs(poll));
+    const reply = await call(base, 'GET', `/api/runs/${runId}`, { cookie: session.account.cookie });
+    if (reply.status === 429) {
+      nginx429 += 1;
+      continue;
+    }
+    assert.equal(reply.status, 200, `GET /api/runs/${runId} replied ${reply.status}`);
+    const run = reply.body.data as Run;
+    if (TERMINAL_STATUSES.has(run.status)) return { run, nginx429 };
+  }
+  throw new Error(`run ${runId} did not reach a final state in ${FINAL_STATE_TIMEOUT_MS / 1000} s`);
+}
+
+async function timeLabRun(base: string, session: Session, exercise: Exercise): Promise<LabTiming> {
+  const startedAt = Date.now();
+  const reply = await submit(base, session, exercise.id, exercise.solution);
+  if (reply.status === 503) return { seconds: 0, rejected: true, nginx429: 0 };
+  assert.equal(reply.status, 202, `measured run replied ${reply.status}`);
+  const { run, nginx429 } = await waitWithLabSchedule(base, session, (reply.body.data as Run).id);
+  assert.equal(run.status, 'passed', `measured run: ${describeRun(run)}`);
+  return { seconds: (Date.now() - startedAt) / 1000, rejected: false, nginx429 };
+}
+
+async function measureLabClassroom(
+  base: string,
+  pool: Session[],
+  exercise: Exercise,
+): Promise<void> {
+  const students = pool.slice(0, CLASSROOM_SIZE);
+  const timings = await Promise.all(students.map((session) => timeLabRun(base, session, exercise)));
+  const finished = timings
+    .filter((timing) => !timing.rejected)
+    .map((timing) => timing.seconds)
+    .sort((left, right) => left - right);
+  let nginx429 = 0;
+  for (const timing of timings) nginx429 += timing.nginx429;
+  const rejected = timings.length - finished.length;
+  console.log(
+    `  SC-007 (A4) classroom of ${students.length} with the schedule of the lab: median ${percentile(finished, 0.5).toFixed(1)} s, last ${(finished[finished.length - 1] ?? Number.NaN).toFixed(1)} s, Nginx 429 on polls: ${nginx429}, 503: ${rejected}`,
+  );
+}
+
 async function measureClassroom(base: string, pool: Session[], exercise: Exercise): Promise<void> {
   const students = pool.slice(0, CLASSROOM_SIZE);
   if (students.length < CLASSROOM_SIZE) {
@@ -589,6 +650,7 @@ try {
   if (pool.length > 0) {
     await measureIdle(base, pool[0], rustExercise);
     await measureClassroom(base, pool, rustExercise);
+    await measureLabClassroom(base, pool, rustExercise);
   } else {
     console.log('  LIMIT SC-012: no pool accounts were opened; nothing was measured');
   }
