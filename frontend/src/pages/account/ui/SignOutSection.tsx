@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { signOut, signOutFailureMessages } from '../../../features/sign-in';
+import { signOut, signOutFailureMessages, useSignOutProgress } from '../../../features/sign-in';
 import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient } from '../../../shared/api/http';
 import {
@@ -24,15 +24,25 @@ function buttonLabel(pending: boolean, failure: FailureDescription | null): stri
 
 const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
   const client = useApiClient();
+  const progress = useSignOutProgress();
   const countdown = useRetryCountdown();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
   const leave = useGuardedSubmit(async () => {
     setPending(true);
     setFailure(null);
-    const outcome = await signOut({ client, userId, forgetContentCopy });
+    const outcome = await signOut({
+      client,
+      userId,
+      forgetContentCopy,
+      progress: progress ?? undefined,
+    });
     if (outcome.kind === 'signed-out') {
       reloadDocument();
+      return;
+    }
+    if (outcome.kind === 'stayed') {
+      setPending(false);
       return;
     }
     const description = describeFailure(outcome.failure, []);

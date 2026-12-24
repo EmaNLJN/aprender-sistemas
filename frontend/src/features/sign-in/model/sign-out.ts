@@ -1,14 +1,35 @@
 import type { ApiClient, ApiFailure } from '../../../shared/api/http';
 import type { FailureDescription } from '../../../shared/ui/form';
 
+export type SignOutChoice = 'keep' | 'discard';
+
+export interface SignOutLeftover {
+  readonly count: number;
+  readonly reason: string;
+}
+
+export interface SignOutProgress {
+  flushNow(): Promise<{ readonly kind: 'sent' } | ({ readonly kind: 'left' } & SignOutLeftover)>;
+  afterSignOut(choice: SignOutChoice): void;
+}
+
+export type ChooseAfterLeftover = (left: SignOutLeftover) => Promise<SignOutChoice | 'stay'>;
+
+export type SignOutPhase = 'sending' | 'leaving';
+
 export interface SignOutDependencies {
   readonly client: ApiClient;
   readonly userId: number;
   readonly forgetContentCopy: () => Promise<void>;
+  readonly progress?: SignOutProgress;
+  readonly choose?: ChooseAfterLeftover;
+  readonly onPhase?: (phase: SignOutPhase) => void;
 }
 
 export type SignOutOutcome =
-  { readonly kind: 'signed-out' } | { readonly kind: 'failed'; readonly failure: ApiFailure };
+  | { readonly kind: 'signed-out' }
+  | { readonly kind: 'stayed' }
+  | { readonly kind: 'failed'; readonly failure: ApiFailure };
 
 const UNAUTHENTICATED = 401;
 const ACCOUNT_DISABLED = 'account_disabled';
@@ -27,15 +48,38 @@ function alreadySignedOut(failure: ApiFailure): boolean {
   return failure.status === UNAUTHENTICATED || failure.code === ACCOUNT_DISABLED;
 }
 
+// FR-068 of D1: the queue goes before the sign-out; what stays is kept unless a screen asks.
+async function choiceAfterSending(
+  progress: SignOutProgress,
+  choose: ChooseAfterLeftover | undefined,
+): Promise<SignOutChoice | 'stay'> {
+  const flushed = await progress.flushNow();
+  if (flushed.kind === 'sent') return 'discard';
+  if (choose === undefined) return 'keep';
+  return choose({ count: flushed.count, reason: flushed.reason });
+}
+
 export async function signOut({
   client,
   userId,
   forgetContentCopy,
+  progress,
+  choose,
+  onPhase,
 }: SignOutDependencies): Promise<SignOutOutcome> {
+  let choice: SignOutChoice = 'keep';
+  if (progress !== undefined) {
+    onPhase?.('sending');
+    const chosen = await choiceAfterSending(progress, choose);
+    if (chosen === 'stay') return { kind: 'stayed' };
+    choice = chosen;
+  }
+  onPhase?.('leaving');
   const result = await client.send('POST', '/api/auth/logout', undefined, { asUser: userId });
   if (!result.ok && !alreadySignedOut(result.failure)) {
     return { kind: 'failed', failure: result.failure };
   }
+  progress?.afterSignOut(choice);
   await forgetContentCopy();
   return { kind: 'signed-out' };
 }

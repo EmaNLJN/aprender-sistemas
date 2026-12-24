@@ -18,4 +18,13 @@ export { reauthenticate } from './model/reauthenticate';
 export type { ReauthenticationOutcome } from './model/reauthenticate';
 export { default as AccessGate } from './ui/AccessGate';
 export { signOut, signOutFailureMessages } from './model/sign-out';
-export type { SignOutDependencies, SignOutOutcome } from './model/sign-out';
+export type {
+  ChooseAfterLeftover,
+  SignOutChoice,
+  SignOutDependencies,
+  SignOutLeftover,
+  SignOutOutcome,
+  SignOutPhase,
+  SignOutProgress,
+} from './model/sign-out';
+export { SignOutProgressContext, useSignOutProgress } from './ui/sign-out-progress-context';
