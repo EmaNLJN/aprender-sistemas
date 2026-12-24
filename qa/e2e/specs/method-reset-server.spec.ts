@@ -1,8 +1,9 @@
 import type { ApiDouble, ApiReply, ApiRoute } from '../fixtures/api-double';
+import type { StorageControl } from '../fixtures/storage-control';
 import { expect, test } from '../fixtures';
 import { ADMIN, MESSAGES, STUDENT, errorBody, type ApiCode } from '../lib/api-contract';
 import { frozenProgress } from '../lib/curriculum';
-import { observeReload } from '../lib/document-marker';
+import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { E2E_PASSWORD } from '../lib/method-files';
 import { urls } from '../lib/urls';
 import type { MethodPage } from '../pages/method';
@@ -23,6 +24,7 @@ const LATER: Record<string, readonly ApiRoute[]> = {
   [READ]: [RESET],
   [RESET]: [],
 };
+const BLANK_LAB = { version: 1, records: {}, selected: { rust: null, go: null } };
 const PROGRESS_ROUTES: readonly string[] = [CONFIRM, READ, RESET];
 const OTHER_PROGRESS_KEYS = ['taller-laboratorio-v1', 'taller-campaign-v1', 'taller-systems-v1'];
 
@@ -52,6 +54,16 @@ async function confirmWithPassword(method: MethodPage): Promise<void> {
   await method.resetProgress().click();
   await method.password.fill(E2E_PASSWORD);
   await method.confirmReset().click();
+}
+
+async function expectProgressDeleted(storage: StorageControl): Promise<void> {
+  const stored = await storage.snapshot();
+  const keys = Object.keys(stored);
+  expect(
+    keys.filter((key) => OTHER_PROGRESS_KEYS.includes(key) || key.includes(':respaldo')),
+  ).toEqual(['taller-laboratorio-v1']);
+  expect(JSON.parse(stored['taller-laboratorio-v1'] ?? 'null')).toEqual(BLANK_LAB);
+  expect(keys).toContain('taller-learning-v1');
 }
 
 test.beforeEach(async ({ storage }) => {
@@ -92,11 +104,7 @@ test('confirms the password, reads the epoch, resets with it and only then delet
   expect(reset?.body).toEqual({ format: 2, epoch: 1 });
   expect(reset?.user).toBe(String(STUDENT.id));
   expect(reset?.xsrf).toBe(api.xsrfValue());
-  const keys = Object.keys(await storage.snapshot());
-  expect(
-    keys.filter((key) => OTHER_PROGRESS_KEYS.includes(key) || key.includes(':respaldo')),
-  ).toEqual([]);
-  expect(keys).toContain('taller-learning-v1');
+  await expectProgressDeleted(storage);
   await expect(method.confirmation).toBeHidden();
   await expect(method.resetProgress()).toBeFocused();
 });
@@ -260,6 +268,9 @@ const FAILURES: readonly Failure[] = [
 ];
 
 async function expectRefusal(method: MethodPage, item: Failure): Promise<void> {
+  const focused =
+    item.field === undefined ? method.confirmation.getByRole('alert') : method.password;
+  await expect(focused).toBeFocused();
   if (item.field !== undefined) {
     await expect(method.confirmation.getByText(item.field)).toBeVisible();
     await expect(method.password).toHaveAttribute('aria-invalid', 'true');
@@ -287,7 +298,7 @@ for (const item of FAILURES) {
     pageIssues.expectIssue(item.issue, `the answer to ${item.route}: ${item.name}`);
     const path = item.route.slice(item.route.indexOf('/'));
     if (item.reply === 'network') await page.route(`**${path}`, (route) => route.abort());
-    else api.reply(item.route, item.reply);
+    else api.reply(item.route, item.reply, item.reply);
     await shell.goto(urls.view('metodo'));
     const before = await storage.snapshot();
     await confirmWithPassword(method);
@@ -297,6 +308,17 @@ for (const item of FAILURES) {
     for (const later of LATER[item.route] ?? []) expect(api.callsTo(later)).toEqual([]);
     expect(await storage.snapshot()).toEqual(before);
     await expect(shell.toast).not.toHaveText(RESET_DONE);
+
+    if (item.blocked !== true) {
+      await method.confirmReset().click();
+      if (item.reply !== 'network') await expect.poll(() => api.callsTo(item.route).length).toBe(2);
+      await expectRefusal(method, item);
+      expect(await storage.snapshot()).toEqual(before);
+    }
+    await page.keyboard.press('Escape');
+    await expect(method.confirmation).toBeHidden();
+    await expect(method.resetProgress()).toBeFocused();
+    expect(await storage.snapshot()).toEqual(before);
   });
 }
 
@@ -328,6 +350,12 @@ test('with a 401 asks to sign in and, with the same account, keeps the confirmat
   expect(api.callsTo(CONFIRM)).toHaveLength(1);
   expect(api.callsTo(READ)).toEqual([]);
   expect(await storage.snapshot()).toEqual(before);
+  await expect(method.password).toBeFocused();
+
+  await method.password.fill(E2E_PASSWORD);
+  await method.confirmReset().click();
+  await expect(shell.toast).toHaveText(RESET_DONE);
+  await expectProgressDeleted(storage);
 });
 
 test('with a 401 and another account signing in, reloads the document without deleting anything', async ({
@@ -346,21 +374,18 @@ test('with a 401 and another account signing in, reloads the document without de
   const before = await storage.snapshot();
   await confirmWithPassword(method);
   await expect(access.heading('Ingresá al taller')).toBeVisible();
-  expect(
-    await observeReload(page, () => access.signIn(ADMIN.email, 'una contraseña de prueba')),
-  ).toBe(true);
+  await markDocument(page);
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    access.signIn(ADMIN.email, 'una contraseña de prueba'),
+  ]);
+  await page.waitForLoadState('load');
+  expect(await documentWasReloaded(page)).toBe(true);
   await expect(method.journalHeading('Go')).toBeVisible();
   expect(await storage.snapshot()).toEqual(before);
 });
 
 const EXPIRED_TOKEN = failure('csrf_token_mismatch', 419);
-
-async function expectProgressDeleted(snapshot: Promise<Record<string, string>>): Promise<void> {
-  const keys = Object.keys(await snapshot);
-  expect(
-    keys.filter((key) => OTHER_PROGRESS_KEYS.includes(key) || key.includes(':respaldo')),
-  ).toEqual(['taller-laboratorio-v1']);
-}
 
 test('an expired token on the reset is renewed once and the reset goes through', async ({
   shell,
@@ -375,7 +400,7 @@ test('an expired token on the reset is renewed once and the reset goes through',
   await confirmWithPassword(method);
   await expect(shell.toast).toHaveText(RESET_DONE);
   expect(progressCalls(api)).toEqual([CONFIRM, READ, RESET, RESET]);
-  await expectProgressDeleted(storage.snapshot());
+  await expectProgressDeleted(storage);
 });
 
 test('a token that stays expired after renewing deletes nothing', async ({
@@ -420,5 +445,5 @@ test('after a reset with no answer, confirming again uses the new epoch and only
     { format: 2, epoch: 1 },
     { format: 2, epoch: 2 },
   ]);
-  await expectProgressDeleted(storage.snapshot());
+  await expectProgressDeleted(storage);
 });
