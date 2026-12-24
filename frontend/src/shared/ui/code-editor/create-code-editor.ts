@@ -46,6 +46,7 @@ import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/lang
 import { tags } from '@lezer/highlight';
 import { rust } from '@codemirror/lang-rust';
 import { go } from '@codemirror/lang-go';
+import { readCspNonce } from '../../lib/csp-nonce';
 
 export type EditorLanguage = 'rust' | 'go';
 
@@ -216,6 +217,12 @@ const highlighting = HighlightStyle.define([
   { tag: [tags.invalid], color: '#ffb2a4', textDecoration: 'underline' },
 ]);
 
+// CodeMirror mounts its own <style>: the policy admits it only with the nonce of the response.
+function cspNonceExtensions(): Extension[] {
+  const nonce = readCspNonce();
+  return nonce === undefined ? [] : [EditorView.cspNonce.of(nonce)];
+}
+
 function createExtensions(options: CodeEditorOptions): Extension[] {
   const { language, maxLength, label, onChange, onRun, onEscape } = options;
   return [
@@ -281,6 +288,7 @@ function createExtensions(options: CodeEditorOptions): Extension[] {
     }),
     theme,
     syntaxHighlighting(highlighting),
+    cspNonceExtensions(),
   ];
 }
 
