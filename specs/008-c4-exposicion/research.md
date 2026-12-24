@@ -520,6 +520,15 @@ Así, el commit de A4 que retira el cliente hace fallar `npm test` hasta que edi
 
 F11a llega a `master` en un solo PR, al final de sus unidades (TR-12). A3 y F12a se integran sobre `f11a/base`, así que en `master` llegan juntas o después de F11a.
 
+## Línea de base (T001, 2026-12-24)
+
+- **Integrado:** `master` en `79c25e7`, con A3 (#123), A4 (#124), B3 (#111), C3a, C3b, C3c (#116), C5, F11a (#109), F11b (#125) y F12a (#126). A4 ya retiró los Playgrounds: `connect-src` sale con `'self'` y no hacen falta el valor provisorio ni su regla (R30).
+- **Suites:** la CI de `79c25e7` en verde (front, API y ejecutor); 2441 pruebas de Vitest, 563 de Playwright y 42 checks.
+- **Tamaño:** `bootSize` 1 334 777 caracteres, contra el tope de 1 500 000. Con el subpresupuesto de C4 (+2 000), 1 336 777.
+- **Estilos en línea propios:** dos `style=` (`SceneView.tsx` y la plantilla de Método en `frontend/app.js`) y un `cssText` (`celebration.ts`).
+- **Servicios:** `taller`, `php`, `migrate`, `scheduler`, `worker-runs`, `worker-mail`, `executor`, `grants` y `mysql`; con el perfil `ops`, además `db-grants`. **Volúmenes:** `mysql-data`. El comando de `mysql` no fija ninguna opción del binlog.
+- **Falta, y es del usuario:** la confirmación de que la conexión admite el 80 y el 443, el dominio, la cuenta del destino de los respaldos y las claves `age`. Se trabaja sin eso hasta V5 y G1.
+
 ## Verificaciones previas
 
 Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como spikes al empezar, antes de las tareas que dependen de ellos, y el resultado se anota en la línea «Resultado» de cada una (versiones, comandos y cifras). Cada una dice qué decide.
@@ -571,7 +580,9 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **V3b, en G2 (usuario, con el router abierto).** Desde un teléfono por datos móviles: el registro de Nginx muestra la IP pública del teléfono; seis ingresos fallidos agotan el límite desde el teléfono y no desde la red del hogar; y, si el host recibe IPv6, un pedido por IPv6 no recibe nada.
 
-**Decide.** Si V3b muestra la IP del puente, se ajusta la publicación (por ejemplo, desactivar el proxy de usuario en el daemon) antes de seguir. **Resultado.** Se anota al correrla.
+**Decide.** Si V3b muestra la IP del puente, se ajusta la publicación (por ejemplo, desactivar el proxy de usuario en el daemon) antes de seguir.
+
+**Resultado de V3a (2026-12-24).** Docker 29.10.1, Compose 5.8.1, `iptables`, sin proxy de usuario. Con `0.0.0.0:18443:8443` y `0.0.0.0:18080:8080`, `docker compose config` muestra los dos puertos con `host_ip: 0.0.0.0`, `docker port` los da sólo en `0.0.0.0` y `/healthz` responde por IPv4. Sin la dirección explícita, `config` no trae `host_ip`. La máquina de la prueba no tiene IPv6, así que ahí las dos formas terminan en `0.0.0.0`: que la explícita evita el `[::]` queda por ver en el host del taller, con `ss -ltn`, antes de abrir el router (G2). La publicación explícita se conserva. **V3b** corre en G2.
 
 ### V4. Los privilegios de `taller_backup` y el tiempo de restauración
 
