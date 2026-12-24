@@ -76,10 +76,13 @@ const realTick = (): Promise<void> => new Promise((resolve) => setTimeout(resolv
 
 export function fakeScheduler() {
   let now = START;
+  // Does not move when the clock of the device is set.
+  let elapsed = 0;
   let sequence = 0;
   let timers: { id: number; at: number; run: () => void }[] = [];
   const scheduler: Scheduler = {
     now: () => now,
+    monotonic: () => elapsed,
     setTimeout(run, delayMs) {
       sequence += 1;
       timers.push({ id: sequence, at: now + delayMs, run });
@@ -101,12 +104,19 @@ export function fakeScheduler() {
       }
       idleTicks = 0;
       timers = timers.filter((timer) => timer !== due);
+      elapsed += due.at - now;
       now = due.at;
       due.run();
     }
+    elapsed += end - now;
     now = end;
   }
-  return { scheduler, advance, pending: () => timers.length };
+  // The wall clock moves without time passing: the device was set right, or it slept.
+  function jump(milliseconds: number): void {
+    now += milliseconds;
+    timers = timers.map((timer) => ({ ...timer, at: timer.at + milliseconds }));
+  }
+  return { scheduler, advance, jump, pending: () => timers.length };
 }
 
 export function fakeStores(initial: ProgressSnapshot = blankSnapshot()) {
