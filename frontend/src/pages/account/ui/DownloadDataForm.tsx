@@ -38,7 +38,7 @@ const DownloadDataForm = ({ save, onSaved }: DownloadDataFormProps) => {
     setFocus,
     formState: { errors, isSubmitting },
   } = useForm<DownloadValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
-  const failure = useAccountFailure(setError, VISIBLE_FIELDS, PASSWORD_RULE);
+  const failure = useAccountFailure({ setError, setFocus }, VISIBLE_FIELDS, PASSWORD_RULE);
 
   useEffect(() => {
     setFocus('password');

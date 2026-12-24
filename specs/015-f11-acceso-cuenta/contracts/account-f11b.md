@@ -142,7 +142,7 @@ export function deleteOwnAccount(dependencies: {
 
 // Hooks (un archivo cada uno, export default)
 useAccountFailure: <T extends FieldValues>(
-  setError: UseFormSetError<T>,
+  form: { readonly setError: UseFormSetError<T>; readonly setFocus: UseFormSetFocus<T> },
   visibleFields: readonly Path<T>[],
   password: { readonly field: Path<T>; readonly wrongMessage: string },
 ) => { handle(failure: ApiFailure, doubtNotice?: string): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
@@ -164,7 +164,7 @@ IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly 
 **`useAccountFailure`,** en este orden:
 
 1. `passwordProblem(failure, password.wrongMessage)` no es `null`: marca `password.field` con ese texto, con el foco.
-2. `signedOut`: llama a `reauthenticate(account.id, {requestSignIn, reloadDocument})` sin esperarla. Con la misma cuenta, el formulario sigue con lo escrito; con otra, recarga.
+2. `signedOut`: llama a `reauthenticate(account.id, {requestSignIn, reloadDocument})` sin esperarla. Con la misma cuenta, el formulario sigue con lo escrito, el aviso general dice «No se hizo ningún cambio.» y el foco va al campo de la contraseña, nunca al botón de enviar; con otra, recarga.
 3. Lo demás: `showFailure` con `describeAccountFailure`, `offerReload` y la espera del 429.
 
 **La respuesta perdida.** `deleteOwnAccount` retiene el ingreso justo antes del `DELETE` (FR-059: el 401 de

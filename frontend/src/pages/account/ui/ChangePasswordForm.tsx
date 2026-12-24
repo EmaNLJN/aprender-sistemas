@@ -44,7 +44,7 @@ const ChangePasswordForm = ({ onSendingChange, onChanged }: ChangePasswordFormPr
     criteriaMode: 'all',
     defaultValues: { current_password: '', password: '', password_confirmation: '' },
   });
-  const failure = useAccountFailure(setError, VISIBLE_FIELDS, PASSWORD_RULE);
+  const failure = useAccountFailure({ setError, setFocus }, VISIBLE_FIELDS, PASSWORD_RULE);
 
   useEffect(() => {
     setFocus('current_password');

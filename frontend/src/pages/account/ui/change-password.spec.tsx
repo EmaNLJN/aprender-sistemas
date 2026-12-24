@@ -182,7 +182,10 @@ describe('changing the password', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Ingresá al taller' })).toBeNull(),
     );
-    expect(screen.getByLabelText('Contraseña actual')).toHaveValue(CURRENT);
+    const current = screen.getByLabelText('Contraseña actual');
+    await waitFor(() => expect(current).toHaveFocus());
+    expect(current).toHaveValue(CURRENT);
+    expect(screen.getByRole('alert')).toHaveTextContent('No se hizo ningún cambio.');
     await user.click(screen.getByRole('button', { name: 'Cambiar la contraseña' }));
     expect(await screen.findByRole('status')).toHaveTextContent(CHANGED);
     expect(calls.map((call) => call.path)).toEqual([

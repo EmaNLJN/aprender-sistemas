@@ -46,7 +46,7 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
     criteriaMode: 'all',
     defaultValues: { password: '', understood: false },
   });
-  const failure = useAccountFailure(setError, VISIBLE_FIELDS, PASSWORD_RULE);
+  const failure = useAccountFailure({ setError, setFocus }, VISIBLE_FIELDS, PASSWORD_RULE);
 
   useEffect(() => {
     setFocus('password');

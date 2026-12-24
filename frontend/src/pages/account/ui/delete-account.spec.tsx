@@ -22,6 +22,7 @@ import {
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
+  signInAgain,
   typeInto,
   type AccountUser,
 } from './render-account';
@@ -242,6 +243,18 @@ describe('deleting the account', () => {
     await waitFor(() => expect(field).toHaveFocus());
     expect(calls).toHaveLength(1);
     expect(forgetCopy).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the password, and says that nothing changed, after signing in again', async () => {
+    const { user } = renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+    ]);
+    await deleteWith(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent('No se hizo ningún cambio.');
   });
 
   it('sends once when the form is submitted twice before the button locks', async () => {

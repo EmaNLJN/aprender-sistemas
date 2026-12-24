@@ -1,14 +1,20 @@
-import { useState } from 'react';
-import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import type { FieldValues, Path, UseFormSetError, UseFormSetFocus } from 'react-hook-form';
 import { reauthenticate, requestSignIn } from '../../../features/sign-in';
 import type { ApiFailure } from '../../../shared/api/http';
 import { useSubmitFailure } from '../../../shared/ui/form';
 import { useAccountContext } from '../model/account-context';
 import { describeAccountFailure, mayHaveHappened, passwordProblem } from '../model/account-failure';
+import { NOTHING_CHANGED } from './account-texts';
 
 export interface PasswordRule<T extends FieldValues> {
   readonly field: Path<T>;
   readonly wrongMessage: string;
+}
+
+export interface AccountForm<T extends FieldValues> {
+  readonly setError: UseFormSetError<T>;
+  readonly setFocus: UseFormSetFocus<T>;
 }
 
 export interface AccountFailureHandling {
@@ -19,13 +25,24 @@ export interface AccountFailureHandling {
 }
 
 const useAccountFailure = <T extends FieldValues>(
-  setError: UseFormSetError<T>,
+  { setError, setFocus }: AccountForm<T>,
   visibleFields: readonly Path<T>[],
   password: PasswordRule<T>,
 ): AccountFailureHandling => {
   const { account, reloadDocument } = useAccountContext();
   const { waiting, show } = useSubmitFailure(setError, visibleFields);
   const [offerReload, setOfferReload] = useState(false);
+  const [returns, setReturns] = useState(0);
+  // An effect, so that it runs after the notice has taken the focus for itself.
+  useEffect(() => {
+    if (returns > 0) setFocus(password.field);
+  }, [returns, setFocus, password.field]);
+  const signInAgain = async (): Promise<void> => {
+    const outcome = await reauthenticate(account.id, { requestSignIn, reloadDocument });
+    if (outcome !== 'same-account') return;
+    setError('root.serverError', { type: 'server', message: NOTHING_CHANGED });
+    setReturns((count) => count + 1);
+  };
   const handle = (failure: ApiFailure, doubtNotice?: string): void => {
     const problem = passwordProblem(failure, password.wrongMessage);
     if (problem !== null) {
@@ -34,7 +51,7 @@ const useAccountFailure = <T extends FieldValues>(
     }
     const description = describeAccountFailure(failure, visibleFields);
     if (description.signedOut) {
-      void reauthenticate(account.id, { requestSignIn, reloadDocument });
+      void signInAgain();
       return;
     }
     const doubted = doubtNotice !== undefined && mayHaveHappened(failure);

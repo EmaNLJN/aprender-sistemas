@@ -16,6 +16,7 @@ export const DELETION_UNKNOWN =
   'No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la página para comprobarlo.';
 export const CHANGE_UNKNOWN =
   'Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.';
+export const NOTHING_CHANGED = 'No se hizo ningún cambio.';
 export const UNDERSTOOD_REQUIRED = 'Marcá la casilla para confirmar.';
 
 export function dataSaved(filename: string): string {

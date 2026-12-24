@@ -12,6 +12,7 @@ import {
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
+  signInAgain,
   typeInto,
   type AccountUser,
 } from './render-account';
@@ -157,6 +158,18 @@ describe('downloading the data of the account', () => {
       'No pudimos conectar con el taller. Revisá tu conexión y probá de nuevo.',
     );
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the password, and says that nothing changed, after signing in again', async () => {
+    const { user } = renderWithReplies(<DownloadDataDialog save={vi.fn()} onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+    ]);
+    await download(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent('No se hizo ningún cambio.');
   });
 
   it('sends once when the form is submitted twice before the button locks', async () => {
