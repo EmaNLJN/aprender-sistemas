@@ -130,10 +130,13 @@ export interface AccountDeletion {
   readonly copyForgotten: Promise<void>; // termina siempre, también si el borrado de la copia falla
 }
 // Con el 202, borra además la última copia del contenido (A3). El mensaje no la espera; la recarga, sí.
+// Retiene el ingreso justo antes del DELETE y lo suelta sólo si el borrado no ocurrió (FR-059): con el
+// borrado aceptado, la recarga es la única salida.
 export function deleteOwnAccount(dependencies: {
   readonly client: ApiClient;
   readonly userId: number;
   readonly forgetContentCopy: () => Promise<void>;
+  readonly holdSignIn: () => () => void;
 }): Promise<({ readonly ok: true } & AccountDeletion) | { readonly ok: false; readonly failure: ApiFailure }>;
 
 // Hooks (un archivo cada uno, export default)

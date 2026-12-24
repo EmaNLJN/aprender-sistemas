@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { WRONG_PASSWORD, confirmPassword } from '../../../features/confirm-password';
+import { holdSignIn } from '../../../features/sign-in';
 import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient } from '../../../shared/api/http';
 import {
@@ -57,7 +58,12 @@ const DeleteAccountForm = ({ onDeleted }: DeleteAccountFormProps) => {
       return;
     }
     if (!stillMounted()) return;
-    const deleted = await deleteOwnAccount({ client, userId: account.id, forgetContentCopy });
+    const deleted = await deleteOwnAccount({
+      client,
+      userId: account.id,
+      forgetContentCopy,
+      holdSignIn,
+    });
     if (!deleted.ok) {
       failure.handle(deleted.failure);
       return;

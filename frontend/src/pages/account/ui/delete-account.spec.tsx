@@ -11,6 +11,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
+import { accessRequests, requestSignIn } from '../../../features/sign-in';
 import { contentCopies } from '../../../shared/api/content';
 import type { FetchLike } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
@@ -43,14 +44,22 @@ const ClosableDeletion = () => {
 beforeAll(stubDialogs);
 
 let forgetCopy: MockInstance<typeof contentCopies.clear>;
+const releases: (() => void)[] = [];
 
 beforeEach(() => {
   resetSession(ANA);
   forgetCopy = vi.spyOn(contentCopies, 'clear').mockResolvedValue(null);
+  const hold = accessRequests.hold;
+  vi.spyOn(accessRequests, 'hold').mockImplementation(() => {
+    const release = hold();
+    releases.push(release);
+    return release;
+  });
 });
 
 afterEach(() => {
-  forgetCopy.mockRestore();
+  releases.splice(0).forEach((release) => release());
+  vi.restoreAllMocks();
 });
 
 function renderDeletion(replies: readonly FakeReply[]) {
@@ -269,6 +278,17 @@ describe('deleting the account', () => {
     answer();
     await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
     expect(forgetCopy).toHaveBeenCalledOnce();
+  });
+
+  it('does not let another request ask to sign in over the deletion', async () => {
+    const { user } = renderDeletion([CONFIRMED, DELETED]);
+    await deleteWith(user);
+    await screen.findByRole('status');
+    act(() => {
+      void requestSignIn();
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ingresá al taller' })).toBeNull();
+    accessRequests.finish(ANA);
   });
 
   it('does not delete the account when the dialog closed while the password was being confirmed', async () => {
