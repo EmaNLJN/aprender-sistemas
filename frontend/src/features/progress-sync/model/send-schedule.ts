@@ -8,6 +8,8 @@ import {
 
 export interface Scheduler {
   now(): number;
+  // Milliseconds that setting the clock does not move; `performance.now()` when not given.
+  monotonic?(): number;
   setTimeout(run: () => void, delayMs: number): unknown;
   clearTimeout(handle: unknown): void;
 }

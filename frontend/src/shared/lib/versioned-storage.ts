@@ -1,5 +1,5 @@
 import { isLosslessNormalization } from './is-lossless-normalization';
-import { boundProgressStorage } from './progress-storage';
+import { announceMerge, boundProgressStorage } from './progress-storage';
 
 export type StorageStatus = 'empty' | 'loaded' | 'unreadable' | 'unavailable';
 
@@ -75,7 +75,7 @@ function readItem(storage: StorageLike, key: string): { available: boolean; text
   }
 }
 
-function secureBackup(storage: StorageLike, key: string, text: string): string | null {
+export function secureBackup(storage: StorageLike, key: string, text: string): string | null {
   try {
     let firstEmpty: string | null = null;
     for (const slot of backupKeysFor(key)) {
@@ -166,6 +166,7 @@ export function openVersionedStore<T>(
   function reconcile(state: T, current: string | null, target: StorageLike): T | null {
     if (current === null) return state;
     const { parsed, lossy } = inspectText(current, options.parse);
+    if (binding && options.merge) announceMerge(key, state);
     if (parsed && !lossy) return options.merge ? options.merge(parsed.state, state) : state;
     if (secureBackup(target, key, current) === null) {
       writable = false;
@@ -189,7 +190,8 @@ export function openVersionedStore<T>(
       const text = JSON.stringify(toSave);
       storage.setItem(key, text);
       lastText = text;
-      return { saved: true, state: toSave };
+      // Once the progress moved to memory, what is written here is not saved in the browser.
+      return { saved: persists(), state: toSave };
     } catch {
       return { saved: false, state: toSave };
     }

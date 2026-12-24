@@ -1174,6 +1174,33 @@ describe('what the other tabs of the account do', () => {
     expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 2 });
   });
 
+  it('keeps what the server refused when the space changes later', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: 'rejected' as const,
+      }));
+      const changes = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'La de antes', at: T1 } })],
+      });
+      return { ...answer, response: { ...answer.response, results, changes } };
+    });
+    local.edit('lab', (lab) => (lab.records['rust-01'] = { reflection: 'Rechazada' }));
+    await clock.advance(2_000);
+    backing.setItem(
+      'taller-v2:41:cola',
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [fromAnotherTab] }),
+    );
+
+    engine.onSpaceChanged();
+
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Rechazada');
+    expect(local.snapshot.route.completed).toEqual(['rust-1-2']);
+  });
+
   it('counts again what is queued when the space changed', async () => {
     const { engine, backing } = await booted();
     backing.setItem(
@@ -1246,6 +1273,267 @@ describe('a boot with changes still queued', () => {
 
   it('shows the row when it is newer than the queued change', async () => {
     expect(await bootedOver('2026-10-28T10:00:00.000Z')).toBe('De la cuenta');
+  });
+});
+
+// A tab that has not heard of a «Borrar todo» shares the queue with the ones that have.
+describe('the epoch each queued change was made in', () => {
+  const reflection = (id: string, text: string) => ({
+    id: `00000000-0000-4000-8000-0000000000${id}`,
+    at: T1,
+    type: 'exercise.reflection',
+    exerciseId: 'rust-01',
+    text,
+  });
+  const before = reflection('c1', 'antes del borrado');
+  const after = { ...reflection('c2', 'después'), type: 'exercise.customTest' };
+  const queueOf = (epochs: Record<string, number>) =>
+    JSON.stringify({ format: 1, touchedAt: T1, operations: [before, after], epochs });
+  const newEpoch = () => ({
+    kind: 'photo' as const,
+    photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+    etag: null,
+  });
+  const sentIds = (network: ReturnType<typeof fakeTransport>) =>
+    network.calls.sends.flatMap((envelope) => envelope.operations.map(({ id }) => id));
+
+  async function bootedWith(storedEpoch: number) {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    network.reads.push(newEpoch());
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions();
+    options.space.setItem('copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: storedEpoch }));
+    options.space.setItem('cola', queueOf({ [before.id]: 1, [after.id]: 2 }));
+    await engine.boot(options);
+    engine.start();
+    await clock.advance(10_000);
+    return { engine, network };
+  }
+
+  it.each([1, 2])(
+    'sets aside only what was made before the reset, coming from a copy of epoch %i',
+    async (storedEpoch) => {
+      const { engine, network } = await bootedWith(storedEpoch);
+
+      expect(sentIds(network)).toEqual([after.id]);
+      expect(JSON.parse(engine.downloadEpochCopy()!.text).operations).toMatchObject([
+        { id: before.id },
+      ]);
+    },
+  );
+
+  it('is the one of the stored copy when this tab has not heard of it yet', async () => {
+    const { network, clock, local, backing } = await booted();
+    backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: 3 }));
+    markStep(local, 'rust-1-1');
+
+    const stored = JSON.parse(backing.getItem('taller-v2:41:cola')!);
+    expect(Object.values(stored.epochs)).toEqual([3]);
+    await clock.advance(10_000);
+    expect(network.calls.sends.map((envelope) => envelope.epoch)).toEqual([3]);
+  });
+
+  it('does not send a change of an epoch this document cannot send in yet', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem('taller-v2:41:cola', queueOf({ [before.id]: 1, [after.id]: 2 }));
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads[0].operations.map(({ id }) => id)).toEqual([before.id]);
+  });
+
+  it('keeps the new work when a request of the old epoch is refused after another tab moved', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push(() => {
+      backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: 2 }));
+      backing.setItem('taller-v2:41:cola', queueOf({ [before.id]: 2, [after.id]: 2 }));
+      return { kind: 'failed', failure: { kind: 'epoch-mismatch' } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+
+    expect(sentIds(network).slice(1)).toEqual([before.id, after.id]);
+    expect(engine.downloadEpochCopy()).toBeNull();
+  });
+});
+
+// The views are not open yet: whatever differs by then was not typed by the student.
+describe('a difference found while booting', () => {
+  it('is not a change to send', async () => {
+    const network = fakeTransport();
+    const local = fakeStores();
+    local.snapshot.route.completed = ['rust-1-1'];
+    const read = network.transport.readProgress.bind(network.transport);
+    network.transport.readProgress = (...args) => {
+      local.snapshot.route.completed = [];
+      return read(...args);
+    };
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+
+    await engine.boot(bootOptions().options);
+
+    expect(engine.state.getState().unsentCount).toBe(0);
+  });
+});
+
+// A request is dated with the clock of when it leaves, so a clock set right before sending moves what
+// was typed earlier into the past.
+describe('the clock of the device set right with changes still queued', () => {
+  const HOUR = 60 * 60_000;
+
+  // `ahead` is how far the server is ahead of the device when it answers.
+  async function typedOffline() {
+    const setup = await booted();
+    const { network, clock, local } = setup;
+    const server = { ahead: 3 * HOUR, online: true };
+    const answer = (envelope: SyncEnvelope): SendOutcome => {
+      network.sends.push(answer);
+      const outcome = upToDate(envelope);
+      if (!server.online) return { kind: 'failed', failure: { kind: 'offline' } };
+      if (outcome.kind !== 'answered') return outcome;
+      const serverTime = new Date(Date.parse(envelope.sentAt) + server.ahead).toISOString();
+      return { ...outcome, response: { ...outcome.response, serverTime } };
+    };
+    network.sends.push(answer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    server.online = false;
+    markStep(local, 'rust-1-2');
+    const typedAt = clock.scheduler.now();
+    await clock.advance(60_000);
+    const sendsBefore = network.calls.sends.length;
+    const since = () => network.calls.sends.slice(sendsBefore);
+    return { ...setup, server, typedAt, since };
+  }
+
+  const datesOf = (envelopes: SyncEnvelope[]) =>
+    envelopes.map((envelope) => envelope.operations.map(({ at }) => Date.parse(at)));
+
+  it('asks first, and moves what was typed by as much as the clock moved', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt + 3 * HOUR]]);
+  });
+
+  it('moves nothing when the device only slept', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * HOUR);
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  it('does not ask first for a clock that did not jump', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[typedAt]]);
+  });
+
+  // The offset measured with a slow network is off by up to half a request.
+  it('moves nothing after a short sleep measured over a slow network', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(150_000);
+    Object.assign(server, { ahead: 3 * HOUR - 35_000, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  // The wall clock jumped by both; only what the server sees differently was a correction.
+  it('moves by what the clock was set when the device also slept', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(5 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt + 3 * HOUR]]);
+  });
+
+  it('moves nothing when the server moved by more than the clock jumped', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * 60_000);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  it('moves nothing when the server never said the time before', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    const typedAt = clock.scheduler.now();
+    await clock.advance(2_000);
+    clock.jump(5 * HOUR);
+    network.sends.push((envelope) => {
+      const outcome = upToDate(envelope);
+      if (outcome.kind !== 'answered') return outcome;
+      const serverTime = new Date(Date.parse(envelope.sentAt) + 3 * HOUR).toISOString();
+      return { ...outcome, response: { ...outcome.response, serverTime } };
+    });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(network.calls.sends.slice(-1))).toEqual([[typedAt]]);
+  });
+
+  it('does not ask first for a small adjustment of the clock', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(60_000);
+    server.online = true;
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[typedAt]]);
+  });
+
+  it('sends everything on «Salir», the question included', async () => {
+    const { engine, clock, server } = await typedOffline();
+    clock.jump(3 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    expect(await engine.flushNow()).toEqual({ kind: 'sent' });
+  });
+
+  it('leaves it queued when the page goes away before the question is answered', async () => {
+    const { engine, network, clock } = await typedOffline();
+    clock.jump(3 * HOUR);
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads).toEqual([]);
   });
 });
 
