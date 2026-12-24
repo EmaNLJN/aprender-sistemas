@@ -4,7 +4,7 @@
 set -eu
 umask 077
 
-usage='uso: backup.sh loop | once [--reason nightly|pre-deploy|manual] [--drill] | status | deploy-begin | deploy-end | probe-destination'
+usage='uso: backup.sh loop | once [--reason nightly|pre-deploy|manual] [--drill] | status | deploy-begin | deploy-end | drill-discard <id> | probe-destination'
 
 SPOOL=${BACKUP_SPOOL_DIR:-/spool}
 STATE=${BACKUP_STATE_DIR:-/state}
@@ -33,9 +33,11 @@ POSTPONED=75
 OPTIONS_FILE=''
 GENERATION=''
 BEAT_PID=''
+DRILL_ID=${BACKUP_DRILL_ID:-manual}
 STAGE=''
 FAIL_CODE=1
 FAIL_MESSAGE=''
+RECORD_FAILURES=yes
 REASON=manual
 
 log() { echo "backup: $*" >&2; }
@@ -51,7 +53,13 @@ die_config() {
 # The holder touches "alive"; a lock not touched for LOCK_STALE seconds belongs to a container that died.
 
 latest_generation() {
-  ls "$LOCKS" 2>/dev/null | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true
+  highest=''
+  for path in "$LOCKS"/*; do
+    generation=${path##*/}
+    case "$generation" in '' | *[!0-9]*) continue ;; esac
+    if [ -z "$highest" ] || [ "$generation" -gt "$highest" ]; then highest=$generation; fi
+  done
+  echo "$highest"
 }
 
 generation_is_free() {
@@ -77,7 +85,8 @@ try_lock() {
     return 1
   fi
   GENERATION=$mine
-  for old in $(ls "$LOCKS"); do
+  for path in "$LOCKS"/*; do
+    old=${path##*/}
     if [ "$old" -lt "$mine" ]; then rm -rf "${LOCKS:?}/$old"; fi
   done
   keep_lock_alive
@@ -146,7 +155,7 @@ on_exit() {
   set +e
   if [ "$status" -ne 0 ] && [ -n "$STAGE" ]; then
     status=$FAIL_CODE
-    record_failure
+    if [ "$RECORD_FAILURES" = yes ]; then record_failure; else log "${FAIL_MESSAGE:-falló la etapa $STAGE}"; fi
   fi
   if own_lock; then rm -rf "${WORK:?}"; fi
   release_lock
@@ -439,6 +448,7 @@ record_success() {
 
 require_destination() {
   for variable in BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; do
+    present=''
     eval "present=\${$variable:-}"
     [ -n "$present" ] || die_config "falta $variable"
   done
@@ -474,18 +484,61 @@ start_run() {
   rm -rf "${WORK:?}"
   mkdir -p "$WORK" "$PENDING" "$STATE"
   find "$DRILL" -type f -mmin +60 -delete 2>/dev/null || true
+  find "$SPOOL" -maxdepth 1 -name '.discard-*' -mmin +60 -delete 2>/dev/null || true
+}
+
+# The unencrypted dump of restore-check.sh --pitr. Every file and process of a drill carries its id, so that
+# drill-discard can end it from outside, whatever it was doing. It is not a backup: its failures are not recorded.
+drill_discarded() {
+  [ -e "$SPOOL/.discard-$DRILL_ID" ]
 }
 
 drill() {
+  RECORD_FAILURES=no
   prepare_database_client
   start_run
   stage dump 1
-  rm -rf "${DRILL:?}"
-  mkdir -p "$DRILL"
+  if deploy_in_progress; then
+    log 'hay un despliegue en curso: repetí el simulacro cuando termine'
+    STAGE=''
+    exit "$POSTPONED"
+  fi
+  ! drill_discarded || fail_stage 'el simulacro se canceló'
   compressed_dump "$WORK/dump.sql.zst" "$DATABASE"
-  mv "$WORK/dump.sql.zst" "$DRILL/dump.sql.zst"
+  sleep "${BACKUP_TEST_PAUSE_SECONDS:-0}"
+  mkdir -p "$DRILL"
+  mv "$WORK/dump.sql.zst" "$DRILL/$DRILL_ID.sql.zst"
+  if drill_discarded; then
+    rm -f "$DRILL/$DRILL_ID.sql.zst"
+    fail_stage 'el simulacro se canceló'
+  fi
   STAGE=''
-  log "volcado del simulacro, SIN CIFRAR, en $DRILL/dump.sql.zst"
+  log "volcado del simulacro, SIN CIFRAR, en $DRILL/$DRILL_ID.sql.zst"
+}
+
+drill_processes() {
+  for path in /proc/[0-9]*; do
+    if tr '\0' '\n' 2>/dev/null <"$path/environ" | grep -qx "BACKUP_DRILL_ID=$1"; then
+      echo "${path#/proc/}"
+    fi
+  done
+}
+
+drill_discard() {
+  case "$1" in '' | *[!A-Za-z0-9._-]*) die_config "$usage" ;; esac
+  mkdir -p "$SPOOL"
+  : >"$SPOOL/.discard-$1"
+  attempts=0
+  processes=$(drill_processes "$1")
+  while [ -n "$processes" ]; do
+    [ "$attempts" -lt 30 ] || { log 'el volcado del simulacro no terminó'; exit 1; }
+    # shellcheck disable=SC2086 # one process id per word
+    kill $processes 2>/dev/null || true
+    attempts=$((attempts + 1))
+    sleep 1
+    processes=$(drill_processes "$1")
+  done
+  rm -f "$DRILL/$1.sql.zst"
 }
 
 once() {
@@ -685,6 +738,7 @@ case "$command" in
   status) status ;;
   deploy-begin) deploy_begin ;;
   deploy-end) rm -f "$DEPLOY_MARK" ;;
+  drill-discard) drill_discard "${1:-}" ;;
   probe-destination) probe_destination ;;
   *) die_config "$usage" ;;
 esac

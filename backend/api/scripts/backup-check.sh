@@ -14,7 +14,7 @@ case "$project" in
     ;;
 esac
 web_port=${BACKUP_CHECK_WEB_PORT:-18870}
-for command in docker curl od; do
+for command in docker curl od perl; do
   command -v "$command" >/dev/null || { echo "backup-check: falta $command" >&2; exit 1; }
 done
 
@@ -27,6 +27,8 @@ work=$(mktemp -d)
 chmod 700 "$work"
 tool=$project-tool
 victim=$project-victim
+tls=$project-tls
+tls_port=$((web_port + 1))
 restore_prefix=$project-restore
 backup_image=$project-backup:test
 php_image=$project-php:test
@@ -36,7 +38,12 @@ failures=0
 secret() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
 
 compose() {
-  docker compose -p "$project" --env-file "$work/env" -f compose.yaml -f docker/compose.public.yaml \
+  compose_of "$project" "$@"
+}
+compose_of() {
+  compose_project=$1
+  shift
+  docker compose -p "$compose_project" --env-file "$work/env" -f compose.yaml -f docker/compose.public.yaml \
     -f docker/compose.backup-test.yaml ${BACKUP_CHECK_COMPOSE_OVERRIDE:+-f "$BACKUP_CHECK_COMPOSE_OVERRIDE"} "$@"
 }
 
@@ -44,11 +51,15 @@ cleanup() {
   status=$?
   trap - EXIT
   set +e
-  docker rm -f "$tool" "$victim" >/dev/null 2>&1
+  docker rm -f "$tool" "$victim" "$tls" >/dev/null 2>&1
   for leftover in $(docker ps -aq --filter "name=^$restore_prefix-"); do docker rm -f -v "$leftover" >/dev/null 2>&1; done
   for leftover in $(docker network ls -q --filter "name=^$restore_prefix-"); do docker network rm "$leftover" >/dev/null 2>&1; done
-  compose down -v --remove-orphans >/dev/null 2>&1
-  docker image rm "$backup_image" "$php_image" "$project-migrate" >/dev/null 2>&1
+  for owned in "$project" "$project-recovered" "$project-rewound"; do
+    compose_of "$owned" down -v --remove-orphans >/dev/null 2>&1
+    docker image rm "$owned-migrate" >/dev/null 2>&1
+  done
+  docker volume rm "$project-old-mysql" >/dev/null 2>&1
+  docker image rm "$backup_image" "$php_image" >/dev/null 2>&1
   rm -rf "$work"
   echo "backup-check: $(($(date +%s) - started_at)) s"
   exit "$status"
@@ -398,7 +409,7 @@ restore() {
   env RESTORE_PREFIX="$restore_prefix" RESTORE_DOCKER_NETWORK="${project}_backup-out" RESTORE_BACKUP_IMAGE="$backup_image" \
     RESTORE_PHP_IMAGE="${restore_php_image:-$php_image}" RESTORE_DB_MEMORY=1536m RESTORE_DB_TMPFS=768m \
     RESTORE_SESSION_URL="http://127.0.0.1:$web_port/api/session" ${restore_setting:-} \
-    sh backend/api/scripts/restore-check.sh "$@"
+    ${restore_wrapper:-} sh backend/api/scripts/restore-check.sh "$@"
 }
 full_restore() { restore --identity "$work/identity" --remote-env "$work/read.env" "$@"; }
 relative() { echo "${1#/data/$bucket/taller/}"; }
@@ -488,7 +499,28 @@ exits 64 'sin --identity sale con 64' restore --remote-env "$work/read.env"
 restore_setting=COMPOSE_PROJECT_NAME=taller-publico
 exits 64 'se niega con COMPOSE_PROJECT_NAME=taller-publico' full_restore
 restore_setting=
-exits 64 'se niega con --source-project taller-rust-go' restore --pitr --source-project taller-rust-go
+
+echo '--- el proyecto real sólo es origen del simulacro, y pidiéndolo'
+exits 64 'sin --allow-real-project se niega con taller-publico' restore --pitr --source-project taller-publico
+check 'dice qué opción falta' said '--allow-real-project'
+check 'y qué va a hacer el simulacro' said 'SIN CIFRAR que se borra al terminar y abre 20 sesiones'
+exits 64 'la parte (a) no acepta la opción' full_restore --allow-real-project
+exits 64 'ni un proyecto real como origen' full_restore --source-project taller-publico --allow-real-project
+restore_setting=RESTORE_SESSION_URL=
+exits 64 'en taller-publico pide --resolve' restore --pitr --source-project taller-publico --allow-real-project
+# A docker that finds nothing: the guard is passed without ever looking at a real stack of this machine.
+mkdir "$work/fake"
+printf '#!/bin/sh\nexit 0\n' >"$work/fake/docker"
+chmod 755 "$work/fake/docker"
+restore_setting="PATH=$work/fake:$PATH RESTORE_SESSION_URL="
+for real in taller-publico taller-rust-go; do
+  exits 3 "con --allow-real-project, $real puede ser el origen" \
+    restore --pitr --source-project "$real" --allow-real-project --resolve taller.example.test:443:127.0.0.1
+  check 'y llega a buscar sus contenedores' said 'no tiene mysql y backup corriendo'
+done
+restore_setting=COMPOSE_PROJECT_NAME=taller-publico
+exits 64 'COMPOSE_PROJECT_NAME real sigue rechazado' restore --pitr --source-project "$project" --allow-real-project
+restore_setting=
 
 echo '--- restauración (b), el simulacro'
 in_tool 'rm -f /state/last-success.json'
@@ -498,14 +530,168 @@ kept=$(object_count) ok_beats=$(beats ok)
 exits 0 'el simulacro recupera las sesiones' restore --pitr --source-project "$project"
 check 'la línea de resultado' said "^[0-9-]\{10\} pitr [1-9][0-9]* [0-9]* ok\$"
 grep -E '^(sesiones|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
-check '(e) no queda el volcado sin cifrar' in_tool '[ ! -e /spool/drill ]'
+no_plaintext() { in_tool '[ -z "$(ls -A /spool/drill 2>/dev/null)" ]' && work_is_empty; }
+drill() { restore --pitr --source-project "$project" "$@"; }
+check '(e) no queda el volcado sin cifrar' no_plaintext
 check 'el simulacro no sube nada ni manda latido' equals "$(object_count) $(beats ok)" "$kept $ok_beats"
 restore_setting=RESTORE_TEST_SKIP_BINLOG=1
 exits 1 'sin aplicar el binlog, el simulacro falla' restore --pitr --source-project "$project"
 restore_setting=
-check '(e) tampoco queda después de un fallo' in_tool '[ ! -e /spool/drill ]'
+check '(e) tampoco queda después de un fallo' no_plaintext
+
+echo '--- el simulacro por HTTPS: el nombre se resuelve a mano y el certificado se verifica'
+docker run -d --name "$tls" --memory 128m -p "127.0.0.1:$tls_port:8443" --entrypoint sh "$backup_image" -c '
+  cd /tmp && openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=taller.example.test \
+    -addext subjectAltName=DNS:taller.example.test -keyout key.pem -out cert.pem 2>/dev/null &&
+  exec openssl s_server -quiet -www -accept 8443 -cert cert.pem -key key.pem' >/dev/null
+wait_until 30 docker exec "$tls" sh -c '[ -s /tmp/cert.pem ]' || fail 'el servidor TLS de prueba no arrancó'
+docker exec "$tls" cat /tmp/cert.pem >"$work/cert.pem"
+sleep 2
+mkdir "$work/insecure"
+echo insecure >"$work/insecure/.curlrc"
+by_name="taller.example.test:$tls_port:127.0.0.1"
+restore_setting="RESTORE_SESSION_URL= CURL_HOME=$work/insecure"
+exits 3 'un certificado que no verifica corta el simulacro, aunque .curlrc diga insecure' drill --resolve "$by_name"
+check 'y dice que es el certificado' said 'certificate'
+restore_setting="RESTORE_SESSION_URL= CURL_CA_BUNDLE=$work/cert.pem"
+exits 1 'con su autoridad, llega al nombre (que no crea sesiones)' drill --resolve "$by_name"
+check 'y lo nota' said '^DIFERENCIA sessions'
+restore_setting="RESTORE_SESSION_URL=http://127.0.0.1:$web_port/nothing"
+exits 3 'una respuesta que no es 200 corta el simulacro' drill
+check 'y dice cuál fue' said 'respondió 404'
+restore_setting=
+check 'sin volcado sin cifrar' no_plaintext
+
+echo '--- el simulacro a la vez que un despliegue o un respaldo'
+in_tool 'rm -f /state/last-failure.json'
+in_new_container deploy-begin >/dev/null 2>&1
+fail_beats=$(beats fail)
+exits 3 'durante un despliegue no vuelca' drill
+check 'y lo dice' said 'despliegue en curso'
+check 'sin anotar un fallo del respaldo' in_tool '[ ! -e /state/last-failure.json ]'
+check 'ni avisar al monitor' equals "$(beats fail)" "$fail_beats"
+in_new_container deploy-end >/dev/null 2>&1
+once_with BACKUP_TEST_PAUSE_SECONDS=8 >"$work/first" 2>&1 &
+first_run=$!
+wait_until 30 lock_generation_alive || fail 'el respaldo no tomó el cerrojo'
+exits 0 'con un respaldo en curso, espera y pasa' drill
+check 'y el respaldo termina bien' wait "$first_run"
+
+echo '--- Ctrl+C en pleno volcado del simulacro'
+# Ctrl+C signals the whole process group; a background job of a script ignores it unless it is reset.
+cat >"$work/own-group" <<'PERL'
+#!/usr/bin/env perl
+$SIG{INT} = 'DEFAULT';
+setpgrp(0, 0);
+open my $file, '>', $ENV{PIDFILE} or die; print $file $$; close $file;
+exec @ARGV;
+PERL
+chmod 755 "$work/own-group"
+restore_wrapper=$work/own-group
+restore_setting="PIDFILE=$work/pid RESTORE_TEST_DRILL_PAUSE=25"
+drill >"$work/out" 2>&1 &
+interrupted=$!
+restore_wrapper= restore_setting=
+check 'el volcado sin cifrar existe' wait_until 60 in_tool '[ -s /spool/work/dump.sql.zst ]'
+sleep 2
+kill -s INT -- "-$(cat "$work/pid")" 2>/dev/null || fail 'el simulacro ya había terminado'
+actual=0
+wait "$interrupted" || actual=$?
+check 'el simulacro interrumpido sale con 3' equals "$actual" 3
+check 'no deja el volcado sin cifrar' no_plaintext
+sleep 30
+check 'ni aparece después' no_plaintext
+exits 0 'y el cerrojo quedó libre' once_with BACKUP_LOCK_WAIT_SECONDS=5
 check 'no quedan contenedores ni redes de restauración' equals \
   "$(docker ps -aq --filter "name=^$restore_prefix-")$(docker network ls -q --filter "name=^$restore_prefix-")" ''
+
+echo '--- recuperar el taller de verdad: exportar en la máquina que tiene la clave'
+# A password that only this run knows, so that the recovered taller can be signed in to.
+password=$(secret)
+hash=$(compose exec -T php php -r 'echo password_hash($argv[1], PASSWORD_BCRYPT, ["cost" => 12]);' "$password")
+echo "UPDATE taller.users SET password = '$hash' WHERE id IN (1, 3)" | root_sql
+# Account 3 is in the ledger of deletions and still in this database: the recovery has to delete it again.
+exercise=$(echo 'SELECT exercise_id FROM taller.exercise_progress WHERE user_id = 1 ORDER BY exercise_id LIMIT 1' | root_sql)
+in_tool 'rm -f /state/last-success.json'
+exits 0 'hay una copia de antes del desastre' backup_sh once
+set_directory=$work/set
+exits 0 '--export restaura de prueba y deja el conjunto descifrado' full_restore --export "$set_directory"
+check 'con sus cuatro archivos' equals "$(ls "$set_directory" | tr '\n' ' ')" 'dump.sql.zst ledger.tsv manifest.json structure.sql '
+check 'que sólo lee quien lo exportó' equals "$(ls -ld "$set_directory" "$set_directory"/* | cut -c5-10 | sort -u)" '------'
+check 'y avisa que son datos personales' said 'datos personales'
+exits 64 '--export no escribe en un directorio con cosas' full_restore --export "$set_directory"
+
+# After the copy: one change worth keeping and, later, the mistake that loses the progress.
+sleep 2
+echo "INSERT INTO taller.invitations (email, delivery, token_hash, expires_at, created_at, updated_at)
+  VALUES ('despues@example.test', 'link', REPEAT('c', 64), NOW(3) + INTERVAL 1 DAY, NOW(3), NOW(3))" | root_sql
+sleep 2
+before_mistake=$(echo 'SELECT DATE_FORMAT(UTC_TIMESTAMP(), "%Y-%m-%d %H:%i:%s")' | root_sql)
+sleep 2
+echo 'DELETE FROM taller.exercise_progress' | root_sql
+compose stop >/dev/null 2>&1
+
+recover() {
+  # recover <project> <arguments of restore.sh...>
+  recovered_project=$1
+  shift
+  env RESTORE_COMPOSE_PROJECT="$recovered_project" TALLER_ENV_FILE="$work/env" \
+    RESTORE_COMPOSE_FILE="compose.yaml:docker/compose.public.yaml:docker/compose.backup-test.yaml${BACKUP_CHECK_COMPOSE_OVERRIDE:+:$BACKUP_CHECK_COMPOSE_OVERRIDE}" \
+    sh docker/restore.sh "$@"
+}
+query_of() {
+  compose_of "$1" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B taller -e "$1"' query "$2"
+}
+# sign_in <email>: the status of POST /api/auth/login with the cookie and the CSRF token of a new visit.
+sign_in() {
+  base=http://127.0.0.1:$web_port
+  rm -f "$work/jar"
+  curl -q -s -o /dev/null -c "$work/jar" "$base/api/session"
+  xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$work/jar" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g')
+  printf '{"email":"%s","password":"%s"}' "$1" "$password" |
+    curl -q -s -o /dev/null -w '%{http_code}' -b "$work/jar" -c "$work/jar" -H 'Content-Type: application/json' \
+      -H 'Accept: application/json' -H "X-XSRF-TOKEN: $xsrf" --data-binary @- "$base/api/auth/login"
+}
+has_progress_on() {
+  curl -q -s -b "$work/jar" -H 'Accept: application/json' "http://127.0.0.1:$web_port/api/progress" | grep -q "$1"
+}
+
+echo '--- cargar en un host con el volumen vacío'
+recovered=$project-recovered
+mkdir "$work/incomplete"
+cp "$set_directory/manifest.json" "$work/incomplete/"
+exits 64 'un conjunto incompleto se rechaza' recover "$recovered" "$work/incomplete"
+check 'sin levantar nada' equals "$(compose_of "$recovered" ps -aq)" ''
+exits 0 'restore.sh carga la copia' recover "$recovered" "$set_directory"
+check 'reaplica las supresiones' said '1 cuenta borrada'
+check 'y deja el tráfico cerrado' equals "$(compose_of "$recovered" ps --status running --services)" mysql
+exits 3 'se niega a escribir sobre una base con tablas' recover "$recovered" "$set_directory"
+check 'y lo dice' said 'ya tiene tablas'
+exits 0 'abrir el tráfico' compose_of "$recovered" up -d --wait php
+exits 3 'con el tráfico abierto se niega' recover "$recovered" "$set_directory"
+check 'y dice qué está corriendo' said 'php'
+sleep 2
+check 'una cuenta de la copia ingresa' equals "$(sign_in ana@example.test)" 200
+check 'con su progreso' has_progress_on "$exercise"
+check 'la cuenta suprimida no ingresa' not equals "$(sign_in ceci@example.test)" 200
+check 'ni existe' equals "$(query_of "$recovered" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
+check 'lo posterior a la copia se perdió' equals \
+  "$(query_of "$recovered" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 0
+compose_of "$recovered" down >/dev/null 2>&1
+
+echo '--- hasta un momento dado, con el volumen dañado a mano (mismos comandos que la guía)'
+rewound=$project-rewound
+docker volume create "$project-old-mysql" >/dev/null
+docker run --rm --network none -v "${project}_mysql-data:/from:ro" -v "$project-old-mysql:/to" --entrypoint cp \
+  "$(sed -n 's/^x-mysql-image: &mysql-image //p' docker/compose.yaml)" -a /from/. /to/
+exits 64 'un volumen de binlog que no existe se rechaza' recover "$rewound" "$set_directory" --binlog-volume "$project-nothing"
+check 'y no lo crea' not docker volume inspect "$project-nothing"
+exits 0 'restore.sh recupera hasta antes del error' \
+  recover "$rewound" "$set_directory" --binlog-volume "$project-old-mysql" --until "$before_mistake"
+check 'el cambio posterior a la copia está' equals \
+  "$(query_of "$rewound" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 1
+check 'y el progreso, sin el borrado' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM exercise_progress')" 4
+check 'la cuenta suprimida tampoco vuelve' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM users WHERE id = 3')" 0
 
 if [ "$failures" -gt 0 ]; then
   echo "backup-check: $failures fallas" >&2
