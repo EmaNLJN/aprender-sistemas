@@ -1,21 +1,9 @@
 import { vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import type { ProgressSync, ProgressSyncState } from '../../../features/progress-sync';
+import { syncStateFactory } from '../../../features/progress-sync/ui/sync-state.factory';
 
-export const BOOTED_STATE: ProgressSyncState = {
-  status: 'synced',
-  mode: 'browser',
-  unsentCount: 0,
-  lostOnUnload: 0,
-  clockSkewMs: null,
-  rejectedCount: 0,
-  accountMismatch: null,
-  epochChange: null,
-  importQuestion: null,
-  lastImport: null,
-  importNotice: null,
-  busy: null,
-};
+export const BOOTED_STATE: ProgressSyncState = syncStateFactory.build();
 
 export function fakeProgressSync(state: Partial<ProgressSyncState> = {}) {
   const store = createStore<ProgressSyncState>(() => ({ ...BOOTED_STATE, ...state }));
