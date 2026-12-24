@@ -164,9 +164,24 @@ const CustomResult = ({ result }: { result: LabResultV1 }) =>
   ) : null;
 
 // The server counts an attempt after the run, so the line follows the engine.
-const AttemptsLine = ({ sync, exerciseId }: { sync: ProgressSync; exerciseId: string }) => {
-  const count = useStore(sync.state, () => sync.exerciseSummary(exerciseId)?.attemptCount);
-  if (count === undefined) return null;
+function countedAttempts(sync: ProgressSync, exerciseId: string, attemptId: number | undefined) {
+  const summary = sync.exerciseSummary(exerciseId);
+  if (summary === null || summary.attemptCount === 0) return null;
+  const includesThisRun =
+    attemptId === undefined ||
+    (summary.lastAttemptId !== null && summary.lastAttemptId >= attemptId);
+  return includesThisRun ? summary.attemptCount : null;
+}
+
+interface AttemptsLineProps {
+  sync: ProgressSync;
+  exerciseId: string;
+  attemptId: number | undefined;
+}
+
+const AttemptsLine = ({ sync, exerciseId, attemptId }: AttemptsLineProps) => {
+  const count = useStore(sync.state, () => countedAttempts(sync, exerciseId, attemptId));
+  if (count === null) return null;
   return `${count} ${count === 1 ? 'intento' : 'intentos'}. `;
 };
 
@@ -223,7 +238,7 @@ const FinishedReview = ({
       </details>
       <p className="coach-scope">
         {assisted && 'Práctica con solución de apoyo. '}
-        {sync && <AttemptsLine sync={sync} exerciseId={exercise.id} />}
+        {sync && <AttemptsLine sync={sync} exerciseId={exercise.id} attemptId={result.attemptId} />}
         {`Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
       </p>
     </>
