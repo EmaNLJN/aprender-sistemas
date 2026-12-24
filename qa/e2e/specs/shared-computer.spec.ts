@@ -134,8 +134,10 @@ test.describe('the shared computer', () => {
 
   test('unchecking it saves the progress again from the next document', async ({
     shell,
+    project,
     account,
     storage,
+    page,
   }) => {
     await storage.seedRaw({ [CHOICE]: '1' });
     await shell.goto(urls.view('proyecto'));
@@ -144,6 +146,14 @@ test.describe('the shared computer', () => {
     await expect(account.dialog.getByRole('status')).toHaveText(LEFT);
     await expect(account.dialog.getByRole('status')).toBeFocused();
     expect((await storage.rawSnapshot())[CHOICE]).toBeUndefined();
+
+    await page.reload();
+    await project.milestone(MILESTONE).click();
+    await expect
+      .poll(async () => spaceKeys(await storage.rawSnapshot()))
+      .toContain(`${SPACE}taller-learning-v1`);
+    await account.open();
+    await expect(account.sharedComputer()).not.toBeChecked();
   });
 
   test('a browser that blocks storage says the taller works as on a shared computer (FR-063)', async ({

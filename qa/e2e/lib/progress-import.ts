@@ -1,5 +1,5 @@
-import type { ApiCall, ApiDouble, ApiReply } from '../fixtures/api-double';
-import { EMPTY_AREAS } from './api-contract';
+import type { ImportedRows } from '../fixtures/account-progress';
+import type { ApiDouble, ApiReply } from '../fixtures/api-double';
 
 export const IMPORT_REPORT = {
   written: {
@@ -65,8 +65,6 @@ interface ImportedCopy {
   lab?: { records: Record<string, ImportedRecord> };
 }
 
-const LEGACY = { at: null, revision: 1 };
-
 function instant(time: number | undefined): string | null {
   return time === undefined ? null : new Date(time).toISOString();
 }
@@ -79,7 +77,6 @@ function exerciseRow(exerciseId: string, record: ImportedRecord) {
   const reviewed = record.confidence !== undefined || record.reviewAt !== undefined;
   return {
     exerciseId,
-    revision: 1,
     prediction: record.prediction === undefined ? null : { answer: record.prediction, at: null },
     predictionCorrect: { value: record.predictionCorrect === true, at: null },
     assisted: record.assisted === true,
@@ -104,74 +101,45 @@ function exerciseRow(exerciseId: string, record: ImportedRecord) {
   };
 }
 
-// The rows an import leaves in the account (http.md §5), ordered by their natural key.
-function rowsOf(copy: ImportedCopy) {
+// The rows an import leaves in the account (http.md §5).
+function rowsOf(copy: ImportedCopy): ImportedRows {
   const marks = [
     ['favorite', copy.favorites],
     ['milestone', copy.milestones],
     ['step', copy.completed],
   ] as const;
-  const records = Object.entries(copy.lab?.records ?? {}).toSorted(([a], [b]) => (a < b ? -1 : 1));
+  const records = Object.entries(copy.lab?.records ?? {});
   return {
-    ...EMPTY_AREAS,
     exercises: records.map(([exerciseId, record]) => exerciseRow(exerciseId, record)),
     drafts: records.flatMap(([exerciseId, record]) =>
       record.draft === undefined
         ? []
-        : [{ exerciseId, code: record.draft, starterHash: null, ...LEGACY }],
+        : [{ exerciseId, code: record.draft, starterHash: null, at: null }],
     ),
-    route: {
-      marks: marks.flatMap(([kind, itemKeys]) =>
-        [...(itemKeys ?? [])]
-          .toSorted()
-          .map((itemKey) => ({ kind, itemKey, marked: true, ...LEGACY })),
-      ),
-      quiz: Object.entries(copy.quizAnswers ?? {})
-        .toSorted(([a], [b]) => (a < b ? -1 : 1))
-        .map(([stepId, answer]) => ({ stepId, answer, ...LEGACY })),
-      notes: Object.entries(copy.notes ?? {}).flatMap(([language, fields]) =>
-        Object.entries(fields)
-          .filter(([, body]) => body !== '')
-          .map(([field, body]) => ({ language, field, body, ...LEGACY })),
-      ),
-    },
+    'route.marks': marks.flatMap(([kind, itemKeys]) =>
+      (itemKeys ?? []).map((itemKey) => ({ kind, itemKey, marked: true, at: null })),
+    ),
+    'route.quiz': Object.entries(copy.quizAnswers ?? {}).map(([stepId, answer]) => ({
+      stepId,
+      answer,
+      at: null,
+    })),
+    'route.notes': Object.entries(copy.notes ?? {}).flatMap(([language, fields]) =>
+      Object.entries(fields)
+        .filter(([, body]) => body !== '')
+        .map(([field, body]) => ({ language, field, body, at: null })),
+    ),
   };
 }
 
-interface SentBatch {
-  epoch: number;
-  sentAt: string;
-  knownRevision: number;
-  operations: { id: string }[];
-}
-
-// The account takes the copy of this file: the import answers 201 (200 when it is repeated) and the
-// next read of news brings the rows it left.
+// The account takes the copy of this file: the import answers 201 (200 when it is repeated) and
+// leaves its rows in the account.
 export function serveImportOf(api: ApiDouble, fileText: string): void {
   const rows = rowsOf(JSON.parse(fileText) as ImportedCopy);
   let imports = 0;
-  let news = false;
   api.on('POST /api/progress/import', () => {
     imports += 1;
-    news = true;
+    api.progressOf(api.account!.id).take(rows);
     return { ...IMPORTED_REPLY, status: imports === 1 ? 201 : 200 };
-  });
-  api.on('POST /api/sync', (call: ApiCall) => {
-    const sent = call.body as SentBatch;
-    const changes = news ? rows : EMPTY_AREAS;
-    const moved = news || sent.operations.length > 0;
-    news = false;
-    return {
-      status: 200,
-      headers: { 'Cache-Control': 'no-store' },
-      json: {
-        epoch: sent.epoch,
-        revision: sent.knownRevision + (moved ? 1 : 0),
-        serverTime: sent.sentAt,
-        contentVersion: api.contentVersion,
-        results: sent.operations.map((operation) => ({ id: operation.id, status: 'applied' })),
-        changes: { full: false, ...changes },
-      },
-    };
   });
 }

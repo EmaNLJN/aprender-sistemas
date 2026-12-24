@@ -15,6 +15,7 @@ import { ShellPage } from '../pages/shell';
 import { SystemsPage } from '../pages/systems';
 import { ApiDouble } from './api-double';
 import { CompilerDouble } from './compiler-double';
+import { openDevice, openTab, type OtherDevice, type OtherPage } from './other-page';
 import { PageIssues } from './page-issues';
 import { StorageControl } from './storage-control';
 import { StrictNetwork } from './strict-network';
@@ -42,6 +43,8 @@ interface Fixtures {
   access: AccessPage;
   account: AccountPage;
   admin: AdminPage;
+  otherTab: OtherPage;
+  otherDevice: OtherDevice;
 }
 
 export const test = base.extend<Fixtures & Options>({
@@ -86,6 +89,9 @@ export const test = base.extend<Fixtures & Options>({
   account: async ({ page }, use) => use(new AccountPage(page)),
   admin: async ({ page, account }, use) => use(new AdminPage(page, account)),
   access: async ({ page }, use) => use(new AccessPage(page)),
+  otherTab: async ({ context, api }, use) => openTab(context, api, use),
+  otherDevice: async ({ browser, api, sessionAccount }, use, testInfo) =>
+    openDevice(browser, api, sessionAccount?.id ?? null, testInfo, use),
 });
 
 export { expect };
