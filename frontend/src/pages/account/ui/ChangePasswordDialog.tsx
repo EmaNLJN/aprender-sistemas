@@ -10,12 +10,13 @@ interface ChangePasswordDialogProps {
 
 const ChangePasswordDialog = ({ onClose }: ChangePasswordDialogProps) => {
   const [changed, setChanged] = useState(false);
+  const [sending, setSending] = useState(false);
   return (
-    <AccountSubdialog title={PASSWORD_TITLE} onClose={onClose}>
+    <AccountSubdialog title={PASSWORD_TITLE} busy={sending} onClose={onClose}>
       {changed ? (
         <AccountResult message={PASSWORD_CHANGED} actionLabel="Listo" onAction={onClose} />
       ) : (
-        <ChangePasswordForm onChanged={() => setChanged(true)} />
+        <ChangePasswordForm onSendingChange={setSending} onChanged={() => setChanged(true)} />
       )}
     </AccountSubdialog>
   );

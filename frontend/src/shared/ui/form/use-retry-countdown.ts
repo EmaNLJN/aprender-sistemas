@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+// setTimeout fires at once beyond this delay.
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
 const useRetryCountdown = () => {
   const [waiting, setWaiting] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -8,7 +11,13 @@ const useRetryCountdown = () => {
     clearTimeout(timerRef.current);
     if (seconds <= 0) return;
     setWaiting(true);
-    timerRef.current = setTimeout(() => setWaiting(false), seconds * 1000);
+    const waitInStretches = (ms: number): void => {
+      timerRef.current = setTimeout(
+        () => (ms > LONGEST_TIMER_MS ? waitInStretches(ms - LONGEST_TIMER_MS) : setWaiting(false)),
+        Math.min(ms, LONGEST_TIMER_MS),
+      );
+    };
+    waitInStretches(seconds * 1000);
   }, []);
   return { waiting, start };
 };

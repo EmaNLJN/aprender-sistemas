@@ -80,4 +80,38 @@ describe('the access requests', () => {
     void requests.request();
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it('hides the request while it is held and shows it again on release', () => {
+    const requests = createAccessRequests();
+    const listener = vi.fn();
+    void requests.request();
+    requests.subscribe(listener);
+    const release = requests.hold();
+    expect(requests.current()).toBeNull();
+    release();
+    expect(requests.current()?.id).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps a request made while held waiting, without showing it', async () => {
+    const requests = createAccessRequests();
+    const release = requests.hold();
+    const asked = requests.request();
+    expect(requests.current()).toBeNull();
+    release();
+    requests.finish(ANA);
+    await expect(asked).resolves.toEqual(ANA);
+  });
+
+  it('stays held until every hold is released, and a release counts once', () => {
+    const requests = createAccessRequests();
+    void requests.request();
+    const first = requests.hold();
+    const second = requests.hold();
+    first();
+    first();
+    expect(requests.current()).toBeNull();
+    second();
+    expect(requests.current()).not.toBeNull();
+  });
 });

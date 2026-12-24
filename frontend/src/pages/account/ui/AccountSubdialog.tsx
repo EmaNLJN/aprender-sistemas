@@ -3,10 +3,18 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 interface AccountSubdialogProps {
   readonly title: string;
   readonly children: ReactNode;
+  readonly busy?: boolean;
+  readonly describedBy?: string;
   onClose(): void;
 }
 
-const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) => {
+const AccountSubdialog = ({
+  title,
+  children,
+  busy = false,
+  describedBy,
+  onClose,
+}: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -14,6 +22,8 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
     const opener = document.activeElement;
     if (element !== null && !element.open) element.showModal();
     return () => {
+      // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
+      element?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
@@ -22,10 +32,16 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
       ref={dialogRef}
       className="account-subdialog"
       aria-labelledby={titleId}
-      onCancel={(event) => event.stopPropagation()}
+      aria-describedby={describedBy}
+      onCancel={(event) => {
+        event.stopPropagation();
+        if (busy) event.preventDefault();
+      }}
       onClose={(event) => {
         event.stopPropagation();
-        onClose();
+        // The browser may close it past a prevented cancel: the answer on its way still needs it.
+        if (busy) event.currentTarget.showModal();
+        else onClose();
       }}
     >
       <div className="dialog-content">
@@ -35,6 +51,7 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
             type="button"
             className="close-dialog"
             aria-label="Cerrar"
+            disabled={busy}
             onClick={() => dialogRef.current?.close()}
           >
             ×
