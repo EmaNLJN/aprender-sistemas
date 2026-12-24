@@ -1,4 +1,4 @@
-/* Single evidence rule and run interpretation (ADR 0003, points 7 and 8). */
+/* Single evidence rule and what follows a run (ADR 0003, points 7 and 8). */
 import assert from 'node:assert/strict';
 import { importModule } from './lib/sources.ts';
 
@@ -9,11 +9,6 @@ interface Evidence {
 interface ExerciseApi {
   testPassed: (result: unknown, testId: string) => boolean;
   hasPassingEvidence: (result: unknown, expectedTests: readonly { id: string }[]) => boolean;
-  interpretRun: (
-    exercise: { tests: readonly { id: string }[] },
-    runnerResult: Record<string, unknown>,
-    context: { code: string; customTest: string; now: number },
-  ) => { result: Record<string, unknown>; solved: boolean };
   syncAfterRun: (dependencies: {
     syncSystems: () => void;
     syncCampaign: () => { xpGained?: number } | undefined;
@@ -24,8 +19,9 @@ interface ExerciseApi {
   }) => void;
 }
 
-const { testPassed, hasPassingEvidence, interpretRun, syncAfterRun } =
-  await importModule<ExerciseApi>('frontend/src/entities/exercise/index.ts');
+const { testPassed, hasPassingEvidence, syncAfterRun } = await importModule<ExerciseApi>(
+  'frontend/src/entities/exercise/index.ts',
+);
 
 const expected = [{ id: 't1' }, { id: 't2' }];
 const pass = (id: string): Evidence => ({ id, passed: true });
@@ -92,160 +88,6 @@ scenario('testPassed: exactly one passing entry with that id', () => {
   ];
   for (const [name, result, id, outcome] of cases)
     assert.equal(testPassed(result, id), outcome, name);
-});
-
-const exercise = { tests: [{ id: 't1' }, { id: 't2' }] };
-const context = { code: 'my code', customTest: '1 == 1', now: 1234 };
-const marker = (id: string, outcome: 'PASS' | 'FAIL') => `__TALLER_TEST__${id}:${outcome}`;
-const run = (runnerResult: Record<string, unknown>) =>
-  interpretRun(exercise, runnerResult, context);
-
-scenario('interpretRun: all PASS tests solve the exercise', () => {
-  const stdout = [marker('t1', 'PASS'), marker('t2', 'PASS'), marker('custom', 'PASS')].join('\n');
-  const outcome = run({ success: true, stdout, stderr: 'warning' });
-  assert.equal(outcome.solved, true);
-  assert.deepEqual(outcome.result, {
-    code: 'my code',
-    success: true,
-    stdout,
-    stderr: 'warning',
-    transportError: false,
-    tests: [
-      { id: 't1', passed: true },
-      { id: 't2', passed: true },
-    ],
-    time: 1234,
-    customTest: '1 == 1',
-    customPassed: true,
-  });
-  assert.deepEqual(Object.keys(outcome.result), [
-    'code',
-    'success',
-    'stdout',
-    'stderr',
-    'transportError',
-    'tests',
-    'time',
-    'customTest',
-    'customPassed',
-  ]);
-});
-
-scenario('interpretRun: a FAIL test does not solve it', () => {
-  const outcome = run({
-    success: true,
-    stdout: marker('t1', 'PASS') + '\n' + marker('t2', 'FAIL'),
-  });
-  assert.equal(outcome.solved, false);
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: true },
-    { id: 't2', passed: false },
-  ]);
-  assert.equal(outcome.result.customPassed, false);
-});
-
-scenario('interpretRun: a missing marker counts as a failure', () => {
-  const outcome = run({ success: true, stdout: marker('t1', 'PASS') });
-  assert.equal(outcome.solved, false);
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: true },
-    { id: 't2', passed: false },
-  ]);
-});
-
-scenario('interpretRun: a repeated id in the markers counts as a failure', () => {
-  const stdout = [
-    marker('t1', 'FAIL'),
-    marker('t1', 'PASS'),
-    marker('t2', 'PASS'),
-    marker('t2', 'PASS'),
-  ].join('\n');
-  const outcome = run({ success: true, stdout });
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: false },
-    { id: 't2', passed: false },
-  ]);
-  assert.equal(outcome.solved, false);
-});
-
-scenario('interpretRun: solved matches hasPassingEvidence and success 1 does not solve', () => {
-  const stdout = marker('t1', 'PASS') + '\n' + marker('t2', 'PASS');
-  const solving = run({ success: true, stdout });
-  assert.equal(solving.solved, hasPassingEvidence(solving.result, exercise.tests));
-  assert.equal(solving.solved, true);
-  const truthy = run({ success: 1, stdout });
-  assert.equal(truthy.result.success, false);
-  assert.equal(truthy.solved, false);
-});
-
-scenario('interpretRun: surrounding text does not hide full-line markers', () => {
-  const stdout = `hola\n${marker('t1', 'PASS')}  \nruido ${marker('t2', 'PASS')}\n${marker('t2', 'PASS')}\r\nfin`;
-  const outcome = run({ success: true, stdout });
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: true },
-    { id: 't2', passed: true },
-  ]);
-  assert.equal(outcome.solved, true);
-});
-
-scenario('interpretRun: a marker glued to other text on its line does not count', () => {
-  const outcome = run({
-    success: true,
-    stdout: `ruido ${marker('t1', 'PASS')}\n${marker('t2', 'PASS')}`,
-  });
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: false },
-    { id: 't2', passed: true },
-  ]);
-});
-
-scenario('interpretRun: transport error uses error as stderr', () => {
-  const outcome = run({ success: false, error: 'Could not connect' });
-  assert.equal(outcome.solved, false);
-  assert.equal(outcome.result.transportError, true);
-  assert.equal(outcome.result.stderr, 'Could not connect');
-  assert.equal(outcome.result.stdout, '');
-  assert.equal(outcome.result.success, false);
-  assert.deepEqual(outcome.result.tests, [
-    { id: 't1', passed: false },
-    { id: 't2', passed: false },
-  ]);
-});
-
-scenario('interpretRun: success false with compilation stderr is not transport', () => {
-  const outcome = run({ success: false, stderr: 'error[E0308]: mismatched types', stdout: '' });
-  assert.equal(outcome.result.transportError, false);
-  assert.equal(outcome.result.stderr, 'error[E0308]: mismatched types');
-  assert.equal(outcome.solved, false);
-});
-
-scenario(
-  'interpretRun: error with success true is not transport and stderr wins over error',
-  () => {
-    const outcome = run({ success: true, error: 'aviso', stderr: 'salida' });
-    assert.equal(outcome.result.transportError, false);
-    assert.equal(outcome.result.stderr, 'salida');
-  },
-);
-
-scenario('interpretRun: trims stdout to 12000 and stderr to 18000', () => {
-  const outcome = run({ success: false, stdout: 'a'.repeat(13000), stderr: 'b'.repeat(19000) });
-  assert.equal((outcome.result.stdout as string).length, 12000);
-  assert.equal((outcome.result.stderr as string).length, 18000);
-});
-
-scenario('interpretRun: the custom marker does not count as an exercise test', () => {
-  const stdout = [marker('t1', 'PASS'), marker('t2', 'PASS'), marker('custom', 'FAIL')].join('\n');
-  const outcome = run({ success: true, stdout });
-  assert.equal(outcome.solved, true);
-  assert.equal(outcome.result.customPassed, false);
-  assert.equal(outcome.result.customTest, '1 == 1');
-  assert.equal((outcome.result.tests as unknown[]).length, 2);
-});
-
-scenario('interpretRun: success other than true is stored as false', () => {
-  const outcome = run({ success: 'yes', stdout: marker('t1', 'PASS') });
-  assert.equal(outcome.result.success, false);
 });
 
 function syncRun(overrides: Partial<Parameters<ExerciseApi['syncAfterRun']>[0]> = {}) {

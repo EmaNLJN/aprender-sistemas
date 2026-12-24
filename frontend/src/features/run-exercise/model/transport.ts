@@ -38,9 +38,3 @@ export interface ExerciseTransport<Progress = never> {
   readonly countsLocalAttempts: boolean;
   run(request: RunRequest, report: ReportProgress<Progress>): Promise<RunVerdict>;
 }
-
-export type ProgramBuilder = (
-  exercise: RunnableExercise,
-  draft: string,
-  customTest: string,
-) => string;

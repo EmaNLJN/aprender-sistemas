@@ -156,7 +156,7 @@ test('R4: an adapter under app/legacy that imports a singleton of another owner 
 test('R4: any value import of a slice index outside its legacy owner is reported', () => {
   const violations = findViolations({
     ...LEGACY_OWNERS,
-    'frontend/systems.js': `import { interpretRun } from './src/entities/exercise';`,
+    'frontend/systems.js': `import { diagnose } from './src/entities/exercise';`,
   });
   assert.deepEqual(rulesOf(violations), ['R4']);
   assert.match(violations[0], /frontend\/systems\.js/);
@@ -184,7 +184,7 @@ test('R4: an inline type import mixed with a value import is reported, a type-on
   assert.deepEqual(
     rulesOf(
       findViolations({
-        'frontend/src/app/boot/start.ts': `import { type Exercise, interpretRun } from '../../entities/exercise';`,
+        'frontend/src/app/boot/start.ts': `import { type Exercise, diagnose } from '../../entities/exercise';`,
       }),
     ),
     ['R4'],

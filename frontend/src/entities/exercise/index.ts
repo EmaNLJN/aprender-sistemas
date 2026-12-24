@@ -1,5 +1,4 @@
 export { hasPassingEvidence, testPassed } from './model/passing-evidence';
-export { interpretRun, readTestMarkers } from './model/run-outcome';
 export { diagnose } from './model/diagnose';
 export type { Diagnosis } from './model/diagnose';
 export { SERVER_EXPLANATIONS, WORKSHOP_FAILURE } from './model/server-explanations';
@@ -37,7 +36,6 @@ export type { ReviewState } from './model/review-state';
 export type { LabResultV1, LabTestOutcome } from './model/lab-result';
 export { syncAfterRun } from './model/sync-after-run';
 export { mergeRecord } from './model/merge-record';
-export { buildProgram } from './model/build-program';
 export { renderHarness } from './model/render-harness';
 export type { HarnessInput, HarnessTemplates } from './model/render-harness';
 export {

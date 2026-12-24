@@ -1,5 +1,3 @@
-export { createPlaygroundTransport, buildPlaygroundProgram } from './api/playground-transport';
-export type { RunCode } from './api/playground-transport';
 export { buildRunResult } from './model/build-run-result';
 export { createApiRunsTransport } from './api/api-runs-transport';
 export type { ApiRunsTransportOptions, RunClock } from './api/api-runs-transport';
@@ -23,7 +21,6 @@ export type { ActiveRun, IdleRun, RunState } from './model/run-state';
 export type {
   ExecutedVerdict,
   ExerciseTransport,
-  ProgramBuilder,
   ReportProgress,
   RunnableExercise,
   RunRequest,

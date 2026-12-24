@@ -15,7 +15,6 @@
     "test:e2e:install": "playwright install --only-shell chromium",
     "preview": "vite preview --config frontend/vite.config.ts",
     "check:content": "node qa/content-check.ts",
-    "check:runner": "node qa/runner-check.ts",
     "lint": "eslint .",
     "format:check": "prettier . --check",
     "format": "prettier . --write",
