@@ -16,6 +16,11 @@ unset COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES TALLE
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# The include of compose.yaml fills what --env-file lacks from the .env next to it: a copy without one.
+mkdir "$work/repo"
+cp -R compose.yaml docker "$work/repo/"
+cd "$work/repo"
+
 # Example values only; the real .env is never read.
 role_passwords='APP_DB_PASSWORD RUNS_DB_PASSWORD MAIL_DB_PASSWORD MIGRATE_DB_PASSWORD BACKUP_DB_PASSWORD AUDIT_DB_PASSWORD'
 # MYSQL_PASSWORD stays in the .env of an older installation: nothing may read it anymore.
