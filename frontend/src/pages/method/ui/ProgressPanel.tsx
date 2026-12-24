@@ -25,7 +25,9 @@ const ProgressPanel = ({
   reloadDocument,
   redraw,
 }: ProgressPanelProps) => {
-  const [confirming, setConfirming] = useState(false);
+  const [openedDialog, setOpenedDialog] = useState<{ waitSeconds: number } | null>(null);
+  // The server's Retry-After outlives the confirmation that received it.
+  const retryAtRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -52,7 +54,14 @@ const ProgressPanel = ({
   const resetEverything = async (confirmation: ResetConfirmation): Promise<ResetOutcome> => {
     const outcome = await progressBackup.resetAll(confirmation);
     if (!('refusal' in outcome)) store.save();
+    else if (outcome.refusal.retryAfterSeconds !== null)
+      retryAtRef.current = Date.now() + outcome.refusal.retryAfterSeconds * 1000;
     return outcome;
+  };
+
+  const openConfirmation = (): void => {
+    const waitSeconds = Math.max(0, Math.ceil((retryAtRef.current - Date.now()) / 1000));
+    setOpenedDialog({ waitSeconds });
   };
 
   const finishReset = (notice: string): void => {
@@ -88,7 +97,7 @@ const ProgressPanel = ({
         <button className="button secondary" onClick={() => fileInputRef.current?.click()}>
           Importar una copia
         </button>
-        <button className="text-button" ref={resetButtonRef} onClick={() => setConfirming(true)}>
+        <button className="text-button" ref={resetButtonRef} onClick={openConfirmation}>
           Borrar mi progreso
         </button>
       </div>
@@ -105,15 +114,16 @@ const ProgressPanel = ({
         ref={fileInputRef}
         onChange={(event) => void importChosenFile(event)}
       />
-      {confirming ? (
+      {openedDialog === null ? null : (
         <ResetDialog
+          initialWaitSeconds={openedDialog.waitSeconds}
           onConfirm={resetEverything}
           onDone={finishReset}
           onLeftBehind={announceAfterLeaving}
-          onClose={() => setConfirming(false)}
+          onClose={() => setOpenedDialog(null)}
           reloadDocument={reloadDocument}
         />
-      ) : null}
+      )}
     </section>
   );
 };

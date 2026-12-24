@@ -12,8 +12,9 @@ import {
   REQUIRED,
   ServerError,
   messagesOf,
+  showFailure,
   useGuardedSubmit,
-  useSubmitFailure,
+  useRetryCountdown,
 } from '../../../shared/ui/form';
 
 interface ResetValues {
@@ -21,6 +22,7 @@ interface ResetValues {
 }
 
 interface ResetDialogProps {
+  readonly initialWaitSeconds: number;
   onConfirm(confirmation: ResetConfirmation): Promise<ResetOutcome>;
   onDone(notice: string): void;
   onLeftBehind(outcome: ResetOutcome): void;
@@ -31,6 +33,7 @@ interface ResetDialogProps {
 const VISIBLE_FIELDS = ['password'] as const;
 
 const ResetDialog = ({
+  initialWaitSeconds,
   onConfirm,
   onDone,
   onLeftBehind,
@@ -48,7 +51,9 @@ const ResetDialog = ({
     resetField,
     formState: { errors, isSubmitting },
   } = useForm<ResetValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
-  const failure = useSubmitFailure(setError, VISIBLE_FIELDS);
+  const { waiting, start: startWait } = useRetryCountdown();
+
+  useEffect(() => startWait(initialWaitSeconds), [startWait, initialWaitSeconds]);
 
   useEffect(() => {
     const element = dialogRef.current;
@@ -78,17 +83,22 @@ const ResetDialog = ({
       setFocus('password');
     }
     setOfferReload(refusal.offerReload);
-    failure.show({
-      fieldMessages: { password: refusal.passwordMessages },
-      generalMessages: refusal.generalMessages,
-      retryAfterSeconds: refusal.retryAfterSeconds,
-      offerReload: refusal.offerReload,
-      signedOut: false,
-    });
+    showFailure(
+      setError,
+      {
+        fieldMessages: { password: refusal.passwordMessages },
+        generalMessages: refusal.generalMessages,
+        retryAfterSeconds: refusal.retryAfterSeconds,
+        offerReload: refusal.offerReload,
+        signedOut: false,
+      },
+      VISIBLE_FIELDS,
+    );
+    startWait(refusal.retryAfterSeconds ?? 0);
   };
 
   const submit = useGuardedSubmit(async ({ password }: ResetValues) => {
-    if (failure.waiting) return;
+    if (waiting) return;
     setOfferReload(false);
     const signal = unmountSignal();
     const outcome = await onConfirm({ password, signal });
@@ -162,7 +172,7 @@ const ResetDialog = ({
               className="button danger"
               id="confirm-reset"
               type="submit"
-              disabled={isSubmitting || failure.waiting}
+              disabled={isSubmitting || waiting}
             >
               {isSubmitting ? 'Borrando…' : 'Borrar todo'}
             </button>
