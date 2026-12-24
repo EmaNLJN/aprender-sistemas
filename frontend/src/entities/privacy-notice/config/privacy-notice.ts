@@ -64,7 +64,7 @@ export const PRIVACY_NOTICE: PrivacyNotice = {
     {
       heading: 'Si compartís la computadora',
       paragraphs: [
-        'Usá «Salir» al terminar y no marques «Recordarme». Mientras tu avance se guarde sólo en el navegador, otra persona que use ese mismo navegador puede verlo.',
+        'Usá «Salir» al terminar y no marques «Recordarme». Si activás «Estoy en una computadora compartida» en «Tu cuenta», tu avance no queda guardado en ese navegador.',
       ],
     },
     {

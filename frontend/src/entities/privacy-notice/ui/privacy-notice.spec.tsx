@@ -51,7 +51,10 @@ describe('the privacy notice', () => {
     expect(container).toHaveTextContent(
       '«Borrar todo» borra tu avance de la cuenta y de este navegador, pero no el historial de lo que ejecutaste ni las copias que importaste.',
     );
-    expect(container).not.toHaveTextContent('sólo en este navegador');
+    expect(container).toHaveTextContent(
+      'Usá «Salir» al terminar y no marques «Recordarme». Si activás «Estoy en una computadora compartida» en «Tu cuenta», tu avance no queda guardado en ese navegador.',
+    );
+    expect(container).not.toHaveTextContent(/sólo en (este|el) navegador/);
   });
 
   it('says that every execution keeps the code and its result on the server', () => {
