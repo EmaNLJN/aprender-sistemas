@@ -94,6 +94,12 @@ describe('userActionTexts', () => {
     });
   });
 
+  it('warns that deleting an admin drops the invitations they created', () => {
+    expect(userActionTexts('delete', { ...ANA, role: 'admin' }).body[2]).toBe(
+      'Las invitaciones pendientes que creó se borran.',
+    );
+  });
+
   it('warns that disabling an admin drops the invitations they created', () => {
     expect(userActionTexts('disable', ANA).body).toHaveLength(2);
     expect(userActionTexts('disable', { ...ANA, role: 'admin' }).body[2]).toBe(
