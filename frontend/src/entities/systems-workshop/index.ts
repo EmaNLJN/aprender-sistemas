@@ -1,4 +1,8 @@
-export { createSystemsEngine, systemsEngine } from './model/create-systems-engine';
+export {
+  SYSTEMS_PROGRESS_KEY,
+  createSystemsEngine,
+  systemsEngine,
+} from './model/create-systems-engine';
 export type {
   AnswerResult,
   NoteResult,

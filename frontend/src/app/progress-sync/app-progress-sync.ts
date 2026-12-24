@@ -1,0 +1,145 @@
+import { campaignEngine, CAMPAIGN_PROGRESS_KEY } from '../../entities/campaign';
+import { exerciseCatalog, LAB_PROGRESS_KEY, parseSavedLab } from '../../entities/exercise';
+import { MILESTONE_IDS, parseRouteProgress, ROUTE_PROGRESS_KEY } from '../../entities/guide';
+import { sessionStore } from '../../entities/session';
+import { SYSTEMS_PROGRESS_KEY, systemsEngine } from '../../entities/systems-workshop';
+import {
+  blankSnapshot,
+  createMemoryStorage,
+  createProgressSync,
+  createSpaceStorage,
+  createSyncTransport,
+  readV1Candidate,
+  sharedModeKey,
+  sweepSpaces,
+  type EnumerableStorage,
+  type ProgressSyncEngine,
+  type StorageMode,
+  type V1Keys,
+  type V1Parsers,
+} from '../../features/progress-sync';
+import { bindProgressStorage } from '../../shared/lib/progress-storage';
+import { apiClient } from '../account/api-client';
+import { getContent } from '../content/content';
+import { publishedVersion } from './content-version';
+import { createProgressContext } from './progress-context';
+import { progressStores } from './store-adapters';
+
+export const V1_KEYS: V1Keys = {
+  route: ROUTE_PROGRESS_KEY,
+  lab: LAB_PROGRESS_KEY,
+  campaign: CAMPAIGN_PROGRESS_KEY,
+  systems: SYSTEMS_PROGRESS_KEY,
+};
+
+export interface ProgressEnvironment {
+  localStorage(): EnumerableStorage | null;
+  listen(engine: ProgressSyncEngine): void;
+  now(): number;
+}
+
+export function chooseMode(local: EnumerableStorage | null, userId: number): StorageMode {
+  if (local === null) return 'blocked';
+  return local.getItem(sharedModeKey(userId)) === '1' ? 'shared' : 'browser';
+}
+
+export const browserEnvironment: ProgressEnvironment = {
+  localStorage() {
+    try {
+      const storage = window.localStorage;
+      storage.getItem(sharedModeKey(0));
+      return storage;
+    } catch {
+      return null;
+    }
+  },
+  listen(engine) {
+    window.addEventListener('online', () => engine.onOnline());
+    window.addEventListener('pagehide', () => engine.onPageHide());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') engine.onHidden();
+      else engine.onVisible();
+    });
+  },
+  now: () => Date.now(),
+};
+
+const v1Parsers: V1Parsers = {
+  route: (raw) => parseRouteProgress(raw, getContent().guide).state,
+  lab: (raw) => parseSavedLab(raw, exerciseCatalog.byId).state,
+  campaign: (raw) => campaignEngine.parseSaved(raw).state,
+  systems: (raw) => systemsEngine.parseSaved(raw).state,
+};
+
+let engine: ProgressSyncEngine | null = null;
+let space = createSpaceStorage(0, createMemoryStorage());
+
+export function appProgressSync(): ProgressSyncEngine {
+  engine ??= createProgressSync({
+    transport: createSyncTransport({
+      client: apiClient,
+      fetch: (input, init) => window.fetch(input, init),
+      readCookies: () => document.cookie,
+    }),
+    stores: progressStores(
+      {
+        getItem: (key) => space.getItem(key),
+        setItem: (key, value) => space.setItem(key, value),
+        removeItem: (key) => space.removeItem(key),
+      },
+      blankSnapshot,
+    ),
+    scheduler: {
+      now: () => Date.now(),
+      setTimeout: (run, delayMs) => window.setTimeout(run, delayMs),
+      clearTimeout: (handle) => window.clearTimeout(handle as number),
+    },
+    randomFill: (bytes) => crypto.getRandomValues(bytes),
+  });
+  return engine;
+}
+
+export async function bootProgressSync(
+  userId: number,
+  environment: ProgressEnvironment = browserEnvironment,
+): Promise<void> {
+  const sync = appProgressSync();
+  const local = environment.localStorage();
+  const mode = chooseMode(local, userId);
+  if (mode === 'browser' && local !== null) sweepSpaces(local, userId, environment.now());
+  space = createSpaceStorage(
+    userId,
+    mode === 'browser' && local !== null ? local : createMemoryStorage(),
+  );
+  bindProgressStorage({
+    storage: space,
+    persistence: () => {
+      const current = sync.state.getState().mode;
+      return current === 'browser' ? 'browser' : current === 'blocked' ? 'blocked' : 'memory';
+    },
+  });
+  const contentVersion = publishedVersion() ?? sessionStore.getState().contentVersion ?? '';
+  await sync.boot({
+    userId,
+    mode,
+    space,
+    context: createProgressContext(getContent(), contentVersion, blankSnapshot, MILESTONE_IDS),
+    v1: {
+      candidate: local === null ? null : readV1Candidate(local, V1_KEYS, userId),
+      keys: V1_KEYS,
+      parsers: v1Parsers,
+      storage: local ?? createMemoryStorage(),
+    },
+    createMemory: createMemoryStorage,
+    rememberSharedMode(shared) {
+      if (shared) local?.setItem(sharedModeKey(userId), '1');
+      else local?.removeItem(sharedModeKey(userId));
+    },
+  });
+  sync.start();
+  environment.listen(sync);
+  // A new user object of this account means it signed in again; other changes of the store do not.
+  sessionStore.subscribe((state, previous) => {
+    if (state.user !== previous.user && state.user?.id === userId) sync.resume();
+  });
+}

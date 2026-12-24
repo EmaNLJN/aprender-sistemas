@@ -19,7 +19,7 @@ import {
 import { mergeRecord } from './merge-record';
 import type { Exercise } from './types';
 
-const KEY = 'taller-laboratorio-v1';
+export const LAB_PROGRESS_KEY = 'taller-laboratorio-v1';
 
 export interface LabCatalogLookup {
   byId: ReadonlyMap<string, Exercise>;
@@ -64,7 +64,7 @@ export function createLabStore(): LabStore {
 
   function open(catalog: LabCatalogLookup, options: { storage?: StorageLike } = {}): void {
     if (lab) throw new Error('El almacén del laboratorio ya está abierto.');
-    const store = openVersionedStore<LabStateV1>(KEY, {
+    const store = openVersionedStore<LabStateV1>(LAB_PROGRESS_KEY, {
       blank: blankLabState,
       parse: (raw) => parseSavedLab(raw, catalog.byId),
       merge: (stored, local) => absorbStored(stored, local, catalog.byId),

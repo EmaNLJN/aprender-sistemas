@@ -11,7 +11,7 @@ import { blankRouteProgress, parseRouteProgress } from './parse-route-progress';
 import { mergeRouteProgress, type RouteProgressV1 } from './route-progress';
 import type { GuideData } from './types';
 
-const KEY = 'taller-learning-v1';
+export const ROUTE_PROGRESS_KEY = 'taller-learning-v1';
 
 export interface RouteImportPlan {
   state: RouteProgressV1;
@@ -74,7 +74,7 @@ export function createRouteStore(): RouteStore {
   return {
     open(guide, options = {}) {
       if (route) throw new Error('El almacén del recorrido ya está abierto.');
-      const store = openVersionedStore<RouteProgressV1>(KEY, {
+      const store = openVersionedStore<RouteProgressV1>(ROUTE_PROGRESS_KEY, {
         blank: blankRouteProgress,
         parse: (raw) => parseRouteProgress(raw, guide),
         merge: mergeStoredRoute,

@@ -21,5 +21,5 @@ export {
   blankRouteProgress,
   parseRouteProgress,
 } from './model/parse-route-progress';
-export { createRouteStore, routeStore } from './model/route-store';
+export { ROUTE_PROGRESS_KEY, createRouteStore, routeStore } from './model/route-store';
 export type { RouteImportPlan, RouteMarkCollection, RouteStore } from './model/route-store';
