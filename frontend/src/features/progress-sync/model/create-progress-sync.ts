@@ -969,7 +969,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     let requestsAfterThem = 0;
     while (unsentOperations().length > 0) {
       if (!stillWaiting(asked)) requestsAfterThem += 1;
-      if (!canSend() || requestsAfterThem > SIGN_OUT_EXTRA_REQUESTS) return leftReason();
+      if (!canSend()) return leftReason();
+      // The server answers well: what is left is what went on being typed.
+      if (requestsAfterThem > SIGN_OUT_EXTRA_REQUESTS) {
+        return { kind: 'left', count: unsentOperations().length, reason: 'still-writing' };
+      }
       const progressed = await flushOnce();
       const { status } = state.getState();
       if ((status !== 'synced' && status !== 'pending') || !progressed) return leftReason();
