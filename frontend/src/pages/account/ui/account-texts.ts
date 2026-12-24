@@ -37,6 +37,7 @@ export const BACK_TO_WORKSHOP = 'Volver al taller';
 const UNSENT_REASONS: Readonly<Record<string, string>> = {
   offline: 'no hay conexión con el taller',
   'signed-out': 'tu sesión venció',
+  'account-changed': 'la sesión cambió de cuenta',
 };
 
 export function unsentChanges(count: number, reason: string): string {

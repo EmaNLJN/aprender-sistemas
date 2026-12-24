@@ -239,6 +239,32 @@ describe('«Salir» with changes that did not leave', () => {
   });
 });
 
+describe('«Salir» in memory with another account in the session', () => {
+  const REASON = '2 cambios no se pudieron enviar: la sesión cambió de cuenta.';
+
+  it('asks, because nothing can be kept for later', async () => {
+    const section = renderSignOut({ mode: 'shared', accountMismatch: { lostOnReload: 2 } });
+    await section.leave();
+
+    await section.finishFlush(left({ keepable: false, reason: 'account-changed' }));
+
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(button('Salir sin enviarlos')).toBeEnabled();
+    expect(section.events).toEqual(['flush']);
+  });
+
+  it('keeps the open question and changes its reason when the account changes', async () => {
+    const section = renderSignOut({ mode: 'shared', status: 'offline', unsentCount: 2 });
+    await section.leave();
+    await section.finishFlush(left({ keepable: false }));
+
+    await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
+
+    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(section.events).toEqual(['flush']);
+  });
+});
+
 describe('«Tu progreso» in «Tu cuenta»', () => {
   it.each([
     ['synced', 'Sincronizado con tu cuenta'],

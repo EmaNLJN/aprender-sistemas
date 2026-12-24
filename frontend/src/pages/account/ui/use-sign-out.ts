@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import type { ProgressSync } from '../../../features/progress-sync';
+import type { ProgressSync, ProgressSyncState } from '../../../features/progress-sync';
 import {
   signOut,
   useSignOutProgress,
@@ -29,21 +29,23 @@ interface SignOutOptions {
   focusWithoutButton(): void;
 }
 
-// Another tab may turn the shared computer on while the question is open.
-function useKeptInBrowser(sync: ProgressSync | null): boolean {
+// The engine goes on while the question is open, and so do the other tabs.
+function useEngineState(sync: ProgressSync | null): ProgressSyncState | null {
   const subscribe = useCallback(
     (changed: () => void) => sync?.state.subscribe(changed) ?? (() => undefined),
     [sync],
   );
-  return useSyncExternalStore(
-    subscribe,
-    () => sync === null || sync.state.getState().mode === 'browser',
-  );
+  return useSyncExternalStore(subscribe, () => sync?.state.getState() ?? null);
 }
 
-function asItStands(asked: SignOutQuestionState, inBrowser: boolean): SignOutQuestionState {
-  const keepable = asked.left.keepable && inBrowser;
-  return { ...asked, left: { ...asked.left, keepable } };
+function asItStands(
+  asked: SignOutQuestionState,
+  engine: ProgressSyncState | null,
+): SignOutQuestionState {
+  if (engine === null) return asked;
+  const keepable = asked.left.keepable && engine.mode === 'browser';
+  const reason = engine.accountMismatch === null ? asked.left.reason : 'account-changed';
+  return { ...asked, left: { ...asked.left, reason, keepable } };
 }
 
 const useSignOut = ({
@@ -57,22 +59,23 @@ const useSignOut = ({
   const progress = useSignOutProgress();
   const countdown = useRetryCountdown();
   const { question, ask, answer } = useSignOutQuestion();
-  const inBrowser = useKeptInBrowser(sync);
+  const engine = useEngineState(sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
-  // The session is of another account: the sign-out gets its 409, which says so and discards nothing.
+  // What waits in the browser is safe whatever happens: with another account in the session, the
+  // sign-out gets its 409, which says so.
   useEffect(
     () =>
-      sync?.state.subscribe(({ accountMismatch }) => {
-        if (accountMismatch !== null) answer('keep');
+      sync?.state.subscribe(({ accountMismatch, mode }) => {
+        if (accountMismatch !== null && mode === 'browser') answer('keep');
       }),
     [sync, answer],
   );
 
   const choose = (left: SignOutLeftover): Promise<SignOutAnswer> => {
-    if (sync !== null && sync.state.getState().accountMismatch !== null) {
+    if (left.keepable && sync !== null && sync.state.getState().accountMismatch !== null) {
       return Promise.resolve('keep');
     }
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
@@ -118,7 +121,7 @@ const useSignOut = ({
     waiting: countdown.waiting,
     buttonRef,
     leave,
-    question: question === null ? null : asItStands(question, inBrowser),
+    question: question === null ? null : asItStands(question, engine),
     answer,
     download,
   };
