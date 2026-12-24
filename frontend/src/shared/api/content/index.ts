@@ -17,3 +17,5 @@ export { contentCopies, forgetContentCopy } from './content-copies';
 export { harnessOf, harnessToCarry, withHarness } from './harness-copy';
 export type { CopiedHarness, HarnessData } from './harness-copy';
 export type { ContentCopyUpdates } from './indexeddb-copy-store';
+export { HARNESS_PATH, createHarnessHolder } from './harness-holder';
+export type { HarnessHolder, HarnessHolderOptions } from './harness-holder';
