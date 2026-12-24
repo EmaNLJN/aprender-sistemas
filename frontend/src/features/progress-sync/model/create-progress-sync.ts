@@ -125,6 +125,8 @@ export interface ProgressSyncEngine extends ProgressSync {
   exclusive<T>(kind: 'import' | 'reset', task: () => Promise<T>, whenBusy: () => T): Promise<T>;
   // Another tab of the account changed the copy or the queue: read them again, without the network.
   onSpaceChanged(): void;
+  // Another tab heard from the server something this one may not see: ask, within the usual limits.
+  onNews(): void;
   // Another tab chose «computadora compartida»: nothing more is written in the browser.
   onSharedElsewhere(): void;
   // From the server's confirmation of «Borrar todo»: what is cleared next is not a change to send.
@@ -359,9 +361,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     schedule.afterChange();
   }
 
-  // A request on its way may have left before the run closed, and a timer that fires meanwhile is
-  // spent: ask once it is over.
-  function askAboutAttempt(): void {
+  // A request on its way may have left before what there is to hear, and a timer that fires
+  // meanwhile is spent: ask once it is over.
+  function askSoonForNews(): void {
     if (sending === null) schedule.askSoon();
     else void sending.then(() => schedule.askSoon());
   }
@@ -376,7 +378,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const before = baseline as ProgressSnapshot;
     const current = { ...before, [area]: value } as ProgressSnapshot;
     baseline = current;
-    if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
+    if (area === 'lab' && newAttempt(before.lab, current.lab)) askSoonForNews();
     enqueueBodies(diffArea(area, before, current, opened().context));
   }
 
@@ -1025,6 +1027,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   return {
     state,
     onSpaceChanged,
+    onNews() {
+      if (booted) askSoonForNews();
+    },
     onSharedElsewhere() {
       if (session !== null && state.getState().mode !== 'shared') moveOutOfBrowser();
     },

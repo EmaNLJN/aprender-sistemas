@@ -1537,6 +1537,64 @@ describe('the clock of the device set right with changes still queued', () => {
   });
 });
 
+// In a shared computer the tabs do not see each other's storage: one says there is news.
+describe('when another tab says the account has news', () => {
+  it('asks at once, with nothing to send', async () => {
+    const { engine, network, clock } = await booted();
+    engine.onNews();
+    await clock.advance(0);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+  });
+
+  it('asks after the request on its way, which may have left before the news', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let land = () => {};
+    network.transport.sendBatch = async (envelope, userId) => {
+      const answer = await send(envelope, userId);
+      if (network.calls.sends.length === 1) await new Promise<void>((resolve) => (land = resolve));
+      return answer;
+    };
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.onNews();
+    await clock.advance(1_000);
+    land();
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('waits for Retry-After', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'error', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.onNews();
+    await clock.advance(29_000);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1_000);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('asks nothing before the boot is over', async () => {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    engine.onNews();
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+    expect(clock.pending()).toBe(0);
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({
