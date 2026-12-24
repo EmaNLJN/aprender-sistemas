@@ -23,10 +23,16 @@ describe('questionText', () => {
     );
   });
 
-  it('speaks of the chosen copy when the question comes from a file of Método', () => {
+  it('asks to confirm, without the reason, when the server wants it (FR-065)', () => {
+    expect(questionText({ ...FROM_BROWSER, stage: 'confirm' }, BUENOS_AIRES)).toBe(
+      'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
+    );
+  });
+
+  it('says that a file is not imported when the answer to confirm it is no', () => {
     const fromFile: ImportQuestion = { ...FROM_BROWSER, source: 'export', stage: 'confirm' };
     expect(questionText(fromFile, BUENOS_AIRES)).toBe(
-      'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.',
+      'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, no se importa.',
     );
   });
 });

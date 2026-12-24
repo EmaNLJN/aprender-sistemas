@@ -3,6 +3,7 @@ import { formatLongDate } from '../../../shared/lib/format-long-date';
 
 export const QUESTION_TITLE = '¿Este progreso es tuyo?';
 export const ANSWER_YES = 'Sí, es mío';
+export const ANSWER_CONFIRM = 'Sí, confirmo que es mío';
 export const ANSWER_NO = 'No es mío';
 export const IMPORTING = 'Sumando tu progreso…';
 export const UNDERSTOOD = 'Entendido';
@@ -60,11 +61,14 @@ function solvedPhrase(summary: V1Summary, timeZone?: string): string {
   return `${solved}, el último el ${formatLongDate(summary.lastResultAt, timeZone)}`;
 }
 
+function confirmationText(source: ImportQuestion['source']): string {
+  const otherwise = source === 'export' ? 'no se importa' : 'queda como está';
+  return `Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, ${otherwise}.`;
+}
+
 export function questionText(question: ImportQuestion, timeZone?: string): string {
+  if (question.stage === 'confirm') return confirmationText(question.source);
   const solved = solvedPhrase(question.summary, timeZone);
-  if (question.source === 'export') {
-    return `La copia que elegiste tiene progreso guardado: ${solved}. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.`;
-  }
   return `Este navegador tiene progreso guardado sin cuenta: ${solved}. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.`;
 }
 

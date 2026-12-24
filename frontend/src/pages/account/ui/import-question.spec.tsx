@@ -21,8 +21,10 @@ const CONFIRM: ImportQuestion = { ...OFFER, stage: 'confirm' };
 const FROM_FILE: ImportQuestion = { ...CONFIRM, source: 'export' };
 const SUMMARY =
   'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
-const FILE_SUMMARY =
-  'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
+const CONFIRM_QUESTION =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const CONFIRM_FILE_QUESTION =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
 const REPORT: ImportReport = {
   written: { exercises: 11, drafts: 0, routeMarks: 4 },
   omitted: [{ path: 'lab.records.rust-02.reviewAt', reason: 'date_out_of_range' }],
@@ -55,6 +57,7 @@ function renderQuestion(question: ImportQuestion | null, status: SyncStatus | nu
 }
 
 const yes = () => screen.getByRole('button', { name: 'Sí, es mío' });
+const confirmYes = () => screen.getByRole('button', { name: 'Sí, confirmo que es mío' });
 const no = () => screen.getByRole('button', { name: 'No es mío' });
 
 beforeAll(() => {
@@ -168,10 +171,13 @@ describe('«¿Este progreso es tuyo?»', () => {
       server.resolve();
     });
     await user.click(yes());
-    expect(await screen.findByRole('button', { name: 'Sí, es mío' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
-    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
-    await user.click(yes());
+    const title = screen.getByRole('heading', { name: TITLE });
+    expect(await screen.findByRole('button', { name: 'Sí, confirmo que es mío' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
+    expect(title).toHaveFocus();
+    expect(title).toHaveAccessibleDescription(CONFIRM_QUESTION);
+    expect(screen.getByRole('dialog', { name: TITLE })).not.toHaveTextContent(SUMMARY);
+    await user.click(confirmYes());
     expect(await screen.findByText(DONE)).toBeInTheDocument();
     expect(answerImport.mock.calls).toEqual([[true], [true]]);
   });
@@ -215,8 +221,8 @@ describe('«¿Este progreso es tuyo?»', () => {
     answerImport.mockImplementation(async () => {
       store.setState({ importQuestion: null, busy: 'import' });
     });
-    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(FILE_SUMMARY);
-    await user.click(yes());
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(CONFIRM_FILE_QUESTION);
+    await user.click(confirmYes());
     expect(answerImport).toHaveBeenCalledWith(true);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

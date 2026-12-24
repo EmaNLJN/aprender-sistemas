@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ProgressSync } from '../../../features/progress-sync';
 import ImportOutcomeView from './ImportOutcomeView';
 import {
+  ANSWER_CONFIRM,
   ANSWER_NO,
   ANSWER_YES,
   IMPORTING,
@@ -21,6 +22,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
   const titleRef = useRef<HTMLHeadingElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const textId = useId();
   const step = view.kind === 'question' ? view.question.stage : view.kind;
   const isOpen = view.kind !== 'hidden';
 
@@ -70,15 +72,20 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       onClose={dismiss}
     >
       <div className="dialog-content">
-        <h2 ref={titleRef} id={titleId} tabIndex={-1}>
+        <h2
+          ref={titleRef}
+          id={titleId}
+          tabIndex={-1}
+          aria-describedby={view.kind === 'question' ? textId : undefined}
+        >
           {QUESTION_TITLE}
         </h2>
         {view.kind === 'question' ? (
           <>
-            <p>{questionText(view.question)}</p>
+            <p id={textId}>{questionText(view.question)}</p>
             <div className="dialog-actions">
               <button type="button" className="button dark" onClick={() => void answer(true)}>
-                {ANSWER_YES}
+                {view.question.stage === 'confirm' ? ANSWER_CONFIRM : ANSWER_YES}
               </button>
               <button type="button" className="button secondary" onClick={() => void answer(false)}>
                 {ANSWER_NO}
