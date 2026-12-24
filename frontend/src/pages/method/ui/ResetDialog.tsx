@@ -16,7 +16,7 @@ import {
   useGuardedSubmit,
   useRetryCountdown,
 } from '../../../shared/ui/form';
-import type { RetryWait } from '../model/retry-wait';
+import type { RetryWait } from '../model/held-refusal';
 
 interface ResetValues {
   password: string;

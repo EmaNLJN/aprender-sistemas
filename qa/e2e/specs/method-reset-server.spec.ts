@@ -514,8 +514,25 @@ for (const [view, eyebrow] of [
     await expect(page.locator('#sidebar-language')).toHaveText('RUST');
     await expect(shell.body).toHaveAttribute('data-language', 'rust');
     await expect(main).toContainText(new RegExp(`${eyebrow} Rust`, 'i'));
+    await expect(main).toBeFocused();
   });
 }
+
+test('going Back to #sistemas with the reset sent leaves the URL in the language of the sidebar', async ({
+  shell,
+  method,
+  api,
+  page,
+}) => {
+  const release = holdRoute(api, RESET, RESET_REPLY);
+  await shell.goto(urls.workshop('go'));
+  await shell.openFromMenu('metodo');
+  await confirmAndGoBack(method, api, RESET);
+  release();
+  await expect(shell.toast).toHaveText(RESET_DONE);
+  await expect(page).toHaveURL(/lenguaje=rust/);
+  await expect(shell.body).toHaveAttribute('data-language', 'rust');
+});
 
 test('going Back with the reset sent and losing the answer says so in a notice and deletes nothing', async ({
   shell,

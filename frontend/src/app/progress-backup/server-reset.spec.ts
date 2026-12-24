@@ -13,6 +13,7 @@ import {
 } from './server-reset';
 
 const CONFIRMED: FakeReply = { status: 201, json: {} };
+const SIGNED_OUT = errorReply(401, 'unauthenticated', 'Tu sesión venció.');
 const SNAPSHOT: FakeReply = {
   status: 200,
   json: { userId: 41, epoch: 7, revision: 3, resetAt: null },
@@ -187,7 +188,7 @@ describe('createServerReset keeps the local progress unless the reset answers 20
   const BAD_GATEWAY: FakeReply = { status: 502, text: '<html></html>' };
 
   it.each<[string, FakeReply | 'network-error']>([
-    ['201', { status: 201, json: {} }],
+    ['201', { status: 201, json: { epoch: 8, revision: 4 } }],
     ['204', { status: 204 }],
     ['a 200 page that is not JSON', { status: 200, text: '<html></html>' }],
     ['500', SERVER_BROKE],
@@ -279,9 +280,10 @@ describe('createServerReset keeps the local progress unless the reset answers 20
 });
 
 describe('createServerReset when the confirmation is abandoned', () => {
-  function abandonedAt(path: string) {
-    const fake = createFakeFetch([CONFIRMED, SNAPSHOT, RESET]);
+  function abandonedAt(path: string, replies = [CONFIRMED, SNAPSHOT, RESET]) {
+    const fake = createFakeFetch(replies);
     const controller = new AbortController();
+    const reauthenticate = vi.fn(async () => 'same-account' as const);
     const client = createApiClient({
       fetch: (input, init) => {
         if (input === path) controller.abort();
@@ -292,11 +294,20 @@ describe('createServerReset when the confirmation is abandoned', () => {
     const step = createServerReset({
       client,
       accountId: () => 41,
-      reauthenticate: async () => 'same-account',
+      reauthenticate,
     });
     const result = step({ password: 'secreta', signal: controller.signal });
-    return { result, calls: fake.calls };
+    return { result, calls: fake.calls, reauthenticate };
   }
+
+  it.each([
+    ['/api/auth/confirm-password', [SIGNED_OUT]],
+    ['/api/progress', [CONFIRMED, SIGNED_OUT]],
+  ])('asks nobody to sign in for a %s that was abandoned', async (path, replies) => {
+    const { result, reauthenticate } = abandonedAt(path, replies);
+    expect(await result).toEqual({ confirmed: false, refusal: NOTHING });
+    expect(reauthenticate).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['the password is being confirmed', '/api/auth/confirm-password', 1],

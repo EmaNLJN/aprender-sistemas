@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouteStore } from '../../../entities/guide';
 import type { ResetRefusal } from '../../../features/progress-backup';
+import { forgetRefusal } from '../model/held-refusal';
 import { methodOpener, stubDialogElement } from './render-method';
 
 const openMethod = methodOpener(createRouteStore);
@@ -22,6 +23,7 @@ const PASSWORD = 'una contraseña larga';
 
 afterEach(() => {
   vi.useRealTimers();
+  forgetRefusal();
 });
 
 function holdReset(rig: ReturnType<typeof openMethod>): () => void {
@@ -302,8 +304,13 @@ describe('the confirmation with the password', () => {
     act(() => {
       vi.advanceTimersByTime(50_000);
     });
+    const focused: EventTarget[] = [];
+    const recordFocus = ({ target }: FocusEvent): void => void focused.push(target!);
+    document.addEventListener('focusin', recordFocus);
     await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
     const alert = await screen.findByRole('alert');
+    document.removeEventListener('focusin', recordFocus);
+    expect(focused).not.toContain(alert);
     expect(alert).toHaveTextContent(tooMany);
     expect(alert).toHaveTextContent(/Podés volver a intentar en (39|40) segundos\./);
     expect(screen.getByLabelText('Tu contraseña')).toHaveFocus();
@@ -315,6 +322,47 @@ describe('the confirmation with the password', () => {
     await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled();
+  });
+
+  it('focuses the next refusal after a wait that was shown again on opening', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const rig = openMethod();
+    const UNREACHABLE = 'El taller no responde.';
+    rig.backup.resetOutcomes = [
+      { refusal: { ...NO_REFUSAL, generalMessages: ['Esperá.'], retryAfterSeconds: 60 } },
+      { refusal: { ...NO_REFUSAL, generalMessages: [UNREACHABLE] } },
+    ];
+    const first = await typePasswordAndConfirm(user);
+    await vi.waitFor(() => expect(within(first).getByRole('alert')).toHaveFocus());
+    await user.click(within(first).getByRole('button', { name: 'Conservar mi avance' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    const confirm = screen.getByRole('button', { name: 'Borrar todo' });
+    expect(confirm).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    const release = holdReset(rig);
+    await user.type(screen.getByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(confirm);
+    await act(async () => release());
+    await vi.waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
+  });
+
+  it('keeps the wait after leaving Método and coming back', async () => {
+    const user = userEvent.setup();
+    const rig = openMethod();
+    rig.backup.resetOutcomes = [
+      { refusal: { ...NO_REFUSAL, generalMessages: ['Esperá.'], retryAfterSeconds: 60 } },
+    ];
+    const dialog = await typePasswordAndConfirm(user);
+    await within(dialog).findByRole('alert');
+    rig.unmount();
+    openMethod();
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Esperá.');
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
   });
 
   it('opens with an empty field after closing with a typed password', async () => {
@@ -362,6 +410,11 @@ describe('leaving Método while the reset runs', () => {
       passwordMessages: ['La contraseña no es correcta.'],
     });
     expect(rig.events).toEqual(['notify La contraseña no es correcta.']);
+  });
+
+  it('says that nothing was deleted when the session had expired', async () => {
+    const rig = await leaveWhileRunning({ ...NO_REFUSAL, clearPassword: true });
+    expect(rig.events).toEqual(['notify No se borró nada: tu sesión había vencido.']);
   });
 
   it('says nothing for a refusal without messages', async () => {

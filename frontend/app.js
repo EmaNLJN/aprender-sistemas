@@ -119,19 +119,28 @@ export function startApp(progressBackup) {
       window.TallerLab.mount($('#main'), routeState().language, toast);
     if (currentView === 'biblioteca') window.TallerLibrary.mount($('#main'));
     if (currentView === 'metodo')
-      window.TallerMethodPage.mount($('#main'), toast, progressBackup, render);
+      window.TallerMethodPage.mount($('#main'), toast, progressBackup, redraw);
   }
   function exportProgress() {
     downloadJsonFile(progressBackup.exportProgress());
     toast('Copia de progreso exportada.');
   }
+  function syncLanguageQuery() {
+    const url = withLanguageQuery(new URL(location.href), currentView, routeState().language);
+    // nuqs drops the filters it has not written yet when it sees a foreign replaceState.
+    if (url.href !== location.href) history.replaceState(null, '', url);
+  }
+  // A reset that ends after leaving Método may change the language of the view on screen.
+  function redraw() {
+    syncLanguageQuery();
+    render();
+    if (document.activeElement === document.body) $('#main').focus({ preventScroll: true });
+  }
   $$('[data-language]').forEach((button) =>
     button.addEventListener('click', () => {
       if (routeState().language === button.dataset.language) return;
       routeState().language = button.dataset.language;
-      const url = withLanguageQuery(new URL(location.href), currentView, routeState().language);
-      // nuqs drops the filters it has not written yet when it sees a foreign replaceState.
-      if (url.href !== location.href) history.replaceState(null, '', url);
+      syncLanguageQuery();
       save();
       render();
       toast(`Recorrido de ${languageName()}. Tu otro avance sigue guardado.`);

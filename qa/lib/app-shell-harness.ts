@@ -89,9 +89,7 @@ function fakeAdapters(
     TallerSystems: { init: () => ({ loadWarning: options.warnings?.systems ?? '' }) },
     TallerCampaignEngine: {
       init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
-      exportState: () => campaignExport,
     },
-    TallerSystemsEngine: { exportState: () => systemsExport },
   };
   const fakes = {} as Record<AdapterName, Record<string, Behavior>>;
   for (const name of APP_ADAPTER_NAMES) {
@@ -270,14 +268,13 @@ function shellOf(harness: Harness): AppShellModule {
 
 // The reset steps of the real assembly are imported modules that no scenario observes.
 function progressBackupFor(harness: Harness, shell: AppShellModule): ShellProgressBackup {
-  const context = harness.context;
   return shell.createProgressBackup({
-    guide: context['GUIDE_DATA'],
+    guide: harness.context['GUIDE_DATA'],
     areas: shell.createProgressAreas({
       route: shell.routeStore,
-      lab: context['TallerLab'],
-      campaign: context['TallerCampaignEngine'],
-      systems: context['TallerSystemsEngine'],
+      lab: { exportState: () => labExport },
+      campaign: { exportState: () => campaignExport },
+      systems: { exportState: () => systemsExport },
     }),
     sessionResets: [],
   });

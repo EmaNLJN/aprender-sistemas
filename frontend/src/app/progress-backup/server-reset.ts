@@ -127,13 +127,13 @@ export function createServerReset(dependencies: ServerResetDependencies): Server
     const accountId = dependencies.accountId();
     if (accountId === null) return refused(general(ACCOUNT_LOST, true));
     const confirmed = await confirmPassword(dependencies.client, accountId, password);
-    if (!confirmed.ok) return settle(confirmed.failure, accountId, dependencies);
     if (signal?.aborted) return refused(NOTHING);
+    if (!confirmed.ok) return settle(confirmed.failure, accountId, dependencies);
     const snapshot = await dependencies.client.get('/api/progress');
+    if (signal?.aborted) return refused(NOTHING);
     if (!snapshot.ok) return settle(snapshot.failure, accountId, dependencies);
     const epoch = epochOf(snapshot.body);
     if (epoch === null) return refused(general(SERVER_UNREACHABLE));
-    if (signal?.aborted) return refused(NOTHING);
     return sendReset(epoch, accountId, dependencies);
   };
 }

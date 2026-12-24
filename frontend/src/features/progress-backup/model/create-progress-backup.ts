@@ -150,7 +150,6 @@ async function resetAll(
   areas: ProgressAreas,
   sessionResets: readonly (() => void)[],
 ): Promise<ProgressNotice> {
-  // Un adaptador ausente devuelve undefined y no cuenta como fallo; sólo `false` lo es.
   const removals = [
     await areas.route.reset(),
     await areas.lab.reset(),

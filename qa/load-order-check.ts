@@ -44,8 +44,7 @@ const SYSTEMS_CATALOGS = SYSTEMS_DOMAINS;
 const BEFORE_APP_REASONS: Record<string, string> = {
   [LAB]:
     'render() de app.js llama a window.TallerLab.mount(); app.js también usa getExercises() en syncLinkedLanguage()',
-  [CAMPAIGN_ADAPTER]:
-    'render() de app.js llama a window.TallerCampaign.refresh() y mount(), y el respaldo a sync()',
+  [CAMPAIGN_ADAPTER]: 'render() de app.js llama a window.TallerCampaign.refresh() y mount()',
   [CAMPAIGN_ENGINE]: 'startApp() inicializa el motor con window.TallerCampaignEngine.init()',
   [SYSTEMS_UI]: 'app.js llama a window.TallerSystems?.init() al cargar y a mount() en render()',
   [CATALOGS]:

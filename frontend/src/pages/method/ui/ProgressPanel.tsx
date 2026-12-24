@@ -6,10 +6,9 @@ import {
   type ProgressBackup,
   type ResetConfirmation,
   type ResetOutcome,
-  type ResetRefusal,
 } from '../../../features/progress-backup';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
-import { retryWaitAt, type HeldRefusal, type RetryWait } from '../model/retry-wait';
+import { holdRefusal, waitAt, type RetryWait } from '../model/held-refusal';
 import ResetDialog from './ResetDialog';
 
 interface ProgressPanelProps {
@@ -20,6 +19,8 @@ interface ProgressPanelProps {
   redraw(): void;
 }
 
+const SESSION_HAD_EXPIRED = 'No se borró nada: tu sesión había vencido.';
+
 const ProgressPanel = ({
   progressBackup,
   store,
@@ -28,8 +29,6 @@ const ProgressPanel = ({
   redraw,
 }: ProgressPanelProps) => {
   const [openedDialog, setOpenedDialog] = useState<{ wait: RetryWait | null } | null>(null);
-  // The server's Retry-After outlives the confirmation that received it.
-  const heldRefusalRef = useRef<HeldRefusal | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -53,22 +52,15 @@ const ProgressPanel = ({
     input.value = '';
   };
 
-  const holdRefusal = ({ generalMessages, retryAfterSeconds }: ResetRefusal): void => {
-    if (retryAfterSeconds === null) return;
-    const retryAt = Date.now() + retryAfterSeconds * 1000;
-    heldRefusalRef.current = { generalMessages, retryAfterSeconds, retryAt };
-  };
-
   const resetEverything = async (confirmation: ResetConfirmation): Promise<ResetOutcome> => {
     const outcome = await progressBackup.resetAll(confirmation);
     if (!('refusal' in outcome)) store.save();
-    else holdRefusal(outcome.refusal);
+    else holdRefusal(outcome.refusal, Date.now());
     return outcome;
   };
 
   const openConfirmation = (): void => {
-    const held = heldRefusalRef.current;
-    setOpenedDialog({ wait: held === null ? null : retryWaitAt(held, Date.now()) });
+    setOpenedDialog({ wait: waitAt(Date.now()) });
   };
 
   const finishReset = (notice: string): void => {
@@ -79,9 +71,10 @@ const ProgressPanel = ({
   // The page was left while the request ran: the view on screen is another one and may be stale.
   const announceAfterLeaving = (outcome: ResetOutcome): void => {
     if ('refusal' in outcome) {
-      const { passwordMessages, generalMessages } = outcome.refusal;
+      const { passwordMessages, generalMessages, clearPassword } = outcome.refusal;
       const messages = [...passwordMessages, ...generalMessages];
       if (messages.length > 0) notify(messages.join(' '));
+      else if (clearPassword) notify(SESSION_HAD_EXPIRED);
       return;
     }
     redraw();

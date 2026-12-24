@@ -32,14 +32,14 @@ export function memoryStorage(initial: Record<string, string>): RecordingStorage
   return storage;
 }
 
-export interface MethodRig {
+interface MethodRig {
   readonly store: RouteStore;
   readonly storage: RecordingStorage;
   readonly backup: ProgressBackupDouble;
   readonly events: string[];
 }
 
-export function renderMethod(
+function renderMethod(
   store: RouteStore,
   storage: RecordingStorage,
   configure: (backup: ProgressBackupDouble) => void = () => undefined,

@@ -51,7 +51,7 @@ La estructura actual es plana y se organiza por responsabilidad y prefijo:
 | Núcleos Rust/Go de Sistemas | sección `systems` de `content/{rust,go}/manifest.yaml` y una carpeta por núcleo en `content/{rust,go}/exercises/` |
 | Catálogos de Sistemas publicados en `window.SYSTEMS_*` | adaptadores `frontend/src/app/legacy/register-systems-{lowlevel,infra,play,pc}.ts`, que leen `getContent()` |
 | Sellos y progreso de Sistemas | `frontend/src/entities/systems-workshop/`, adaptador `frontend/src/app/legacy/register-systems-engine.ts` |
-| Sistemas migrado a React/TypeScript (F5) | `frontend/src/pages/systems/` (`ui`, con `systems.css`, y `model`, con la selección del taller y la parte en la URL) y adaptador `frontend/src/app/legacy/register-systems.tsx` (`window.TallerSystems`, con sus tres métodos (`init`, `mount` y `unmount`) hasta F7, F8 y F10) |
+| Sistemas migrado a React/TypeScript (F5) | `frontend/src/pages/systems/` (`ui`, con `systems.css`, y `model`, con la selección del taller y la parte en la URL) y adaptador `frontend/src/app/legacy/register-systems.tsx` (`window.TallerSystems`, con sus tres métodos (`init`, `mount` y `unmount`) hasta F10) |
 | Estado navegable en la URL (F5) | `frontend/src/app/legacy/url-state.tsx`: `UrlStateProvider`, el `NuqsAdapter` con `history: 'replace'`, y `startUrlStateSync`, que activa la sincronización con el historial al montar la vista, no al evaluar el módulo |
 | Animaciones | `frontend/src/shared/lib/celebration.ts` |
 | Kits ZIP de proyecto | `frontend/src/features/download-project-kit/` (archivos puros y ZIP con fflate), `frontend/src/shared/lib/download-file.ts`, adaptador `frontend/src/app/legacy/register-project-kit.ts` |

@@ -19,7 +19,7 @@ export interface SectionArea {
   exportState(): unknown;
   planImport(raw: unknown): SectionPlan;
   applyImport(plan: SectionPlan): MaybePromise<unknown>;
-  reset(): MaybePromise<boolean | undefined>;
+  reset(): MaybePromise<boolean>;
   backups(): BackupEntry[];
 }
 

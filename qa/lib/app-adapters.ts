@@ -1,7 +1,6 @@
 // Contrato entre app.js y los adaptadores `window.Taller*`: la lista única de métodos
-// que app.js invoca de cada uno (verificada leyendo app.js: init, render y el progreso
-// de cada motor). El DOM falso de app-shell-check se
-// construye desde acá y boot-check comprueba que los adaptadores reales publiquen
+// que app.js invoca de cada uno (verificada leyendo app.js: init y render). El DOM
+// falso de app-shell-check se construye desde acá y boot-check comprueba que los adaptadores reales publiquen
 // exactamente estos métodos; si app.js empieza a usar otro, se agrega acá y ambos checks lo exigen.
 export const APP_ADAPTER_METHODS = {
   TallerLab: ['init', 'mount', 'unmount', 'getExercises', 'exportState', 'loadWarning'],
@@ -12,8 +11,7 @@ export const APP_ADAPTER_METHODS = {
   TallerProjectPage: ['mount', 'unmount'],
   TallerCampaign: ['refresh', 'mount', 'unmount'],
   TallerSystems: ['init', 'mount', 'unmount'],
-  TallerCampaignEngine: ['init', 'exportState', 'planImport', 'applyImport', 'reset', 'backups'],
-  TallerSystemsEngine: ['exportState', 'planImport', 'applyImport', 'reset', 'backups'],
+  TallerCampaignEngine: ['init'],
 } as const;
 
 export type AdapterName = keyof typeof APP_ADAPTER_METHODS;
