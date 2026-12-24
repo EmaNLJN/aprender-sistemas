@@ -1,16 +1,23 @@
+import { isWrongPassword } from '../../../features/confirm-password';
 import type { ApiFailure } from '../../../shared/api/http';
-import type { FailureDescription } from '../../../shared/ui/form';
+import { describeFailure, type FailureDescription } from '../../../shared/ui/form';
 
-export const describeAccountFailure: (
+const PASSWORD_REQUIRED = 423;
+const ACCOUNT_DISABLED = 'account_disabled';
+
+export function describeAccountFailure(
   failure: ApiFailure,
   visibleFields: readonly string[],
-) => FailureDescription = () => {
-  throw new Error('not implemented');
-};
+): FailureDescription {
+  const description = describeFailure(failure, visibleFields);
+  if (failure.kind === 'response' && failure.code === ACCOUNT_DISABLED) {
+    return { ...description, offerReload: true };
+  }
+  return description;
+}
 
-export const passwordProblem: (
-  failure: ApiFailure,
-  wrongPasswordMessage: string,
-) => string | null = () => {
-  throw new Error('not implemented');
-};
+export function passwordProblem(failure: ApiFailure, wrongPasswordMessage: string): string | null {
+  if (isWrongPassword(failure)) return wrongPasswordMessage;
+  if (failure.kind === 'response' && failure.status === PASSWORD_REQUIRED) return failure.message;
+  return null;
+}

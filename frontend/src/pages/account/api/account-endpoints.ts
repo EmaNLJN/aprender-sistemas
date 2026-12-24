@@ -1,4 +1,5 @@
 import type { ApiClient, ApiFailure } from '../../../shared/api/http';
+import { isPlainObject } from '../../../shared/lib/is-plain-object';
 
 export type AccountOutcome<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly failure: ApiFailure };
@@ -14,20 +15,35 @@ export interface AccountFile {
   readonly filename: string;
 }
 
-const notImplemented = (): Promise<never> => Promise.reject(new Error('not implemented'));
+const NAMELESS_FILE = 'taller-datos.json';
 
-export const changePassword: (
+export async function changePassword(
   client: ApiClient,
   userId: number,
   change: PasswordChange,
-) => Promise<AccountOutcome<true>> = notImplemented;
+): Promise<AccountOutcome<true>> {
+  const result = await client.send('PUT', '/api/me/password', change, { asUser: userId });
+  return result.ok ? { ok: true, value: true } : result;
+}
 
-export const exportAccountData: (
+export async function exportAccountData(
   client: ApiClient,
   userId: number,
-) => Promise<AccountOutcome<AccountFile>> = notImplemented;
+): Promise<AccountOutcome<AccountFile>> {
+  const result = await client.download('POST', '/api/me/export', { asUser: userId });
+  if (!result.ok) return result;
+  return { ok: true, value: { blob: result.blob, filename: result.filename ?? NAMELESS_FILE } };
+}
 
-export const deleteAccount: (
+function messageOf(body: unknown): string | null {
+  if (!isPlainObject(body)) return null;
+  return typeof body.message === 'string' && body.message !== '' ? body.message : null;
+}
+
+export async function deleteAccount(
   client: ApiClient,
   userId: number,
-) => Promise<AccountOutcome<string | null>> = notImplemented;
+): Promise<AccountOutcome<string | null>> {
+  const result = await client.send('DELETE', '/api/me', undefined, { asUser: userId });
+  return result.ok ? { ok: true, value: messageOf(result.body) } : result;
+}

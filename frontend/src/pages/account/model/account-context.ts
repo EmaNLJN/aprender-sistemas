@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, use } from 'react';
 import type { PublishedUser } from '../../../entities/session';
 
 export interface AccountContextValue {
@@ -8,6 +8,8 @@ export interface AccountContextValue {
 
 export const AccountContext = createContext<AccountContextValue | null>(null);
 
-export const useAccountContext: () => AccountContextValue = () => {
-  throw new Error('not implemented');
-};
+export function useAccountContext(): AccountContextValue {
+  const value = use(AccountContext);
+  if (value === null) throw new Error('Falta AccountContext: «Tu cuenta» provee la cuenta.');
+  return value;
+}
