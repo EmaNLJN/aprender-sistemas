@@ -215,24 +215,28 @@ const queuedIds = (storage: ReturnType<typeof createMemoryStorage>, key = 'cola'
   ).map((operation) => operation.id);
 
 describe('mergeSpace', () => {
-  it('keeps the epoch each queued change was made in, from both sides', () => {
-    const withEpochs = (text: string, epochs: Record<string, number>) =>
-      JSON.stringify({ ...(JSON.parse(text) as object), epochs });
+  it('keeps the epoch and the time each queued change was made in, from both sides', () => {
+    const withTimes = (text: string, times: object) =>
+      JSON.stringify({ ...(JSON.parse(text) as object), ...times });
     const tab = storageWith({
-      cola: withEpochs(queueOf({ id: 'in-the-tab', minute: 5 }), { 'in-the-tab': 2 }),
+      cola: withTimes(queueOf({ id: 'in-the-tab', minute: 5 }), {
+        epochs: { 'in-the-tab': 2 },
+        typed: { 'in-the-tab': 500 },
+      }),
     });
     const browser = storageWith({
-      cola: withEpochs(queueOf({ id: 'in-the-browser', minute: 3, field: 'next' }), {
-        'in-the-browser': 1,
+      cola: withTimes(queueOf({ id: 'in-the-browser', minute: 3, field: 'next' }), {
+        epochs: { 'in-the-browser': 1 },
+        typed: { 'in-the-browser': 300 },
       }),
     });
 
     mergeSpace(tab, browser, 41);
 
-    const { epochs } = JSON.parse(browser.getItem('taller-v2:41:cola') ?? '{}') as {
-      epochs: Record<string, number>;
-    };
-    expect(epochs).toEqual({ 'in-the-tab': 2, 'in-the-browser': 1 });
+    expect(JSON.parse(browser.getItem('taller-v2:41:cola') ?? '{}')).toMatchObject({
+      epochs: { 'in-the-tab': 2, 'in-the-browser': 1 },
+      typed: { 'in-the-tab': 500, 'in-the-browser': 300 },
+    });
   });
 
   it('joins the queues field by field, keeping the newer of each one', () => {

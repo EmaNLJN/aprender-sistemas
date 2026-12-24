@@ -216,6 +216,7 @@ interface StoredOperations extends StoredRecord {
   readonly operations: readonly Operation[];
   readonly travelling?: Readonly<Record<string, number>>;
   readonly epochs?: Readonly<Record<string, number>>;
+  readonly typed?: Readonly<Record<string, number>>;
 }
 
 function storedRecord<R extends StoredRecord>(storage: StorageLike, key: string): R | null {
@@ -294,6 +295,7 @@ function joinQueues(
     operations,
     travelling,
     epochs: { ...into?.epochs, ...from.epochs },
+    typed: { ...into?.typed, ...from.typed },
   };
 }
 
