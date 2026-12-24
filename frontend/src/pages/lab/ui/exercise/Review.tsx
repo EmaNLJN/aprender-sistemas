@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useStore } from 'zustand';
 import {
   draftOf,
   liveHint,
@@ -8,6 +9,12 @@ import {
   type LabResultV1,
   type ReviewState,
 } from '../../../../entities/exercise';
+import {
+  describeRunProgress,
+  type ApiRunProgress,
+  type ExerciseRunner,
+  type RunState,
+} from '../../../../features/run-exercise';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import { preformatted } from '../../lib/browser';
 import { NO_OPEN_CASES, afterResult, afterToggle } from '../../model/open-cases';
@@ -19,7 +26,7 @@ interface ReviewProps {
   exercise: Exercise;
   record: LabRecord;
   running: boolean;
-  onCancel: () => void;
+  runner: ExerciseRunner<ApiRunProgress>;
   onVariant: (testId: string) => void;
   onPhase: (phase: ExercisePhase) => void;
 }
@@ -56,21 +63,39 @@ function finishedCopy(exercise: Exercise, review: FinishedState) {
   return { heading: 'El programa nos dejó una pista.', detail: review.diagnosis.explanation };
 }
 
-const RunningReview = ({ onCancel }: { onCancel: () => void }) => (
-  <>
-    <h3>Probemos tu hipótesis.</h3>
-    <p>
-      El compilador está revisando el programa. Después ejecutamos los casos del ejercicio y
-      conectamos cada resultado con el concepto.
-    </p>
-    <p className="runner-status busy">
-      <span className="lab-spinner" aria-hidden="true" /> Ejecutando código real…
-    </p>
-    <button className="text-button" onClick={onCancel}>
-      Cancelar ejecución
-    </button>
-  </>
-);
+const selectProgress = (state: RunState<ApiRunProgress>) =>
+  state.status === 'running' ? state.progress : null;
+
+// The three nodes stay mounted so a new progress announces once and the focus survives (A4 FR-039).
+const RunningReview = ({ runner }: Pick<ReviewProps, 'runner'>) => {
+  const { line, announcement, delayNotice } = describeRunProgress(
+    useStore(runner.state, selectProgress),
+  );
+  return (
+    <>
+      <h3>Probemos tu hipótesis.</h3>
+      <p>
+        El compilador está revisando el programa. Después ejecutamos los casos del ejercicio y
+        conectamos cada resultado con el concepto.
+      </p>
+      <p className="runner-status busy">
+        <span className="lab-spinner" aria-hidden="true" />{' '}
+        <span id="lab-run-line" aria-live="off">
+          {line}
+        </span>
+      </p>
+      <p id="lab-run-announcement" className="sr-only">
+        {announcement}
+      </p>
+      <p id="lab-run-delay" className="coach-callout" hidden={delayNotice === null}>
+        {delayNotice}
+      </p>
+      <button className="text-button" onClick={() => runner.cancel()}>
+        Cancelar ejecución
+      </button>
+    </>
+  );
+};
 
 const PendingReview = ({
   exercise,
@@ -194,7 +219,7 @@ const FinishedReview = ({
   );
 };
 
-const Review = ({ exercise, record, running, onCancel, onVariant, onPhase }: ReviewProps) => {
+const Review = ({ exercise, record, running, runner, onVariant, onPhase }: ReviewProps) => {
   const review = reviewStateOf(exercise, record, running);
   const [openCases, setOpenCases] = useState(NO_OPEN_CASES);
   const [outputOpen, setOutputOpen] = useState(false);
@@ -205,7 +230,7 @@ const Review = ({ exercise, record, running, onCancel, onVariant, onPhase }: Rev
     openIds: shown.open,
     onToggle: (testId, open) => setOpenCases((previous) => afterToggle(previous, testId, open)),
   };
-  if (review.kind === 'running') return <RunningReview onCancel={onCancel} />;
+  if (review.kind === 'running') return <RunningReview runner={runner} />;
   if (review.kind === 'unrun' || review.kind === 'stale')
     return (
       <PendingReview

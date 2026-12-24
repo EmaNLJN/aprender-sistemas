@@ -57,7 +57,11 @@ const exercise = {
 } as unknown as Exercise;
 const runState = { status: 'idle' } as { status: 'idle' | 'running' };
 const runner = {
-  state: { getState: () => runState },
+  state: {
+    getState: () => runState,
+    getInitialState: () => runState,
+    subscribe: () => () => undefined,
+  },
   run: vi.fn(),
   cancel: vi.fn(),
   abort: vi.fn(),

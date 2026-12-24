@@ -248,7 +248,7 @@ const CodePhase = ({
               exercise={exercise}
               record={record}
               running={runningHere}
-              onCancel={() => runner.cancel()}
+              runner={runner}
               onVariant={inventVariant}
               onPhase={onPhase}
             />
