@@ -96,7 +96,7 @@ describe('the invitation', () => {
       name: 'Bruno Díaz',
       password: PASSWORD,
       password_confirmation: PASSWORD,
-      privacyVersion: '2026-12-dev-2',
+      privacyVersion: '2026-12-dev-3',
     });
   });
 

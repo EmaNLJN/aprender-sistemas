@@ -23,7 +23,7 @@ test.describe('an account with an older notice', () => {
     await access.button('Acepto').click();
     await expect(shell.heading('recorrido')).toBeVisible();
     const [call] = api.callsTo('POST /api/me/privacy');
-    expect(call?.body).toEqual({ privacyVersion: '2026-12-dev-2' });
+    expect(call?.body).toEqual({ privacyVersion: '2026-12-dev-3' });
     expect(call?.user).toBe(String(STUDENT.id));
     await expect(account.entry).toBeVisible();
   });

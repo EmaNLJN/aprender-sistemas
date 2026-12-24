@@ -30,7 +30,7 @@ const Opener = () => {
 
 describe('the privacy notice', () => {
   it('carries the version that the stack accepts by default', () => {
-    expect(PRIVACY_NOTICE.version).toBe('2026-12-dev-2');
+    expect(PRIVACY_NOTICE.version).toBe('2026-12-dev-3');
   });
 
   it('says that the code runs on the server of the workshop and names no Playground', () => {
@@ -40,6 +40,18 @@ describe('the privacy notice', () => {
       'Tu código se ejecuta en el servidor del taller, en un entorno aislado. No se lo mandamos a ningún otro servicio.',
     );
     expect(container).not.toHaveTextContent(/playground|play\.rust-lang\.org|play\.golang\.org/i);
+  });
+
+  it('says where the progress is kept, now that it belongs to the account (D1c)', () => {
+    const { container } = render(<PrivacyNoticeText headingLevel={2} />);
+
+    expect(container).toHaveTextContent(
+      'El resto de tu avance se guarda en tu cuenta, en el servidor, y también en el navegador que uses, salvo que elijas «Estoy en una computadora compartida».',
+    );
+    expect(container).toHaveTextContent(
+      '«Borrar todo» borra tu avance de la cuenta y de este navegador, pero no el historial de lo que ejecutaste ni las copias que importaste.',
+    );
+    expect(container).not.toHaveTextContent('sólo en este navegador');
   });
 
   it('says that every execution keeps the code and its result on the server', () => {
