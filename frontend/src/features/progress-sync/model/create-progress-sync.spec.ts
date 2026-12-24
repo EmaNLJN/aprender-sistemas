@@ -1276,6 +1276,93 @@ describe('a boot with changes still queued', () => {
   });
 });
 
+// A tab that has not heard of a «Borrar todo» shares the queue with the ones that have.
+describe('the epoch each queued change was made in', () => {
+  const reflection = (id: string, text: string) => ({
+    id: `00000000-0000-4000-8000-0000000000${id}`,
+    at: T1,
+    type: 'exercise.reflection',
+    exerciseId: 'rust-01',
+    text,
+  });
+  const before = reflection('c1', 'antes del borrado');
+  const after = { ...reflection('c2', 'después'), type: 'exercise.customTest' };
+  const queueOf = (epochs: Record<string, number>) =>
+    JSON.stringify({ format: 1, touchedAt: T1, operations: [before, after], epochs });
+  const newEpoch = () => ({
+    kind: 'photo' as const,
+    photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+    etag: null,
+  });
+  const sentIds = (network: ReturnType<typeof fakeTransport>) =>
+    network.calls.sends.flatMap((envelope) => envelope.operations.map(({ id }) => id));
+
+  async function bootedWith(storedEpoch: number) {
+    const network = fakeTransport();
+    const clock = fakeScheduler();
+    network.reads.push(newEpoch());
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions();
+    options.space.setItem('copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: storedEpoch }));
+    options.space.setItem('cola', queueOf({ [before.id]: 1, [after.id]: 2 }));
+    await engine.boot(options);
+    engine.start();
+    await clock.advance(10_000);
+    return { engine, network };
+  }
+
+  it.each([1, 2])(
+    'sets aside only what was made before the reset, coming from a copy of epoch %i',
+    async (storedEpoch) => {
+      const { engine, network } = await bootedWith(storedEpoch);
+
+      expect(sentIds(network)).toEqual([after.id]);
+      expect(JSON.parse(engine.downloadEpochCopy()!.text).operations).toMatchObject([
+        { id: before.id },
+      ]);
+    },
+  );
+
+  it('is the one of the stored copy when this tab has not heard of it yet', async () => {
+    const { network, clock, local, backing } = await booted();
+    backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: 3 }));
+    markStep(local, 'rust-1-1');
+
+    const stored = JSON.parse(backing.getItem('taller-v2:41:cola')!);
+    expect(Object.values(stored.epochs)).toEqual([3]);
+    await clock.advance(10_000);
+    expect(network.calls.sends.map((envelope) => envelope.epoch)).toEqual([3]);
+  });
+
+  it('does not send a change of an epoch this document cannot send in yet', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem('taller-v2:41:cola', queueOf({ [before.id]: 1, [after.id]: 2 }));
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads[0].operations.map(({ id }) => id)).toEqual([before.id]);
+  });
+
+  it('keeps the new work when a request of the old epoch is refused after another tab moved', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push(() => {
+      backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), epoch: 2 }));
+      backing.setItem('taller-v2:41:cola', queueOf({ [before.id]: 2, [after.id]: 2 }));
+      return { kind: 'failed', failure: { kind: 'epoch-mismatch' } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+
+    expect(sentIds(network).slice(1)).toEqual([before.id, after.id]);
+    expect(engine.downloadEpochCopy()).toBeNull();
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({

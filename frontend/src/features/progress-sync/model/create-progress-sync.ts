@@ -29,6 +29,7 @@ import {
   type ProgressSnapshot,
 } from './progress-snapshot';
 import { dateFollowers, enqueue, nextBatch, settle, type Stamp } from './queue';
+import { operationsOfEpoch, stampEpochs } from './queue-epochs';
 import { reevaluate, unflaggedAnswers } from './reevaluate';
 import {
   emptyAreas,
@@ -251,8 +252,22 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     patch({ mode });
   }
 
+  // The stored copy may be of an epoch this tab has not heard of: what is typed now belongs there.
+  function epochOfNow(): number | null {
+    const stored = readCopy(opened().space, opened().userId);
+    if (stored === null) return epochKnown ? copy.epoch : null;
+    return epochKnown ? Math.max(stored.epoch, copy.epoch) : stored.epoch;
+  }
+
+  // What this document may send or show: nothing made in another epoch than its own.
+  function currentOperations(): Operation[] {
+    return operationsOfEpoch(queueRecord(), copy.epoch);
+  }
+
   function updateQueue(change: (record: QueueRecord) => QueueRecord): void {
-    const next = { ...change(queueRecord()), touchedAt: nowIso() };
+    const before = queueRecord();
+    const changed = { ...change(before), touchedAt: nowIso() };
+    const next = stampEpochs(before, changed, epochOfNow());
     if (!writeRecord(opened().space, QUEUE_KEY, next)) {
       moveToMemory('blocked');
       writeRecord(opened().space, QUEUE_KEY, next);
@@ -431,7 +446,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   function converge(fromBlank: boolean): void {
     project(copy.areas, {
       fromBlank,
-      replayed: queueRecord().operations,
+      replayed: currentOperations(),
       clocksOver: (queued) => holding(queued, refusedFields),
     });
   }
@@ -480,9 +495,23 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   // The copy is written before the queue is emptied: a failed write leaves the stored queue whole.
-  function setQueueAside(epoch = copy.epoch): void {
-    keepEpochCopy(queueRecord().operations, epoch);
-    updateQueue((record) => ({ ...record, operations: [] }));
+  // True when something was set aside.
+  function setAside(isStale: (operation: Operation) => boolean, epoch: number): boolean {
+    const stale = queueRecord().operations.filter(isStale);
+    if (stale.length === 0) return false;
+    keepEpochCopy(stale, epoch);
+    const gone = new Set(stale.map((operation) => operation.id));
+    updateQueue((record) => ({
+      ...record,
+      operations: record.operations.filter((operation) => !gone.has(operation.id)),
+    }));
+    return true;
+  }
+
+  // Made before `epoch`; `unstamped` answers for the ones made when no epoch was known.
+  function madeBefore(epoch: number, unstamped: boolean): (operation: Operation) => boolean {
+    const { epochs = {} } = queueRecord();
+    return ({ id }) => (epochs[id] === undefined ? unstamped : epochs[id] < epoch);
   }
 
   function epochNotice(resetAt: string | null): void {
@@ -515,18 +544,23 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     );
   }
 
-  // FR-075: a queue of an older epoch is set aside; one of an unknown epoch, only when it holds
-  // something older than the last reset.
+  // FR-075: what was made in an older epoch is set aside; what was made when none was known, only
+  // when something of it is older than the last reset.
   function adoptEpoch(photo: ProgressPhoto, etag: string | null): boolean {
-    const moved = epochKnown ? photo.epoch !== copy.epoch : !queueOutlivedReset(photo);
-    if (moved) setQueueAside(epochKnown ? copy.epoch : photo.epoch - 1);
+    const moved = epochKnown && photo.epoch !== copy.epoch;
+    const unstamped = epochKnown ? moved : !queueOutlivedReset(photo);
+    const aside = setAside(
+      madeBefore(photo.epoch, unstamped),
+      epochKnown && moved ? copy.epoch : photo.epoch - 1,
+    );
+    const rebuilt = moved || (!epochKnown && aside);
     epochKnown = true;
     epochMovedWithoutPhoto = false;
     adoptPhoto(photo, etag);
     lastContactAt = scheduler.now();
-    if (moved) epochNotice(photo.resetAt);
+    if (rebuilt || aside) epochNotice(photo.resetAt);
     regradeFromRows();
-    return moved;
+    return rebuilt;
   }
 
   async function loadPhoto(): Promise<void> {
@@ -552,7 +586,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   async function epochMoved(): Promise<void> {
-    setQueueAside();
+    setAside(madeBefore(copy.epoch + 1, true), copy.epoch);
     epochMovedWithoutPhoto = true;
     await loadPhoto();
   }
@@ -685,6 +719,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const { userId } = opened();
     const generation = resets;
     const sentAtMs = scheduler.now();
+    const sentEpoch = copy.epoch;
     const over = departure(batch);
     for (const operation of batch) inFlight.add(operation.id);
     let outcome: SendOutcome;
@@ -700,6 +735,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       return;
     }
     over();
+    // Another tab already moved on from the epoch this request was refused for.
+    if (outcome.kind === 'failed' && outcome.failure.kind === 'epoch-mismatch') {
+      onSpaceChanged();
+      if (copy.epoch > sentEpoch) {
+        schedule.sendSoon();
+        return;
+      }
+    }
     if (outcome.kind === 'answered') {
       handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
       return;
@@ -723,7 +766,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     // Another tab's request may have landed since this queue was last dated.
     dateQueuedFollowers();
-    const waiting = queueRecord().operations;
+    const waiting = currentOperations();
     const batch = nextBatch(waiting, inFlight, {
       maxOperations: MAX_BATCH_OPERATIONS,
       maxBytes: MAX_BATCH_BYTES,
@@ -925,8 +968,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const text = spaceText();
     if (text === seenSpace) return;
     seenSpace = text;
+    const previous = copy.epoch;
     const moved = adoptStoredCopy();
-    if (moved) {
+    const aside = setAside(madeBefore(copy.epoch, false), previous);
+    if (moved || aside) {
       epochCopy = readEpochCopy(opened().space) ?? epochCopy;
       if (epochCopy !== null) epochNotice(copy.resetAt);
     }
@@ -979,7 +1024,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (session === null || stopped || outdated || waitingForSignIn) return;
       if (!epochKnown || epochMovedWithoutPhoto) return;
       dateQueuedFollowers();
-      const batch = nextBatch(queueRecord().operations, new Set(), {
+      const batch = nextBatch(currentOperations(), new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
       });
