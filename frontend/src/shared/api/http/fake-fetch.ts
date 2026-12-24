@@ -4,6 +4,7 @@ export interface FakeReply {
   readonly status: number;
   readonly json?: unknown;
   readonly text?: string;
+  readonly body?: ReadableStream<Uint8Array>;
   readonly headers?: Readonly<Record<string, string>>;
 }
 
@@ -23,10 +24,22 @@ export interface FakeFetch {
 const STATUSES_WITHOUT_BODY = new Set([204, 205, 304]);
 
 function responseOf(reply: FakeReply): Response {
+  if (reply.body !== undefined) {
+    return new Response(reply.body, { status: reply.status, headers: reply.headers });
+  }
   const text = reply.text ?? (reply.json === undefined ? '' : JSON.stringify(reply.json));
   return new Response(STATUSES_WITHOUT_BODY.has(reply.status) ? null : text, {
     status: reply.status,
     headers: reply.headers,
+  });
+}
+
+export function cutBody(prefix: string): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(prefix));
+      controller.error(new TypeError('the connection was cut'));
+    },
   });
 }
 
