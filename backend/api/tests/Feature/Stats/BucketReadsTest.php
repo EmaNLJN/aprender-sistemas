@@ -7,6 +7,7 @@ use App\Stats\Granularity;
 use App\Stats\OverviewReader;
 use App\Stats\Period;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\RowReads;
 use Tests\Support\StatsWorld;
@@ -106,11 +107,13 @@ it('reads the attempts of the period once for both the series and the totals of 
 });
 
 it('reads the progress of the exercises twice, not once for each figure drawn from it', function () {
-    $read = fn () => RowReads::during(
-        fn () => app(ExerciseStats::class)->read(new ContentFilters(null, null, null), octoberPeriod(Granularity::Day)),
-    );
-    $before = $read();
-    crowdTheOverview();
-    // Every pass over the progress reads each extra row and its account: the two passes that were saved are 1 200 reads.
-    expect($read() - $before)->toBeLessThan(12 * EXTRA_ROWS);
+    $passes = 0;
+    DB::listen(function (QueryExecuted $query) use (&$passes) {
+        $passes += substr_count($query->sql, '`exercise_progress`');
+    });
+
+    app(ExerciseStats::class)->read(new ContentFilters(null, null, null), octoberPeriod(Granularity::Day));
+
+    // Not RowReads: the join order, and with it the rows read, changes with the statistics that InnoDB recalculates on its own.
+    expect($passes)->toBe(2);
 });
