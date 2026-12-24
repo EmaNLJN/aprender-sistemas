@@ -261,3 +261,20 @@ Sobre `master` en `073b2e70`, con F11a, A3 y A4 mergeadas. F11b se hace a la vez
 - **Las firmas de F11a** son las que usa el plan. `ApiCall` suma `ifNoneMatch` y `ApiReply`, `abort`.
 - **T002:** `reloadDocument` está en `shared/lib`.
 - **`confirmPassword`** nace en `pages/admin`, como dice el plan; la que entre segunda entre F11b y F12a lo unifica.
+
+### La verificación contra el stack (T026)
+
+Recorrido automático en Chromium contra el stack de Docker, con un admin y dos alumnos nuevos (2026-12-24):
+
+| Qué | Resultado |
+| --- | --- |
+| Abrir | El foco va a «Administración» y la URL no cambia; al cerrar vuelve a «Tu cuenta» |
+| Invitar a tres con uno repetido en mayúsculas | El 422 marca las dos copias; corregido, tres enlaces, y «Copiar todos los enlaces» copia los tres |
+| Revocar y reenviar | Funcionan, y el enlace viejo dice «La invitación no existe o ya se usó.» |
+| Deshabilitar, rehabilitar, hacer y quitar admin | Las cuatro, con la contraseña pedida una sola vez |
+| Un alumno deshabilitado | Al recargar tiene que ingresar, y el ingreso dice «Tu cuenta está deshabilitada. Consultá con quien administra el taller.» |
+| Borrar | Con la casilla sin marcar, el botón está deshabilitado; con ella, la fila queda «Borrándose» |
+| Un alumno | No ve la entrada, y no sale ningún pedido a `/api/admin` |
+| Los rastros | Ningún enlace, email ni contraseña en `localStorage`, `sessionStorage`, la URL, las cookies ni el historial; todos los cambios llevan `X-XSRF-TOKEN` y `X-Taller-User` |
+
+**Para C4:** el servidor admite 10 pedidos de invitación por minuto y por red, y cada alta usa dos. Un aula detrás de una misma IP podría crear unas 5 cuentas por minuto.
