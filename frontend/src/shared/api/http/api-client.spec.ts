@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient, type ApiMethod, type FetchLike } from './api-client';
 import { apiErrorBodyFactory } from './api-error.factory';
-import { createFakeFetch, type FakeReply } from './fake-fetch';
+import { createFakeFetch, cutBody, type FakeReply } from './fake-fetch';
 
 const CSRF_EXPIRED: FakeReply = {
   status: 419,
@@ -310,5 +310,98 @@ describe('the API client', () => {
     const { client, calls } = clientWith([{ status: 204 }]);
     await expect(client.send('POST', '/api/auth/login', { id: 1n })).rejects.toThrow(TypeError);
     expect(calls).toHaveLength(0);
+  });
+
+  describe('download', () => {
+    const FILE = '{\n  "format": "taller-export-2",\n  "account": {"name": "Ana Pérez"}\n}\n';
+    const ATTACHMENT = {
+      'Content-Type': 'application/json',
+      'Content-Disposition': 'attachment; filename="taller-41-20261028.json"',
+    };
+
+    it('keeps the bytes of the body and the name of the attachment, with the headers of send', async () => {
+      const { client, calls } = clientWith(
+        [{ status: 200, text: FILE, headers: ATTACHMENT }],
+        'XSRF-TOKEN=abc%3D',
+      );
+      const result = await client.download('POST', '/api/me/export', { asUser: 41 });
+      if (!result.ok) throw new Error('the download failed');
+      expect(result.filename).toBe('taller-41-20261028.json');
+      expect(new Uint8Array(await result.blob.arrayBuffer())).toEqual(
+        new TextEncoder().encode(FILE),
+      );
+      expect(calls[0]).toMatchObject({
+        method: 'POST',
+        path: '/api/me/export',
+        credentials: 'same-origin',
+        body: undefined,
+      });
+      expect(calls[0]?.headers['x-xsrf-token']).toBe('abc=');
+      expect(calls[0]?.headers['x-taller-user']).toBe('41');
+    });
+
+    it('gives the failure of the API when the answer is an error', async () => {
+      const body = apiErrorBodyFactory.build({
+        message: 'Confirmá tu contraseña para continuar.',
+        code: 'password_confirmation_required',
+      });
+      const { client } = clientWith([{ status: 423, json: body }]);
+      expect(await client.download('POST', '/api/me/export', { asUser: 41 })).toEqual({
+        ok: false,
+        failure: {
+          kind: 'response',
+          status: 423,
+          code: 'password_confirmation_required',
+          message: 'Confirmá tu contraseña para continuar.',
+          fieldErrors: {},
+          retryAfterSeconds: null,
+        },
+      });
+    });
+
+    it('reads Retry-After of the fourth download of the day', async () => {
+      const { client } = clientWith([
+        { status: 429, json: TOO_MANY, headers: { 'Retry-After': '30000' } },
+      ]);
+      const result = await client.download('POST', '/api/me/export', { asUser: 41 });
+      expect(result).toMatchObject({ ok: false, failure: { retryAfterSeconds: 30000 } });
+    });
+
+    it('gives a network failure when the body is cut halfway', async () => {
+      const { client } = clientWith([
+        { status: 200, headers: ATTACHMENT, body: cutBody('{\n  "format"') },
+      ]);
+      expect(await client.download('POST', '/api/me/export', { asUser: 41 })).toEqual({
+        ok: false,
+        failure: { kind: 'network' },
+      });
+    });
+
+    it('renews the session after a 419 and downloads once more with the same account', async () => {
+      const { client, calls } = clientWith([
+        CSRF_EXPIRED,
+        sessionOf(41),
+        { status: 200, text: FILE, headers: ATTACHMENT },
+      ]);
+      const result = await client.download('POST', '/api/me/export', { asUser: 41 });
+      expect(result.ok).toBe(true);
+      expect(calls.map((call) => call.path)).toEqual([
+        '/api/me/export',
+        '/api/session',
+        '/api/me/export',
+      ]);
+    });
+
+    it('does not download again when the renewed session is another account', async () => {
+      const { client, calls } = clientWith([CSRF_EXPIRED, sessionOf(7)]);
+      expect(await client.download('POST', '/api/me/export', { asUser: 41 })).toEqual({
+        ok: false,
+        failure: {
+          kind: 'account-changed',
+          message: 'La página venció: recargala e intentá de nuevo.',
+        },
+      });
+      expect(calls).toHaveLength(2);
+    });
   });
 });

@@ -124,6 +124,18 @@ export function changePassword(client: ApiClient, userId: number, change: Passwo
 export function exportAccountData(client: ApiClient, userId: number): Promise<AccountOutcome<AccountFile>>;
 export function deleteAccount(client: ApiClient, userId: number): Promise<AccountOutcome<string | null>>; // el mensaje del 202, o null
 
+// pages/account/model/delete-own-account.ts
+export interface AccountDeletion {
+  readonly message: string | null;
+  readonly copyForgotten: Promise<void>; // termina siempre, también si el borrado de la copia falla
+}
+// Con el 202, borra además la última copia del contenido (A3). El mensaje no la espera; la recarga, sí.
+export function deleteOwnAccount(dependencies: {
+  readonly client: ApiClient;
+  readonly userId: number;
+  readonly forgetContentCopy: () => Promise<void>;
+}): Promise<({ readonly ok: true } & AccountDeletion) | { readonly ok: false; readonly failure: ApiFailure }>;
+
 // Hooks (un archivo cada uno, export default)
 useAccountFailure: <T extends FieldValues>(
   setError: UseFormSetError<T>,
@@ -141,7 +153,7 @@ ChangePasswordForm:   { onChanged(): void }
 DownloadDataDialog:   { save(blob: Blob, filename: string): void; onClose(): void }
 DownloadDataForm:     { save(blob: Blob, filename: string): void; onSaved(filename: string): void }
 DeleteAccountDialog:  { onClose(): void }
-DeleteAccountForm:    { onDeleted(message: string | null): void }
+DeleteAccountForm:    { onDeleted(deletion: AccountDeletion): void }
 IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly string[] }
 ```
 
@@ -169,7 +181,7 @@ IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly 
 | --- | --- | --- | --- | --- |
 | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiando la contraseña…» | «Tu contraseña cambió. Cerramos tus otras sesiones; esta sigue abierta.» y «Listo» |
 | «Descargar mis datos» | «Descargá los datos de tu cuenta» | «Descargar mis datos» | «Preparando el archivo…» | «Listo: se descargó {archivo}.» y «Volver» |
-| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga |
+| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga, aunque se haya cerrado durante el `DELETE` |
 
 ## `qa/e2e`: lo que suma F11b
 

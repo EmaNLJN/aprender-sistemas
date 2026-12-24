@@ -304,3 +304,24 @@ La spec no los trae. Son propuestas, como los de la spec:
 - **`stopPropagation` sobre `close` en un `<dialog>` con portal.** La propagación sale de la documentación de React y del caso de F11a, no de una prueba. Lo fijan la spec de `AccountActions` (T045) y el E2E de Esc (T047).
 - **El evento `download` de Playwright con un enlace `blob:`.** Context7 documenta el nombre por el atributo `download`, no el caso `blob:` en particular. Lo fija el E2E de T051. Si Chromium no lo emitiera, la tarea lo informa sin cambiar el diseño.
 - **La cookie real, `SameSite` y el CSRF real** de los tres pedidos: la verificación a mano contra el stack (quickstart-f11b.md §4).
+
+## Línea base de la implementación (2026-12-24)
+
+Sobre `master` en `073b2e70`, con F11a, A3 y A4 mergeadas. F12a se hace a la vez, en su propia rama.
+
+| Qué | Base |
+| --- | --- |
+| Vitest | 2114 pruebas |
+| Checks de `qa/` | 42 |
+| E2E | 484 |
+| ESLint | 0 errores y 28 avisos |
+| `dist/index.html` | 1 288 351 caracteres, con tope de 1 500 000 |
+
+- **F11a está entera** y sus firmas son las del plan. `api-client.ts` cambió una vez desde `a7b3c71d`: un rechazo conserva `quota` (A4). T037 y T038 aplican sus cambios como diferencia.
+- **F12a no está en la base.** T041 lo hace la que entre segunda.
+- **El doble** no trae `confirm-password`, `me/export`, `me/password` ni `DELETE /api/me`.
+
+### Lo que cambia respecto del plan
+
+- **Borrar la cuenta borra la copia del contenido** (A3 la guarda desde diciembre): con el 202, y antes de mostrar el mensaje, `forgetContentCopy()`, como «Salir». Sin eso, un navegador sin cuenta abriría el taller con esa copia si el servidor no contesta.
+- **`DELETION_NOT_RESET` dice lo que es cierto hoy.** El texto de la spec dice que «Borrar todo» borra también lo de la cuenta, y eso llega con F8. Hasta entonces: «No es «Borrar todo» de Método, que sólo borra el progreso de este navegador. Ese progreso no se borra con la cuenta.» F8 pone el de la spec.

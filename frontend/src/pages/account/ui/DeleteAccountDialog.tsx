@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { useAccountContext } from '../model/account-context';
+import type { AccountDeletion } from '../model/delete-own-account';
+import AccountResult from './AccountResult';
+import AccountSubdialog from './AccountSubdialog';
+import {
+  DELETION_NOT_RESET,
+  DELETION_STARTED,
+  DELETION_TITLE,
+  DELETION_WARNING,
+} from './account-texts';
+import DeleteAccountForm from './DeleteAccountForm';
+
+interface DeleteAccountDialogProps {
+  onClose(): void;
+}
+
+const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
+  const { reloadDocument } = useAccountContext();
+  const [deletion, setDeletion] = useState<AccountDeletion | null>(null);
+  if (deletion !== null) {
+    const leave = (): void => void deletion.copyForgotten.then(reloadDocument);
+    return (
+      <AccountSubdialog title={DELETION_TITLE} onClose={leave}>
+        <AccountResult
+          message={deletion.message ?? DELETION_STARTED}
+          actionLabel="Entendido"
+          onAction={leave}
+        />
+      </AccountSubdialog>
+    );
+  }
+  return (
+    <AccountSubdialog title={DELETION_TITLE} onClose={onClose}>
+      <p>{DELETION_WARNING}</p>
+      <p>{DELETION_NOT_RESET}</p>
+      <DeleteAccountForm onDeleted={setDeletion} />
+    </AccountSubdialog>
+  );
+};
+
+export default DeleteAccountDialog;

@@ -1,0 +1,101 @@
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { WRONG_PASSWORD, confirmPassword } from '../../../features/confirm-password';
+import { forgetContentCopy } from '../../../shared/api/content';
+import { useApiClient } from '../../../shared/api/http';
+import {
+  PasswordField,
+  REQUIRED,
+  SubmitButton,
+  messagesOf,
+  useGuardedSubmit,
+} from '../../../shared/ui/form';
+import { useAccountContext } from '../model/account-context';
+import { deleteOwnAccount, type AccountDeletion } from '../model/delete-own-account';
+import AccountFailureNotice from './AccountFailureNotice';
+import { UNDERSTOOD_REQUIRED } from './account-texts';
+import IrreversibleField from './IrreversibleField';
+import useAccountFailure from './use-account-failure';
+import useStillMounted from './use-still-mounted';
+
+interface DeleteValues {
+  password: string;
+  understood: boolean;
+}
+
+interface DeleteAccountFormProps {
+  onDeleted(deletion: AccountDeletion): void;
+}
+
+const VISIBLE_FIELDS = ['password'] as const;
+const PASSWORD_RULE = { field: 'password', wrongMessage: WRONG_PASSWORD } as const;
+
+const DeleteAccountForm = ({ onDeleted }: DeleteAccountFormProps) => {
+  const client = useApiClient();
+  const { account, reloadDocument } = useAccountContext();
+  const stillMounted = useStillMounted();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setFocus,
+    formState: { errors, isSubmitting },
+  } = useForm<DeleteValues>({
+    criteriaMode: 'all',
+    defaultValues: { password: '', understood: false },
+  });
+  const failure = useAccountFailure(setError, VISIBLE_FIELDS, PASSWORD_RULE);
+
+  useEffect(() => {
+    setFocus('password');
+  }, [setFocus]);
+
+  const submit = useGuardedSubmit(async ({ password }: DeleteValues) => {
+    const confirmed = await confirmPassword(client, account.id, password);
+    if (!confirmed.ok) {
+      failure.handle(confirmed.failure);
+      return;
+    }
+    if (!stillMounted()) return;
+    const deleted = await deleteOwnAccount({ client, userId: account.id, forgetContentCopy });
+    if (!deleted.ok) {
+      failure.handle(deleted.failure);
+      return;
+    }
+    if (!stillMounted()) {
+      void deleted.copyForgotten.then(reloadDocument);
+      return;
+    }
+    onDeleted(deleted);
+  });
+
+  const fieldHasError = errors.password !== undefined || errors.understood !== undefined;
+  return (
+    <form className="form-stack" noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
+      <AccountFailureNotice
+        messages={messagesOf(errors.root?.serverError)}
+        takeFocus={!fieldHasError}
+        offerReload={failure.offerReload}
+        onReload={failure.reloadDocument}
+      />
+      <PasswordField
+        label="Tu contraseña"
+        autoComplete="current-password"
+        registration={register('password', { required: REQUIRED })}
+        messages={messagesOf(errors.password)}
+      />
+      <IrreversibleField
+        registration={register('understood', { required: UNDERSTOOD_REQUIRED })}
+        messages={messagesOf(errors.understood)}
+      />
+      <SubmitButton
+        label="Borrar mi cuenta"
+        busyLabel="Borrando…"
+        busy={isSubmitting}
+        waiting={failure.waiting}
+      />
+    </form>
+  );
+};
+
+export default DeleteAccountForm;

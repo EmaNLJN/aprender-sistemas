@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PrivacyNoticeDialog } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
+import { AccountContext } from '../model/account-context';
+import AccountActions from './AccountActions';
 import SignOutSection from './SignOutSection';
 
 interface AccountDialogProps {
@@ -39,6 +41,9 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
               Administrar el taller
             </button>
           )}
+          <AccountContext value={{ account, reloadDocument }}>
+            <AccountActions />
+          </AccountContext>
           <SignOutSection userId={account.id} reloadDocument={reloadDocument} />
           <div className="dialog-actions">
             <button

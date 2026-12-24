@@ -28,6 +28,10 @@ export type ApiResult =
   | { readonly ok: true; readonly status: number; readonly body: unknown }
   | { readonly ok: false; readonly failure: ApiFailure };
 
+export type ApiDownload =
+  | { readonly ok: true; readonly status: number; readonly blob: Blob; readonly filename: string | null }
+  | { readonly ok: false; readonly failure: ApiFailure };
+
 // shared/api/http/api-client.ts
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 export type ApiMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -40,6 +44,7 @@ export interface ApiRequestOptions {
 export interface ApiClient {
   get(path: string, options?: ApiRequestOptions): Promise<ApiResult>;
   send(method: ApiMethod, path: string, body: unknown, options?: ApiRequestOptions): Promise<ApiResult>;
+  download(method: ApiMethod, path: string, options?: ApiRequestOptions): Promise<ApiDownload>;
 }
 
 export interface ApiClientOptions {
@@ -52,6 +57,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient;
 // shared/api/http/read-xsrf-token.ts
 export const XSRF_COOKIE_NAME = 'XSRF-TOKEN';
 export function readXsrfToken(cookies: string): string;
+
+// shared/api/http/attachment-name.ts
+export function readAttachmentName(header: string | null): string | null;
 
 // shared/api/http/api-client-context.ts
 export const ApiClientContext: React.Context<ApiClient | null>;
@@ -75,7 +83,7 @@ export function useApiClient(): ApiClient; // lanza si no hay proveedor
 **Lo que suman otros ítems:**
 
 - A3 pide las porciones con su propio `fetch` (research de A3, R3) y usa el cliente sólo para la sesión.
-- F11b descarga los datos con `send('POST', '/api/me/export', …)`. Si necesita el `Response` crudo para el streaming, suma un método `download` en su PR.
+- F11b descarga con `download`, que conserva los bytes y lee el nombre del adjunto ([account-f11b.md](./account-f11b.md)).
 
 ## `shared/ui/form`: los formularios
 
@@ -297,7 +305,7 @@ AccountMenu: { entryHost: HTMLElement; reloadDocument(): void }
 **Lo que suman otros ítems:**
 
 - **F12a** suma «Administrar el taller» entre el aviso y «Salir», visible sólo con `isAdmin(user)`. Su diálogo a pantalla entera se monta en `AccountMenu`, que cierra «Tu cuenta» antes de abrirlo.
-- **F11b** suma sus tres secciones (contraseña, datos y supresión) antes de «Salir».
+- **F11b** suma sus tres acciones, en este orden y justo antes de «Salir»: «Cambiar la contraseña», «Descargar mis datos» y «Borrar mi cuenta» ([account-f11b.md](./account-f11b.md)). La contraseña se confirma con `features/confirm-password`.
 - **F11d** suma «Estoy en una computadora compartida» después de «Salir».
 - **A3** suma, en `features/sign-in/model/sign-out.ts` y antes de devolver `signed-out`, el borrado de la última copia (FR-050).
 - **D1c** suma el envío de la cola antes del `POST` de salida.
