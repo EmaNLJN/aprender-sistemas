@@ -11,8 +11,8 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S1 a S4) est
 
 ## Phase 1: Setup — U0, la base (coordinador K, onda 0)
 
-- [ ] T001 K · La línea base sobre `f12a/base`: `html.length` y `BOOT_SIZE_LIMIT`, los checks, Vitest, los avisos de lint, los E2E, las ramas B1 a B6 y las firmas reales de F11a, en `specs/023-f12-administracion/research.md` (FR-057 y FR-060; plan 0.1 y «Ramas»; quickstart §1)
-- [ ] T002 K · Verificar que `reloadDocument` ya está en `frontend/src/shared/lib/reload-document.ts` (F11a, T012), sin commit propio, y la compuerta de U0 (FR-062; plan 0.2)
+- [x] T001 K · La línea base sobre `f12a/base`: `html.length` y `BOOT_SIZE_LIMIT`, los checks, Vitest, los avisos de lint, los E2E, las ramas B1 a B6 y las firmas reales de F11a, en `specs/023-f12-administracion/research.md` (FR-057 y FR-060; plan 0.1 y «Ramas»; quickstart §1)
+- [x] T002 K · Verificar que `reloadDocument` ya está en `frontend/src/shared/lib/reload-document.ts` (F11a, T012), sin commit propio, y la compuerta de U0 (FR-062; plan 0.2)
 
 ## Phase 2: Foundational — U1, el modelo, los endpoints, la entrada y el doble (onda 1: M, A y E; onda 1b: K)
 

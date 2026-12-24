@@ -244,3 +244,20 @@ La spec no los fija. Van como propuesta, para que el usuario los corrija.
   - lo comprueba la verificación a mano de T026 (quickstart §4).
 - **El lector de pantalla** sobre los anuncios (`role="status"`) y los diálogos anidados.
 - **SC-006 queda cubierto en parte.** Un solo flujo se recorre entero con el teclado en E2E: de «Tu cuenta» a deshabilitar una cuenta. Las demás historias usan los mismos controles nativos, pero no se recorren enteras.
+
+## Línea base de la implementación (2026-12-24)
+
+Sobre `master` en `073b2e70`, con F11a, A3 y A4 mergeadas. F11b se hace a la vez, en su propia rama.
+
+| Qué | Base |
+| --- | --- |
+| Vitest | 2114 pruebas |
+| Checks de `qa/` | 42 |
+| E2E | 484 |
+| ESLint | 0 errores y 28 avisos |
+| `dist/index.html` | 1 288 351 caracteres, con tope de 1 500 000 |
+
+- **Las ramas:** B1, F11a está completa; B2, sin la rama: `AccountMenu` no tiene `administration`; B3, F8 no entró; B4, A3 entró: `SignOutSection` llama a `forgetContentCopy` y el doble tiene `ifNoneMatch`; B5, el tope es 1 500 000; B6, la guarda de `useStore` está.
+- **Las firmas de F11a** son las que usa el plan. `ApiCall` suma `ifNoneMatch` y `ApiReply`, `abort`.
+- **T002:** `reloadDocument` está en `shared/lib`.
+- **`confirmPassword`** nace en `pages/admin`, como dice el plan; la que entre segunda entre F11b y F12a lo unifica.
