@@ -50,7 +50,6 @@ services:
       ACME_CHALLENGE: '${ACME_CHALLENGE:-http-01}'
       HSTS_MAX_AGE: '300'
     volumes:
-      - ./docker/nginx/acme-test/nginx.conf:/etc/nginx/nginx.conf:ro
       - '${PEBBLE_CA_DIR:?el check copia ahí la CA de prueba de Pebble}:/run/pebble:ro'
       - acme-state:/var/lib/taller/acme
     ports: ['127.0.0.1:18080:8080', '127.0.0.1:18443:8443']

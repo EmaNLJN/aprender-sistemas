@@ -9,9 +9,11 @@ ssl_session_timeout 1d;
 ssl_session_cache shared:SSL:10m;
 ssl_session_tickets off;
 
+# A server that answers sends the headers of the application; over HTTP, $hsts_value is empty.
 server {
     listen 8443 ssl default_server;
     ssl_reject_handshake on;
+    include /etc/nginx/taller/headers.conf;
     return 421;
 }
 
@@ -24,11 +26,16 @@ server {
     listen 8080;
     server_name ${TALLER_DOMAIN};
     access_log /dev/stdout api;
-    location / { return 301 https://${TALLER_DOMAIN}$request_uri; }
+    limit_conn perip 800;
+    include /etc/nginx/taller/headers.conf;
+    # `return` answers before limit_conn looks; try_files runs after it.
+    location / { try_files /nonexistent @https; }
+    location @https { return 301 https://${TALLER_DOMAIN}$request_uri; }
 }
 
 server {
     listen 127.0.0.1:8081;
     access_log off;
+    include /etc/nginx/taller/headers.conf;
     location = /healthz { default_type text/plain; return 200 'ok\n'; }
 }
