@@ -4,8 +4,16 @@ export type ConfirmPasswordOutcome =
   | { readonly ok: true; readonly value: true }
   | { readonly ok: false; readonly failure: ApiFailure };
 
-export const confirmPassword: (
+export async function confirmPassword(
   client: ApiClient,
   userId: number,
   password: string,
-) => Promise<ConfirmPasswordOutcome> = () => Promise.reject(new Error('not implemented'));
+): Promise<ConfirmPasswordOutcome> {
+  const result = await client.send(
+    'POST',
+    '/api/auth/confirm-password',
+    { password },
+    { asUser: userId },
+  );
+  return result.ok ? { ok: true, value: true } : result;
+}
