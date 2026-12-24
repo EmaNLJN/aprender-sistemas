@@ -193,6 +193,9 @@ describe('createServerReset keeps the local progress unless the reset answers 20
     ['500', SERVER_BROKE],
     ['502 from the proxy', BAD_GATEWAY],
     ['a network error', 'network-error'],
+    ['a 200 without an epoch', { status: 200, json: {} }],
+    ['a 200 with an empty body', { status: 200 }],
+    ['a 200 with an epoch that is not one', { status: 200, json: { epoch: 0, revision: 4 } }],
   ])('says it does not know whether a reset answered with %s happened', async (_name, reply) => {
     const { step } = stepWith([CONFIRMED, SNAPSHOT, reply]);
     expect(await step({ password: 'secreta' })).toEqual({ confirmed: false, refusal: unknown });
