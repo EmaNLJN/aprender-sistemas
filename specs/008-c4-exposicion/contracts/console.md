@@ -91,7 +91,7 @@ El script es el de C3c; C4 suma sus cinco roles.
 | Variable | Validación |
 | --- | --- |
 | `TALLER_DOMAIN` | `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$` |
-| `ACME_CONTACT` | un email (`^[^@[:space:]]+@[^@[:space:]]+$`) |
+| `ACME_CONTACT` | un email, sin espacios ni `;`, llaves, corchetes, comillas, `$` o barra invertida |
 | `ACME_DIRECTORY_URL` | `^https://[^[:space:];{}]+$` |
 | `ACME_CHALLENGE` | `http-01` o `tls-alpn-01` |
 | `ACME_PROFILE` | vacía o `^[a-z0-9-]+$` |

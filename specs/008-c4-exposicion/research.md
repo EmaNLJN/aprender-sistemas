@@ -232,6 +232,20 @@ location @csrf_rejected {
 
 Se prueban con conexiones lentas desde un contenedor y con un aula simulada desde otro (los dos con IP distintas), sin descargar nada: la imagen `taller` trae `wget` y `nc` de BusyBox. El aula que arranca junta, con la ráfaga de la zona `api` y en los dos protocolos, se mide como dice R26. Los valores se revisan con una medición real en G2 (R22).
 
+**Los cuerpos y la memoria (corregido el 2026-12-24, tras la revisión del cierre).** `client_body_timeout` cuenta entre dos lecturas, así que un cuerpo que gotea no vence nunca, y Nginx lo guarda en disco mientras llega. Con todo en el `/tmp` de 32 MiB, dos conexiones sin cuenta lo llenaban: las escrituras de todos daban 500 y las respuestas grandes se cortaban. Quedó así:
+
+| Qué | Valor | Cuenta |
+| --- | --- | --- |
+| Disco de los cuerpos | un tmpfs propio de 320 MiB en `/tmp/client_temp` | Lleno, no afecta las respuestas |
+| `/api/` en general | `client_max_body_size 32k` y `client_body_buffer_size 64k` | Entra en memoria: no toca el disco. Sus cuerpos son formularios de unos pocos cientos de bytes |
+| `limit_conn import_bodies 3` | `/api/progress/import`, 24 MiB cada uno | 72 MiB por IP |
+| `limit_conn large_bodies 100` | `/api/sync` (2 MiB) y `/api/runs` (192 KiB) | 200 MiB por IP. Un aula de 40 sincroniza y ejecuta a la vez con 80 |
+| `worker_processes 4` y `mem_limit: 640m` | antes, `auto` y 128 MiB | El tmpfs cuenta como memoria. Con 128 MiB, 3 500 conexiones con la cabecera a medias desde una IP hacían que el sistema matara procesos de Nginx |
+
+- **Se cuenta por ruta y no por método:** un `GET` también puede traer cuerpo, y en HTTP/2 sin declararlo.
+- **`/api/runs` pasa a ser una ubicación exacta:** sólo el envío lleva un cuerpo grande; la consulta y la cancelación quedan con el tope general.
+- **Lo que sigue sin cubrir:** varias IP a la vez pueden llenar ese disco, y `limit_conn` no cuenta una conexión hasta que su cabecera llega completa. Es el volumen distribuido que la spec deja fuera de alcance.
+
 **Docker Desktop.** En macOS, la VM de Docker Desktop suele reemplazar la IP de origen por la de su puerta de enlace. El modo público se prueba y se opera en Linux (ADR 0005, «Host»), y la guía lo dice.
 
 ## R11. Cookies y configuración
@@ -635,7 +649,7 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **Decide.** Si V3b muestra la IP del puente, se ajusta la publicación (por ejemplo, desactivar el proxy de usuario en el daemon) antes de seguir.
 
-**Resultado de V3a (2026-12-24).** Docker 29.10.1, Compose 5.8.1, `iptables`, sin proxy de usuario. Con `0.0.0.0:18443:8443` y `0.0.0.0:18080:8080`, `docker compose config` muestra los dos puertos con `host_ip: 0.0.0.0`, `docker port` los da sólo en `0.0.0.0` y `/healthz` responde por IPv4. Sin la dirección explícita, `config` no trae `host_ip`. La máquina de la prueba no tiene IPv6, así que ahí las dos formas terminan en `0.0.0.0`: que la explícita evita el `[::]` queda por ver en el host del taller, con `ss -ltn`, antes de abrir el router (G2). La publicación explícita se conserva. **V3b** corre en G2.
+**Resultado de V3a (2026-12-24).** Docker 29.10.1, Compose 5.8.1, `iptables`, con el proxy de usuario activo (el valor por omisión). Con `0.0.0.0:18443:8443` y `0.0.0.0:18080:8080`, `docker compose config` muestra los dos puertos con `host_ip: 0.0.0.0`, `docker port` los da sólo en `0.0.0.0` y `/healthz` responde por IPv4. Sin la dirección explícita, `config` no trae `host_ip`. La máquina de la prueba no tiene IPv6, así que ahí las dos formas terminan en `0.0.0.0`: que la explícita evita el `[::]` queda por ver en el host del taller, con `ss -ltn`, antes de abrir el router (G2). La publicación explícita se conserva. **V3b** corre en G2.
 
 ### V4. Los privilegios de `taller_backup` y el tiempo de restauración
 

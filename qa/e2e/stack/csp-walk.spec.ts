@@ -129,7 +129,7 @@ async function signIn(page: Page, email: string, password: string): Promise<void
 
 async function walkViews(shell: ShellPage): Promise<void> {
   for (const view of VIEWS) {
-    await test.step(`la vista ${view}`, async () => {
+    await test.step(`the ${view} view`, async () => {
       await shell.goto(urls.view(view));
       await expect(shell.heading(view)).toBeVisible();
     });
@@ -156,7 +156,7 @@ test.describe('the account screens', () => {
     let password = newPassword();
     await reserveInvitationRequests(request, 3);
 
-    await test.step('el ingreso y el aviso de privacidad', async () => {
+    await test.step('sign-in and the privacy notice', async () => {
       await openDocument(page, '/');
       await expect(access.heading('Ingresá al taller')).toBeVisible();
       await access.button('Aviso de privacidad').click();
@@ -164,14 +164,14 @@ test.describe('the account screens', () => {
       await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
     });
 
-    await test.step('el alta con una invitación', async () => {
+    await test.step('sign-up with an invitation', async () => {
       const link = linkFragment(artisan('taller:invite', email), /#invitacion=\S+/);
       await openDocument(page, `/${link}`);
       await access.createAccount('Check', password);
       await expect(account.entry).toBeVisible();
     });
 
-    await test.step('cambiar la contraseña', async () => {
+    await test.step('change the password', async () => {
       const next = newPassword();
       await account.open();
       const dialog = await account.openAction('Cambiar la contraseña');
@@ -182,7 +182,7 @@ test.describe('the account screens', () => {
       await expect(dialog.getByRole('status')).toContainText(/contraseña/i);
     });
 
-    await test.step('descargar mis datos', async () => {
+    await test.step('download my data', async () => {
       await openDocument(page, urls.view('recorrido'));
       await account.open();
       await account.openAction('Descargar mis datos');
@@ -195,14 +195,14 @@ test.describe('the account screens', () => {
       expect(await download.failure()).toBeNull();
     });
 
-    await test.step('salir', async () => {
+    await test.step('sign out', async () => {
       await openDocument(page, urls.view('recorrido'));
       await account.open();
       await account.signOut();
       await expect(access.heading('Ingresá al taller')).toBeVisible();
     });
 
-    await test.step('restablecer la contraseña', async () => {
+    await test.step('reset the password', async () => {
       const link = linkFragment(artisan('taller:password-reset-link', email), /#restablecer=\S+/);
       await openDocument(page, `/${link}`);
       password = newPassword();
@@ -213,7 +213,7 @@ test.describe('the account screens', () => {
       await expect(account.entry).toBeVisible();
     });
 
-    await test.step('aceptar un aviso de privacidad nuevo', async () => {
+    await test.step('accept a new privacy notice', async () => {
       runSql(`UPDATE users SET privacy_version = 'walk-old' WHERE email = '${email}'`);
       await openDocument(page, urls.view('recorrido'));
       await expect(access.heading('Aviso de privacidad')).toBeVisible();
@@ -221,7 +221,7 @@ test.describe('the account screens', () => {
       await expect(account.entry).toBeVisible();
     });
 
-    await test.step('borrar la cuenta', async () => {
+    await test.step('delete the account', async () => {
       await openDocument(page, urls.view('recorrido'));
       await account.open();
       const dialog = await account.openAction('Borrar mi cuenta');
@@ -262,13 +262,13 @@ test.describe('the workshop of a student', () => {
     await signIn(page, student.email, student.password);
     await walkViews(shell);
     for (const link of DEEP_LINKS) {
-      await test.step(`el enlace ${link}`, async () => {
+      await test.step(`the link ${link}`, async () => {
         await page.goto('about:blank');
         await shell.goto(link);
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       });
     }
-    await test.step('exportar mi progreso', async () => {
+    await test.step('export my progress', async () => {
       await shell.goto(urls.view('recorrido'));
       const downloading = page.waitForEvent('download');
       await page.getByRole('button', { name: /Exportar mi progreso/ }).click();
@@ -283,7 +283,7 @@ test.describe('the workshop of a student', () => {
     await expect(lab.editor('rust')).toBeVisible();
     const nonce = nonceOf(response.headers()['content-security-policy']);
 
-    await test.step('la hoja de CodeMirror y la numeración', async () => {
+    await test.step('the CodeMirror sheet and the line numbers', async () => {
       const styleNonces = await page
         .locator('style')
         .evaluateAll((styles) =>
@@ -299,7 +299,7 @@ test.describe('the workshop of a student', () => {
       await expect(gutter.nth(1)).toBeVisible();
     });
 
-    await test.step('el autocompletado y la búsqueda', async () => {
+    await test.step('completion and search', async () => {
       await lab.editor('rust').click();
       await page.keyboard.press('ControlOrMeta+End');
       await page.keyboard.insertText('\nfn');
@@ -320,7 +320,7 @@ test.describe('the workshop of a student', () => {
     const shell = new ShellPage(page);
     await signIn(page, student.email, student.password);
 
-    await test.step('ejecutar el núcleo de la caché en el sandbox', async () => {
+    await test.step('run the cache core in the sandbox', async () => {
       await shell.goto(urls.systemsCode('cache', CACHE_CORE));
       await lab.solutionToggle().click();
       await lab.loadSolutionButton().click();
@@ -334,7 +334,7 @@ test.describe('the workshop of a student', () => {
       await expect(lab.runningButton()).toHaveCount(0, { timeout: 120_000 });
     });
 
-    await test.step('completar el modelo y el checkpoint', async () => {
+    await test.step('complete the model and the checkpoint', async () => {
       await shell.goto(urls.workshop('rust', 'cache', 'explore'));
       await expect(systems.seal('Código verificado')).toHaveClass(/earned/);
       for (const key of ['A', 'B', 'C', 'A', 'D']) {
@@ -397,14 +397,14 @@ test.describe('the administration', () => {
     await adminPage.open();
     await expect(adminPage.table('Cuentas del taller, por nombre')).toBeVisible();
 
-    await test.step('buscar y filtrar cuentas', async () => {
+    await test.step('search and filter accounts', async () => {
       await adminPage.field('Buscar por nombre o email').fill(bystander.email);
       await adminPage.button('Buscar').click();
       await adminPage.field('Rol').selectOption({ label: 'Alumno' });
       await expect(adminPage.row(new RegExp(bystander.email))).toBeVisible();
     });
 
-    await test.step('deshabilitar, confirmando la contraseña', async () => {
+    await test.step('disable, confirming the password', async () => {
       issues.expectIssue(/status of 423/, 'el 423 de la primera acción sensible');
       await adminPage.button('Deshabilitar a Check').click();
       await adminPage
@@ -415,13 +415,13 @@ test.describe('the administration', () => {
       await expect(adminPage.notice('La cuenta de Check quedó deshabilitada.')).toBeVisible();
     });
 
-    await test.step('invitar por enlace', async () => {
+    await test.step('invite by link', async () => {
       await adminPage.invite([invited]);
       await expect(result.getByRole('listitem')).toContainText(invited);
       await closeResult();
     });
 
-    await test.step('reenviar la invitación', async () => {
+    await test.step('resend the invitation', async () => {
       await adminPage.button(`Reenviar la invitación de ${invited}`).click();
       await adminPage
         .dialog(`¿Generar un enlace nuevo para ${invited}?`)
@@ -431,7 +431,7 @@ test.describe('the administration', () => {
       await closeResult();
     });
 
-    await test.step('revocar la invitación', async () => {
+    await test.step('revoke the invitation', async () => {
       await adminPage.button(`Revocar la invitación de ${invited}`).click();
       await adminPage
         .dialog(`¿Revocar la invitación de ${invited}?`)
@@ -486,7 +486,7 @@ test.describe('another site', () => {
     const before = await sessionCookie();
     expect(before).toBeDefined();
 
-    await test.step('el formulario de otro sitio recibe 419 sin cookie', async () => {
+    await test.step('the form of another site gets 419 and no cookie', async () => {
       issues.expectIssue(/status of 419/, 'el 419 de la escritura de otro sitio');
       const rejected = page.waitForResponse('**/api/auth/logout');
       await page.goto(otherSiteUrl);
@@ -497,12 +497,12 @@ test.describe('another site', () => {
       await page.waitForURL('**/api/auth/logout');
     });
 
-    await test.step('la sesión sigue siendo la misma', async () => {
+    await test.step('the session is still the same', async () => {
       expect(await sessionCookie()).toBe(before);
       expect((await sessionUser())?.email).toBe(victim.email);
     });
 
-    await test.step('una escritura del mismo origen sigue funcionando', async () => {
+    await test.step('a write from the same origin still works', async () => {
       await openDocument(page, '/');
       const userId = String((await sessionUser())?.id);
       const status = await page.evaluate(
