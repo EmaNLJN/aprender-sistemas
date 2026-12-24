@@ -208,7 +208,10 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
       };
     },
     setTimeout: schedule,
-    clearTimeout: () => undefined,
+    clearTimeout: (handle?: number) => {
+      const index = timers.findIndex((timer) => timer.order === handle);
+      if (index !== -1) timers.splice(index, 1);
+    },
     requestAnimationFrame: (callback: () => void) => schedule(callback, 16),
     cancelAnimationFrame: () => undefined,
     setInterval: () => ++counters.intervals,
