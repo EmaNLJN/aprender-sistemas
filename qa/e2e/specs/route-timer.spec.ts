@@ -164,7 +164,7 @@ test.describe('the focus timer', () => {
     await page.clock.runFor(60_000);
 
     await shell.openFromMenu('metodo');
-    await method.resetAllProgress();
+    await method.resetEverything();
     await expect(shell.toast).toHaveText('Progreso reiniciado. Un nuevo comienzo.');
     await shell.openFromMenu('recorrido');
 
@@ -180,7 +180,7 @@ test.describe('the focus timer', () => {
   }) => {
     await shell.goto(urls.view('metodo'));
 
-    await method.resetAllProgress();
+    await method.resetEverything();
     await expect(shell.toast).toHaveText('Progreso reiniciado. Un nuevo comienzo.');
     await shell.openFromMenu('recorrido');
 

@@ -51,11 +51,6 @@ export class MethodPage {
     });
   }
 
-  async resetAllProgress(): Promise<void> {
-    await this.resetProgress().click();
-    await this.confirmReset().click();
-  }
-
   async resetEverything(password: string = E2E_PASSWORD): Promise<void> {
     await this.resetProgress().click();
     await this.password.fill(password);

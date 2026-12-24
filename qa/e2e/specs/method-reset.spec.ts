@@ -28,17 +28,14 @@ function focusPlace(method: MethodPage): Promise<'confirmation' | 'outside the d
 }
 
 test.describe('the confirmation', () => {
-  test('opens as a modal named «¿Borrar tu progreso?» and focuses its first button', async ({
+  test('opens as a modal named «¿Borrar tu progreso?» and focuses the password field', async ({
     shell,
     method,
   }) => {
     await shell.goto(urls.view('metodo'));
     await method.resetProgress().click();
     await expect(method.confirmation).toBeVisible();
-    await expect(method.confirmation).toContainText(
-      'Se borrarán los pasos, favoritos, notas, campaña, talleres de Sistemas y ejercicios del laboratorio de ambos lenguajes en este navegador. Podés exportarlos antes.',
-    );
-    await expect(method.keepProgress()).toBeFocused();
+    await expect(method.password).toBeFocused();
   });
 
   for (const [how, close] of [
@@ -89,8 +86,7 @@ test.describe('Borrar todo', () => {
     await storage.seed({ ...frozenProgress, 'taller-campaign-v1': '{roto' });
     await shell.goto(urls.view('metodo'));
     await expect(method.backupItem('taller-campaign-v1:respaldo')).toBeVisible();
-    await method.resetProgress().click();
-    await method.confirmReset().click();
+    await method.resetEverything();
     await expect(shell.toast).toHaveText(RESET_DONE);
     const stored = await storage.snapshot();
     const deleted = ['taller-campaign-v1', 'taller-systems-v1'];
@@ -114,8 +110,7 @@ test.describe('Borrar todo', () => {
   }) => {
     await storage.block();
     await shell.goto(urls.view('metodo'));
-    await method.resetProgress().click();
-    await method.confirmReset().click();
+    await method.resetEverything();
     await expect(shell.toast).toHaveText(RESET_DONE);
   });
 });

@@ -18,8 +18,7 @@ test('after a successful import the focus stays on «Importar una copia»', asyn
 
 test('after Borrar todo the focus goes back to «Borrar mi progreso»', async ({ shell, method }) => {
   await shell.goto(urls.view('metodo'));
-  await method.resetProgress().click();
-  await method.confirmReset().click();
+  await method.resetEverything();
   await expect(shell.toast).toHaveText(RESET_DONE);
   await expect(method.resetProgress()).toBeFocused();
 });
@@ -34,8 +33,7 @@ test('#note-state keeps its last text after importing and after Borrar todo', as
   await method.importFile(FROZEN_EXPORTS.d0e1b49);
   await expect(shell.toast).toHaveText(IMPORTED);
   await expect(method.noteState).toHaveText(SAVED);
-  await method.resetProgress().click();
-  await method.confirmReset().click();
+  await method.resetEverything();
   await expect(shell.toast).toHaveText(RESET_DONE);
   await expect(method.noteState).toHaveText(SAVED);
 });
