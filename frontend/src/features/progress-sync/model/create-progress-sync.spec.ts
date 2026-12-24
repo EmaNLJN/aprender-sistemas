@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { LabRecord, LabResultV1 } from '../../../entities/exercise';
 import type { ImportOutcome, SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
 import { createMemoryStorage, keysWithPrefix, type EnumerableStorage } from './account-space';
@@ -1356,7 +1356,7 @@ describe('the epoch each queued change was made in', () => {
       return { kind: 'failed', failure: { kind: 'epoch-mismatch' } };
     });
     markStep(local, 'rust-1-1');
-    await clock.advance(10_000);
+    await clock.advance(30_000);
 
     expect(sentIds(network).slice(1)).toEqual([before.id, after.id]);
     expect(engine.downloadEpochCopy()).toBeNull();
@@ -1592,6 +1592,400 @@ describe('when another tab says the account has news', () => {
     await clock.advance(10_000);
     expect(network.calls.sends).toEqual([]);
     expect(clock.pending()).toBe(0);
+  });
+});
+
+// No lock works across tabs here: two of them read the queue, both write it, and one write is lost.
+// Each document puts back what it queued and nobody has a reason to have taken.
+describe('an operation of this tab that another one wrote over', () => {
+  const QUEUE = 'taller-v2:41:cola';
+  const COPY = 'taller-v2:41:copia';
+  const emptyQueue = JSON.stringify({ format: 1, touchedAt: T1, operations: [] });
+  const queuedIn = (backing: EnumerableStorage): Operation[] =>
+    JSON.parse(backing.getItem(QUEUE)!).operations;
+  const reflect = (local: ReturnType<typeof fakeStores>, text: string) =>
+    local.edit('lab', (lab) => (lab.records['rust-01'] = { reflection: text }));
+
+  async function lost(overwrite: (mine: Operation) => unknown = () => null) {
+    const setup = await booted();
+    reflect(setup.local, 'Lo mío');
+    const [mine] = queuedIn(setup.backing);
+    const theirs = overwrite(mine);
+    setup.backing.setItem(QUEUE, theirs === null ? emptyQueue : JSON.stringify(theirs));
+    return { ...setup, mine };
+  }
+
+  it('is put back with its id and its date, shown and sent', async () => {
+    const { engine, network, clock, local, backing, mine } = await lost();
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing)).toEqual([mine]);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Lo mío');
+    await clock.advance(5_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[mine]]);
+  });
+
+  it('is put back before this tab writes the queue again', async () => {
+    const { local, backing, mine } = await lost();
+
+    markStep(local, 'rust-1-1');
+
+    expect(queuedIn(backing).map(({ id }) => id)).toContain(mine.id);
+  });
+
+  it('is put back before the page goes away', async () => {
+    const { engine, network, mine } = await lost();
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads[0].operations).toEqual([mine]);
+  });
+
+  const queueWith = (...operations: unknown[]) => ({
+    format: 1,
+    touchedAt: T1,
+    operations,
+  });
+
+  it('stays out when a newer change of the field is queued', async () => {
+    const newer = (mine: Operation) =>
+      queueWith({ ...mine, id: 'newer', at: '2026-10-28T12:00:09.000Z', text: 'Después' });
+    const { engine, backing } = await lost(newer);
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing).map(({ id }) => id)).toEqual(['newer']);
+  });
+
+  it('comes back beside a newer one when it carries a flag that only grows', async () => {
+    const { engine, local, backing } = await booted();
+    local.edit('lab', (lab) => (lab.records['rust-01'] = { assisted: true }));
+    const [mine] = queuedIn(backing);
+    const other = { ...mine, id: 'newer', at: '2026-10-28T12:00:09.000Z' };
+    backing.setItem(QUEUE, JSON.stringify(queueWith(other)));
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing).map(({ id }) => id)).toEqual([mine.id, 'newer']);
+  });
+
+  it.each([
+    { has: 'the field from the same moment', at: '2026-10-28T12:00:00.000Z', queued: 0 },
+    { has: 'an older value of the field', at: '2026-10-28T11:00:00.000Z', queued: 1 },
+  ])('is judged against the copy: it has $has', async ({ at, queued }) => {
+    const { engine, backing } = await booted().then(async (setup) => {
+      reflect(setup.local, 'Lo mío');
+      const areas = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'Lo mío', at } })],
+      });
+      setup.backing.setItem(COPY, JSON.stringify({ ...blankCopy(USER_ID), revision: 2, areas }));
+      setup.backing.setItem(QUEUE, emptyQueue);
+      return setup;
+    });
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing)).toHaveLength(queued);
+  });
+
+  // Gone from the queue while it travels: without it, the newer one would not be dated after it.
+  it('is put back while it travels, and the newer one is dated behind it', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let land = () => {};
+    network.transport.sendBatch = async (envelope, userId) => {
+      const answer = await send(envelope, userId);
+      if (network.calls.sends.length === 1) await new Promise<void>((resolve) => (land = resolve));
+      return answer;
+    };
+    reflect(local, 'Primero');
+    await clock.advance(2_000);
+    const [first] = queuedIn(backing);
+    const at = new Date(START + 500).toISOString();
+    const newer = { ...first, id: 'newer', at, text: 'Segundo' };
+    backing.setItem(QUEUE, JSON.stringify(queueWith(newer)));
+    engine.onSpaceChanged();
+    expect(queuedIn(backing).map(({ id }) => id)).toEqual([first.id, 'newer']);
+
+    await clock.advance(3_000);
+    land();
+    await clock.advance(0);
+
+    expect(queuedIn(backing).map((operation) => Date.parse(operation.at))).toEqual([START + 5_000]);
+  });
+
+  it('keeps the one typed last, however far ahead the other is dated', async () => {
+    const { engine, clock, local, backing } = await booted();
+    reflect(local, 'Lo último');
+    const [mine] = queuedIn(backing);
+    await clock.advance(100);
+    const ahead = { ...mine, id: 'older', at: new Date(START + 60_000).toISOString(), text: 'A' };
+    backing.setItem(
+      QUEUE,
+      JSON.stringify({ ...queueWith(ahead), typed: { older: START - 1_000 } }),
+    );
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing).map(({ id }) => id)).toEqual(['older', mine.id]);
+  });
+
+  it('stays out once this tab saw its answer', async () => {
+    const { engine, clock, local, backing } = await booted();
+    reflect(local, 'Lo mío');
+    await clock.advance(5_000);
+    backing.setItem(QUEUE, emptyQueue);
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing)).toEqual([]);
+  });
+
+  it('stays out when another tab set it aside for an older epoch', async () => {
+    const { engine, backing, mine } = await lost();
+    backing.setItem(
+      'taller-v2:41:copia-epoca',
+      JSON.stringify({ format: 1, epoch: 1, createdAt: T1, operations: [mine] }),
+    );
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing)).toEqual([]);
+  });
+
+  it('stays out after a «Borrar todo» done elsewhere', async () => {
+    const { engine, backing } = await lost();
+    backing.setItem(COPY, JSON.stringify({ ...blankCopy(USER_ID), epoch: 2 }));
+
+    engine.onSpaceChanged();
+
+    expect(queuedIn(backing)).toEqual([]);
+  });
+
+  it('is not written back over a space that was cleared by signing out', async () => {
+    const { engine, local, backing } = await booted();
+    reflect(local, 'Lo mío');
+    backing.removeItem(QUEUE);
+    backing.removeItem(COPY);
+
+    engine.onSpaceChanged();
+    engine.onPageHide();
+
+    expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
+  });
+
+  it('goes to the memory of this tab when another chose the shared computer', async () => {
+    const { engine, local, backing } = await booted();
+    reflect(local, 'Lo mío');
+    backing.removeItem(QUEUE);
+
+    engine.onSharedElsewhere();
+
+    expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 1 });
+    expect(keysWithPrefix(backing, 'taller-v2:41')).not.toContain(QUEUE);
+  });
+});
+
+// Every tab sees the queue; three of them sending each change would be three requests.
+describe('who sends what is queued', () => {
+  const QUEUE = 'taller-v2:41:cola';
+  const theirs = {
+    id: '00000000-0000-4000-8000-0000000000dd',
+    at: '2026-10-28T12:00:00.000Z',
+    type: 'route.mark',
+    kind: 'step',
+    itemKey: 'rust-1-2',
+    marked: true,
+  };
+  const queue = JSON.stringify({ format: 1, touchedAt: T1, operations: [theirs] });
+
+  it('leaves to the other tab what it queued, and sends it 10 s later as a backup', async () => {
+    const { engine, network, clock, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+
+    await clock.advance(9_999);
+    expect(network.calls.sends).toEqual([]);
+    await clock.advance(1);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[theirs]]);
+  });
+
+  it('sends nothing for it when the other tab did in time', async () => {
+    const { engine, network, clock, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+    await clock.advance(5_000);
+    backing.setItem(QUEUE, JSON.stringify({ format: 1, touchedAt: T1, operations: [] }));
+    engine.onSpaceChanged();
+
+    await clock.advance(60_000);
+
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('sends its own change at once even with one of another waiting', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+    markStep(local, 'rust-1-1');
+
+    await clock.advance(2_000);
+
+    expect(network.calls.sends[0].operations).toMatchObject([{ itemKey: 'rust-1-1' }]);
+  });
+
+  it('sends what another tab queued of a field before its own later change of it', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    const older = {
+      id: theirs.id,
+      at: theirs.at,
+      type: 'route.note',
+      language: 'rust',
+      field: 'next',
+      body: 'a',
+    };
+    backing.setItem(QUEUE, JSON.stringify({ format: 1, touchedAt: T1, operations: [older] }));
+    engine.onSpaceChanged();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    backing.setItem(
+      QUEUE,
+      JSON.stringify({
+        format: 1,
+        touchedAt: T1,
+        operations: [older],
+        travelling: {
+          [older.id]: clock.scheduler.now() + 30_000,
+        },
+      }),
+    );
+    local.edit('route', (route) => (route.notes.rust.next = 'ab'));
+
+    await clock.advance(2_000);
+
+    expect(network.calls.sends[0].operations).toMatchObject([{ body: 'a' }, { body: 'ab' }]);
+  });
+
+  // A stale tab that dated another one's change could put an old value ahead of a newer one.
+  it("does not date another tab's change behind one that is travelling", async () => {
+    const { engine, network, clock, backing } = await booted();
+    const later = { ...theirs, id: 'later', marked: false };
+    const travelling = { [theirs.id]: clock.scheduler.now() + 30_000 };
+    backing.setItem(
+      QUEUE,
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [theirs, later], travelling }),
+    );
+    engine.onSpaceChanged();
+
+    await clock.advance(12_000);
+
+    expect(network.calls.sends[0].operations.map(({ at }) => at)).toEqual([theirs.at, theirs.at]);
+  });
+
+  it('does not send it either as the page goes away', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+
+    engine.onPageHide();
+
+    expect(network.calls.unloads).toEqual([]);
+  });
+
+  it('sends everything before «Salir»', async () => {
+    const { engine, network, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+
+    expect(await engine.flushNow()).toEqual({ kind: 'sent' });
+    expect(network.calls.sends.at(-1)?.operations).toEqual([theirs]);
+  });
+});
+
+// A newer version of the workshop queued it, and this one is running again.
+describe('an operation of a kind this version does not know', () => {
+  const unknown = {
+    id: '00000000-0000-4000-8000-0000000000ee',
+    at: '2026-10-28T12:00:00.000Z',
+    type: 'future.thing',
+    thingId: 'x',
+  };
+
+  it('stays queued and is left alone, and the rest goes on', async () => {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const clock = fakeScheduler();
+    const local = fakeStores();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: clock.scheduler,
+      randomFill: countingFill(),
+    });
+    const { options, backing } = bootOptions();
+    options.space.setItem(
+      'cola',
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [unknown] }),
+    );
+
+    await engine.boot(options);
+    engine.start();
+    markStep(local, 'rust-1-1');
+    await clock.advance(60_000);
+
+    expect(engine.state.getState()).toMatchObject({
+      mode: 'browser',
+      status: 'synced',
+      unsentCount: 0,
+    });
+    expect(network.calls.sends.flatMap((envelope) => envelope.operations)).toMatchObject([
+      { itemKey: 'rust-1-1' },
+    ]);
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toEqual([unknown]);
+  });
+});
+
+// The other tab writes on each keystroke, and looking costs more the more the account holds.
+describe('a burst of notices from another tab', () => {
+  it('looks at the first one at once and at the rest together, 100 ms later', async () => {
+    const { engine, clock, backing } = await booted();
+    const look = vi.fn();
+    engine.state.subscribe(look);
+    const write = (revision: number) =>
+      backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), revision }));
+    write(1);
+    engine.onSpaceChanged();
+    const once = look.mock.calls.length;
+    for (const revision of [2, 3, 4]) {
+      write(revision);
+      engine.onSpaceChanged();
+    }
+    expect(look.mock.calls.length).toBe(once);
+
+    await clock.advance(100);
+
+    expect(look.mock.calls.length).toBe(2 * once);
+  });
+});
+
+// A tab that had not heard of the newer copy can write its older one over it.
+describe('an old copy written over a newer one', () => {
+  it('is put right by the next answer of a tab that knows more', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      return { ...answer, response: { ...answer.response, revision: 5 } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    backing.setItem('taller-v2:41:copia', JSON.stringify({ ...blankCopy(USER_ID), revision: 3 }));
+
+    engine.onNews();
+    await clock.advance(1_000);
+
+    expect(network.calls.sends.at(-1)?.knownRevision).toBe(5);
+    expect(JSON.parse(backing.getItem('taller-v2:41:copia')!).revision).toBe(5);
   });
 });
 
@@ -2431,10 +2825,11 @@ describe('Review Focus', () => {
     local.edit('route', (route) => (route.notes.rust.next = 'ab'));
     await flushB;
     await clock.advance(2_000);
-    const ids = network.calls.sends.flatMap((envelope) =>
-      envelope.operations.map((operation) => operation.id),
-    );
-    expect(new Set(ids).size).toBe(ids.length);
+    // Sending one again as it was is harmless (the server answers «duplicate»); its id with another
+    // content is what it refuses.
+    const sent = network.calls.sends.flatMap((envelope) => envelope.operations);
+    const contents = new Set(sent.map((operation) => JSON.stringify(operation)));
+    expect(contents.size).toBe(new Set(sent.map((operation) => operation.id)).size);
     expect(network.calls.sends.at(-1)?.operations.at(-1)).toMatchObject({
       type: 'route.note',
       body: 'ab',

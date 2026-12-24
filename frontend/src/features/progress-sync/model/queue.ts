@@ -80,6 +80,8 @@ export function dateFollowers(
   answered: readonly Operation[],
   onItsWay: ReadonlySet<string>,
   stamp: () => Stamp,
+  // Whether this document may date the operation: another tab dates its own.
+  mayDate: (operation: Operation) => boolean = () => true,
 ): readonly Operation[] {
   const earlierByField = new Map(answered.map((operation) => [fieldKeyOf(operation), operation]));
   const answeredIds = new Set(answered.map((operation) => operation.id));
@@ -89,7 +91,7 @@ export function dateFollowers(
     const key = fieldKeyOf(operation);
     const earlier = earlierByField.get(key);
     const next =
-      earlier === undefined || onItsWay.has(operation.id)
+      earlier === undefined || onItsWay.has(operation.id) || !mayDate(operation)
         ? operation
         : datedAfter(earlier, operation, onItsWay.has(earlier.id), stamp);
     moved ||= next !== operation;

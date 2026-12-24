@@ -17,12 +17,14 @@ import {
   pendingClocks,
   type PendingClocks,
 } from './apply-rows';
+import { onceABurst } from './burst';
 import { createClockWatch } from './clock-watch';
 import { applyOperations } from './converge';
 import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
-import { fieldKeyOf, type Operation, type OperationBody } from './operations';
+import { fieldKeyOf, isKnownOperation, type Operation, type OperationBody } from './operations';
+import { createOwnOperations, type Reasons } from './own-operations';
 import {
   AREA_NAMES,
   type ProgressAreaName,
@@ -30,7 +32,7 @@ import {
   type ProgressSnapshot,
 } from './progress-snapshot';
 import { dateFollowers, enqueue, nextBatch, settle, type Stamp } from './queue';
-import { operationsOfEpoch, stampEpochs } from './queue-epochs';
+import { operationsOfEpoch, stampEpochs, stampTyped } from './queue-epochs';
 import { reevaluate, unflaggedAnswers } from './reevaluate';
 import {
   emptyAreas,
@@ -39,10 +41,12 @@ import {
   type SyncResponse,
 } from './server-rows';
 import {
+  BACKUP_SEND_MS,
   MAX_BATCH_BYTES,
   MAX_BATCH_OPERATIONS,
   MAX_KEEPALIVE_BYTES,
   MINUTE_MS,
+  NOTICE_BURST_MS,
   PHOTO_WAIT_WITHOUT_COPY_MS,
   PHOTO_WAIT_WITH_COPY_MS,
   REQUEST_TIMEOUT_MS,
@@ -188,6 +192,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The areas whose next notice brings what another tab saved.
   const merging = new Set<ProgressAreaName>();
   let convergence: unknown = null;
+  const own = createOwnOperations();
+  // The queue was there when last looked at: gone now, another tab cleared the space.
+  let queueSeen = false;
+  // What was queued before this document booted, and when what another tab queued since was seen.
+  let leftovers: ReadonlySet<string> = new Set();
+  const theirsSince = new Map<string, number>();
+  let backup: unknown = null;
   // Fields the server refused: the stores keep what was typed until it is typed again.
   const refusedFields = new Set<string>();
   // The text of the copy and the queue as last looked at.
@@ -237,12 +248,39 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     at: nowIso(),
   });
 
-  function queueRecord(): QueueRecord {
-    return readQueue(opened().space) ?? blankQueue(new Date(scheduler.now()));
+  function reasonsToBeMissing(): Reasons {
+    const { space, userId } = opened();
+    const stored = readCopy(space, userId);
+    const aside = readEpochCopy(space)?.operations ?? [];
+    return {
+      epoch: stored?.epoch ?? (epochKnown ? copy.epoch : null),
+      setAside: new Set(aside.map((operation) => operation.id)),
+      areas: stored !== null && !knowsLess(stored, copy) ? stored.areas : copy.areas,
+      clockOffsetMs: copy.clockOffsetMs,
+      inFlight,
+    };
   }
 
+  // The queue as this document knows it should be: what is stored, plus what it queued and another
+  // tab wrote over.
+  function queueRecord(): QueueRecord {
+    const stored = readQueue(opened().space);
+    // Signing out and «Borrar todo» take the queue away: nothing of it goes back.
+    if (stored === null && queueSeen) own.clear();
+    queueSeen = stored !== null;
+    return own.restore(stored ?? blankQueue(new Date(scheduler.now())), reasonsToBeMissing);
+  }
+
+  // Writes back at once what another tab wrote over.
+  function heal(): void {
+    const stored = readQueue(opened().space)?.operations.length ?? 0;
+    if (queueRecord().operations.length > stored) updateQueue((record) => record);
+  }
+
+  const unsentOperations = (): Operation[] => queueRecord().operations.filter(isKnownOperation);
+
   function refreshCounts(): void {
-    const unsentCount = queueRecord().operations.length;
+    const unsentCount = unsentOperations().length;
     const inMemory = state.getState().mode !== 'browser';
     const epochCount = epochCopy?.operations.length ?? 0;
     patch({
@@ -276,14 +314,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   function updateQueue(change: (record: QueueRecord) => QueueRecord): void {
     const before = queueRecord();
     const changed = { ...change(before), touchedAt: nowIso() };
-    const next = stampEpochs(before, changed, epochOfNow());
+    const next = stampTyped(before, stampEpochs(before, changed, epochOfNow()), scheduler.now());
     const known = new Set(before.operations.map((operation) => operation.id));
     const added = next.operations.filter((operation) => !known.has(operation.id));
     clock.note(added, offsetKnown ? copy.clockOffsetMs : null);
+    for (const operation of next.operations) known.delete(operation.id);
+    own.forget(known);
+    own.remember(added, next);
     if (!writeRecord(opened().space, QUEUE_KEY, next)) {
       moveToMemory('blocked');
       writeRecord(opened().space, QUEUE_KEY, next);
     }
+    queueSeen = true;
     refreshCounts();
   }
 
@@ -596,7 +638,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const moved = adoptEpoch(read.photo, read.etag);
     schedule.answered();
     converge(moved);
-    const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
+    const status = unsentOperations().length === 0 ? 'synced' : 'pending';
     patch({ status });
     if (status === 'pending') schedule.sendSoon();
   }
@@ -662,7 +704,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // A request that may have reached the server: what was typed while it travelled must not lose to it.
   function dateQueuedFollowers(): void {
     const record = queueRecord();
-    const operations = dateFollowers(record.operations, [], onItsWay(record), stamp);
+    const operations = dateFollowers(record.operations, [], onItsWay(record), stamp, isMine);
     if (operations !== record.operations) updateQueue((latest) => ({ ...latest, operations }));
   }
 
@@ -716,7 +758,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     });
     projectAnswer(response.changes, answered, refused);
     const rejectedCount = state.getState().rejectedCount + refused.length;
-    const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
+    const status = unsentOperations().length === 0 ? 'synced' : 'pending';
     patch({
       clockSkewMs: sentAtMs - Date.parse(response.serverTime),
       rejectedCount,
@@ -755,7 +797,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     over();
     // Another tab already moved on from the epoch this request was refused for.
     if (outcome.kind === 'failed' && outcome.failure.kind === 'epoch-mismatch') {
-      onSpaceChanged();
+      lookAtSpace();
       if (copy.epoch > sentEpoch) {
         schedule.sendSoon();
         return;
@@ -769,8 +811,49 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     await handleFailure(outcome.failure);
   }
 
-  async function flush(asks: boolean): Promise<void> {
-    onSpaceChanged();
+  // Notes what another tab queued, to leave it to that tab for a while.
+  function noteTheirs(): void {
+    for (const { id } of currentOperations()) {
+      if (own.has(id) || leftovers.has(id) || theirsSince.has(id)) continue;
+      theirsSince.set(id, scheduler.now());
+    }
+  }
+
+  // What this document queued, or found queued when it booted: nobody else looks after it.
+  const isMine = ({ id }: Operation): boolean => own.has(id) || !theirsSince.has(id);
+
+  function isDue({ id }: Operation): boolean {
+    const since = theirsSince.get(id);
+    return own.has(id) || since === undefined || scheduler.now() - since >= BACKUP_SEND_MS;
+  }
+
+  // What this tab may send now: what is due, and before it whatever of the same field waits, so the
+  // server gets a field in the order it was typed.
+  function dueNow(queued: readonly Operation[]): Operation[] {
+    const fields = new Set<string>();
+    const due = [...queued].reverse().filter((operation) => {
+      const key = fieldKeyOf(operation);
+      if (isDue(operation)) fields.add(key);
+      return fields.has(key);
+    });
+    return due.reverse();
+  }
+
+  // One timer for what is still left to its author.
+  function sendAsBackup(held: readonly Operation[]): void {
+    if (backup !== null || held.length === 0) return;
+    const first = Math.min(...held.map(({ id }) => theirsSince.get(id) as number));
+    backup = scheduler.setTimeout(
+      () => {
+        backup = null;
+        void flush(false);
+      },
+      first + BACKUP_SEND_MS - scheduler.now(),
+    );
+  }
+
+  async function flush(asks: boolean, everything = false): Promise<void> {
+    lookAtSpace();
     if (!canSend()) return;
     if (schedule.waitMs() > 0) {
       schedule.postpone(asks);
@@ -782,9 +865,15 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       await sending.finally(() => (sending = null));
       return;
     }
+    await sendQueued(asks, everything);
+  }
+
+  async function sendQueued(asks: boolean, everything: boolean): Promise<void> {
     // Another tab's request may have landed since this queue was last dated.
     dateQueuedFollowers();
-    const waiting = currentOperations();
+    const queued = currentOperations();
+    const waiting = everything ? queued : dueNow(queued);
+    sendAsBackup(queued.filter((operation) => !waiting.includes(operation)));
     // After a jump of the clock, an empty request first: its answer says whether to move the dates.
     const jumped = clock.jumped(waiting);
     const batch = jumped
@@ -822,18 +911,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // One request of «Salir», and whether it got anywhere: learning the epoch or the time of the
   // server sends nothing and is not giving up.
   async function flushOnce(): Promise<boolean> {
-    const before = queueRecord().operations.length;
+    const before = unsentOperations().length;
     const knewEpoch = epochKnown;
     const askedTheTime = clock.jumped(currentOperations());
-    await flush(false);
+    await flush(false, true);
     const learnedEpoch = !knewEpoch && epochKnown;
-    return learnedEpoch || askedTheTime || queueRecord().operations.length < before;
+    return learnedEpoch || askedTheTime || unsentOperations().length < before;
   }
 
   async function flushNow(): Promise<FlushOutcome> {
     if (session === null) return { kind: 'sent' };
     if (await gaveUpOnItsWay()) return leftReason();
-    while (queueRecord().operations.length > 0) {
+    while (unsentOperations().length > 0) {
       if (!canSend()) return leftReason();
       const progressed = await flushOnce();
       const { status } = state.getState();
@@ -921,6 +1010,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         },
       });
     baseline = readAll();
+    leftovers = new Set(queueRecord().operations.map((operation) => operation.id));
     dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
     converge(moved);
@@ -929,7 +1019,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     // A boot that stopped (403, another account) has no good answer to report: the status stays.
     if (state.getState().status === null && !stopped)
       patch({
-        status: queueRecord().operations.length === 0 ? 'synced' : 'pending',
+        status: unsentOperations().length === 0 ? 'synced' : 'pending',
       });
   }
 
@@ -993,13 +1083,15 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
   }
 
-  function onSpaceChanged(): void {
+  function lookAtSpace(): void {
     if (!booted || stopped || erasing || state.getState().busy === 'reset') return;
     const text = spaceText();
     if (text === seenSpace) return;
     seenSpace = text;
     const previous = copy.epoch;
     const moved = adoptStoredCopy();
+    noteTheirs();
+    heal();
     const aside = setAside(madeBefore(copy.epoch, false), previous);
     if (moved || aside) {
       epochCopy = readEpochCopy(opened().space) ?? epochCopy;
@@ -1008,6 +1100,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     converge(moved);
     followQueue();
   }
+
+  const onSpaceChanged = onceABurst(scheduler, NOTICE_BURST_MS, lookAtSpace);
 
   // What the browser holds goes away with the choice: the queue, the copy and the older epoch stay
   // in the memory of this document.
@@ -1031,7 +1125,10 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (booted) askSoonForNews();
     },
     onSharedElsewhere() {
-      if (session !== null && state.getState().mode !== 'shared') moveOutOfBrowser();
+      if (session === null || state.getState().mode === 'shared') return;
+      // The other tab cleared the browser: what this one queued goes on here, not away with it.
+      queueSeen = false;
+      moveOutOfBrowser();
     },
     isRunning: () => session !== null,
     boot,
@@ -1047,7 +1144,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (state.getState().status === 'offline') schedule.askSoon();
     },
     onVisible() {
-      onSpaceChanged();
+      lookAtSpace();
       if (scheduler.now() - lastContactAt > MINUTE_MS) void flush(true);
     },
     onHidden() {
@@ -1058,7 +1155,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (!epochKnown || epochMovedWithoutPhoto) return;
       dateQueuedFollowers();
       if (clock.jumped(currentOperations())) return;
-      const batch = nextBatch(currentOperations(), new Set(), {
+      const batch = nextBatch(dueNow(currentOperations()), new Set(), {
         maxOperations: MAX_BATCH_OPERATIONS,
         maxBytes: MAX_KEEPALIVE_BYTES,
       });
@@ -1076,6 +1173,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         return;
       }
       discarded = true;
+      own.clear();
       epochCopy = readEpochCopy(space) ?? epochCopy;
       space.clear();
       if (epochCopy !== null && state.getState().mode === 'browser')
@@ -1137,6 +1235,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     exclusive,
     beginOwnReset() {
       erasing = true;
+      own.clear();
       // Answers to requests made until now say nothing about what is left.
       resets += 1;
     },
