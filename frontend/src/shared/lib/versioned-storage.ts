@@ -190,7 +190,8 @@ export function openVersionedStore<T>(
       const text = JSON.stringify(toSave);
       storage.setItem(key, text);
       lastText = text;
-      return { saved: true, state: toSave };
+      // Once the progress moved to memory, what is written here is not saved in the browser.
+      return { saved: persists(), state: toSave };
     } catch {
       return { saved: false, state: toSave };
     }
