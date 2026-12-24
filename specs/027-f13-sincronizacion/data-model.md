@@ -98,8 +98,11 @@ Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir
 | `offline` | no hay conexión con el taller |
 | `signed-out` | tu sesión venció |
 | `error`, `outdated` | el taller no responde |
-| `account-changed`, con `accountMismatch` | Sin pregunta: `choose` responde `keep`, y el 409 del cierre ofrece «Recargar» sin descartar nada. Cuando exista el diálogo de cuenta distinta, pasa a `stay` |
-| `account-changed`, sin `accountMismatch` | el taller no responde |
+| `account-changed` | la sesión cambió de cuenta |
+
+Con otra cuenta en la sesión y lo que quedó en el navegador, no hay pregunta: `choose` responde `keep` y el 409 del cierre ofrece «Recargar» sin descartar nada. En memoria sí la hay, y «Salir sin enviarlos» borra el espacio aunque el cierre reciba el 409.
+
+La pregunta sigue al motor: la cantidad, el motivo y las opciones cambian mientras está abierta, y si todo llegó, la salida sigue sola. «Descargar una copia» aclara que el taller no la puede volver a importar, y Método rechaza ese archivo.
 
 ## 7. La confirmación al cerrar
 
