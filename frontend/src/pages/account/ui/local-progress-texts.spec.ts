@@ -95,6 +95,10 @@ describe('reasonText', () => {
     ]);
   });
 
+  it('says that this version does not recognize what only the browser left out', () => {
+    expect(reasonText('not_recognized')).toBe('esta versión del taller no lo reconoce');
+  });
+
   it('shows a reason it does not know as it came', () => {
     expect(reasonText('otro_motivo')).toBe('otro_motivo');
   });

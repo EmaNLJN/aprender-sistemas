@@ -51,6 +51,7 @@ const REASONS: Readonly<Record<string, string>> = {
   contradicts_transport_error: 'contradice un error de conexión',
   replacement_character: 'tenía caracteres que no se podían leer',
   newer_value_kept: 'tu cuenta tenía un valor más nuevo',
+  not_recognized: 'esta versión del taller no lo reconoce',
   server_attempt_kept: 'tu cuenta tenía un intento del servidor',
 };
 

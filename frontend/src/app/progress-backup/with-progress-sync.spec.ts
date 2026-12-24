@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   ProgressBackup,
+  ProgressImportPlan,
   ResetConfirmation,
   ResetOutcome,
   ServerResetResult,
@@ -84,6 +85,32 @@ describe('withProgressSync', () => {
     const plan = backup.planImport('{"version":1}');
     expect(await backup.applyImport(plan)).toEqual({ notice: IMPORTED_BY_SERVER });
     expect(events).toEqual(['server import {"version":1}']);
+  });
+
+  it.each([
+    {
+      said: 'the import went through',
+      notice: IMPORTED_BY_SERVER,
+      omitted: ` Se omitieron datos que esta versión no reconoce: recorrido, laboratorio, Sistemas.`,
+    },
+    { said: 'the import failed', notice: 'No se importó la copia.', omitted: '' },
+  ])('says what the file lost only when $said (ADR 0003)', async ({ notice, omitted }) => {
+    const plan: ProgressImportPlan = {
+      route: { state: {} as never, lossy: true },
+      sections: [
+        { area: 'Sistemas', source: {} as never, plan: { lossy: true } },
+        { area: 'campaña', source: {} as never, plan: { lossy: false } },
+        { area: 'laboratorio', source: {} as never, plan: { lossy: true } },
+      ],
+    };
+    const backup = withProgressSync(
+      { ...fakeBackup([]), planImport: () => plan },
+      { ...fakeSync([]), importFile: async () => notice },
+    );
+
+    expect(await backup.applyImport(backup.planImport('{}'))).toEqual({
+      notice: notice + omitted,
+    });
   });
 
   it('resets under the guard and then lets the engine close the reset', async () => {

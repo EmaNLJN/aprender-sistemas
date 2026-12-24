@@ -22,7 +22,7 @@ export type { ProgressContext, ProgressSnapshot } from './model/progress-snapsho
 export { LANGUAGES, type Language } from './model/operations';
 export { readV1Candidate } from './model/v1-import';
 export type { V1Keys, V1Parsers } from './model/v1-import';
-export { BUSY } from './model/sync-texts';
+export { BUSY, IMPORTED } from './model/sync-texts';
 export { ProgressSyncContext, useProgressSync } from './ui/progress-sync-context';
 export type {
   AccountMismatch,
