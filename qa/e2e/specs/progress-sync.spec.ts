@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures';
 import { EMPTY_AREAS, STUDENT, errorBody } from '../lib/api-contract';
+import { RUST_01 } from '../lib/compiler-results';
 import { frozenProgress } from '../lib/curriculum';
 import { urls } from '../lib/urls';
 
@@ -23,6 +24,27 @@ const MARKED = {
   quiz: [],
   notes: [],
 };
+
+function exerciseRow(exerciseId: string, attemptCount: number) {
+  return {
+    exerciseId,
+    revision: 1,
+    prediction: null,
+    predictionCorrect: { value: false, at: null },
+    assisted: false,
+    solutionSeen: false,
+    hintsRevealed: null,
+    reflection: null,
+    customTest: null,
+    review: null,
+    solvedAt: null,
+    serverSolvedAt: null,
+    proof: null,
+    lastAttempt: null,
+    attemptCount,
+    legacyAttempts: 0,
+  };
+}
 
 function photo(overrides: Record<string, unknown> = {}) {
   return {
@@ -214,4 +236,64 @@ test('«Salir» sends what was pending before it signs out, and leaves nothing o
   const order = api.calls.filter((call) => call.method === 'POST').map((call) => call.path);
   expect(order.slice(0, 2)).toEqual(['/api/sync', '/api/auth/logout']);
   await expect.poll(async () => progressKeys(await storage.rawSnapshot())).toEqual([]);
+});
+
+test('«Borrar todo» clears the account space and leaves the v1 keys of the browser (FR-074)', async ({
+  shell,
+  method,
+  progressQuestion,
+  storage,
+}) => {
+  await storage.seed(frozenProgress);
+  await storage.seedRaw(frozenProgress);
+  await shell.goto(urls.view('metodo'));
+  await progressQuestion.button('No es mío').click();
+  await method.resetEverything();
+  await expect(shell.toast).toHaveText('Progreso reiniciado. Un nuevo comienzo.');
+  const stored = await storage.rawSnapshot();
+  for (const [key, text] of Object.entries(frozenProgress)) expect(stored[key]).toBe(text);
+  // The shell saves again which language it shows; nothing of the progress stays with it.
+  const left = Object.entries(stored).filter(([key]) => key.startsWith(`${SPACE}taller-`));
+  expect(left.map(([key]) => key)).toEqual([`${SPACE}taller-learning-v1`]);
+  expect(JSON.parse(left[0]?.[1] ?? 'null')).toEqual({
+    version: 1,
+    language: 'rust',
+    completed: [],
+    milestones: [],
+    favorites: [],
+    quizAnswers: {},
+    notes: { rust: { learned: '', next: '' }, go: { learned: '', next: '' } },
+    minutes: 25,
+  });
+});
+
+test('after a run, the review shows the attempts that the server counted (D1c-6)', async ({
+  shell,
+  lab,
+  compiler,
+  api,
+}) => {
+  api.on(PHOTO, () => photo({ revision: 1, exercises: [exerciseRow(RUST_01.id, 2)] }));
+  api.on(SYNC, (call) => {
+    const { epoch, sentAt, operations } = call.body as {
+      epoch: number;
+      sentAt: string;
+      operations: { id: string }[];
+    };
+    return {
+      status: 200,
+      json: {
+        epoch,
+        revision: 2,
+        serverTime: sentAt,
+        contentVersion: api.contentVersion,
+        results: operations.map(({ id }) => ({ id, status: 'applied' })),
+        changes: { full: false, ...EMPTY_AREAS, exercises: [exerciseRow(RUST_01.id, 3)] },
+      },
+    };
+  });
+  await compiler.answer(RUST_01, 'passed');
+  await shell.goto(urls.exercise(RUST_01.id, 'code'));
+  await lab.runCode();
+  await expect(lab.review()).toContainText('3 intentos. Revisar es parte de aprender.');
 });
