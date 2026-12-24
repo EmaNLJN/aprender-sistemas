@@ -401,3 +401,19 @@ Buena parte de esos tiempos es de los 40 navegadores que comparten la máquina c
 **A mano, con un alta real:** 17 porciones la primera vez, ninguna con encabezados de un pedido que modifica; sólo la sesión en cada recarga; el aviso con la fecha si PHP está detenido, fuera de `#main` y sin desbordar a 390 px; la copia borrada al salir y la vista de error después; y la invitación que sigue en pie después de un arranque sin servidor y «Reintentar». `/content/` da 404 y la imagen sólo lleva `index.html` y los avisos (SC-009).
 
 **Un hallazgo: el PHP que se va.** Nginx guarda 10 s la dirección de `php`. Si el contenedor desaparece en ese rato, la conexión colgaba hasta 60 s y el arranque agotaba sus 20 s antes de usar la copia. Con `fastcgi_connect_timeout 5s`, los mismos 8 pedidos de la prueba responden 504 a los 5,0 s. Pasados los 10 s, Nginx ya respondía 502 al instante.
+
+## La revisión adversarial (2026-12-24)
+
+Encontró cinco defectos, corregidos antes del PR, cada uno con su prueba:
+
+- **Safari:** WebKit no actualiza `Content-Version` cuando su caché HTTP revalida con un 304. Sin copia y después de un import, las tres rondas fallaban siempre. Las porciones van con `cache: 'no-store'`, y las recibidas quedan en memoria como validadores entre rondas e intentos: sin eso, una red de 110 kbit/s no terminaba nunca. Verificado en el código de WebKit y emulando la regla en Chromium; en un Safari real, no.
+- **Pantalla en blanco** durante la espera de un 429 de la sesión: «Conectando…» cubre toda la lectura.
+- **Una copia dañada** con la versión vigente dejaba la página en blanco para siempre: el error de las vistas borra la copia y ofrece recargar.
+- **«Salir» no era definitivo** con otra pestaña cargando: una marca en el almacén, comparada dentro de la transacción de escritura, impide que la copia vuelva.
+- **Un 401 con otra porción lenta** esperaba a la lenta: corta la ronda. Después del ingreso empieza un tope entero (FR-010).
+
+La copia que nadie puede leer porque IndexedDB no contesta (Safari viejo) se espera una sola vez, 3 s.
+
+**Lo que queda:** dos pestañas que publican casi a la vez pueden terminar sin copia, y el arranque siguiente la guarda. Un daño del contenido que sólo rompa una vista posterior, y no el arranque, no borra la copia.
+
+Después de los arreglos, el arranque con PHP recién detenido abre la copia a los 5,4 s, contra 20,6 s antes.
