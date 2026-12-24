@@ -8,6 +8,7 @@ import { CampaignPage } from '../pages/campaign';
 import { LabPage } from '../pages/lab';
 import { LibraryPage } from '../pages/library';
 import { MethodPage } from '../pages/method';
+import { ProgressQuestionPage } from '../pages/progress-question';
 import { ProjectPage } from '../pages/project';
 import { RoutePage } from '../pages/route';
 import { ShellPage } from '../pages/shell';
@@ -37,6 +38,7 @@ interface Fixtures {
   library: LibraryPage;
   project: ProjectPage;
   method: MethodPage;
+  progressQuestion: ProgressQuestionPage;
   access: AccessPage;
   account: AccountPage;
   admin: AdminPage;
@@ -80,6 +82,7 @@ export const test = base.extend<Fixtures & Options>({
   library: async ({ page }, use) => use(new LibraryPage(page)),
   project: async ({ page }, use) => use(new ProjectPage(page)),
   method: async ({ page }, use) => use(new MethodPage(page)),
+  progressQuestion: async ({ page }, use) => use(new ProgressQuestionPage(page)),
   account: async ({ page }, use) => use(new AccountPage(page)),
   admin: async ({ page, account }, use) => use(new AdminPage(page, account)),
   access: async ({ page }, use) => use(new AccessPage(page)),
