@@ -8,7 +8,14 @@ import {
   type EnumerableStorage,
   type SpaceStorage,
 } from './account-space';
-import { applyRows, holding, onlyFields, pendingClocks, type PendingClocks } from './apply-rows';
+import {
+  applyRows,
+  holding,
+  keepViewChoices,
+  onlyFields,
+  pendingClocks,
+  type PendingClocks,
+} from './apply-rows';
 import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
@@ -162,6 +169,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The epoch comes from a stored copy or from a photo: nothing is sent before one of them says it.
   let epochKnown = false;
   let copyStored = false;
+  // From the end of the boot the views are open.
+  let booted = false;
   let epochMovedWithoutPhoto = false;
   // Counts the own «Borrar todo»: an answer to a request made before the last one says nothing.
   let resets = 0;
@@ -321,6 +330,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       clocksOver(pendingClocks(queueRecord().operations, copy.clockOffsetMs)),
       context,
     );
+    if (booted) keepViewChoices(next, current);
     suppressed += 1;
     try {
       for (const area of AREA_NAMES) {
@@ -748,6 +758,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
     project(copy.areas, moved);
+    booted = true;
     refreshCounts();
     // A boot that stopped (403, another account) has no good answer to report: the status stays.
     if (state.getState().status === null && !stopped)

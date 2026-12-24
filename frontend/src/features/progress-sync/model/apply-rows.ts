@@ -291,6 +291,13 @@ function applyPreferences(
   }
 }
 
+// An open view does not follow a change of these: it would show one language and write in the other.
+export function keepViewChoices(next: ProgressSnapshot, shown: ProgressSnapshot): void {
+  next.route.language = shown.route.language;
+  next.route.minutes = shown.route.minutes;
+  next.lab.selected = shown.lab.selected;
+}
+
 // Risk 7 of A3: rows the published content does not know stay in the copy.
 export function applyRows(
   snapshot: ProgressSnapshot,

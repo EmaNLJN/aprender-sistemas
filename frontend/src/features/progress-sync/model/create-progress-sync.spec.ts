@@ -18,6 +18,7 @@ import {
 import type { Operation } from './operations';
 import { emptyAreas, type ExerciseRow } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
+import { blankCopy } from './sync-records';
 import { BUSY, IMPORTED, IMPORT_UNREACHABLE, IMPORT_UNREADABLE, NOT_IMPORTED } from './sync-texts';
 import { readV1Candidate, type V1Candidate } from './v1-import';
 
@@ -851,6 +852,97 @@ describe('a result of the server saved in the lab', () => {
     await clock.advance(0);
     expect(network.calls.sends).toHaveLength(2);
     expect(engine.exerciseSummary('rust-01')?.attemptCount).toBe(3);
+  });
+});
+
+// A view already open does not follow a change of these: it would show one language and write in the
+// other. The copy keeps them for the next boot.
+describe('the preferences of another device, with the workshop open', () => {
+  const preferences = {
+    routeLanguage: { value: 'go', at: T1 },
+    focusMinutes: { value: 45, at: T1 },
+    labSelected: { rust: { value: 'rust-02', at: T1 }, go: { value: 'go-01', at: T1 } },
+    revision: 1,
+  } as const;
+
+  function chosenIn(local: ReturnType<typeof fakeStores>) {
+    const { route, lab } = local.snapshot;
+    return { language: route.language, minutes: route.minutes, selected: lab.selected };
+  }
+
+  it('stay out of the stores until the next boot', async () => {
+    const { network, clock, local, backing } = await booted();
+    const before = structuredClone(chosenIn(local));
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({ preferences });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+    expect(chosenIn(local)).toEqual(before);
+    expect(network.calls.sends).toHaveLength(1);
+
+    network.reads.push({ kind: 'not-modified' });
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await reopened.boot(bootOptions({}, backing).options);
+    expect(chosenIn(local)).toEqual({
+      language: 'go',
+      minutes: 45,
+      selected: { rust: 'rust-02', go: 'go-01' },
+    });
+  });
+
+  it('stay as they are when another device deletes everything', async () => {
+    const { engine, network, clock, local } = await booted();
+    local.edit('route', (route) => {
+      route.language = 'go';
+      route.minutes = 45;
+      route.completed.push('rust-1-1');
+    });
+    local.edit('lab', (lab) => (lab.selected = { rust: 'rust-02', go: null }));
+    await clock.advance(10_000);
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    markStep(local, 'rust-1-2');
+    await clock.advance(10_000);
+    expect(local.snapshot.route.completed).toEqual([]);
+    expect(chosenIn(local)).toEqual({
+      language: 'go',
+      minutes: 45,
+      selected: { rust: 'rust-02', go: null },
+    });
+    expect(engine.state.getState()).toMatchObject({ unsentCount: 0, status: 'synced' });
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('are applied by the boot that finds a new epoch', async () => {
+    const { network, local, backing } = await booted();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1, areas: areasWith({ preferences }) }),
+      etag: null,
+    });
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions({}, backing);
+    options.space.setItem('copia', JSON.stringify({ ...blankCopy(USER_ID), revision: 1 }));
+    await reopened.boot(options);
+    expect(chosenIn(local)).toMatchObject({ language: 'go', minutes: 45 });
   });
 });
 
