@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { loadAppShell, loadGuideContent, type AppShellRouteStore } from './legacy-sources.ts';
+import {
+  loadAppShell,
+  loadGuideContent,
+  type AppShellModule,
+  type AppShellRouteStore,
+  type ShellProgressBackup,
+} from './legacy-sources.ts';
 import { APP_ADAPTER_METHODS, APP_ADAPTER_NAMES, type AdapterName } from './app-adapters.ts';
 import { FakeBlob, FakeElement } from './fake-dom.ts';
 
@@ -17,9 +23,6 @@ export interface Harness {
   context: vm.Context;
   elements: Record<string, FakeElement>;
   calls: string[];
-  callArgs: Record<string, unknown>;
-  // Lo que la app registró con console.error.
-  errors: string[];
   blobs: FakeBlob[];
   revoked: string[];
   timers: Timer[];
@@ -31,6 +34,9 @@ export interface Harness {
   storedState(): Record<string, unknown>;
   intervalCount(): number;
   listenerCount(): number;
+  shell: AppShellModule | null;
+  writeNote(field: 'learned' | 'next', value: string): void;
+  resetRoute(): void;
 }
 
 export type ModuleKey = 'lab' | 'campaign' | 'systems';
@@ -41,30 +47,12 @@ export interface HarnessOptions {
   stored?: unknown;
   storedRaw?: string;
   blocked?: boolean;
-  // El acceso mismo a `localStorage` lanza (navegador con el almacenamiento deshabilitado).
-  storageInaccessible?: boolean;
   // Lecturas válidas pero setItem lanza (cuota llena, modo privado).
   writesBlocked?: boolean;
   backup?: string;
   // Claves extra del almacenamiento (por ejemplo, las demás ranuras de respaldo).
   extraStorage?: Record<string, string>;
   warnings?: Partial<Record<ModuleKey, string>>;
-  // El plan o la aplicación de la sección lanzan este mensaje.
-  failPlan?: Partial<Record<ModuleKey, string>>;
-  failApply?: Partial<Record<ModuleKey, string>>;
-  // El plan de la sección informa que la normalización quitó datos.
-  lossy?: Partial<Record<ModuleKey, boolean>>;
-  // Resultado de reset de cada adaptador (por defecto, borrado completo).
-  resets?: Partial<Record<ModuleKey, boolean>>;
-  // Ranuras de respaldo que publica cada adaptador; la lista es mutable a propósito.
-  backups?: Partial<Record<ModuleKey, { key: string; text: string }[]>>;
-  // Campaña o Sistemas lanzan al sincronizar los sellos del laboratorio importado.
-  failSync?: boolean;
-  // Sólo la sincronización de Sistemas lanza; la de campaña funciona.
-  failSystemsSync?: boolean;
-  // Valor que devuelve applyImport de la sección (por defecto, true: se guardó).
-  applyResults?: Partial<Record<ModuleKey, boolean>>;
-  asyncAdapters?: boolean;
 }
 
 const ids = [
@@ -76,14 +64,7 @@ const ids = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'confirm-dialog',
-  'cancel-reset',
-  'confirm-reset',
-  'import-file',
   'export-progress',
-  // La bitácora (notas) los usa al guardar.
-  'note-state',
-  'tutor-prompt',
 ];
 
 // Datos controlados que devuelven los adaptadores al exportar.
@@ -96,71 +77,21 @@ export const systemsExport = { version: 1, marker: 'systems', workshops: {} };
 type Behavior = (...args: unknown[]) => unknown;
 
 function fakeAdapters(
-  record: (name: string, args?: unknown[]) => void,
+  record: (name: string) => void,
   options: HarnessOptions,
 ): Record<AdapterName, Record<string, Behavior>> {
-  const failure = (kind: 'failPlan' | 'failApply', key: ModuleKey) => {
-    const message = options[kind]?.[key];
-    if (message) throw new Error(message);
-  };
-  const planFor = (key: ModuleKey): Behavior => {
-    return (raw) => {
-      failure('failPlan', key);
-      return { state: raw, lossy: options.lossy?.[key] ?? false };
-    };
-  };
-  const applyFor = (key: ModuleKey): Behavior => {
-    return () => {
-      failure('failApply', key);
-      return options.applyResults?.[key] ?? true;
-    };
-  };
-  const asPromise = (behavior: Behavior): Behavior =>
-    options.asyncAdapters ? (...args) => Promise.resolve(behavior(...args)) : behavior;
-  const backupsFor =
-    (key: ModuleKey): Behavior =>
-    () =>
-      options.backups?.[key] ?? [];
-  const syncBehavior: Behavior = () => {
-    if (options.failSync) throw new Error('sync falló');
-  };
-  const behaviors: Record<AdapterName, Record<string, Behavior>> = {
+  const behaviors: Partial<Record<AdapterName, Record<string, Behavior>>> = {
     TallerLab: {
       exportState: () => labExport,
-      planImport: planFor('lab'),
-      applyImport: asPromise(applyFor('lab')),
-      reset: asPromise(() => options.resets?.lab ?? true),
-      backups: backupsFor('lab'),
       loadWarning: () => options.warnings?.lab ?? '',
       getExercises: () => [],
     },
-    TallerAtlas: {},
-    TallerRoute: {},
-    TallerLibrary: {},
-    TallerProjectPage: {},
-    TallerCampaign: { sync: syncBehavior },
-    TallerSystems: {
-      init: () => ({ loadWarning: options.warnings?.systems ?? '' }),
-      sync: () => {
-        if (options.failSystemsSync) throw new Error('sync de Sistemas falló');
-        syncBehavior();
-      },
-    },
+    TallerSystems: { init: () => ({ loadWarning: options.warnings?.systems ?? '' }) },
     TallerCampaignEngine: {
       init: () => ({ loadWarning: options.warnings?.campaign ?? '' }),
       exportState: () => campaignExport,
-      planImport: planFor('campaign'),
-      applyImport: asPromise(applyFor('campaign')),
-      reset: asPromise(() => ({ removed: options.resets?.campaign ?? true })),
-      backups: backupsFor('campaign'),
     },
-    TallerSystemsEngine: {
-      exportState: () => systemsExport,
-      planImport: planFor('systems'),
-      applyImport: asPromise(applyFor('systems')),
-      reset: asPromise(() => ({ removed: options.resets?.systems ?? true })),
-      backups: backupsFor('systems'),
-    },
+    TallerSystemsEngine: { exportState: () => systemsExport },
   };
   const fakes = {} as Record<AdapterName, Record<string, Behavior>>;
   for (const name of APP_ADAPTER_NAMES) {
@@ -168,8 +99,8 @@ function fakeAdapters(
     fakes[name] = {};
     for (const method of APP_ADAPTER_METHODS[name]) {
       fakes[name][method] = (...args) => {
-        record(`${prefix}.${method}`, args);
-        return behaviors[name][method]?.(...args);
+        record(`${prefix}.${method}`);
+        return behaviors[name]?.[method]?.(...args);
       };
     }
   }
@@ -190,7 +121,6 @@ export function createHarness(options: HarnessOptions = {}): Harness {
   const elements: Record<string, FakeElement> = {};
   for (const id of ids) elements[id] = new FakeElement('div', id);
   elements['skip-link'] = new FakeElement('a');
-  elements['import-file'] = new FakeElement('input', 'import-file');
   const languageButtons = ['rust', 'go'].map((language) => {
     const button = new FakeElement('button');
     button.dataset.language = language;
@@ -207,8 +137,6 @@ export function createHarness(options: HarnessOptions = {}): Harness {
   const revoked: string[] = [];
   const timers: Timer[] = [];
   const calls: string[] = [];
-  const callArgs: Record<string, unknown> = {};
-  const errors: string[] = [];
   const storage = initialStorage(options);
   const counters = { intervals: 0, windowListeners: 0 };
 
@@ -259,10 +187,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
     hash: options.hash ?? '',
     href: `http://taller.test/${options.search ?? ''}${options.hash ?? ''}`,
   };
-  const record = (name: string, args: unknown[] = []): void => {
-    calls.push(name);
-    if (args.length) callArgs[name] = args[0];
-  };
+  const record = (name: string): void => void calls.push(name);
   const context = {
     URL: FakeURL,
     URLSearchParams,
@@ -284,7 +209,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
         storage.delete(key);
       },
     },
-    console: { error: (...args: unknown[]) => errors.push(args.map(String).join(' ')) },
+    console,
     history: { replaceState: () => undefined },
     navigator: {},
     setTimeout: (callback: () => void, delay: number) => timers.push({ callback, delay }),
@@ -295,22 +220,13 @@ export function createHarness(options: HarnessOptions = {}): Harness {
     scrollTo: () => undefined,
     ...fakeAdapters(record, options),
   } as Record<string, unknown>;
-  if (options.storageInaccessible) {
-    Object.defineProperty(context, 'localStorage', {
-      get() {
-        throw new Error('acceso al almacenamiento bloqueado');
-      },
-    });
-  }
   context.window = context;
   vm.createContext(context);
   loadGuideContent(context);
-  return {
+  const harness: Harness = {
     context,
     elements,
     calls,
-    callArgs,
-    errors,
     blobs,
     revoked,
     timers,
@@ -327,7 +243,18 @@ export function createHarness(options: HarnessOptions = {}): Harness {
           sum + [...element.listeners.values()].reduce((count, item) => count + item.length, 0),
         counters.windowListeners,
       ),
+    shell: null,
+    writeNote(field, value) {
+      const store = shellOf(harness).routeStore;
+      const progress = store.getProgress();
+      progress.notes[progress.language][field] = value;
+      store.save();
+    },
+    resetRoute() {
+      shellOf(harness).routeStore.reset();
+    },
   };
+  return harness;
 }
 
 export interface LoadedHarness extends Harness {
@@ -336,52 +263,45 @@ export interface LoadedHarness extends Harness {
   toggleFavorite(id: string): void;
 }
 
+function shellOf(harness: Harness): AppShellModule {
+  assert.ok(harness.shell, 'el shell todavía no arrancó: usá buildHarness o startShell');
+  return harness.shell;
+}
+
+// The reset steps of the real assembly are imported modules that no scenario observes.
+function progressBackupFor(harness: Harness, shell: AppShellModule): ShellProgressBackup {
+  const context = harness.context;
+  return shell.createProgressBackup({
+    guide: context['GUIDE_DATA'],
+    areas: shell.createProgressAreas({
+      route: shell.routeStore,
+      campaign: context['TallerCampaignEngine'],
+      systems: context['TallerSystemsEngine'],
+      legacy: () => context,
+    }),
+    sessionResets: [],
+  });
+}
+
+export function startShell(harness: Harness): ShellProgressBackup {
+  const shell = loadAppShell(harness.context);
+  harness.shell = shell;
+  const progressBackup = progressBackupFor(harness, shell);
+  shell.startApp(progressBackup);
+  return progressBackup;
+}
+
 export function buildHarness(options: HarnessOptions = {}): LoadedHarness {
   const harness = createHarness(options);
-  const shell = loadAppShell(harness.context);
-  shell.startApp();
+  startShell(harness);
+  const { routeStore } = shellOf(harness);
   return {
     ...harness,
-    routeStore: shell.routeStore,
+    routeStore,
     toggleFavorite(id) {
-      shell.routeStore.toggleMark('favorites', id);
+      routeStore.toggleMark('favorites', id);
     },
   };
-}
-
-export function importFile(harness: Harness, text: string): Promise<void> {
-  const input = harness.elements['import-file'];
-  assert.ok(input);
-  // Un valor previo hace significativa la aserción de que app.js limpia el input.
-  input.value = 'C:\\fakepath\\copia.json';
-  input.files = [{ size: text.length, text: () => Promise.resolve(text) }];
-  return input.dispatch('change');
-}
-
-// El DOM falso no resuelve `closest`: el destino simulado de un clic o cambio se devuelve a sí mismo.
-function actionTarget(dataset: Record<string, string>, value = ''): FakeElement {
-  const target = new FakeElement('button');
-  Object.assign(target.dataset, dataset);
-  target.value = value;
-  target.closest = () => target;
-  return target;
-}
-
-// Simula un clic del alumno sobre un elemento con `data-action` dentro de #main.
-export async function clickAction(
-  harness: Harness,
-  dataset: Record<string, string>,
-): Promise<void> {
-  await harness.elements['main']?.dispatch('click', { target: actionTarget(dataset) });
-}
-
-export async function changeField(
-  harness: Harness,
-  type: 'change' | 'input',
-  dataset: Record<string, string>,
-  value = '',
-): Promise<void> {
-  await harness.elements['main']?.dispatch(type, { target: actionTarget(dataset, value) });
 }
 
 export async function exportedProgress(harness: Harness): Promise<Record<string, unknown>> {

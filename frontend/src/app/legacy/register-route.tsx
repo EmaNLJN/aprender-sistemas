@@ -1,15 +1,11 @@
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
-import { focusTimer, RoutePage } from '../../pages/route';
+import { RoutePage } from '../../pages/route';
 import { getContent } from '../content/content';
 
 declare global {
   interface Window {
-    TallerRoute: Readonly<{
-      mount: typeof mount;
-      unmount: typeof unmount;
-      resetTimer: typeof resetTimer;
-    }>;
+    TallerRoute: Readonly<{ mount: typeof mount; unmount: typeof unmount }>;
   }
 }
 
@@ -41,8 +37,4 @@ function mount(
   });
 }
 
-function resetTimer(): void {
-  focusTimer.reset();
-}
-
-window.TallerRoute = Object.freeze({ mount, unmount, resetTimer });
+window.TallerRoute = Object.freeze({ mount, unmount });

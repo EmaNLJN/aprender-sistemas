@@ -9,6 +9,7 @@ const LEGACY_MODULES: readonly (() => Promise<unknown>)[] = [
   () => import('../legacy/register-systems-pc'),
   () => import('../legacy/register-lab'),
   () => import('../legacy/register-atlas'),
+  () => import('../legacy/register-method-page'),
   () => import('../legacy/register-route'),
   () => import('../legacy/register-library'),
   () => import('../legacy/register-project-page'),
@@ -24,7 +25,9 @@ export const legacyViews: BootStage = {
   name: 'legacyViews',
   async run() {
     for (const load of LEGACY_MODULES) await load();
+    const { appProgressBackup } = await import('../progress-backup/app-progress-backup');
+    const progressBackup = appProgressBackup();
     const { startApp } = await import('../../../app.js');
-    startApp();
+    startApp(progressBackup);
   },
 };

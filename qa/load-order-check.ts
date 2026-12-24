@@ -29,6 +29,7 @@ const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
 const LIBRARY = 'frontend/src/app/legacy/register-library.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
+const METHOD_PAGE = 'frontend/src/app/legacy/register-method-page.tsx';
 const CAMPAIGN_ADAPTER = CAMPAIGN_ADAPTER_SOURCE;
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
 const SYSTEMS_UI = 'frontend/src/app/legacy/register-systems.tsx';
@@ -57,6 +58,8 @@ const BEFORE_APP_REASONS: Record<string, string> = {
     'render() de app.js llama a window.TallerLibrary.mount() sin guarda opcional en la vista biblioteca',
   [PROJECT_PAGE]:
     'render() de app.js llama a window.TallerProjectPage.unmount() y mount() sin guarda opcional',
+  [METHOD_PAGE]:
+    'render() de app.js llama a window.TallerMethodPage.unmount() y mount() sin guarda opcional',
 };
 
 const CONSTRAINTS: Constraint[] = [
@@ -133,7 +136,7 @@ function normalizeImport(specifier: string, entryDirectory: string): string {
 const IMPORT_STATEMENT = /^\s*import\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm;
 const CHAIN_ENTRY = /^\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\),?\s*$/gm;
 const BOOT_STAGES = /runBoot\(\s*\[([^\]]*)\]/;
-const START_CALL = /^[ \t]*startApp\(\);?[ \t]*$/gm;
+const START_CALL = /^[ \t]*startApp\([^)]*\);?[ \t]*$/gm;
 
 function readStyles(source: string, entryDirectory: string): string[] {
   return [...source.matchAll(IMPORT_STATEMENT)]

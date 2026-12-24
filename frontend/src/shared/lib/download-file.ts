@@ -8,3 +8,12 @@ export function downloadBlob(blob: Blob, filename: string): void {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export interface DownloadableFile {
+  readonly fileName: string;
+  readonly text: string;
+}
+
+export function downloadJsonFile(file: DownloadableFile): void {
+  downloadBlob(new Blob([file.text], { type: 'application/json' }), file.fileName);
+}

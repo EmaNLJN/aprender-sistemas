@@ -147,7 +147,8 @@ El motivo está en el comentario de la regla: los checks empaquetan cada fuente 
 
 | Falla | Rechazo |
 | --- | --- |
-| `network`, `unexpected`, o una respuesta 5xx (incluidos el 502 y el 504 de Nginx y el 503 `content_not_imported`) | General: «No pudimos borrar tu progreso: el taller no responde. No se borró nada; probá de nuevo más tarde.» (L6) |
+| `network`, `unexpected`, o una respuesta 5xx (incluidos el 502 y el 504 de Nginx y el 503 `content_not_imported`) en `confirm-password` o en el `GET` | General: «No pudimos borrar tu progreso: el taller no responde. No se borró nada; probá de nuevo más tarde.» (L6) |
+| Lo mismo, o un 2xx que no sea 200, en el reset (`mayHaveHappened`) | General: «No sabemos si se llegó a borrar tu progreso de la cuenta: el taller no respondió. En este navegador no se borró nada; probá de nuevo para terminar.» (2026-12-24: el servidor pudo haber borrado, así que L6 sería falso) |
 | 409 `epoch_mismatch` | General: el texto de L5 |
 | 422 `auth_failed` y 423 `password_confirmation_required` | En el campo: el mensaje del servidor (L2; ver la decisión 1 del informe) |
 | 409 `client_outdated` y 403 `account_disabled` | General, con «Recargar» |

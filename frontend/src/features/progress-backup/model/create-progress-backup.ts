@@ -17,7 +17,10 @@ import type {
   ProgressFile,
   ProgressImportPlan,
   ProgressNotice,
+  ResetConfirmation,
+  ResetOutcome,
   SealedArea,
+  ServerReset,
 } from './types';
 
 const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -162,10 +165,22 @@ async function resetAll(
   };
 }
 
+async function resetWithServer(
+  serverReset: ServerReset | undefined,
+  confirmation: ResetConfirmation | undefined,
+  resetLocally: () => Promise<ProgressNotice>,
+): Promise<ResetOutcome> {
+  if (serverReset === undefined) return resetLocally();
+  const answer = await serverReset(confirmation ?? { password: '' });
+  if (!answer.confirmed) return { refusal: answer.refusal };
+  return resetLocally();
+}
+
 export function createProgressBackup({
   guide,
   areas,
   sessionResets,
+  serverReset,
 }: ProgressBackupOptions): ProgressBackup {
   return {
     exportProgress: () => exportProgress(areas),
@@ -183,6 +198,7 @@ export function createProgressBackup({
       return { route, sections };
     },
     applyImport: (plan) => applyImport(plan, areas),
-    resetAll: () => resetAll(areas, sessionResets),
+    resetAll: (confirmation) =>
+      resetWithServer(serverReset, confirmation, () => resetAll(areas, sessionResets)),
   };
 }
