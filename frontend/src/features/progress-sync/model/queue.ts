@@ -128,7 +128,8 @@ export function nextBatch(
 
 export interface Settlement {
   readonly remaining: Operation[];
-  readonly rejected: number;
+  readonly answered: Operation[];
+  readonly refused: Operation[];
   readonly stale: Operation[];
 }
 
@@ -148,20 +149,22 @@ export function settle(
   batch: readonly Operation[],
   results: readonly SyncResult[],
 ): Settlement {
-  const answered = new Map(results.map((result) => [result.id, result]));
-  const done = new Set<string>();
+  const resultsById = new Map(results.map((result) => [result.id, result]));
+  const answered: Operation[] = [];
+  const refused: Operation[] = [];
   const stale: Operation[] = [];
-  let rejected = 0;
   for (const operation of batch) {
-    const result = answered.get(operation.id);
+    const result = resultsById.get(operation.id);
     if (result === undefined) continue;
-    done.add(operation.id);
-    if (isRejection(result)) rejected += 1;
+    answered.push(operation);
+    if (isRejection(result)) refused.push(operation);
     if (isStale(result)) stale.push(operation);
   }
+  const done = new Set(answered.map((operation) => operation.id));
   return {
     remaining: queue.filter((operation) => !done.has(operation.id)),
-    rejected,
+    answered,
+    refused,
     stale,
   };
 }

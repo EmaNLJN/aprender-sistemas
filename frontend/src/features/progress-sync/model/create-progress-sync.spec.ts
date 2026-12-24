@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SyncFailure } from '../api/sync-transport';
+import type { SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
 import { createMemoryStorage, keysWithPrefix } from './account-space';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
@@ -14,7 +14,8 @@ import {
   fakeTransport,
   upToDate,
 } from './progress-sync.fixture';
-import { emptyAreas } from './server-rows';
+import type { Operation } from './operations';
+import { emptyAreas, type ExerciseRow } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
 import { BUSY, IMPORTED, IMPORT_UNREACHABLE, IMPORT_UNREADABLE, NOT_IMPORTED } from './sync-texts';
 import { readV1Candidate, type V1Candidate } from './v1-import';
@@ -613,6 +614,118 @@ describe('what the server answers', () => {
     expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Otro dispositivo');
     await clock.advance(10_000);
     expect(network.calls.sends).toHaveLength(1);
+  });
+});
+
+// A row that lands while a newer change waits stays in the copy: once that change leaves the queue,
+// the answer does not bring the row again if the change lost to it.
+describe('the fields whose operations left the queue', () => {
+  const theirs = exerciseRowFactory.build({
+    reflection: { text: 'Del servidor', at: T1 },
+    customTest: { text: 'Caso del servidor', at: T1 },
+  });
+
+  type Answer = 'applied' | 'rejected';
+
+  function answering(
+    statusOf: (operation: Operation) => Answer,
+    rows: ExerciseRow[] = [],
+    whileItTravels: () => void = () => undefined,
+  ) {
+    return (envelope: SyncEnvelope): SendOutcome => {
+      whileItTravels();
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: statusOf(operation),
+      }));
+      const changes = areasWith({ exercises: rows });
+      return { ...answer, response: { ...answer.response, results, changes } };
+    };
+  }
+
+  // The row of the server arrives while what was typed here is still waiting to leave.
+  async function typedBeforeTheRowArrived(typed: { reflection: string; customTest?: string }) {
+    const setup = await booted();
+    const { network, clock, local } = setup;
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [theirs],
+        () => local.edit('lab', (lab) => (lab.records['rust-01'] = { ...typed })),
+      ),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01']).toMatchObject(typed);
+    return setup;
+  }
+
+  it('shows what the server kept when the change sent lost to it', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    await clock.advance(2_000);
+    expect(network.calls.sends[1].operations).toMatchObject([{ text: 'Lo mío' }]);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Del servidor');
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('keeps in the stores what the server refused', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    network.sends.push(answering(() => 'rejected'));
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Lo mío');
+  });
+
+  it('keeps what was refused even when the same answer brings its row', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    network.sends.push(answering(() => 'rejected', [{ ...theirs, revision: 2 }]));
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Lo mío');
+  });
+
+  it('leaves alone the other fields of the row', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({
+      reflection: 'Lo mío',
+      customTest: 'Mi caso',
+    });
+    network.sends.push(
+      answering((operation) => (operation.type === 'exercise.customTest' ? 'rejected' : 'applied')),
+    );
+    await clock.advance(2_000);
+    local.edit('lab', (lab) => (lab.records['rust-01'].reflection = 'Otra'));
+    await clock.advance(2_000);
+    expect(network.calls.sends[2].operations).toMatchObject([{ text: 'Otra' }]);
+    expect(local.snapshot.lab.records['rust-01']).toMatchObject({
+      reflection: 'Del servidor',
+      customTest: 'Mi caso',
+    });
+  });
+
+  it('waits for a field that still has a change in the queue', async () => {
+    const ahead = '2026-10-28T13:00:00.000Z';
+    const { network, clock, local } = await booted();
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [exerciseRowFactory.build({ reflection: { text: 'Del servidor', at: ahead } })],
+      ),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const type = (text: string) =>
+      local.edit('lab', (lab) => (lab.records['rust-01'].reflection = text));
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [],
+        () => type('Segundo'),
+      ),
+    );
+    type('Primero');
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Segundo');
   });
 });
 
