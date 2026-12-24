@@ -10,6 +10,7 @@ import {
   type ServerRunBody,
   type WaitingState,
 } from '../lib/compiler-results';
+import { errorBody } from '../lib/api-contract';
 import type { ApiCall, ApiDouble, ApiReply } from './api-double';
 
 interface RunPlan {
@@ -87,6 +88,12 @@ export class CompilerDouble {
     return this.api.calls.filter((call) => call.method === 'POST' && call.path.endsWith('/cancel'));
   }
 
+  // Like the API's EnsureExpectedAccount: a change must name the account of the session.
+  private accountMismatch(call: ApiCall): ApiReply | null {
+    if (this.api.account !== null && call.user === String(this.api.account.id)) return null;
+    return { status: 409, json: errorBody('account_mismatch') };
+  }
+
   private planFor(
     exercise: ExerciseUnderTest,
     kind: CompilerKind,
@@ -110,6 +117,8 @@ export class CompilerDouble {
   }
 
   private submit(call: ApiCall, exercise: ExerciseUnderTest, plan: RunPlan): ApiReply {
+    const mismatch = this.accountMismatch(call);
+    if (mismatch !== null) return mismatch;
     const { clientRunId } = call.body as { clientRunId: string };
     if (!this.seen.has(clientRunId)) {
       this.seen.add(clientRunId);
@@ -138,7 +147,9 @@ export class CompilerDouble {
       status: 200,
       json: { data: this.poll(submission, exercise, plan) },
     }));
-    this.api.on(`POST /api/runs/${ids.runId}/cancel`, () => {
+    this.api.on(`POST /api/runs/${ids.runId}/cancel`, (call) => {
+      const mismatch = this.accountMismatch(call);
+      if (mismatch !== null) return mismatch;
       submission.canceled = true;
       return { status: 200, json: { data: canceledRun(exercise, ids) } };
     });

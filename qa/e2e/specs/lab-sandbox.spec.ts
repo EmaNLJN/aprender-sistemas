@@ -76,6 +76,7 @@ test.describe('the wait in the sandbox of the workshop (A4)', () => {
     await shell.goto(urls.exercise(RUST_01.id, 'code'));
     await lab.runCode();
     await expect(lab.runLine()).toHaveText('En la fila del taller: sos el número 3.');
+    await expect(lab.reviewLiveRegion()).toHaveAttribute('aria-live', 'polite');
     await expect(lab.runAnnouncement()).toHaveText('En la fila del taller.');
     const announcements = await lab.runAnnouncement().evaluateHandle((node) => {
       const seen: string[] = [];
@@ -153,7 +154,7 @@ test.describe('the wait in the sandbox of the workshop (A4)', () => {
     await page.keyboard.press('Enter');
     await expect(shell.toast).toHaveText('Ejecución cancelada. Tu código sigue guardado.');
     release();
-    await lab.editor('rust').click();
+    await lab.editor('rust').focus();
     await page.keyboard.press('ControlOrMeta+Enter');
 
     await expect(lab.reviewHeading()).toHaveText(SOLVED);

@@ -50,6 +50,11 @@ export class LabPage {
     return this.page.getByRole('complementary', { name: 'Revisión del ejercicio' });
   }
 
+  // The live region of the review has no role or name of its own: the id is its contract.
+  reviewLiveRegion(): Locator {
+    return this.page.locator('#lab-review');
+  }
+
   reviewHeading(): Locator {
     return this.review().getByRole('heading', { level: 3 }).first();
   }

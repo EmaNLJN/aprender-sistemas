@@ -208,10 +208,12 @@ test.describe('a free exercise with the sandbox simulated', () => {
     await lab.runCode();
 
     await lab.nextButton().click();
+    await expect.poll(() => compiler.cancelCalls().length).toBe(1);
     await lab.tab('code').click();
     await lab.runCode();
     await expect(lab.review()).toContainText('Ejecutando código real…');
     await lab.previousButton().click();
+    await expect.poll(() => compiler.cancelCalls().length).toBe(2);
     await lab.tab('code').click();
     await expect(lab.reviewHeading()).toHaveText('¿Qué queremos comprobar?');
     await lab.runCode();
@@ -250,6 +252,7 @@ test.describe('a free exercise with the sandbox simulated', () => {
     await lab.runCode();
 
     await shell.openFromMenu('atlas');
+    await expect.poll(() => compiler.cancelCalls().length).toBe(1);
     await page.goBack();
 
     await expect(lab.runButton()).toBeEnabled();
