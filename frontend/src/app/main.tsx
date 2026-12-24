@@ -22,9 +22,12 @@ import { showBootFailure } from './boot/boot-failure';
 import { contentGate } from './boot/content-stage';
 import { legacyViews } from './boot/legacy-views';
 import { runBoot } from './boot/run-boot';
+import { progressStage } from './progress-sync/progress-stage';
 
 // qa/load-order-check.ts reads this call: a new stage goes here and in its table.
-runBoot([tokenStage, sessionStage, contentGate, legacyViews]).catch((error: unknown) => {
-  console.error('No se pudo iniciar el taller.', error);
-  void showBootFailure({ forgetContentCopy, reloadDocument });
-});
+runBoot([tokenStage, sessionStage, contentGate, progressStage, legacyViews]).catch(
+  (error: unknown) => {
+    console.error('No se pudo iniciar el taller.', error);
+    void showBootFailure({ forgetContentCopy, reloadDocument });
+  },
+);
