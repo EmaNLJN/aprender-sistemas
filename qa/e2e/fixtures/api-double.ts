@@ -82,8 +82,12 @@ export class ApiDouble {
   ): Promise<ApiDouble> {
     const api = new ApiDouble(context, new URL(baseURL).origin, account);
     await api.setXsrfCookie();
-    await page.route('**/api/**', (route) => api.handle(route));
+    await api.serve(page);
     return api;
+  }
+
+  async serve(page: Page): Promise<void> {
+    await page.route('**/api/**', (route) => this.handle(route));
   }
 
   xsrfValue(): string {

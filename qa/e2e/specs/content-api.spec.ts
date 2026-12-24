@@ -6,12 +6,14 @@ import {
   blockCopyWrites,
   copySaved,
   readStoredCopy,
+  replaceStoredCopy,
   watchCopySaved,
 } from '../lib/content-copy';
 import {
   CONTENT_VERSION,
   PORTION_NAMES,
   PORTION_PATHS,
+  isPortion,
   isSession,
   portionData,
   portionEtag,
@@ -23,6 +25,7 @@ import { urls } from '../lib/urls';
 import type { StorageControl } from '../fixtures/storage-control';
 
 const ABORTED = /net::ERR_FAILED/;
+const CONNECTING = 'Conectando con el taller…';
 const NEXT_VERSION = 'b'.repeat(32);
 const NOTICE = '#content-copy-notice';
 const COPY_DAY = new Date('2026-10-07T15:00:00-03:00');
@@ -122,6 +125,75 @@ test.describe('the copy of the content', () => {
     await expect(shell.heading('recorrido')).toBeVisible();
     expect(portionRequests).toHaveLength(34);
     await expect(shell.contentFailure).toHaveCount(0);
+  });
+
+  test('that no longer opens the views is dropped, and «Recargar» asks for the content again', async ({
+    shell,
+    context,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(/No se pudo iniciar el taller/, 'the views failing on the damaged copy');
+    await watchCopySaved(context);
+    await shell.goto(urls.view('recorrido'));
+    expect(await copySaved(page)).toBe(true);
+    const copy = (await readStoredCopy(page)) as StoredCopy;
+    const exercises = copy.portions['lab.rust']!;
+    exercises.data = (exercises.data as { id: string }[]).map(({ id }) => ({ id }));
+    await replaceStoredCopy(page, copy);
+
+    await page.reload();
+
+    await expect(page.getByRole('heading', { name: 'No se pudo abrir el taller' })).toBeVisible();
+    const reload = page.getByRole('button', { name: 'Recargar' });
+    await expect(reload).toBeFocused();
+    const portionRequests = trackContentRequests(page);
+    await reload.click();
+    await expect(shell.heading('recorrido')).toBeVisible();
+    expect(portionRequests).toHaveLength(17);
+  });
+});
+
+test.describe('two tabs', () => {
+  test('one that was still loading does not bring back the copy that «Salir» removed in the other', async ({
+    shell,
+    api,
+    access,
+    account,
+    context,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(ABORTED, 'the session request of the start without the server');
+    await watchCopySaved(context);
+    await shell.goto(urls.view('recorrido'));
+    expect(await copySaved(page)).toBe(true);
+    // Another version, so the second tab asks for the portions instead of opening with the copy.
+    api.contentVersion = NEXT_VERSION;
+
+    const other = await context.newPage();
+    await api.serve(other);
+    let releaseGuide = () => {};
+    const released = new Promise<void>((resolve) => (releaseGuide = resolve));
+    await other.route(isPortion('guide'), async (route) => {
+      await released;
+      await route.fallback();
+    });
+    const portionRequests = trackContentRequests(other);
+    await other.goto(urls.view('recorrido'));
+    await expect.poll(() => portionRequests.length).toBe(17);
+
+    await account.open();
+    await account.signOut();
+    await expect(access.heading('Ingresá al taller')).toBeVisible();
+    releaseGuide();
+    expect(await copySaved(other)).toBe(false);
+    await other.close();
+
+    await cutTheServer(page);
+    await page.reload();
+    await expect(shell.contentFailure).toHaveAttribute('data-failure', 'network');
+    expect(await readStoredCopy(page)).toBeNull();
   });
 });
 
@@ -292,6 +364,27 @@ test.describe('the session decides', () => {
     expect(await documentWasReloaded(page)).toBe(false);
   });
 
+  test('a 401 asks for the sign-in without waiting for a portion that never answers', async ({
+    api,
+    access,
+    lab,
+    pageIssues,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 401/, 'the 401 of the guide');
+    api.reply(`GET ${PORTION_PATHS.guide}`, { status: 401, json: errorBody('unauthenticated') });
+    let hung = false;
+    await page.route(isPortion('lab.rust'), async (route) => {
+      if (hung) return route.fallback();
+      hung = true;
+    });
+    await page.goto(urls.exercise('rust-02', 'code'));
+    // Well under the 20 s of the attempt: the default wait of an assertion is 5 s.
+    await expect(access.heading('Ingresá al taller')).toBeVisible();
+    await access.signIn(STUDENT.email, 'una contraseña larga de prueba');
+    await expect(lab.exerciseTitle()).toHaveText(curriculumIds.exercises['rust-02'].title);
+  });
+
   test('a 403 shows the access error and does not use the copy', async ({
     shell,
     api,
@@ -352,6 +445,32 @@ test.describe('the session decides', () => {
     await expect(shell.contentFailure).toHaveAttribute('data-failure', 'network');
     expect(await documentWasReloaded(page)).toBe(true);
     expect(await readStoredCopy(page)).toBeNull();
+  });
+});
+
+test.describe('the wait for the session', () => {
+  const tooMany = {
+    status: 429,
+    headers: { 'Retry-After': '2' },
+    json: errorBody('too_many_requests'),
+  };
+
+  test.describe('without an account', () => {
+    test.use({ sessionAccount: null });
+
+    test('shows «Conectando…» during a 429 and takes it away before the sign-in', async ({
+      access,
+      api,
+      pageIssues,
+      page,
+    }) => {
+      pageIssues.expectIssue(/status of 429/, 'the 429 of the session');
+      api.reply('GET /api/session', tooMany);
+      await page.goto(urls.view('recorrido'));
+      await expect(page.getByText(CONNECTING)).toBeVisible();
+      await expect(access.heading('Ingresá al taller')).toBeVisible();
+      await expect(page.getByText(CONNECTING)).toHaveCount(0);
+    });
   });
 });
 

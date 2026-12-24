@@ -66,3 +66,24 @@ export async function readStoredCopy(page: Page): Promise<unknown> {
     });
   });
 }
+
+export async function replaceStoredCopy(page: Page, copy: unknown): Promise<void> {
+  await page.evaluate(
+    (record) =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open('taller-contenido');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const transaction = database.transaction('copia', 'readwrite');
+          transaction.objectStore('copia').put(record, 'ultima');
+          transaction.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          transaction.onabort = () => reject(transaction.error);
+        };
+      }),
+    copy,
+  );
+}
