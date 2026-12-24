@@ -29,33 +29,36 @@ describe('the copy store over IndexedDB', () => {
 
   it('writes the copy under one key, reads it back and clears it', async () => {
     const { fake, store } = storeOver();
-    expect(await store.read()).toBeNull();
-    expect(await store.write(COPY)).toBe(true);
+    expect(await store.read()).toEqual({ record: null, mark: null });
+    expect(await store.write(COPY, null)).toBe(true);
     expect(fake.records.size).toBe(1);
-    expect(await store.read()).toEqual(COPY);
-    expect(await store.clear()).toBe(true);
-    expect(await store.read()).toBeNull();
+    expect(await store.read()).toEqual({ record: COPY, mark: null });
+    const mark = await store.clear();
+    expect(mark).toEqual(expect.any(String));
+    expect(await store.read()).toEqual({ record: null, mark });
+    expect(await store.write(COPY, mark)).toBe(true);
+    expect(await store.clear()).not.toBe(mark);
     expect(fake.upgrades).toEqual(['copia']);
     expect(fake.counts.closed).toBe(fake.counts.opened);
   });
 
   it('answers false and keeps the previous copy when a write aborts', async () => {
     const { fake, store } = storeOver();
-    await store.write(COPY);
+    await store.write(COPY, null);
     fake.failWrites = true;
-    expect(await store.write({ ...COPY, version: 'b'.repeat(32) })).toBe(false);
-    expect(await store.clear()).toBe(false);
+    expect(await store.write({ ...COPY, version: 'b'.repeat(32) }, null)).toBe(false);
+    expect(await store.clear()).toBeNull();
     fake.failWrites = false;
-    expect(await store.read()).toEqual(COPY);
+    expect(await store.read()).toEqual({ record: COPY, mark: null });
   });
 
   it.each(['error', 'blocked'] as const)(
     'settles with the fallback when opening ends in %s',
     async (open) => {
       const { store } = storeOver(open);
-      expect(await store.read()).toBeNull();
-      expect(await store.write(COPY)).toBe(false);
-      expect(await store.clear()).toBe(false);
+      expect(await store.read()).toEqual({ record: null, mark: null });
+      expect(await store.write(COPY, null)).toBe(false);
+      expect(await store.clear()).toBeNull();
     },
   );
 
@@ -68,7 +71,7 @@ describe('the copy store over IndexedDB', () => {
     await vi.advanceTimersByTimeAsync(LIMIT_MS - 1);
     expect(read).toBe('pending');
     await vi.advanceTimersByTimeAsync(1);
-    expect(read).toBeNull();
+    expect(read).toEqual({ record: null, mark: null });
   });
 
   it('settles with the fallback without IndexedDB, or when reaching it throws', async () => {
@@ -79,9 +82,45 @@ describe('the copy store over IndexedDB', () => {
       },
       limitMs: LIMIT_MS,
     });
-    expect(await missing.read()).toBeNull();
-    expect(await missing.write(COPY)).toBe(false);
-    expect(await blocked.read()).toBeNull();
-    expect(await blocked.clear()).toBe(false);
+    expect(await missing.read()).toEqual({ record: null, mark: null });
+    expect(await missing.write(COPY, null)).toBe(false);
+    expect(await blocked.read()).toEqual({ record: null, mark: null });
+    expect(await blocked.clear()).toBeNull();
+  });
+
+  it('refuses the write of who read before a clear, and forgets what was stored since', async () => {
+    const { store } = storeOver();
+    const { mark: stale } = await store.read();
+    const current = await store.clear();
+    expect(await store.write(COPY, current)).toBe(true);
+    expect(await store.write({ ...COPY, version: 'b'.repeat(32) }, stale)).toBe(false);
+    const after = await store.read();
+    expect(after.record).toBeNull();
+    expect(after.mark).not.toBe(current);
+  });
+
+  it('compares the mark inside the transaction that writes', async () => {
+    const { store } = storeOver();
+    const writtenFirst = store.write(COPY, null);
+    const clearedAfter = store.clear();
+    await Promise.all([writtenFirst, clearedAfter]);
+    expect((await store.read()).record).toBeNull();
+
+    const { mark } = await store.read();
+    const clearedFirst = store.clear();
+    const writtenAfter = store.write(COPY, mark);
+    expect(await writtenAfter).toBe(false);
+    await clearedFirst;
+    expect((await store.read()).record).toBeNull();
+  });
+
+  it('still deletes the copy when there is no room for the new mark, and does not throw on a put', async () => {
+    const { fake, store } = storeOver();
+    await store.write(COPY, null);
+    fake.throwOnPut = true;
+    expect(await store.clear()).toBeNull();
+    expect((await store.read()).record).toBeNull();
+    expect(await store.write(COPY, null)).toBe(false);
+    expect(fake.records.size).toBe(0);
   });
 });

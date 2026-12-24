@@ -2,6 +2,7 @@ import { isPlainObject } from '../../lib/is-plain-object';
 import type { ContentReading, ReadingOrigin } from './content-source';
 import { PORTION_NAMES, findPortionProblem, type PortionName } from './portions';
 
+// Raise it whenever the shape of a portion changes, so stored copies are dropped (FR-018).
 export const COPY_FORMAT = 1;
 
 export interface CopiedPortion {
@@ -16,10 +17,16 @@ export interface ContentCopy {
   readonly portions: Readonly<Record<PortionName, CopiedPortion>>;
 }
 
+export interface StoredCopy {
+  readonly record: unknown;
+  readonly mark: string | null;
+}
+
+// The mark changes on every clear: a write made with an older one forgets the copy instead.
 export interface ContentCopyStore {
-  read(): Promise<unknown>;
-  write(copy: ContentCopy): Promise<boolean>;
-  clear(): Promise<boolean>;
+  read(): Promise<StoredCopy>;
+  write(copy: ContentCopy, mark: string | null): Promise<boolean>;
+  clear(): Promise<string | null>;
 }
 
 function copiedPortion(name: PortionName, value: unknown): CopiedPortion | null {
@@ -65,11 +72,13 @@ export function readingOf(
   copy: ContentCopy,
   origin: Exclude<ReadingOrigin, 'server'>,
   confirmedAt: string,
+  copyMark: string | null,
 ): ContentReading {
   return {
     version: copy.version,
     origin,
     confirmedAt,
+    copyMark,
     portions: PORTION_NAMES.map((name) => ({
       name,
       version: copy.version,

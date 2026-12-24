@@ -17,6 +17,7 @@ export interface ContentReading {
   readonly origin: ReadingOrigin;
   readonly confirmedAt: string;
   readonly portions: readonly ServedPortion[];
+  readonly copyMark: string | null;
 }
 
 export interface ContentRequest {

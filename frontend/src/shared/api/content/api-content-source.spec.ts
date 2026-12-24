@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../../build/curriculum.json';
 import meta from '../../../../../build/curriculum.meta.json';
 import { createApiContentSource, type SessionRead } from './api-content-source';
+import { copyOf, type ContentCopy } from './content-copy';
 import { ContentLoadError, type ContentFailureKind, type ContentReading } from './content-source';
 import { createFakeContentApi, type FakeAnswer, type FetchCall } from './fake-content-api';
 import { createFakeCopyStore, type FakeCopyStore } from './fake-copy-store';
@@ -74,6 +75,10 @@ function storedCopy(version = OLD): Record<string, unknown> {
   };
 }
 
+function storedCopyOf(version: string): ContentCopy {
+  return storedCopy(version) as unknown as ContentCopy;
+}
+
 interface SetupOptions {
   readonly sessions?: readonly SessionRead[];
   readonly answer?: (name: PortionName, call: FetchCall, count: number) => FakeAnswer;
@@ -137,6 +142,7 @@ describe('the content source of the API', () => {
     expect(api.calls.map((call) => call.path).sort()).toEqual(Object.keys(C2_RESOURCES).sort());
     for (const call of api.calls) {
       expect(call.credentials).toBe('same-origin');
+      expect(call.cache).toBe('no-store');
       expect(call.headers['Accept']).toBe('application/json');
       expect(Object.keys(call.headers)).not.toContain('X-XSRF-TOKEN');
       expect(Object.keys(call.headers)).not.toContain('X-Taller-User');
@@ -161,7 +167,7 @@ describe('the content source of the API', () => {
     const copies = createFakeCopyStore(storedCopy(OLD));
     const { read } = setup({ copies });
     await read();
-    expect(copies.events).toEqual(['read', 'clear']);
+    expect(copies.events).toEqual(['read', 'read', 'clear']);
     expect(copies.stored()).toBeNull();
   });
 
@@ -249,6 +255,12 @@ describe('the content source of the API', () => {
     const reading = await read();
     expect(readSession).toHaveBeenCalledTimes(2);
     expect(api.calls).toHaveLength(34);
+    expect(
+      api.calls
+        .slice(17)
+        .map((call) => call.headers['If-None-Match'])
+        .sort(),
+    ).toEqual(PORTION_NAMES.map(etagOf).sort());
     expect(reading.version).toBe(NEXT);
     expect(reading.portions.every((portion) => portion.version === NEXT)).toBe(true);
   });
@@ -300,19 +312,51 @@ describe('the content source of the API', () => {
   });
 
   it('does not use a copy that was forgotten while the session was read again (FR-021)', async () => {
-    const copies = createFakeCopyStore(storedCopy(OLD));
+    const forgotten = storedCopy(OLD);
+    for (const [name, portion] of Object.entries(forgotten.portions as Record<string, object>))
+      Object.assign(portion, { etag: `"copy-${name}"` });
+    const copies = createFakeCopyStore(forgotten);
     const { api, requestAccess, read } = setup({
       copies,
-      answer: (name, _call, count) =>
-        name === 'guide' && count === 1 ? { status: 401, body: '{}' } : served(name),
+      answer: (name, _call, count) => {
+        if (name !== 'guide') return count === 1 ? served(name) : 'network-error';
+        return count === 1 ? { status: 401, body: '{}' } : served(name);
+      },
     });
     requestAccess.mockImplementation(async () => {
       await copies.clear();
     });
-    expect((await read()).origin).toBe('server');
-    const secondRound = api.calls.slice(17);
-    expect(secondRound).toHaveLength(17);
-    expect(secondRound.every((call) => call.headers['If-None-Match'] === undefined)).toBe(true);
+    expect((await failureOf(read())).kind).toBe('network');
+    const validators = api.calls.slice(17).map((call) => call.headers['If-None-Match']);
+    expect(validators).toHaveLength(17);
+    expect(validators.filter((etag) => etag?.startsWith('"copy-'))).toEqual([]);
+  });
+
+  it('keeps what a failed attempt received, to send it as validators in the next one', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) => {
+        if (count === 1) return name === 'guide' ? 'network-error' : served(name);
+        return name === 'guide' ? served(name) : notModified(name);
+      },
+    });
+    expect((await failureOf(read())).kind).toBe('network');
+    const reading = await read();
+    expect(reading.origin).toBe('server');
+    expect(dataOf(reading, 'lab.go')).toEqual(realPortion('lab.go'));
+    const second = api.calls.slice(17);
+    expect(second.find((call) => call.path === '/api/guide')?.headers['If-None-Match']).toBe(
+      undefined,
+    );
+    expect(second.filter((call) => call.headers['If-None-Match'] !== undefined)).toHaveLength(16);
+  });
+
+  it('never publishes what it keeps in memory unless the server confirms it', async () => {
+    const { read } = setup({
+      answer: (name, _call, count) =>
+        count === 1 && name !== 'guide' ? served(name) : 'network-error',
+    });
+    expect((await failureOf(read())).kind).toBe('network');
+    expect((await failureOf(read())).kind).toBe('network');
   });
 
   it('fails at once with status when the Retry-After does not fit, like the 60 s of content_not_imported', async () => {
@@ -452,6 +496,141 @@ describe('the content source of the API', () => {
     expect(copies.events).toEqual(['read', 'clear']);
   });
 
+  it('waits a 503 that fits, like the 5 s of maintenance (FR-009)', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1
+          ? { status: 503, body: '{}', headers: { 'Retry-After': '5' } }
+          : served(name),
+    });
+    const reading = read();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await reading).origin).toBe('server');
+    expect(api.calls).toHaveLength(18);
+  });
+
+  const unauthorized: FakeAnswer = { status: 401, body: '{}' };
+  const forbidden: FakeAnswer = { status: 403, body: '{}' };
+
+  // lab.rust is asked before guide, so arriving first is never what decides.
+  it.each<[string, FakeAnswer, FakeAnswer, string]>([
+    ['a 401 beats a 403', forbidden, unauthorized, 'server'],
+    ['a 401 beats a failure', 'network-error', unauthorized, 'server'],
+    ['a 403 beats a failure', 'network-error', forbidden, 'access'],
+    ['a failure beats another version', served('lab.rust', NEXT), 'network-error', 'network'],
+  ])('in one round %s', async (_case, labRust, guide, expected) => {
+    const { read } = setup({
+      answer: (name, _call, count) => {
+        if (count > 1) return served(name);
+        if (name === 'lab.rust') return labRust;
+        return name === 'guide' ? guide : served(name);
+      },
+    });
+    const outcome = await read().then(
+      (reading) => reading.origin,
+      (error: ContentLoadError) => error.kind,
+    );
+    expect(outcome).toBe(expected);
+  });
+
+  it('hands the server reading only once the old copy is gone (FR-016)', async () => {
+    const copies = createFakeCopyStore(storedCopy(OLD));
+    const clear = copies.clear.bind(copies);
+    let release = (): void => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    copies.clear = () => released.then(clear);
+    let reading: ContentReading | undefined;
+    const pending = setup({ copies })
+      .read()
+      .then((value) => {
+        reading = value;
+      });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reading).toBeUndefined();
+    release();
+    await pending;
+    expect(reading?.origin).toBe('server');
+  });
+
+  describe('the mark of the copy', () => {
+    async function publishAndSave(
+      reading: ContentReading,
+      copies: FakeCopyStore,
+    ): Promise<boolean> {
+      return copies.write(copyOf(reading), reading.copyMark);
+    }
+
+    it('lets the copy of a server reading be saved', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ version: VERSION });
+    });
+
+    it('lets a confirmed copy be saved again with its new date (FR-015)', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ confirmedAt: NOW.toISOString() });
+    });
+
+    it('does not bring back a confirmed copy that another tab cleared (FR-021)', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const reading = await setup({ copies }).read();
+      await copies.clear();
+      expect(await publishAndSave(reading, copies)).toBe(false);
+      expect(copies.stored()).toBeNull();
+    });
+
+    it('takes the mark before the session, so a clear during that read is seen', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const { readSession, read } = setup({ copies });
+      readSession.mockImplementation(async () => {
+        await copies.clear();
+        return { kind: 'ready', contentVersion: VERSION };
+      });
+      expect(await publishAndSave(await read(), copies)).toBe(false);
+    });
+
+    it('does not save what was still arriving when another tab signed out', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const { read } = setup({
+        copies,
+        answer: (name) => {
+          if (name === 'guide') void copies.clear();
+          return served(name);
+        },
+      });
+      const reading = await read();
+      expect(await publishAndSave(reading, copies)).toBe(false);
+      expect(copies.stored()).toBeNull();
+    });
+
+    it('saves it when the other tab cleared to publish the same version (FR-022)', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const { read } = setup({
+        copies,
+        answer: (name) => {
+          if (name === 'guide') {
+            void copies.clear().then((mark) => copies.write(storedCopyOf(VERSION), mark));
+          }
+          return served(name);
+        },
+      });
+      const reading = await read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ confirmedAt: NOW.toISOString() });
+    });
+
+    it('takes the mark that the discard of an unusable copy leaves', async () => {
+      const copies = createFakeCopyStore({ ...storedCopy(OLD), format: 0 });
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+    });
+  });
+
   it.each([
     ['a 200 without ETag', { status: 200, headers: { 'Content-Version': VERSION } }],
     ['a 200 without Content-Version', { status: 200, headers: { ETag: '"x"' } }],
@@ -466,6 +645,49 @@ describe('the content source of the API', () => {
           : served(name),
     });
     expect((await failureOf(read())).kind).toBe('body');
+  });
+
+  describe.each([
+    ['401', { status: 401, body: '{}' }],
+    ['403', { status: 403, body: '{}' }],
+  ])('a %s while another portion hangs', (status, reply) => {
+    it('cuts the round without waiting for it', async () => {
+      const { api, requestAccess, read } = setup({
+        answer: (name, _call, count) => {
+          if (name === 'guide' && count === 1) return reply;
+          return name === 'lab.rust' && count === 1 ? 'hang' : served(name);
+        },
+      });
+      const controller = new AbortController();
+      const outcome = read(controller.signal).then(
+        (reading) => reading.origin,
+        (error: ContentLoadError) => error.kind,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await outcome).toBe(status === '401' ? 'server' : 'access');
+      expect(requestAccess).toHaveBeenCalledTimes(status === '401' ? 1 : 0);
+      expect(api.calls.find((call) => call.path.includes('catalog=lab'))?.signal?.aborted).toBe(
+        true,
+      );
+      expect(controller.signal.aborted).toBe(false);
+    });
+  });
+
+  it('cuts a Retry-After wait too when another portion answers 403', async () => {
+    const { api, read } = setup({
+      answer: (name) => {
+        if (name === 'guide') return { status: 403, body: '{}' };
+        return name === 'lab.rust'
+          ? { status: 429, body: '{}', headers: { 'Retry-After': '15' } }
+          : served(name);
+      },
+    });
+    const failure = failureOf(read());
+    await vi.advanceTimersByTimeAsync(0);
+    expect((await failure).kind).toBe('access');
+    expect(
+      api.calls.filter((call) => call.path.includes('catalog=lab&language=rust')),
+    ).toHaveLength(1);
   });
 
   it('fails with timeout when the attempt aborts a request that hangs', async () => {

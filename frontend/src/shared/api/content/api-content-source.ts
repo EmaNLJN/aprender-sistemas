@@ -1,3 +1,4 @@
+import { isPlainObject } from '../../lib/is-plain-object';
 import { retryDelayMs, wait } from '../../lib/wait';
 import {
   readingOf,
@@ -52,6 +53,11 @@ type RoundOutcome =
   | { readonly kind: 'version-changed' }
   | Problem;
 
+interface StoredState {
+  readonly copy: ContentCopy | null;
+  readonly mark: string | null;
+}
+
 interface AttemptState {
   rounds: number;
   signedInAgain: boolean;
@@ -72,7 +78,8 @@ function failed(failure: ContentFailureKind): PortionAnswer {
 function requestFor(copied: CopiedPortion | undefined, signal: AbortSignal): RequestInit {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (copied !== undefined) headers['If-None-Match'] = copied.etag;
-  return { method: 'GET', credentials: 'same-origin', headers, signal };
+  // WebKit keeps the old Content-Version when its own cache revalidates with a 304.
+  return { method: 'GET', credentials: 'same-origin', cache: 'no-store', headers, signal };
 }
 
 function retryAfterMs(response: ContentResponse): number | null {
@@ -133,12 +140,15 @@ function firstProblem(answers: readonly PortionAnswer[]): Problem | null {
 
 export function createApiContentSource(options: ApiContentSourceOptions): ContentSource {
   const stamp = (): string => options.now().toISOString();
+  // Only ever sent as validators: a slow network gets further with each attempt.
+  const received = new Map<PortionName, CopiedPortion>();
 
   async function fetchPortion(
     name: PortionName,
-    copied: CopiedPortion | undefined,
+    stored: CopiedPortion | undefined,
     signal: AbortSignal,
   ): Promise<PortionAnswer> {
+    const copied = received.get(name) ?? stored;
     for (;;) {
       let response: ContentResponse;
       try {
@@ -147,10 +157,36 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
         return failed(signal.aborted ? 'timeout' : 'network');
       }
       const waitMs = retryAfterMs(response);
-      if (waitMs === null) return answerOf(name, response, copied, signal);
+      if (waitMs === null) {
+        const answer = await answerOf(name, response, copied, signal);
+        if (answer.kind === 'portion') received.set(name, answer.portion);
+        return answer;
+      }
       if (waitMs > options.remainingMs()) return failed('status');
       await wait(waitMs, signal);
+      if (signal.aborted) return failed('timeout');
     }
+  }
+
+  // A 401 or a 403 settles the round: the portions still in flight are aborted, not waited for.
+  async function fetchAnswers(
+    names: readonly PortionName[],
+    copy: ContentCopy | null,
+    signal: AbortSignal,
+  ): Promise<readonly PortionAnswer[]> {
+    const round = new AbortController();
+    const abortRound = (): void => round.abort();
+    if (signal.aborted) abortRound();
+    signal.addEventListener('abort', abortRound);
+    const answers = await Promise.all(
+      names.map(async (name) => {
+        const answer = await fetchPortion(name, copy?.portions[name], round.signal);
+        if (answer.kind === 'unauthorized' || answer.kind === 'forbidden') abortRound();
+        return answer;
+      }),
+    );
+    signal.removeEventListener('abort', abortRound);
+    return answers;
   }
 
   async function fetchRound(
@@ -159,9 +195,7 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
     copy: ContentCopy | null,
     signal: AbortSignal,
   ): Promise<RoundOutcome> {
-    const answers = await Promise.all(
-      names.map((name) => fetchPortion(name, copy?.portions[name], signal)),
-    );
+    const answers = await fetchAnswers(names, copy, signal);
     const problem = firstProblem(answers);
     if (problem !== null) return problem;
     const portions = answers.flatMap((answer) =>
@@ -171,29 +205,44 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
     return { kind: 'complete', portions };
   }
 
-  async function readStoredCopy(): Promise<ContentCopy | null> {
-    const record = await options.copies.read();
-    if (record === null) return null;
+  async function readStoredCopy(): Promise<StoredState> {
+    const { record, mark } = await options.copies.read();
+    if (record === null) return { copy: null, mark };
     const copy = usableCopy(record);
-    if (copy === null) await options.copies.clear();
-    return copy;
+    if (copy === null) return { copy, mark: await options.copies.clear() };
+    return { copy, mark };
   }
 
-  function fallBack(copy: ContentCopy | null, failure: ContentFailureKind): ContentReading {
-    if (copy === null || !options.mayUseCopy()) throw new ContentLoadError(failure);
-    return readingOf(copy, 'offline-copy', copy.confirmedAt);
+  // Clears the old copy and says which mark the new one is written with. A clear made elsewhere
+  // since the round began keeps the stale mark, so nothing is saved (FR-021), unless what that tab
+  // left is this very version.
+  async function replaceStoredCopy(
+    version: string,
+    roundMark: string | null,
+  ): Promise<string | null> {
+    const { record, mark } = await options.copies.read();
+    const sameVersionSaved = isPlainObject(record) && record.version === version;
+    const clearedMark = await options.copies.clear();
+    return mark === roundMark || sameVersionSaved ? clearedMark : roundMark;
+  }
+
+  function fallBack(stored: StoredState, failure: ContentFailureKind): ContentReading {
+    if (stored.copy === null || !options.mayUseCopy()) throw new ContentLoadError(failure);
+    return readingOf(stored.copy, 'offline-copy', stored.copy.confirmedAt, stored.mark);
   }
 
   async function settleRound(
     round: RoundOutcome,
     version: string,
-    copy: ContentCopy | null,
+    stored: StoredState,
     state: AttemptState,
   ): Promise<ContentReading | null> {
     switch (round.kind) {
-      case 'complete':
-        await options.copies.clear();
-        return { version, origin: 'server', confirmedAt: stamp(), portions: round.portions };
+      case 'complete': {
+        const copyMark = await replaceStoredCopy(version, stored.mark);
+        const { portions } = round;
+        return { version, origin: 'server', confirmedAt: stamp(), portions, copyMark };
+      }
       case 'unauthorized':
         if (state.signedInAgain) throw new ContentLoadError('status', '401');
         state.signedInAgain = true;
@@ -202,29 +251,31 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
       case 'forbidden':
         throw new ContentLoadError('access', '403');
       case 'failed':
-        return fallBack(copy, round.failure);
+        return fallBack(stored, round.failure);
       case 'version-changed':
         state.rounds += 1;
-        return state.rounds < MAX_ROUNDS ? null : fallBack(copy, 'version');
+        return state.rounds < MAX_ROUNDS ? null : fallBack(stored, 'version');
     }
   }
 
   return {
     async read(names, { signal }) {
-      let storedCopy = readStoredCopy();
+      // Read before the session, so whatever that read forgets changes the mark.
+      let pending = readStoredCopy();
       const state: AttemptState = { rounds: 0, signedInAgain: false };
       for (;;) {
         const session = await options.readSession({ signal });
-        const copy = await storedCopy;
-        if (session.kind === 'unreachable') return fallBack(copy, session.failure);
-        if (session.contentVersion === null) return fallBack(copy, 'status');
+        const stored = await pending;
+        const { copy, mark } = stored;
+        if (session.kind === 'unreachable') return fallBack(stored, session.failure);
+        if (session.contentVersion === null) return fallBack(stored, 'status');
         if (copy?.version === session.contentVersion)
-          return readingOf(copy, 'confirmed-copy', stamp());
+          return readingOf(copy, 'confirmed-copy', stamp(), mark);
         const round = await fetchRound(names, session.contentVersion, copy, signal);
-        const reading = await settleRound(round, session.contentVersion, copy, state);
+        const reading = await settleRound(round, session.contentVersion, stored, state);
         if (reading !== null) return reading;
         // Read again: the session that follows may have forgotten it (FR-021).
-        storedCopy = readStoredCopy();
+        pending = readStoredCopy();
       }
     },
   };
