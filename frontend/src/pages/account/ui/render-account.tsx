@@ -86,6 +86,21 @@ export function holdFirstReply(replies: readonly FakeReply[]): HeldFetch {
   return { fetch, calls: fake.calls, release: () => release() };
 }
 
+// Holds the answer of one path, after its request has left.
+export function holdAt(path: string, replies: readonly FakeReply[]): HeldFetch {
+  const fake = createFakeFetch(replies);
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const fetch: FetchLike = async (asked, init) => {
+    const reply = await fake.fetch(asked, init);
+    if (asked === path) await held;
+    return reply;
+  };
+  return { fetch, calls: fake.calls, release: () => release() };
+}
+
 export function errorReply(
   status: number,
   code: string,

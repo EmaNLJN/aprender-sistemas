@@ -24,13 +24,14 @@ interface ChangePasswordValues {
 }
 
 interface ChangePasswordFormProps {
+  onSendingChange(sending: boolean): void;
   onChanged(): void;
 }
 
 const VISIBLE_FIELDS = ['current_password', 'password', 'password_confirmation'] as const;
 const PASSWORD_RULE = { field: 'current_password', wrongMessage: CURRENT_PASSWORD_WRONG } as const;
 
-const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
+const ChangePasswordForm = ({ onSendingChange, onChanged }: ChangePasswordFormProps) => {
   const client = useApiClient();
   const { account } = useAccountContext();
   const {
@@ -50,7 +51,9 @@ const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
   }, [setFocus]);
 
   const submit = useGuardedSubmit(async (values: ChangePasswordValues) => {
+    onSendingChange(true);
     const result = await changePassword(client, account.id, values);
+    onSendingChange(false);
     if (result.ok) {
       onChanged();
       return;

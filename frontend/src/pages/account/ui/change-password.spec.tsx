@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
 import ChangePasswordDialog from './ChangePasswordDialog';
 import {
   ANA,
   errorReply,
+  holdAt,
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
@@ -235,5 +236,26 @@ describe('changing the password', () => {
     const { user } = renderWithReplies(dialog(), [errorReply(429, 'too_many_requests', TOO_MANY)]);
     await changeTo(user);
     expect(await screen.findByRole('alert')).not.toHaveTextContent(UNKNOWN);
+  });
+
+  it('cannot be closed while the server changes the password', async () => {
+    const onClose = vi.fn();
+    const server = holdAt('/api/me/password', [CHANGE_ACCEPTED]);
+    const { user } = renderWithFetch(dialog(onClose), server.fetch, server.calls);
+    await changeTo(user);
+    const modal = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Cambiar la contraseña' });
+    const close = screen.getByRole('button', { name: 'Cerrar' });
+    await waitFor(() => expect(close).toBeDisabled());
+    const escape = new Event('cancel', { cancelable: true });
+    act(() => {
+      modal.dispatchEvent(escape);
+      modal.close();
+    });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(modal.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => server.release());
+    await screen.findByRole('status');
+    expect(close).toBeEnabled();
   });
 });

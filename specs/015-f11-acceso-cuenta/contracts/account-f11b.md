@@ -124,7 +124,7 @@ export interface AccountFile {
 export function changePassword(client: ApiClient, userId: number, change: PasswordChange): Promise<AccountOutcome<true>>;
 // Guarda sólo datos de verdad (FR-022): sobre los mismos bytes, comprueba que son un objeto JSON con
 // `format` de texto. Si no (HTML con 200, JSON cortado), la falla es { kind: 'unexpected', status }.
-export function exportAccountData(client: ApiClient, userId: number): Promise<AccountOutcome<AccountFile>>;
+export function exportAccountData(client: ApiClient, userId: number, signal?: AbortSignal): Promise<AccountOutcome<AccountFile>>;
 export function deleteAccount(client: ApiClient, userId: number): Promise<AccountOutcome<string | null>>; // el mensaje del 202, o null
 
 // pages/account/model/delete-own-account.ts
@@ -146,18 +146,18 @@ useAccountFailure: <T extends FieldValues>(
   visibleFields: readonly Path<T>[],
   password: { readonly field: Path<T>; readonly wrongMessage: string },
 ) => { handle(failure: ApiFailure, doubtNotice?: string): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
-useStillMounted: () => () => boolean;
+useUnmountSignal: () => () => AbortSignal; // la señal que se corta al desmontar
 
 // Componentes (un archivo cada uno, export default)
 AccountActions:       {}
-AccountSubdialog:     { title: string; children: ReactNode; onClose(): void } // modal, corta close y cancel
+AccountSubdialog:     { title: string; children: ReactNode; busy?: boolean; onClose(): void } // modal, corta close y cancel
 AccountResult:        { message: string; actionLabel: string; onAction(): void } // role="status", con el foco
 ChangePasswordDialog: { onClose(): void }
-ChangePasswordForm:   { onChanged(): void }
+ChangePasswordForm:   { onSendingChange(sending: boolean): void; onChanged(): void }
 DownloadDataDialog:   { save(blob: Blob, filename: string): void; onClose(): void }
 DownloadDataForm:     { save(blob: Blob, filename: string): void; onSaved(filename: string): void }
 DeleteAccountDialog:  { onClose(): void }
-DeleteAccountForm:    { onDeleted(deletion: AccountDeletion): void }
+DeleteAccountForm:    { onSendingChange(sending: boolean): void; onDeleted(deletion: AccountDeletion): void }
 IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly string[] }
 ```
 
@@ -180,6 +180,11 @@ otra consulta puede llegar antes que el 202). Ante `network`, `unexpected` o un 
 Ante cualquier otra falla, suelta el ingreso. En el cambio de contraseña, las mismas fallas suman al aviso
 general «Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.»
 
+**Cerrar mientras se espera.** Desde que sale el `PUT` o el `DELETE` hasta la respuesta, el diálogo no se
+cierra (`busy`): «×» deshabilitado, Esc no hace nada y, si el navegador fuerza el cierre, se vuelve a
+abrir. Durante la confirmación de la contraseña sí se cierra, y entonces el `DELETE` no sale. Cerrar la
+descarga la cancela: corta el pedido y no guarda nada.
+
 **El diálogo «Tu cuenta»** compone sus secciones en este orden, cualquiera llegue primero entre F11b, F12a y F11d (R26):
 
 1. «{nombre} · {email}»;
@@ -198,7 +203,7 @@ general «Puede que el cambio se haya hecho igual: si tu contraseña actual ya n
 | --- | --- | --- | --- | --- |
 | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiando la contraseña…» | «Tu contraseña cambió. Cerramos tus otras sesiones; esta sigue abierta.» y «Listo» |
 | «Descargar mis datos» | «Descargá los datos de tu cuenta» | «Descargar mis datos» | «Preparando el archivo…» | «Listo: se descargó {archivo}.» y «Volver» |
-| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga, aunque se haya cerrado durante el `DELETE` |
+| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga |
 
 ## `qa/e2e`: lo que suma F11b
 

@@ -3,10 +3,11 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 interface AccountSubdialogProps {
   readonly title: string;
   readonly children: ReactNode;
+  readonly busy?: boolean;
   onClose(): void;
 }
 
-const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) => {
+const AccountSubdialog = ({ title, children, busy = false, onClose }: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const leavingRef = useRef(false);
   const titleId = useId();
@@ -26,10 +27,16 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
       ref={dialogRef}
       className="account-subdialog"
       aria-labelledby={titleId}
-      onCancel={(event) => event.stopPropagation()}
+      onCancel={(event) => {
+        event.stopPropagation();
+        if (busy) event.preventDefault();
+      }}
       onClose={(event) => {
         event.stopPropagation();
-        if (!leavingRef.current) onClose();
+        if (leavingRef.current) return;
+        // The browser may close it past a prevented cancel: the answer on its way still needs it.
+        if (busy) event.currentTarget.showModal();
+        else onClose();
       }}
     >
       <div className="dialog-content">
@@ -39,6 +46,7 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
             type="button"
             className="close-dialog"
             aria-label="Cerrar"
+            disabled={busy}
             onClick={() => dialogRef.current?.close()}
           >
             ×

@@ -17,7 +17,7 @@ import AccountFailureNotice from './AccountFailureNotice';
 import { UNDERSTOOD_REQUIRED } from './account-texts';
 import IrreversibleField from './IrreversibleField';
 import useAccountFailure from './use-account-failure';
-import useStillMounted from './use-still-mounted';
+import useUnmountSignal from './use-unmount-signal';
 
 interface DeleteValues {
   password: string;
@@ -25,16 +25,17 @@ interface DeleteValues {
 }
 
 interface DeleteAccountFormProps {
+  onSendingChange(sending: boolean): void;
   onDeleted(deletion: AccountDeletion): void;
 }
 
 const VISIBLE_FIELDS = ['password'] as const;
 const PASSWORD_RULE = { field: 'password', wrongMessage: WRONG_PASSWORD } as const;
 
-const DeleteAccountForm = ({ onDeleted }: DeleteAccountFormProps) => {
+const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProps) => {
   const client = useApiClient();
-  const { account, reloadDocument } = useAccountContext();
-  const stillMounted = useStillMounted();
+  const { account } = useAccountContext();
+  const unmountSignal = useUnmountSignal();
   const {
     register,
     handleSubmit,
@@ -52,24 +53,23 @@ const DeleteAccountForm = ({ onDeleted }: DeleteAccountFormProps) => {
   }, [setFocus]);
 
   const submit = useGuardedSubmit(async ({ password }: DeleteValues) => {
+    const signal = unmountSignal();
     const confirmed = await confirmPassword(client, account.id, password);
     if (!confirmed.ok) {
       failure.handle(confirmed.failure);
       return;
     }
-    if (!stillMounted()) return;
+    if (signal.aborted) return;
+    onSendingChange(true);
     const deleted = await deleteOwnAccount({
       client,
       userId: account.id,
       forgetContentCopy,
       holdSignIn,
     });
+    onSendingChange(false);
     if (deleted.kind === 'failed') {
       failure.handle(deleted.failure);
-      return;
-    }
-    if (!stillMounted()) {
-      void deleted.copyForgotten.then(reloadDocument);
       return;
     }
     onDeleted(deleted);

@@ -13,12 +13,12 @@ import {
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { accessRequests, requestSignIn } from '../../../features/sign-in';
 import { contentCopies } from '../../../shared/api/content';
-import type { FetchLike } from '../../../shared/api/http';
-import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
+import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import DeleteAccountDialog from './DeleteAccountDialog';
 import {
   ANA,
   errorReply,
+  holdAt,
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
@@ -259,25 +259,33 @@ describe('deleting the account', () => {
     expect(held.calls).toHaveLength(2);
   });
 
-  it('forgets the copy and reloads when the dialog closed while the account was being deleted', async () => {
-    let answer: () => void = () => {};
-    const answered = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    const fake = createFakeFetch([CONFIRMED, DELETED]);
-    const fetch: FetchLike = async (path, init) => {
-      const reply = await fake.fetch(path, init);
-      if (init.method === 'DELETE') await answered;
-      return reply;
-    };
-    const { user, reloadDocument } = renderWithFetch(<ClosableDeletion />, fetch, fake.calls);
+  it('cannot be closed from the DELETE until the server answers', async () => {
+    const server = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user } = renderWithFetch(<ClosableDeletion />, server.fetch, server.calls);
     await deleteWith(user);
-    await waitFor(() => expect(fake.calls).toHaveLength(2));
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Borrar tu cuenta' });
+    const close = screen.getByRole('button', { name: 'Cerrar' });
+    await waitFor(() => expect(close).toBeDisabled());
+    const escape = new Event('cancel', { cancelable: true });
+    act(() => {
+      dialog.dispatchEvent(escape);
+      dialog.close();
+    });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
+    await act(async () => server.release());
+    expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
+    expect(close).toBeEnabled();
+  });
+
+  it('can be closed again after the server refuses the deletion', async () => {
+    const refused = errorReply(409, 'last_admin', 'Tiene que quedar al menos un admin activo.');
+    const { user } = renderWithReplies(<ClosableDeletion />, [CONFIRMED, refused]);
+    await deleteWith(user);
+    await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(reloadDocument).not.toHaveBeenCalled();
-    answer();
-    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
-    expect(forgetCopy).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('does not let another request ask to sign in over the deletion', async () => {

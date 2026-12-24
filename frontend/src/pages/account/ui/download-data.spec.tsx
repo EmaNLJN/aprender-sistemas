@@ -2,11 +2,13 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
+import type { FetchLike } from '../../../shared/api/http';
 import { cutBody, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import DownloadDataDialog from './DownloadDataDialog';
 import {
   ANA,
   errorReply,
+  holdAt,
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
@@ -182,6 +184,26 @@ describe('downloading the data of the account', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'El taller no respondió como esperábamos. Probá de nuevo en un rato.',
     );
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('cancels the export when the dialog closes, and saves nothing', async () => {
+    const server = holdAt('/api/me/export', [CONFIRMED, EXPORTED]);
+    let signal: AbortSignal | null | undefined;
+    const fetch: FetchLike = (path, init) => {
+      signal = init.signal;
+      return server.fetch(path, init);
+    };
+    const save = vi.fn<Save>();
+    const { user } = renderWithFetch(<ClosableDownload save={save} />, fetch, server.calls);
+    await download(user);
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    await act(async () => {
+      server.release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
     expect(save).not.toHaveBeenCalled();
   });
 

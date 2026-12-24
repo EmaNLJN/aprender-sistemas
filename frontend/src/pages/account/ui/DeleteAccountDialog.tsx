@@ -24,6 +24,7 @@ function resultMessage(deletion: AccountDeletion): string {
 const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
   const { reloadDocument } = useAccountContext();
   const [deletion, setDeletion] = useState<AccountDeletion | null>(null);
+  const [sending, setSending] = useState(false);
   if (deletion !== null) {
     const leave = (): void => void deletion.copyForgotten.then(reloadDocument);
     return (
@@ -37,10 +38,10 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
     );
   }
   return (
-    <AccountSubdialog title={DELETION_TITLE} onClose={onClose}>
+    <AccountSubdialog title={DELETION_TITLE} busy={sending} onClose={onClose}>
       <p>{DELETION_WARNING}</p>
       <p>{DELETION_NOT_RESET}</p>
-      <DeleteAccountForm onDeleted={setDeletion} />
+      <DeleteAccountForm onSendingChange={setSending} onDeleted={setDeletion} />
     </AccountSubdialog>
   );
 };

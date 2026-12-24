@@ -39,8 +39,9 @@ async function isAccountData(blob: Blob): Promise<boolean> {
 export async function exportAccountData(
   client: ApiClient,
   userId: number,
+  signal?: AbortSignal,
 ): Promise<AccountOutcome<AccountFile>> {
-  const result = await client.download('POST', '/api/me/export', { asUser: userId });
+  const result = await client.download('POST', '/api/me/export', { asUser: userId, signal });
   if (!result.ok) return result;
   if (!(await isAccountData(result.blob))) {
     return { ok: false, failure: { kind: 'unexpected', status: result.status } };
