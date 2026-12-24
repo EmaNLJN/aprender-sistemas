@@ -149,7 +149,7 @@ test.describe('deleting the account', () => {
     const dialog = await account.openAction('Borrar mi cuenta');
     await account.confirmWithPassword('Borrar mi cuenta', PASSWORD);
     await expect(dialog.getByRole('status')).toHaveText(DELETION_MESSAGE);
-    expect(await readStoredCopy(page)).toBeNull();
+    await expect.poll(() => readStoredCopy(page)).toBeNull();
     await reloadThrough(page, () =>
       dialog.getByRole('button', { name: 'Entendido', exact: true }).click(),
     );
