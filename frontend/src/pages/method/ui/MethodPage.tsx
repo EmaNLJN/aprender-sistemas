@@ -1,6 +1,12 @@
-import type { FunctionComponent } from 'react';
-import type { GuideSource, RouteStore } from '../../../entities/guide';
+import { useStore } from 'zustand';
+import { routeStore, type GuideSource, type RouteStore } from '../../../entities/guide';
 import type { ProgressBackup } from '../../../features/progress-backup';
+import BackupsPanel from './BackupsPanel';
+import JournalPanel from './JournalPanel';
+import MethodIntro from './MethodIntro';
+import ProgressPanel from './ProgressPanel';
+import SourcesPanel from './SourcesPanel';
+import TutorPanel from './TutorPanel';
 
 export interface MethodPageProps {
   readonly sources: readonly GuideSource[];
@@ -9,8 +15,18 @@ export interface MethodPageProps {
   notify(message: string): void;
 }
 
-const MethodPage: FunctionComponent<MethodPageProps> = () => {
-  throw new Error('not implemented');
+const MethodPage = ({ sources, progressBackup, store = routeStore, notify }: MethodPageProps) => {
+  useStore(store.changes, (state) => state.revision);
+  return (
+    <>
+      <MethodIntro />
+      <JournalPanel store={store} />
+      <TutorPanel store={store} notify={notify} />
+      <SourcesPanel sources={sources} />
+      <BackupsPanel progressBackup={progressBackup} notify={notify} />
+      <ProgressPanel progressBackup={progressBackup} store={store} notify={notify} />
+    </>
+  );
 };
 
 export default MethodPage;
