@@ -13,8 +13,13 @@ export type {
   ProgressImportPlan,
   ProgressNotice,
   ResetConfirmation,
+  ResetOutcome,
+  ResetRefusal,
+  ResetRefused,
   RouteArea,
   SealedArea,
   SectionArea,
   SectionPlan,
+  ServerReset,
+  ServerResetResult,
 } from './model/types';
