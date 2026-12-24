@@ -9,7 +9,7 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   (JS o TS, con imports) y la ejecuta en un contexto VM con globals falsos
   (`runSource`), o la importa como módulo (`importModule`). Cargá siempre las fuentes
   por ahí: así los checks no dependen del formato ni de la ubicación del archivo.
-  `runModule` evalúa una fuente como módulo en el contexto VM y devuelve sus exportaciones, y
+  `runModuleEntry` evalúa una entrada como módulo en el contexto VM y devuelve sus exportaciones, y
   `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp();` y deja la función en
   `deferredStartApp`, del mismo paquete que las vistas (un plugin de
   esbuild la saca donde esté) para probar que evaluar no arranca. Con `withContent`, la fuente

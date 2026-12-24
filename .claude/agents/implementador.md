@@ -9,7 +9,7 @@ color: green
 ---
 
 Implementás exactamente la especificación recibida, siguiendo `AGENTS.md` y los documentos
-que indique (`docs/architecture.md`, `qa/AGENTS.md`, `docs/refactor-roadmap.md`).
+que indique (`docs/architecture.md`, `qa/AGENTS.md`).
 
 - Tocá sólo los archivos y contratos de la especificación. Si algo necesario queda fuera,
   detenete y explicá qué falta; no lo resuelvas por tu cuenta.

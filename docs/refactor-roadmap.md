@@ -1,8 +1,11 @@
 # Hoja de ruta del refactor
 
-Diagnóstico y plan del 2026-10-03. Consolidá aquí el estado del refactor; las decisiones
-sustanciales van además a `docs/adr/`. Después del commit de formato, ubicá el código por
-archivo y nombre de función: los números de línea del diagnóstico original ya no aplican.
+**Cerrada: quedó como historia.** Sus fases P1 a P9 están hechas, y varios archivos que nombra
+(`lab.js`, `campaign.js`, `systems.js` y otros) ya no existen. Lo que sigue está en la
+[hoja de ruta del front](../specs/front-react/roadmap.md) y en la
+[del backend](../specs/backend-multiusuario/roadmap.md).
+
+Diagnóstico y plan del 2026-10-03.
 
 ## Objetivos
 

@@ -13,7 +13,6 @@ export type ExercisePhase = 'learn' | 'code' | 'reflect';
 export type WorkshopPart = 'explore' | 'build' | 'ship';
 export type LinkLanguage = 'rust' | 'go';
 const EXERCISE_PHASES: readonly string[] = ['learn', 'code', 'reflect'];
-const WORKSHOP_PARTS: readonly string[] = ['explore', 'build', 'ship'];
 const LINK_LANGUAGES: readonly string[] = ['rust', 'go'];
 export const LIBRARY_LANGUAGES = ['all', 'rust', 'go'] as const;
 export const LIBRARY_COSTS = ['all', 'gratis', 'mixto'] as const;
@@ -81,10 +80,6 @@ export function exercisePhaseOr(value: string | null, fallback: ExercisePhase): 
   return value !== null && EXERCISE_PHASES.includes(value) ? (value as ExercisePhase) : fallback;
 }
 
-export function workshopPartOr(value: string | null, fallback: WorkshopPart): WorkshopPart {
-  return value !== null && WORKSHOP_PARTS.includes(value) ? (value as WorkshopPart) : fallback;
-}
-
 export function isLinkLanguage(value: string | null): value is LinkLanguage {
   return value !== null && LINK_LANGUAGES.includes(value);
 }
@@ -134,22 +129,6 @@ export function withWorldQuery(current: URL, worldId: string): URL {
   const url = new URL(current.href);
   url.search = '';
   url.searchParams.set('mundo', worldId);
-  return url;
-}
-
-export function withWorkshopQuery(
-  current: URL,
-  language: string,
-  workshopId: string | null,
-  part: WorkshopPart,
-): URL {
-  const url = new URL(current.href);
-  url.search = '';
-  url.searchParams.set('lenguaje', language);
-  if (workshopId) {
-    url.searchParams.set('taller', workshopId);
-    url.searchParams.set('parte', part);
-  }
   return url;
 }
 

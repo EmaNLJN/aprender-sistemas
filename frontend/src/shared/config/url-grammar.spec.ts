@@ -14,10 +14,8 @@ import {
   viewFromHash,
   withLabQuery,
   withLanguageQuery,
-  withWorkshopQuery,
   withWorldQuery,
   workshopExerciseHref,
-  workshopPartOr,
   workshopReturnHref,
   worldHref,
 } from './url-grammar';
@@ -84,18 +82,6 @@ describe('fresh links', () => {
 });
 
 describe('rewrites of the current URL', () => {
-  it('writes the language, workshop and part, dropping unknown parameters', () => {
-    const url = withWorkshopQuery(at('?basura=1#sistemas'), 'go', 'cache', 'ship');
-
-    expect(url.href).toBe(`${ORIGIN}?lenguaje=go&taller=cache&parte=ship#sistemas`);
-  });
-
-  it('writes only the language when no workshop is selected', () => {
-    const url = withWorkshopQuery(at('?basura=1#sistemas'), 'go', null, 'explore');
-
-    expect(url.href).toBe(`${ORIGIN}?lenguaje=go#sistemas`);
-  });
-
   it('keeps unknown parameters when the language changes in Sistemas', () => {
     expect(withLanguageQuery(at('?basura=1#sistemas'), 'sistemas', 'go').href).toBe(
       `${ORIGIN}?basura=1&lenguaje=go#sistemas`,
@@ -139,7 +125,6 @@ describe('rewrites of the current URL', () => {
 
     withLabQuery(current, 'exercise', 'rust-06', 'code');
     withWorldQuery(current, 'rust-world-2');
-    withWorkshopQuery(current, 'go', 'cache', 'ship');
     withLanguageQuery(current, 'sistemas', 'go');
 
     expect(current.href).toBe(before);
@@ -162,9 +147,9 @@ describe('encoding of each family', () => {
   });
 
   it('encodes those characters in a rewrite', () => {
-    const url = withWorkshopQuery(at('#sistemas'), 'go', "!'()*~", 'ship');
+    const url = withWorldQuery(at('#campana'), "!'()*~");
 
-    expect(url.search).toContain('taller=%21%27%28%29*%7E');
+    expect(url.search).toBe('?mundo=%21%27%28%29*%7E');
   });
 });
 
@@ -206,11 +191,6 @@ describe('readers', () => {
 
   it('keeps a valid phase', () => {
     expect(exercisePhaseOr('reflect', 'learn')).toBe('reflect');
-  });
-
-  it('defaults an invalid part and keeps a valid one', () => {
-    expect(workshopPartOr('x', 'explore')).toBe('explore');
-    expect(workshopPartOr('ship', 'explore')).toBe('ship');
   });
 
   it('accepts only rust and go as link languages', () => {

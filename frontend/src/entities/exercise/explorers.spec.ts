@@ -26,7 +26,7 @@ describe('the explorers entry point', () => {
     vi.resetModules();
     mockSingletonsToThrow();
     const entry = await import('./explorers');
-    expect(entry.explorerKindOf).toBeTypeOf('function');
+    expect(entry.labExplorerKindOf).toBeTypeOf('function');
     expect(entry.initialLabExplorerState).toBeTypeOf('function');
     expect(entry.initialQuestState).toBeTypeOf('function');
   });
