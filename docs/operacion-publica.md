@@ -19,8 +19,12 @@ Necesitás:
 Las copias se cifran con una clave pública, y sólo se abren con la privada. Generala en **tu computadora, no en el equipo del taller**, con [`age`](https://github.com/FiloSottile/age):
 
 ```sh
-age-keygen -o clave-respaldos.txt
+mkdir -p ~/taller-respaldos
+chmod 700 ~/taller-respaldos
+age-keygen -o ~/taller-respaldos/clave-respaldos.txt
 ```
+
+Esa carpeta queda **fuera del repositorio** a propósito: ahí van la clave, la credencial de lectura y, si algún día recuperás el taller, la copia sin cifrar.
 
 El archivo tiene la clave privada y, en un comentario, la pública (`age1…`). Guardá dos copias del archivo en lugares distintos. **Si se pierde, ninguna copia se puede abrir.** Lo mejor es generar una segunda clave de reserva y guardarla aparte: el taller cifra para las dos.
 
@@ -46,7 +50,7 @@ BACKUP_S3_ACCESS_KEY_ID=…
 BACKUP_S3_SECRET_ACCESS_KEY=…
 ```
 
-`ACME_ACCEPT_TOS=yes` significa que aceptás los términos de Let's Encrypt, que es quien da el certificado. La credencial es la que sólo agrega.
+`ACME_ACCEPT_TOS=yes` significa que aceptás los términos de Let's Encrypt, que es quien da el certificado. La credencial es la que sólo agrega. Si un valor tiene `$`, `#` o espacios, ponelo entre comillas simples: `BACKUP_S3_SECRET_ACCESS_KEY='abc$def'`.
 
 | Opcional | Por omisión | Para qué |
 | --- | --- | --- |
@@ -160,7 +164,7 @@ sh docker/public.sh backup
 
 Una vez por mes, en **tu computadora**, que es la que tiene la clave privada. Necesita Docker y el repositorio, y no toca el taller: usa una base que crea y borra.
 
-Creá un archivo `lectura.env` con la credencial de lectura:
+Creá `~/taller-respaldos/lectura.env` con la credencial de lectura:
 
 ```sh
 RESTORE_S3_ENDPOINT=https://…
@@ -173,7 +177,8 @@ RESTORE_S3_SECRET_ACCESS_KEY=…
 Va sin comillas. Si cambiaste `BACKUP_S3_PREFIX`, sumá `RESTORE_S3_PREFIX` con el mismo valor.
 
 ```sh
-sh backend/api/scripts/restore-check.sh --identity clave-respaldos.txt --remote-env lectura.env
+sh backend/api/scripts/restore-check.sh --identity ~/taller-respaldos/clave-respaldos.txt \
+  --remote-env ~/taller-respaldos/lectura.env
 ```
 
 Baja la última copia, la abre, la restaura, la compara con lo que había en el taller y vuelve a borrar las cuentas que se habían eliminado. La última línea es el resultado, por ejemplo `2026-12-24 completa 388096 21 ok`. Anotala en el taller, y `status` la va a mostrar:
@@ -197,7 +202,7 @@ Para cuando se rompió el disco o la base. No es la prueba mensual: esto carga e
 
 Necesitás:
 
-- el equipo del taller, con Docker, el repositorio y el `.env` (o su copia: con la misma `APP_KEY`);
+- el equipo del taller, con Docker, gVisor, el repositorio y el `.env` (o su copia: con la misma `APP_KEY`);
 - otra máquina, con Docker, el repositorio, la clave privada de los respaldos y la credencial de lectura del destino. La clave privada no se copia al equipo del taller.
 
 Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (como mucho un día, si el respaldo nocturno venía andando), y las cuentas que se suprimieron después de esa copia vuelven a aparecer.
@@ -207,20 +212,21 @@ Con una copia sola se vuelve al momento en que se hizo: se pierde lo posterior (
 `lectura.env` es el mismo de la prueba mensual.
 
 ```sh
-sh backend/api/scripts/restore-check.sh --identity clave-respaldos.txt --remote-env lectura.env --export copia
+sh backend/api/scripts/restore-check.sh --identity ~/taller-respaldos/clave-respaldos.txt \
+  --remote-env ~/taller-respaldos/lectura.env --export ~/taller-respaldos/copia
 ```
 
-Toma la copia más nueva, la descifra en `copia/` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`.
+Toma la copia más nueva, la descifra en `~/taller-respaldos/copia` y la restaura de prueba. Seguí sólo si la última línea termina en `ok`.
 
 Si lo que hay que deshacer es un error (un borrado, una migración mala), la copia más nueva puede ser posterior al error. Elegí una anterior con `--object AAAA-MM/taller-AAAAMMDDTHHMMSSZ-xxxxxxxx.tar.age`; los nombres los ves en la consola del proveedor.
 
 ### 2. Llevar la copia al equipo del taller
 
 ```sh
-scp -r copia usuario@equipo:~/copia
+scp -r ~/taller-respaldos/copia usuario@equipo:~/copia
 ```
 
-`copia/` tiene los datos personales de todas las cuentas, sin cifrar. Queda en las dos máquinas hasta que la borres (paso 6).
+`copia` tiene los datos personales de todas las cuentas, sin cifrar. Queda en las dos máquinas hasta que la borres (paso 6).
 
 ### 3. Cortar el tráfico y apartar la base vieja, en el equipo del taller
 
@@ -243,7 +249,19 @@ No borres el volumen si la copia dio error.
 
 ### 4. Cargar
 
-En un equipo nuevo, construí primero las imágenes del sandbox: `docker compose --profile sandbox-images build`.
+**Si es un equipo nuevo,** antes de cargar:
+
+- Borrá la línea `EXECUTOR_DOCKER_GID` del `.env` que copiaste y corré `sh backend/api/scripts/init-env.sh`: ese número es de cada equipo.
+- Construí las imágenes del sandbox: `docker compose --profile sandbox-images build`.
+- Cambiá en el router a qué equipo van los puertos.
+- **No corras `public.sh up` todavía.** El taller vacío haría enseguida una copia de una base vacía, que pasaría a ser la más nueva.
+
+**Si lo que querés deshacer es una actualización que arruinó datos,** volvé primero a la versión anterior del repositorio y reconstruí. Si no, al cargar se vuelve a aplicar el mismo cambio:
+
+```sh
+git checkout <la versión anterior>
+docker compose -p taller-publico -f compose.yaml -f docker/compose.public.yaml build
+```
 
 ```sh
 sh docker/restore.sh ~/copia
@@ -265,8 +283,8 @@ Entrá con una cuenta que exista en la copia y mirá que esté su progreso. En u
 En las dos máquinas:
 
 ```sh
-rm -rf ~/copia     # en el equipo del taller
-rm -rf copia       # en la máquina que tiene la clave
+rm -rf ~/copia                      # en el equipo del taller
+rm -rf ~/taller-respaldos/copia     # en la máquina que tiene la clave
 ```
 
 En un disco SSD, `rm` no garantiza que los datos desaparezcan del soporte: por eso conviene que las dos máquinas tengan el disco cifrado. Cuando ya no necesites el volumen viejo: `docker volume rm taller-mysql-old`.
@@ -316,11 +334,11 @@ Hace falta el comando: después de un pedido rechazado, el taller espera hasta 2
 
 | Qué | Cómo |
 | --- | --- |
-| Las contraseñas de MySQL de cada servicio (`APP_DB_PASSWORD`, `RUNS_DB_PASSWORD`, `MAIL_DB_PASSWORD`, `MIGRATE_DB_PASSWORD`, `BACKUP_DB_PASSWORD` y `AUDIT_DB_PASSWORD`) | Cambiala en `.env` y corré `sh docker/public.sh deploy` |
+| Las contraseñas de MySQL de cada servicio (`APP_DB_PASSWORD`, `RUNS_DB_PASSWORD`, `MAIL_DB_PASSWORD`, `MIGRATE_DB_PASSWORD`, `BACKUP_DB_PASSWORD` y `AUDIT_DB_PASSWORD`) | Cambiala en `.env` y corré `sh docker/public.sh grants` y, enseguida, `sh docker/public.sh up`. Entre un comando y el otro, el servicio que la usa no llega a la base |
 | La credencial que sube los respaldos | Creá la nueva, cambiala en `.env`, corré `sh docker/public.sh up` y `probe-destination`, y recién entonces borrá la vieja |
 | La clave de los respaldos | Sumá la pública nueva a `BACKUP_AGE_RECIPIENTS` y corré `sh docker/public.sh up`. Guardá la privada vieja 35 días más: las copias anteriores sólo se abren con ella |
-| `APP_KEY` | Cierra la sesión de todas las personas. Cambiala sólo si se filtró |
-| `MYSQL_ROOT_PASSWORD` | La base la toma sólo al crearse: cambiarla en `.env` no cambia la real |
+| `APP_KEY` | Cambiala sólo si se filtró: cierra la sesión de todas las personas. Es `base64:` seguido de lo que imprime `openssl rand -base64 32`; después, `sh docker/public.sh up` |
+| `MYSQL_ROOT_PASSWORD` | No la cambies en `.env`: la base la toma sólo al crearse, y con otra distinta `up` y `deploy` fallan |
 
 **Si perdiste la clave privada,** las copias que ya subiste no se pueden abrir. Generá otra, cambiala en `BACKUP_AGE_RECIPIENTS`, corré `sh docker/public.sh up` y hacé una copia en el momento.
 
