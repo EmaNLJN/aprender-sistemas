@@ -48,6 +48,25 @@ describe('useRetryCountdown', () => {
     vi.useRealTimers();
   });
 
+  it('waits longer than a single timer can', () => {
+    vi.useFakeTimers();
+    render(<Countdown seconds={2_592_000} />);
+    const button = screen.getByRole('button', { name: 'Esperar' });
+    act(() => button.click());
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(button).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(2_591_998_000);
+    });
+    expect(button).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(button).toBeEnabled();
+  });
+
   it('waits the seconds it was given', () => {
     vi.useFakeTimers();
     render(<Countdown seconds={2} />);
