@@ -1,11 +1,170 @@
-import type { FunctionComponent } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useApiClient, type ApiFailure } from '../../../shared/api/http';
+import { TextField, messagesOf } from '../../../shared/ui/form';
+import { changeUser, deleteUser, listUsers } from '../api/admin-endpoints';
+import usePagedList from '../lib/use-paged-list';
+import { ROLE_FILTER, STATUS_FILTER } from '../model/labels';
+import { ACCOUNT_GONE, staleList } from '../model/react-to-failure';
+import type { ActionResult, AdminUser, UserQuery } from '../model/types';
+import {
+  DELETE_ACKNOWLEDGEMENT,
+  changeFor,
+  userActionTexts,
+  type UserAction,
+} from '../model/user-actions';
+import AccountsTable from './AccountsTable';
+import ActionDialog from './ActionDialog';
+import FilterSelect from './FilterSelect';
+import ListView, { type ListTexts } from './ListView';
+import useActionDialog from './use-action-dialog';
 
 interface AccountsSectionProps {
   readonly ownId: number;
 }
 
-const AccountsSection: FunctionComponent<AccountsSectionProps> = () => {
-  throw new Error('not implemented');
+interface SearchValues {
+  q: string;
+}
+
+const EVERY_ACCOUNT: UserQuery = { page: 1, q: '', role: '', status: '' };
+const SEARCH_TOO_LONG = 'La búsqueda puede tener hasta 80 caracteres.';
+const DONE: ActionResult = { kind: 'done' };
+const TEXTS: ListTexts = {
+  loading: 'Cargando las cuentas…',
+  failed: 'No pudimos cargar las cuentas.',
+  empty: 'No hay cuentas con esa búsqueda o esos filtros.',
+  noun: 'cuentas',
+};
+
+const AccountsSection = ({ ownId }: AccountsSectionProps) => {
+  const client = useApiClient();
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [notice, setNotice] = useState('');
+  const load = useCallback(
+    (query: UserQuery, signal: AbortSignal) => listUsers(client, query, signal),
+    [client],
+  );
+  const list = usePagedList(load, EVERY_ACCOUNT, ownId);
+  const actions = useActionDialog(ownId, titleRef, setNotice);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<SearchValues>({ defaultValues: { q: '' } });
+
+  const failed = (failure: ApiFailure): ActionResult => {
+    if (staleList(failure)) list.reload();
+    return { kind: 'failed', failure };
+  };
+
+  const perform = async (
+    action: UserAction,
+    user: AdminUser,
+    done: string,
+  ): Promise<ActionResult> => {
+    if (action === 'delete') {
+      const outcome = await deleteUser(client, ownId, user.id);
+      if (!outcome.ok) return failed(outcome.failure);
+      list.replace({ ...user, status: outcome.value.status });
+      setNotice(outcome.value.message);
+      return DONE;
+    }
+    const outcome = await changeUser(client, ownId, user.id, changeFor(action));
+    if (!outcome.ok) return failed(outcome.failure);
+    list.replace(outcome.value);
+    setNotice(done);
+    return DONE;
+  };
+
+  const confirm = (action: UserAction, user: AdminUser, opener: HTMLButtonElement): void => {
+    const texts = userActionTexts(action, user);
+    const acknowledgement = action === 'delete' ? DELETE_ACKNOWLEDGEMENT : undefined;
+    const confirmation = {
+      body: texts.body,
+      confirmLabel: texts.confirm,
+      pendingLabel: texts.pending,
+      acknowledgement,
+    };
+    actions.open(
+      {
+        start: { kind: 'confirm', title: texts.title, confirmation },
+        notFoundMessage: ACCOUNT_GONE,
+        send: () => perform(action, user, texts.done),
+      },
+      opener,
+    );
+  };
+
+  const clear = (): void => {
+    reset();
+    list.search(EVERY_ACCOUNT);
+  };
+
+  return (
+    <div className="admin-section">
+      <form
+        className="admin-filters"
+        role="search"
+        noValidate
+        onSubmit={(event) =>
+          void handleSubmit(({ q }) => list.search({ ...list.query, q, page: 1 }))(event)
+        }
+      >
+        <TextField
+          label="Buscar por nombre o email"
+          autoComplete="off"
+          registration={register('q', { maxLength: { value: 80, message: SEARCH_TOO_LONG } })}
+          messages={messagesOf(errors.q)}
+        />
+        <button type="submit" className="button secondary">
+          Buscar
+        </button>
+      </form>
+      <div className="admin-filters">
+        <FilterSelect
+          label="Rol"
+          value={list.query.role}
+          options={ROLE_FILTER}
+          onChange={(role) => list.search({ ...list.query, role, page: 1 })}
+        />
+        <FilterSelect
+          label="Estado"
+          value={list.query.status}
+          options={STATUS_FILTER}
+          onChange={(status) => list.search({ ...list.query, status, page: 1 })}
+        />
+      </div>
+      <p className="admin-notice" role="status">
+        {notice}
+      </p>
+      <h3 id={titleId} ref={titleRef} tabIndex={-1}>
+        Cuentas del taller, por nombre
+      </h3>
+      <ListView list={list} texts={TEXTS} onClear={clear}>
+        {(users) => (
+          <AccountsTable
+            titleId={titleId}
+            users={users}
+            ownId={ownId}
+            busy={list.loading}
+            onAction={confirm}
+          />
+        )}
+      </ListView>
+      {actions.dialog === null ? null : (
+        <ActionDialog
+          adminId={ownId}
+          start={actions.dialog.start}
+          notFoundMessage={actions.dialog.notFoundMessage}
+          send={actions.dialog.send}
+          onFinish={actions.finish}
+        />
+      )}
+    </div>
+  );
 };
 
 export default AccountsSection;

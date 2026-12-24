@@ -1,10 +1,12 @@
 import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessRequests } from '../../../features/sign-in';
+import type { FetchLike } from '../../../shared/api/http';
+import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
 import { reloadDocument } from '../../../shared/lib/reload-document';
 import { adminUserBodyFactory, pageBody } from '../model/admin.factory';
 import AccountsSection from './AccountsSection';
-import { OLGA, renderAdmin, signInAs, stubDialogs } from './render-admin';
+import { OLGA, renderAdmin, renderWithFetch, signInAs, stubDialogs } from './render-admin';
 
 vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
 
@@ -79,6 +81,54 @@ describe('the list of accounts', () => {
     await user.selectOptions(screen.getByLabelText('Rol'), 'admin');
     await vi.waitFor(() => expect(calls).toHaveLength(3));
     expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25', role: 'admin' });
+  });
+
+  it('goes back to the first page when a search is sent or the status changes', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await screen.findByText('Página 2 de 2 · 30 cuentas');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'ana');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await screen.findByText('Página 1 de 2 · 30 cuentas');
+    expect(queryOf(calls[2]?.path)).toEqual({ page: '1', perPage: '25', q: 'ana' });
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await screen.findByText('Página 2 de 2 · 30 cuentas');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'disabled');
+    await vi.waitFor(() => expect(calls).toHaveLength(5));
+    expect(queryOf(calls[4]?.path)).toEqual({
+      page: '1',
+      perPage: '25',
+      q: 'ana',
+      status: 'disabled',
+    });
+  });
+
+  it('does not send a search longer than 80 characters', async () => {
+    const { user, calls } = renderSection([{ status: 200, json: pageBody([ANA]) }]);
+    await screen.findByRole('table');
+    await user.type(screen.getByLabelText('Buscar por nombre o email'), 'a'.repeat(81));
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(
+      await screen.findByText('La búsqueda puede tener hasta 80 caracteres.'),
+    ).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('marks the table as busy while the next page is on its way', async () => {
+    const first = createFakeFetch([{ status: 200, json: pageBody([ANA], 1, 2, 30) }]);
+    const fetch: FetchLike = (input, init) =>
+      first.calls.length === 0 ? first.fetch(input, init) : new Promise(() => {});
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    const table = await screen.findByRole('region', { name: 'Cuentas del taller, por nombre' });
+    expect(table).toHaveAttribute('aria-busy', 'false');
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(table).toHaveAttribute('aria-busy', 'true');
   });
 
   it('says when nothing matches and clears the search and the filters', async () => {
