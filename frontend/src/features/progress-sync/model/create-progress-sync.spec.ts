@@ -1078,7 +1078,17 @@ describe('a disabled account (403)', () => {
     const { engine, network, local } = await booted();
     network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
     markStep(local, 'rust-1-1');
-    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'signed-out' });
+  });
+
+  it('stops being «pending»: there is no session to send with', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.state.getState().status).toBe('signed-out');
+    await clock.advance(600_000);
+    expect(network.calls.sends).toHaveLength(1);
   });
 
   it('does not report «synced» when the photo at boot is refused with it', async () => {

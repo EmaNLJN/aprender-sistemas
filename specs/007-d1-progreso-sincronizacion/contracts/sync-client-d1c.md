@@ -100,10 +100,10 @@ export interface ProgressSyncState {
 | `pending` | Hay operaciones en la cola o un lote en camino, y el último pedido respondió bien (o todavía no hubo ninguno) |
 | `offline` | El último envío falló por la red (`fetch` rechazó o se abortó por la espera), nunca por `navigator.onLine` |
 | `error` | Un 5xx, un 503 (`content_not_imported` u otro), un 429, un 422 del sobre o una respuesta que no es JSON |
-| `signed-out` | Un 401, o un 419 después del cual la sesión ya no tiene cuenta |
+| `signed-out` | Un 401, un 419 después del cual la sesión ya no tiene cuenta, o un 403 `account_disabled` después del arranque |
 | `outdated` | Un 409 `client_outdated` |
 
-Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la cola queda en el espacio, y la pantalla es la de F11 (FR-023). Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
+Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out`: esa sesión no sirve más. Si fue la foto del arranque, sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
 
 **Los modos** (`mode`):
 
