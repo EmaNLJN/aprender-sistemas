@@ -37,7 +37,12 @@ final class Browser
 
     public function useDatabaseDrivers(): self
     {
-        config(['session.driver' => 'database', 'cache.default' => 'database']);
+        config([
+            'session.driver' => 'database',
+            'cache.default' => 'database',
+            // Laravel prunes the expired locks in 2 of 100 acquisitions: a query more, at random.
+            'cache.stores.database.lock_lottery' => [0, 1],
+        ]);
         Cache::purge();
 
         return $this;
