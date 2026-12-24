@@ -15,6 +15,7 @@ import {
   endRunningProgressSync,
   type ProgressEnvironment,
 } from './app-progress-sync';
+import { tellTabs } from './tab-channel';
 import { forgetRememberedAccount, readRememberedAccount } from './remembered-account';
 
 // «Salir» may come before the engine runs: a slow or failed content, or the privacy notice.
@@ -60,6 +61,7 @@ export function createSignOutPort(
         if (choice === 'discard' || unsentOf(userId) === 0) discardSpace(userId);
       }
       forgetRememberedAccount(environment.localStorage());
+      if (userId !== null) tellTabs(userId, 'signed-out');
     },
     forgetAccount() {
       const userId = account();
@@ -67,6 +69,7 @@ export function createSignOutPort(
       endRunningProgressSync('discard');
       if (userId !== null) spaceOf(userId).clear();
       forgetRememberedAccount(environment.localStorage());
+      if (userId !== null) tellTabs(userId, 'signed-out');
     },
   };
 }

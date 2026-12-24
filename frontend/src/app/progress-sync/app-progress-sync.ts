@@ -15,6 +15,7 @@ import {
   createTabStorage,
   mergeSpace,
   createSyncTransport,
+  queuedIds,
   readV1Candidate,
   sharedModeKey,
   shareProgressSync,
@@ -23,6 +24,7 @@ import {
   type ProgressSyncEngine,
   type SignOutChoice,
   type SpaceStorage,
+  type SyncTransport,
   type StorageMode,
   type V1Keys,
   type V1Parsers,
@@ -36,9 +38,11 @@ import { createProgressContext } from './progress-context';
 import {
   REMEMBERED_ACCOUNT_KEY,
   forgetRememberedAccount,
+  readRememberedAccount,
   rememberAccount,
 } from './remembered-account';
 import { progressStores } from './store-adapters';
+import { joinTabs, tellTabs } from './tab-channel';
 
 export const V1_KEYS: V1Keys = {
   route: ROUTE_PROGRESS_KEY,
@@ -50,7 +54,7 @@ export const V1_KEYS: V1Keys = {
 export interface ProgressEnvironment {
   localStorage(): EnumerableStorage | null;
   sessionStorage(): EnumerableStorage | null;
-  listen(engine: ProgressSyncEngine, userId: number): void;
+  listen(engine: ProgressSyncEngine, userId: number, tab: EnumerableStorage): void;
   now(): number;
 }
 
@@ -73,6 +77,29 @@ function followOtherTab(
   // Turning the shared computer on forgets the account too, and this document goes on in memory.
   if (accountLeft && newValue !== oldValue && chooseMode(local, userId) !== 'shared')
     reloadDocument();
+}
+
+// What the tabs tell each other works where `storage` says nothing: in the memory of each tab.
+function hearTab(
+  engine: ProgressSyncEngine,
+  userId: number,
+  tab: EnumerableStorage,
+  news: unknown,
+): void {
+  const { mode } = engine.state.getState();
+  if (news === 'news' && mode !== 'browser') engine.onNews();
+  if (news !== 'signed-out') return;
+  // What this tab had not sent waits for its account; with nothing waiting, nothing of it stays.
+  if (queuedIds(tab, userId).length === 0) createSpaceStorage(userId, tab).clear();
+  reloadDocument();
+}
+
+// A page that «Atrás» brings back shows what it had: not to be trusted unless the browser keeps the
+// space and it is still of this account.
+function onRestored(engine: ProgressSyncEngine, userId: number, persisted: boolean): void {
+  if (!persisted) return;
+  const here = readRememberedAccount(browserEnvironment.localStorage());
+  if (engine.state.getState().mode !== 'browser' || here !== userId) reloadDocument();
 }
 
 // A document that found the browser full went on in the memory of the tab: what it holds goes back
@@ -106,7 +133,11 @@ export const browserEnvironment: ProgressEnvironment = {
       return null;
     }
   },
-  listen(engine, userId) {
+  listen(engine, userId, tab) {
+    joinTabs(userId, (news) => hearTab(engine, userId, tab, news));
+    window.addEventListener('pageshow', ({ persisted }) => onRestored(engine, userId, persisted));
+    // The window may stay visible while the student goes on in another device.
+    window.addEventListener('focus', () => engine.onVisible());
     window.addEventListener('storage', (event) =>
       followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
     );
@@ -130,33 +161,49 @@ const v1Parsers: V1Parsers = {
 let engine: ProgressSyncEngine | null = null;
 let space = createSpaceStorage(0, createMemoryStorage());
 
-// «No es mío» holds for the visit: each page of the workshop is another document.
-const declinedKey = (userId: number): string => `taller-v1-ajeno:${userId}`;
-let declineV1: () => void = () => undefined;
+// Once answered, the question about the v1 waits for another visit: each page of the workshop is
+// another document, and a «Sí» may still be on its way when the student leaves this one.
+const answeredKey = (userId: number): string => `taller-v1-respondido:${userId}`;
+let settleV1: () => void = () => undefined;
 
-function rememberingTheRefusal(created: ProgressSyncEngine): ProgressSyncEngine {
+function rememberingTheAnswer(created: ProgressSyncEngine): ProgressSyncEngine {
   return {
     ...created,
     answerImport(yes) {
       const question = created.state.getState().importQuestion;
-      if (!yes && question?.stage === 'offer') declineV1();
+      // The second question of a file from Método is not about the v1.
+      if (question?.source === 'storage' && (question.stage === 'offer' || !yes)) settleV1();
       return created.answerImport(yes);
     },
   };
 }
 
 export function appProgressSync(): ProgressSyncEngine {
-  engine ??= rememberingTheRefusal(createEngine());
+  engine ??= rememberingTheAnswer(createEngine());
   return engine;
+}
+
+function announcingNews(transport: SyncTransport): SyncTransport {
+  return {
+    ...transport,
+    async sendBatch(envelope, userId) {
+      const outcome = await transport.sendBatch(envelope, userId);
+      if (outcome.kind === 'answered' && outcome.response.revision > envelope.knownRevision)
+        tellTabs(userId, 'news');
+      return outcome;
+    },
+  };
 }
 
 function createEngine(): ProgressSyncEngine {
   return createProgressSync({
-    transport: createSyncTransport({
-      client: apiClient,
-      fetch: (input, init) => window.fetch(input, init),
-      readCookies: () => document.cookie,
-    }),
+    transport: announcingNews(
+      createSyncTransport({
+        client: apiClient,
+        fetch: (input, init) => window.fetch(input, init),
+        readCookies: () => document.cookie,
+      }),
+    ),
     stores: progressStores(
       {
         getItem: (key) => space.getItem(key),
@@ -189,6 +236,8 @@ function openAccountSpace(
   let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
     sweepSpaces(local, userId, environment.now());
+    const before = readRememberedAccount(local);
+    if (before !== null && before !== userId) tellTabs(before, 'signed-out');
     rememberAccount(local, userId);
     mode = takeBackFromTab(tab, local, userId);
   } else forgetRememberedAccount(local);
@@ -263,8 +312,8 @@ async function prepareProgressSync(
       return current === 'browser' ? 'browser' : current === 'blocked' ? 'blocked' : 'memory';
     },
   });
-  declineV1 = () => tab.setItem(declinedKey(userId), '1');
-  const offersV1 = local !== null && tab.getItem(declinedKey(userId)) === null;
+  settleV1 = () => tab.setItem(answeredKey(userId), '1');
+  const offersV1 = local !== null && tab.getItem(answeredKey(userId)) === null;
   const contentVersion = publishedVersion() ?? sessionStore.getState().contentVersion ?? '';
   await sync.boot({
     userId,
@@ -287,9 +336,12 @@ async function prepareProgressSync(
   sync.start();
   running = true;
   shareProgressSync(sync);
-  environment.listen(sync, userId);
+  environment.listen(sync, userId, tab);
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
-    if (state.user !== previous.user && state.user?.id === userId) sync.resume();
+    if (state.user === previous.user || state.user === null) return;
+    if (state.user.id === userId) sync.resume();
+    // Another account signed in over this document: the tabs of this one start again.
+    else tellTabs(userId, 'signed-out');
   });
 }
