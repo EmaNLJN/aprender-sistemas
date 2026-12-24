@@ -113,7 +113,7 @@ Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_RO
 que falten. `EXECUTOR_DOCKER_GID` sale del socket de Docker (`DOCKER_SOCKET` indica otra ruta) y, sin
 socket, el script falla. Un `.env` de antes de B2 o de C3c necesita correr el script otra vez. Ese archivo queda
 fuera de Git y del contexto de Docker. `PRIVACY_VERSION` también va ahí (opcional; por omisión,
-`2026-12-dev`) y tiene que coincidir con la versión de `frontend/src/entities/privacy-notice`. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
+`2026-12-dev-2`) y tiene que coincidir con la versión de `frontend/src/entities/privacy-notice`. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
 usan Docker y no forman parte de `npm test`.
 
 ## Convenciones
