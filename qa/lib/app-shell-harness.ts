@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { loadAppShell, loadGuideContent, type AppShellRouteStore } from './legacy-sources.ts';
+import {
+  loadAppShell,
+  loadGuideContent,
+  type AppShellModule,
+  type AppShellRouteStore,
+  type ShellProgressBackup,
+} from './legacy-sources.ts';
 import { APP_ADAPTER_METHODS, APP_ADAPTER_NAMES, type AdapterName } from './app-adapters.ts';
 import { FakeBlob, FakeElement } from './fake-dom.ts';
 
@@ -31,6 +37,9 @@ export interface Harness {
   storedState(): Record<string, unknown>;
   intervalCount(): number;
   listenerCount(): number;
+  shell: AppShellModule | null;
+  writeNote(field: 'learned' | 'next', value: string): void;
+  resetRoute(): void;
 }
 
 export type ModuleKey = 'lab' | 'campaign' | 'systems';
@@ -305,7 +314,7 @@ export function createHarness(options: HarnessOptions = {}): Harness {
   context.window = context;
   vm.createContext(context);
   loadGuideContent(context);
-  return {
+  const harness: Harness = {
     context,
     elements,
     calls,
@@ -327,7 +336,18 @@ export function createHarness(options: HarnessOptions = {}): Harness {
           sum + [...element.listeners.values()].reduce((count, item) => count + item.length, 0),
         counters.windowListeners,
       ),
+    shell: null,
+    writeNote(field, value) {
+      const store = shellOf(harness).routeStore;
+      const progress = store.getProgress();
+      progress.notes[progress.language][field] = value;
+      store.save();
+    },
+    resetRoute() {
+      shellOf(harness).routeStore.reset();
+    },
   };
+  return harness;
 }
 
 export interface LoadedHarness extends Harness {
@@ -336,15 +356,43 @@ export interface LoadedHarness extends Harness {
   toggleFavorite(id: string): void;
 }
 
+function shellOf(harness: Harness): AppShellModule {
+  assert.ok(harness.shell, 'el shell todavía no arrancó: usá buildHarness o startShell');
+  return harness.shell;
+}
+
+// The reset steps of the real assembly are imported modules that no scenario observes.
+function progressBackupFor(harness: Harness, shell: AppShellModule): ShellProgressBackup {
+  const context = harness.context;
+  return shell.createProgressBackup({
+    guide: context['GUIDE_DATA'],
+    areas: shell.createProgressAreas({
+      route: shell.routeStore,
+      campaign: context['TallerCampaignEngine'],
+      systems: context['TallerSystemsEngine'],
+      legacy: () => context,
+    }),
+    sessionResets: [],
+  });
+}
+
+export function startShell(harness: Harness): ShellProgressBackup {
+  const shell = loadAppShell(harness.context);
+  harness.shell = shell;
+  const progressBackup = progressBackupFor(harness, shell);
+  shell.startApp(progressBackup);
+  return progressBackup;
+}
+
 export function buildHarness(options: HarnessOptions = {}): LoadedHarness {
   const harness = createHarness(options);
-  const shell = loadAppShell(harness.context);
-  shell.startApp();
+  startShell(harness);
+  const { routeStore } = shellOf(harness);
   return {
     ...harness,
-    routeStore: shell.routeStore,
+    routeStore,
     toggleFavorite(id) {
-      shell.routeStore.toggleMark('favorites', id);
+      routeStore.toggleMark('favorites', id);
     },
   };
 }

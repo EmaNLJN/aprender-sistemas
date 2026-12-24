@@ -8,18 +8,17 @@
  */
 import assert from 'node:assert/strict';
 import { plainJson } from './lib/plain-json.ts';
-import { loadAppShell } from './lib/legacy-sources.ts';
 import {
   BACKUP_KEY,
   STORAGE_KEY,
   buildHarness,
   campaignExport,
-  changeField,
   clickAction,
   createHarness,
   exportedProgress,
   importFile,
   labExport,
+  startShell,
   systemsExport,
 } from './lib/app-shell-harness.ts';
 
@@ -622,7 +621,7 @@ await test('almacén: un guardado de otro consumidor actualiza el pie', () => {
 await test('almacén: quitar un favorito y vaciar una nota se conservan al recargar', async () => {
   const harness = buildHarness({ stored: localProgress });
   harness.toggleFavorite('rustlings');
-  await changeField(harness, 'input', { note: 'learned' }, '');
+  harness.writeNote('learned', '');
   const reloaded = buildHarness({ storedRaw: harness.storage.get(STORAGE_KEY) ?? '' });
   const exported = await exportedProgress(reloaded);
   assert.deepEqual(exported.favorites, []);
@@ -758,9 +757,20 @@ await test('shell: al cargar se inicializan campaña y Sistemas y se sincroniza 
   assert.equal(harness.context.document.body.dataset.language, 'rust');
 });
 
+await test('shell: una escritura del recorrido desde una página actualiza el pie, la barra lateral y el idioma', () => {
+  const harness = buildHarness({ stored: localProgress, writesBlocked: true });
+  assert.equal(harness.elements['sidebar-language']?.textContent, 'GO');
+  harness.writeNote('learned', 'nota nueva');
+  assert.equal(harness.elements['save-label']?.textContent, 'Exportá para conservar tu avance');
+  harness.resetRoute();
+  assert.equal(harness.elements['sidebar-language']?.textContent, 'RUST');
+  assert.equal(harness.elements['sidebar-completed']?.textContent, '0 de 12');
+  assert.equal(harness.context.document.body.dataset.language, 'rust');
+});
+
 await test('startApp calls the adapters in order and then renders', () => {
   const harness = createHarness({ hash: '#laboratorio' });
-  loadAppShell(harness.context).startApp();
+  startShell(harness);
   const startup = [
     'Lab.init',
     'CampaignEngine.init',
@@ -776,13 +786,12 @@ await test('startApp calls the adapters in order and then renders', () => {
 
 await test('a second startApp call fails and adds no timer or listener', () => {
   const harness = createHarness();
-  const { startApp } = loadAppShell(harness.context);
-  startApp();
+  const progressBackup = startShell(harness);
   const timersBefore = harness.timers.length;
   const intervalsBefore = harness.intervalCount();
   const listenersBefore = harness.listenerCount();
   assert.throws(
-    () => startApp(),
+    () => harness.shell?.startApp(progressBackup),
     (error: unknown) =>
       (error as Error).message === 'startApp ya se llamó: el arranque corre una sola vez.',
   );
