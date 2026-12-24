@@ -137,6 +137,7 @@ describe('the content source of the API', () => {
     expect(api.calls.map((call) => call.path).sort()).toEqual(Object.keys(C2_RESOURCES).sort());
     for (const call of api.calls) {
       expect(call.credentials).toBe('same-origin');
+      expect(call.cache).toBe('no-store');
       expect(call.headers['Accept']).toBe('application/json');
       expect(Object.keys(call.headers)).not.toContain('X-XSRF-TOKEN');
       expect(Object.keys(call.headers)).not.toContain('X-Taller-User');
@@ -249,6 +250,12 @@ describe('the content source of the API', () => {
     const reading = await read();
     expect(readSession).toHaveBeenCalledTimes(2);
     expect(api.calls).toHaveLength(34);
+    expect(
+      api.calls
+        .slice(17)
+        .map((call) => call.headers['If-None-Match'])
+        .sort(),
+    ).toEqual(PORTION_NAMES.map(etagOf).sort());
     expect(reading.version).toBe(NEXT);
     expect(reading.portions.every((portion) => portion.version === NEXT)).toBe(true);
   });
@@ -300,19 +307,51 @@ describe('the content source of the API', () => {
   });
 
   it('does not use a copy that was forgotten while the session was read again (FR-021)', async () => {
-    const copies = createFakeCopyStore(storedCopy(OLD));
+    const forgotten = storedCopy(OLD);
+    for (const [name, portion] of Object.entries(forgotten.portions as Record<string, object>))
+      Object.assign(portion, { etag: `"copy-${name}"` });
+    const copies = createFakeCopyStore(forgotten);
     const { api, requestAccess, read } = setup({
       copies,
-      answer: (name, _call, count) =>
-        name === 'guide' && count === 1 ? { status: 401, body: '{}' } : served(name),
+      answer: (name, _call, count) => {
+        if (name !== 'guide') return count === 1 ? served(name) : 'network-error';
+        return count === 1 ? { status: 401, body: '{}' } : served(name);
+      },
     });
     requestAccess.mockImplementation(async () => {
       await copies.clear();
     });
-    expect((await read()).origin).toBe('server');
-    const secondRound = api.calls.slice(17);
-    expect(secondRound).toHaveLength(17);
-    expect(secondRound.every((call) => call.headers['If-None-Match'] === undefined)).toBe(true);
+    expect((await failureOf(read())).kind).toBe('network');
+    const validators = api.calls.slice(17).map((call) => call.headers['If-None-Match']);
+    expect(validators).toHaveLength(17);
+    expect(validators.filter((etag) => etag?.startsWith('"copy-'))).toEqual([]);
+  });
+
+  it('keeps what a failed attempt received, to send it as validators in the next one', async () => {
+    const { api, read } = setup({
+      answer: (name, _call, count) => {
+        if (count === 1) return name === 'guide' ? 'network-error' : served(name);
+        return name === 'guide' ? served(name) : notModified(name);
+      },
+    });
+    expect((await failureOf(read())).kind).toBe('network');
+    const reading = await read();
+    expect(reading.origin).toBe('server');
+    expect(dataOf(reading, 'lab.go')).toEqual(realPortion('lab.go'));
+    const second = api.calls.slice(17);
+    expect(second.find((call) => call.path === '/api/guide')?.headers['If-None-Match']).toBe(
+      undefined,
+    );
+    expect(second.filter((call) => call.headers['If-None-Match'] !== undefined)).toHaveLength(16);
+  });
+
+  it('never publishes what it keeps in memory unless the server confirms it', async () => {
+    const { read } = setup({
+      answer: (name, _call, count) =>
+        count === 1 && name !== 'guide' ? served(name) : 'network-error',
+    });
+    expect((await failureOf(read())).kind).toBe('network');
+    expect((await failureOf(read())).kind).toBe('network');
   });
 
   it('fails at once with status when the Retry-After does not fit, like the 60 s of content_not_imported', async () => {

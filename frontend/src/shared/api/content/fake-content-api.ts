@@ -4,6 +4,7 @@ export interface FetchCall {
   readonly path: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly credentials: RequestCredentials | undefined;
+  readonly cache: RequestCache | undefined;
   readonly signal: AbortSignal | undefined;
 }
 
@@ -39,6 +40,7 @@ export function createFakeContentApi(
         path: input,
         headers: { ...(init.headers as Record<string, string>) },
         credentials: init.credentials,
+        cache: init.cache,
         signal: init.signal ?? undefined,
       };
       calls.push(call);
