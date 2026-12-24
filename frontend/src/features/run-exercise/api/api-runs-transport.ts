@@ -155,7 +155,6 @@ class ServerRunSession {
     const state: PollState = { polls: 0, failingSince: null, nextDelay: pollDelayMs(0) };
     for (;;) {
       if (FINAL_STATUSES.has(run.status)) return verdictOfRun(run, this.request.exercise);
-      this.show(phaseOf(run));
       if (this.options.clock.now() - this.startedAt >= SAFETY_NET_MS) {
         this.cancelQuietly(run.id);
         return this.failure(WORKSHOP_FAILURE);
@@ -165,6 +164,7 @@ class ServerRunSession {
       if (decision.kind === 'stop') return this.stop(decision.message, decision.signIn);
       if (decision.kind === 'run') {
         run = decision.run;
+        if (!FINAL_STATUSES.has(run.status)) this.show(phaseOf(run));
         state.failingSince = null;
         state.nextDelay = pollDelayMs(state.polls);
       } else {

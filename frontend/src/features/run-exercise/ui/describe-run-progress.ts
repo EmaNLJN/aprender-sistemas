@@ -12,13 +12,14 @@ export interface RunProgressCopy {
 const RUNNING = 'Ejecutando código real…';
 
 function phaseCopy(progress: ApiRunProgress | null): Omit<RunProgressCopy, 'delayNotice'> {
-  const phase = progress?.phase;
-  if (phase?.kind === 'queued')
+  if (progress === null) return { line: RUNNING, announcement: '' };
+  const { phase } = progress;
+  if (phase.kind === 'queued')
     return {
       line: `En la fila del taller: sos el número ${phase.position}.`,
       announcement: 'En la fila del taller.',
     };
-  if (phase?.kind === 'waiting-turn')
+  if (phase.kind === 'waiting-turn')
     return {
       line: `Esperando turno para ejecutar: vuelvo a intentar en ${phase.retryInSeconds} s.`,
       announcement: 'Esperando turno para ejecutar.',

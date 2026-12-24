@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { describeRunProgress } from './describe-run-progress';
 
 describe('describeRunProgress, the copy of the wait (Q3, FR-036 and FR-039)', () => {
-  it('reads no progress as the run of today', () => {
+  it('shows the line of today without progress and announces nothing yet', () => {
     expect(describeRunProgress(null)).toEqual({
       line: 'Ejecutando código real…',
-      announcement: 'Ejecutando código real…',
+      announcement: '',
       delayNotice: null,
     });
   });

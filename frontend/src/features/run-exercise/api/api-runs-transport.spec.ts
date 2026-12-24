@@ -207,6 +207,18 @@ describe('the adapter of /api/runs (A4)', () => {
     expect(verdict).toMatchObject({ kind: 'executed', success: true, attemptId: 1873 });
   });
 
+  it('does not report the queue of the acceptance: the first report comes from the first poll (FR-039)', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(POLL, running(), finished());
+
+    await t.run();
+
+    expect(t.reports).toEqual([
+      { at: 300, progress: { phase: { kind: 'running' }, delayed: false } },
+    ]);
+  });
+
   it('waits from 0.3 s to 2 s between polls, with one request at a time (SC-007)', async () => {
     const t = setUp();
     t.api.reply(RUNS, queued(1));
