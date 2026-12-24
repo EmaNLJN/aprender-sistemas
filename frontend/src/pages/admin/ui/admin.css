@@ -98,6 +98,9 @@
 .admin-results p {
   overflow-wrap: anywhere;
 }
+.admin-action h2 {
+  overflow-wrap: anywhere;
+}
 .admin-warning {
   padding: 12px 14px;
   border: 1px solid var(--accent);

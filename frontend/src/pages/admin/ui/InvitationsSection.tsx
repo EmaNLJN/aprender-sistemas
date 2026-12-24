@@ -1,16 +1,16 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { invitationTexts } from '../model/invitation-texts';
+import { mayHaveInvited } from '../model/link-texts';
 import { resendInvitation, listInvitations, revokeInvitation } from '../api/admin-endpoints';
-import { signInAgain } from '../lib/recover-session';
 import usePagedList from '../lib/use-paged-list';
 import { ROLE_FILTER, STATE_FILTER } from '../model/labels';
 import { INVITATION_GONE, staleList } from '../model/react-to-failure';
-import type { ActionResult, AdminInvitation, InvitationQuery, InviteEntry } from '../model/types';
+import type { ActionResult, AdminInvitation, InvitationQuery } from '../model/types';
 import ActionDialog from './ActionDialog';
 import FilterSelect from './FilterSelect';
 import InvitationsTable, { type InvitationAction } from './InvitationsTable';
-import InviteForm, { type SendInvitations } from './InviteForm';
+import InviteForm, { type Batch } from './InviteForm';
 import ListView, { type ListTexts } from './ListView';
 import useActionDialog from './use-action-dialog';
 
@@ -86,36 +86,35 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
     );
   };
 
-  const showEntries = (entries: readonly InviteEntry[], opener: HTMLElement | null): void => {
-    list.reload();
-    const start = { kind: 'links', title: INVITE_TITLE, entries } as const;
-    actions.open(
-      { start, notFoundMessage: '', send: () => Promise.resolve({ kind: 'done' }) },
-      opener,
-    );
-  };
-
-  const askPassword = (retry: SendInvitations, opener: HTMLElement | null): void => {
+  const sendBatch = (batch: Batch, opener: HTMLElement | null): void => {
     const send = async (): Promise<ActionResult> => {
-      const outcome = await retry();
+      const outcome = await batch.send();
       if (!outcome.ok) return { kind: 'failed', failure: outcome.failure };
       list.reload();
       return { kind: 'links', entries: outcome.value };
     };
+    const handBack = (failure: ApiFailure): void => {
+      if (mayHaveInvited(failure)) list.reload();
+      batch.reportFailure(failure);
+    };
     actions.open(
-      { start: { kind: 'password', title: INVITE_TITLE }, notFoundMessage: '', send },
+      {
+        start: {
+          kind: 'send',
+          title: INVITE_TITLE,
+          pendingLabel: 'Creando…',
+          handBack,
+        },
+        notFoundMessage: '',
+        send,
+      },
       opener,
     );
   };
 
   return (
     <div className="admin-section">
-      <InviteForm
-        adminId={ownId}
-        onInvited={showEntries}
-        onPasswordRequired={askPassword}
-        onSignedOut={() => void signInAgain(ownId)}
-      />
+      <InviteForm adminId={ownId} onSend={sendBatch} />
       <p className="form-hint">{RECOVERY_HINT}</p>
       <p className="admin-notice" role="status">
         {notice}

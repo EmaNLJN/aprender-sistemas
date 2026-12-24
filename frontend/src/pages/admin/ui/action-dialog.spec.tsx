@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessRequests } from '../../../features/sign-in';
 import type { FetchLike } from '../../../shared/api/http';
+import { reloadDocument } from '../../../shared/lib/reload-document';
 import type { ActionResult, DialogStart, InviteEntry } from '../model/types';
 import ActionDialog from './ActionDialog';
 import { OLGA, renderAdmin, renderWithFetch, signInAs, stubDialogs } from './render-admin';
@@ -59,6 +60,8 @@ function dialogWith(start: DialogStart, send: () => Promise<ActionResult>, onFin
     />
   );
 }
+
+vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
 
 beforeAll(stubDialogs);
 beforeEach(() => signInAs());
@@ -214,6 +217,16 @@ describe('while the action is on its way', () => {
     expect(onFinish).not.toHaveBeenCalled();
   });
 
+  it('takes every Esc and stays open', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>(() => new Promise(() => {}));
+    const onFinish = vi.fn();
+    const { user } = renderAdmin(dialogWith(CONFIRM, send, onFinish), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    for (let press = 0; press < 7; press += 1)
+      expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
   it('waits for Retry-After before letting the password be sent again', async () => {
     const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
     const { user } = renderAdmin(dialogWith(CONFIRM, send), [
@@ -266,6 +279,28 @@ describe('a failed action', () => {
   });
 });
 
+describe('the password step when the session is of another account', () => {
+  it('offers «Recargar» and no way to send the password again', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), [
+      {
+        status: 409,
+        json: {
+          message: 'La sesión cambió de cuenta: recargá la página.',
+          code: 'account_mismatch',
+        },
+      },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await user.type(await screen.findByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    const alert = await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+    await user.click(within(alert).getByRole('button', { name: 'Recargar' }));
+    expect(reloadDocument).toHaveBeenCalled();
+  });
+});
+
 describe('the focus after the dialog', () => {
   const Opener = ({ send }: { readonly send: () => Promise<ActionResult> }) => {
     const fallbackRef = useRef<HTMLHeadingElement>(null);
@@ -313,17 +348,35 @@ describe('the focus after the dialog', () => {
   });
 });
 
+describe('the keyboard', () => {
+  it('cancels a confirmation with Esc and leaves other keys alone', async () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    expect(fireEvent.keyDown(document, { key: 'Enter' })).toBe(true);
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('cancelled'));
+  });
+});
+
 describe('the links', () => {
-  const links: DialogStart = {
-    kind: 'links',
+  const BATCH: DialogStart = {
+    kind: 'send',
     title: 'Crear las invitaciones',
-    entries: [BETO, CARLA],
+    pendingLabel: 'Creando…',
+    handBack: () => {},
   };
-  const done = () => Promise.resolve<ActionResult>({ kind: 'done' });
+
+  async function renderLinks(entries: readonly InviteEntry[], onFinish = vi.fn()) {
+    const send = () => Promise.resolve<ActionResult>({ kind: 'links', entries });
+    const rendered = renderAdmin(dialogWith(BATCH, send, onFinish), []);
+    await screen.findByRole('button', { name: 'Listo' });
+    return rendered;
+  }
 
   it('asks before closing while links are on screen, with Esc and with «Listo»', async () => {
     const onFinish = vi.fn();
-    const { user } = renderAdmin(dialogWith(links, done, onFinish), []);
+    const { user } = await renderLinks([BETO, CARLA], onFinish);
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
     expect(screen.getByText('¿Cerrar? Los enlaces no se vuelven a mostrar.')).toBeInTheDocument();
     const back = screen.getByRole('button', { name: 'Volver' });
@@ -335,45 +388,246 @@ describe('the links', () => {
     expect(onFinish).toHaveBeenCalledWith('done');
   });
 
+  const WARNING = '¿Cerrar? Los enlaces no se vuelven a mostrar.';
+  const pressEscape = (init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document, { key: 'Escape', ...init });
+
+  it('never loses the links, however many times Esc is pressed', async () => {
+    const onFinish = vi.fn();
+    await renderLinks([BETO, CARLA], onFinish);
+    for (let press = 1; press <= 7; press += 1) {
+      expect(pressEscape()).toBe(false);
+      await waitFor(() => expect(screen.queryByText(WARNING) !== null).toBe(press % 2 === 1));
+    }
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('does not count the repetitions of a key held down', async () => {
+    await renderLinks([BETO, CARLA]);
+    pressEscape();
+    await waitFor(() => expect(screen.getByText(WARNING)).toBeInTheDocument());
+    for (let repeat = 0; repeat < 7; repeat += 1) expect(pressEscape({ repeat: true })).toBe(false);
+    expect(screen.getByText(WARNING)).toBeInTheDocument();
+  });
+
   it('closes at once when there is no link to lose', async () => {
     const onFinish = vi.fn();
-    const start: DialogStart = {
-      kind: 'links',
-      title: 'Crear las invitaciones',
-      entries: [{ email: 'ana@x.com', result: 'user_exists', link: null }],
-    };
-    const { user } = renderAdmin(dialogWith(start, done, onFinish), []);
+    const { user } = await renderLinks(
+      [{ email: 'ana@x.com', result: 'user_exists', link: null }],
+      onFinish,
+    );
     await user.click(screen.getByRole('button', { name: 'Listo' }));
     expect(onFinish).toHaveBeenCalledWith('done');
   });
 
-  it('copies one link and all of them, one line per invitation', async () => {
-    const { user } = renderAdmin(dialogWith(links, done), []);
-    await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
+  const copyButton = (email: string) =>
+    screen.getByRole('button', { name: `Copiar el enlace de ${email}` });
+  const copyAllButton = () => screen.getByRole('button', { name: 'Copiar todos los enlaces' });
+  const statusTexts = () => screen.getAllByRole('status').map((status) => status.textContent);
+
+  it('says next to the button used which link was copied', async () => {
+    const { user } = await renderLinks([BETO, CARLA]);
+    await user.click(copyButton('beto@x.com'));
     expect(await navigator.clipboard.readText()).toBe('http://localhost:8080/#invitacion=b');
-    expect(screen.getByRole('status')).toHaveTextContent('Copiado.');
-    await user.click(screen.getByRole('button', { name: 'Copiar todos los enlaces' }));
+    await waitFor(() =>
+      expect(
+        within(copyButton('beto@x.com').closest('li') as HTMLElement).getByRole('status'),
+      ).toHaveTextContent('Copiado: beto@x.com.'),
+    );
+    await user.click(copyButton('carla@x.com'));
+    await waitFor(() => expect(statusTexts().filter(Boolean)).toEqual(['Copiado: carla@x.com.']));
+  });
+
+  it('copies all of them, one line per invitation, and says how many', async () => {
+    const { user } = await renderLinks([BETO, CARLA]);
+    await user.click(copyAllButton());
     expect(await navigator.clipboard.readText()).toBe(
       'beto@x.com\thttp://localhost:8080/#invitacion=b\ncarla@x.com\thttp://localhost:8080/#invitacion=c',
+    );
+    await waitFor(() => expect(statusTexts().filter(Boolean)).toEqual(['Copiamos los 2 enlaces.']));
+    const notice = screen.getByText('Copiamos los 2 enlaces.');
+    expect(copyAllButton().parentElement?.previousElementSibling).toContainElement(notice);
+  });
+
+  it('announces the same copy again', async () => {
+    const { user } = await renderLinks([BETO, CARLA]);
+    await user.click(copyButton('beto@x.com'));
+    const first = await screen.findByText('Copiado: beto@x.com.');
+    await user.click(copyButton('beto@x.com'));
+    await waitFor(() => expect(screen.getByText('Copiado: beto@x.com.')).not.toBe(first));
+  });
+
+  it('offers no «copy all» for a single link and does not let the link be edited', async () => {
+    await renderLinks([BETO]);
+    expect(screen.queryByRole('button', { name: 'Copiar todos los enlaces' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Enlace de beto@x.com' })).toHaveAttribute(
+      'readonly',
     );
   });
 
   it('leaves the link selected and says how to copy it when there is no clipboard', async () => {
-    const { user } = renderAdmin(dialogWith(links, done), []);
+    const { user } = await renderLinks([BETO, CARLA]);
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-    await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'No pudimos copiar: seleccioná el enlace y copialo a mano.',
+    await user.click(copyButton('beto@x.com'));
+    await waitFor(() =>
+      expect(statusTexts().filter(Boolean)).toEqual([
+        'No pudimos copiar: seleccioná el enlace y copialo a mano.',
+      ]),
     );
     const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Enlace de beto@x.com' });
     await waitFor(() => expect(field).toHaveFocus());
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
   });
 
-  it('counts a close forced by the browser as «Cerrar igual»', () => {
+  it('counts a close forced by the browser as «Cerrar igual»', async () => {
     const onFinish = vi.fn();
-    renderAdmin(dialogWith(links, done, onFinish), []);
+    await renderLinks([BETO, CARLA], onFinish);
     fireEvent(screen.getByRole('dialog'), new Event('close'));
     expect(onFinish).toHaveBeenCalledWith('done');
+  });
+});
+
+describe('the dialog keeps its own events and state', () => {
+  const failed = (status: number, code: string, message: string): ActionResult => ({
+    kind: 'failed',
+    failure: { ...LOCKED.failure, status, code, message },
+  });
+
+  async function reachPassword(replies: Parameters<typeof renderAdmin>[1], onFinish = vi.fn()) {
+    const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
+    const { user } = renderAdmin(dialogWith(CONFIRM, send, onFinish), replies);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByLabelText('Tu contraseña');
+    return { user, send };
+  }
+
+  const submitPassword = async (user: ReturnType<typeof renderAdmin>['user']) => {
+    await user.type(screen.getByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+  };
+
+  it('ignores the cancel and close of what is inside it', () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    const inside = screen.getByRole('button', { name: 'Cancelar' });
+    expect(fireEvent(inside, new Event('cancel', { bubbles: true, cancelable: true }))).toBe(true);
+    fireEvent(inside, new Event('close', { bubbles: true }));
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('holds the cancel of the browser and ends only once', () => {
+    const onFinish = vi.fn();
+    renderAdmin(dialogWith(CONFIRM, vi.fn(), onFinish), []);
+    const dialog = screen.getByRole('dialog');
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+    fireEvent(dialog, new Event('close'));
+    expect(onFinish).toHaveBeenCalledOnce();
+  });
+
+  it('focuses its title again when the step changes', async () => {
+    await reachPassword([]);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Confirmá tu contraseña para seguir' }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it('drops the old failure while it tries again', async () => {
+    const send = vi
+      .fn<() => Promise<ActionResult>>()
+      .mockResolvedValueOnce(failed(500, 'server_error', 'Algo falló.'))
+      .mockReturnValue(new Promise(() => {}));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('reloads when the account was disabled', async () => {
+    vi.mocked(reloadDocument).mockClear();
+    const send = () => Promise.resolve(failed(403, 'account_disabled', 'No.'));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), []);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+  });
+
+  it('says for how long the password will not be asked again', async () => {
+    await reachPassword([]);
+    expect(
+      screen.getByText('Durante 15 minutos no te la vamos a volver a pedir.'),
+    ).toBeInTheDocument();
+  });
+
+  it('asks for a password before sending it', async () => {
+    const { user } = await reachPassword([]);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('ends as signed out when confirming the password answers 401', async () => {
+    const onFinish = vi.fn();
+    const { user } = await reachPassword(
+      [{ status: 401, json: { message: 'Tenés que ingresar.', code: 'unauthenticated' } }],
+      onFinish,
+    );
+    await submitPassword(user);
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith('signed-out'));
+  });
+
+  it('reloads when confirming the password says the account was disabled', async () => {
+    vi.mocked(reloadDocument).mockClear();
+    const { user } = await reachPassword([
+      { status: 403, json: { message: 'No.', code: 'account_disabled' } },
+    ]);
+    await submitPassword(user);
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+  });
+
+  it('stays busy, without a way to cancel, until the repeated action answers', async () => {
+    const send = vi
+      .fn<() => Promise<ActionResult>>()
+      .mockResolvedValueOnce(LOCKED)
+      .mockReturnValue(new Promise(() => {}));
+    const { user } = renderAdmin(dialogWith(CONFIRM, send), [{ status: 201, json: {} }]);
+    await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+    await screen.findByLabelText('Tu contraseña');
+    await submitPassword(user);
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Confirmando…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  });
+
+  it('says nothing when a confirmation is cancelled', async () => {
+    const onFinish = vi.fn();
+    const Cancelled = () => {
+      const fallbackRef = useRef<HTMLHeadingElement>(null);
+      const [notice, setNotice] = useState('');
+      const actions = useActionDialog(OLGA.id, fallbackRef, setNotice);
+      return (
+        <>
+          <p role="status">{notice}</p>
+          <button
+            type="button"
+            onClick={() =>
+              actions.open({ start: CONFIRM, notFoundMessage: '', send: onFinish }, null)
+            }
+          >
+            Abrir
+          </button>
+          {actions.dialog === null ? null : (
+            <ActionDialog adminId={OLGA.id} {...actions.dialog} onFinish={actions.finish} />
+          )}
+        </>
+      );
+    };
+    const { user } = renderAdmin(<Cancelled />, []);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

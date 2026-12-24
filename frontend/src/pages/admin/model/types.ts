@@ -83,8 +83,12 @@ export interface Confirmation {
 
 export type DialogStart =
   | { readonly kind: 'confirm'; readonly title: string; readonly confirmation: Confirmation }
-  | { readonly kind: 'password'; readonly title: string }
-  | { readonly kind: 'links'; readonly title: string; readonly entries: readonly InviteEntry[] };
+  | {
+      readonly kind: 'send';
+      readonly title: string;
+      readonly pendingLabel: string;
+      handBack(failure: ApiFailure): void;
+    };
 
 export type ActionResult =
   | { readonly kind: 'done' }

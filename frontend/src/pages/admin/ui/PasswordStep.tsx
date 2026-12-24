@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
   WRONG_PASSWORD,
@@ -9,13 +10,13 @@ import { reloadDocument } from '../../../shared/lib/reload-document';
 import {
   PasswordField,
   REQUIRED,
-  ServerError,
   messagesOf,
-  showFailure,
   useGuardedSubmit,
   useRetryCountdown,
+  type FailureDescription,
 } from '../../../shared/ui/form';
 import { reactionTo } from '../model/react-to-failure';
+import FailureNotice from './FailureNotice';
 
 interface PasswordValues {
   password: string;
@@ -31,6 +32,7 @@ interface PasswordStepProps {
 const PasswordStep = ({ adminId, onConfirmed, onCancel, onSignedOut }: PasswordStepProps) => {
   const client = useApiClient();
   const countdown = useRetryCountdown();
+  const [failure, setFailure] = useState<FailureDescription | null>(null);
   const {
     register,
     handleSubmit,
@@ -39,6 +41,7 @@ const PasswordStep = ({ adminId, onConfirmed, onCancel, onSignedOut }: PasswordS
   } = useForm<PasswordValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
 
   const submit = useGuardedSubmit(async ({ password }: PasswordValues) => {
+    setFailure(null);
     const outcome = await confirmPassword(client, adminId, password);
     if (outcome.ok) {
       await onConfirmed();
@@ -51,17 +54,14 @@ const PasswordStep = ({ adminId, onConfirmed, onCancel, onSignedOut }: PasswordS
     const reaction = reactionTo(outcome.failure, '');
     if (reaction.kind === 'sign-in') return onSignedOut();
     if (reaction.kind === 'reload') return reloadDocument();
-    showFailure(setError, reaction.description, []);
+    setFailure(reaction.description);
     if (reaction.description.retryAfterSeconds !== null)
       countdown.start(reaction.description.retryAfterSeconds);
   });
 
   return (
     <form className="form-stack" noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
-      <ServerError
-        messages={messagesOf(errors.root?.serverError)}
-        takeFocus={errors.password === undefined}
-      />
+      <FailureNotice failure={failure} takeFocus={errors.password === undefined} />
       <PasswordField
         label="Tu contraseña"
         autoComplete="current-password"
@@ -78,9 +78,11 @@ const PasswordStep = ({ adminId, onConfirmed, onCancel, onSignedOut }: PasswordS
         >
           Cancelar
         </button>
-        <button type="submit" className="button" disabled={isSubmitting || countdown.waiting}>
-          {isSubmitting ? 'Confirmando…' : 'Confirmar'}
-        </button>
+        {failure?.offerReload === true ? null : (
+          <button type="submit" className="button" disabled={isSubmitting || countdown.waiting}>
+            {isSubmitting ? 'Confirmando…' : 'Confirmar'}
+          </button>
+        )}
       </div>
     </form>
   );

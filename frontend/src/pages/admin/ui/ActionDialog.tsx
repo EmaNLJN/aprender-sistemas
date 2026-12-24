@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 import { reloadDocument } from '../../../shared/lib/reload-document';
 import {
   useGuardedSubmit,
@@ -14,7 +22,7 @@ import LinksStep from './LinksStep';
 import PasswordStep from './PasswordStep';
 
 type Step =
-  | { readonly kind: 'confirm' | 'password' | 'failed' }
+  | { readonly kind: 'confirm' | 'sending' | 'password' | 'failed' }
   | { readonly kind: 'links' | 'leaving'; readonly entries: readonly InviteEntry[] };
 
 interface ActionDialogProps {
@@ -28,7 +36,7 @@ interface ActionDialogProps {
 const PASSWORD_TITLE = 'Confirmá tu contraseña para seguir';
 
 function firstStep(start: DialogStart): Step {
-  return start.kind === 'links' ? { kind: 'links', entries: start.entries } : { kind: start.kind };
+  return { kind: start.kind === 'send' ? 'sending' : 'confirm' };
 }
 
 function titleOf(step: Step, title: string): string {
@@ -52,7 +60,7 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
   const confirmedRef = useRef(false);
   const titleId = useId();
   const [step, setStep] = useState<Step>(() => firstStep(start));
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState(start.kind === 'send');
   const [failure, setFailure] = useState<FailureDescription | null>(null);
   const countdown = useRetryCountdown();
 
@@ -76,6 +84,11 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
     const reaction = reactionTo(result.failure, notFoundMessage);
     if (reaction.kind === 'sign-in') return finish('signed-out');
     if (reaction.kind === 'reload') return reloadDocument();
+    if (start.kind === 'send' && !needsPassword(result.failure)) {
+      finish('cancelled');
+      start.handBack(result.failure);
+      return;
+    }
     setFailure(reaction.description);
     if (reaction.description.retryAfterSeconds !== null)
       countdown.start(reaction.description.retryAfterSeconds);
@@ -93,6 +106,14 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
     else fail(result);
   });
 
+  const sendOnOpen = useEffectEvent(() => {
+    if (start.kind === 'send') void run();
+  });
+
+  useEffect(() => {
+    sendOnOpen();
+  }, []);
+
   const confirmAndRetry = async (): Promise<void> => {
     confirmedRef.current = true;
     await run();
@@ -104,6 +125,17 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
     else if (step.kind === 'leaving') setStep({ ...step, kind: 'links' });
     else finish(endOf(step));
   };
+
+  const onEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    if (!event.repeat && !pending) dismiss();
+  });
+
+  useEffect(() => {
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, []);
 
   const onCancel = (event: SyntheticEvent<HTMLDialogElement>): void => {
     if (!isOwn(event)) return;
@@ -130,6 +162,8 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
             onCancel={() => finish('cancelled')}
           />
         ) : null;
+      case 'sending':
+        return start.kind === 'send' ? <p>{start.pendingLabel}</p> : null;
       case 'password':
         return (
           <PasswordStep
