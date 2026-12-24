@@ -60,4 +60,4 @@
 ## Phase 7: Polish
 
 - [x] T027 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md`
-- [ ] T028 Cierre: checks, tamaño, `api:sync:check` y `api:import:check` con permiso, y la verificación a mano de FR-086
+- [x] T028 Cierre: checks, tamaño, `api:sync:check` y `api:import:check` con permiso, y la verificación a mano de FR-086

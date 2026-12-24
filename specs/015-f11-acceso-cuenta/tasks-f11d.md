@@ -23,7 +23,7 @@ Las ondas y los dueños de archivos están en «Reparto en paralelo» de [plan-f
 - [x] T065 [US9] K · `<ImportQuestionDialog />` en `frontend/src/app/account/AccountRoot.tsx`, dentro del contexto de T020 de D1c; `boot-check` en verde (FR-064 y FR-076; plan 9.5)
 - [x] T066 [P] [US9] E · `qa/e2e/pages/progress-question.ts`, `qa/e2e/lib/progress-import.ts`, el fixture `progressQuestion` y el E2E `progress-question.spec.ts` (FR-064 a FR-067 y FR-075; SC-004, SC-007 y SC-010; Review Focus 4; plan 9.6)
 - [x] T067 [US9] E · Con la aprobación del usuario, «No es mío» antes de «Borrar todo» en `qa/e2e/specs/progress-sync.spec.ts`, de D1c (FR-076; plan 9.7)
-- [ ] T068 K · Compuerta y PR de U9 contra `f11d/base` (FR-076 y FR-077; plan 9.8; quickstart-f11d §2)
+- [x] T068 K · Compuerta y PR de U9 contra `f11d/base` (FR-076 y FR-077; plan 9.8; quickstart-f11d §2)
 
 ## Phase 3: User Story 9 - «Computadora compartida» (Priority: P3) — U10 (onda 1: A; onda 3: M y E; onda 4: K)
 
@@ -33,9 +33,10 @@ Las ondas y los dueños de archivos están en «Reparto en paralelo» de [plan-f
 - [x] T072 [US9] M · `SharedComputerSection`, `SharedComputerOption`, los textos de la opción, la línea en `AccountDialog.tsx` y `account.css` (FR-062, FR-063 y FR-066 a FR-069; plan 10.4)
 - [x] T073 [US9] K · `SharedComputerContext` con `appSharedComputer()` en `frontend/src/app/account/AccountRoot.tsx` (FR-062; plan 10.5)
 - [x] T074 [P] [US9] E · `sharedComputer()` en `qa/e2e/pages/account.ts` y el E2E `shared-computer.spec.ts` (FR-062, FR-063, FR-066, FR-067 y FR-075; SC-004, SC-007 y SC-010; Review Focus 1; plan 10.6)
-- [ ] T075 K · Compuerta y PR de U10, apilado sobre U9 (FR-076 y FR-077; plan 10.7; quickstart-f11d §2)
+- [x] T075 K · Compuerta y PR de U10, apilado sobre U9 (FR-076 y FR-077; plan 10.7; quickstart-f11d §2)
 
 ## Phase 4: Polish — documentación, peso y cierre (onda 5: K)
 
 - [x] T076 K · `docs/architecture.md`, `qa/AGENTS.md` y `contracts/front-interfaces.md` («`pages/account`» y «`app/boot`») (FR-077; plan 11.1)
-- [ ] T077 K · El peso contra T060, la compuerta final con la red cinco veces seguidas, la verificación a mano y la entrega de U9 y U10 justo después de D1c U5 (FR-073 y FR-077; SC-008 y SC-011; plan 11.2; quickstart-f11d §3)
+- [x] T077 K · El peso contra T060, la compuerta final con la red cinco veces seguidas, la verificación a mano y la entrega de U9 y U10 justo después de D1c U5 (FR-073 y FR-077; SC-008 y SC-011; plan 11.2; quickstart-f11d §3)
+  - **Cómo se entregó (2026-12-24):** U9 y U10 van en un solo PR con las unidades 3 a 5 de D1c (#130), porque se corrigieron juntas en dos revisiones. La red completa corrió una vez sobre la punta, y las specs nuevas, cinco veces seguidas.
