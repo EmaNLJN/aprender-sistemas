@@ -18,7 +18,7 @@ interface Review {
 // and diagnose) and of the exercise (content/<language>/exercises/<id>/exercise.yaml).
 const TRANSPORT: Review = {
   heading: 'No pude ejecutar esta vez.',
-  detail: 'No se pudo conectar al Playground.',
+  detail: 'No se pudo conectar con el taller.',
 };
 const REVIEW: Record<string, Record<CompilerKind, Review>> = {
   [RUST_02.id]: {
@@ -57,7 +57,7 @@ function expectedReview(exercise: ExerciseUnderTest, kind: CompilerKind): Review
   return REVIEW[exercise.id][kind];
 }
 
-test.describe('a campaign mission with the Rust Playground simulated', () => {
+test.describe('a campaign mission with the sandbox simulated', () => {
   for (const kind of KINDS) {
     test(`${kind}: ${kind === 'passed' ? 'the campaign counts it' : 'nothing is marked'}`, async ({
       shell,
@@ -96,7 +96,7 @@ test.describe('a campaign mission with the Rust Playground simulated', () => {
   }
 });
 
-test.describe('a Systems core with the Go Playground simulated', () => {
+test.describe('a Systems core with the sandbox simulated', () => {
   for (const kind of KINDS) {
     test(`${kind}: ${kind === 'passed' ? 'the code seal appears' : 'no seal'}`, async ({
       shell,

@@ -165,8 +165,3 @@ export function finishedRun(
 export function canceledRun(exercise: ExerciseUnderTest, ids: RunIds): ServerRunBody {
   return { ...finishedBase(exercise, ids), status: 'canceled' };
 }
-
-export const PLAYGROUND_ENDPOINT: Record<Language, string> = {
-  rust: 'https://play.rust-lang.org/execute',
-  go: 'https://play.golang.org/compile',
-};
