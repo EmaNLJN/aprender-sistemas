@@ -102,7 +102,7 @@ const CodePhase = ({
 
   const { hostRef, editor } = useCodeEditor({
     language: exercise.language,
-    initialText: draftOf(exercise, record),
+    text: draftOf(exercise, record),
     maxLength: DRAFT_LIMIT,
     label: `Editor de código ${languageName}`,
     onChange: (text) => writeField('draft', text),

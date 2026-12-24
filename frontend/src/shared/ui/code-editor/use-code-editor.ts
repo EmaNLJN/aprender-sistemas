@@ -12,7 +12,7 @@ export interface CodeEditorHandle {
 
 export interface UseCodeEditorOptions {
   language: EditorLanguage;
-  initialText: string;
+  text: string;
   maxLength: number;
   label: string;
   onChange: (text: string) => void;
@@ -27,7 +27,7 @@ export interface CodeEditorBinding {
 
 const useCodeEditor = ({
   language,
-  initialText,
+  text,
   maxLength,
   label,
   onChange,
@@ -36,8 +36,8 @@ const useCodeEditor = ({
 }: UseCodeEditorOptions): CodeEditorBinding => {
   const hostRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<CodeEditorController | null>(null);
-  const [doc] = useState(initialText);
-  const changed = useEffectEvent((text: string) => onChange(text));
+  const [doc] = useState(text);
+  const changed = useEffectEvent((typed: string) => onChange(typed));
   const ran = useEffectEvent(() => onRun());
   const escaped = useEffectEvent(() => onEscape());
 
@@ -51,7 +51,7 @@ const useCodeEditor = ({
         doc,
         maxLength,
         label,
-        onChange: (text) => changed(text),
+        onChange: (typed) => changed(typed),
         onRun: () => ran(),
         onEscape: () => escaped(),
       });
@@ -68,8 +68,8 @@ const useCodeEditor = ({
 
   // The stored draft can change without this editor: another device or an imported copy.
   useLayoutEffect(() => {
-    controllerRef.current?.syncText(initialText);
-  }, [initialText]);
+    controllerRef.current?.syncText(text);
+  }, [text]);
 
   const [editor] = useState<CodeEditorHandle>(() => ({
     focus: () => controllerRef.current?.focus(),

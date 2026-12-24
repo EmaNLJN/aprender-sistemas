@@ -85,10 +85,9 @@ const ProgressPanel = ({
     <section className="method-panel notes-panel">
       <h2>Tu progreso te pertenece.</h2>
       <p>
-        Pasos, favoritos, respuestas y notas se guardan en este navegador. Incluyen también XP,
-        sellos e insignias de campaña, más los talleres, notas y etapas de Sistemas. No se
-        sincronizan entre dispositivos. Si cambiás de navegador, movés el archivo o borrás sus
-        datos, exportá antes una copia.
+        Pasos, favoritos, respuestas y notas se guardan en tu cuenta: los encontrás en cualquier
+        dispositivo donde entres. Incluyen también XP, sellos e insignias de campaña, más los
+        talleres, notas y etapas de Sistemas. Si querés tener tu propia copia, exportala.
       </p>
       <div className="data-actions">
         <button className="button secondary" onClick={exportProgress}>
