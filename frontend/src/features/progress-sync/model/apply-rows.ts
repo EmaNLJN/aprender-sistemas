@@ -55,7 +55,7 @@ function millisOf(instant: string | null): number | undefined {
   return Number.isNaN(millis) ? undefined : millis;
 }
 
-function recordOf(lab: LabStateV1, exerciseId: string): LabRecord {
+export function recordOf(lab: LabStateV1, exerciseId: string): LabRecord {
   lab.records[exerciseId] ??= {
     predictionCorrect: false,
     assisted: false,
@@ -165,7 +165,7 @@ function applySeals(
   }
 }
 
-function workshopRecordOf(
+export function workshopRecordOf(
   systems: SystemsStateV1,
   language: Language,
   workshopId: string,
@@ -250,13 +250,13 @@ function applyWorkshopMarks(
   }
 }
 
-const MARK_LISTS: Record<RouteMarkKind, 'completed' | 'milestones' | 'favorites'> = {
+export const MARK_LISTS: Record<RouteMarkKind, 'completed' | 'milestones' | 'favorites'> = {
   step: 'completed',
   milestone: 'milestones',
   favorite: 'favorites',
 };
 
-function knowsMark(context: ProgressContext, kind: RouteMarkKind, itemKey: string): boolean {
+export function knowsMark(context: ProgressContext, kind: RouteMarkKind, itemKey: string): boolean {
   if (kind === 'step') return context.knowsGuideStep(itemKey);
   if (kind === 'milestone') return context.knowsMilestone(itemKey);
   return context.knowsGuideResource(itemKey);

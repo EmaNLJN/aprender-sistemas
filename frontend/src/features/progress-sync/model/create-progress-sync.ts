@@ -16,6 +16,7 @@ import {
   pendingClocks,
   type PendingClocks,
 } from './apply-rows';
+import { applyOperations } from './converge';
 import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
@@ -139,6 +140,16 @@ const INITIAL_STATE: ProgressSyncState = {
   importNotice: null,
   busy: null,
 };
+
+interface Projection {
+  // The stores are rebuilt from a blank state: the epoch moved.
+  readonly fromBlank?: boolean;
+  // Queued changes written over the stores before the rows, which win only where they are newer.
+  readonly replayed?: readonly Operation[];
+  readonly clocksOver?: (queued: PendingClocks) => PendingClocks;
+}
+
+const asQueued = (queued: PendingClocks): PendingClocks => queued;
 
 const PROBLEM_REASONS = {
   offline: 'offline',
@@ -326,14 +337,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function project(
     areas: ProgressAreas,
-    fromBlank: boolean,
-    clocksOver: (queued: PendingClocks) => PendingClocks = (queued) => queued,
+    { fromBlank = false, replayed = [], clocksOver = asQueued }: Projection = {},
   ): void {
     const { context } = opened();
     catchUp();
     const current = readAll();
     const next = applyRows(
-      fromBlank ? context.blankSnapshot() : current,
+      applyOperations(fromBlank ? context.blankSnapshot() : current, replayed, context),
       areas,
       clocksOver(pendingClocks(queueRecord().operations, copy.clockOffsetMs)),
       context,
@@ -350,6 +360,11 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     // What the stores kept, not what they were given: a store drops what the content lacks.
     baseline = readAll();
+  }
+
+  // What the stores show is the rows of the copy plus the queue, never the other way around.
+  function converge(fromBlank: boolean): void {
+    project(copy.areas, { fromBlank, replayed: queueRecord().operations });
   }
 
   function envelopeOf(operations: readonly Operation[], sentAtMs: number): SyncEnvelope {
@@ -461,7 +476,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     const moved = adoptEpoch(read.photo, read.etag);
     schedule.answered();
-    project(copy.areas, moved);
+    converge(moved);
     const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
     patch({ status });
     if (status === 'pending') schedule.sendSoon();
@@ -543,8 +558,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const released = new Set(
       answered.map(fieldKeyOf).filter((fieldKey) => !refusedFields.has(fieldKey)),
     );
-    project(changes, false, (queued) => holding(queued, refusedFields));
-    project(copy.areas, false, (queued) => onlyFields(queued, released));
+    project(changes, { clocksOver: (queued) => holding(queued, refusedFields) });
+    project(copy.areas, { clocksOver: (queued) => onlyFields(queued, released) });
   }
 
   function handleAnswer(
@@ -765,7 +780,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     baseline = readAll();
     dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
-    project(copy.areas, moved);
+    converge(moved);
     booted = true;
     refreshCounts();
     // A boot that stopped (403, another account) has no good answer to report: the status stays.

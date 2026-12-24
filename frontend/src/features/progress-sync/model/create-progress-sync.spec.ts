@@ -1205,6 +1205,50 @@ describe('the last attempt the account counted', () => {
   });
 });
 
+// The stores may hold what another tab left there: the rows of the copy plus the queue are the truth.
+describe('a boot with changes still queued', () => {
+  const queued = (at: string) => ({
+    format: 1,
+    touchedAt: at,
+    operations: [
+      {
+        id: '00000000-0000-4000-8000-0000000000bb',
+        at,
+        type: 'exercise.reflection',
+        exerciseId: 'rust-01',
+        text: 'En la cola',
+      },
+    ],
+  });
+  const theirs = exerciseRowFactory.build({ reflection: { text: 'De la cuenta', at: T1 } });
+
+  async function bootedOver(at: string) {
+    const network = fakeTransport();
+    const photo = photoFactory.build({ areas: areasWith({ exercises: [theirs] }) });
+    network.reads.push({ kind: 'photo', photo, etag: null });
+    const local = fakeStores();
+    local.snapshot.lab.records['rust-01'] = { reflection: 'Vieja, de otra pestaña' };
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions();
+    options.space.setItem('cola', JSON.stringify(queued(at)));
+    await engine.boot(options);
+    return local.snapshot.lab.records['rust-01'].reflection;
+  }
+
+  it('shows the queued change when it is newer than the row', async () => {
+    expect(await bootedOver('2026-10-28T11:30:00.000Z')).toBe('En la cola');
+  });
+
+  it('shows the row when it is newer than the queued change', async () => {
+    expect(await bootedOver('2026-10-28T10:00:00.000Z')).toBe('De la cuenta');
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({
