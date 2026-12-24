@@ -68,7 +68,7 @@ related:
     - go-26
     - go-28
 bridge:
-  rust: Una función pura de traducción se prueba con std. Activar paginación requiere un proyecto de kernel, tablas alineadas e instrucciones de arquitectura fuera del Playground.
+  rust: Una función pura de traducción se prueba con std. Activar paginación requiere un proyecto de kernel, tablas alineadas e instrucciones de arquitectura fuera del taller.
   go: Go sirve para implementar el simulador y herramientas de inspección. Un programa Go estándar sobre su runtime/OS no puede reemplazar la MMU del proceso.
 model: mmu
 code:

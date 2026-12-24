@@ -11,7 +11,7 @@ uses:
   - Drivers de dispositivos
   - Firmware en microcontroladores
   - Manejo de timers, UART e interrupciones
-limits: No hay hardware conectado. El dispositivo ficticio usa un único byte RX y PENDING write-one-to-clear; otros dispositivos difieren. Rust bare metal requiere no_std, arranque y target; Go estándar usa runtime/OS, mientras TinyGo admite algunos targets embebidos con límites de bibliotecas y lenguaje. Ningún kernel o firmware se flashea desde este Playground.
+limits: No hay hardware conectado. El dispositivo ficticio usa un único byte RX y PENDING write-one-to-clear; otros dispositivos difieren. Rust bare metal requiere no_std, arranque y target; Go estándar usa runtime/OS, mientras TinyGo admite algunos targets embebidos con límites de bibliotecas y lenguaje. Ningún kernel o firmware se flashea desde este taller.
 objectives:
   - id: masked
     label: Dejá pendiente un evento enmascarado

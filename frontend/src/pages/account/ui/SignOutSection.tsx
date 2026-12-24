@@ -15,7 +15,7 @@ interface SignOutSectionProps {
   reloadDocument(): void;
 }
 
-const NOTE = 'Tu progreso se guarda en este navegador, no en tu cuenta: queda acá aunque salgas.';
+const NOTE = 'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
 function buttonLabel(pending: boolean, failure: FailureDescription | null): string {
   if (pending) return 'Saliendo…';
   return failure === null ? 'Salir' : 'Reintentar';

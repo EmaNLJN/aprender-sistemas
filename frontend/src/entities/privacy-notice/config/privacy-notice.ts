@@ -58,7 +58,7 @@ export const PRIVACY_NOTICE: PrivacyNotice = {
       heading: 'Cuánto tiempo los guardamos',
       paragraphs: [
         'Tu cuenta y tu avance, mientras tengas la cuenta. El código de cada ejecución guardada en el servidor, 90 días; el que aprobó un ejercicio y el último que probaste quedan mientras tengas la cuenta. Los archivos de avance que importes, 90 días.',
-        '«Borrar todo» borra tu avance, pero no los intentos ni el código que ya ejecutaste. Para eso hay que borrar la cuenta: se borra todo y no se puede deshacer. Las copias de seguridad pueden conservarlo hasta 35 días más.',
+        '«Borrar todo» borra el avance de este navegador, pero no lo que ya guardó el servidor: el código que ejecutaste, sus resultados y qué ejercicios aprobaste. Para eso hay que borrar la cuenta: se borra todo y no se puede deshacer. Las copias de seguridad pueden conservarlo hasta 35 días más.',
       ],
     },
     {
