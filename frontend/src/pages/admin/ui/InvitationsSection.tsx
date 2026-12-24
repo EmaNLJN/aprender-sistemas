@@ -1,7 +1,6 @@
 import { useCallback, useId, useRef, useState } from 'react';
-import { useApiClient, type ApiFailure } from '../../../shared/api/http';
+import { mayHaveHappened, useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { invitationTexts } from '../model/invitation-texts';
-import { mayHaveInvited } from '../model/link-texts';
 import { resendInvitation, listInvitations, revokeInvitation } from '../api/admin-endpoints';
 import usePagedList from '../lib/use-paged-list';
 import { ROLE_FILTER, STATE_FILTER } from '../model/labels';
@@ -94,7 +93,7 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
       return { kind: 'links', entries: outcome.value };
     };
     const handBack = (failure: ApiFailure): void => {
-      if (mayHaveInvited(failure)) list.reload();
+      if (mayHaveHappened(failure)) list.reload();
       batch.reportFailure(failure);
     };
     actions.open(
@@ -136,7 +135,12 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
           onChange={(state) => list.search({ ...list.query, state, page: 1 })}
         />
       </div>
-      <ListView list={list} texts={TEXTS} onClear={() => list.search(EVERY_INVITATION)}>
+      <ListView
+        list={list}
+        texts={TEXTS}
+        titleRef={titleRef}
+        onClear={() => list.search(EVERY_INVITATION)}
+      >
         {(invitations) => (
           <InvitationsTable
             titleId={titleId}

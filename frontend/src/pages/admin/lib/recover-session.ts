@@ -11,9 +11,17 @@ export function signInAgain(ownId: number): Promise<ReauthenticationOutcome> {
   return reauthenticate(ownId, { requestSignIn, reloadDocument });
 }
 
-export function recoverSession(failure: ApiFailure, ownId: number): boolean {
+export function recoverSession(
+  failure: ApiFailure,
+  ownId: number,
+  onSignedInAgain: () => void,
+): boolean {
   const reaction = reactionTo(failure, '');
   if (reaction.kind === 'reload') reloadDocument();
-  if (reaction.kind === 'sign-in') void signInAgain(ownId);
+  if (reaction.kind === 'sign-in') {
+    void signInAgain(ownId).then((outcome) => {
+      if (outcome === 'same-account') onSignedInAgain();
+    });
+  }
   return reaction.kind !== 'show';
 }

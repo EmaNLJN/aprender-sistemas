@@ -43,7 +43,7 @@ Este documento junta las decisiones técnicas de F12a con sus alternativas, la t
 
 - **Un solo diálogo de acción,** `ActionDialog`, con pasos: confirmar, la contraseña, el error final, los enlaces y la pregunta antes de cerrar con enlaces a la vista. El 423 se resuelve en el mismo diálogo (FR-005), y como mucho hay uno abierto a la vez, porque la sección guarda un solo diálogo en su estado.
 - **Los eventos del `<dialog>` burbujean en React.** La documentación de React dice que `onCancel` y `onClose`, «unlike browser events, they bubble in React». Sin cuidado, cerrar una confirmación cerraría también la administración. Cada diálogo compara `event.target` con `event.currentTarget` (Review Focus 1, con su spec en T023).
-- **Un segundo Esc puede cerrar igual.** El estándar HTML («close watchers») hace que el `cancel` sea cancelable sólo con activación del usuario, y Esc no la da. En Chromium, dos o tres Esc seguidos cierran el diálogo aunque `cancel` llame a `preventDefault()`. El diálogo de acción lo trata así:
+- **Un segundo Esc puede cerrar igual.** El estándar HTML («close watchers») hace que el `cancel` sea cancelable sólo con activación del usuario, y Esc no la da. En Chromium, dos o tres Esc seguidos cierran el diálogo aunque `cancel` llame a `preventDefault()`. El diálogo de acción intercepta la tecla (ver «Lo que cambió la revisión»), así que el cierre forzado sólo puede venir de otro gesto, como «atrás» en un teléfono. Lo trata así:
   - con un pedido en curso, vuelve a abrirse (`showModal()`);
   - con los enlaces a la vista o la pregunta, el cierre forzado cuenta como «Cerrar igual»: el primer Esc después de un clic siempre es cancelable, así que la pregunta aparece al menos una vez (FR-031);
   - en cualquier otro paso, cuenta como cancelar.
@@ -282,11 +282,11 @@ Recorrido automático en Chromium contra el stack de Docker, con un admin y dos 
 ### Lo que cambió la revisión
 
 - **Crear las invitaciones es una acción modal.** Antes, mientras el lote viajaba, el resto de la administración seguía activo: se podían perder los enlaces sin aviso, o mandar el lote con la contraseña pedida para otra acción. Ningún diálogo pisa a otro.
-- **Esc no pierde los enlaces.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`; se intercepta la tecla, y las repeticiones no cuentan.
+- **Esc no pierde los enlaces.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`; se intercepta la tecla, y las repeticiones no cuentan. El ingreso hace lo mismo cuando está encima, y su Esc no llega al diálogo de atrás.
 - **Una respuesta perdida se dice:** la lista se vuelve a pedir y el aviso agrega que puede haberse hecho igual.
 - **La confirmación nombra la cuenta** con su email, porque dos personas pueden llamarse igual, y borrar a un admin avisa que caen las invitaciones que creó.
 - **Los avisos viejos se vacían** al empezar otra acción, y «Recargar» aparece en todos los lugares donde el texto lo pide.
 - **«Copiado: {email}.»** va junto al botón que se usó, y se vuelve a anunciar.
-- **Las listas** dicen que están cargando, no dejan actuar sobre filas viejas y no pierden el foco. La administración desaparece si la cuenta deja de ser admin.
+- **Las listas** dicen que están cargando, no dejan actuar sobre filas viejas, no se mueven al volver a cargar y no pierden el foco. Si el 401 lo recibe la lista, al reingresar con la misma cuenta se vuelve a pedir sola: es una lectura, no una acción. La administración desaparece si la cuenta deja de ser admin.
 
-**Lo que queda:** cerrar y reabrir un diálogo olvida la espera de un 429, que el servidor vuelve a aplicar; y «El taller todavía no manda correos» deja de ser cierto en un taller con correo, hasta F12b.
+**Lo que queda:** cerrar y reabrir un diálogo olvida la espera de un 429, y la búsqueda y los filtros no la miran: el servidor la vuelve a aplicar; y «El taller todavía no manda correos» deja de ser cierto en un taller con correo, hasta F12b. El plan de F12b tiene que sumar `titleRef` a `ListView`.

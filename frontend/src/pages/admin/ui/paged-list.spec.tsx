@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,7 @@ const TEXTS = {
   noun: { one: 'cuenta', many: 'cuentas' },
 };
 const FIRST: Query = { page: 1 };
+const TITLE = createRef<HTMLHeadingElement>();
 
 function pageOf(
   items: Item[],
@@ -45,7 +47,7 @@ function failed(failure: ApiFailure): AdminOutcome<ListPage<Item>> {
 const Harness = ({ load }: { readonly load: LoadPage<Query, Item> }) => {
   const list = usePagedList(load, FIRST, 1);
   return (
-    <ListView list={list} texts={TEXTS} onClear={() => list.search(FIRST)}>
+    <ListView list={list} texts={TEXTS} titleRef={TITLE} onClear={() => list.search(FIRST)}>
       {(items) => (
         <ul>
           {items.map((item) => (
@@ -291,7 +293,7 @@ describe('a list left without rows while it asks again', () => {
         list.reload();
       };
       return (
-        <ListView list={list} texts={TEXTS} onClear={() => list.search(FIRST)}>
+        <ListView list={list} texts={TEXTS} titleRef={TITLE} onClear={() => list.search(FIRST)}>
           {(items) => (
             <button type="button" onClick={revoke}>
               {items.map((item) => item.name)}

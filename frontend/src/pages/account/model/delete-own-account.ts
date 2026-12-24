@@ -1,7 +1,6 @@
 import { fetchSession, type SessionOutcome } from '../../../entities/session';
-import type { ApiClient, ApiFailure } from '../../../shared/api/http';
+import { mayHaveHappened, type ApiClient, type ApiFailure } from '../../../shared/api/http';
 import { deleteAccount } from '../api/account-endpoints';
-import { mayHaveHappened } from './account-failure';
 
 export interface DeleteOwnAccountDependencies {
   readonly client: ApiClient;

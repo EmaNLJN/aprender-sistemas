@@ -106,7 +106,7 @@ export function describeAccountFailure(failure: ApiFailure, visibleFields: reado
 // = describeFailure, y además offerReload: true ante un 403 account_disabled
 export function passwordProblem(failure: ApiFailure, wrongPasswordMessage: string): string | null;
 // 422 auth_failed: wrongPasswordMessage; 423: el mensaje del servidor; lo demás: null
-export function mayHaveHappened(failure: ApiFailure): boolean; // network, unexpected o un 5xx
+// `mayHaveHappened(failure)` (network, unexpected o un 5xx) está en `shared/api/http`: también lo usa F12a.
 
 // pages/account/api/account-endpoints.ts
 export type AccountOutcome<T> =

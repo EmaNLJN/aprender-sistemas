@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import { ADMIN, STUDENT, errorBody } from '../lib/api-contract';
-import { ANA_ROW, BETO_ROW, OWN_ROW, invitation, pageOf } from '../lib/admin-contract';
+import { ANA_ROW, BETO_ROW, OWN_ROW, adminError, invitation, pageOf } from '../lib/admin-contract';
 import { closedGate } from '../lib/gate';
 import { urls } from '../lib/urls';
 
@@ -137,4 +137,102 @@ test('puts the focus on the title of the table when paging reaches an end', asyn
     await expect(admin.button(button)).toBeDisabled();
     await expect(title).toBeFocused();
   }
+});
+
+test.describe('the session expires over the administration', () => {
+  test.beforeEach(({ api, pageIssues }) => {
+    api.signInAccount = ADMIN;
+    pageIssues.expectIssue(/status of 401/, 'the 401 of an expired session');
+  });
+
+  test('holding Esc on the sign-in keeps the administration and what was typed', async ({
+    access,
+    admin,
+    api,
+    shell,
+    page,
+  }) => {
+    await shell.goto(urls.view('recorrido'));
+    await admin.open();
+    api.on('GET /api/admin/invitations', () => ({ status: 200, json: pageOf([]) }));
+    api.reply('POST /api/admin/invitations', { status: 401, json: errorBody('unauthenticated') });
+    await admin.invite(['lucia@x.com']);
+    await expect(access.field('Email')).toBeFocused();
+    for (let press = 0; press < 15; press += 1) await page.keyboard.down('Escape');
+    await page.keyboard.up('Escape');
+    await access.signIn(ADMIN.email, PASSWORD);
+    await expect(access.field('Contraseña')).toHaveCount(0);
+    await expect(admin.inviteForm().getByLabel('Emails', { exact: true })).toHaveValue(
+      'lucia@x.com',
+    );
+  });
+
+  test('an Esc on the sign-in does not reach the confirmation behind it', async ({
+    access,
+    admin,
+    api,
+    pageIssues,
+    shell,
+    page,
+  }) => {
+    pageIssues.expectIssue(/status of 409/, 'the refusal to leave the workshop without an admin');
+    const listAnswers = closedGate();
+    api.on('GET /api/admin/users', () => ({ status: 200, json: pageOf([OWN_ROW, BETO_ROW]) }));
+    api.on('PATCH /api/admin/users/13', () => {
+      api.on('GET /api/admin/users', async () => {
+        await listAnswers.opened;
+        return { status: 401, json: errorBody('unauthenticated') };
+      });
+      return { status: 409, json: adminError('last_admin') };
+    });
+    await shell.goto(urls.view('recorrido'));
+    await admin.open();
+    await admin.button('Quitar admin a Beto Gómez').click();
+    const dialog = page.locator('dialog.admin-action');
+    await dialog.getByRole('button', { name: 'Quitar admin', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    listAnswers.open();
+    await expect(access.field('Email')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(access.field('Email')).toBeVisible();
+    await expect(dialog).toHaveCount(1);
+  });
+
+  test('signing in again asks for the list once more and keeps the focus on it', async ({
+    access,
+    admin,
+    api,
+    shell,
+    page,
+  }) => {
+    api.on('GET /api/admin/users', () => ({ status: 200, json: pageOf([ANA_ROW], 1, 3, 60) }));
+    await shell.goto(urls.view('recorrido'));
+    await admin.open();
+    await expect(admin.row(/Ana Pérez/)).toBeVisible();
+    api.reply('GET /api/admin/users', { status: 401, json: errorBody('unauthenticated') });
+    api.on('GET /api/admin/users', () => ({ status: 200, json: pageOf([BETO_ROW], 2, 3, 60) }));
+    await admin.button('Siguiente').focus();
+    await page.keyboard.press('Enter');
+    await access.signIn(ADMIN.email, PASSWORD);
+    await expect(admin.row(/Beto Gómez/)).toBeVisible();
+    await expect(admin.region.getByRole('heading', { name: ACCOUNTS })).toBeFocused();
+  });
+});
+
+test('the table stays in its place while the list loads again', async ({ admin, api, shell }) => {
+  await shell.goto(urls.view('recorrido'));
+  await admin.open();
+  await expect(admin.row(/Ana Pérez/)).toBeVisible();
+  const settled = await admin.table(ACCOUNTS).boundingBox();
+  const answer = closedGate();
+  api.on('GET /api/admin/users', async () => {
+    await answer.opened;
+    return { status: 200, json: pageOf([OWN_ROW, ANA_ROW]) };
+  });
+  await admin.button('Buscar').click();
+  await expect(admin.region.getByText('Cargando las cuentas…')).toBeVisible();
+  expect((await admin.table(ACCOUNTS).boundingBox())?.y).toBe(settled?.y);
+  answer.open();
+  await expect(admin.region.getByText('Cargando las cuentas…')).toBeHidden();
+  expect((await admin.table(ACCOUNTS).boundingBox())?.y).toBe(settled?.y);
 });

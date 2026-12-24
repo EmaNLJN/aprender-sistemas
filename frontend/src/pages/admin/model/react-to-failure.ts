@@ -1,4 +1,4 @@
-import type { ApiFailure } from '../../../shared/api/http';
+import { mayHaveHappened, type ApiFailure } from '../../../shared/api/http';
 import { describeFailure, type FailureDescription } from '../../../shared/ui/form';
 
 export const FORBIDDEN_HINT = 'Puede que tu cuenta ya no tenga el rol de admin. Recargá la página.';
@@ -17,15 +17,9 @@ export type FailureReaction =
 const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
 const PASSWORD_REQUIRED = 423;
-const SERVER_ERROR = 500;
-
-function isLost(failure: ApiFailure): boolean {
-  if (failure.kind === 'network' || failure.kind === 'unexpected') return true;
-  return failure.kind === 'response' && failure.status >= SERVER_ERROR;
-}
 
 export function unconfirmedIfLost(failure: ApiFailure): ApiFailure {
-  return isLost(failure) ? Object.assign({}, failure, { unconfirmed: true }) : failure;
+  return mayHaveHappened(failure) ? Object.assign({}, failure, { unconfirmed: true }) : failure;
 }
 
 export function needsPassword(failure: ApiFailure): boolean {
@@ -33,7 +27,7 @@ export function needsPassword(failure: ApiFailure): boolean {
 }
 
 export function staleList(failure: ApiFailure): boolean {
-  if (isLost(failure)) return true;
+  if (mayHaveHappened(failure)) return true;
   if (failure.kind !== 'response') return false;
   return (
     failure.status === NOT_FOUND ||

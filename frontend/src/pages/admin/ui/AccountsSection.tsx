@@ -143,7 +143,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
       <h3 id={titleId} ref={titleRef} tabIndex={-1}>
         Cuentas del taller, por nombre
       </h3>
-      <ListView list={list} texts={TEXTS} onClear={clear}>
+      <ListView list={list} texts={TEXTS} titleRef={titleRef} onClear={clear}>
         {(users) => (
           <AccountsTable
             titleId={titleId}

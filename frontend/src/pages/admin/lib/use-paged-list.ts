@@ -12,6 +12,7 @@ export interface PagedList<Q, T> {
   readonly failure: ApiFailure | null;
   readonly loading: boolean;
   readonly waiting: boolean;
+  readonly returns: number;
   search(query: Q): void;
   reload(): void;
   replace(item: T): void;
@@ -55,9 +56,16 @@ const usePagedList = <Q extends Paged, T extends Identified>(
 ): PagedList<Q, T> => {
   const [query, setQuery] = useState(initialQuery);
   const [attempt, setAttempt] = useState(0);
+  const [returns, setReturns] = useState(0);
   const [settled, setSettled] = useState<Settled<Q, T> | null>(null);
   const inFlightRef = useRef(false);
   const { waiting, start } = useRetryCountdown();
+
+  const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const onSignedInAgain = useCallback(() => {
+    reload();
+    setReturns((count) => count + 1);
+  }, [reload]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,15 +78,14 @@ const usePagedList = <Q extends Paged, T extends Identified>(
       }
       inFlightRef.current = false;
       setSettled({ query, attempt, outcome });
-      if (outcome.ok || recoverSession(outcome.failure, ownId)) return;
+      if (outcome.ok || recoverSession(outcome.failure, ownId, onSignedInAgain)) return;
       const { failure } = outcome;
       if (failure.kind === 'response' && failure.retryAfterSeconds !== null)
         start(failure.retryAfterSeconds);
     });
     return () => controller.abort();
-  }, [load, query, attempt, ownId, start]);
+  }, [load, query, attempt, ownId, start, onSignedInAgain]);
 
-  const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const replace = useCallback(
     (item: T) => {
       setSettled((current) =>
@@ -100,6 +107,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
     failure: current && outcome !== null && !outcome.ok ? outcome.failure : null,
     loading: !current,
     waiting,
+    returns,
     search: (next) => setQuery({ ...next }),
     reload,
     replace,

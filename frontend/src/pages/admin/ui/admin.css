@@ -82,6 +82,9 @@
   opacity: 0.5;
   cursor: progress;
 }
+.admin-loading {
+  min-height: 1lh;
+}
 .admin-mark {
   display: block;
   color: var(--accent-dark);

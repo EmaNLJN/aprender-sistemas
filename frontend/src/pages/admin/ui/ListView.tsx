@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import useListFocus from '../lib/use-list-focus';
 import type { PagedList } from '../lib/use-paged-list';
 import { reactionTo } from '../model/react-to-failure';
@@ -15,6 +15,7 @@ export interface ListTexts {
 interface ListViewProps<Q extends { readonly page: number }, T> {
   readonly list: PagedList<Q, T>;
   readonly texts: ListTexts;
+  readonly titleRef: RefObject<HTMLElement | null>;
   onClear(): void;
   children(items: readonly T[]): ReactNode;
 }
@@ -24,7 +25,7 @@ const ListBody = <Q extends { readonly page: number }, T>({
   texts,
   onClear,
   children,
-}: ListViewProps<Q, T>) => {
+}: Omit<ListViewProps<Q, T>, 'titleRef'>) => {
   if (list.failure !== null) {
     const reaction = reactionTo(list.failure, texts.failed);
     return (
@@ -44,7 +45,7 @@ const ListBody = <Q extends { readonly page: number }, T>({
       </FailureNotice>
     );
   }
-  const loading = <p>{texts.loading}</p>;
+  const loading = <p className="admin-loading">{list.loading ? texts.loading : null}</p>;
   if (list.page === null) return loading;
   if (list.page.items.length === 0) {
     if (list.loading) return loading;
@@ -59,7 +60,7 @@ const ListBody = <Q extends { readonly page: number }, T>({
   }
   return (
     <>
-      {list.loading ? loading : null}
+      {loading}
       {children(list.page.items)}
       <Pagination
         meta={list.page.meta}
@@ -70,8 +71,11 @@ const ListBody = <Q extends { readonly page: number }, T>({
   );
 };
 
-const ListView = <Q extends { readonly page: number }, T>(props: ListViewProps<Q, T>) => {
-  const focus = useListFocus();
+const ListView = <Q extends { readonly page: number }, T>({
+  titleRef,
+  ...props
+}: ListViewProps<Q, T>) => {
+  const focus = useListFocus(titleRef, props.list.returns);
   return (
     <div className="admin-section" {...focus}>
       <ListBody {...props} />

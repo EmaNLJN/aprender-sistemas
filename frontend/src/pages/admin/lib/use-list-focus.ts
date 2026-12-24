@@ -1,26 +1,24 @@
-import { useLayoutEffect, useRef, type FocusEvent } from 'react';
-
-const SECTION = '.admin-section';
-const SECTION_TITLE = 'h3[tabindex="-1"]';
+import { useEffect, useLayoutEffect, useRef, type FocusEvent, type RefObject } from 'react';
 
 function canKeepFocus(element: Element): boolean {
   return element.isConnected && !element.matches(':disabled');
 }
 
-const useListFocus = () => {
-  const listRef = useRef<HTMLDivElement>(null);
+const useListFocus = (titleRef: RefObject<HTMLElement | null>, returns: number) => {
   const focusedRef = useRef<Element | null>(null);
 
   useLayoutEffect(() => {
     const focused = focusedRef.current;
     if (focused === null || canKeepFocus(focused)) return;
     focusedRef.current = null;
-    const section = listRef.current?.parentElement?.closest(SECTION);
-    section?.querySelector<HTMLElement>(SECTION_TITLE)?.focus();
+    titleRef.current?.focus();
   });
 
+  useEffect(() => {
+    if (returns > 0 && document.activeElement === document.body) titleRef.current?.focus();
+  }, [returns, titleRef]);
+
   return {
-    ref: listRef,
     onFocus: (event: FocusEvent) => {
       focusedRef.current = event.target;
     },

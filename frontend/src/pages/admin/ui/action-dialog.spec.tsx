@@ -153,6 +153,24 @@ describe('the reconfirmed password', () => {
     expect(screen.queryByLabelText('Tu contraseña')).toBeNull();
     expect(send).toHaveBeenCalledTimes(2);
   });
+
+  it('shows a second 423 of a batch here, and hands nothing back to the form', async () => {
+    const send = vi.fn<() => Promise<ActionResult>>().mockResolvedValue(LOCKED);
+    const handBack = vi.fn();
+    const batch: DialogStart = {
+      kind: 'send',
+      title: 'Crear las invitaciones',
+      pendingLabel: 'Creando…',
+      handBack,
+    };
+    const { user } = renderAdmin(dialogWith(batch, send), [{ status: 201, json: {} }]);
+    await user.type(await screen.findByLabelText('Tu contraseña'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Confirmá tu contraseña para continuar.',
+    );
+    expect(handBack).not.toHaveBeenCalled();
+  });
 });
 
 describe('while the action is on its way', () => {
