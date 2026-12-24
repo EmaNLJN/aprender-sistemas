@@ -14,7 +14,8 @@ const FORBIDDEN_PATTERNS: ReadonlyArray<readonly [rule: string, pattern: RegExp]
   ['inline event handler', /(?<=[\s"'`])on[a-z]+=(?=["'$\\]|\w)/gi],
   ['inline event handler', /setAttribute\(\s*["'`]on/gi],
   ['eval', /(?<![\w$.]|\.\s)(?:(?:window|globalThis|self)\.)?eval\s*\(/g],
-  ['new Function', /\bnew\s+Function\s*\(/g],
+  ['new Function', /(?<![\w$.])Function\s*\(/g],
+  ['<style> built by a script', /\bcreateElement\(\s*["'`]style["'`]/gi],
   ['javascript: URL', /(?:["'`]|=)\s*javascript:/gi],
   // Only a file of the own origin can be a worker: a literal path or new URL(…).
   ['blob: script', /\bnew\s+(?:Shared)?Worker\s*\((?!\s*(?:new\s+URL\(|["'`]\.{0,2}\/))/g],
@@ -111,6 +112,18 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
       'frontend/src/shared/lib/a.ts',
       "return new Function('return 1');",
       'new Function',
+    ],
+    [
+      'the Function constructor without new',
+      'frontend/src/shared/lib/a.ts',
+      "return Function('return 1');",
+      'new Function',
+    ],
+    [
+      'a style element built by a script',
+      'frontend/app.js',
+      "document.head.append(document.createElement('style'));",
+      '<style> built by a script',
     ],
     [
       'a javascript: URL in markup',

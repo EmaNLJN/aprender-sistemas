@@ -184,11 +184,14 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=32m
+      # The request bodies, apart from the answers. It has to hold what limit_conn admits (qa/nginx-headers-check.ts).
+      - /tmp/client_temp:rw,noexec,nosuid,size=320m,uid=101,gid=101,mode=0700
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    mem_limit: 128m
+    # The disk of bodies, which counts as memory, plus 4096 connections.
+    mem_limit: 640m
     pids_limit: 64
 
   php:

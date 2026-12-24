@@ -1,12 +1,14 @@
 // Keeps requests in flight so that Nginx counts them against limit_conn (specs/008-c4-exposicion, R10):
 // the headers are complete and the body never ends. It prints one line once every request is open and
 // stays until it is killed. Used by backend/api/scripts/public-check.sh.
-// usage: node qa/lib/hold-connections.ts <port> <server name> <count>
+// usage: node qa/lib/hold-connections.ts <port> <server name> <count> [<path> <KiB of body to send>]
 import { setTimeout as sleep } from 'node:timers/promises';
 import { connect, type TLSSocket } from 'node:tls';
 
-const [port, servername, count] = process.argv.slice(2);
+const [port, servername, count, path = '/api/up', bodyKib = '0'] = process.argv.slice(2);
 const total = Number(count);
+const body = Buffer.alloc(Number(bodyKib) * 1024, ' ');
+const MISSING_BYTES = 1_000;
 // The api zone takes a burst of 400 and 50 requests per second: stay under both.
 const AT_ONCE = 300;
 const PER_SECOND = 40;
@@ -21,10 +23,10 @@ function open(): Promise<void> {
       { host: '127.0.0.1', port: Number(port), servername, rejectUnauthorized: false },
       () => {
         socket.write(
-          `POST /api/progress/import HTTP/1.1\r\nHost: ${servername}\r\n` +
-            'Content-Type: application/json\r\nContent-Length: 100000\r\n\r\n',
-          () => resolve(),
+          `POST ${path} HTTP/1.1\r\nHost: ${servername}\r\n` +
+            `Content-Type: application/json\r\nContent-Length: ${body.length + MISSING_BYTES}\r\n\r\n`,
         );
+        socket.write(body, () => resolve());
       },
     );
     // Any answer while the body is still incomplete is a rejection.

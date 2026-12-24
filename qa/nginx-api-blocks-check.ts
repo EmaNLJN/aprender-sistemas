@@ -9,10 +9,12 @@ const { test, done } = scenarios('nginx-api-blocks');
 const config = readFileSync(path.join(repoRoot, 'docker/nginx/nginx.conf'), 'utf8');
 
 const cappedLocations = [
-  { name: 'runs', opening: 'location ^~ /api/runs {', size: '192k' },
+  { name: 'runs', opening: 'location = /api/runs {', size: '192k' },
   { name: 'sync', opening: 'location = /api/sync {', size: '2m' },
   { name: 'progress import', opening: 'location = /api/progress/import {', size: '24m' },
 ];
+
+const GENERAL_LIMIT = 'client_max_body_size 32k;';
 
 function directivesOf(opening: string): string[] {
   const start = config.indexOf(opening);
@@ -38,9 +40,11 @@ for (const { name, opening, size } of cappedLocations) {
   });
 
   test(`the ${name} location repeats the API directives in the same order`, () => {
-    const withoutLimit = directivesOf(opening).filter((line) => line !== bodyLimit);
-    assert.ok(apiDirectives.length > 0);
-    assert.deepEqual(withoutLimit, apiDirectives);
+    const withGeneralLimit = directivesOf(opening).map((line) =>
+      line === bodyLimit ? GENERAL_LIMIT : line,
+    );
+    assert.ok(apiDirectives.includes(GENERAL_LIMIT));
+    assert.deepEqual(withGeneralLimit, apiDirectives);
   });
 }
 

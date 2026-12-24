@@ -160,6 +160,7 @@ check_public_surface() {
   check_class 'clase 2, un archivo con huella' 200 "https://$domain$asset"
   check "$(header_values Cache-Control)" 'public, max-age=31536000, immutable' 'clase 2: Cache-Control'
   check_class 'clase 3, un 404 de Nginx' 404 "https://$domain/no-existe"
+  check_class 'clase 3, la página de la imagen base' 404 "https://$domain/50x.html"
   check_class 'clase 4, /api/ con éxito' 200 -H 'Accept: application/json' "https://$domain/api/up"
   check_class 'clase 5, el 404 de Laravel' 404 -H 'Accept: application/json' "https://$domain/api/no-existe"
   check "$(body_has '"code"')" 1 'clase 5: el cuerpo trae code'
@@ -525,9 +526,9 @@ check_slow_headers() {
   check "$(open_slow_connections)" 0 'conexiones lentas que a los 14 s Nginx no cerró'
 }
 
-# hold <count>: keeps that many requests in flight from this host.
+# hold <count> [<path> <KiB of body>]: keeps that many requests in flight from this host.
 hold() {
-  node "$root/qa/lib/hold-connections.ts" 18443 "$domain" "$1" >"$work/held.$1" 2>&1 &
+  node "$root/qa/lib/hold-connections.ts" 18443 "$domain" "$@" >"$work/held.$1" 2>&1 &
   holders="$holders $!"
   waited=0
   until grep -q '^held=' "$work/held.$1"; do
@@ -535,11 +536,40 @@ hold() {
     sleep 1
     waited=$((waited + 1))
   done
-  check "$(cat "$work/held.$1")" "held=$1 rejected=0" "$1 conexiones abiertas a la vez"
+  check "$(cat "$work/held.$1")" "held=$1 rejected=0" "$1 pedidos ${2:-} abiertos a la vez"
+}
+
+release() {
+  for holder in $holders; do kill "$holder" 2>/dev/null || true; done
+  holders=''
+}
+
+# limit_of <zone>: what limit_conn admits in it from one address.
+limit_of() {
+  sed -n "s/^ *limit_conn $1 \([0-9]*\);.*/\1/p" "$root/docker/nginx/nginx.conf"
+}
+
+# Bodies that never end, as large as they can be: they stay on the disk of Nginx (FR-028).
+check_slow_bodies() {
+  say 'Los cuerpos a goteo'
+  drain
+  hold "$(limit_of import_bodies)" /api/progress/import 24000
+  hold "$(limit_of large_bodies)" /api/sync 2000
+  fetch -X POST -H 'Content-Type: application/json' -d '{}' "https://$domain/api/progress/import"
+  check "$status" 429 'una importación más desde esa IP'
+  fetch -X POST -H 'Content-Type: application/json' -d '{}' "https://$domain/api/sync"
+  check "$status" 429 'una sincronización más desde esa IP'
+  fetch "https://$domain/api/up"
+  check "$status" 200 'el resto de la API, desde esa IP'
+  echo "      disco de los cuerpos: $(compose exec -T taller df -Pm /tmp/client_temp | awk 'NR == 2 { print $3 " de " $2 " MiB" }')"
+  in_client sh -c 'head -c 1900000 /dev/zero > /tmp/body'
+  check "$(in_client curl -sk --max-time 30 -o /dev/null -w '%{http_code}' -H 'Expect:' -H 'Content-Type: application/json' \
+    --data-binary @/tmp/body "https://$domain:8443/api/sync")" 419 'otra IP manda 1,9 MB y llega hasta PHP'
+  release
 }
 
 check_connection_limit() {
-  limit=$(sed -n 's/^ *limit_conn perip \([0-9]*\);.*/\1/p' "$root/docker/nginx/nginx.conf")
+  limit=$(limit_of perip)
   say "El tope de conexiones por IP (limit_conn perip $limit)"
   check "$(sed -n 's/^ *limit_conn perip \([0-9]*\);.*/\1/p' "$root/docker/nginx/public/http.conf.template")" "$limit" \
     'el tope del 80 es el mismo que el del 443'
@@ -552,8 +582,7 @@ check_connection_limit() {
   check "$status" 429 'la siguiente desde esa IP'
   check "$(in_client curl -sk --max-time 30 -o /dev/null -w '%{http_code}' "https://$domain:8443/")" 200 \
     'otra IP, mientras tanto'
-  for holder in $holders; do kill "$holder" 2>/dev/null || true; done
-  holders=''
+  release
 }
 
 check_tls() {
@@ -632,6 +661,7 @@ run_stack() {
   check_body_too_large
   check_real_ip
   check_slow_headers
+  check_slow_bodies
   check_connection_limit
   say 'El modo --real, contra este stack'
   PUBLIC_CHECK_TLS_CONNECT=$tls_address sh "$self" --real "$domain" >"$work/real.log" 2>&1 && checked=0 || checked=$?

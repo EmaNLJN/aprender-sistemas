@@ -28,7 +28,7 @@ validate_env() {
     { reject 'ACME_CONTACT tiene que ser un email.'; return 64; }
   [ "${ACME_ACCEPT_TOS:-}" = yes ] ||
     { reject 'para aceptar los términos de la autoridad, ACME_ACCEPT_TOS tiene que valer yes.'; return 64; }
-  matches "$ACME_DIRECTORY_URL" '^https://[^[:space:];{}]+$' ||
+  matches "$ACME_DIRECTORY_URL" "^https://[^[:space:];{}\"'\$\\]+\$" ||
     { reject 'ACME_DIRECTORY_URL tiene que ser una URL https://.'; return 64; }
   matches "$ACME_CHALLENGE" '^(http-01|tls-alpn-01)$' ||
     { reject 'ACME_CHALLENGE tiene que ser http-01 o tls-alpn-01.'; return 64; }
@@ -36,6 +36,8 @@ validate_env() {
     { reject 'ACME_PROFILE sólo admite minúsculas, dígitos y guiones.'; return 64; }
   matches "${ACME_TRUSTED_CA:-}" '^(/[^[:space:];{}]*)?$' ||
     { reject 'ACME_TRUSTED_CA tiene que ser una ruta absoluta sin espacios ni punto y coma.'; return 64; }
+  [ -z "${ACME_TRUSTED_CA:-}" ] || [ -r "$ACME_TRUSTED_CA" ] ||
+    { reject 'ACME_TRUSTED_CA tiene que ser un archivo que se pueda leer.'; return 64; }
   matches "$HSTS_MAX_AGE" '^[0-9]+$' ||
     { reject 'HSTS_MAX_AGE sólo admite dígitos.'; return 64; }
   case $TLS_SOURCE in

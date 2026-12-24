@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { scenarios } from './lib/content-fixtures.ts';
@@ -95,8 +95,11 @@ test('another name gets no certificate and no application', () => {
   const tls = lines(serverListening(http, '8443 ssl default_server'));
   assert.ok(tls.includes('ssl_reject_handshake on'));
   assert.ok(tls.includes('return 421'));
+  // Nginx answers a malformed request here by itself, before `return`.
   assert.deepEqual(lines(serverListening(http, '8080 default_server')), [
     'listen 8080 default_server',
+    'access_log /dev/stdout api',
+    HEADERS_INCLUDE,
     'return 444',
   ]);
 });
@@ -126,10 +129,15 @@ test('the redirect counts connections with the same ceiling as the application',
   assert.ok(!redirecting.some((directive) => directive.words[0] === 'return'));
 });
 
-test('every public server that answers sends the security headers', () => {
-  const answering = serversOf(http).filter((server) => !lines(server).includes('return 444'));
-  assert.equal(answering.length, 3);
-  for (const server of answering) {
+test('HSTS travels over HTTPS alone, with the configured age and nothing else', () => {
+  const hsts = parseNginx(http).find((directive) => words(directive) === 'map $scheme $hsts_value');
+  assert.deepEqual(lines(hsts?.children), ['https "max-age=300"', 'default ""']);
+});
+
+test('every public server sends the security headers', () => {
+  const servers = serversOf(http);
+  assert.equal(servers.length, 4);
+  for (const server of servers) {
     assert.ok(lines(server).includes(HEADERS_INCLUDE), lines(server).join('; '));
   }
 });
@@ -187,12 +195,22 @@ test('a value that is wrong, or could add a directive, stops with 64 and says wh
     ['TALLER_DOMAIN', 'taller.test\nreturn'],
     ['ACME_CONTACT', 'admin'],
     ['ACME_CONTACT', 'admin@taller.test;{'],
+    ['ACME_CONTACT', "admin'@taller.test"],
+    ['ACME_CONTACT', 'admin"@taller.test'],
+    ['ACME_CONTACT', '$uri@taller.test'],
     ['ACME_ACCEPT_TOS', 'no'],
     ['ACME_DIRECTORY_URL', 'http://acme.test/dir'],
+    ['ACME_DIRECTORY_URL', 'https://acme.test/dir;x'],
+    ['ACME_DIRECTORY_URL', 'https://acme.test/dir x'],
+    ['ACME_DIRECTORY_URL', 'https://acme.test/dir$uri'],
+    ['ACME_DIRECTORY_URL', 'https://acme.test/dir"x'],
     ['ACME_CHALLENGE', 'dns-01'],
+    ['ACME_CHALLENGE', 'http-01; x'],
     ['ACME_PROFILE', 'x; y'],
     ['ACME_TRUSTED_CA', '/ca;'],
+    ['ACME_TRUSTED_CA', '/no/such/file'],
     ['HSTS_MAX_AGE', 'abc'],
+    ['HSTS_MAX_AGE', '300; preload'],
     ['TLS_SOURCE', 'otro'],
     ['TLS_SOURCE', 'static'],
   ];
@@ -202,6 +220,35 @@ test('a value that is wrong, or could add a directive, stops with 64 and says wh
     assert.match(message, /^Configuración pública inválida: /, `${name}=${value}`);
     assert.ok(message.includes(name), `${name}=${value}: ${message}`);
   }
+});
+
+// The entrypoint with its directories moved here, and a fake nginx that says when it is reached.
+test('the entrypoint reaches Nginx only with a valid configuration', () => {
+  const bin = path.join(certificates, 'bin');
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, 'nginx'), '#!/bin/sh\necho "nginx $*"\n', { mode: 0o755 });
+  writeFileSync(path.join(bin, 'envsubst'), '#!/bin/sh\ncat\n', { mode: 0o755 });
+  const entrypoint = path.join(certificates, 'entrypoint.sh');
+  writeFileSync(
+    entrypoint,
+    read('entrypoint.sh')
+      .replace(/^src=.*$/m, `src='${publicDirectory}'`)
+      .replace(/^out=.*$/m, `out='${certificates}'`),
+  );
+  const start = (domain: string) =>
+    spawnSync('sh', [entrypoint], {
+      encoding: 'utf8',
+      env: {
+        PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
+        TALLER_DOMAIN: domain,
+        ACME_CONTACT: 'admin@taller.test',
+        ACME_ACCEPT_TOS: 'yes',
+      },
+    });
+  assert.equal(start('taller.test').stdout, 'nginx -t\nnginx -g daemon off;\n');
+  const refused = start('taller.test;');
+  assert.equal(refused.status, 64);
+  assert.equal(refused.stdout, '');
 });
 
 rmSync(certificates, { recursive: true });

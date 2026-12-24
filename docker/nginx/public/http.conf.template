@@ -9,7 +9,8 @@ ssl_session_timeout 1d;
 ssl_session_cache shared:SSL:10m;
 ssl_session_tickets off;
 
-# A server that answers sends the headers of the application; over HTTP, $hsts_value is empty.
+# Every server sends the headers of the application, also the ones that reject: Nginx itself answers a malformed
+# request in the default one. Over HTTP, $hsts_value is empty.
 server {
     listen 8443 ssl default_server;
     ssl_reject_handshake on;
@@ -19,6 +20,8 @@ server {
 
 server {
     listen 8080 default_server;
+    access_log /dev/stdout api;
+    include /etc/nginx/taller/headers.conf;
     return 444;
 }
 

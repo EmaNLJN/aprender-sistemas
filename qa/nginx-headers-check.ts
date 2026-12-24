@@ -13,7 +13,7 @@ const read = (file: string): string => readFileSync(path.join(repoRoot, file), '
 const parse = (file: string): Directive[] => parseNginx(read(file));
 
 const text = (directive: Directive): string => directive.words.join(' ');
-const lines = (directives: Directive[]): string[] => directives.map(text);
+const lines = (directives: Directive[] = []): string[] => directives.map(text);
 
 function allBlocks(directives: Directive[]): Directive[] {
   return directives.flatMap((directive) =>
@@ -148,19 +148,79 @@ test('a hashed file is cached for a year only when it is served', () => {
   ]);
 });
 
-test('the four API blocks differ only in their body limit', () => {
-  const withoutBodyLimit = (opening: string): string[] =>
-    lines(childrenOf(server, opening)).filter((line) => !line.startsWith('client_max_body_size '));
-  const general = withoutBodyLimit('location ^~ /api/');
-  assert.ok(general.includes(HEADERS_INCLUDE));
-  assert.ok(general.includes('limit_req zone=api burst=400 nodelay'));
-  for (const opening of [
-    'location ^~ /api/runs',
-    'location = /api/sync',
-    'location = /api/progress/import',
-  ]) {
-    assert.deepEqual(withoutBodyLimit(opening), general, opening);
+const API_LOCATIONS = [
+  'location ^~ /api/',
+  'location = /api/runs',
+  'location = /api/sync',
+  'location = /api/progress/import',
+];
+
+test('every API location limits the pace of an address, and a session more', () => {
+  assert.ok(lines(http).includes('limit_req_zone $binary_remote_addr zone=api:10m rate=50r/s'));
+  assert.ok(lines(http).includes('limit_req_zone $session_limit_key zone=session:10m rate=5r/s'));
+  for (const opening of API_LOCATIONS) {
+    const location = lines(childrenOf(server, opening));
+    assert.ok(location.includes(HEADERS_INCLUDE), opening);
+    assert.ok(location.includes('limit_req zone=api burst=400 nodelay'), opening);
+    assert.ok(location.includes('limit_req zone=session burst=60 nodelay'), opening);
   }
+});
+
+test('the address of a client is the one of its connection, never one it declares', () => {
+  const everywhere = [
+    ...lines(config),
+    ...allBlocks(config).flatMap((block) => lines(block.children)),
+  ];
+  assert.deepEqual(
+    everywhere.filter((line) => /^(set_real_ip_from|real_ip_|fastcgi_param REMOTE_)/.test(line)),
+    [],
+  );
+});
+
+const KIB = { k: 1, m: 1024 } as const;
+function kibOf(size: string): number {
+  const [, amount, unit] = /^(\d+)([km])$/.exec(size) ?? assert.fail(`size «${size}»`);
+  return Number(amount) * KIB[unit as keyof typeof KIB];
+}
+
+const valueOf = (directives: Directive[], name: string): string =>
+  directives.find((directive) => directive.words[0] === name)?.words[1] ??
+  assert.fail(`missing ${name}`);
+
+// How many requests of one address limit_conn admits at once on that exact path, whatever their method.
+function simultaneousBodies(route: string): number {
+  const counted = server.flatMap(({ words: [directive, zone, count] }) => {
+    if (directive !== 'limit_conn' || zone === 'perip') return [];
+    const key = http.find(
+      ({ words: [name, , target] }) =>
+        name === 'limit_conn_zone' && target.startsWith(`zone=${zone}:`),
+    )?.words[1];
+    const entries = childrenOf(http, `map $uri ${key}`);
+    const isCounted = entries.some(({ words: [value, limitKey] }) => {
+      return value === route && limitKey === '$binary_remote_addr';
+    });
+    return isCounted ? [Number(count)] : [];
+  });
+  assert.equal(counted.length, 1, `${route} is counted by one limit_conn`);
+  return counted[0];
+}
+
+// A slow body stays on disk until it ends: without this, two of them stopped every write (FR-028).
+test('the bodies that one address can leave on disk fit in a disk of their own', () => {
+  const inMemory = kibOf(valueOf(http, 'client_body_buffer_size'));
+  let onDisk = 0;
+  for (const opening of API_LOCATIONS) {
+    const limit = kibOf(valueOf(childrenOf(server, opening), 'client_max_body_size'));
+    if (limit < inMemory) continue;
+    assert.ok(opening.startsWith('location = '), `${opening} counts an exact path`);
+    onDisk += limit * simultaneousBodies(opening.slice('location = '.length));
+  }
+  const directory = valueOf(http, 'client_body_temp_path');
+  const [, size = ''] =
+    new RegExp(`- ${directory}:rw,noexec,nosuid,size=(\\d+m),`).exec(read('docker/compose.yaml')) ??
+    [];
+  assert.ok(onDisk > 0);
+  assert.ok(onDisk < kibOf(size), `${onDisk} KiB of bodies in a disk of ${size}`);
 });
 
 test('one address has a ceiling of connections and slow clients have a deadline', () => {
@@ -173,6 +233,8 @@ test('one address has a ceiling of connections and slow clients have a deadline'
   assert.ok(lines(http).includes('keepalive_timeout 30s'));
   assert.ok(lines(http).includes('reset_timedout_connection on'));
   assert.deepEqual(lines(childrenOf(config, 'events')), ['worker_connections 1024']);
+  // A fixed number: with `auto`, the memory they need would grow with the processors of the host.
+  assert.ok(lines(config).includes('worker_processes 4'));
 });
 
 done();

@@ -62,7 +62,7 @@ validate() {
   optional BACKUP_SPOOL_MAX_MIB '^[0-9]+$' 'BACKUP_SPOOL_MAX_MIB tiene que ser un número de MiB'
   optional HSTS_MAX_AGE '^[0-9]+$' 'HSTS_MAX_AGE tiene que ser un número de segundos'
   optional ACME_CHALLENGE '^(http-01|tls-alpn-01)$' 'ACME_CHALLENGE tiene que ser http-01 o tls-alpn-01'
-  optional ACME_DIRECTORY_URL '^https://[^[:space:];{}]+$' 'ACME_DIRECTORY_URL tiene que ser una dirección https://'
+  optional ACME_DIRECTORY_URL "^https://[^[:space:];{}\"'\$\\]+\$" 'ACME_DIRECTORY_URL tiene que ser una dirección https://'
 }
 
 names_in_env_file() {

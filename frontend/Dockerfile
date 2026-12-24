@@ -34,6 +34,8 @@ RUN mkdir -p /var/lib/taller/acme && chown 101:101 /var/lib/taller/acme && chmod
 # A module built for another Nginx version fails here, not at start.
 RUN printf 'load_module modules/ngx_http_acme_module.so;\nevents {}\nhttp {}\n' > /tmp/acme-load.conf \
  && nginx -t -c /tmp/acme-load.conf && rm /tmp/acme-load.conf
+# The base image brings pages of its own, and Nginx would serve them.
+RUN rm -r /usr/share/nginx/html/*
 USER 101
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY docker/nginx/headers.conf /etc/nginx/taller/

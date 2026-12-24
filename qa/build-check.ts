@@ -17,6 +17,8 @@ const HTML_SIZE_LIMIT = 20000;
 // Vite's html.cspNonce placeholder: Nginx replaces it on each response (research R8).
 const NONCE = 'nonce="__CSP_NONCE__"';
 const NOTICES = ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt'];
+// Nginx serves the whole directory, so anything else in it would be public.
+const TOP_LEVEL = [...NOTICES, 'assets', 'index.html'];
 
 const dist = path.join(root, 'dist');
 
@@ -32,6 +34,8 @@ function assertOneBundle(): void {
     `el build partió las importaciones dinámicas: falta codeSplitting: false (${scripts.length} archivos de JS)`,
   );
   assert.equal(styles.length, 1, 'dist/assets must hold one stylesheet');
+  assert.deepEqual(assets.sort(), [...scripts, ...styles].sort(), 'dist/assets holds nothing else');
+  assert.deepEqual(fs.readdirSync(dist).sort(), TOP_LEVEL, 'dist holds only what is published');
   for (const name of [...scripts, ...styles]) {
     assert.match(name, /-[\w-]{8}\.(js|css)$/, `${name} must carry the hash of its content`);
   }

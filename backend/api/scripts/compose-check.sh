@@ -199,7 +199,7 @@ check_public_taller() {
     'la salud de taller se mira en el 8081'
   expect "$model" '[.services.taller.volumes[] | .source + ":" + .target] == ["acme-state:/var/lib/taller/acme"]' \
     'el estado ACME vive en su volumen'
-  expect "$model" '.services.taller.tmpfs | map(split(":")[0]) == ["/tmp", "/etc/nginx/taller.d"]' \
+  expect "$model" '.services.taller.tmpfs | map(split(":")[0]) == ["/tmp", "/tmp/client_temp", "/etc/nginx/taller.d"]' \
     'la configuración renderizada va a un tmpfs'
   expect "$model" '.services.taller | .read_only == true and .cap_drop == ["ALL"]' 'taller sigue endurecido'
   expect "$model" '.services.taller.environment | .TALLER_DOMAIN == "taller.example.test" and .HSTS_MAX_AGE == "300"
