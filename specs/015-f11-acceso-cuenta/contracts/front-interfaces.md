@@ -305,7 +305,7 @@ AccountMenu: { entryHost: HTMLElement; reloadDocument(): void }
 **Lo que suman otros ítems:**
 
 - **F12a** suma «Administrar el taller» entre el aviso y «Salir», visible sólo con `isAdmin(user)`. Su diálogo a pantalla entera se monta en `AccountMenu`, que cierra «Tu cuenta» antes de abrirlo.
-- **F11b** suma sus tres secciones (contraseña, datos y supresión) antes de «Salir».
+- **F11b** suma sus tres acciones, en este orden y justo antes de «Salir»: «Cambiar la contraseña», «Descargar mis datos» y «Borrar mi cuenta» ([account-f11b.md](./account-f11b.md)). La contraseña se confirma con `features/confirm-password`.
 - **F11d** suma «Estoy en una computadora compartida» después de «Salir».
 - **A3** suma, en `features/sign-in/model/sign-out.ts` y antes de devolver `signed-out`, el borrado de la última copia (FR-050).
 - **D1c** suma el envío de la cola antes del `POST` de salida.
