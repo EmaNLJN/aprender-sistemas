@@ -120,11 +120,13 @@ function readMark(storage: StorageLike): ImportedMark | null {
   }
 }
 
-function writeMark(storage: StorageLike, mark: ImportedMark): void {
+// False when the storage did not take it: what was there stays.
+function writeMark(storage: StorageLike, mark: ImportedMark): boolean {
   try {
     storage.setItem(IMPORTED_MARK_KEY, JSON.stringify(mark));
+    return true;
   } catch {
-    // A storage that takes not even the mark leaves nothing else to do.
+    return false;
   }
 }
 
@@ -255,8 +257,11 @@ export function markAsImported(storage: StorageLike, userId: number, importId: s
     return;
   }
   if (mark.userId !== userId || mark.imports === undefined) return;
-  if (!mark.imports.includes(importId))
-    writeMark(storage, { userId, imports: [...mark.imports, importId] });
+  if (mark.imports.includes(importId)) return;
+  // A send that cannot be listed must not lose the mark to another one's refusal: the permanent
+  // mark is shorter, so a full storage takes it.
+  if (!writeMark(storage, { userId, imports: [...mark.imports, importId] }))
+    writeMark(storage, { userId });
 }
 
 // Only for a send that certainly applied nothing. The mark goes with the last one.

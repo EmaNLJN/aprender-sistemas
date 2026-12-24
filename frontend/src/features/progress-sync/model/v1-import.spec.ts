@@ -289,6 +289,30 @@ describe('the v1 of a browser where an account already imported', () => {
     expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
   });
 
+  // A full storage still takes a text no longer than the one it replaces.
+  function fullStorageWithMark(accepts: (value: string, current: string) => boolean) {
+    const storage = storageWith({});
+    markAsImported(storage, 41, 'import-a');
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (!accepts(value, storage.getItem(key) ?? '')) throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    return storage;
+  }
+
+  it('makes the mark permanent when one more import does not fit in it', () => {
+    const storage = fullStorageWithMark((value, current) => value.length <= current.length);
+    markAsImported(storage, 41, 'import-b');
+    expect(storage.getItem(MARK)).toBe('{"userId":41}');
+  });
+
+  it('keeps the mark that was there when not even the permanent one fits', () => {
+    const storage = fullStorageWithMark(() => false);
+    markAsImported(storage, 41, 'import-b');
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
+  });
+
   it('honours a mark saved with the hash of the text, from an earlier version', () => {
     const storage = storageWith({
       'taller-learning-v1': ROUTE,
