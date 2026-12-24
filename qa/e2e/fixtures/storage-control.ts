@@ -7,10 +7,13 @@ interface WatchedWindow {
 
 const SYNC_RECORDS = ['copia', 'cola', 'copia-epoca'];
 const TRANSLATED_WRITE = /^(set|remove) (.*)$/;
+// Whose space this browser holds: a number, not progress.
+const REMEMBERED_ACCOUNT = 'taller-v2-cuenta';
 
 // Since D1c the stores live in the account space: the specs name their keys as they did in v1, and
 // the records of the sync are not theirs to see (research-d1c.md, R19). The raw methods don't
-// translate: they are for what is said about the real keys of the browser.
+// translate: they are for what is said about the real keys of the browser. None of them tells about
+// the remembered account.
 export class StorageControl {
   constructor(
     private readonly context: BrowserContext,
@@ -100,7 +103,10 @@ export class StorageControl {
   }
 
   async rawWrites(): Promise<string[]> {
-    return this.page.evaluate(() => (window as WatchedWindow).__e2eStorageWrites ?? []);
+    const writes = await this.page.evaluate(
+      () => (window as WatchedWindow).__e2eStorageWrites ?? [],
+    );
+    return writes.filter((write) => !write.endsWith(` ${REMEMBERED_ACCOUNT}`));
   }
 
   async snapshot(): Promise<Record<string, string>> {
@@ -113,8 +119,10 @@ export class StorageControl {
   }
 
   async rawSnapshot(): Promise<Record<string, string>> {
-    return this.page.evaluate(() =>
+    const snapshot = await this.page.evaluate(() =>
       Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)!])),
     );
+    delete snapshot[REMEMBERED_ACCOUNT];
+    return snapshot;
   }
 }

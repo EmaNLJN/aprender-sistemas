@@ -59,6 +59,15 @@ function spaceKey(key: string): string {
   return ACCOUNT_SPACE + key;
 }
 
+// Whose space the browser holds: a number that the boot saves, not progress.
+const REMEMBERED_ACCOUNT = 'taller-v2-cuenta';
+
+function progressKeysOf(harness: BootHarness): Record<string, string> {
+  const { [REMEMBERED_ACCOUNT]: account, ...progress } = Object.fromEntries(harness.storage);
+  assert.equal(account, '41');
+  return progress;
+}
+
 function inAccountSpace(progress: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(progress).map(([key, text]) => [spaceKey(key), text]));
 }
@@ -224,7 +233,11 @@ await test('resetting everything resets each store, leaves a blank route and kee
     STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
   );
   // In the space, only the copy of the new epoch.
-  assert.deepEqual([...harness.storage.keys()], [STORAGE_KEY, BACKUP_KEY, spaceKey('copia')]);
+  assert.deepEqual(Object.keys(progressKeysOf(harness)), [
+    STORAGE_KEY,
+    BACKUP_KEY,
+    spaceKey('copia'),
+  ]);
   assert.equal(harness.storage.get(STORAGE_KEY), JSON.stringify(progress));
   assert.equal(harness.storage.get(BACKUP_KEY), 'copia anterior');
   const exported = JSON.parse(backup.exportProgress().text) as { completed: string[] };
@@ -270,7 +283,7 @@ const MASTER_STORAGE = JSON.parse(
 // Un arranque sano no debe escribir, respaldar ni avisar.
 function assertQuietBoot(harness: BootHarness, expected: Record<string, string>): void {
   assert.deepEqual(harness.errors, []);
-  assert.deepEqual(Object.fromEntries(harness.storage), expected);
+  assert.deepEqual(progressKeysOf(harness), expected);
   assert.deepEqual(
     [...harness.storage.keys()].filter((key) => key.includes(':respaldo')),
     [],
@@ -463,8 +476,8 @@ await test('main.tsx without its call evaluates quietly and leaves #main empty',
   const { harness } = await evaluateWithoutStartCall({ blockStorage: true });
   // The content copy and the progress stage ask once each whether the browser lets them save.
   assert.equal(harness.storageAccesses, 2);
-  // The connection that comes back and the page that closes (D1c).
-  assert.equal(harness.listenerCount(), 2);
+  // The other tabs, the connection that comes back and the page that closes (D1c).
+  assert.equal(harness.listenerCount(), 3);
   assert.equal(harness.intervals, 0);
   assert.equal(harness.elements['main']?.innerHTML, '');
 });
@@ -770,7 +783,11 @@ await test('user: null asks for no portion and waits for the sign-in', async () 
   assert.deepEqual(server.sessionRequests, [SESSION_URL]);
   assert.deepEqual(server.requests, []);
   assert.equal(harness.published.length, 0);
-  assert.deepEqual(harness.storageCalls, []);
+  // Nobody's space is open: the browser forgets whose it was, and nothing else is touched.
+  assert.deepEqual(
+    harness.storageCalls.filter((call) => !call.startsWith('getItem taller-v2-compartida:')),
+    [`removeItem ${REMEMBERED_ACCOUNT}`],
+  );
   assert.equal((harness.elements['main']?.innerHTML ?? '').includes('No se pudo cargar'), false);
 });
 

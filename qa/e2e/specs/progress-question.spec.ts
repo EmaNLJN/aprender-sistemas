@@ -11,6 +11,7 @@ import {
   NEEDS_CONFIRMATION_MESSAGE,
 } from '../lib/progress-import';
 import { urls } from '../lib/urls';
+import { ProgressQuestionPage } from '../pages/progress-question';
 
 const SUMMARY =
   'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos. La última ejecución fue el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
@@ -139,12 +140,13 @@ test.describe('«¿Este progreso es tuyo?» with the v1 of the browser', () => {
     expect(api.callsTo('POST /api/progress/import')).toEqual([]);
   });
 
-  test('«No es mío» imports nothing, leaves the keys and asks again in the next document', async ({
+  test('«No es mío» imports nothing, leaves the keys and holds for the visit', async ({
     shell,
     progressQuestion,
     storage,
     api,
     page,
+    otherTab,
   }) => {
     await shell.goto(urls.view('proyecto'));
     await progressQuestion.button('No es mío').click();
@@ -152,7 +154,12 @@ test.describe('«¿Este progreso es tuyo?» with the v1 of the browser', () => {
     expect(api.callsTo('POST /api/progress/import')).toEqual([]);
     expect(outsideSpace(await storage.rawSnapshot(), storage.spaceKey(''))).toEqual(frozenProgress);
     await page.reload();
-    await expect(progressQuestion.dialog).toContainText(SUMMARY);
+    await expect(shell.heading('proyecto')).toBeVisible();
+    await expect(progressQuestion.dialog).toHaveCount(0);
+
+    // Another visit asks again.
+    await otherTab.page.goto(urls.view('proyecto'));
+    await expect(new ProgressQuestionPage(otherTab.page).dialog).toContainText(SUMMARY);
   });
 
   test('Esc answers «No es mío»', async ({ shell, progressQuestion, api, page }) => {
