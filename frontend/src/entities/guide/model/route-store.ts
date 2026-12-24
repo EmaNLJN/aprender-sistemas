@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { boundProgressStorage } from '../../../shared/lib/progress-storage';
 import {
   describeLoadResult,
   openVersionedStore,
@@ -45,6 +46,11 @@ function loadNoticeFor(loaded: LoadResult<RouteProgressV1>): string {
   if (loaded.status === 'unavailable')
     return 'No se pudo leer o guardar el avance. Podés exportarlo al terminar.';
   return describeLoadResult(loaded, 'del recorrido');
+}
+
+// D1c can move the progress out of the browser while the document is open: no write says so.
+function keptInBrowser(): boolean {
+  return (boundProgressStorage()?.persistence() ?? 'browser') === 'browser';
 }
 
 export function createRouteStore(): RouteStore {
@@ -121,7 +127,7 @@ export function createRouteStore(): RouteStore {
     },
     backups: () => opened().store.backups(),
     loadWarning: () => opened().warning,
-    storageAvailable: () => opened().available,
+    storageAvailable: () => opened().available && keptInBrowser(),
     changes,
   };
 }
