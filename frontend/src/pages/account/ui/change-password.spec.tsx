@@ -261,4 +261,15 @@ describe('changing the password', () => {
     await screen.findByRole('status');
     expect(close).toBeEnabled();
   });
+
+  it('requires the three passwords, and says so on each one left empty', async () => {
+    const { user, calls } = renderWithReplies(dialog(), [CHANGE_ACCEPTED]);
+    await user.click(screen.getByRole('button', { name: 'Cambiar la contraseña' }));
+    for (const label of ['Contraseña actual', 'Contraseña nueva', 'Repetí la contraseña nueva']) {
+      const field = screen.getByLabelText(label);
+      expect(field).toHaveAttribute('aria-required', 'true');
+      await waitFor(() => expect(field).toHaveAccessibleDescription(/Completá este campo\./));
+    }
+    expect(calls).toHaveLength(0);
+  });
 });

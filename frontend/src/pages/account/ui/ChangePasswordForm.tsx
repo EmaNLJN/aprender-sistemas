@@ -71,12 +71,14 @@ const ChangePasswordForm = ({ onSendingChange, onChanged }: ChangePasswordFormPr
         onReload={failure.reloadDocument}
       />
       <PasswordField
+        required
         label="Contraseña actual"
         autoComplete="current-password"
         registration={register('current_password', { required: REQUIRED })}
         messages={messagesOf(errors.current_password)}
       />
       <PasswordField
+        required
         label="Contraseña nueva"
         autoComplete="new-password"
         hint={PASSWORD_HINT}
@@ -87,6 +89,7 @@ const ChangePasswordForm = ({ onSendingChange, onChanged }: ChangePasswordFormPr
         messages={messagesOf(errors.password)}
       />
       <PasswordField
+        required
         label="Repetí la contraseña nueva"
         autoComplete="new-password"
         registration={register('password_confirmation', {

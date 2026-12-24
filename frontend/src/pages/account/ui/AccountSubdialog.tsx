@@ -4,10 +4,17 @@ interface AccountSubdialogProps {
   readonly title: string;
   readonly children: ReactNode;
   readonly busy?: boolean;
+  readonly describedBy?: string;
   onClose(): void;
 }
 
-const AccountSubdialog = ({ title, children, busy = false, onClose }: AccountSubdialogProps) => {
+const AccountSubdialog = ({
+  title,
+  children,
+  busy = false,
+  describedBy,
+  onClose,
+}: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const leavingRef = useRef(false);
   const titleId = useId();
@@ -27,6 +34,7 @@ const AccountSubdialog = ({ title, children, busy = false, onClose }: AccountSub
       ref={dialogRef}
       className="account-subdialog"
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         event.stopPropagation();
         if (busy) event.preventDefault();

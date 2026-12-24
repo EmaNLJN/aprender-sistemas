@@ -100,6 +100,15 @@ describe('deleting the account', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('requires the password, and describes the dialog with what is deleted', async () => {
+    renderDeletion([]);
+    expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-required', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Borrar tu cuenta' });
+    expect(dialog).toHaveAccessibleDescription(
+      /^Se borra tu cuenta con todo lo que guardó.*Ese progreso no se borra con la cuenta\.$/,
+    );
+  });
+
   it('confirms, deletes with X-Taller-User, shows the message of the server, and «Entendido» reloads', async () => {
     const { user, calls, reloadDocument } = renderDeletion([CONFIRMED, DELETED]);
     await deleteWith(user);

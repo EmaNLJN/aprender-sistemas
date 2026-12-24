@@ -172,6 +172,15 @@ describe('downloading the data of the account', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('No se hizo ningún cambio.');
   });
 
+  it('requires the password, and asks nothing without it', async () => {
+    const { user, calls } = renderDownload([CONFIRMED, EXPORTED]);
+    await user.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    const field = screen.getByLabelText('Tu contraseña');
+    expect(field).toHaveAttribute('aria-required', 'true');
+    await waitFor(() => expect(field).toHaveAccessibleDescription('Completá este campo.'));
+    expect(calls).toHaveLength(0);
+  });
+
   it('sends once when the form is submitted twice before the button locks', async () => {
     const held = holdFirstReply([CONFIRMED, EXPORTED]);
     const save = vi.fn<Save>();

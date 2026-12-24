@@ -85,6 +85,7 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
         onReload={failure.reloadDocument}
       />
       <PasswordField
+        required
         label="Tu contraseña"
         autoComplete="current-password"
         registration={register('password', { required: REQUIRED })}

@@ -150,7 +150,7 @@ useUnmountSignal: () => () => AbortSignal; // la señal que se corta al desmonta
 
 // Componentes (un archivo cada uno, export default)
 AccountActions:       {}
-AccountSubdialog:     { title: string; children: ReactNode; busy?: boolean; onClose(): void } // modal, corta close y cancel
+AccountSubdialog:     { title: string; children: ReactNode; busy?: boolean; describedBy?: string; onClose(): void } // modal, corta close y cancel
 AccountResult:        { message: string; actionLabel: string; onAction(): void } // role="status", con el foco
 ChangePasswordDialog: { onClose(): void }
 ChangePasswordForm:   { onSendingChange(sending: boolean): void; onChanged(): void }

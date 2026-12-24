@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useAccountContext } from '../model/account-context';
 import type { AccountDeletion } from '../model/delete-own-account';
 import AccountResult from './AccountResult';
@@ -25,6 +25,8 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
   const { reloadDocument } = useAccountContext();
   const [deletion, setDeletion] = useState<AccountDeletion | null>(null);
   const [sending, setSending] = useState(false);
+  const warningId = useId();
+  const notResetId = useId();
   if (deletion !== null) {
     const leave = (): void => void deletion.copyForgotten.then(reloadDocument);
     return (
@@ -38,9 +40,14 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
     );
   }
   return (
-    <AccountSubdialog title={DELETION_TITLE} busy={sending} onClose={onClose}>
-      <p>{DELETION_WARNING}</p>
-      <p>{DELETION_NOT_RESET}</p>
+    <AccountSubdialog
+      title={DELETION_TITLE}
+      describedBy={`${warningId} ${notResetId}`}
+      busy={sending}
+      onClose={onClose}
+    >
+      <p id={warningId}>{DELETION_WARNING}</p>
+      <p id={notResetId}>{DELETION_NOT_RESET}</p>
       <DeleteAccountForm onSendingChange={setSending} onDeleted={setDeletion} />
     </AccountSubdialog>
   );
