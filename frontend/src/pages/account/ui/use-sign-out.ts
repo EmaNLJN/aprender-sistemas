@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import type {
-  ProgressSync,
-  ProgressSyncState,
-  StorageMode,
-  SyncStatus,
+import {
+  lostSince,
+  type Loss,
+  type LossMarks,
+  type ProgressSync,
+  type ProgressSyncState,
+  type StorageMode,
+  type SyncStatus,
 } from '../../../features/progress-sync';
 import {
   signOut,
@@ -57,6 +60,22 @@ interface EngineNow {
   readonly status: SyncStatus | null;
   readonly unsentCount: number | null;
   readonly otherAccount: boolean | null;
+  readonly lost: Loss | null;
+  readonly hasFile: boolean;
+}
+
+// What was lost cannot be kept any more, and only asking says so.
+const isAboutALoss = ({ left }: SignOutQuestionState): boolean =>
+  left.reason === 'rejected' || left.reason === 'erased';
+
+function lossSinceAsked(
+  asked: SignOutQuestionState | null,
+  rejectedCount: number | null,
+  epochChange: ProgressSyncState['epochChange'],
+): Loss | null {
+  const since = asked?.since ?? null;
+  if (since === null || rejectedCount === null) return null;
+  return lostSince(since, { rejectedCount, epochChange, unsentCount: since.unsentCount });
 }
 
 // The engine goes on while the question is open, and so do the other tabs. With no engine, or one
@@ -69,7 +88,19 @@ function useQuestionAsItStands(
   const status = useEngineValue(sync, (state) => state.status);
   const unsentCount = useEngineValue(sync, (state) => state.unsentCount);
   const otherAccount = useEngineValue(sync, (state) => state.accountMismatch !== null);
-  return asked === null ? null : asItStands(asked, { mode, status, unsentCount, otherAccount });
+  const rejectedCount = useEngineValue(sync, (state) => state.rejectedCount);
+  const epochChange = useEngineValue(sync, (state) => state.epochChange);
+  const hasFile = useEngineValue(sync, () => sync !== null && sync.downloadUnsent() !== null);
+  if (asked === null) return null;
+  const lost = lossSinceAsked(asked, rejectedCount, epochChange);
+  return asItStands(asked, {
+    mode,
+    status,
+    unsentCount,
+    otherAccount,
+    lost,
+    hasFile: hasFile === true,
+  });
 }
 
 function reasonNow({ status, otherAccount }: EngineNow, asked: string): string {
@@ -78,6 +109,10 @@ function reasonNow({ status, otherAccount }: EngineNow, asked: string): string {
 }
 
 function asItStands(asked: SignOutQuestionState, engine: EngineNow): SignOutQuestionState {
+  if (isAboutALoss(asked)) return asked;
+  if (engine.lost !== null) {
+    return { ...asked, downloadable: engine.hasFile, left: { ...engine.lost, keepable: false } };
+  }
   const keepable = asked.left.keepable && (engine.mode === null || engine.mode === 'browser');
   const reason = reasonNow(engine, asked.left.reason);
   const count = engine.unsentCount || asked.left.count;
@@ -86,11 +121,10 @@ function asItStands(asked: SignOutQuestionState, engine: EngineNow): SignOutQues
 
 // Everything arrived, so the sign-out goes on as the person asked. With another account in the
 // session, what waits in the browser is safe: the sign-out gets its 409, which says so.
-function nothingToAsk(asked: ProgressSyncState, now: ProgressSyncState): boolean {
+function nothingToAsk(since: LossMarks, now: ProgressSyncState): boolean {
+  if (lostSince(since, now) !== null) return false;
   if (now.accountMismatch !== null) return now.mode === 'browser';
-  // A refusal and an erasure elsewhere empty the queue too, and then nothing arrived.
-  const lost = now.rejectedCount > asked.rejectedCount || now.epochChange !== asked.epochChange;
-  return now.status === 'synced' && now.unsentCount === 0 && !lost;
+  return now.status === 'synced' && now.unsentCount === 0;
 }
 
 // Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
@@ -114,18 +148,16 @@ const useSignOut = ({
   const shownQuestion = useQuestionAsItStands(question, sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const interruptedRef = useRef(false);
-  const askedAtRef = useRef<ProgressSyncState | null>(null);
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
-  useEffect(
-    () =>
-      sync?.state.subscribe((state) => {
-        const asked = askedAtRef.current;
-        if (asked !== null && nothingToAsk(asked, state)) answer('keep');
-      }),
-    [sync, answer],
-  );
+  useEffect(() => {
+    const since = question?.since ?? null;
+    if (question === null || since === null || isAboutALoss(question)) return undefined;
+    return sync?.state.subscribe((state) => {
+      if (nothingToAsk(since, state)) answer('keep');
+    });
+  }, [sync, question, answer]);
 
   // Another account in the session, or the student still writing: keeping loses nothing.
   const keepsWithoutAsking = ({ keepable, reason }: SignOutLeftover): boolean => {
@@ -140,8 +172,8 @@ const useSignOut = ({
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
     const interrupting = isAwayFrom(buttonRef.current);
     interruptedRef.current = interrupting;
-    askedAtRef.current = sync?.state.getState() ?? null;
-    return ask({ left, downloadable, interrupting });
+    const since = sync?.state.getState() ?? null;
+    return ask({ left, downloadable, interrupting, since });
   };
 
   // The closing question gave the focus back where it was, unless that place is gone.

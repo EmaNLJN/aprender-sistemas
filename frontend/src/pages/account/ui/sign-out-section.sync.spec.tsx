@@ -276,22 +276,74 @@ describe('the question of «Salir» while the engine goes on', () => {
     expect(section.reloadDocument).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ['the server refused them', { rejectedCount: 2 }],
+  const LOSSES = [
+    [
+      'the server refused them',
+      { rejectedCount: 2 },
+      '2 cambios no se pudieron enviar: el taller no los aceptó.',
+    ],
     [
       'the progress was erased elsewhere',
       { epochChange: { resetAt: null, ownReset: false, copy: null } },
+      '2 cambios no se pudieron enviar: tu progreso se borró desde otra pestaña o dispositivo.',
     ],
-  ])('stays open when the queue empties because %s', async (_name, lost) => {
+  ] as const;
+
+  it.each(LOSSES)(
+    'stays open and says so when the queue empties because %s',
+    async (_name, lost, text) => {
+      const section = renderSignOut();
+      await section.leave();
+      await section.finishFlush(left());
+
+      await act(async () => section.store.setState({ ...lost, status: 'synced', unsentCount: 0 }));
+
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Conservarlos y salir' })).toBeNull();
+      expect(button('Salir sin enviarlos')).toBeEnabled();
+      expect(section.events).toEqual(['flush']);
+    },
+  );
+
+  it.each([
+    ['offers', FILE, 1],
+    ['does not offer', null, 0],
+  ])('%s a copy after a loss by what the engine holds then', async (_name, file, offered) => {
     const section = renderSignOut();
     await section.leave();
     await section.finishFlush(left());
+    vi.mocked(section.sync.downloadUnsent).mockReturnValue(file);
 
-    await act(async () => section.store.setState({ ...lost, status: 'synced', unsentCount: 0 }));
+    await act(async () =>
+      section.store.setState({ rejectedCount: 1, status: 'synced', unsentCount: 0 }),
+    );
 
-    expect(question()).not.toBeNull();
-    expect(section.events).toEqual(['flush']);
+    expect(
+      screen.getByText('1 cambio no se pudo enviar: el taller no lo aceptó.'),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: 'Descargar una copia' })).toHaveLength(offered);
   });
+
+  it.each([
+    ['rejected', '2 cambios no se pudieron enviar: el taller no los aceptó.'],
+    [
+      'erased',
+      '2 cambios no se pudieron enviar: tu progreso se borró desde otra pestaña o dispositivo.',
+    ],
+  ])(
+    'never leaves by itself from a question about what was %s before asking',
+    async (reason, text) => {
+      const section = renderSignOut({ status: 'synced', unsentCount: 0 });
+      await section.leave();
+      await section.finishFlush(left({ reason, keepable: false }));
+
+      await act(async () => section.store.setState({ clockSkewMs: 1 }));
+      await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 0 } }));
+
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(section.events).toEqual(['flush']);
+    },
+  );
 
   it('leaves by itself over what was refused before asking', async () => {
     const section = renderSignOut({ rejectedCount: 1 });

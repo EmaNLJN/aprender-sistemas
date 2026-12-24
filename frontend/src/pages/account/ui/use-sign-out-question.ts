@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LossMarks } from '../../../features/progress-sync';
 import type { SignOutChoice, SignOutLeftover } from '../../../features/sign-in';
 
 export interface SignOutQuestionState {
@@ -6,6 +7,8 @@ export interface SignOutQuestionState {
   readonly downloadable: boolean;
   // It opened away from «Salir», over whatever the person was doing.
   readonly interrupting: boolean;
+  // How the engine stood when it was asked, to tell what has been lost since; null without it.
+  readonly since: LossMarks | null;
 }
 
 export type SignOutAnswer = SignOutChoice | 'stay';

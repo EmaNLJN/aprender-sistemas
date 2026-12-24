@@ -844,6 +844,30 @@ describe('«Salir», through the port of the account screens', () => {
     },
   );
 
+  it.each([
+    ['refused', { rejectedCount: 1 }, { reason: 'rejected', count: 1 }],
+    [
+      'erased elsewhere',
+      { epochChange: { resetAt: null, ownReset: false, copy: { count: 2, persisted: true } } },
+      { reason: 'erased', count: 2 },
+    ],
+    ['all taken', { acceptedCount: 1 }, null],
+  ])('says what did not arrive when the engine sent and %s', async (_name, during, lost) => {
+    const local = browserWith({});
+    Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+    const { page, environment, port } = await signingOut(local);
+    await page.bootProgressSync(41, environment);
+    const sync = page.appProgressSync();
+    vi.spyOn(sync, 'flushNow').mockImplementation(async () => {
+      sync.state.setState(during);
+      return { kind: 'sent' };
+    });
+
+    await expect(port.flushNow()).resolves.toEqual(
+      lost === null ? { kind: 'sent' } : { kind: 'left', ...lost, keepable: false },
+    );
+  });
+
   it('discards what the person discards, also without the engine', async () => {
     const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
     const { port } = await signingOut(local);

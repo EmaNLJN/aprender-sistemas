@@ -18,7 +18,7 @@ function questionAbout(
   downloadable = false,
 ): SignOutQuestionState {
   const asked = { count: 2, reason: 'offline', keepable: true, ...left };
-  return { left: asked, downloadable, interrupting: false };
+  return { left: asked, downloadable, interrupting: false, since: null };
 }
 
 function renderQuestion(question: SignOutQuestionState) {
@@ -38,6 +38,13 @@ describe('the question of «Salir» about what was not sent', () => {
     [3, 'error', '3 cambios no se pudieron enviar: el taller no responde.'],
     [2, 'outdated', '2 cambios no se pudieron enviar: el taller no responde.'],
     [2, 'account-changed', '2 cambios no se pudieron enviar: la sesión cambió de cuenta.'],
+    [1, 'rejected', '1 cambio no se pudo enviar: el taller no lo aceptó.'],
+    [2, 'rejected', '2 cambios no se pudieron enviar: el taller no los aceptó.'],
+    [
+      1,
+      'erased',
+      '1 cambio no se pudo enviar: tu progreso se borró desde otra pestaña o dispositivo.',
+    ],
   ])('says that %s changes stayed because of «%s»', (count, reason, text) => {
     renderQuestion(questionAbout({ count, reason }));
 

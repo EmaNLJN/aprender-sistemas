@@ -41,11 +41,15 @@ const UNSENT_REASONS: Readonly<Record<string, string>> = {
   'signed-out': 'tu sesión venció',
   'account-changed': 'la sesión cambió de cuenta',
   'still-writing': 'seguiste escribiendo mientras salías',
+  rejected: 'el taller no los aceptó',
+  erased: 'tu progreso se borró desde otra pestaña o dispositivo',
 };
 
 export function unsentChanges(count: number, reason: string): string {
   const stayed = count === 1 ? 'cambio no se pudo enviar' : 'cambios no se pudieron enviar';
-  return `${count} ${stayed}: ${UNSENT_REASONS[reason] ?? 'el taller no responde'}.`;
+  const why =
+    reason === 'rejected' && count === 1 ? 'el taller no lo aceptó' : UNSENT_REASONS[reason];
+  return `${count} ${stayed}: ${why ?? 'el taller no responde'}.`;
 }
 export const SENDING_CHANGES = 'Enviando tus cambios…';
 export const PROGRESS_LABEL = 'Tu progreso';
