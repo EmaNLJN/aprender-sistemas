@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Exercise, LabResultV1, LabStateV1 } from '../../../entities/exercise';
+import {
+  createLabStore,
+  type Exercise,
+  type LabResultV1,
+  type LabStateV1,
+} from '../../../entities/exercise';
 import { createExerciseRunner, type ExerciseRunnerDependencies } from './create-exercise-runner';
 import type { ExerciseTransport, RunRequest, RunVerdict } from './transport';
 
@@ -374,6 +379,43 @@ describe('createExerciseRunner: the result', () => {
     await running;
     expect(Object.keys(test.progress.records)).toEqual(['rust-02', 'rust-01']);
     expect(test.progress.records['rust-01'].solvedAt).toBe(NOW);
+  });
+});
+
+describe('createExerciseRunner: progress that arrives from the server during a run', () => {
+  it('writes the result and solvedAt on the record that applyImport left in the lab store', async () => {
+    const items = new Map<string, string>();
+    const labStore = createLabStore();
+    labStore.open(
+      { byId: new Map([[EXERCISE.id, EXERCISE]]) },
+      {
+        storage: {
+          getItem: (key) => items.get(key) ?? null,
+          setItem: (key, value) => void items.set(key, value),
+          removeItem: (key) => void items.delete(key),
+        },
+      },
+    );
+    const pending = deferred<RunVerdict>();
+    const test = harness(() => pending.promise, { store: labStore });
+    const running = createExerciseRunner(test.dependencies).run(EXERCISE);
+
+    labStore.applyImport({
+      state: {
+        version: 1,
+        records: { 'rust-01': { draft: 'fn from_the_server() {}' } },
+        selected: { rust: null, go: null },
+      },
+      lossy: false,
+    });
+    pending.resolve(PASSED);
+    await running;
+
+    expect(labStore.getProgress().records['rust-01']).toMatchObject({
+      draft: 'fn from_the_server() {}',
+      solvedAt: NOW,
+      result: { success: true },
+    });
   });
 });
 
