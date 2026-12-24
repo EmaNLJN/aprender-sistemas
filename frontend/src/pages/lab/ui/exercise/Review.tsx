@@ -114,7 +114,7 @@ const TransportReview = ({
     </p>
     <div className="coach-callout">
       Tu código sigue guardado. No se aprobaron ni desaprobaron pruebas sin ejecutarlas. Podés
-      seguir con las pistas o copiar el programa para probarlo en el Playground.
+      seguir con las pistas y volver a ejecutar en un rato.
     </div>
     <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
   </>
@@ -153,7 +153,7 @@ const FinishedReview = ({
   onOutputToggle: (open: boolean) => void;
 }) => {
   const result = record.result as LabResultV1;
-  const { assisted, attempts } = viewOf(record);
+  const { assisted } = viewOf(record);
   const complete = review.kind === 'passed';
   const { heading, detail } = finishedCopy(exercise, review);
   return (
@@ -188,7 +188,7 @@ const FinishedReview = ({
         <pre>{preformatted((result.stderr || '') + '\n' + (result.stdout || ''))}</pre>
       </details>
       <p className="coach-scope">
-        {`${assisted ? 'Práctica con solución de apoyo. ' : ''}${attempts} intento${attempts === 1 ? '' : 's'}. Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
+        {`${assisted ? 'Práctica con solución de apoyo. ' : ''}Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
       </p>
     </>
   );

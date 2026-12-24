@@ -298,4 +298,35 @@ describe('CodePhase', () => {
     expect(runner.run).not.toHaveBeenCalled();
     expect(view.notify).not.toHaveBeenCalled();
   });
+
+  it('speaks of the server of the workshop and links no external service (A4 FR-033)', () => {
+    renderPhase();
+
+    const disclosure = document.querySelector('.lab-run-disclosure')!;
+    expect(disclosure).toHaveTextContent('tu código viaja al servidor del taller');
+    expect(document.body).not.toHaveTextContent('Playground');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('closes the review without the number of attempts and keeps the assisted note (A4 FR-038)', () => {
+    fakes.records['rust-01'] = {
+      attempts: 4,
+      assisted: true,
+      result: {
+        code: 'fn inicio() {}',
+        customTest: '',
+        success: true,
+        stdout: '',
+        stderr: '',
+        tests: [{ id: 't1', passed: true }],
+      },
+    };
+    renderPhase();
+
+    const scope = document.querySelector('.coach-scope')!;
+    expect(scope).toHaveTextContent(
+      'Práctica con solución de apoyo. Revisar es parte de aprender. La aprobación corresponde a estos 1 casos, no a una revisión completa de diseño.',
+    );
+    expect(scope).not.toHaveTextContent('intento');
+  });
 });

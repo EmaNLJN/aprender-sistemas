@@ -200,20 +200,9 @@ const CodePhase = ({
             </button>
           </div>
           <p className="lab-run-disclosure">
-            {'Al ejecutar, se envía este código al '}
-            <a
-              href={
-                exercise.language === 'rust'
-                  ? 'https://play.rust-lang.org/'
-                  : 'https://go.dev/play/'
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {`Playground oficial de ${languageName}`}
-            </a>
-            . Necesita conexión. El taller agrega la entrada del programa y las pruebas; editá las
-            funciones del ejercicio.
+            Al ejecutar, tu código viaja al servidor del taller, que lo compila y lo ejecuta en un
+            entorno aislado. Necesita conexión. El taller agrega la entrada del programa y las
+            pruebas; editá las funciones del ejercicio.
           </p>
           <details className="lab-program-preview">
             <summary>Ver el programa completo y sus pruebas</summary>
