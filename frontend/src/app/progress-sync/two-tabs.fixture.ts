@@ -18,7 +18,8 @@ export async function twoTabWorld() {
   const backing = (await import('../../features/progress-sync')).createMemoryStorage();
   let opened = 0;
 
-  async function openTab() {
+  // `photoRevision` above 0 makes the boot store the copy.
+  async function openTab({ photoRevision = 0 } = {}) {
     vi.resetModules();
     opened += 1;
     const features = await import('../../features/progress-sync');
@@ -39,10 +40,9 @@ export async function twoTabWorld() {
       systemsPlay: content.cores.play,
       systemsPc: content.cores.pc,
     });
-    labStore.open(exerciseCatalog);
-    routeStore.open(content.guide);
     const network = fakeTransport();
-    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const photo = photoFactory.build({ revision: photoRevision });
+    network.reads.push({ kind: 'photo', photo, etag: null });
     const fill = countingFill();
     const tabNumber = opened;
     const engine = features.createProgressSync({
@@ -75,6 +75,9 @@ export async function twoTabWorld() {
       rememberSharedMode: () => {},
     });
     engine.start();
+    // The order of the app: the views open the stores once the progress has booted.
+    labStore.open(exerciseCatalog);
+    routeStore.open(content.guide);
 
     return {
       engine,

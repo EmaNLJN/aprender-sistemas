@@ -1363,6 +1363,31 @@ describe('the epoch each queued change was made in', () => {
   });
 });
 
+// The views are not open yet: whatever differs by then was not typed by the student.
+describe('a difference found while booting', () => {
+  it('is not a change to send', async () => {
+    const network = fakeTransport();
+    const local = fakeStores();
+    local.snapshot.route.completed = ['rust-1-1'];
+    const read = network.transport.readProgress.bind(network.transport);
+    network.transport.readProgress = (...args) => {
+      local.snapshot.route.completed = [];
+      return read(...args);
+    };
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+
+    await engine.boot(bootOptions().options);
+
+    expect(engine.state.getState().unsentCount).toBe(0);
+  });
+});
+
 describe('before the boot', () => {
   const unbooted = () =>
     createProgressSync({
