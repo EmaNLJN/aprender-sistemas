@@ -8,12 +8,16 @@ interface AccountSubdialogProps {
 
 const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const leavingRef = useRef(false);
   const titleId = useId();
   useLayoutEffect(() => {
     const element = dialogRef.current;
     const opener = document.activeElement;
     if (element !== null && !element.open) element.showModal();
     return () => {
+      // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
+      leavingRef.current = true;
+      element?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
@@ -25,7 +29,7 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
       onCancel={(event) => event.stopPropagation()}
       onClose={(event) => {
         event.stopPropagation();
-        onClose();
+        if (!leavingRef.current) onClose();
       }}
     >
       <div className="dialog-content">
