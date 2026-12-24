@@ -15,9 +15,16 @@ interface ProgressPanelProps {
   readonly store: RouteStore;
   notify(message: string): void;
   reloadDocument(): void;
+  redraw(): void;
 }
 
-const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: ProgressPanelProps) => {
+const ProgressPanel = ({
+  progressBackup,
+  store,
+  notify,
+  reloadDocument,
+  redraw,
+}: ProgressPanelProps) => {
   const [confirming, setConfirming] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
@@ -51,6 +58,18 @@ const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: Progre
   const finishReset = (notice: string): void => {
     resetButtonRef.current?.focus();
     notify(notice);
+  };
+
+  // The page was left while the request ran: the view on screen is another one and may be stale.
+  const announceAfterLeaving = (outcome: ResetOutcome): void => {
+    if ('refusal' in outcome) {
+      const { passwordMessages, generalMessages } = outcome.refusal;
+      const messages = [...passwordMessages, ...generalMessages];
+      if (messages.length > 0) notify(messages.join(' '));
+      return;
+    }
+    redraw();
+    notify(outcome.notice);
   };
 
   return (
@@ -90,6 +109,7 @@ const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: Progre
         <ResetDialog
           onConfirm={resetEverything}
           onDone={finishReset}
+          onLeftBehind={announceAfterLeaving}
           onClose={() => setConfirming(false)}
           reloadDocument={reloadDocument}
         />

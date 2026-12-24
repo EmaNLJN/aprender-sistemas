@@ -118,7 +118,8 @@ export function startApp(progressBackup) {
     if (currentView === 'laboratorio')
       window.TallerLab.mount($('#main'), routeState().language, toast);
     if (currentView === 'biblioteca') window.TallerLibrary.mount($('#main'));
-    if (currentView === 'metodo') window.TallerMethodPage.mount($('#main'), toast, progressBackup);
+    if (currentView === 'metodo')
+      window.TallerMethodPage.mount($('#main'), toast, progressBackup, render);
   }
   function exportProgress() {
     downloadJsonFile(progressBackup.exportProgress());

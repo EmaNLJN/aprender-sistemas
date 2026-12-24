@@ -6,6 +6,7 @@ import type {
   ResetOutcome,
   ResetRefusal,
 } from '../../../features/progress-backup';
+import useUnmountSignal from '../../../shared/lib/use-unmount-signal';
 import {
   PasswordField,
   REQUIRED,
@@ -22,13 +23,21 @@ interface ResetValues {
 interface ResetDialogProps {
   onConfirm(confirmation: ResetConfirmation): Promise<ResetOutcome>;
   onDone(notice: string): void;
+  onLeftBehind(outcome: ResetOutcome): void;
   onClose(): void;
   reloadDocument(): void;
 }
 
 const VISIBLE_FIELDS = ['password'] as const;
 
-const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialogProps) => {
+const ResetDialog = ({
+  onConfirm,
+  onDone,
+  onLeftBehind,
+  onClose,
+  reloadDocument,
+}: ResetDialogProps) => {
+  const unmountSignal = useUnmountSignal();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [offerReload, setOfferReload] = useState(false);
   const {
@@ -81,7 +90,12 @@ const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialog
   const submit = useGuardedSubmit(async ({ password }: ResetValues) => {
     if (failure.waiting) return;
     setOfferReload(false);
-    const outcome = await onConfirm({ password });
+    const signal = unmountSignal();
+    const outcome = await onConfirm({ password, signal });
+    if (signal.aborted) {
+      onLeftBehind(outcome);
+      return;
+    }
     if ('refusal' in outcome) {
       showRefusal(outcome.refusal);
       return;
