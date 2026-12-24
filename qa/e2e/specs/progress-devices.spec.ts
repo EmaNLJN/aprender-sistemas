@@ -5,7 +5,7 @@ import type { StorageControl } from '../fixtures/storage-control';
 import { STUDENT, errorBody } from '../lib/api-contract';
 import type { ExerciseUnderTest } from '../lib/compiler-results';
 import { copySaved, watchCopySaved } from '../lib/content-copy';
-import { PORTION_PATHS } from '../lib/content-portions';
+import { PORTION_PATHS, isPortion } from '../lib/content-portions';
 import { curriculumIds, routeMilestoneIds } from '../lib/curriculum';
 import { urls } from '../lib/urls';
 import { AccessPage } from '../pages/access';
@@ -15,6 +15,7 @@ import { MethodPage } from '../pages/method';
 import { ProjectPage } from '../pages/project';
 import { ShellPage } from '../pages/shell';
 
+const NEXT_VERSION = 'b'.repeat(32);
 const CHOICE = `taller-v2-compartida:${STUDENT.id}`;
 const AT = '2026-03-04T05:06:07.000Z';
 const MILESTONES = ['Un lugar para guardar cosas', 'Tu programa entiende comandos'] as const;
@@ -122,6 +123,30 @@ test.describe('the same account in two tabs', () => {
     await expect(otherAccess.heading('Ingresá al taller')).toBeVisible();
     await expect(access.heading('Ingresá al taller')).toBeVisible();
     await expect.poll(() => accountKeys(storage)).toEqual([]);
+  });
+
+  test('«Salir» in one tab takes the other to the sign-in also while it is still opening', async ({
+    account,
+    api,
+    storage,
+    page,
+    otherTab,
+  }) => {
+    await page.goto(urls.view('proyecto'));
+    await account.open();
+    // Another version, so the second tab waits for the portions instead of opening with the copy.
+    api.contentVersion = NEXT_VERSION;
+    const guideAsked = otherTab.page.waitForRequest((request) =>
+      isPortion('guide')(new URL(request.url())),
+    );
+    await otherTab.page.route(isPortion('guide'), () => new Promise(() => undefined));
+    await otherTab.page.goto(urls.view('proyecto'));
+    await guideAsked;
+
+    await account.signOut();
+
+    await expect(new AccessPage(otherTab.page).heading('Ingresá al taller')).toBeVisible();
+    expect(await accountKeys(storage)).toEqual([]);
   });
 
   test('after choosing the shared computer, writing in the other tab brings no key back', async ({
