@@ -11,6 +11,8 @@ export { currentProgressSync, shareProgressSync } from './model/current-progress
 export { createSyncTransport } from './api/sync-transport';
 export type { ProgressFetch, SyncTransport } from './api/sync-transport';
 export {
+  EPOCH_COPY_KEY,
+  queuedIds,
   archiveKey,
   COPY_KEY,
   QUEUE_KEY,

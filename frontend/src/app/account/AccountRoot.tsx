@@ -6,6 +6,7 @@ import { ApiClientContext, type ApiClient } from '../../shared/api/http';
 import { reloadDocument } from '../../shared/lib/reload-document';
 import { readAccessToken } from '../boot/access-tokens';
 import { appProgressSync } from '../progress-sync/app-progress-sync';
+import { createSignOutPort } from '../progress-sync/sign-out-port';
 import AdminDialog from './AdminDialog';
 import { appSharedComputer } from './shared-computer';
 import { setShellInert } from './shell-inertness';
@@ -14,6 +15,8 @@ interface AccountRootProps {
   readonly client: ApiClient;
   readonly entryHost: HTMLElement;
 }
+
+const signOutPort = createSignOutPort();
 
 const AccountRoot = ({ client, entryHost }: AccountRootProps) => {
   // The boot reads the token of a link only once: a link opened later needs a new document.
@@ -27,7 +30,7 @@ const AccountRoot = ({ client, entryHost }: AccountRootProps) => {
   }, []);
   const progressSync = appProgressSync();
   return (
-    <SignOutProgressContext value={progressSync}>
+    <SignOutProgressContext value={signOutPort}>
       <ProgressSyncContext value={progressSync}>
         <ApiClientContext value={client}>
           <AccessGate

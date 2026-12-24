@@ -65,6 +65,7 @@ async function newDocument() {
   return {
     ...(await import('./app-progress-sync')),
     ...(await import('./progress-stage')),
+    ...(await import('./sign-out-port')),
     ...(await import('../../entities/session')),
     ...(await import('../../shared/lib/progress-storage')),
     ...(await import('../../entities/guide')),
@@ -446,6 +447,83 @@ describe('what a document left in the memory of the tab after the browser filled
     expect([sync.mode, sync.unsentCount]).toEqual(['blocked', 1]);
     expect(tab.getItem('taller-v2:41:taller-learning-v1')).toContain('"minutes":40');
     expect(local.getItem('taller-v2:41:taller-learning-v1')).toBe(route);
+  });
+});
+
+describe('«Salir», through the port of the account screens', () => {
+  async function signingOut(local: EnumerableStorage, tab = createMemoryStorage()) {
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const environment = environmentWith(local, tab);
+    return { page, environment, port: page.createSignOutPort(environment) };
+  }
+
+  function browserWith(entries: Record<string, string>) {
+    const local = createMemoryStorage();
+    for (const [key, text] of Object.entries(entries)) local.setItem(key, text);
+    return local;
+  }
+
+  it('clears the space after the sign-out when the engine never booted and nothing waits', async () => {
+    const local = browserWith({
+      'taller-v2-cuenta': '41',
+      'taller-v2:41:taller-learning-v1': '{}',
+      'taller-v2:41:copia-epoca': 'set aside',
+      'taller-v1-importado:41': '{}',
+    });
+    const { port } = await signingOut(local);
+
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'sent' });
+    port.afterSignOut('keep');
+
+    expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:copia-epoca']);
+  });
+
+  it('says what stays unsent and keeps it when the engine never booted', async () => {
+    const local = browserWith({ 'taller-v2-cuenta': '41', 'taller-v2:41:cola': QUEUED_NOTE });
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const { port } = await signingOut(local, tab);
+
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'left', count: 1, reason: 'error' });
+    port.afterSignOut('keep');
+
+    expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:cola']);
+  });
+
+  it('discards what the person discards, also without the engine', async () => {
+    const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
+    const { port } = await signingOut(local);
+
+    port.afterSignOut('discard');
+
+    expect(local.length).toBe(0);
+  });
+
+  it('waits for the engine that is booting and lets it send', async () => {
+    const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
+    const sent: unknown[] = [];
+    Object.assign(window, { fetch: answeringFetch(sent) });
+    const { page, environment, port } = await signingOut(local);
+
+    const booting = page.bootProgressSync(41, environment);
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'sent' });
+    await booting;
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it('leaves nothing for the next visit of the tab, whatever the views save while leaving', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    const { page, environment, port } = await signingOut(local, tab);
+    await page.bootProgressSync(41, environment);
+
+    port.afterSignOut('discard');
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'written on the way out');
+
+    expect(tab.length).toBe(0);
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
   });
 });
 

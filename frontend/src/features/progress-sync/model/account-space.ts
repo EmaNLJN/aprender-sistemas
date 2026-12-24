@@ -328,3 +328,8 @@ export function mergeSpace(
   if (afterwards === 'remove') for (const key of keys) source.removeItem(key);
   return true;
 }
+
+export function queuedIds(storage: EnumerableStorage, userId: number): string[] {
+  const queue = storedRecord<StoredOperations>(createSpaceStorage(userId, storage), QUEUE_KEY);
+  return operationsOf(queue).map((operation) => operation.id);
+}

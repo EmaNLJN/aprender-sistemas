@@ -21,6 +21,7 @@ import {
   sweepSpaces,
   type EnumerableStorage,
   type ProgressSyncEngine,
+  type SignOutChoice,
   type SpaceStorage,
   type StorageMode,
   type V1Keys,
@@ -202,9 +203,36 @@ function chooseSharedComputer(
   forgetRememberedAccount(local);
 }
 
-export async function bootProgressSync(
+let booting: Promise<void> = Promise.resolve();
+let running = false;
+let signingOut = false;
+
+// Waits for a boot on its way and says whether the engine runs.
+export async function bootedProgressSync(): Promise<boolean> {
+  await booting.catch(() => undefined);
+  return running;
+}
+
+// False when there is no running engine to tell.
+export function endRunningProgressSync(choice: SignOutChoice): boolean {
+  if (!running) return false;
+  // What the views still save on the way out stays in this document, not in the tab.
+  signingOut = true;
+  appProgressSync().afterSignOut(choice);
+  return true;
+}
+
+export function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,
+): Promise<void> {
+  booting = prepareProgressSync(userId, environment);
+  return booting;
+}
+
+async function prepareProgressSync(
+  userId: number,
+  environment: ProgressEnvironment,
 ): Promise<void> {
   const sync = appProgressSync();
   const local = environment.localStorage();
@@ -228,7 +256,7 @@ export async function bootProgressSync(
       parsers: v1Parsers,
       storage: local ?? createMemoryStorage(),
     },
-    createMemory: () => tab,
+    createMemory: () => (signingOut ? createMemoryStorage() : tab),
     rememberSharedMode(shared) {
       if (local === null) return;
       if (shared) chooseSharedComputer(local, { space, tab, userId });
@@ -236,6 +264,7 @@ export async function bootProgressSync(
     },
   });
   sync.start();
+  running = true;
   shareProgressSync(sync);
   environment.listen(sync, userId);
   // A new user object of this account means it signed in again; other changes of the store do not.
