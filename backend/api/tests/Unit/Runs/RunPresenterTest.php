@@ -26,7 +26,7 @@ function presenterRun(array $overrides = []): RunRow
 
 const CONTRACT_KEYS = [
     'id', 'status', 'reason', 'queuePosition', 'exerciseId', 'language', 'createdAt', 'startedAt', 'finishedAt', 'phase', 'exitCode',
-    'compileMs', 'runMs', 'truncated', 'stdout', 'stderr', 'tests', 'customTest',
+    'compileMs', 'runMs', 'truncated', 'stdout', 'stderr', 'tests', 'customTest', 'attemptId',
 ];
 
 it('presents a queued run with its position and nothing else that does not exist yet', function () {
@@ -51,6 +51,7 @@ it('presents a queued run with its position and nothing else that does not exist
         'stderr' => null,
         'tests' => [],
         'customTest' => null,
+        'attemptId' => null,
     ]);
 });
 
@@ -92,7 +93,7 @@ it('presents the reason of a run that ended without a verdict', function () {
         ->and($json['reason'])->toBe('executor_busy');
 });
 
-it('has exactly the eighteen keys of the contract and never the program, the code, the nonce or the test text', function () {
+it('has exactly the nineteen keys of the contract and never the program, the code, the nonce or the test text', function () {
     $json = (new RunPresenter)->present(new RunView(presenterRun(), 1, [], TestOutcome::Fail));
 
     expect(array_keys($json))->toBe(CONTRACT_KEYS)
@@ -105,4 +106,16 @@ it('keeps a test key made of digits as text', function () {
     $json = (new RunPresenter)->present(new RunView(presenterRun(), null, [new TestVerdict('123', TestOutcome::Pass)], null));
 
     expect($json['tests'][0]['key'])->toBe('123');
+});
+
+it('presents the attempt that closed the run, last, and null while the run waits', function () {
+    $queued = (new RunPresenter)->present(new RunView(presenterRun(), 2, [], null));
+    $finished = (new RunPresenter)->present(new RunView(presenterRun([
+        'status' => 'failed', 'attempt_id' => '1873', 'finished_at' => '2026-10-05 16:21:08.511', 'program' => null, 'expires_at' => null,
+    ]), null, [], null));
+
+    expect($queued)->toHaveKey('attemptId')
+        ->and($queued['attemptId'])->toBeNull()
+        ->and($finished['attemptId'])->toBe(1873)
+        ->and(array_key_last($finished))->toBe('attemptId');
 });
