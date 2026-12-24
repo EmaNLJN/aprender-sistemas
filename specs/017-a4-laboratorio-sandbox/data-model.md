@@ -134,7 +134,8 @@ export interface RunProgressCopy {
 
 | Progreso | `line` | `announcement` |
 | --- | --- | --- |
-| `null` o `running` | «Ejecutando código real…» | «Ejecutando código real…» |
+| `null` | «Ejecutando código real…» | vacío |
+| `running` | «Ejecutando código real…» | «Ejecutando código real…» |
 | `queued`, lugar N | «En la fila del taller: sos el número {N}.» | «En la fila del taller.» |
 | `waiting-turn`, N s | «Esperando turno para ejecutar: vuelvo a intentar en {N} s.» | «Esperando turno para ejecutar.» |
 
