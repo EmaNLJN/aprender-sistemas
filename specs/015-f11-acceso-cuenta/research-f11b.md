@@ -340,3 +340,14 @@ Recorrido automático en Chromium contra el stack de Docker, con cuentas nuevas 
 | Borrar | El mensaje del servidor; «Entendido» lleva al ingreso, no queda la copia del contenido y el progreso del navegador sigue; la cuenta sale de la base en segundos |
 | Ingresar con la cuenta borrada | «El email o la contraseña no son correctos.» |
 | El único admin | «Tiene que quedar al menos un admin activo.», y la sesión sigue |
+
+### Lo que cambió la revisión
+
+- **Borrar la cuenta retiene el ingreso en todo el documento.** Con una ejecución en curso, el 401 de su consulta abría «Ingresá al taller» encima del mensaje y no se podía salir. `accessRequests.hold()` lo retiene desde antes del `DELETE`, y sólo se suelta si la cuenta sigue.
+- **Una respuesta perdida no es un «no pasó nada».** Ante la red, un 5xx o una respuesta ilegible, se pregunta `GET /api/session`: sin cuenta, el borrado ocurrió; con la misma, no; sin respuesta, se dice que no se sabe. El cambio de contraseña lo avisa.
+- **Sólo se guarda un archivo de datos de verdad:** un objeto JSON con `format`. Un HTML con 200 o un JSON cortado por una falla del servidor son una falla.
+- **No se cierra mientras el servidor decide.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`, así que se intercepta la tecla. Cerrar la descarga la cancela.
+- **El foco** vuelve al botón de origen también con «Listo» y «Volver», y a la contraseña después de reingresar.
+- **Una espera más larga que un temporizador** (el bloqueo de 30 días) se cumple entera.
+
+**Lo que queda:** los pedidos no tienen tope de tiempo propio, así que con la red colgada el diálogo espera hasta que el navegador abandone; y cerrar y reabrir un diálogo olvida la espera de un 429, que el servidor vuelve a aplicar.
