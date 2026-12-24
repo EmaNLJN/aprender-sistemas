@@ -46,6 +46,7 @@ export interface ImportReport {
 
 export interface ExerciseSummary {
   readonly attemptCount: number;
+  readonly lastAttemptId: number | null;
   readonly legacyAttempts: number;
   readonly proofState: ProofState | null;
   readonly serverSolvedAt: string | null;
