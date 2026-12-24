@@ -47,9 +47,12 @@ export function createApiRunsTransport(
 
 // api/server-program.ts
 export const PREVIEW_NONCE: string; // 32 ceros
-export function createServerProgramBuilder(
-  templates: () => HarnessTemplates | null,
-): ProgramBuilder;
+export function buildServerProgram(
+  templates: HarnessTemplates | null,
+  exercise: RunnableExercise,
+  draft: string,
+  customTest: string,
+): string | null;
 
 // model/code-limit.ts
 export const SERVER_CODE_LIMIT_BYTES = 65_536;
@@ -59,7 +62,7 @@ export function exceedsCodeLimit(code: string): boolean;
 
 **Lo que cambia del contrato de F7a:**
 
-- `ProgramBuilder` devuelve `string | null`. `null` quiere decir que la plantilla no está disponible (FR-029), y la vista lo dice.
+- La vista previa sale de `buildServerProgram`. `null` quiere decir que la plantilla no está disponible (FR-029), y la vista lo dice. `ProgramBuilder` no cambia: lo usan el adaptador de los Playgrounds y la vista hasta T024.
 - Desde T024 salen del índice `createPlaygroundTransport`, `buildPlaygroundProgram` y `RunCode`.
 
 **El adaptador (`createApiRunsTransport`):**
