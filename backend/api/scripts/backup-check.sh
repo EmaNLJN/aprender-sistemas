@@ -653,7 +653,8 @@ echo "UPDATE taller.users SET password = '$hash' WHERE id IN (1, 3)" | root_sql
 exercise=$(echo 'SELECT exercise_id FROM taller.exercise_progress WHERE user_id = 1 ORDER BY exercise_id LIMIT 1' | root_sql)
 # A session and a cache entry older than the copy, which the application keeps touching afterwards.
 echo "INSERT INTO taller.sessions (id, payload, last_activity) VALUES ('before-the-copy', 'x', UNIX_TIMESTAMP());
-  INSERT INTO taller.cache (\`key\`, value, expiration) VALUES ('before-the-copy', 'x', UNIX_TIMESTAMP() + 600)" | root_sql
+  INSERT INTO taller.cache (\`key\`, value, expiration) VALUES ('before-the-copy', 'x', UNIX_TIMESTAMP() + 600);
+  INSERT INTO taller.sessions (id, user_id, payload, last_activity) VALUES ('of-account-2', 2, 'x', UNIX_TIMESTAMP())" | root_sql
 in_tool 'rm -f /state/last-success.json'
 exits 0 'hay una copia de antes del desastre' backup_sh once
 old_copy=$(relative "$(newest_object)")
@@ -662,13 +663,26 @@ echo "INSERT INTO taller.account_deletions SELECT id, created_at, NOW(3) FROM ta
   DELETE FROM taller.users WHERE id = 2" | root_sql
 sleep 1
 exits 0 'y otra copia, posterior a una supresión' backup_sh once
+sleep 1
+# As if someone had started a new host before recovering: the newest copy has no ledger.
+exits 0 'y la más nueva, de una base vacía' once_with DB_DATABASE=taller_empty --reason pre-deploy
+between=${old_copy%-*}-ffffffff.tar.age
+s3 sh -c "echo damaged >/data/$bucket/taller/$between"
+exits 2 'una copia intermedia que no se abre también corta' full_restore --object "$old_copy"
+check 'y la nombra' said "$between"
+s3 rm "/data/$bucket/taller/$between"
 newer=2099-01/taller-20990101T000000Z-0badcafe.tar.age
 s3 sh -c "mkdir -p /data/$bucket/taller/2099-01 && echo damaged >/data/$bucket/taller/$newer"
 exits 2 'si la copia más nueva no se puede abrir, restaurar una vieja falla' full_restore --object "$old_copy"
-check 'y dice por qué' said 'la copia más nueva.*supresiones'
+check 'y dice por qué' said 'posterior a la elegida.*supresiones'
 s3 rm "/data/$bucket/taller/$newer"
 set_directory=$work/set
-exits 0 '--export de la copia vieja deja el conjunto descifrado' full_restore --object "$old_copy" --export "$set_directory"
+exits 0 '--export de la copia vieja deja el conjunto descifrado' full_restore --object "$old_copy" --export "$set_directory" --keep
+kept_worker=$(docker ps -q --filter "name=^$restore_prefix-.*-worker$")
+check 'las copias posteriores no quedan en el disco del contenedor que las bajó' \
+  equals "$(docker exec "$kept_worker" sh -c 'ls /tmp | grep -c later || true')" 0
+for leftover in $(docker ps -aq --filter "name=^$restore_prefix-"); do docker rm -f -v "$leftover" >/dev/null; done
+for leftover in $(docker network ls -q --filter "name=^$restore_prefix-"); do docker network rm "$leftover" >/dev/null; done
 check 'con el libro de la copia más nueva' grep -q "^2$(printf '\t')" "$set_directory/ledger.tsv"
 check 'y reaplica las dos supresiones' said '2 cuentas borradas'
 check 'con sus cuatro archivos' equals "$(ls "$set_directory" | tr '\n' ' ')" 'dump.sql.zst ledger.tsv manifest.json structure.sql '
@@ -753,12 +767,52 @@ exits 0 'restore.sh recupera hasta antes del error' \
 check 'el cambio posterior a la copia está' equals \
   "$(query_of "$rewound" "SELECT COUNT(*) FROM invitations WHERE email = 'despues@example.test'")" 1
 check 'y el progreso, sin el borrado' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM exercise_progress')" 4
+check 'y dice hasta dónde aplicó' said 'binlog aplicado hasta 20[0-9-]* [0-9:]* UTC'
 check 'las cuentas suprimidas tampoco vuelven' equals "$(query_of "$rewound" 'SELECT COUNT(*) FROM users WHERE id IN (2, 3)')" 0
 # The command that reapplies the deletions may use the cache: nobody keeps a session and nothing is left to send.
 check 'sin sesiones, correos ni trabajos, como sin binlog' equals "$(query_of "$rewound" "SELECT
   (SELECT COUNT(*) FROM sessions) + (SELECT COUNT(*) FROM jobs) + (SELECT COUNT(*) FROM mail_jobs) +
   (SELECT COUNT(*) FROM failed_jobs) + (SELECT COUNT(*) FROM cache WHERE \`key\` = 'before-the-copy')")" 0
 query_of "$rewound" "SELECT CONCAT('      | cache después de reaplicar: ', COUNT(*)) FROM cache"
+
+echo '--- el binlog no puede terminar bien sin haber aplicado nada'
+compose_of "$rewound" down -v >/dev/null 2>&1
+exits 64 'un --until anterior a la copia se rechaza' \
+  recover "$rewound" "$set_directory" --binlog-volume "$project-old-mysql" --until '2020-01-01 00:00:00'
+check 'y manda a elegir una copia anterior' said 'elegí una copia anterior'
+check 'sin levantar nada' equals "$(compose_of "$rewound" ps -aq)" ''
+coordinates=$(sed -n 's/.*"binlog": { "file": "\([A-Za-z0-9._-]*\)", "position": \([0-9]*\) }.*/\1 \2/p' "$set_directory/manifest.json")
+# cut_volume <bytes of the file of the copy to keep>: the old volume without what came after.
+cut_volume() {
+  docker volume rm "$project-cut-mysql" >/dev/null 2>&1 || true
+  docker volume create "$project-cut-mysql" >/dev/null
+  docker run --rm --network none -v "$project-old-mysql:/from:ro" -v "$project-cut-mysql:/to" --user root --entrypoint sh \
+    "$backup_image" -c 'cp -a /from/. /to/ && truncate -s "$2" "/to/$1" &&
+      for file in /to/binlog.[0-9]*; do [ "${file#/to/}" \> "$1" ] && rm "$file"; done; true' cut "${coordinates% *}" "$1"
+}
+cut_volume $((${coordinates#* } - 100))
+exits 3 'un binlog más corto que la copia se rechaza' recover "$rewound" "$set_directory" --binlog-volume "$project-cut-mysql"
+check 'y lo dice' said 'llega sólo hasta el byte'
+compose_of "$rewound" down -v >/dev/null 2>&1
+cut_volume "${coordinates#* }"
+exits 3 'un binlog sin nada posterior a la copia no pasa por recuperación' \
+  recover "$rewound" "$set_directory" --binlog-volume "$project-cut-mysql"
+check 'y lo dice' said 'no trae ningún cambio posterior'
+
+echo '--- el filtro del binlog falla cerrado'
+filter() {
+  awk -v skip='sessions' -v last="$work/last" -f docker/binlog-filter.awk
+}
+block() { printf '#261224 10:00:00 server id 1  Table_map: `taller`.`%s` mapped to number 1\nBINLOG \047\nabc\n%s\n' "$1" "$2"; }
+closing="'/*!*/;"
+check 'un bloque de una tabla efímera se descarta' equals "$(block sessions "$closing" | filter | grep -c abc)" 0
+block sessions "'/*!changed*/;" >"$work/open"
+exits 1 'si el cierre cambia, sale con error' filter <"$work/open"
+{ block sessions "'/*!changed*/;"; block users "$closing"; } >"$work/nested"
+exits 1 'un BINLOG dentro de otro sale con error' filter <"$work/nested"
+{ block sessions 'x' | head -n 1; block users 'x' | head -n 1; printf 'BINLOG \047\nabc\n%s\n' "$closing"; } >"$work/mixed"
+check 'un bloque mixto se aplica tolerando la fila que falta, y vuelve a estricto' \
+  equals "$(filter <"$work/mixed" | grep -o 'RBR_EXEC_MODE=[A-Z]*\|abc' | tr '\n' ' ')" 'RBR_EXEC_MODE=IDEMPOTENT abc RBR_EXEC_MODE=STRICT '
 
 echo '--- un error del binlog en una tabla que importa no se calla'
 compose_of "$rewound" down -v >/dev/null 2>&1
