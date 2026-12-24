@@ -282,6 +282,41 @@ describe('the confirmation with the password', () => {
     expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled();
   });
 
+  it('shows the refusal of the wait again, with the time left, and opens clean once it is over', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const rig = openMethod();
+    const tooMany = 'Demasiados intentos.';
+    rig.backup.resetOutcomes = [
+      {
+        refusal: {
+          ...NO_REFUSAL,
+          generalMessages: [tooMany, 'Podés volver a intentar en 2 minutos.'],
+          retryAfterSeconds: 90,
+        },
+      },
+    ];
+    const first = await typePasswordAndConfirm(user);
+    await vi.waitFor(() => expect(within(first).getByRole('alert')).toHaveFocus());
+    await user.click(within(first).getByRole('button', { name: 'Conservar mi avance' }));
+    act(() => {
+      vi.advanceTimersByTime(50_000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(tooMany);
+    expect(alert).toHaveTextContent(/Podés volver a intentar en (39|40) segundos\./);
+    expect(screen.getByLabelText('Tu contraseña')).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Conservar mi avance' }));
+    act(() => {
+      vi.advanceTimersByTime(45_000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled();
+  });
+
   it('opens with an empty field after closing with a typed password', async () => {
     const user = userEvent.setup();
     openMethod();

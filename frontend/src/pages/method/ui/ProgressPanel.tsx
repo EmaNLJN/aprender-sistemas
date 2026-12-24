@@ -6,8 +6,10 @@ import {
   type ProgressBackup,
   type ResetConfirmation,
   type ResetOutcome,
+  type ResetRefusal,
 } from '../../../features/progress-backup';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
+import { retryWaitAt, type HeldRefusal, type RetryWait } from '../model/retry-wait';
 import ResetDialog from './ResetDialog';
 
 interface ProgressPanelProps {
@@ -25,9 +27,9 @@ const ProgressPanel = ({
   reloadDocument,
   redraw,
 }: ProgressPanelProps) => {
-  const [openedDialog, setOpenedDialog] = useState<{ waitSeconds: number } | null>(null);
+  const [openedDialog, setOpenedDialog] = useState<{ wait: RetryWait | null } | null>(null);
   // The server's Retry-After outlives the confirmation that received it.
-  const retryAtRef = useRef(0);
+  const heldRefusalRef = useRef<HeldRefusal | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -51,17 +53,22 @@ const ProgressPanel = ({
     input.value = '';
   };
 
+  const holdRefusal = ({ generalMessages, retryAfterSeconds }: ResetRefusal): void => {
+    if (retryAfterSeconds === null) return;
+    const retryAt = Date.now() + retryAfterSeconds * 1000;
+    heldRefusalRef.current = { generalMessages, retryAfterSeconds, retryAt };
+  };
+
   const resetEverything = async (confirmation: ResetConfirmation): Promise<ResetOutcome> => {
     const outcome = await progressBackup.resetAll(confirmation);
     if (!('refusal' in outcome)) store.save();
-    else if (outcome.refusal.retryAfterSeconds !== null)
-      retryAtRef.current = Date.now() + outcome.refusal.retryAfterSeconds * 1000;
+    else holdRefusal(outcome.refusal);
     return outcome;
   };
 
   const openConfirmation = (): void => {
-    const waitSeconds = Math.max(0, Math.ceil((retryAtRef.current - Date.now()) / 1000));
-    setOpenedDialog({ waitSeconds });
+    const held = heldRefusalRef.current;
+    setOpenedDialog({ wait: held === null ? null : retryWaitAt(held, Date.now()) });
   };
 
   const finishReset = (notice: string): void => {
@@ -116,7 +123,7 @@ const ProgressPanel = ({
       />
       {openedDialog === null ? null : (
         <ResetDialog
-          initialWaitSeconds={openedDialog.waitSeconds}
+          wait={openedDialog.wait}
           onConfirm={resetEverything}
           onDone={finishReset}
           onLeftBehind={announceAfterLeaving}
