@@ -123,3 +123,12 @@
   font-size: 20px;
   letter-spacing: normal;
 }
+.sign-out-choice {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 16px;
+}
+.sign-out-choice p {
+  margin: 0;
+}
