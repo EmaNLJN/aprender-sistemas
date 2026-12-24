@@ -52,7 +52,8 @@ describe('importViewOf', () => {
 
   it('shows the outcome once the question is closed', () => {
     const outcome = { kind: 'report', report: REPORT } as const;
-    expect(importViewOf(null, { kind: 'done', outcome }, null)).toEqual({ kind: 'done', outcome });
+    const done = { kind: 'done', outcome, quiet: false } as const;
+    expect(importViewOf(null, done, null)).toEqual(done);
   });
 });
 
@@ -61,6 +62,7 @@ describe('importViewOf while the import runs', () => {
     expect(importViewOf(OFFER, SENDING, REPORT)).toEqual({
       kind: 'done',
       outcome: { kind: 'report', report: REPORT },
+      quiet: false,
     });
   });
 
@@ -74,7 +76,13 @@ describe('importViewOf while the import runs', () => {
     const left = { ...SENDING, dismissed: true };
     expect(importViewOf(OFFER, left, null)).toEqual({ kind: 'hidden' });
     expect(importViewOf(CONFIRM, left, null)).toEqual({ kind: 'question', question: CONFIRM });
-    expect(importViewOf(null, left, REPORT).kind).toBe('done');
+    expect(importViewOf(null, left, REPORT)).toMatchObject({ kind: 'done', quiet: true });
+  });
+
+  it('does not ask again once the result was closed with the question still open', () => {
+    const closed = { kind: 'closed' } as const;
+    expect(importViewOf(OFFER, closed, REPORT)).toEqual({ kind: 'hidden' });
+    expect(importViewOf(CONFIRM, closed, REPORT)).toEqual({ kind: 'question', question: CONFIRM });
   });
 });
 

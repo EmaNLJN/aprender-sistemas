@@ -105,3 +105,21 @@
   display: grid;
   gap: 12px;
 }
+/* Not modal: it leaves the workshop usable, so it takes a corner and not the screen. */
+.import-result-notice {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 30;
+  width: min(420px, calc(100% - 32px));
+  max-height: 45vh;
+  margin: 0;
+  overflow: auto;
+}
+.import-result-notice .dialog-content {
+  padding: 20px;
+}
+.import-result-notice .dialog-content h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  letter-spacing: normal;
+}
