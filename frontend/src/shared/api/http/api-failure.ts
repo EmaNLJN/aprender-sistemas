@@ -8,6 +8,7 @@ export type ApiFailure =
       readonly message: string;
       readonly fieldErrors: FieldErrors;
       readonly retryAfterSeconds: number | null;
+      readonly quota?: string;
     }
   | { readonly kind: 'signed-out' }
   | { readonly kind: 'account-changed'; readonly message: string }
