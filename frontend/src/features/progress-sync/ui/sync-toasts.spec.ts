@@ -16,9 +16,9 @@ const BACK = 'Listo: tus cambios llegaron a tu cuenta.';
 function watched(initial: Partial<ProgressSyncState> = {}) {
   const store = createStore<ProgressSyncState>(() => syncStateFactory.build(initial));
   const notify = vi.fn<(message: string) => void>();
-  const stop = watchSyncToasts(store, notify);
+  watchSyncToasts(store, notify);
   const messages = () => notify.mock.calls.map(([message]) => message);
-  return { store, messages, stop };
+  return { store, messages };
 }
 
 describe('watchSyncToasts', () => {
@@ -91,12 +91,5 @@ describe('watchSyncToasts', () => {
     store.setState({ status: 'signed-out', unsentCount: 2 });
     store.setState({ status: 'synced', unsentCount: 0, acceptedCount: 2 });
     expect(messages()).toEqual([BACK]);
-  });
-
-  it('stops listening when told to', () => {
-    const { store, messages, stop } = watched();
-    stop();
-    store.setState({ status: 'error' });
-    expect(messages()).toEqual([]);
   });
 });

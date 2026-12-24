@@ -70,9 +70,9 @@ function toastFor(
 export function watchSyncToasts(
   store: StoreApi<ProgressSyncState>,
   notify: (message: string) => void,
-): () => void {
+): void {
   let episode = follow(null, store.getState(), store.getState());
-  return store.subscribe((now, before) => {
+  store.subscribe((now, before) => {
     const followed = follow(episode, before, now);
     const toast = toastFor(followed, before, now);
     episode = now.status === 'synced' ? null : followed;

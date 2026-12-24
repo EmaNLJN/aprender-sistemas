@@ -5,7 +5,7 @@ export function watchUnloadGuard(
   store: StoreApi<ProgressSyncState>,
   target: EventTarget,
   chosenExit: () => 'reload' | 'link' | null,
-): () => void {
+): void {
   const ask = (event: Event): void => {
     const exit = chosenExit();
     // Without a connection the page of a link may not come, and what comes instead asks nothing.
@@ -22,9 +22,5 @@ export function watchUnloadGuard(
     else target.removeEventListener('beforeunload', ask);
   };
   listenIfSomethingWouldBeLost(store.getState());
-  const unsubscribe = store.subscribe(listenIfSomethingWouldBeLost);
-  return () => {
-    unsubscribe();
-    target.removeEventListener('beforeunload', ask);
-  };
+  store.subscribe(listenIfSomethingWouldBeLost);
 }

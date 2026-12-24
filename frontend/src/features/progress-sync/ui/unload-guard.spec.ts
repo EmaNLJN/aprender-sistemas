@@ -11,13 +11,13 @@ function guarded(
   const store = createStore<ProgressSyncState>(() => syncStateFactory.build(initial));
   const target = new EventTarget();
   const added = vi.spyOn(target, 'addEventListener');
-  const stop = watchUnloadGuard(store, target, chosenExit);
+  watchUnloadGuard(store, target, chosenExit);
   const asks = (): boolean => {
     const event = new Event('beforeunload', { cancelable: true });
     target.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  return { store, added, asks, stop };
+  return { store, added, asks };
 }
 
 describe('watchUnloadGuard', () => {
@@ -47,14 +47,5 @@ describe('watchUnloadGuard', () => {
   ])('with a chosen %s while %s, asks: %s', (exit, status, asks) => {
     const guard = guarded({ mode: 'shared', status, lostOnUnload: 2 }, () => exit);
     expect(guard.asks()).toBe(asks);
-  });
-
-  it('stops asking when told to', () => {
-    const { store, asks, stop } = guarded({ lostOnUnload: 1 });
-    stop();
-    expect(asks()).toBe(false);
-    store.setState({ lostOnUnload: 0 });
-    store.setState({ lostOnUnload: 2 });
-    expect(asks()).toBe(false);
   });
 });
