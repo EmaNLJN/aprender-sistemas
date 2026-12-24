@@ -30,7 +30,24 @@ const Opener = () => {
 
 describe('the privacy notice', () => {
   it('carries the version that the stack accepts by default', () => {
-    expect(PRIVACY_NOTICE.version).toBe('2026-12-dev');
+    expect(PRIVACY_NOTICE.version).toBe('2026-12-dev-2');
+  });
+
+  it('says that the code runs on the server of the workshop and names no Playground', () => {
+    const { container } = render(<PrivacyNoticeText headingLevel={2} />);
+
+    expect(container).toHaveTextContent(
+      'Tu código se ejecuta en el servidor del taller, en un entorno aislado. No se lo mandamos a ningún otro servicio.',
+    );
+    expect(container).not.toHaveTextContent(/playground|play\.rust-lang\.org|play\.golang\.org/i);
+  });
+
+  it('says that every execution keeps the code and its result on the server', () => {
+    const { container } = render(<PrivacyNoticeText headingLevel={2} />);
+
+    expect(container).toHaveTextContent(
+      'Cada vez que ejecutás un ejercicio, el código que mandaste y su resultado se guardan en el servidor.',
+    );
   });
 
   it('shows each section under a heading of the level it is given', () => {
