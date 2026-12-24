@@ -1,6 +1,6 @@
 import type { Operation } from './operations';
 import type { Stamp } from './queue';
-import { MINUTE_MS } from './sync-limits';
+import { MINUTE_MS, REQUEST_TIMEOUT_MS } from './sync-limits';
 
 const JUMP_MS = 2 * MINUTE_MS;
 
@@ -39,7 +39,8 @@ export function createClockWatch(now: () => number, monotonic: () => number) {
         const mark = marks.get(operation.id);
         if (jump === 0 || mark === undefined) return operation;
         marks.set(operation.id, { drift: drift(), offset });
-        if (Math.abs(offset - mark.offset + jump) > JUMP_MS) return operation;
+        // Within the error a slow request puts into the offset, and well short of a jump.
+        if (Math.abs(offset - mark.offset + jump) > REQUEST_TIMEOUT_MS) return operation;
         const at = new Date(Date.parse(operation.at) + jump).toISOString();
         return { ...operation, id: stamp().id, at };
       });

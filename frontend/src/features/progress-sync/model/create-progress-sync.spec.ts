@@ -1453,6 +1453,18 @@ describe('the clock of the device set right with changes still queued', () => {
     expect(datesOf(since())).toEqual([[typedAt]]);
   });
 
+  // The offset measured with a slow network is off by up to half a request.
+  it('moves nothing after a short sleep measured over a slow network', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(150_000);
+    Object.assign(server, { ahead: 3 * HOUR - 35_000, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
   it('does not ask first for a small adjustment of the clock', async () => {
     const { engine, clock, server, typedAt, since } = await typedOffline();
     clock.jump(60_000);
