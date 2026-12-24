@@ -2,6 +2,8 @@ export { hasPassingEvidence, testPassed } from './model/passing-evidence';
 export { interpretRun, readTestMarkers } from './model/run-outcome';
 export { diagnose } from './model/diagnose';
 export type { Diagnosis } from './model/diagnose';
+export { SERVER_EXPLANATIONS, WORKSHOP_FAILURE } from './model/server-explanations';
+export type { ServerExplanation } from './model/server-explanations';
 export { liveHint } from './model/live-hint';
 export {
   REFLECTION_MINIMUM,
