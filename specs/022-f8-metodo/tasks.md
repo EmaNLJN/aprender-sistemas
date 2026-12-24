@@ -45,4 +45,4 @@ description: "Tareas de F8, el port de Método"
 
 - [x] T021 Las comparaciones únicas: el DOM, la confirmación después de Q1 y los bytes del archivo (FR-042; SC-003, SC-007)
 - [x] T022 La documentación en `docs/architecture.md` y `qa/AGENTS.md` (FR-044)
-- [ ] T023 El peso contra `BOOT_SIZE_LIMIT` (1 500 000), la compuerta final y el PR a `master` (o a `f11a/base`) (FR-004, FR-006; SC-008, SC-011, SC-012)
+- [x] T023 El peso contra `BOOT_SIZE_LIMIT` (1 500 000), la compuerta final y el PR a `master` (o a `f11a/base`) (FR-004, FR-006; SC-008, SC-011, SC-012)
