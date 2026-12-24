@@ -89,7 +89,7 @@ Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir
 
 | Modo | Nota junto a «Salir» | Opciones de la pregunta |
 | --- | --- | --- |
-| `status === null` (sin estado de D1c) | «Tu progreso se guarda en este navegador, no en tu cuenta: queda acá aunque salgas.» (FR-052 de F11) | Las de `browser`, si llegara a preguntar |
+| `status === null` (el motor no arrancó) | La de `browser` | Las que diga `keepable`. No hay copia para descargar |
 | `browser` | «Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.» | «Conservarlos y salir», «Descartarlos y salir» y «Volver al taller» |
 | `shared` o `blocked` | «Al salir, enviamos tus cambios a tu cuenta. En este navegador no queda nada guardado.» | «Descargar una copia» (no cierra la pregunta), «Salir sin enviarlos» y «Volver al taller» |
 
