@@ -13,7 +13,10 @@ export class ProgressQuestionPage {
     return this.dialog.getByRole('heading', { name: TITLE, exact: true });
   }
 
-  button(name: 'Sí, es mío' | 'No es mío' | 'Entendido'): Locator {
+  button(
+    name:
+      'Sí, es mío' | 'Sí, confirmo que es mío' | 'No es mío' | 'Seguir estudiando' | 'Entendido',
+  ): Locator {
     return this.dialog.getByRole('button', { name, exact: true });
   }
 

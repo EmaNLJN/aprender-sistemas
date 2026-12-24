@@ -25,7 +25,7 @@ const MARKED = {
   notes: [],
 };
 
-function exerciseRow(exerciseId: string, attemptCount: number) {
+function exerciseRow(exerciseId: string, attemptCount: number, attemptId: number) {
   return {
     exerciseId,
     revision: 1,
@@ -40,7 +40,13 @@ function exerciseRow(exerciseId: string, attemptCount: number) {
     solvedAt: null,
     serverSolvedAt: null,
     proof: null,
-    lastAttempt: null,
+    lastAttempt: {
+      attemptId,
+      at: START.toISOString(),
+      outcome: 'passed',
+      legacy: false,
+      tests: [],
+    },
     attemptCount,
     legacyAttempts: 0,
   };
@@ -273,7 +279,7 @@ test('after a run, the review shows the attempts that the server counted (D1c-6)
   compiler,
   api,
 }) => {
-  api.on(PHOTO, () => photo({ revision: 1, exercises: [exerciseRow(RUST_01.id, 2)] }));
+  api.on(PHOTO, () => photo({ revision: 1, exercises: [exerciseRow(RUST_01.id, 2, 99)] }));
   api.on(SYNC, (call) => {
     const { epoch, sentAt, operations } = call.body as {
       epoch: number;
@@ -288,7 +294,7 @@ test('after a run, the review shows the attempts that the server counted (D1c-6)
         serverTime: sentAt,
         contentVersion: api.contentVersion,
         results: operations.map(({ id }) => ({ id, status: 'applied' })),
-        changes: { full: false, ...EMPTY_AREAS, exercises: [exerciseRow(RUST_01.id, 3)] },
+        changes: { full: false, ...EMPTY_AREAS, exercises: [exerciseRow(RUST_01.id, 3, 100)] },
       },
     };
   });

@@ -13,9 +13,11 @@ import {
 import { urls } from '../lib/urls';
 
 const SUMMARY =
-  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
-const FILE_SUMMARY =
-  'La copia que elegiste tiene progreso guardado: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
+  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos. La última ejecución fue el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const CONFIRM =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+const CONFIRM_FILE =
+  'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, no se importa.';
 const DONE = 'Listo: sumamos este progreso a tu cuenta.';
 const WRITTEN =
   'Guardamos 11 ejercicios, 11 borradores, 11 intentos, 9 sellos de campaña, 1 punto de control de campaña, 1 taller, 3 objetivos de taller, 1 paso de taller, 4 marcas del recorrido, 1 respuesta del recorrido, 1 nota y 1 preferencia.';
@@ -71,7 +73,7 @@ const FAILURES: readonly Failure[] = [
     name: 'a 401',
     status: 401,
     reply: { status: 401, json: errorBody('unauthenticated') },
-    notice: 'Tu sesión venció: ingresá y volvé a importar la copia.',
+    notice: 'Tu sesión venció: recargá la página para ingresar y volvé a importar la copia.',
   },
   {
     name: 'a 409 account_mismatch',
@@ -211,11 +213,10 @@ test.describe('«¿Este progreso es tuyo?» with the v1 of the browser', () => {
     api.reply('POST /api/progress/import', NEEDS_CONFIRMATION, IMPORTED_REPLY);
     await shell.goto(urls.view('proyecto'));
     await progressQuestion.button('Sí, es mío').click();
-    await expect(progressQuestion.button('Sí, es mío')).toBeVisible();
+    await expect(progressQuestion.dialog).toContainText(CONFIRM);
     await expect(progressQuestion.title()).toBeFocused();
-    await expect(progressQuestion.dialog).toContainText(SUMMARY);
     await expect(progressQuestion.dialog).not.toContainText(NEEDS_CONFIRMATION_MESSAGE);
-    await progressQuestion.button('Sí, es mío').click();
+    await progressQuestion.button('Sí, confirmo que es mío').click();
     await expect(progressQuestion.status()).toContainText(DONE);
     const sent = bodies(api.callsTo('POST /api/progress/import'));
     expect(sent.map((body) => body.confirm)).toEqual([false, true]);
@@ -233,6 +234,7 @@ test.describe('«¿Este progreso es tuyo?» with the v1 of the browser', () => {
     api.reply('POST /api/progress/import', NEEDS_CONFIRMATION);
     await shell.goto(urls.view('proyecto'));
     await progressQuestion.button('Sí, es mío').click();
+    await expect(progressQuestion.button('Sí, confirmo que es mío')).toBeVisible();
     await progressQuestion.button('No es mío').click();
     await expect(progressQuestion.dialog).toHaveCount(0);
     expect(api.callsTo('POST /api/progress/import')).toHaveLength(1);
@@ -349,8 +351,8 @@ test.describe('a copy imported from Método', () => {
     api.reply('POST /api/progress/import', NEEDS_CONFIRMATION, IMPORTED_REPLY);
     await shell.goto(urls.view('metodo'));
     await method.importFile(FROZEN_EXPORTS.master2a278ad);
-    await expect(progressQuestion.dialog).toContainText(FILE_SUMMARY);
-    await progressQuestion.button('Sí, es mío').click();
+    await expect(progressQuestion.dialog).toContainText(CONFIRM_FILE);
+    await progressQuestion.button('Sí, confirmo que es mío').click();
     await expect(progressQuestion.dialog).toHaveCount(0);
     await expect(shell.toast).toHaveText(IMPORTED);
     expect(
