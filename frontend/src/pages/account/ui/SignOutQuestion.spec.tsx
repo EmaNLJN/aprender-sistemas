@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { installDialogMethods } from './dialog-methods.fixture';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import SignOutQuestion from './SignOutQuestion';
 import type { SignOutQuestionState } from './use-sign-out-question';
 
@@ -11,11 +11,7 @@ const KEPT_HINT =
 const DISCARD_HINT = 'Se pierden y no se pueden recuperar.';
 const UNSENT_HINT = 'Se pierden: en este navegador no queda nada guardado.';
 
-let restoreDialogs: () => void;
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 
 function questionAbout(
   left: Partial<SignOutQuestionState['left']> = {},
@@ -45,6 +41,22 @@ describe('the question of «Salir» about what was not sent', () => {
     renderQuestion(questionAbout({ count, reason }));
 
     expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('describes itself with how many stayed and why', () => {
+    const { dialog } = renderQuestion(questionAbout());
+
+    expect(dialog).toHaveAccessibleDescription(
+      '2 cambios no se pudieron enviar: no hay conexión con el taller.',
+    );
+  });
+
+  it('closes with its cross, as the other dialogs of «Tu cuenta»', async () => {
+    const { answer } = renderQuestion(questionAbout());
+
+    await userEvent.setup().click(button('Cerrar'));
+
+    expect(answer).toHaveBeenCalledWith('stay');
   });
 
   it('starts on the way back', () => {

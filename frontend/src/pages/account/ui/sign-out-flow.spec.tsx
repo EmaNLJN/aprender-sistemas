@@ -1,13 +1,13 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { sessionStore } from '../../../entities/session';
 import { ProgressSyncContext } from '../../../features/progress-sync';
 import { SignOutProgressContext, type SignOutProgress } from '../../../features/sign-in';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory';
 import AccountMenu from './AccountMenu';
-import { installDialogMethods } from './dialog-methods.fixture';
 import { fakeProgressSync } from './progress-sync.fixture';
 import { ANA } from './render-account';
 
@@ -17,13 +17,9 @@ type Flushed = Awaited<ReturnType<SignOutProgress['flushNow']>>;
 
 const LEFT: Flushed = { kind: 'left', count: 2, reason: 'offline', keepable: true };
 
-let restoreDialogs: () => void;
 let entryHost: HTMLElement;
 
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 beforeEach(() => {
   entryHost = document.createElement('div');
   document.body.append(entryHost);

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { ProgressSyncContext, type ProgressSyncState } from '../../../features/progress-sync';
 import {
   SignOutProgressContext,
@@ -10,7 +11,6 @@ import {
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
-import { installDialogMethods } from './dialog-methods.fixture';
 import { fakeProgressSync } from './progress-sync.fixture';
 import SignOutFlow from './SignOutFlow';
 import SignOutSection from './SignOutSection';
@@ -23,11 +23,7 @@ const FILE = { fileName: 'taller-cambios-sin-enviar.json', text: '{}' };
 
 type Flushed = Awaited<ReturnType<SignOutProgress['flushNow']>>;
 
-let restoreDialogs: () => void;
-beforeAll(() => {
-  restoreDialogs = installDialogMethods();
-});
-afterAll(() => restoreDialogs());
+beforeAll(() => stubDialogs());
 beforeEach(() => vi.mocked(downloadJsonFile).mockClear());
 
 function left(overrides: Partial<SignOutLeftover> = {}): Flushed {
