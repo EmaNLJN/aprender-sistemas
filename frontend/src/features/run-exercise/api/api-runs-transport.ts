@@ -177,6 +177,7 @@ class ServerRunSession {
 
   private async follow(accepted: ServerRun): Promise<RunVerdict> {
     let run = accepted;
+    if (!FINAL_STATUSES.has(run.status)) this.accept(phaseOf(run));
     const state: PollState = { polls: 0, failingSince: null, nextDelay: pollDelayMs(0) };
     for (;;) {
       if (FINAL_STATUSES.has(run.status)) return verdictOfRun(run, this.request.exercise);
@@ -194,6 +195,7 @@ class ServerRunSession {
         state.nextDelay = pollDelayMs(state.polls);
       } else {
         if (this.failingTooLong(state)) return this.failure(NETWORK);
+        this.show(this.phase);
         state.nextDelay = pollRetryDelayMs(state.polls, decision.retryAfterSeconds);
       }
     }
@@ -217,6 +219,12 @@ class ServerRunSession {
   private async pause(ms: number): Promise<void> {
     await this.options.clock.wait(ms, this.request.signal);
     this.throwIfAborted();
+  }
+
+  // With a free slot the first poll already says «running»: the queue is not worth a flash (FR-039).
+  private accept(phase: ApiRunPhase): void {
+    if (this.reported) this.show(phase);
+    else this.phase = phase;
   }
 
   private show(next: ApiRunPhase): void {
@@ -259,6 +267,7 @@ export function createApiRunsTransport(
 ): ExerciseTransport<ApiRunProgress> {
   return {
     countsLocalAttempts: false,
+    unavailableReason: () => (options.currentAccount() === null ? OFFLINE_START : null),
     async run(request, report) {
       const accountId = options.currentAccount();
       if (accountId === null) return { kind: 'transport-failure', message: OFFLINE_START };

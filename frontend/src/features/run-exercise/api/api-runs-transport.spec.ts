@@ -248,11 +248,13 @@ describe('the adapter of /api/runs (A4)', () => {
 
   const settle = () => new Promise((resolve) => setTimeout(resolve));
   const hang = () => new Promise<ApiResult>(() => undefined);
-  const DELAYED = { phase: { kind: 'running' }, delayed: true };
 
-  it.for(['the submission', 'a poll'])(
-    'shows the delay notice at 15 s while %s hangs (FR-006)',
-    async (hung) => {
+  it.for([
+    ['the submission', { kind: 'running' }],
+    ['a poll', { kind: 'queued', position: 1 }],
+  ] as const)(
+    'shows the delay notice at 15 s while %s hangs, with what is known (FR-006, FR-036)',
+    async ([hung, phase]) => {
       const t = setUp();
       t.api.reply(RUNS, hung === 'the submission' ? hang : queued(1));
       t.api.reply(POLL, hang);
@@ -263,9 +265,52 @@ describe('the adapter of /api/runs (A4)', () => {
       expect(t.reports).toEqual([]);
       t.clock.advance(1);
 
-      expect(t.reports).toEqual([{ at: 15_000, progress: DELAYED }]);
+      expect(t.reports).toEqual([{ at: 15_000, progress: { phase, delayed: true } }]);
     },
   );
+
+  it('keeps the delay notice when the run changes of phase', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(2));
+    t.api.reply(POLL, () => {
+      const polls = t.api.callsTo(POLL).length;
+      if (polls > 14) return finished();
+      return polls > 12 ? running() : queued(2);
+    });
+
+    await t.run();
+
+    expect(t.reports.at(-1)?.progress).toEqual({ phase: { kind: 'running' }, delayed: true });
+  });
+
+  it('after waiting its turn, shows the place of the acceptance at once (FR-036)', async () => {
+    const t = setUp();
+    t.api.reply(
+      RUNS,
+      apiError(429, 'quota_exceeded', ACTIVE_TEXT, { quota: 'active', retryAfterSeconds: 3 }),
+      queued(5),
+    );
+    t.api.reply(POLL, hang);
+    void t.run();
+    await settle();
+
+    expect(t.reports.map((report) => report.progress.phase)).toEqual([
+      { kind: 'waiting-turn', retryInSeconds: 3 },
+      { kind: 'queued', position: 5 },
+    ]);
+  });
+
+  it('shows the place of the acceptance when the first poll fails (FR-036)', async () => {
+    const t = setUp();
+    t.api.reply(RUNS, queued(4));
+    t.api.reply(POLL, NETWORK_DOWN, NETWORK_DOWN, finished());
+
+    await t.run();
+
+    expect(t.reports).toEqual([
+      { at: 300, progress: { phase: { kind: 'queued', position: 4 }, delayed: false } },
+    ]);
+  });
 
   it('shows no delay notice after the run ended', async () => {
     const t = setUp();

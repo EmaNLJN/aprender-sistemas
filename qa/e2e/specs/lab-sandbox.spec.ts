@@ -327,11 +327,12 @@ test.describe('a workshop opened from the saved copy (A4)', () => {
 
     await lab.runCode();
 
-    await expect(lab.reviewHeading()).toHaveText(NOT_RUN);
-    await expect(lab.review()).toContainText(OPENED_FROM_COPY);
+    await expect(shell.toast).toHaveText(OPENED_FROM_COPY);
+    await expect(lab.reviewHeading()).toHaveText('¿Qué queremos comprobar?');
     expect(api.callsTo('POST /api/runs')).toHaveLength(0);
     await page.reload();
     await expect(page.locator('#content-copy-notice')).toBeHidden();
+    await expect(lab.reviewHeading()).toHaveText('¿Qué queremos comprobar?');
     await lab.runCode();
     await expect(lab.reviewHeading()).toHaveText(SOLVED);
     expect(compiler.requests).toHaveLength(1);

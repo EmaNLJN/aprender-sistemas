@@ -78,7 +78,8 @@ interface Harness {
 
 function harness(
   transport: (request: RunRequest, report: (progress: unknown) => void) => Promise<RunVerdict>,
-  overrides: Partial<ExerciseRunnerDependencies<unknown>> & { countsLocalAttempts?: boolean } = {},
+  overrides: Partial<ExerciseRunnerDependencies<unknown>> &
+    Partial<Pick<ExerciseTransport<unknown>, 'countsLocalAttempts' | 'unavailableReason'>> = {},
 ): Harness {
   const progress: LabStateV1 = { version: 1, records: {}, selected: { rust: null, go: null } };
   const result: Harness = {
@@ -92,6 +93,7 @@ function harness(
   };
   const port: ExerciseTransport<unknown> = {
     countsLocalAttempts: overrides.countsLocalAttempts ?? true,
+    unavailableReason: overrides.unavailableReason ?? (() => null),
     run(request, report) {
       result.requests.push(request);
       result.events.push('transport');
@@ -141,6 +143,17 @@ describe('createExerciseRunner: what it refuses', () => {
     await createExerciseRunner(test.dependencies).run(EXERCISE);
     expect(test.notices).toEqual(['Escribí una solución o restaurá el inicio.']);
     expect(test.progress.records['rust-01']).toEqual({ draft: ' \n\t ' });
+    expect(test.requests).toEqual([]);
+  });
+
+  it('says why the transport cannot run now, and keeps the last result', async () => {
+    const test = harness(async () => PASSED, { unavailableReason: () => 'Recargá la página.' });
+    const record = { draft: 'fn a() {}', result: { success: true } as LabResultV1 };
+    test.progress.records['rust-01'] = record;
+    await createExerciseRunner(test.dependencies).run(EXERCISE);
+    expect(test.notices).toEqual(['Recargá la página.']);
+    expect(test.progress.records['rust-01']).toEqual(record);
+    expect(test.saved).toEqual([]);
     expect(test.requests).toEqual([]);
   });
 

@@ -69,13 +69,14 @@ export function exceedsCodeLimit(code: string): boolean;
 **El adaptador (`createApiRunsTransport`):**
 
 - `countsLocalAttempts` es `false`.
+- `unavailableReason()` da `OFFLINE_START` si no hay cuenta conocida (el taller abrió con la copia guardada, sin `/api/session`): «El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.» La feature lo avisa y no guarda nada.
 - `run(request, report)`:
-  - fija la cuenta al empezar con `currentAccount()`. Si es `null` (el taller abrió con la copia guardada, sin `/api/session`), no envía nada y devuelve un `transport-failure` con `OFFLINE_START`: «El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.»;
+  - fija la cuenta al empezar con `currentAccount()`. Sin cuenta no envía nada;
   - envía `{clientRunId, exerciseId, code, customTest?}` a `POST /api/runs`, sin la señal y con `asUser` igual a esa cuenta, la misma en los reintentos y en la cancelación. `customTest` no viaja cuando es `''`;
   - espera turno, reintenta o se detiene según `decideSubmit`;
   - consulta `GET /api/runs/{id}` con la señal y con el calendario de `pollDelayMs`, hasta un estado final. El `Retry-After` de una consulta se acota: nunca menos que la espera de esa vuelta ni más de 10 s. En la espera de turno nunca cuenta menos de 1 s;
   - devuelve `verdictOfRun(run, exercise)` o un `transport-failure` con el texto de la decisión;
-  - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia. El `queued` que trae la aceptación del envío no se avisa: lo primero sale de la primera consulta o de la espera de turno (FR-039). `describeRunProgress(null)` muestra «Ejecutando código real…» con el anuncio vacío.
+  - avisa el progreso con `report({ phase, delayed })` sólo cuando cambia. El `queued` que trae la aceptación del envío se guarda sin avisarlo, para que con el taller libre no parpadee la fila (FR-039). Se avisa si ya se mostró algo (una espera de turno), si una consulta falla o al salir el aviso de demora. `describeRunProgress(null)` muestra «Ejecutando código real…» con el anuncio vacío.
 - **El aviso de demora (FR-006)** sale de un temporizador propio (`clock.after`), lanzado al empezar y cortado al terminar o abortar, así que aparece a los 15 s aunque un pedido esté colgado.
 - **Si la señal se aborta**, pide `POST /api/runs/{id}/cancel` (sin la señal, sin esperar) si ya tiene id y lanza un `DOMException` de nombre `AbortError`. Con la señal abortada antes de empezar, no envía nada.
 - **Ante un 401 o una sesión que no está,** llama a `askToSignIn(cuenta)` con la cuenta que envió, una vez, y devuelve el texto de la sesión vencida.

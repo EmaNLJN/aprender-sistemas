@@ -180,7 +180,7 @@ Guardar la plantilla «como porción opcional» sin tocar eso la perdería en ca
   - **`features/sign-in/requests.ts`** es una segunda entrada del slice, sin vista, con `requestSignIn` y `reauthenticate`. El precedente es `pages/lab/composition.ts` de F7b (`plan-f7b.md:200`) y los `bridge.ts` de F2b;
   - **`app/lab/server-execution.ts`** arma `labTransport` (el adaptador con el cliente de F11a, la cuenta de `sessionStore`, «pedir el ingreso», `crypto.randomUUID`, `wait` y el reloj), `labHarness` (la plantilla) y `labProgramBuilder`. Ningún import de un índice de `entities` (R4 de `seams-guard`) ni un import profundo (R6);
   - **`lab.js`** importa esos tres nombres y cambia las dos líneas de F7a (`transport:` y `programBuilder`). Así F7b T018 detecta la rama B con su `grep` (`plan-f7b.md:308`), porque `createPlaygroundTransport` y `buildPlaygroundProgram` desaparecen de `lab.js`.
-- **La cuenta:** `sessionStore.getState().user?.id`. Si es `null` (no debería pasar después del arranque), el envío sale sin `X-Taller-User`, el servidor responde 401 y el laboratorio pide el ingreso. *(Desde la revisión: es `null` cuando el taller arrancó con la copia, sin servidor. No se envía nada y la revisión pide recargar.)*
+- **La cuenta:** `sessionStore.getState().user?.id`. Si es `null` (no debería pasar después del arranque), el envío sale sin `X-Taller-User`, el servidor responde 401 y el laboratorio pide el ingreso. *(Desde la revisión: es `null` cuando el taller arrancó con la copia, sin servidor. No se envía nada y un aviso pide recargar.)*
 
 ## R12 · El tope de 64 KiB (FR-002, A4-8)
 
@@ -411,8 +411,8 @@ La primera ejecución después de levantar el stack tardó 18 s, con la máquina
 
 ### Lo que cambió la revisión
 
-- **Sin cuenta conocida no se envía** (FR-012): si el taller arrancó con la copia, la API respondía 409 con un aviso falso, o 401 sin poder pedir el ingreso.
-- **Un solo anuncio en el camino normal** (FR-039): el estado que trae la aceptación no se avisa, y sin progreso el anuncio está vacío. Antes, con el taller libre, se oía «Ejecutando…», «En la fila…» y «Ejecutando…» en 450 ms.
+- **Sin cuenta conocida no se envía** (FR-012): si el taller arrancó con la copia, la API respondía 409 con un aviso falso, o 401 sin poder pedir el ingreso. Ahora es un aviso, y no un resultado: el último resultado del ejercicio se conserva.
+- **Un solo anuncio en el camino normal** (FR-039): el estado que trae la aceptación se guarda sin avisarlo, salvo que ya se haya mostrado una espera de turno, falle una consulta o salga el aviso de demora; y sin progreso el anuncio está vacío. Antes, con el taller libre, se oía «Ejecutando…», «En la fila…» y «Ejecutando…» en 450 ms.
 - **El aviso de los 15 s tiene su propio temporizador** (FR-006): antes sólo se evaluaba entre pedidos.
 - **`Retry-After` acotado:** en la consulta, entre el paso del calendario y 10 s; en la espera de turno, 1 s como mínimo.
 - **El doble de las E2E exige `X-Taller-User`,** como la API.
@@ -422,3 +422,5 @@ La primera ejecución después de levantar el stack tardó 18 s, con la máquina
 - si la respuesta del envío se pierde y el alumno cancela antes del reintento, no hay id para cancelar;
 - un enlace que carga otro documento (la misión que vuelve a su mundo), como cerrar la pestaña, puede no cancelar;
 - «Podés volver a ejecutar en 40 s.» se guarda con el resultado y sigue ahí después de recargar.
+
+**Para D1c:** cuando el progreso se sincronice, cambian la nota de «Salir» en «Tu cuenta» («En tu cuenta se guarda sólo lo que ejecutaste») y el aviso de privacidad, que hoy dice que el resto del avance queda en el navegador.

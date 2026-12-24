@@ -45,6 +45,7 @@ export type ReportProgress<Progress> = (progress: Progress) => void;
 
 export interface ExerciseTransport<Progress = never> {
   readonly countsLocalAttempts: boolean;
+  unavailableReason(): string | null; // A4: un texto si ahora no se puede ejecutar nada
   run(request: RunRequest, report: ReportProgress<Progress>): Promise<RunVerdict>;
 }
 
@@ -62,6 +63,8 @@ export type ProgramBuilder = (
 - `customTest` es la prueba propia normalizada con `normalizeCustomTest`, que es `trim()` de JavaScript, y `''` si no hay. Nunca llega una prueba propia en blanco;
 - `signal` se aborta al cancelar o al abortar;
 - el programa armado no viaja nunca.
+
+**`unavailableReason()`** (lo suma A4) se lee antes de ejecutar. Si da un texto, la feature lo avisa y no ejecuta: no hay estado en curso, ni intento, ni resultado guardado, así que el último resultado se conserva.
 
 **La salida es un veredicto, no la salida cruda** (FR-046, F7-S3):
 

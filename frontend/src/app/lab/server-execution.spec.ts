@@ -47,12 +47,21 @@ describe('the composition of the lab with /api/runs (A4 FR-012)', () => {
   const run = () =>
     labTransport.run({ ...REQUEST, signal: new AbortController().signal }, () => undefined);
 
-  it('submits as the account of the session', async () => {
-    fakes.requestSignIn.mockResolvedValue(STUDENT);
+  it.for([41, 77])('submits as the account of the session, %i', async (id) => {
+    sessionStore.getState().applyUser({ ...STUDENT, id });
+    fakes.requestSignIn.mockResolvedValue({ ...STUDENT, id });
 
     await run();
 
-    expect(fetch.mock.calls[0]?.[1].headers).toMatchObject({ 'X-Taller-User': '41' });
+    expect(fetch.mock.calls[0]?.[1].headers).toMatchObject({ 'X-Taller-User': String(id) });
+  });
+
+  it('is unavailable until there is an account, and then it is not', () => {
+    expect(labTransport.unavailableReason()).toBeNull();
+    sessionStore.setState({ user: null });
+    expect(labTransport.unavailableReason()).toBe(
+      'El taller abrió con la copia guardada, sin conexión con el servidor. Recargá la página para ejecutar; tu código sigue guardado.',
+    );
   });
 
   it('after a 401 asks that account to sign in again, and keeps the page for the same one', async () => {
