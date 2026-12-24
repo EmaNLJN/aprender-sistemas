@@ -59,12 +59,14 @@ export interface FetchInit {
   signal?: AbortSignal;
   method?: string;
   headers?: Record<string, string>;
+  body?: string;
 }
 
 export interface ContentServer {
   fetch: (url: string, init?: FetchInit) => Promise<FakeResponse>;
   requests: string[];
   sessionRequests: string[];
+  progressRequests: string[];
   order: string[];
 }
 
@@ -94,12 +96,60 @@ function jsonResponse(status: number, body: unknown): FakeResponse {
   return respond(status, JSON.stringify(body), JSON_HEADERS);
 }
 
-const PROGRESS_API: Readonly<Record<string, () => FakeResponse>> = {
-  'POST /api/auth/confirm-password': () => jsonResponse(201, {}),
-  'GET /api/progress': () =>
-    jsonResponse(200, { userId: ACCOUNT.id, epoch: 1, revision: 0, resetAt: null }),
-  'POST /api/progress/reset': () => jsonResponse(200, { epoch: 2, revision: 1 }),
+const EMPTY_AREAS = {
+  exercises: [],
+  drafts: [],
+  campaign: { seals: [], checkpoints: [] },
+  workshops: { progress: [], objectives: [], steps: [] },
+  route: { marks: [], quiz: [], notes: [] },
+  preferences: null,
 };
+
+interface SyncEnvelope {
+  readonly epoch: number;
+  readonly sentAt: string;
+  readonly knownRevision?: number;
+  readonly operations: readonly { readonly id: string }[];
+}
+
+function progressPhoto(epoch: number): FakeResponse {
+  return jsonResponse(200, {
+    userId: ACCOUNT.id,
+    epoch,
+    revision: epoch - 1,
+    resetAt: null,
+    contentVersion: contentVersion(),
+    serverTime: '2026-03-04T05:06:07.000Z',
+    full: true,
+    ...EMPTY_AREAS,
+  });
+}
+
+function syncAnswer({ epoch, sentAt, knownRevision, operations }: SyncEnvelope): FakeResponse {
+  return jsonResponse(200, {
+    epoch,
+    revision: (knownRevision ?? 0) + (operations.length > 0 ? 1 : 0),
+    serverTime: sentAt,
+    contentVersion: contentVersion(),
+    results: operations.map(({ id }) => ({ id, status: 'applied' })),
+    changes: { full: false, ...EMPTY_AREAS },
+  });
+}
+
+type ProgressAnswer = (body: unknown) => FakeResponse;
+
+function progressApi(): Readonly<Record<string, ProgressAnswer>> {
+  let epoch = 1;
+  return {
+    'POST /api/auth/confirm-password': () => jsonResponse(201, {}),
+    'GET /api/progress': () => progressPhoto(epoch),
+    'POST /api/progress/reset': () => {
+      epoch += 1;
+      return jsonResponse(200, { epoch, revision: epoch - 1 });
+    },
+    'POST /api/sync': (body) => syncAnswer(body as SyncEnvelope),
+  };
+}
 
 function hangUntilAborted(init: FetchInit | undefined): Promise<FakeResponse> {
   return new Promise((_resolve, reject) => {
@@ -162,7 +212,9 @@ export function createContentServer(
   const document = curriculumDocument<unknown>();
   const requests: string[] = [];
   const sessionRequests: string[] = [];
+  const progressRequests: string[] = [];
   const order: string[] = [];
+  const answers = progressApi();
   const counts = new Map<string, number>();
 
   function portionResponse(
@@ -210,11 +262,16 @@ export function createContentServer(
   return {
     requests,
     sessionRequests,
+    progressRequests,
     order,
     fetch(url, init) {
       const route = `${init?.method ?? 'GET'} ${url}`;
-      const answer = PROGRESS_API[route];
-      if (answer !== undefined) return Promise.resolve(answer());
+      const answer = answers[route];
+      if (answer !== undefined) {
+        progressRequests.push(route);
+        const body: unknown = init?.body === undefined ? undefined : JSON.parse(init.body);
+        return Promise.resolve(answer(body));
+      }
       order.push(url);
       const count = counts.get(url) ?? 0;
       counts.set(url, count + 1);

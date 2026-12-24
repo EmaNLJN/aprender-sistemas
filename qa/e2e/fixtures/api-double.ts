@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type BrowserContext, type Page, type Request, type Route } from '@playwright/test';
-import { INVITATION, STUDENT, errorBody, type PublishedAccount } from '../lib/api-contract';
+import {
+  EMPTY_AREAS,
+  INVITATION,
+  STUDENT,
+  errorBody,
+  type PublishedAccount,
+} from '../lib/api-contract';
 import {
   CONTENT_VERSION,
   PORTION_NAMES,
@@ -58,6 +64,13 @@ function callOf(request: Request): ApiCall {
     user: headers['x-taller-user'],
     body: text ? (JSON.parse(text) as unknown) : undefined,
   };
+}
+
+interface SyncEnvelope {
+  epoch: number;
+  sentAt: string;
+  knownRevision?: number;
+  operations?: { id: string }[];
 }
 
 function nameOf(body: unknown): string {
@@ -189,6 +202,25 @@ export class ApiDouble {
     return { status: 200, headers, body: HARNESS_BODY, contentType: 'application/json' };
   }
 
+  // The account is always up to date: every operation applies, nothing comes back, and the server
+  // clock is the one of the page (F13, «Lo que F13 supone de D1c»).
+  private upToDateSync(call: ApiCall): ApiReply {
+    const envelope = call.body as SyncEnvelope;
+    const operations = envelope.operations ?? [];
+    return {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store' },
+      json: {
+        epoch: envelope.epoch,
+        revision: (envelope.knownRevision ?? 0) + (operations.length > 0 ? 1 : 0),
+        serverTime: envelope.sentAt,
+        contentVersion: this.contentVersion,
+        results: operations.map((operation) => ({ id: operation.id, status: 'applied' })),
+        changes: { full: false, ...EMPTY_AREAS },
+      },
+    };
+  }
+
   private installDefaults(): void {
     this.on('GET /api/session', () => ({
       status: 200,
@@ -246,8 +278,11 @@ export class ApiDouble {
         resetAt: null,
         contentVersion: this.contentVersion,
         serverTime: '2026-03-04T05:06:07.000Z',
+        full: true,
+        ...EMPTY_AREAS,
       },
     }));
+    this.on('POST /api/sync', (call) => this.upToDateSync(call));
     this.on('POST /api/progress/reset', () => ({ status: 200, json: { epoch: 2, revision: 1 } }));
   }
 }

@@ -69,7 +69,8 @@ export const test = base.extend<Fixtures & Options>({
     { auto: true },
   ],
   compiler: async ({ api }, use) => use(new CompilerDouble(api)),
-  storage: async ({ context, page }, use) => use(new StorageControl(context, page)),
+  storage: async ({ context, page, sessionAccount }, use) =>
+    use(new StorageControl(context, page, sessionAccount?.id ?? null)),
   shell: async ({ page }, use) => use(new ShellPage(page)),
   lab: async ({ page }, use) => use(new LabPage(page)),
   campaign: async ({ page }, use) => use(new CampaignPage(page)),

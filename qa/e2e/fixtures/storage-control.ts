@@ -5,18 +5,52 @@ interface WatchedWindow {
   __e2eStorageWrites?: string[];
 }
 
+const SYNC_RECORDS = ['copia', 'cola', 'copia-epoca'];
+const TRANSLATED_WRITE = /^(set|remove) (.*)$/;
+
+// Since D1c the stores live in the account space: the specs name their keys as they did in v1, and
+// the records of the sync are not theirs to see (research-d1c.md, R19). The raw methods don't
+// translate: they are for what is said about the real keys of the browser.
 export class StorageControl {
   constructor(
     private readonly context: BrowserContext,
     private readonly page: Page,
+    private readonly accountId: number | null,
   ) {}
 
+  spaceKey(key: string): string {
+    return this.accountId === null ? key : `taller-v2:${this.accountId}:${key}`;
+  }
+
+  private v1Name(key: string): string | null {
+    const prefix = this.spaceKey('');
+    if (prefix === '' || !key.startsWith(prefix)) return key;
+    const name = key.slice(prefix.length);
+    return SYNC_RECORDS.includes(name) ? null : name;
+  }
+
   async seed(entries: Partial<Record<StorageKey, string>>): Promise<void> {
-    await this.context.addInitScript((seeded) => {
-      if (sessionStorage.getItem('e2e-seeded')) return;
-      for (const [key, text] of Object.entries(seeded)) localStorage.setItem(key, text as string);
-      sessionStorage.setItem('e2e-seeded', 'true');
-    }, entries);
+    await this.plant(
+      'e2e-seeded',
+      Object.fromEntries(
+        Object.entries(entries).map(([key, text]) => [this.spaceKey(key), text as string]),
+      ),
+    );
+  }
+
+  async seedRaw(entries: Record<string, string>): Promise<void> {
+    await this.plant('e2e-seeded-raw', entries);
+  }
+
+  private async plant(mark: string, entries: Record<string, string>): Promise<void> {
+    await this.context.addInitScript(
+      ([seededMark, seeded]) => {
+        if (sessionStorage.getItem(seededMark)) return;
+        for (const [key, text] of Object.entries(seeded)) localStorage.setItem(key, text);
+        sessionStorage.setItem(seededMark, 'true');
+      },
+      [mark, entries] as const,
+    );
   }
 
   async block(): Promise<void> {
@@ -58,10 +92,27 @@ export class StorageControl {
   }
 
   async writes(): Promise<string[]> {
+    return (await this.rawWrites()).flatMap((write) => {
+      const [, kind, key = ''] = TRANSLATED_WRITE.exec(write) ?? [];
+      const name = this.v1Name(key);
+      return name === null ? [] : [`${kind} ${name}`];
+    });
+  }
+
+  async rawWrites(): Promise<string[]> {
     return this.page.evaluate(() => (window as WatchedWindow).__e2eStorageWrites ?? []);
   }
 
   async snapshot(): Promise<Record<string, string>> {
+    return Object.fromEntries(
+      Object.entries(await this.rawSnapshot()).flatMap(([key, text]) => {
+        const name = this.v1Name(key);
+        return name === null ? [] : [[name, text]];
+      }),
+    );
+  }
+
+  async rawSnapshot(): Promise<Record<string, string>> {
     return this.page.evaluate(() =>
       Object.fromEntries(Object.keys(localStorage).map((key) => [key, localStorage.getItem(key)!])),
     );
