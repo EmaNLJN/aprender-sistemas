@@ -37,7 +37,10 @@ async function sendOffer(sync: ProgressSync): Promise<ImportOutcome> {
     await sync.answerImport(true);
     return outcomeOf(before, sync.state.getState(), UNEXPECTED_MESSAGE);
   } catch {
-    return { kind: 'failure', notice: UNEXPECTED_MESSAGE };
+    // The client left its question open: a «no» closes it without sending anything.
+    await sync.answerImport(false);
+    const { lastImport } = sync.state.getState();
+    return outcomeOf(before, { lastImport, importNotice: null }, UNEXPECTED_MESSAGE);
   }
 }
 

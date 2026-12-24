@@ -38,6 +38,7 @@ const UNREACHABLE = 'No se pudo importar: el taller no responde. Probá de nuevo
 const ASKED_AGAIN = 'Te lo volvemos a preguntar la próxima vez que abras el taller.';
 const SLOW =
   'Está tardando más de lo habitual. Podés seguir estudiando: te avisamos cuando termine.';
+const UNEXPECTED = 'El taller no respondió como esperábamos. Probá de nuevo en un rato.';
 const DONE = 'Listo: sumamos este progreso a tu cuenta.';
 
 function deferred() {
@@ -149,6 +150,70 @@ describe('«¿Este progreso es tuyo?»', () => {
     await user.click(yes());
     expect(await screen.findByRole('status')).toHaveTextContent('No hubo nada nuevo para guardar.');
     expect(screen.getByRole('status')).not.toHaveTextContent('Tu cuenta ya tenía todo');
+  });
+
+  it('lists each kind of entry under its own heading', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      const lastImport: ImportReport = {
+        ...REPORT,
+        replaced: [{ path: 'route.notes.go.next', reason: 'replacement_character' }],
+      };
+      store.setState({ importQuestion: null, lastImport });
+    });
+    await user.click(yes());
+    const under = (heading: string) => screen.getByText(heading).parentElement;
+    expect(await screen.findByText(DONE)).toBeVisible();
+    expect(under('No se guardaron estos datos:')).toHaveTextContent(/reviewAt/);
+    expect(under('No se guardaron estos datos:')).not.toHaveTextContent(/reflection|go\.next/);
+    expect(
+      under('Estos textos tenían caracteres que no se podían leer, y los reemplazamos:'),
+    ).toHaveTextContent('route.notes.go.next: tenía caracteres que no se podían leer');
+    expect(
+      under('En estos datos, tu cuenta ya tenía algo más nuevo, y lo conservamos:'),
+    ).toHaveTextContent(/reflection/);
+  });
+
+  // The client may fail after sending: its question stays open unless the screen closes it.
+  it.each([
+    { said: 'that something unexpected happened', wrote: {}, region: 'alert', text: UNEXPECTED },
+    {
+      said: 'the report it already had',
+      wrote: { lastImport: REPORT },
+      region: 'status',
+      text: DONE,
+    },
+  ])('says $said when the answer throws', async ({ wrote, region, text }) => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async (accepted) => {
+      if (!accepted) {
+        store.setState({ importQuestion: null });
+        return;
+      }
+      store.setState(wrote);
+      throw new Error('boom');
+    });
+    await user.click(yes());
+    expect(await screen.findByRole(region)).toHaveTextContent(text);
+    expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
+  });
+
+  it.each([
+    { over: 'the report', end: { lastImport: REPORT }, reloads: 1 },
+    { over: 'the notice of a failure', end: { importNotice: UNREACHABLE }, reloads: 0 },
+  ])('takes Esc over $over as «Entendido»', async ({ end, reloads }) => {
+    const { store, answerImport, reloadDocument, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ importQuestion: null, ...end });
+    });
+    await user.click(yes());
+    await screen.findByRole('button', { name: 'Entendido' });
+    const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
+    await act(async () => {
+      dialog.close();
+    });
+    expect(reloadDocument).toHaveBeenCalledTimes(reloads);
+    expect(document.querySelector('dialog') === null).toBe(reloads === 0);
   });
 
   it('a second click on «Sí, es mío» while the import runs sends nothing more', async () => {
