@@ -4,6 +4,7 @@ import {
   assertImportSize,
   importFailureNotice,
   type ProgressBackup,
+  type ResetConfirmation,
   type ResetOutcome,
 } from '../../../features/progress-backup';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
@@ -13,9 +14,10 @@ interface ProgressPanelProps {
   readonly progressBackup: ProgressBackup;
   readonly store: RouteStore;
   notify(message: string): void;
+  reloadDocument(): void;
 }
 
-const ProgressPanel = ({ progressBackup, store, notify }: ProgressPanelProps) => {
+const ProgressPanel = ({ progressBackup, store, notify, reloadDocument }: ProgressPanelProps) => {
   const [confirming, setConfirming] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resetButtonRef = useRef<HTMLButtonElement>(null);
@@ -40,8 +42,8 @@ const ProgressPanel = ({ progressBackup, store, notify }: ProgressPanelProps) =>
     input.value = '';
   };
 
-  const resetEverything = async (): Promise<ResetOutcome> => {
-    const outcome = await progressBackup.resetAll();
+  const resetEverything = async (confirmation: ResetConfirmation): Promise<ResetOutcome> => {
+    const outcome = await progressBackup.resetAll(confirmation);
     if (!('refusal' in outcome)) store.save();
     return outcome;
   };
@@ -89,6 +91,7 @@ const ProgressPanel = ({ progressBackup, store, notify }: ProgressPanelProps) =>
           onConfirm={resetEverything}
           onDone={finishReset}
           onClose={() => setConfirming(false)}
+          reloadDocument={reloadDocument}
         />
       ) : null}
     </section>

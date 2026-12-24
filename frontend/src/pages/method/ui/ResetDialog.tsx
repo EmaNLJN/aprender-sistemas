@@ -1,46 +1,159 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { ResetOutcome } from '../../../features/progress-backup';
+import { useForm } from 'react-hook-form';
+import type {
+  ResetConfirmation,
+  ResetOutcome,
+  ResetRefusal,
+} from '../../../features/progress-backup';
+import {
+  PasswordField,
+  REQUIRED,
+  ServerError,
+  messagesOf,
+  useGuardedSubmit,
+  useSubmitFailure,
+} from '../../../shared/ui/form';
 
-interface ResetDialogProps {
-  onConfirm(): Promise<ResetOutcome>;
-  onDone(notice: string): void;
-  onClose(): void;
+interface ResetValues {
+  password: string;
 }
 
-const ResetDialog = ({ onConfirm, onDone, onClose }: ResetDialogProps) => {
+interface ResetDialogProps {
+  onConfirm(confirmation: ResetConfirmation): Promise<ResetOutcome>;
+  onDone(notice: string): void;
+  onClose(): void;
+  reloadDocument(): void;
+}
+
+const VISIBLE_FIELDS = ['password'] as const;
+
+const ResetDialog = ({ onConfirm, onDone, onClose, reloadDocument }: ResetDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [offerReload, setOfferReload] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setFocus,
+    resetField,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetValues>({ criteriaMode: 'all', defaultValues: { password: '' } });
+  const failure = useSubmitFailure(setError, VISIBLE_FIELDS);
+
   useEffect(() => {
     const element = dialogRef.current;
     if (element !== null && !element.open) element.showModal();
+    setFocus('password');
     return () => element?.close();
-  }, []);
-  const confirm = async (): Promise<void> => {
-    const outcome = await onConfirm();
-    if ('refusal' in outcome) return;
+  }, [setFocus]);
+
+  // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
+  // The disabled button drops the focus to body. A dialog opened on top keeps its own Escape.
+  useEffect(() => {
+    if (!isSubmitting) return undefined;
+    const holdEscape = (event: KeyboardEvent): void => {
+      const target = event.target;
+      const aimsAtConfirmation =
+        target === document.body ||
+        (target instanceof Node && dialogRef.current?.contains(target) === true);
+      if (event.key === 'Escape' && aimsAtConfirmation) event.preventDefault();
+    };
+    document.addEventListener('keydown', holdEscape, true);
+    return () => document.removeEventListener('keydown', holdEscape, true);
+  }, [isSubmitting]);
+
+  const showRefusal = (refusal: ResetRefusal): void => {
+    if (refusal.clearPassword) {
+      resetField('password');
+      setFocus('password');
+    }
+    setOfferReload(refusal.offerReload);
+    failure.show({
+      fieldMessages: { password: refusal.passwordMessages },
+      generalMessages: refusal.generalMessages,
+      retryAfterSeconds: refusal.retryAfterSeconds,
+      offerReload: refusal.offerReload,
+      signedOut: false,
+    });
+  };
+
+  const submit = useGuardedSubmit(async ({ password }: ResetValues) => {
+    if (failure.waiting) return;
+    setOfferReload(false);
+    const outcome = await onConfirm({ password });
+    if ('refusal' in outcome) {
+      showRefusal(outcome.refusal);
+      return;
+    }
     dialogRef.current?.close();
     onDone(outcome.notice);
+  });
+
+  const holdCancel = (event: SyntheticEvent<HTMLDialogElement>): void => {
+    if (isSubmitting) event.preventDefault();
   };
+
   return createPortal(
-    <dialog id="confirm-dialog" aria-labelledby="confirm-title" ref={dialogRef} onClose={onClose}>
+    <dialog
+      id="confirm-dialog"
+      aria-labelledby="confirm-title"
+      ref={dialogRef}
+      onCancel={holdCancel}
+      onClose={onClose}
+    >
       <div className="dialog-content">
         <h2 id="confirm-title">¿Borrar tu progreso?</h2>
         <p>
           Se borrarán los pasos, favoritos, notas, campaña, talleres de Sistemas y ejercicios del
-          laboratorio de ambos lenguajes en este navegador. Podés exportarlos antes.
+          laboratorio de ambos lenguajes en este navegador y en tu cuenta. Podés exportarlos antes.
         </p>
-        <div className="dialog-actions">
-          <button
-            className="button secondary"
-            id="cancel-reset"
-            onClick={() => dialogRef.current?.close()}
-          >
-            Conservar mi avance
-          </button>
-          <button className="button danger" id="confirm-reset" onClick={() => void confirm()}>
-            Borrar todo
-          </button>
-        </div>
+        <p>
+          No se borran el historial de tus ejecuciones ni las copias que importaste: quedan en el
+          servidor el tiempo que dice el aviso de privacidad. Para borrarlos, borrá tu cuenta desde
+          «Tu cuenta».
+        </p>
+        <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
+          <div className="form-stack">
+            <ServerError
+              messages={messagesOf(errors.root?.serverError)}
+              takeFocus={errors.password === undefined}
+            >
+              {offerReload ? (
+                <button className="button secondary" type="button" onClick={reloadDocument}>
+                  Recargar
+                </button>
+              ) : null}
+            </ServerError>
+            <PasswordField
+              required
+              label="Tu contraseña"
+              autoComplete="current-password"
+              registration={register('password', { required: REQUIRED })}
+              messages={messagesOf(errors.password)}
+              readOnly={isSubmitting}
+            />
+          </div>
+          <div className="dialog-actions">
+            <button
+              className="button secondary"
+              id="cancel-reset"
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => dialogRef.current?.close()}
+            >
+              Conservar mi avance
+            </button>
+            <button
+              className="button danger"
+              id="confirm-reset"
+              type="submit"
+              disabled={isSubmitting || failure.waiting}
+            >
+              {isSubmitting ? 'Borrando…' : 'Borrar todo'}
+            </button>
+          </div>
+        </form>
       </div>
     </dialog>,
     document.body,

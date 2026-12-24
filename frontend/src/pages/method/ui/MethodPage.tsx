@@ -13,9 +13,16 @@ export interface MethodPageProps {
   readonly progressBackup: ProgressBackup;
   readonly store?: RouteStore;
   notify(message: string): void;
+  reloadDocument(): void;
 }
 
-const MethodPage = ({ sources, progressBackup, store = routeStore, notify }: MethodPageProps) => {
+const MethodPage = ({
+  sources,
+  progressBackup,
+  store = routeStore,
+  notify,
+  reloadDocument,
+}: MethodPageProps) => {
   useStore(store.changes, (state) => state.revision);
   return (
     <>
@@ -24,7 +31,12 @@ const MethodPage = ({ sources, progressBackup, store = routeStore, notify }: Met
       <TutorPanel store={store} notify={notify} />
       <SourcesPanel sources={sources} />
       <BackupsPanel progressBackup={progressBackup} notify={notify} />
-      <ProgressPanel progressBackup={progressBackup} store={store} notify={notify} />
+      <ProgressPanel
+        progressBackup={progressBackup}
+        store={store}
+        notify={notify}
+        reloadDocument={reloadDocument}
+      />
     </>
   );
 };

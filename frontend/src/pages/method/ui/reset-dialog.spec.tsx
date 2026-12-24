@@ -256,7 +256,10 @@ describe('the confirmation with the password', () => {
     const dialog = await typePasswordAndConfirm(user);
     await vi.waitFor(() => expect(within(dialog).getByRole('alert')).toHaveFocus());
     expect(within(dialog).getByLabelText('Tu contraseña')).toHaveValue(PASSWORD);
+    const release = holdReset(rig);
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
+    expect(await within(dialog).findByRole('button', { name: 'Borrando…' })).toBeDisabled();
+    release();
     await vi.waitFor(() => expect(within(dialog).getByRole('alert')).toHaveFocus());
     expect(rig.backup.confirmations).toEqual([{ password: PASSWORD }, { password: PASSWORD }]);
   });

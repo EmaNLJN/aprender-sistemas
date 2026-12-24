@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ProgressBackup } from '../../features/progress-backup';
 import { MethodPage } from '../../pages/method';
+import { reloadDocument } from '../../shared/lib/reload-document';
 import { getContent } from '../content/content';
 
 declare global {
@@ -38,6 +39,7 @@ function mount(
         sources={getContent().guide.sources}
         progressBackup={progressBackup}
         notify={notify}
+        reloadDocument={reloadDocument}
       />,
     );
   });

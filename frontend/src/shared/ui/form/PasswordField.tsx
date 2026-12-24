@@ -9,6 +9,7 @@ interface PasswordFieldProps {
   readonly autoComplete: 'current-password' | 'new-password';
   readonly hint?: string;
   readonly required?: boolean;
+  readonly readOnly?: boolean;
 }
 
 const PasswordField = ({
@@ -18,6 +19,7 @@ const PasswordField = ({
   autoComplete,
   hint,
   required,
+  readOnly,
 }: PasswordFieldProps) => {
   const [visible, setVisible] = useState(false);
   return (
@@ -28,6 +30,7 @@ const PasswordField = ({
       autoComplete={autoComplete}
       hint={hint}
       required={required}
+      readOnly={readOnly}
       type={visible ? 'text' : 'password'}
       adornment={
         <button
