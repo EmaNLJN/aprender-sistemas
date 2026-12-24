@@ -8,10 +8,10 @@ const OFFLINE =
 async function openDocument() {
   vi.resetModules();
   const { shareProgressSync } = await import('../../features/progress-sync');
-  const { reloadWasChosen, noteDeparture } = await import('../../shared/lib/reload-document');
+  const { chosenExit, noteDeparture } = await import('../../shared/lib/reload-document');
   const { watchSync } = await import('./watch-sync');
   const shell = { notify: vi.fn(), onModeChange: vi.fn() };
-  return { shareProgressSync, reloadWasChosen, noteDeparture, watchSync, shell };
+  return { shareProgressSync, chosenExit, noteDeparture, watchSync, shell };
 }
 
 function closingAsks(): boolean {
@@ -43,12 +43,13 @@ describe('watchSync', () => {
     store.setState({ unsentCount: 2 });
     expect(shell.onModeChange).toHaveBeenCalledTimes(1);
     expect(closingAsks()).toBe(true);
+    store.setState({ status: 'pending' });
     noteDeparture('?#laboratorio');
     expect(closingAsks()).toBe(false);
   });
 
   it('counts the links of the workshop as chosen exits', async () => {
-    const { shareProgressSync, watchSync, reloadWasChosen, shell } = await openDocument();
+    const { shareProgressSync, watchSync, chosenExit, shell } = await openDocument();
     shareProgressSync(fakeProgressSync().sync);
     watchSync(shell);
     const link = document.createElement('a');
@@ -58,6 +59,6 @@ describe('watchSync', () => {
     window.addEventListener('click', stayHere);
     link.click();
     window.removeEventListener('click', stayHere);
-    expect(reloadWasChosen()).toBe(true);
+    expect(chosenExit()).toBe('link');
   });
 });

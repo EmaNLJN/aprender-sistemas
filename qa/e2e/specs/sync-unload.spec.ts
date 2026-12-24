@@ -12,6 +12,16 @@ const DOWN: ApiReply[] = Array.from({ length: 50 }, () => ({ status: 0, abort: t
 // The send waits two seconds after the last keystroke.
 const SENT = { timeout: 10_000 };
 
+// Says no to the browser: the page stays.
+function dialogsRefused(page: Page): string[] {
+  const seen: string[] = [];
+  page.on('dialog', (dialog) => {
+    seen.push(dialog.type());
+    void dialog.dismiss();
+  });
+  return seen;
+}
+
 function dialogsSeen(page: Page): string[] {
   const seen: string[] = [];
   page.on('dialog', (dialog) => {
@@ -66,14 +76,12 @@ test.describe('with changes not sent on a shared computer', () => {
     await expect(shell.toast).toContainText('Sin conexión', SENT);
   });
 
-  test('following a link of the workshop to another document does not ask', async ({
-    shell,
-    page,
-  }) => {
-    const dialogs = dialogsSeen(page);
-    await Promise.all([page.waitForEvent('load'), shell.openFromMenu('laboratorio')]);
-    await expect(shell.heading('laboratorio')).toBeVisible();
-    expect(dialogs).toEqual([]);
+  // Without a connection the page of the link would not come.
+  test('following a link of the workshop asks', async ({ shell, page }) => {
+    const dialogs = dialogsRefused(page);
+    await shell.menuLink('laboratorio').click();
+    await expect.poll(() => dialogs).toEqual(['beforeunload']);
+    await expect(shell.heading('proyecto')).toBeVisible();
   });
 
   test('«Recargar», which the student chose, does not ask', async ({
@@ -142,4 +150,69 @@ test('closing with changes not sent in a browser that keeps them does not ask', 
   const dialogs = dialogsSeen(page);
   await closeAsTheStudentWould(page);
   expect(dialogs).toEqual([]);
+});
+
+test.describe('with changes that the server does not take, on a shared computer', () => {
+  test.beforeEach(async ({ shell, project, api, storage, pageIssues }) => {
+    pageIssues.expectIssue(/status of 503/, 'the server takes no changes');
+    await storage.seedRaw({ [SHARED_MODE]: '1' });
+    api.on(SYNC, () => ({ status: 503, json: errorBody('server_error') }));
+    await shell.goto(urls.view('proyecto'));
+    await project.milestone(MILESTONE).click();
+    await expect(shell.toast).toContainText('No pudimos sincronizar', SENT);
+  });
+
+  test('following a link of the workshop to another document does not ask', async ({
+    shell,
+    page,
+  }) => {
+    const dialogs = dialogsSeen(page);
+    await Promise.all([page.waitForEvent('load'), shell.openFromMenu('laboratorio')]);
+    await expect(shell.heading('laboratorio')).toBeVisible();
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a link whose page never came leaves the question for closing', async ({ shell, page }) => {
+    await page.route(
+      (url) => url.pathname === '/',
+      () => new Promise(() => undefined),
+    );
+    const dialogs = dialogsSeen(page);
+    const stopped = page.waitForEvent('requestfailed', (request) => request.isNavigationRequest());
+    await page.evaluate(() => void setTimeout(() => window.stop(), 1_000));
+    await shell.menuLink('laboratorio').dispatchEvent('click');
+    await stopped;
+    expect(dialogs).toEqual([]);
+
+    await closeAsTheStudentWould(page);
+    expect(dialogs).toEqual(['beforeunload']);
+  });
+});
+
+test('without the storage of the tab, following a link of the workshop asks', async ({
+  shell,
+  project,
+  api,
+  storage,
+  context,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 503/, 'the server takes no changes');
+  await storage.block();
+  await context.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      },
+    });
+  });
+  api.on(SYNC, () => ({ status: 503, json: errorBody('server_error') }));
+  await shell.goto(urls.view('proyecto'));
+  await project.milestone(MILESTONE).click();
+  await expect(shell.toast).toContainText('No pudimos sincronizar', SENT);
+
+  const dialogs = dialogsRefused(page);
+  await shell.menuLink('laboratorio').click();
+  await expect.poll(() => dialogs).toEqual(['beforeunload']);
 });

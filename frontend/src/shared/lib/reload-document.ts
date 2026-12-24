@@ -1,12 +1,40 @@
-let leavingByChoice = false;
+export type ChosenExit = 'reload' | 'link';
 
-export function reloadWasChosen(): boolean {
-  return leavingByChoice;
+let chosen: ChosenExit | null = null;
+
+export function chosenExit(): ChosenExit | null {
+  return chosen;
+}
+
+function forgetExit(): void {
+  chosen = null;
+}
+
+// Later, so that whoever else hears this `beforeunload` still knows the choice.
+function forgetAfterThisUnload(): void {
+  setTimeout(forgetExit);
+}
+
+// The page may never leave, or may come back with «Atrás»: a choice is worth one `beforeunload`.
+function chooseExit(exit: ChosenExit): void {
+  chosen = exit;
+  window.addEventListener('beforeunload', forgetAfterThisUnload, { once: true });
+  window.addEventListener('pageshow', forgetExit, { once: true });
 }
 
 export function reloadDocument(): void {
-  leavingByChoice = true;
+  chooseExit('reload');
   window.location.reload();
+}
+
+// The next document of the workshop finds the changes of this one in the storage of the tab.
+function tabStorageAnswers(): boolean {
+  try {
+    window.sessionStorage.getItem('');
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const withoutFragment = (url: URL): string => url.href.split('#')[0];
@@ -20,7 +48,8 @@ function loadsAnotherWorkshopDocument(destination: URL, current: URL): boolean {
 
 export function noteDeparture(destination: string): void {
   const current = new URL(window.location.href);
-  if (loadsAnotherWorkshopDocument(new URL(destination, current), current)) leavingByChoice = true;
+  const leaves = loadsAnotherWorkshopDocument(new URL(destination, current), current);
+  if (leaves && tabStorageAnswers()) chooseExit('link');
 }
 
 function followsInThisTab(event: MouseEvent): boolean {
