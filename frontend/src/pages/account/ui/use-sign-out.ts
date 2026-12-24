@@ -125,6 +125,12 @@ const useSignOut = ({
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
   });
 
+  const stopCountdown = countdown.stop;
+  const forgetFailure = useCallback((): void => {
+    setFailure(null);
+    stopCountdown();
+  }, [stopCountdown]);
+
   const download = (): void => {
     const file = sync?.downloadUnsent();
     if (file) downloadJsonFile(file);
@@ -136,6 +142,7 @@ const useSignOut = ({
     waiting: countdown.waiting,
     buttonRef,
     leave,
+    forgetFailure,
     question: question === null ? null : asItStands(question, engine),
     answer,
     download,

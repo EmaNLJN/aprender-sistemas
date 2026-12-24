@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { useProgressSync, type ProgressSync } from '../../../features/progress-sync';
 import { signOutFailureMessages, type SignOutPhase } from '../../../features/sign-in';
@@ -24,7 +25,10 @@ function buttonLabel(phase: SignOutPhase | null, failure: FailureDescription | n
 
 const SignOutSection = () => {
   const sync = useProgressSync();
-  const { phase, failure, waiting, buttonRef, leave, reloadDocument } = useSignOutContext();
+  const { phase, failure, waiting, buttonRef, leave, forgetFailure, reloadDocument } =
+    useSignOutContext();
+  // A failure is told once: it goes with «Tu cuenta», as it did when it lived in here.
+  useEffect(() => forgetFailure, [forgetFailure]);
   const offerReload = failure?.offerReload === true;
   return (
     <div className="account-sign-out">

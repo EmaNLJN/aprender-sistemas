@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => entryHost.remove());
 
-function renderMenu(logoutStatus = 204) {
+function renderMenu(logoutStatus = 204, headers?: Record<string, string>) {
   const events: string[] = [];
   let finishFlush: (outcome: Flushed) => void = () => undefined;
   const progress: SignOutProgress = {
@@ -51,7 +51,7 @@ function renderMenu(logoutStatus = 204) {
     fetch: async () => {
       events.push('logout');
       if (logoutStatus === 204) return new Response(null, { status: 204 });
-      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus });
+      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus, headers });
     },
     readCookies: () => 'XSRF-TOKEN=abc',
   });
@@ -135,6 +135,33 @@ describe('«Salir» when «Tu cuenta» is closed while the changes are on their 
     expect(account()).not.toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cerrar la sesión');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeEnabled();
+  });
+});
+
+describe('a «Salir» that failed, once «Tu cuenta» is closed', () => {
+  async function failAndReopen(status: number, headers?: Record<string, string>) {
+    const menu = renderMenu(status, headers);
+    await menu.open();
+    await menu.click('Salir');
+    await menu.finishFlush({ kind: 'sent' });
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    await menu.click('Volver al taller');
+    await menu.open();
+    return menu;
+  }
+
+  it('is forgotten when it opens again', async () => {
+    await failAndReopen(500);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeEnabled();
+  });
+
+  it('is forgotten with the wait of its rate limit', async () => {
+    await failAndReopen(429, { 'Retry-After': '60' });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeEnabled();
   });
 });
 
