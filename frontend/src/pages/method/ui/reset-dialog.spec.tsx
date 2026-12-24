@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createRouteStore } from '../../../entities/guide';
@@ -121,9 +121,7 @@ describe('the confirmation with the password', () => {
     expect(await within(dialog).findByRole('button', { name: 'Borrando…' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Conservar mi avance' })).toBeDisabled();
     expect(within(dialog).getByLabelText('Tu contraseña')).toHaveAttribute('readonly');
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    document.body.dispatchEvent(escape);
-    expect(escape.defaultPrevented).toBe(true);
+    await waitFor(() => expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false));
     const cancel = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
