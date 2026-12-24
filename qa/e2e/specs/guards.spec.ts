@@ -1,5 +1,4 @@
-import { expect, test } from '../fixtures';
-import { RUST_02 } from '../lib/compiler-results';
+import { test } from '../fixtures';
 import { urls } from '../lib/urls';
 
 test.describe('the guards of the net', () => {
@@ -21,11 +20,27 @@ test.describe('the guards of the net', () => {
 
   test.fail(
     'a request to a public host without a double fails the test',
-    async ({ shell, lab, pageIssues }) => {
+    async ({ shell, page, pageIssues }) => {
       pageIssues.expectIssue(/ERR_BLOCKED_BY_CLIENT/, 'la red estricta aborta el pedido');
-      await shell.goto(urls.exercise(RUST_02.id, 'code'));
-      await lab.runCode();
-      await expect(lab.reviewHeading()).toHaveText('No pude ejecutar esta vez.');
+      await shell.goto(urls.view('recorrido'));
+      await page.evaluate(() =>
+        fetch('https://example.com/').then(
+          () => undefined,
+          () => undefined,
+        ),
+      );
+    },
+  );
+
+  test.fail(
+    'a request to /api/ without a double fails the test',
+    async ({ shell, page, pageIssues }) => {
+      pageIssues.expectIssue(
+        /status of 404/,
+        'el doble de la API responde 404 a una ruta que no conoce',
+      );
+      await shell.goto(urls.view('recorrido'));
+      await page.evaluate(() => fetch('/api/nada-por-aca').then(() => undefined));
     },
   );
 

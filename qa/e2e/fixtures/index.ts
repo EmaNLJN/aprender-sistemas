@@ -66,7 +66,7 @@ export const test = base.extend<Fixtures & Options>({
     },
     { auto: true },
   ],
-  compiler: async ({ page }, use) => use(new CompilerDouble(page)),
+  compiler: async ({ api }, use) => use(new CompilerDouble(api)),
   storage: async ({ context, page }, use) => use(new StorageControl(context, page)),
   shell: async ({ page }, use) => use(new ShellPage(page)),
   lab: async ({ page }, use) => use(new LabPage(page)),

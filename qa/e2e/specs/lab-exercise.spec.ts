@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures';
+import { PREVIEW_MARKER } from '../lib/compiler-results';
 import { frozenProgress } from '../lib/curriculum';
 import { observeReload } from '../lib/document-marker';
 import { LAB_KEY, LAB_WRITE, SYNC_WRITES } from '../lib/lab-storage';
@@ -100,7 +101,7 @@ test.describe('the editor', () => {
     );
     await lab.programPreviewToggle().click();
     await expect(lab.programPreview()).toContainText('celdas * 7\n}//');
-    await expect(lab.programPreview()).toContainText('__TALLER_TEST__t1');
+    await expect(lab.programPreview()).toContainText(`${PREVIEW_MARKER}t1:`);
 
     await lab.editor('rust').click();
     await page.keyboard.press('ControlOrMeta+A');
