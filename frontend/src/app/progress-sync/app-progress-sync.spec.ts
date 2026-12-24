@@ -25,15 +25,33 @@ const unreadableStorage = {
   },
 };
 
+type Listener = (event: object) => void;
+const reload = vi.fn();
+let listeners = new Map<string, Listener[]>();
+
+function addEventListener(type: string, listener: Listener): void {
+  listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+}
+
+function fire(type: string, event: object = {}): void {
+  for (const listener of listeners.get(type) ?? []) listener(event);
+}
+
 function stubWindow(localStorage: EnumerableStorage): void {
+  listeners = new Map();
   vi.stubGlobal('window', {
     localStorage,
     fetch: () => Promise.reject(new TypeError('offline')),
     setTimeout: () => 1,
     clearTimeout: () => undefined,
-    addEventListener: () => undefined,
+    addEventListener,
+    location: { reload },
   });
-  vi.stubGlobal('document', { cookie: '', addEventListener: () => undefined });
+  vi.stubGlobal('document', {
+    cookie: 'XSRF-TOKEN=t',
+    visibilityState: 'visible',
+    addEventListener,
+  });
 }
 
 // The engine, the session and the storage binding are one per document: each test loads its own.
@@ -44,6 +62,7 @@ async function newDocument() {
     ...(await import('./progress-stage')),
     ...(await import('../../entities/session')),
     ...(await import('../../shared/lib/progress-storage')),
+    ...(await import('../../entities/guide')),
   };
 }
 
@@ -53,8 +72,42 @@ function environmentWith(local: EnumerableStorage | null) {
 
 const account = (id: number) => ({ id }) as never;
 
+const PHOTO = {
+  userId: 41,
+  epoch: 1,
+  revision: 0,
+  resetAt: null,
+  contentVersion: '',
+  serverTime: '2026-10-28T12:00:00.000Z',
+  full: true,
+  exercises: [],
+  drafts: [],
+  campaign: { seals: [], checkpoints: [] },
+  workshops: { progress: [], objectives: [], steps: [] },
+  route: { marks: [], quiz: [], notes: [] },
+  preferences: null,
+};
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+
+// Answers the photo and applies every operation of a batch.
+function answeringFetch(sent: unknown[]) {
+  return (input: string, init: RequestInit = {}) => {
+    console.log('FETCH', input, init.method, String(init.body).slice(0, 200));
+    if (input === '/api/progress') return Promise.resolve(json(PHOTO));
+    const batch = JSON.parse(String(init.body)) as { operations: { id: string }[] };
+    sent.push(...batch.operations);
+    const results = batch.operations.map(({ id }) => ({ id, status: 'applied' }));
+    return Promise.resolve(
+      json({ ...PHOTO, results, changes: { ...PHOTO, full: false }, serverTime: PHOTO.serverTime }),
+    );
+  };
+}
+
 beforeEach(() => {
   published.fails = false;
+  reload.mockClear();
   stubWindow(createMemoryStorage());
 });
 
@@ -131,6 +184,80 @@ describe('bootProgressSync', () => {
     // Signing in again over a session that never dropped the account: the 401 came from the sync.
     page.sessionStore.getState().applyUser(account(41));
     expect(resume).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('what another tab does with the space', () => {
+  // A booted document of account 41, listening to the browser.
+  async function listeningPage() {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    const page = await newDocument();
+    await page.bootProgressSync(41);
+    const engine = page.appProgressSync();
+    const spaceChanged = vi.spyOn(engine, 'onSpaceChanged');
+    const sharedElsewhere = vi.spyOn(engine, 'onSharedElsewhere');
+    const storageEvent = (key: string, oldValue: string | null, newValue: string | null) =>
+      fire('storage', { key, oldValue, newValue });
+    return { local, spaceChanged, sharedElsewhere, storageEvent };
+  }
+
+  it.each(['taller-v2:41:copia', 'taller-v2:41:cola'])(
+    'reads again when %s changes',
+    async (key) => {
+      const { spaceChanged, storageEvent } = await listeningPage();
+
+      storageEvent(key, null, '{}');
+      storageEvent('taller-v2:7:cola', null, '{}');
+      storageEvent('taller-v2:41:taller-learning-v1', null, '{}');
+
+      expect(spaceChanged).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves the browser when the account chose the shared computer in another tab', async () => {
+    const { local, sharedElsewhere, storageEvent } = await listeningPage();
+
+    storageEvent('taller-v2-compartida:7', null, '1');
+    storageEvent('taller-v2-compartida:41', '1', null);
+    expect(sharedElsewhere).not.toHaveBeenCalled();
+    local.setItem('taller-v2-compartida:41', '1');
+    storageEvent('taller-v2-compartida:41', null, '1');
+    // The same choice forgets the account: this document goes on, in memory.
+    storageEvent('taller-v2-cuenta', '41', null);
+
+    expect(sharedElsewhere).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the account signed out', null],
+    ['another account came in', '7'],
+  ])('starts again when %s in another tab', async (_name, account) => {
+    const { storageEvent } = await listeningPage();
+
+    storageEvent('taller-v2-cuenta', null, '41');
+    storageEvent('taller-v2-cuenta', '41', account);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends what this tab wrote when the other one signs out, since both share the queue', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    const sent: unknown[] = [];
+    Object.assign(window, { fetch: answeringFetch(sent) });
+    const leaving = await newDocument();
+    await leaving.bootProgressSync(41, environmentWith(local));
+    const writing = await newDocument();
+    await writing.bootProgressSync(41, environmentWith(local));
+    writing.routeStore.open({ resources: [], tracks: {} } as never);
+    writing.routeStore.getProgress().notes.rust.learned = 'written in the other tab';
+    writing.routeStore.save();
+
+    await leaving.appProgressSync().flushNow();
+
+    expect(JSON.stringify(sent)).toContain('written in the other tab');
   });
 });
 

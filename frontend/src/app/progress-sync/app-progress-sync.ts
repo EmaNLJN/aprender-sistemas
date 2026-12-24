@@ -4,6 +4,9 @@ import { MILESTONE_IDS, parseRouteProgress, ROUTE_PROGRESS_KEY } from '../../ent
 import { sessionStore } from '../../entities/session';
 import { SYSTEMS_PROGRESS_KEY, systemsEngine } from '../../entities/systems-workshop';
 import {
+  COPY_KEY,
+  QUEUE_KEY,
+  spacePrefix,
   blankSnapshot,
   createMemoryStorage,
   createProgressSync,
@@ -20,11 +23,16 @@ import {
   type V1Parsers,
 } from '../../features/progress-sync';
 import { bindProgressStorage } from '../../shared/lib/progress-storage';
+import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
 import { publishedVersion } from './content-version';
 import { createProgressContext } from './progress-context';
-import { forgetRememberedAccount, rememberAccount } from './remembered-account';
+import {
+  REMEMBERED_ACCOUNT_KEY,
+  forgetRememberedAccount,
+  rememberAccount,
+} from './remembered-account';
 import { progressStores } from './store-adapters';
 
 export const V1_KEYS: V1Keys = {
@@ -36,13 +44,29 @@ export const V1_KEYS: V1Keys = {
 
 export interface ProgressEnvironment {
   localStorage(): EnumerableStorage | null;
-  listen(engine: ProgressSyncEngine): void;
+  listen(engine: ProgressSyncEngine, userId: number): void;
   now(): number;
 }
 
 export function chooseMode(local: EnumerableStorage | null, userId: number): StorageMode {
   if (local === null) return 'blocked';
   return local.getItem(sharedModeKey(userId)) === '1' ? 'shared' : 'browser';
+}
+
+// The tabs of an account share its space: this is what another one did to it.
+function followOtherTab(
+  engine: ProgressSyncEngine,
+  userId: number,
+  { key, oldValue, newValue }: StorageEvent,
+  local: EnumerableStorage | null,
+): void {
+  const space = spacePrefix(userId);
+  if (key === space + COPY_KEY || key === space + QUEUE_KEY) engine.onSpaceChanged();
+  if (key === sharedModeKey(userId) && newValue === '1') engine.onSharedElsewhere();
+  const accountLeft = key === REMEMBERED_ACCOUNT_KEY && oldValue === String(userId);
+  // Turning the shared computer on forgets the account too, and this document goes on in memory.
+  if (accountLeft && newValue !== oldValue && chooseMode(local, userId) !== 'shared')
+    reloadDocument();
 }
 
 export const browserEnvironment: ProgressEnvironment = {
@@ -55,7 +79,10 @@ export const browserEnvironment: ProgressEnvironment = {
       return null;
     }
   },
-  listen(engine) {
+  listen(engine, userId) {
+    window.addEventListener('storage', (event) =>
+      followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
+    );
     window.addEventListener('online', () => engine.onOnline());
     window.addEventListener('pagehide', () => engine.onPageHide());
     document.addEventListener('visibilitychange', () => {
@@ -152,7 +179,7 @@ export async function bootProgressSync(
   });
   sync.start();
   shareProgressSync(sync);
-  environment.listen(sync);
+  environment.listen(sync, userId);
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
     if (state.user !== previous.user && state.user?.id === userId) sync.resume();
