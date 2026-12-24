@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryStorage, type EnumerableStorage } from '../../features/progress-sync';
+import {
+  blankSnapshot,
+  createMemoryStorage,
+  type EnumerableStorage,
+} from '../../features/progress-sync';
+import { keysWithPrefix } from '../../features/progress-sync/model/account-space';
 import { browserEnvironment, chooseMode } from './app-progress-sync';
 
 const published = vi.hoisted(() => ({ fails: false }));
@@ -25,15 +30,33 @@ const unreadableStorage = {
   },
 };
 
+type Listener = (event: object) => void;
+const reload = vi.fn();
+let listeners = new Map<string, Listener[]>();
+
+function addEventListener(type: string, listener: Listener): void {
+  listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+}
+
+function fire(type: string, event: object = {}): void {
+  for (const listener of listeners.get(type) ?? []) listener(event);
+}
+
 function stubWindow(localStorage: EnumerableStorage): void {
+  listeners = new Map();
   vi.stubGlobal('window', {
     localStorage,
     fetch: () => Promise.reject(new TypeError('offline')),
     setTimeout: () => 1,
     clearTimeout: () => undefined,
-    addEventListener: () => undefined,
+    addEventListener,
+    location: { reload },
   });
-  vi.stubGlobal('document', { cookie: '', addEventListener: () => undefined });
+  vi.stubGlobal('document', {
+    cookie: 'XSRF-TOKEN=t',
+    visibilityState: 'visible',
+    addEventListener,
+  });
 }
 
 // The engine, the session and the storage binding are one per document: each test loads its own.
@@ -42,19 +65,75 @@ async function newDocument() {
   return {
     ...(await import('./app-progress-sync')),
     ...(await import('./progress-stage')),
+    ...(await import('./sign-out-port')),
     ...(await import('../../entities/session')),
     ...(await import('../../shared/lib/progress-storage')),
+    ...(await import('../../entities/guide')),
   };
 }
 
-function environmentWith(local: EnumerableStorage | null) {
-  return { localStorage: () => local, listen: () => undefined, now: () => 0 };
+function environmentWith(local: EnumerableStorage | null, tab = createMemoryStorage()) {
+  return {
+    localStorage: () => local,
+    sessionStorage: () => tab,
+    listen: () => undefined,
+    now: () => 0,
+  };
 }
+
+const QUEUED_NOTE = JSON.stringify({
+  format: 1,
+  touchedAt: '2026-10-28T12:00:00.000Z',
+  operations: [
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      at: '2026-10-28T12:00:00.000Z',
+      type: 'route.note',
+      language: 'rust',
+      field: 'learned',
+      body: 'not sent yet',
+    },
+  ],
+});
 
 const account = (id: number) => ({ id }) as never;
 
+const PHOTO = {
+  userId: 41,
+  epoch: 1,
+  revision: 0,
+  resetAt: null,
+  contentVersion: '',
+  serverTime: '2026-10-28T12:00:00.000Z',
+  full: true,
+  exercises: [],
+  drafts: [],
+  campaign: { seals: [], checkpoints: [] },
+  workshops: { progress: [], objectives: [], steps: [] },
+  route: { marks: [], quiz: [], notes: [] },
+  preferences: null,
+};
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+
+// Answers the photo and applies every operation of a batch.
+function answeringFetch(sent: unknown[]) {
+  return (input: string, init: RequestInit = {}) => {
+    console.log('FETCH', input, init.method, String(init.body).slice(0, 200));
+    if (input === '/api/progress') return Promise.resolve(json(PHOTO));
+    const batch = JSON.parse(String(init.body)) as { operations: { id: string }[] };
+    sent.push(...batch.operations);
+    const results = batch.operations.map(({ id }) => ({ id, status: 'applied' }));
+    return Promise.resolve(
+      json({ ...PHOTO, results, changes: { ...PHOTO, full: false }, serverTime: PHOTO.serverTime }),
+    );
+  };
+}
+
 beforeEach(() => {
   published.fails = false;
+  reload.mockClear();
   stubWindow(createMemoryStorage());
 });
 
@@ -134,6 +213,388 @@ describe('bootProgressSync', () => {
   });
 });
 
+describe('what the engine hears from the browser', () => {
+  it.each([
+    ['online', 'visible', 'onOnline'],
+    ['pagehide', 'visible', 'onPageHide'],
+    ['visibilitychange', 'hidden', 'onHidden'],
+    ['visibilitychange', 'visible', 'onVisible'],
+  ] as const)('%s with the page %s calls %s', async (event, visibility, method) => {
+    const page = await newDocument();
+    await page.bootProgressSync(41);
+    const heard = vi.spyOn(page.appProgressSync(), method);
+    Object.assign(document, { visibilityState: visibility });
+
+    fire(event);
+
+    expect(heard).toHaveBeenCalledOnce();
+  });
+});
+
+describe('what another tab does with the space', () => {
+  // A booted document of account 41, listening to the browser.
+  async function listeningPage() {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    const page = await newDocument();
+    await page.bootProgressSync(41);
+    const engine = page.appProgressSync();
+    const spaceChanged = vi.spyOn(engine, 'onSpaceChanged');
+    const sharedElsewhere = vi.spyOn(engine, 'onSharedElsewhere');
+    const storageEvent = (key: string, oldValue: string | null, newValue: string | null) =>
+      fire('storage', { key, oldValue, newValue });
+    return { local, spaceChanged, sharedElsewhere, storageEvent };
+  }
+
+  it.each(['taller-v2:41:copia', 'taller-v2:41:cola'])(
+    'reads again when %s changes',
+    async (key) => {
+      const { spaceChanged, storageEvent } = await listeningPage();
+
+      storageEvent(key, null, '{}');
+      storageEvent('taller-v2:7:cola', null, '{}');
+      storageEvent('taller-v2:41:taller-learning-v1', null, '{}');
+
+      expect(spaceChanged).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves the browser when the account chose the shared computer in another tab', async () => {
+    const { local, sharedElsewhere, storageEvent } = await listeningPage();
+
+    storageEvent('taller-v2-compartida:7', null, '1');
+    storageEvent('taller-v2-compartida:41', '1', null);
+    expect(sharedElsewhere).not.toHaveBeenCalled();
+    local.setItem('taller-v2-compartida:41', '1');
+    storageEvent('taller-v2-compartida:41', null, '1');
+    // The same choice forgets the account: this document goes on, in memory.
+    storageEvent('taller-v2-cuenta', '41', null);
+
+    expect(sharedElsewhere).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the account signed out', null],
+    ['another account came in', '7'],
+  ])('starts again when %s in another tab', async (_name, account) => {
+    const { storageEvent } = await listeningPage();
+
+    storageEvent('taller-v2-cuenta', null, '41');
+    storageEvent('taller-v2-cuenta', '41', account);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends what this tab wrote when the other one signs out, since both share the queue', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    const sent: unknown[] = [];
+    Object.assign(window, { fetch: answeringFetch(sent) });
+    const leaving = await newDocument();
+    await leaving.bootProgressSync(41, environmentWith(local));
+    const writing = await newDocument();
+    await writing.bootProgressSync(41, environmentWith(local));
+    writing.routeStore.open({ resources: [], tracks: {} } as never);
+    writing.routeStore.getProgress().notes.rust.learned = 'written in the other tab';
+    writing.routeStore.save();
+
+    await expect(leaving.appProgressSync().flushNow()).resolves.toEqual({ kind: 'sent' });
+
+    expect(JSON.stringify(sent)).toContain('written in the other tab');
+  });
+});
+
+describe('the memory of a shared computer', () => {
+  it('keeps what was not sent for the next document of the tab', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    const tab = createMemoryStorage();
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+    first.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
+  it('takes what was not sent when the account turns the shared computer on', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+    first.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+    await first.appProgressSync().enterSharedMode();
+
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
+  it('can be turned on with the browser full, without losing what was not sent', async () => {
+    const items = createMemoryStorage();
+    // No room for one more key while the space of the account is there.
+    const local: EnumerableStorage = {
+      get length() {
+        return items.length;
+      },
+      key: (index) => items.key(index),
+      getItem: (key) => items.getItem(key),
+      removeItem: (key) => items.removeItem(key),
+      setItem(key, value) {
+        const isChoice = key === 'taller-v2-compartida:41';
+        if (isChoice && keysWithPrefix(items, 'taller-v2:41:').length > 0)
+          throw new Error('QuotaExceededError');
+        items.setItem(key, value);
+      },
+    };
+    const tab = createMemoryStorage();
+    local.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+
+    await first.appProgressSync().enterSharedMode();
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(local.getItem('taller-v2-compartida:41')).toBe('1');
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
+  it('takes what another tab wrote back into the browser, and sends it from memory', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    local.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    local.setItem('taller-v2:7:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(page.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual(['taller-v2:7:cola']);
+  });
+
+  it('leaves no archive of the imported v1 in the browser', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    local.setItem('taller-v1-importado:41', '{"format":1,"imports":[]}');
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v1-importado:41')).toBeNull();
+  });
+
+  it('clears at «Salir» what another tab wrote in the browser meanwhile', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    const page = await newDocument();
+    await page.bootProgressSync(41, environmentWith(local));
+    local.setItem('taller-v1-importado:41', '{"format":1,"imports":[]}');
+
+    page.appProgressSync().afterSignOut('discard');
+
+    expect(local.getItem('taller-v1-importado:41')).toBeNull();
+  });
+
+  it('is the storage of the tab of the browser', () => {
+    const tab = createMemoryStorage();
+    stubWindow(createMemoryStorage());
+    Object.assign(window, { sessionStorage: tab });
+    expect(browserEnvironment.sessionStorage()).toBe(tab);
+    Object.assign(window, { sessionStorage: unreadableStorage });
+    expect(browserEnvironment.sessionStorage()).toBeNull();
+  });
+});
+
+describe('what a document left in the memory of the tab after the browser filled up', () => {
+  it('goes back to the queue of the browser', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(local.getItem('taller-v2:41:cola')).toContain('not sent yet');
+    expect(tab.length).toBe(0);
+    expect(page.appProgressSync().state.getState().mode).toBe('browser');
+  });
+
+  it('stays in memory while the browser does not take it', async () => {
+    const local = createMemoryStorage();
+    const route = JSON.stringify({ ...blankSnapshot().route, minutes: 40 });
+    local.setItem('taller-v2:41:taller-learning-v1', route);
+    const full = {
+      ...local,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(full, tab));
+
+    const sync = page.appProgressSync().state.getState();
+    expect([sync.mode, sync.unsentCount]).toEqual(['blocked', 1]);
+    expect(tab.getItem('taller-v2:41:taller-learning-v1')).toContain('"minutes":40');
+    expect(local.getItem('taller-v2:41:taller-learning-v1')).toBe(route);
+  });
+});
+
+describe('«No es mío»', () => {
+  const V1 = '{"version":1,"records":{"rust-01":{"solvedAt":5}}}';
+
+  async function visit(userId: number, local: EnumerableStorage, tab: EnumerableStorage) {
+    const page = await newDocument();
+    await page.bootProgressSync(userId, environmentWith(local, tab));
+    return page.appProgressSync();
+  }
+
+  it('is not asked again in the same visit, and is in a new one, or to another account', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-laboratorio-v1', V1);
+    const tab = createMemoryStorage();
+
+    await (await visit(41, local, tab)).answerImport(false);
+
+    expect((await visit(41, local, tab)).state.getState().importQuestion).toBeNull();
+    expect((await visit(7, local, tab)).state.getState().importQuestion).not.toBeNull();
+    expect(
+      (await visit(41, local, createMemoryStorage())).state.getState().importQuestion,
+    ).not.toBeNull();
+    expect(local.getItem('taller-laboratorio-v1')).toBe(V1);
+  });
+});
+
+describe('«Salir», through the port of the account screens', () => {
+  async function signingOut(local: EnumerableStorage, tab = createMemoryStorage()) {
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const environment = environmentWith(local, tab);
+    return { page, environment, port: page.createSignOutPort(environment) };
+  }
+
+  function browserWith(entries: Record<string, string>) {
+    const local = createMemoryStorage();
+    for (const [key, text] of Object.entries(entries)) local.setItem(key, text);
+    return local;
+  }
+
+  it('clears the space after the sign-out when the engine never booted and nothing waits', async () => {
+    const local = browserWith({
+      'taller-v2-cuenta': '41',
+      'taller-v2:41:taller-learning-v1': '{}',
+      'taller-v2:41:copia-epoca': 'set aside',
+      'taller-v1-importado:41': '{}',
+    });
+    const { port } = await signingOut(local);
+
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'sent' });
+    port.afterSignOut('keep');
+
+    expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:copia-epoca']);
+  });
+
+  it('says what stays unsent and keeps it when the engine never booted', async () => {
+    const local = browserWith({ 'taller-v2-cuenta': '41', 'taller-v2:41:cola': QUEUED_NOTE });
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const { port } = await signingOut(local, tab);
+
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'left', count: 1, reason: 'error' });
+    port.afterSignOut('keep');
+
+    expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:cola']);
+  });
+
+  it('discards what the person discards, also without the engine', async () => {
+    const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
+    const { port } = await signingOut(local);
+
+    port.afterSignOut('discard');
+
+    expect(local.length).toBe(0);
+  });
+
+  it('waits for the engine that is booting and lets it send', async () => {
+    const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
+    const sent: unknown[] = [];
+    Object.assign(window, { fetch: answeringFetch(sent) });
+    const { page, environment, port } = await signingOut(local);
+
+    const booting = page.bootProgressSync(41, environment);
+    await expect(port.flushNow()).resolves.toEqual({ kind: 'sent' });
+    await booting;
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it('leaves nothing for the next visit of the tab, whatever the views save while leaving', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    const { page, environment, port } = await signingOut(local, tab);
+    await page.bootProgressSync(41, environment);
+
+    port.afterSignOut('discard');
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'written on the way out');
+
+    expect(tab.length).toBe(0);
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
+  });
+});
+
+describe('the remembered account of the browser', () => {
+  it('is the one that booted in browser mode', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v2-cuenta')).toBe('41');
+  });
+
+  it('is not written again when the browser already remembers it', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    const written = vi.spyOn(local, 'setItem');
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(written).not.toHaveBeenCalled();
+  });
+
+  it('is forgotten when this account keeps nothing here', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    local.setItem('taller-v2-compartida:41', '1');
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
+  });
+
+  it('is forgotten when the account turns the shared computer on', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    await page.bootProgressSync(41, environmentWith(local));
+
+    await page.appProgressSync().enterSharedMode();
+
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
+  });
+});
+
 describe('progressStage', () => {
   it('starts in blocked mode, without failing, when reading local storage throws', async () => {
     const page = await newDocument();
@@ -146,21 +607,44 @@ describe('progressStage', () => {
     expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
   });
 
-  it('never stops the boot when the synchronization cannot be prepared', async () => {
+  it('never stops the boot when the synchronization cannot be prepared, nor writes the browser', async () => {
     const page = await newDocument();
+    const local = createMemoryStorage();
+    stubWindow(local);
     page.sessionStore.getState().applyUser(account(41));
     published.fails = true;
     const reported = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await expect(page.progressStage.run()).resolves.toBeUndefined();
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'x');
+
     expect(reported).toHaveBeenCalledOnce();
+    expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
+    expect(local.getItem('taller-learning-v1')).toBeNull();
   });
 
-  it('does nothing without an account', async () => {
+  it('keeps the stores in memory without an account nor a remembered one, saying so', async () => {
     const page = await newDocument();
+    const local = createMemoryStorage();
+    stubWindow(local);
 
     await page.progressStage.run();
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'x');
 
-    expect(page.boundProgressStorage()).toBeNull();
+    expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
+    expect(local.length).toBe(0);
+  });
+
+  it('works on the space of the remembered account when the session does not answer', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    stubWindow(local);
+
+    await page.progressStage.run();
+    page.boundProgressStorage()?.storage.setItem('k', 'x');
+
+    expect(page.boundProgressStorage()?.persistence()).toBe('browser');
+    expect(local.getItem('taller-v2:41:k')).toBe('x');
   });
 });

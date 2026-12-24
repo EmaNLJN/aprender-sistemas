@@ -1,8 +1,10 @@
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
+import { fieldKeyOf, type Operation } from './operations';
 import { SPACE_LIFETIME_MS } from './sync-limits';
 
 export const SPACE_PREFIX = 'taller-v2:';
 export const SHARED_MODE_PREFIX = 'taller-v2-compartida:';
+export const ARCHIVE_PREFIX = 'taller-v1-importado:';
 export const COPY_KEY = 'copia';
 export const QUEUE_KEY = 'cola';
 export const EPOCH_COPY_KEY = 'copia-epoca';
@@ -15,6 +17,11 @@ export interface EnumerableStorage extends StorageLike {
 export interface SpaceStorage extends StorageLike {
   switchBacking(backing: EnumerableStorage): void;
   clear(): void;
+}
+
+// What the import of the v1 kept aside, in clear text: it lives as long as the space does.
+export function archiveKey(userId: number): string {
+  return `${ARCHIVE_PREFIX}${userId}`;
 }
 
 export function spacePrefix(userId: number): string {
@@ -47,21 +54,68 @@ export function createMemoryStorage(): EnumerableStorage {
   };
 }
 
-export function createSpaceStorage(userId: number, initial: EnumerableStorage): SpaceStorage {
+// What a tab keeps when nothing may stay in the browser: it outlives a change of page and goes
+// with the tab. What the storage of the tab does not take stays in this document.
+export function createTabStorage(session: EnumerableStorage | null): EnumerableStorage {
+  const overflow = createMemoryStorage();
+  if (session === null) return overflow;
+  const keys = (): string[] => [
+    ...new Set([...keysWithPrefix(session, ''), ...keysWithPrefix(overflow, '')]),
+  ];
+  return {
+    get length() {
+      return keys().length;
+    },
+    key: (index) => keys()[index] ?? null,
+    getItem: (key) => overflow.getItem(key) ?? session.getItem(key),
+    setItem(key, value) {
+      try {
+        session.setItem(key, value);
+        overflow.removeItem(key);
+      } catch {
+        overflow.setItem(key, value);
+      }
+    },
+    removeItem(key) {
+      overflow.removeItem(key);
+      session.removeItem(key);
+    },
+  };
+}
+
+// Makes the target hold the space as the source does: the engine moves to memory when the browser
+// is full, and the next document must find the whole of it.
+function copyKeys(source: EnumerableStorage, target: EnumerableStorage, prefix: string): void {
+  for (const key of keysWithPrefix(target, prefix)) target.removeItem(key);
+  for (const key of keysWithPrefix(source, prefix)) {
+    const text = source.getItem(key);
+    if (text !== null) target.setItem(key, text);
+  }
+}
+
+// `alsoCleared`: where the space of this account may have been left by another document.
+export function createSpaceStorage(
+  userId: number,
+  initial: EnumerableStorage,
+  ...alsoCleared: EnumerableStorage[]
+): SpaceStorage {
   const prefix = spacePrefix(userId);
   let backing = initial;
-  const backings = new Set([initial]);
+  const backings = new Set([initial, ...alsoCleared]);
   return {
     getItem: (key) => backing.getItem(prefix + key),
     setItem: (key, value) => backing.setItem(prefix + key, value),
     removeItem: (key) => backing.removeItem(prefix + key),
     switchBacking(next) {
+      if (next !== backing) copyKeys(backing, next, prefix);
       backing = next;
       backings.add(next);
     },
     clear() {
-      for (const used of backings)
+      for (const used of backings) {
         for (const key of keysWithPrefix(used, prefix)) used.removeItem(key);
+        used.removeItem(archiveKey(userId));
+      }
     },
   };
 }
@@ -136,6 +190,7 @@ export function sweepSpaces(
     const prefix = spacePrefix(id);
     if (fateOf(storage, prefix, now) === 'keep') continue;
     for (const key of keysWithPrefix(storage, prefix)) storage.removeItem(key);
+    storage.removeItem(archiveKey(id));
     swept.push(id);
   }
   return swept;
@@ -143,4 +198,138 @@ export function sweepSpaces(
 
 export function sharedModeKey(userId: number): string {
   return `${SHARED_MODE_PREFIX}${userId}`;
+}
+
+interface StoredRecord {
+  readonly format: 1;
+  readonly [field: string]: unknown;
+}
+
+interface StoredOperations extends StoredRecord {
+  readonly operations: readonly Operation[];
+  readonly travelling?: Readonly<Record<string, number>>;
+}
+
+function storedRecord<R extends StoredRecord>(storage: StorageLike, key: string): R | null {
+  try {
+    const record = JSON.parse(storage.getItem(key) ?? 'null') as R | null;
+    return record?.format === 1 ? record : null;
+  } catch {
+    return null;
+  }
+}
+
+const operationsOf = (record: StoredOperations | null): readonly Operation[] =>
+  Array.isArray(record?.operations) ? record.operations : [];
+
+// A later epoch knows of a reset; within one, a higher revision knows of more changes.
+function knowsLess(copy: StoredRecord | null, other: StoredRecord | null): boolean {
+  if (other === null) return false;
+  if (copy === null) return true;
+  const epochs = Number(copy.epoch) - Number(other.epoch);
+  return epochs === 0 ? Number(copy.revision) < Number(other.revision) : epochs < 0;
+}
+
+// Both queues, without what one side replaced: a change the other side does not have, with a newer
+// one of the same field.
+function joinOperations(
+  kept: readonly Operation[],
+  added: readonly Operation[],
+): readonly Operation[] {
+  const replacedBy = (side: readonly Operation[]) => {
+    const ids = new Set(side.map((operation) => operation.id));
+    return (operation: Operation): boolean =>
+      !ids.has(operation.id) &&
+      side.some((other) => fieldKeyOf(other) === fieldKeyOf(operation) && other.at > operation.at);
+  };
+  const keptIds = new Set(kept.map((operation) => operation.id));
+  const replacedByKept = replacedBy(kept);
+  const replacedByAdded = replacedBy(added);
+  return [...kept, ...added.filter((operation) => !keptIds.has(operation.id))].filter(
+    (operation) => !replacedByKept(operation) && !replacedByAdded(operation),
+  );
+}
+
+function joinQueues(
+  into: StoredOperations | null,
+  from: StoredOperations,
+  operations: readonly Operation[],
+): StoredOperations {
+  const travelling = { ...into?.travelling };
+  for (const [id, until] of Object.entries(from.travelling ?? {}))
+    travelling[id] = Math.max(until, travelling[id] ?? 0);
+  return {
+    ...from,
+    touchedAt: [into?.touchedAt, from.touchedAt].map(String).sort().at(-1),
+    operations,
+    travelling,
+  };
+}
+
+// What the merge writes in the target, by key without the prefix.
+function mergedEntries(source: StorageLike, target: StorageLike): [string, string][] {
+  const sourceCopy = storedRecord(source, COPY_KEY);
+  const targetCopy = storedRecord(target, COPY_KEY);
+  const queue = storedRecord<StoredOperations>(source, QUEUE_KEY);
+  if (queue === null) return [];
+  // What was queued before a reset the target knows of is set aside, as the engine does.
+  const beforeReset =
+    sourceCopy !== null &&
+    targetCopy !== null &&
+    Number(sourceCopy.epoch) < Number(targetCopy.epoch);
+  const key = beforeReset ? EPOCH_COPY_KEY : QUEUE_KEY;
+  const stored = storedRecord<StoredOperations>(target, key);
+  const operations = joinOperations(operationsOf(stored), operationsOf(queue));
+  const record = beforeReset
+    ? { format: 1, epoch: sourceCopy.epoch, createdAt: queue.touchedAt, operations }
+    : joinQueues(stored, queue, operations);
+  return [[key, JSON.stringify(record)]];
+}
+
+function writeMerge(
+  source: EnumerableStorage,
+  target: EnumerableStorage,
+  userId: number,
+  keys: readonly string[],
+): void {
+  const prefix = spacePrefix(userId);
+  const view = (storage: EnumerableStorage) => createSpaceStorage(userId, storage);
+  const sourceIsBehind = knowsLess(
+    storedRecord(view(source), COPY_KEY),
+    storedRecord(view(target), COPY_KEY),
+  );
+  for (const [name, text] of mergedEntries(view(source), view(target)))
+    target.setItem(prefix + name, text);
+  for (const key of keys) {
+    const name = key.slice(prefix.length);
+    const onlyTheTargets = sourceIsBehind || name === EPOCH_COPY_KEY;
+    if (name === QUEUE_KEY || (onlyTheTargets && target.getItem(key) !== null)) continue;
+    const text = source.getItem(key);
+    if (text !== null) target.setItem(key, text);
+  }
+}
+
+// Joins what one storage holds of a space into another: the queues field by field, the rest from
+// the side that knows more. False, and nothing removed, when the target does not take it.
+export function mergeSpace(
+  source: EnumerableStorage,
+  target: EnumerableStorage,
+  userId: number,
+  afterwards: 'remove' | 'keep' = 'remove',
+): boolean {
+  const prefix = spacePrefix(userId);
+  const keys = keysWithPrefix(source, prefix);
+  if (keys.length === 0) return true;
+  try {
+    writeMerge(source, target, userId, keys);
+  } catch {
+    return false;
+  }
+  if (afterwards === 'remove') for (const key of keys) source.removeItem(key);
+  return true;
+}
+
+export function queuedIds(storage: EnumerableStorage, userId: number): string[] {
+  const queue = storedRecord<StoredOperations>(createSpaceStorage(userId, storage), QUEUE_KEY);
+  return operationsOf(queue).map((operation) => operation.id);
 }

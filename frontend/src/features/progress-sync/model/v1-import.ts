@@ -1,6 +1,7 @@
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
 import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
 import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
+import { archiveKey, sharedModeKey } from './account-space';
 import type { ImportSource, V1Summary } from './types';
 import { SYNC_FORMAT } from './sync-limits';
 
@@ -9,7 +10,6 @@ export type V1Keys = Readonly<Record<V1Section, string>>;
 export type V1Parsers = Readonly<Record<V1Section, (raw: unknown) => unknown>>;
 
 export const V1_SECTIONS: readonly V1Section[] = ['route', 'lab', 'campaign', 'systems'];
-export const ARCHIVE_PREFIX = 'taller-v1-importado:';
 const IMPORTED_MARK_KEY = 'taller-v1-importado-marca';
 const EXPORT_ONLY_KEYS = ['lab', 'campaign', 'systems', 'exportedAt'];
 
@@ -221,10 +221,6 @@ export function exportImportBody(
   };
 }
 
-export function archiveKey(userId: number): string {
-  return `${ARCHIVE_PREFIX}${userId}`;
-}
-
 // Null when there is an archive that cannot be read: writing over it would discard what it holds.
 function archivedImports(storage: StorageLike, userId: number): unknown[] | null {
   const text = readText(storage, archiveKey(userId));
@@ -246,6 +242,11 @@ function writeArchive(storage: StorageLike, userId: number, imports: unknown[]):
   } catch {
     return false;
   }
+}
+
+function appendToArchive(storage: StorageLike, userId: number, added: unknown): boolean {
+  const imports = archivedImports(storage, userId);
+  return imports !== null && writeArchive(storage, userId, [...imports, added]);
 }
 
 // From the first import that may have reached the server, the v1 keys belong to that account: a tab
@@ -319,9 +320,10 @@ export function archiveV1(
     {},
     ...sections.map((section) => section.entries),
   );
-  const imports = archivedImports(storage, userId);
+  // A shared computer keeps no copy: the server holds the text that was sent.
   const written =
-    imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
+    readText(storage, sharedModeKey(userId)) === '1' ||
+    appendToArchive(storage, userId, { ...entry, entries });
   if (written) {
     for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   }

@@ -4,10 +4,16 @@ import { MILESTONE_IDS, parseRouteProgress, ROUTE_PROGRESS_KEY } from '../../ent
 import { sessionStore } from '../../entities/session';
 import { SYSTEMS_PROGRESS_KEY, systemsEngine } from '../../entities/systems-workshop';
 import {
+  COPY_KEY,
+  QUEUE_KEY,
+  spacePrefix,
   blankSnapshot,
+  archiveKey,
   createMemoryStorage,
   createProgressSync,
   createSpaceStorage,
+  createTabStorage,
+  mergeSpace,
   createSyncTransport,
   readV1Candidate,
   sharedModeKey,
@@ -15,15 +21,23 @@ import {
   sweepSpaces,
   type EnumerableStorage,
   type ProgressSyncEngine,
+  type SignOutChoice,
+  type SpaceStorage,
   type StorageMode,
   type V1Keys,
   type V1Parsers,
 } from '../../features/progress-sync';
 import { bindProgressStorage } from '../../shared/lib/progress-storage';
+import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
 import { publishedVersion } from './content-version';
 import { createProgressContext } from './progress-context';
+import {
+  REMEMBERED_ACCOUNT_KEY,
+  forgetRememberedAccount,
+  rememberAccount,
+} from './remembered-account';
 import { progressStores } from './store-adapters';
 
 export const V1_KEYS: V1Keys = {
@@ -35,13 +49,42 @@ export const V1_KEYS: V1Keys = {
 
 export interface ProgressEnvironment {
   localStorage(): EnumerableStorage | null;
-  listen(engine: ProgressSyncEngine): void;
+  sessionStorage(): EnumerableStorage | null;
+  listen(engine: ProgressSyncEngine, userId: number): void;
   now(): number;
 }
 
 export function chooseMode(local: EnumerableStorage | null, userId: number): StorageMode {
   if (local === null) return 'blocked';
   return local.getItem(sharedModeKey(userId)) === '1' ? 'shared' : 'browser';
+}
+
+// The tabs of an account share its space: this is what another one did to it.
+function followOtherTab(
+  engine: ProgressSyncEngine,
+  userId: number,
+  { key, oldValue, newValue }: StorageEvent,
+  local: EnumerableStorage | null,
+): void {
+  const space = spacePrefix(userId);
+  if (key === space + COPY_KEY || key === space + QUEUE_KEY) engine.onSpaceChanged();
+  if (key === sharedModeKey(userId) && newValue === '1') engine.onSharedElsewhere();
+  const accountLeft = key === REMEMBERED_ACCOUNT_KEY && oldValue === String(userId);
+  // Turning the shared computer on forgets the account too, and this document goes on in memory.
+  if (accountLeft && newValue !== oldValue && chooseMode(local, userId) !== 'shared')
+    reloadDocument();
+}
+
+// A document that found the browser full went on in the memory of the tab: what it holds goes back
+// when it fits, and the tab goes on in memory while it does not.
+function takeBackFromTab(
+  tab: EnumerableStorage,
+  local: EnumerableStorage,
+  userId: number,
+): StorageMode {
+  if (mergeSpace(tab, local, userId)) return 'browser';
+  mergeSpace(local, tab, userId, 'keep');
+  return 'blocked';
 }
 
 export const browserEnvironment: ProgressEnvironment = {
@@ -54,7 +97,19 @@ export const browserEnvironment: ProgressEnvironment = {
       return null;
     }
   },
-  listen(engine) {
+  sessionStorage() {
+    try {
+      const storage = window.sessionStorage;
+      storage.getItem(sharedModeKey(0));
+      return storage;
+    } catch {
+      return null;
+    }
+  },
+  listen(engine, userId) {
+    window.addEventListener('storage', (event) =>
+      followOtherTab(engine, userId, event, browserEnvironment.localStorage()),
+    );
     window.addEventListener('online', () => engine.onOnline());
     window.addEventListener('pagehide', () => engine.onPageHide());
     document.addEventListener('visibilitychange', () => {
@@ -75,8 +130,28 @@ const v1Parsers: V1Parsers = {
 let engine: ProgressSyncEngine | null = null;
 let space = createSpaceStorage(0, createMemoryStorage());
 
+// «No es mío» holds for the visit: each page of the workshop is another document.
+const declinedKey = (userId: number): string => `taller-v1-ajeno:${userId}`;
+let declineV1: () => void = () => undefined;
+
+function rememberingTheRefusal(created: ProgressSyncEngine): ProgressSyncEngine {
+  return {
+    ...created,
+    answerImport(yes) {
+      const question = created.state.getState().importQuestion;
+      if (!yes && question?.stage === 'offer') declineV1();
+      return created.answerImport(yes);
+    },
+  };
+}
+
 export function appProgressSync(): ProgressSyncEngine {
-  engine ??= createProgressSync({
+  engine ??= rememberingTheRefusal(createEngine());
+  return engine;
+}
+
+function createEngine(): ProgressSyncEngine {
+  return createProgressSync({
     transport: createSyncTransport({
       client: apiClient,
       fetch: (input, init) => window.fetch(input, init),
@@ -97,21 +172,90 @@ export function appProgressSync(): ProgressSyncEngine {
     },
     randomFill: (bytes) => crypto.getRandomValues(bytes),
   });
-  return engine;
 }
 
-export async function bootProgressSync(
+// The stores never open over the v1 keys: without an account space they keep what they hold here.
+export function bindWithoutAccount(): void {
+  bindProgressStorage({ storage: createMemoryStorage(), persistence: () => 'blocked' });
+}
+
+// Leaves the space of the account where this document keeps it, with what others left of it.
+function openAccountSpace(
+  environment: ProgressEnvironment,
+  local: EnumerableStorage | null,
+  userId: number,
+): { readonly mode: StorageMode; readonly tab: EnumerableStorage } {
+  const tab = createTabStorage(environment.sessionStorage());
+  let mode = chooseMode(local, userId);
+  if (mode === 'browser' && local !== null) {
+    sweepSpaces(local, userId, environment.now());
+    rememberAccount(local, userId);
+    mode = takeBackFromTab(tab, local, userId);
+  } else forgetRememberedAccount(local);
+  // Another tab may have written the space again: the queue is sent from memory.
+  if (mode === 'shared' && local !== null) {
+    mergeSpace(local, tab, userId);
+    local.removeItem(archiveKey(userId));
+  }
+  const initial = mode === 'browser' && local !== null ? local : tab;
+  space = createSpaceStorage(userId, initial, tab, ...(local === null ? [] : [local]));
+  return { mode, tab };
+}
+
+function chooseSharedComputer(
+  local: EnumerableStorage,
+  account: {
+    readonly space: SpaceStorage;
+    readonly tab: EnumerableStorage;
+    readonly userId: number;
+  },
+): void {
+  const save = (): void => local.setItem(sharedModeKey(account.userId), '1');
+  try {
+    save();
+  } catch {
+    // A full browser: the space goes to the memory of the tab first, which makes room.
+    account.space.switchBacking(account.tab);
+    mergeSpace(local, account.tab, account.userId);
+    save();
+  }
+  forgetRememberedAccount(local);
+}
+
+let booting: Promise<void> = Promise.resolve();
+let running = false;
+let signingOut = false;
+
+// Waits for a boot on its way and says whether the engine runs.
+export async function bootedProgressSync(): Promise<boolean> {
+  await booting.catch(() => undefined);
+  return running;
+}
+
+// False when there is no running engine to tell.
+export function endRunningProgressSync(choice: SignOutChoice): boolean {
+  if (!running) return false;
+  // What the views still save on the way out stays in this document, not in the tab.
+  signingOut = true;
+  appProgressSync().afterSignOut(choice);
+  return true;
+}
+
+export function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,
 ): Promise<void> {
+  booting = prepareProgressSync(userId, environment);
+  return booting;
+}
+
+async function prepareProgressSync(
+  userId: number,
+  environment: ProgressEnvironment,
+): Promise<void> {
   const sync = appProgressSync();
   const local = environment.localStorage();
-  const mode = chooseMode(local, userId);
-  if (mode === 'browser' && local !== null) sweepSpaces(local, userId, environment.now());
-  space = createSpaceStorage(
-    userId,
-    mode === 'browser' && local !== null ? local : createMemoryStorage(),
-  );
+  const { mode, tab } = openAccountSpace(environment, local, userId);
   bindProgressStorage({
     storage: space,
     persistence: () => {
@@ -119,6 +263,8 @@ export async function bootProgressSync(
       return current === 'browser' ? 'browser' : current === 'blocked' ? 'blocked' : 'memory';
     },
   });
+  declineV1 = () => tab.setItem(declinedKey(userId), '1');
+  const offersV1 = local !== null && tab.getItem(declinedKey(userId)) === null;
   const contentVersion = publishedVersion() ?? sessionStore.getState().contentVersion ?? '';
   await sync.boot({
     userId,
@@ -126,20 +272,22 @@ export async function bootProgressSync(
     space,
     context: createProgressContext(getContent(), contentVersion, blankSnapshot, MILESTONE_IDS),
     v1: {
-      candidate: local === null ? null : readV1Candidate(local, V1_KEYS, userId),
+      candidate: offersV1 ? readV1Candidate(local, V1_KEYS, userId) : null,
       keys: V1_KEYS,
       parsers: v1Parsers,
       storage: local ?? createMemoryStorage(),
     },
-    createMemory: createMemoryStorage,
+    createMemory: () => (signingOut ? createMemoryStorage() : tab),
     rememberSharedMode(shared) {
-      if (shared) local?.setItem(sharedModeKey(userId), '1');
-      else local?.removeItem(sharedModeKey(userId));
+      if (local === null) return;
+      if (shared) chooseSharedComputer(local, { space, tab, userId });
+      else local.removeItem(sharedModeKey(userId));
     },
   });
   sync.start();
+  running = true;
   shareProgressSync(sync);
-  environment.listen(sync);
+  environment.listen(sync, userId);
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
     if (state.user !== previous.user && state.user?.id === userId) sync.resume();

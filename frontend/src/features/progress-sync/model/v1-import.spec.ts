@@ -192,6 +192,22 @@ describe('archiveV1 (FR-072)', () => {
     });
   });
 
+  it('writes no archive on a shared computer, and removes what was imported', () => {
+    const storage = storageWith({
+      'taller-learning-v1': '{"version":1}',
+      'taller-v2-compartida:41': '1',
+    });
+    const sent = { texts: { route: '{"version":1}' }, summary: summarizeLab(null) };
+    const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+
+    expect(keysWithPrefix(storage, '')).toEqual([
+      'taller-v2-compartida:41',
+      'taller-v1-importado-marca',
+    ]);
+  });
+
   it('archives what was sent and leaves what another tab wrote afterwards', () => {
     const storage = storageWith({
       'taller-learning-v1': '{"version":1,"completed":["rust-1-1"]}',
