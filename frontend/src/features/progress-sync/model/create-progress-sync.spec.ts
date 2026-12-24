@@ -1453,6 +1453,61 @@ describe('the clock of the device set right with changes still queued', () => {
     expect(datesOf(since())).toEqual([[typedAt]]);
   });
 
+  // The offset measured with a slow network is off by up to half a request.
+  it('moves nothing after a short sleep measured over a slow network', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(150_000);
+    Object.assign(server, { ahead: 3 * HOUR - 35_000, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  // The wall clock jumped by both; only what the server sees differently was a correction.
+  it('moves by what the clock was set when the device also slept', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(5 * HOUR);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt + 3 * HOUR]]);
+  });
+
+  it('moves nothing when the server moved by more than the clock jumped', async () => {
+    const { engine, clock, server, typedAt, since } = await typedOffline();
+    clock.jump(3 * 60_000);
+    Object.assign(server, { ahead: 0, online: true });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(since())).toEqual([[], [typedAt]]);
+  });
+
+  it('moves nothing when the server never said the time before', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'offline' } }));
+    markStep(local, 'rust-1-1');
+    const typedAt = clock.scheduler.now();
+    await clock.advance(2_000);
+    clock.jump(5 * HOUR);
+    network.sends.push((envelope) => {
+      const outcome = upToDate(envelope);
+      if (outcome.kind !== 'answered') return outcome;
+      const serverTime = new Date(Date.parse(envelope.sentAt) + 3 * HOUR).toISOString();
+      return { ...outcome, response: { ...outcome.response, serverTime } };
+    });
+
+    engine.onOnline();
+    await clock.advance(10 * 60_000);
+
+    expect(datesOf(network.calls.sends.slice(-1))).toEqual([[typedAt]]);
+  });
+
   it('does not ask first for a small adjustment of the clock', async () => {
     const { engine, clock, server, typedAt, since } = await typedOffline();
     clock.jump(60_000);

@@ -219,6 +219,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // Counts the own «Borrar todo»: an answer to a request made before the last one says nothing.
   let resets = 0;
   let lastContactAt = 0;
+  // Whether `copy.clockOffsetMs` is a measure, not the 0 of a new copy.
+  let offsetKnown = false;
   let sending: Promise<void> | null = null;
 
   const patch = (partial: Partial<ProgressSyncState>): void => state.setState(partial);
@@ -275,7 +277,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const next = stampEpochs(before, changed, epochOfNow());
     const known = new Set(before.operations.map((operation) => operation.id));
     const added = next.operations.filter((operation) => !known.has(operation.id));
-    clock.note(added, copy.clockOffsetMs);
+    clock.note(added, offsetKnown ? copy.clockOffsetMs : null);
     if (!writeRecord(opened().space, QUEUE_KEY, next)) {
       moveToMemory('blocked');
       writeRecord(opened().space, QUEUE_KEY, next);
@@ -687,6 +689,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     lastContactAt = scheduler.now();
     schedule.answered();
     const offset = Date.parse(response.serverTime) - sentAtMs;
+    offsetKnown = true;
     copy = {
       ...copy,
       epoch: response.epoch,
@@ -901,6 +904,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     patch({ mode: options.mode });
     const stored = readCopy(options.space, options.userId);
     copy = stored ?? blankCopy(options.userId);
+    offsetKnown = copy.clockOffsetMs !== 0;
     epochKnown = stored !== null;
     copyStored = stored !== null;
     epochCopy = readEpochCopy(options.space);
