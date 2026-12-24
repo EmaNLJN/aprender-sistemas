@@ -486,10 +486,8 @@ test('after a reset with no answer, confirming again uses the new epoch and only
   await expect(method.confirmation.getByRole('alert')).toContainText(RESET_UNKNOWN);
   expect(await browserKeys(storage)).toEqual(before);
 
-  api.reply(READ, {
-    status: 200,
-    json: { userId: STUDENT.id, epoch: 2, revision: 1, resetAt: '2026-03-04T05:06:07.000Z' },
-  });
+  // The lost answer was of a reset that the server did apply.
+  api.progressOf(STUDENT.id).reset(1, '2026-03-04T05:06:07.000Z');
   await method.confirmReset().click();
   await expect(shell.toast).toHaveText(RESET_DONE);
   expect(api.callsTo(RESET).map((call) => call.body)).toEqual([
