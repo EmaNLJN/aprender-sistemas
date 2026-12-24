@@ -71,11 +71,13 @@ export function readingOf(
   copy: ContentCopy,
   origin: Exclude<ReadingOrigin, 'server'>,
   confirmedAt: string,
+  copyMark: string | null,
 ): ContentReading {
   return {
     version: copy.version,
     origin,
     confirmedAt,
+    copyMark,
     portions: PORTION_NAMES.map((name) => ({
       name,
       version: copy.version,

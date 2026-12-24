@@ -27,7 +27,7 @@ function afterPublish(reading: ContentReading): void {
     showCopyNotice(reading.confirmedAt);
     return;
   }
-  void contentCopies.write(copyOf(reading)).then(announceCopySaved);
+  void contentCopies.write(copyOf(reading), reading.copyMark).then(announceCopySaved);
 }
 
 export const contentGate = createContentGate({

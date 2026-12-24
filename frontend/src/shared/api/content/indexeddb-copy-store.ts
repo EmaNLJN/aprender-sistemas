@@ -1,9 +1,10 @@
-import type { ContentCopy, ContentCopyStore } from './content-copy';
+import type { ContentCopy, ContentCopyStore, StoredCopy } from './content-copy';
 
 export const COPY_DATABASE = 'taller-contenido';
 export const COPY_DATABASE_VERSION = 1;
 export const COPY_OBJECT_STORE = 'copia';
 export const COPY_KEY = 'ultima';
+export const COPY_MARK_KEY = 'marca';
 
 export interface IndexedDbCopyStoreOptions {
   readonly factory: () => IDBFactory | undefined;
@@ -34,14 +35,60 @@ function settleWithin<T>(
   });
 }
 
+function markOf(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+// Without room for the new mark it still deletes: a stale copy is worse than a stale mark.
+function forget(store: IDBObjectStore): string | null {
+  store.delete(COPY_KEY);
+  const mark = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  try {
+    store.put(mark, COPY_MARK_KEY);
+    return mark;
+  } catch {
+    return null;
+  }
+}
+
+function readCopy(store: IDBObjectStore): () => StoredCopy {
+  const record = store.get(COPY_KEY);
+  const mark = store.get(COPY_MARK_KEY);
+  return () => ({ record: record.result ?? null, mark: markOf(mark.result) });
+}
+
+function writeCopy(copy: ContentCopy, expected: string | null) {
+  return (store: IDBObjectStore, transaction: IDBTransaction): (() => boolean) => {
+    let written = false;
+    const current = store.get(COPY_MARK_KEY);
+    current.onsuccess = () => {
+      if (markOf(current.result) !== expected) {
+        forget(store);
+        return;
+      }
+      try {
+        store.put(copy, COPY_KEY);
+        written = true;
+      } catch {
+        transaction.abort();
+      }
+    };
+    return () => written;
+  };
+}
+
+function clearCopy(store: IDBObjectStore): () => string | null {
+  const mark = forget(store);
+  return () => mark;
+}
+
 export function createIndexedDbCopyStore({
   factory,
   limitMs,
 }: IndexedDbCopyStoreOptions): ContentCopyStore {
   function run<T>(
     mode: IDBTransactionMode,
-    operate: (store: IDBObjectStore) => IDBRequest,
-    resultOf: (request: IDBRequest) => T,
+    operate: (store: IDBObjectStore, transaction: IDBTransaction) => () => T,
     fallback: T,
   ): Promise<T> {
     return settleWithin(limitMs, fallback, (finish) => {
@@ -60,10 +107,10 @@ export function createIndexedDbCopyStore({
         const database = opening.result;
         try {
           const transaction = database.transaction(COPY_OBJECT_STORE, mode);
-          const request = operate(transaction.objectStore(COPY_OBJECT_STORE));
+          const result = operate(transaction.objectStore(COPY_OBJECT_STORE), transaction);
           transaction.oncomplete = () => {
             database.close();
-            finish(resultOf(request));
+            finish(result());
           };
           transaction.onabort = () => {
             database.close();
@@ -78,26 +125,8 @@ export function createIndexedDbCopyStore({
   }
 
   return {
-    read: () =>
-      run<unknown>(
-        'readonly',
-        (store) => store.get(COPY_KEY),
-        (request) => request.result ?? null,
-        null,
-      ),
-    write: (copy: ContentCopy) =>
-      run(
-        'readwrite',
-        (store) => store.put(copy, COPY_KEY),
-        () => true,
-        false,
-      ),
-    clear: () =>
-      run(
-        'readwrite',
-        (store) => store.delete(COPY_KEY),
-        () => true,
-        false,
-      ),
+    read: () => run('readonly', readCopy, { record: null, mark: null }),
+    write: (copy, mark) => run('readwrite', writeCopy(copy, mark), false),
+    clear: () => run('readwrite', clearCopy, null),
   };
 }

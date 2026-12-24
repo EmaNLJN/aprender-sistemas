@@ -13,7 +13,7 @@ export { PORTION_NAMES, SYSTEMS_DOMAINS, findPortionProblem } from './portions';
 export type { PortionName, PortionProblem, SystemsDomain } from './portions';
 export { PORTION_RESOURCES } from './portion-resources';
 export { COPY_FORMAT, copyOf, readingOf, usableCopy } from './content-copy';
-export type { ContentCopy, ContentCopyStore, CopiedPortion } from './content-copy';
+export type { ContentCopy, ContentCopyStore, CopiedPortion, StoredCopy } from './content-copy';
 export { createApiContentSource, MAX_ROUNDS } from './api-content-source';
 export type {
   ApiContentSourceOptions,

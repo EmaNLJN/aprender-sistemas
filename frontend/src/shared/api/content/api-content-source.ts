@@ -1,3 +1,4 @@
+import { isPlainObject } from '../../lib/is-plain-object';
 import { retryDelayMs, wait } from '../../lib/wait';
 import {
   readingOf,
@@ -51,6 +52,11 @@ type RoundOutcome =
   | { readonly kind: 'complete'; readonly portions: readonly ServedPortion[] }
   | { readonly kind: 'version-changed' }
   | Problem;
+
+interface StoredState {
+  readonly copy: ContentCopy | null;
+  readonly mark: string | null;
+}
 
 interface AttemptState {
   rounds: number;
@@ -199,29 +205,44 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
     return { kind: 'complete', portions };
   }
 
-  async function readStoredCopy(): Promise<ContentCopy | null> {
-    const record = await options.copies.read();
-    if (record === null) return null;
+  async function readStoredCopy(): Promise<StoredState> {
+    const { record, mark } = await options.copies.read();
+    if (record === null) return { copy: null, mark };
     const copy = usableCopy(record);
-    if (copy === null) await options.copies.clear();
-    return copy;
+    if (copy === null) return { copy, mark: await options.copies.clear() };
+    return { copy, mark };
   }
 
-  function fallBack(copy: ContentCopy | null, failure: ContentFailureKind): ContentReading {
-    if (copy === null || !options.mayUseCopy()) throw new ContentLoadError(failure);
-    return readingOf(copy, 'offline-copy', copy.confirmedAt);
+  // Clears the old copy and says which mark the new one is written with. A clear made elsewhere
+  // since the round began keeps the stale mark, so nothing is saved (FR-021), unless what that tab
+  // left is this very version.
+  async function replaceStoredCopy(
+    version: string,
+    roundMark: string | null,
+  ): Promise<string | null> {
+    const { record, mark } = await options.copies.read();
+    const sameVersionSaved = isPlainObject(record) && record.version === version;
+    const clearedMark = await options.copies.clear();
+    return mark === roundMark || sameVersionSaved ? clearedMark : roundMark;
+  }
+
+  function fallBack(stored: StoredState, failure: ContentFailureKind): ContentReading {
+    if (stored.copy === null || !options.mayUseCopy()) throw new ContentLoadError(failure);
+    return readingOf(stored.copy, 'offline-copy', stored.copy.confirmedAt, stored.mark);
   }
 
   async function settleRound(
     round: RoundOutcome,
     version: string,
-    copy: ContentCopy | null,
+    stored: StoredState,
     state: AttemptState,
   ): Promise<ContentReading | null> {
     switch (round.kind) {
-      case 'complete':
-        await options.copies.clear();
-        return { version, origin: 'server', confirmedAt: stamp(), portions: round.portions };
+      case 'complete': {
+        const copyMark = await replaceStoredCopy(version, stored.mark);
+        const { portions } = round;
+        return { version, origin: 'server', confirmedAt: stamp(), portions, copyMark };
+      }
       case 'unauthorized':
         if (state.signedInAgain) throw new ContentLoadError('status', '401');
         state.signedInAgain = true;
@@ -230,29 +251,31 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
       case 'forbidden':
         throw new ContentLoadError('access', '403');
       case 'failed':
-        return fallBack(copy, round.failure);
+        return fallBack(stored, round.failure);
       case 'version-changed':
         state.rounds += 1;
-        return state.rounds < MAX_ROUNDS ? null : fallBack(copy, 'version');
+        return state.rounds < MAX_ROUNDS ? null : fallBack(stored, 'version');
     }
   }
 
   return {
     async read(names, { signal }) {
-      let storedCopy = readStoredCopy();
+      // Read before the session, so whatever that read forgets changes the mark.
+      let pending = readStoredCopy();
       const state: AttemptState = { rounds: 0, signedInAgain: false };
       for (;;) {
         const session = await options.readSession({ signal });
-        const copy = await storedCopy;
-        if (session.kind === 'unreachable') return fallBack(copy, session.failure);
-        if (session.contentVersion === null) return fallBack(copy, 'status');
+        const stored = await pending;
+        const { copy, mark } = stored;
+        if (session.kind === 'unreachable') return fallBack(stored, session.failure);
+        if (session.contentVersion === null) return fallBack(stored, 'status');
         if (copy?.version === session.contentVersion)
-          return readingOf(copy, 'confirmed-copy', stamp());
+          return readingOf(copy, 'confirmed-copy', stamp(), mark);
         const round = await fetchRound(names, session.contentVersion, copy, signal);
-        const reading = await settleRound(round, session.contentVersion, copy, state);
+        const reading = await settleRound(round, session.contentVersion, stored, state);
         if (reading !== null) return reading;
         // Read again: the session that follows may have forgotten it (FR-021).
-        storedCopy = readStoredCopy();
+        pending = readStoredCopy();
       }
     },
   };
