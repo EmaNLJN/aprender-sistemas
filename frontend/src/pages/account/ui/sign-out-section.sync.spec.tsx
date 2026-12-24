@@ -276,6 +276,33 @@ describe('the question of «Salir» while the engine goes on', () => {
     expect(section.reloadDocument).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['the server refused them', { rejectedCount: 2 }],
+    [
+      'the progress was erased elsewhere',
+      { epochChange: { resetAt: null, ownReset: false, copy: null } },
+    ],
+  ])('stays open when the queue empties because %s', async (_name, lost) => {
+    const section = renderSignOut();
+    await section.leave();
+    await section.finishFlush(left());
+
+    await act(async () => section.store.setState({ ...lost, status: 'synced', unsentCount: 0 }));
+
+    expect(question()).not.toBeNull();
+    expect(section.events).toEqual(['flush']);
+  });
+
+  it('leaves by itself over what was refused before asking', async () => {
+    const section = renderSignOut({ rejectedCount: 1 });
+    await section.leave();
+    await section.finishFlush(left());
+
+    await act(async () => section.store.setState({ status: 'synced', unsentCount: 0 }));
+
+    expect(section.events).toEqual(['flush', 'logout']);
+  });
+
   it('stays as asked when the engine never ran', async () => {
     const section = renderSignOut({ status: null, unsentCount: 0 });
     await section.leave();

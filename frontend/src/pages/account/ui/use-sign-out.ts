@@ -60,9 +60,11 @@ function asItStands(
 
 // Everything arrived, so the sign-out goes on as the person asked. With another account in the
 // session, what waits in the browser is safe: the sign-out gets its 409, which says so.
-function nothingToAsk({ accountMismatch, mode, status, unsentCount }: ProgressSyncState): boolean {
-  if (accountMismatch !== null) return mode === 'browser';
-  return status === 'synced' && unsentCount === 0;
+function nothingToAsk(asked: ProgressSyncState, now: ProgressSyncState): boolean {
+  if (now.accountMismatch !== null) return now.mode === 'browser';
+  // A refusal and an erasure elsewhere empty the queue too, and then nothing arrived.
+  const lost = now.rejectedCount > asked.rejectedCount || now.epochChange !== asked.epochChange;
+  return now.status === 'synced' && now.unsentCount === 0 && !lost;
 }
 
 // Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
@@ -86,13 +88,15 @@ const useSignOut = ({
   const engine = useEngineState(sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const interruptedRef = useRef(false);
+  const askedAtRef = useRef<ProgressSyncState | null>(null);
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
   useEffect(
     () =>
       sync?.state.subscribe((state) => {
-        if (nothingToAsk(state)) answer('keep');
+        const asked = askedAtRef.current;
+        if (asked !== null && nothingToAsk(asked, state)) answer('keep');
       }),
     [sync, answer],
   );
@@ -104,6 +108,7 @@ const useSignOut = ({
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
     const interrupting = isAwayFrom(buttonRef.current);
     interruptedRef.current = interrupting;
+    askedAtRef.current = sync?.state.getState() ?? null;
     return ask({ left, downloadable, interrupting });
   };
 
