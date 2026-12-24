@@ -1,0 +1,2 @@
+ssl_certificate /run/taller-tls/tls.crt;
+ssl_certificate_key /run/taller-tls/tls.key;

@@ -1,0 +1,34 @@
+map $scheme $hsts_value { https "max-age=${HSTS_MAX_AGE}"; default ""; }
+
+# Mozilla "intermediate" 6.0 (research.md, R6). In http{} so the default server applies them too.
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+ssl_prefer_server_ciphers off;
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
+ssl_session_timeout 1d;
+ssl_session_cache shared:SSL:10m;
+ssl_session_tickets off;
+
+server {
+    listen 8443 ssl default_server;
+    ssl_reject_handshake on;
+    return 421;
+}
+
+server {
+    listen 8080 default_server;
+    return 444;
+}
+
+server {
+    listen 8080;
+    server_name ${TALLER_DOMAIN};
+    access_log /dev/stdout api;
+    location / { return 301 https://${TALLER_DOMAIN}$request_uri; }
+}
+
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+    location = /healthz { default_type text/plain; return 200 'ok\n'; }
+}

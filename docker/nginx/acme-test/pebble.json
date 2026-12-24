@@ -1,0 +1,18 @@
+{
+  "pebble": {
+    "listenAddress": "0.0.0.0:14000",
+    "managementListenAddress": "0.0.0.0:15000",
+    "certificate": "test/certs/localhost/cert.pem",
+    "privateKey": "test/certs/localhost/key.pem",
+    "httpPort": 8080,
+    "tlsPort": 8443,
+    "ocspResponderURL": "",
+    "externalAccountBindingRequired": false,
+    "profiles": {
+      "default": {
+        "description": "Short-lived, so acme-check.sh sees renewals in minutes",
+        "validityPeriod": 180
+      }
+    }
+  }
+}

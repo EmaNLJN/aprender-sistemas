@@ -1,0 +1,11 @@
+acme_shared_zone zone=ngx_acme_shared:1m;
+
+acme_issuer letsencrypt {
+    uri ${ACME_DIRECTORY_URL};
+    contact ${ACME_CONTACT};
+    challenge ${ACME_CHALLENGE};
+    state_path /var/lib/taller/acme;
+    accept_terms_of_service;
+    ${ACME_PROFILE_LINE}
+    ${ACME_TRUSTED_CA_LINE}
+}
