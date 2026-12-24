@@ -1775,6 +1775,18 @@ describe('an operation of this tab that another one wrote over', () => {
     expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
   });
 
+  it('is not written back by a later change, after the space was cleared', async () => {
+    const { local, backing } = await booted();
+    reflect(local, 'Lo mío');
+    backing.removeItem(QUEUE);
+    backing.removeItem(COPY);
+
+    markStep(local, 'rust-1-1');
+    markStep(local, 'rust-1-2');
+
+    expect(queuedIn(backing).map(({ type }) => type)).toEqual(['route.mark', 'route.mark']);
+  });
+
   it('goes to the memory of this tab when another chose the shared computer', async () => {
     const { engine, local, backing } = await booted();
     reflect(local, 'Lo mío');
@@ -1784,6 +1796,99 @@ describe('an operation of this tab that another one wrote over', () => {
 
     expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 1 });
     expect(keysWithPrefix(backing, 'taller-v2:41')).not.toContain(QUEUE);
+  });
+});
+
+// The copy is what grows with the account; between reading the queue and writing it nothing may
+// take longer because of it, or the other tab writes in the gap.
+describe('the gap between reading the queue and writing it', () => {
+  it('has no read of the copy in it', async () => {
+    const { local, backing } = await booted();
+    const calls: string[] = [];
+    const { getItem, setItem } = backing;
+    backing.getItem = (key) => {
+      calls.push(`read ${key}`);
+      return getItem(key);
+    };
+    backing.setItem = (key, value) => {
+      calls.push(`write ${key}`);
+      setItem(key, value);
+    };
+
+    markStep(local, 'rust-1-1');
+
+    const written = calls.indexOf('write taller-v2:41:cola');
+    const read = calls.lastIndexOf('read taller-v2:41:cola', written);
+    expect(read).toBeGreaterThan(-1);
+    expect(calls.slice(read, written)).not.toContain('read taller-v2:41:copia');
+  });
+});
+
+// «Borrar todo» in another tab while a slow request of this one is on its way.
+describe('an answer of an epoch already left behind', () => {
+  const COPY = 'taller-v2:41:copia';
+  const QUEUE = 'taller-v2:41:cola';
+
+  async function answeredAfter(elsewhere: (backing: EnumerableStorage) => void) {
+    const setup = await booted();
+    const { network, clock, local, backing } = setup;
+    network.sends.push((envelope) => {
+      elsewhere(backing);
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'Borrado', at: T1 } })],
+      });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+    return setup;
+  }
+
+  it('writes nothing of it, once the copy says a newer epoch', async () => {
+    const { local, backing } = await answeredAfter((backing) =>
+      backing.setItem(COPY, JSON.stringify({ ...blankCopy(USER_ID), epoch: 2 })),
+    );
+
+    expect(local.snapshot.lab.records).toEqual({});
+    expect(JSON.parse(backing.getItem(COPY)!).epoch).toBe(2);
+  });
+
+  it('writes nothing of it, when the other tab has just cleared the space', async () => {
+    const { local, backing } = await answeredAfter((backing) => {
+      backing.removeItem(COPY);
+      backing.removeItem(QUEUE);
+    });
+
+    expect(local.snapshot.lab.records).toEqual({});
+    expect(keysWithPrefix(backing, 'taller-v2:41')).toEqual([]);
+  });
+});
+
+// The other tab chose «computadora compartida»; its clearing may be noticed before its choice.
+describe('a tab with changes not sent, when another one leaves the browser', () => {
+  it('keeps them on screen and takes them to its memory', async () => {
+    const { engine, network, clock, local, backing } = await booted();
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({
+        exercises: [exerciseRowFactory.build({ reflection: { text: 'La vieja', at: T1 } })],
+      });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    local.edit('lab', (lab) => (lab.records['rust-01'] = { reflection: 'La nueva' }));
+    for (const key of keysWithPrefix(backing, 'taller-v2:41')) backing.removeItem(key);
+
+    engine.onSpaceChanged();
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('La nueva');
+    engine.onSharedElsewhere();
+
+    expect(engine.state.getState()).toMatchObject({ mode: 'shared', unsentCount: 1 });
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('La nueva');
   });
 });
 
@@ -1800,15 +1905,33 @@ describe('who sends what is queued', () => {
   };
   const queue = JSON.stringify({ format: 1, touchedAt: T1, operations: [theirs] });
 
-  it('leaves to the other tab what it queued, and sends it 10 s later as a backup', async () => {
+  it('leaves to the other tab what it queued, and sends it 15 s later as a backup', async () => {
     const { engine, network, clock, backing } = await booted();
     backing.setItem(QUEUE, queue);
     engine.onSpaceChanged();
 
-    await clock.advance(9_999);
+    await clock.advance(14_999);
     expect(network.calls.sends).toEqual([]);
     await clock.advance(1);
     expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[theirs]]);
+  });
+
+  it('counts those 15 s from the last change of the other tab', async () => {
+    const { engine, network, clock, backing } = await booted();
+    backing.setItem(QUEUE, queue);
+    engine.onSpaceChanged();
+    await clock.advance(10_000);
+    const next = { ...theirs, id: 'next', itemKey: 'rust-1-1' };
+    backing.setItem(
+      QUEUE,
+      JSON.stringify({ format: 1, touchedAt: T1, operations: [theirs, next] }),
+    );
+    engine.onSpaceChanged();
+
+    await clock.advance(14_999);
+    expect(network.calls.sends).toEqual([]);
+    await clock.advance(1);
+    expect(network.calls.sends[0].operations).toHaveLength(2);
   });
 
   it('sends nothing for it when the other tab did in time', async () => {

@@ -4,8 +4,9 @@ export const MAX_BATCH_BYTES = 1_572_864;
 export const MAX_KEEPALIVE_BYTES = 61_440;
 export const ENVELOPE_OVERHEAD_BYTES = 512;
 export const REQUESTS_PER_MINUTE = 60;
-// What another tab queued is sent from this one only as a backup.
-export const BACKUP_SEND_MS = 10_000;
+// What another tab queued is sent from this one only as a backup, once that tab has been quiet for
+// longer than it takes to send its own.
+export const BACKUP_SEND_MS = 15_000;
 // Notices from another tab this close together are looked at once.
 export const NOTICE_BURST_MS = 100;
 export const MINUTE_MS = 60_000;

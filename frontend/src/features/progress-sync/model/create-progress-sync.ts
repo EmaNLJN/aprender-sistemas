@@ -195,9 +195,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   const own = createOwnOperations();
   // The queue was there when last looked at: gone now, another tab cleared the space.
   let queueSeen = false;
-  // What was queued before this document booted, and when what another tab queued since was seen.
+  // What was queued before this document booted, what another tab queued since, and when it last did.
   let leftovers: ReadonlySet<string> = new Set();
-  const theirsSince = new Map<string, number>();
+  const theirs = new Set<string>();
+  let theirsLastAt = 0;
+  // The copy as last parsed, by its text.
+  let parsedCopy: { text: string | null; record: CopyRecord | null } = { text: null, record: null };
   let backup: unknown = null;
   // Fields the server refused: the stores keep what was typed until it is typed again.
   const refusedFields = new Set<string>();
@@ -248,10 +251,25 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     at: nowIso(),
   });
 
-  function reasonsToBeMissing(): Reasons {
-    const { space, userId } = opened();
-    const stored = readCopy(space, userId);
-    const aside = readEpochCopy(space)?.operations ?? [];
+  function textOf(key: string): string | null {
+    try {
+      return opened().space.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  // Parsing it costs as much as the account holds: once for each text.
+  function storedCopy(): CopyRecord | null {
+    const text = textOf(COPY_KEY);
+    if (text !== parsedCopy.text) {
+      parsedCopy = { text, record: readCopy(opened().space, opened().userId) };
+    }
+    return parsedCopy.record;
+  }
+
+  function reasonsToBeMissing(stored: CopyRecord | null): Reasons {
+    const aside = readEpochCopy(opened().space)?.operations ?? [];
     return {
       epoch: stored?.epoch ?? (epochKnown ? copy.epoch : null),
       setAside: new Set(aside.map((operation) => operation.id)),
@@ -261,14 +279,18 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     };
   }
 
+  // Another tab took the queue away: signing out, «Borrar todo» or the shared computer.
+  const queueTakenAway = (): boolean => queueSeen && textOf(QUEUE_KEY) === null;
+
   // The queue as this document knows it should be: what is stored, plus what it queued and another
-  // tab wrote over.
-  function queueRecord(): QueueRecord {
-    const stored = readQueue(opened().space);
-    // Signing out and «Borrar todo» take the queue away: nothing of it goes back.
-    if (stored === null && queueSeen) own.clear();
-    queueSeen = stored !== null;
-    return own.restore(stored ?? blankQueue(new Date(scheduler.now())), reasonsToBeMissing);
+  // tab wrote over. The copy is read before the queue: nothing slow goes between it and a write.
+  function queueRecord(stored: CopyRecord | null = storedCopy()): QueueRecord {
+    const queued = readQueue(opened().space);
+    const blank = () => blankQueue(new Date(scheduler.now()));
+    // Nothing goes back over a queue that was taken away.
+    if (queued === null && queueTakenAway()) return blank();
+    queueSeen ||= queued !== null;
+    return own.restore(queued ?? blank(), () => reasonsToBeMissing(stored));
   }
 
   // Writes back at once what another tab wrote over.
@@ -300,8 +322,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   // The stored copy may be of an epoch this tab has not heard of: what is typed now belongs there.
-  function epochOfNow(): number | null {
-    const stored = readCopy(opened().space, opened().userId);
+  function epochOfNow(stored: CopyRecord | null): number | null {
     if (stored === null) return epochKnown ? copy.epoch : null;
     return epochKnown ? Math.max(stored.epoch, copy.epoch) : stored.epoch;
   }
@@ -312,9 +333,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   }
 
   function updateQueue(change: (record: QueueRecord) => QueueRecord): void {
-    const before = queueRecord();
+    const stored = storedCopy();
+    const epoch = epochOfNow(stored);
+    // What was queued before it was taken away is not brought back by writing again.
+    if (queueTakenAway()) own.clear();
+    const before = queueRecord(stored);
     const changed = { ...change(before), touchedAt: nowIso() };
-    const next = stampTyped(before, stampEpochs(before, changed, epochOfNow()), scheduler.now());
+    const next = stampTyped(before, stampEpochs(before, changed, epoch), scheduler.now());
     const known = new Set(before.operations.map((operation) => operation.id));
     const added = next.operations.filter((operation) => !known.has(operation.id));
     clock.note(added, offsetKnown ? copy.clockOffsetMs : null);
@@ -775,6 +800,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     return session !== null && !stopped && !outdated && !waitingForSignIn && free;
   }
 
+  const spaceTakenAway = (): boolean => queueTakenAway() && textOf(COPY_KEY) === null;
+
+  function leftBehind(epoch: number): boolean {
+    return spaceTakenAway() || Math.max(copy.epoch, storedCopy()?.epoch ?? 0) > epoch;
+  }
+
   async function send(batch: readonly Operation[], moreWaiting: boolean): Promise<void> {
     const { userId } = opened();
     const generation = resets;
@@ -790,19 +821,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
     // After «Salir» or another account, an answer must not write the space again.
     if (stopped) return;
-    if (generation !== resets) {
-      if (queueRecord().operations.length > 0) schedule.sendSoon();
+    // Another tab may have left this epoch behind while the request travelled, with a «Borrar todo»
+    // or by signing out: nothing of the answer is written then.
+    if (generation !== resets || leftBehind(sentEpoch)) {
+      lookAtSpace();
+      if (unsentOperations().length > 0) schedule.sendSoon();
       return;
     }
     over();
-    // Another tab already moved on from the epoch this request was refused for.
-    if (outcome.kind === 'failed' && outcome.failure.kind === 'epoch-mismatch') {
-      lookAtSpace();
-      if (copy.epoch > sentEpoch) {
-        schedule.sendSoon();
-        return;
-      }
-    }
     if (outcome.kind === 'answered') {
       handleAnswer(batch, outcome.response, sentAtMs, moreWaiting);
       return;
@@ -814,14 +840,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // Notes what another tab queued, to leave it to that tab for a while.
   function noteTheirs(): void {
     for (const { id } of currentOperations()) {
-      if (own.has(id) || leftovers.has(id) || theirsSince.has(id)) continue;
-      theirsSince.set(id, scheduler.now());
+      if (own.has(id) || leftovers.has(id) || theirs.has(id)) continue;
+      theirs.add(id);
+      theirsLastAt = scheduler.now();
     }
   }
 
   function isDue({ id }: Operation): boolean {
-    const since = theirsSince.get(id);
-    return own.has(id) || since === undefined || scheduler.now() - since >= BACKUP_SEND_MS;
+    return own.has(id) || !theirs.has(id) || scheduler.now() - theirsLastAt >= BACKUP_SEND_MS;
   }
 
   // What this tab may send now: what is due, and before it whatever of the same field waits, so the
@@ -839,13 +865,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // One timer for what is still left to its author.
   function sendAsBackup(held: readonly Operation[]): void {
     if (backup !== null || held.length === 0) return;
-    const first = Math.min(...held.map(({ id }) => theirsSince.get(id) as number));
     backup = scheduler.setTimeout(
       () => {
         backup = null;
         void flush(false);
       },
-      first + BACKUP_SEND_MS - scheduler.now(),
+      theirsLastAt + BACKUP_SEND_MS - scheduler.now(),
     );
   }
 
@@ -1080,11 +1105,17 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     }
   }
 
+  function followsSpace(): boolean {
+    return booted && !stopped && !erasing && state.getState().busy !== 'reset';
+  }
+
   function lookAtSpace(): void {
-    if (!booted || stopped || erasing || state.getState().busy === 'reset') return;
+    if (!followsSpace()) return;
     const text = spaceText();
     if (text === seenSpace) return;
     seenSpace = text;
+    // Another tab took the space away: what is on screen stays until it is known why.
+    if (spaceTakenAway()) return;
     const previous = copy.epoch;
     const moved = adoptStoredCopy();
     noteTheirs();
