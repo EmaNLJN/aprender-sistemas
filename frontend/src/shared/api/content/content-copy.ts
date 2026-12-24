@@ -2,6 +2,7 @@ import { isPlainObject } from '../../lib/is-plain-object';
 import type { ContentReading, ReadingOrigin } from './content-source';
 import { PORTION_NAMES, findPortionProblem, type PortionName } from './portions';
 
+// Raise it whenever the shape of a portion changes, so stored copies are dropped (FR-018).
 export const COPY_FORMAT = 1;
 
 export interface CopiedPortion {
