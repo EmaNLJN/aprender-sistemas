@@ -94,6 +94,8 @@
   gap: 14px;
   padding: 0;
   list-style: none;
+}
+.admin-results p {
   overflow-wrap: anywhere;
 }
 .admin-warning {

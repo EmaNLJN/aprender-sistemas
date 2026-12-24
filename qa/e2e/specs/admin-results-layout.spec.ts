@@ -47,6 +47,14 @@ for (const width of [320, 390]) {
     await expect(
       result.getByRole('button', { name: `Copiar el enlace de ${LONG_EMAIL}` }),
     ).toBeInViewport({ ratio: 1 });
+    const labelLines = await result
+      .getByRole('button', { name: `Copiar el enlace de ${LONG_EMAIL}` })
+      .evaluate((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        return text.getClientRects().length;
+      });
+    expect(labelLines).toBe(1);
     expect(await result.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
       true,
     );
