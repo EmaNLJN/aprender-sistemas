@@ -13,6 +13,7 @@ import {
 import type { AreaStore, ProgressSnapshot, ProgressStores } from '../../features/progress-sync';
 import { cloneJson } from '../../shared/lib/clone-json';
 import { isPlainObject } from '../../shared/lib/is-plain-object';
+import { watchMerge } from '../../shared/lib/progress-storage';
 import type { StorageLike } from '../../shared/lib/versioned-storage';
 
 export interface OpenableArea<S> {
@@ -74,6 +75,7 @@ export function areaStore<S>(
       }
     },
     subscribe: (listener) => area.subscribe(listener),
+    beforeMerge: (listener) => watchMerge(area.key, (own) => listener(own as S)),
   };
 }
 
