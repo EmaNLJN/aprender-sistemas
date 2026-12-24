@@ -4,6 +4,7 @@ import { ProgressSyncContext, type StorageMode } from '../../../features/progres
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
 import { fakeProgressSync } from './progress-sync.fixture';
+import SignOutFlow from './SignOutFlow';
 import SignOutSection from './SignOutSection';
 
 const SAVED =
@@ -17,7 +18,14 @@ function renderSection(mode: StorageMode) {
   render(
     <ApiClientContext value={client}>
       <ProgressSyncContext value={sync}>
-        <SignOutSection userId={41} reloadDocument={vi.fn()} />
+        <SignOutFlow
+          userId={41}
+          reloadDocument={vi.fn()}
+          onFailed={vi.fn()}
+          focusWithoutButton={vi.fn()}
+        >
+          <SignOutSection />
+        </SignOutFlow>
       </ProgressSyncContext>
     </ApiClientContext>,
   );

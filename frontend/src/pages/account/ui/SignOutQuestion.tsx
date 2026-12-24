@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   BACK_TO_WORKSHOP,
   DISCARD_AND_LEAVE,
@@ -30,19 +30,12 @@ const SignOutQuestion = ({ question, onAnswer, onDownload }: SignOutQuestionProp
     if (element !== null && !element.open) element.showModal();
     backRef.current?.focus();
   }, []);
-  // React bubbles these to the dialog of «Tu cuenta», which would close with the question.
-  const stay = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    event.stopPropagation();
-    onAnswer('stay');
-  };
   return (
     <dialog
       ref={dialogRef}
       className="account-subdialog"
       aria-labelledby={titleId}
-      onCancel={stay}
-      onClose={stay}
+      onClose={() => onAnswer('stay')}
     >
       <div className="dialog-content">
         <h2 id={titleId}>{SIGN_OUT_QUESTION_TITLE}</h2>

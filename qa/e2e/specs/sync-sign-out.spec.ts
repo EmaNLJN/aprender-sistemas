@@ -265,6 +265,111 @@ test.describe('«Salir» with changes that did not leave', () => {
   });
 });
 
+// «Salir» on a change that stays on its way until the test lets it fail, with «Tu cuenta» closed.
+async function leaveAndCloseTheAccount(api: ApiDouble, { shell, project, account }: Screens) {
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.on(SYNC, async () => {
+    await held;
+    return OFFLINE;
+  });
+  await shell.goto(urls.view('proyecto'));
+  await project.milestone(FIRST).check();
+  await account.open();
+  await account.signOut();
+  await expect(account.button('Enviando tus cambios…')).toBeDisabled();
+  await account.button('Volver al taller').click();
+  await expect(account.dialog).toBeHidden();
+  return release;
+}
+
+for (const { computer, stored, choice } of [
+  { computer: 'the browser of the student', stored: {}, choice: 'Descartarlos y salir' },
+  {
+    computer: 'a shared computer',
+    stored: { [SHARED_MODE]: '1' },
+    choice: 'Salir sin enviarlos',
+  },
+]) {
+  test.describe(`«Tu cuenta» closed while «Salir» sends, on ${computer}`, () => {
+    test.beforeEach(async ({ storage, pageIssues }) => {
+      pageIssues.expectIssue(OFFLINE_ISSUE, 'the sync cannot reach the server');
+      await storage.seedRaw(stored);
+    });
+
+    test('asks over the workshop, and gives the focus back to «Tu cuenta»', async ({
+      api,
+      shell,
+      project,
+      account,
+    }) => {
+      const release = await leaveAndCloseTheAccount(api, { shell, project, account });
+
+      release();
+      await expect(account.question).toBeVisible();
+      await expect(account.dialog).toBeHidden();
+      await account.questionButton('Volver al taller').click();
+
+      await expect(account.question).toBeHidden();
+      await expect(account.entry).toBeFocused();
+      expect(api.callsTo(LOGOUT)).toHaveLength(0);
+    });
+
+    test('is still sending when opened again, and leaves with the answer', async ({
+      api,
+      shell,
+      project,
+      account,
+      access,
+      storage,
+      page,
+    }) => {
+      const release = await leaveAndCloseTheAccount(api, { shell, project, account });
+      await account.open();
+      await expect(account.button('Enviando tus cambios…')).toBeDisabled();
+
+      release();
+      await account.questionButton(choice).click();
+
+      await expect(access.heading('Ingresá al taller')).toBeVisible();
+      expect(keysOfTheAccount(await storage.rawSnapshot())).toEqual([]);
+      expect(await tabKeys(page)).toEqual([]);
+    });
+  });
+}
+
+test('a sign-out that fails with «Tu cuenta» closed opens it again on the error', async ({
+  api,
+  shell,
+  project,
+  account,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 500/, 'the sign-out fails');
+  api.reply(LOGOUT, { status: 500, json: errorBody('server_error') });
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.on(SYNC, async (call) => {
+    await held;
+    return answered(api, call);
+  });
+  await shell.goto(urls.view('proyecto'));
+  await project.milestone(FIRST).check();
+  await account.open();
+  await account.signOut();
+  await account.button('Volver al taller').click();
+
+  release();
+
+  const alert = account.dialog.getByRole('alert');
+  await expect(alert).toContainText('No pudimos cerrar la sesión.');
+  await expect(alert).toBeFocused();
+});
+
 test('with the session over, asks because of it and cleans after the 401', async ({
   api,
   shell,

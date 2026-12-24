@@ -4,6 +4,7 @@ import { useStore } from 'zustand';
 import { isAdmin, selectReadyAccount, sessionStore } from '../../../entities/session';
 import AccountDialog from './AccountDialog';
 import AccountEntry from './AccountEntry';
+import SignOutFlow from './SignOutFlow';
 
 export interface AdministrationProps {
   onClose(): void;
@@ -34,7 +35,12 @@ const AccountMenu = ({
   const shownPanel = panel === 'administration' && !mayAdminister ? null : panel;
   const administer = mayAdminister ? () => setPanel('administration') : undefined;
   return (
-    <>
+    <SignOutFlow
+      userId={account.id}
+      reloadDocument={reloadDocument}
+      onFailed={() => setPanel('account')}
+      focusWithoutButton={() => entryRef.current?.focus()}
+    >
       {createPortal(
         <AccountEntry
           ref={entryRef}
@@ -54,7 +60,7 @@ const AccountMenu = ({
       {shownPanel === 'administration' && Administration !== undefined ? (
         <Administration onClose={close} />
       ) : null}
-    </>
+    </SignOutFlow>
   );
 };
 

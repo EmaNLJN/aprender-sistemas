@@ -12,6 +12,7 @@ import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory'
 import { downloadJsonFile } from '../../../shared/lib/download-file';
 import { installDialogMethods } from './dialog-methods.fixture';
 import { fakeProgressSync } from './progress-sync.fixture';
+import SignOutFlow from './SignOutFlow';
 import SignOutSection from './SignOutSection';
 
 vi.mock('../../../shared/lib/download-file', () => ({ downloadJsonFile: vi.fn() }));
@@ -66,7 +67,14 @@ function renderSignOut(state: Partial<ProgressSyncState> = {}, logoutStatus = 20
     <ApiClientContext value={client}>
       <SignOutProgressContext value={progress}>
         <ProgressSyncContext value={sync}>
-          <SignOutSection userId={41} reloadDocument={reloadDocument} />
+          <SignOutFlow
+            userId={41}
+            reloadDocument={reloadDocument}
+            onFailed={vi.fn()}
+            focusWithoutButton={vi.fn()}
+          >
+            <SignOutSection />
+          </SignOutFlow>
         </ProgressSyncContext>
       </SignOutProgressContext>
     </ApiClientContext>,

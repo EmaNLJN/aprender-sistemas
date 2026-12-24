@@ -27,14 +27,9 @@ function questionAbout(
 function renderQuestion(question: SignOutQuestionState) {
   const answer = vi.fn();
   const download = vi.fn();
-  const outerClose = vi.fn();
-  render(
-    <dialog open onClose={outerClose}>
-      <SignOutQuestion question={question} onAnswer={answer} onDownload={download} />
-    </dialog>,
-  );
+  render(<SignOutQuestion question={question} onAnswer={answer} onDownload={download} />);
   const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: TITLE });
-  return { answer, download, outerClose, dialog };
+  return { answer, download, dialog };
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -114,22 +109,11 @@ describe('the question of «Salir» about what was not sent', () => {
     expect(screen.queryByRole('button', { name: 'Descargar una copia' })).toBeNull();
   });
 
-  it('closing the question does not close the dialog around it', () => {
-    const { answer, outerClose, dialog } = renderQuestion(questionAbout());
+  it('answers «stay» when the dialog closes, as Esc does', () => {
+    const { answer, dialog } = renderQuestion(questionAbout());
 
     act(() => dialog.close());
 
-    expect(answer).toHaveBeenCalledExactlyOnceWith('stay');
-    expect(outerClose).not.toHaveBeenCalled();
-  });
-
-  it('answers «stay» to Esc instead of closing by itself', () => {
-    const { answer, dialog } = renderQuestion(questionAbout());
-    const cancel = new Event('cancel', { cancelable: true });
-
-    act(() => void dialog.dispatchEvent(cancel));
-
-    expect(cancel.defaultPrevented).toBe(true);
     expect(answer).toHaveBeenCalledExactlyOnceWith('stay');
   });
 });

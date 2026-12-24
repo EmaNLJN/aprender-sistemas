@@ -25,6 +25,8 @@ interface SignOutOptions {
   readonly userId: number;
   readonly sync: ProgressSync | null;
   reloadDocument(): void;
+  onFailed(): void;
+  focusWithoutButton(): void;
 }
 
 // Another tab may turn the shared computer on while the question is open.
@@ -44,7 +46,13 @@ function asItStands(asked: SignOutQuestionState, inBrowser: boolean): SignOutQue
   return { ...asked, left: { ...asked.left, keepable } };
 }
 
-const useSignOut = ({ userId, sync, reloadDocument }: SignOutOptions) => {
+const useSignOut = ({
+  userId,
+  sync,
+  reloadDocument,
+  onFailed,
+  focusWithoutButton,
+}: SignOutOptions) => {
   const client = useApiClient();
   const progress = useSignOutProgress();
   const countdown = useRetryCountdown();
@@ -88,12 +96,14 @@ const useSignOut = ({ userId, sync, reloadDocument }: SignOutOptions) => {
     if (outcome.kind === 'stayed') {
       // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- a disabled button cannot take the focus
       flushSync(() => setPhase(null));
-      buttonRef.current?.focus();
+      if (buttonRef.current === null) focusWithoutButton();
+      else buttonRef.current.focus();
       return;
     }
     const description = describeFailure(outcome.failure, []);
     setPhase(null);
     setFailure(description);
+    onFailed();
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);
   });
 

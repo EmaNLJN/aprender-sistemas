@@ -2,15 +2,9 @@ import { useStore } from 'zustand';
 import { useProgressSync, type ProgressSync } from '../../../features/progress-sync';
 import { signOutFailureMessages, type SignOutPhase } from '../../../features/sign-in';
 import { ServerError, type FailureDescription } from '../../../shared/ui/form';
+import { useSignOutContext } from '../model/sign-out-context';
 import { SENDING_CHANGES } from './account-texts';
 import AccountProgressLine from './AccountProgressLine';
-import SignOutQuestion from './SignOutQuestion';
-import useSignOut from './use-sign-out';
-
-interface SignOutSectionProps {
-  readonly userId: number;
-  reloadDocument(): void;
-}
 
 const SAVED_NOTE =
   'Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.';
@@ -28,13 +22,9 @@ function buttonLabel(phase: SignOutPhase | null, failure: FailureDescription | n
   return failure === null ? 'Salir' : 'Reintentar';
 }
 
-const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
+const SignOutSection = () => {
   const sync = useProgressSync();
-  const { phase, failure, waiting, buttonRef, leave, question, answer, download } = useSignOut({
-    userId,
-    sync,
-    reloadDocument,
-  });
+  const { phase, failure, waiting, buttonRef, leave, reloadDocument } = useSignOutContext();
   const offerReload = failure?.offerReload === true;
   return (
     <div className="account-sign-out">
@@ -57,9 +47,6 @@ const SignOutSection = ({ userId, reloadDocument }: SignOutSectionProps) => {
         >
           {buttonLabel(phase, failure)}
         </button>
-      )}
-      {question === null ? null : (
-        <SignOutQuestion question={question} onAnswer={answer} onDownload={download} />
       )}
     </div>
   );
