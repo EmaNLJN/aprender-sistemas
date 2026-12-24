@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sessionStore, type SessionSnapshot } from '../../entities/session';
 import { createMemoryStorage } from '../../features/progress-sync';
 import { storeSessionSnapshot } from './store-session';
@@ -15,17 +15,17 @@ describe('storeSessionSnapshot', () => {
   it('publishes the session and forgets the account that the server no longer knows here', () => {
     const local = browserWith('41');
 
-    storeSessionSnapshot(snapshot(null), local);
+    storeSessionSnapshot(snapshot(null), () => local);
 
     expect(sessionStore.getState().status).toBe('signed-out');
     expect(local.getItem('taller-v2-cuenta')).toBeNull();
   });
 
-  it('keeps the remembered account while there is a session', () => {
-    const local = browserWith('41');
+  it('does not even open the storage while there is a session', () => {
+    const open = vi.fn(() => browserWith('41'));
 
-    storeSessionSnapshot(snapshot({ id: 41 }), local);
+    storeSessionSnapshot(snapshot({ id: 41 }), open);
 
-    expect(local.getItem('taller-v2-cuenta')).toBe('41');
+    expect(open).not.toHaveBeenCalled();
   });
 });

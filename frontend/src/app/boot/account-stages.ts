@@ -16,7 +16,7 @@ const LOADING_DELAY_MS = 400;
 const fetchFromApi = (request: { readonly signal: AbortSignal }) =>
   fetchSession(apiClient, request);
 const storeSession = (snapshot: SessionSnapshot): void => {
-  storeSessionSnapshot(snapshot, browserEnvironment.localStorage());
+  storeSessionSnapshot(snapshot, () => browserEnvironment.localStorage());
 };
 
 export const attemptBudget = createAttemptBudget({
