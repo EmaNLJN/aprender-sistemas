@@ -15,19 +15,18 @@ it('has 18 portions, in the order the generator publishes them', function () {
 });
 
 // The expected values come from the spec's table of the 18 portions (Key Entities), not from the enum.
-it('gives each portion its group, what slices it and whether it holds exercises', function (Portion $portion, string $group, ?string $slice, bool $isExercises) {
+it('gives each portion its group and what slices it', function (Portion $portion, string $group, ?string $slice) {
     expect($portion->group())->toBe($group)
-        ->and($portion->slice())->toBe($slice)
-        ->and($portion->isExercises())->toBe($isExercises);
+        ->and($portion->slice())->toBe($slice);
 })->with([
-    'Rust lab' => [Portion::LabRust, 'lab', 'rust', true],
-    'Go quests' => [Portion::QuestsGo, 'quests', 'go', true],
-    'PC cores' => [Portion::CoresPc, 'cores', 'pc', true],
-    'Go campaign' => [Portion::CampaignGo, 'campaign', 'go', false],
-    'infrastructure workshops' => [Portion::WorkshopsInfra, 'workshops', 'infra', false],
-    'Rust atlas' => [Portion::AtlasRust, 'atlas', 'rust', false],
-    'the guide is not sliced' => [Portion::Guide, 'guide', null, false],
-    'the harness is not sliced' => [Portion::Harness, 'harness', null, false],
+    'Rust lab' => [Portion::LabRust, 'lab', 'rust'],
+    'Go quests' => [Portion::QuestsGo, 'quests', 'go'],
+    'PC cores' => [Portion::CoresPc, 'cores', 'pc'],
+    'Go campaign' => [Portion::CampaignGo, 'campaign', 'go'],
+    'infrastructure workshops' => [Portion::WorkshopsInfra, 'workshops', 'infra'],
+    'Rust atlas' => [Portion::AtlasRust, 'atlas', 'rust'],
+    'the guide is not sliced' => [Portion::Guide, 'guide', null],
+    'the harness is not sliced' => [Portion::Harness, 'harness', null],
 ]);
 
 it('slices each group by language, by domain or by nothing', function (string $group, ?string $parameter) {

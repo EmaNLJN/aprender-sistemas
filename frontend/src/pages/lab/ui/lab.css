@@ -470,43 +470,6 @@
   max-height: 550px;
   overflow: hidden;
 }
-.editor-lines {
-  white-space: pre;
-  text-align: right;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.9;
-  padding: 17px 10px 17px 0;
-  color: #71836b;
-  overflow: hidden;
-  margin: 0;
-  user-select: none;
-}
-.code-input {
-  display: block;
-  width: 100%;
-  min-height: 295px;
-  max-height: 550px;
-  resize: vertical;
-  background: transparent;
-  color: #e3ecd9;
-  caret-color: #f5c994;
-  border: 0;
-  outline-offset: -3px !important;
-  tab-size: 4;
-  padding: 17px 17px 17px 5px;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.9;
-  white-space: pre;
-  overflow: auto;
-  border-radius: 0;
-  letter-spacing: 0;
-}
-.code-input::selection {
-  background: #557a65;
-  color: white;
-}
 .editor-footer {
   display: flex;
   justify-content: space-between;
@@ -1219,14 +1182,6 @@
   .concept-article p {
     font-size: 12px;
   }
-  .code-input {
-    font-size: 11px;
-    min-height: 290px;
-    padding-right: 10px;
-  }
-  .editor-lines {
-    font-size: 11px;
-  }
   .editor-toolbar {
     font-size: 9px;
     padding: 12px;
@@ -1659,9 +1614,6 @@
 }
 .editor-wrapper.cm-enhanced {
   display: block;
-}
-.cm-enhanced > .editor-lines {
-  display: none;
 }
 .cm-enhanced .cm-editor {
   min-width: 0;

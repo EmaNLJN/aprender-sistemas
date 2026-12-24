@@ -110,17 +110,7 @@ export function startApp() {
     window.TallerProjectPage.unmount();
     window.TallerCampaign?.refresh();
     syncShell();
-    const renderers = {
-      recorrido: () => '',
-      campana: () => '',
-      sistemas: () => '',
-      atlas: () => '',
-      laboratorio: () => '',
-      biblioteca: () => '',
-      proyecto: () => '',
-      metodo: renderMethod,
-    };
-    $('#main').innerHTML = renderers[currentView]();
+    $('#main').innerHTML = currentView === 'metodo' ? renderMethod() : '';
     if (currentView === 'recorrido')
       window.TallerRoute.mount($('#main'), routeState().language, toast);
     if (currentView === 'campana')

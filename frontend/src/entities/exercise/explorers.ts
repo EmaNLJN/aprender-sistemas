@@ -1,6 +1,5 @@
-export { explorerKindOf, labExplorerKindOf, questExplorerOf } from './model/explorer-kinds';
+export { labExplorerKindOf, questExplorerOf } from './model/explorer-kinds';
 export type {
-  ExplorerKind,
   LabExplorerKind,
   QuestExplorerInfo,
   QuestExplorerMode,

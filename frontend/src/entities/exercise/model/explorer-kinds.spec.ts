@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import frozen from '../../../../../qa/fixtures/explorer-kinds-a179d03.json';
-import { explorerKindOf, labExplorerKindOf, questExplorerOf } from './explorer-kinds';
+import { labExplorerKindOf, questExplorerOf } from './explorer-kinds';
 
 const kinds = frozen.kinds as Record<string, string | null>;
 const ids = Object.keys(kinds);
+const kindOf = (id: string) => questExplorerOf(id)?.mode ?? labExplorerKindOf(id);
 
-describe('explorerKindOf against the frozen classification of a179d03', () => {
+describe('the explorers against the frozen classification of a179d03', () => {
   it('has the 274 exercises with the hand-counted distribution', () => {
     const count = (kind: string | null) => ids.filter((id) => kinds[id] === kind).length;
     expect(ids).toHaveLength(274);
@@ -20,11 +21,11 @@ describe('explorerKindOf against the frozen classification of a179d03', () => {
   });
 
   it.each(ids)('classifies %s as in the fixture', (id) => {
-    expect(explorerKindOf(id)).toBe(kinds[id]);
+    expect(kindOf(id)).toBe(kinds[id]);
   });
 
   it('covers every explorer of the map with an exercise of the fixture', () => {
-    const mapped = ids.filter((id) => explorerKindOf(id) !== null);
+    const mapped = ids.filter((id) => kindOf(id) !== null);
     expect(mapped).toHaveLength(73);
   });
 });
@@ -67,7 +68,6 @@ describe('hand-written points of the map', () => {
     'toString',
     '',
   ])('gives no explorer to %j', (id) => {
-    expect(explorerKindOf(id)).toBeNull();
     expect(labExplorerKindOf(id)).toBeNull();
     expect(questExplorerOf(id)).toBeNull();
   });

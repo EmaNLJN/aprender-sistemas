@@ -47,11 +47,6 @@ enum Portion: string
         return explode('.', $this->value)[1] ?? null;
     }
 
-    public function isExercises(): bool
-    {
-        return in_array($this->group(), self::CATALOGS, true);
-    }
-
     public static function sliceBy(string $group): ?string
     {
         return match ($group) {
