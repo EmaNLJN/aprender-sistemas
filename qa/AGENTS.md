@@ -74,6 +74,7 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
 | Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts`, `content-api.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` y las de la fuente y la copia en `frontend/src/shared/api/content/`. Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
 | Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password` y `access-hygiene` (`.spec.ts`) |
+| Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-dialog.spec.tsx`; los E2E `admin-entry`, `admin-accounts`, `admin-invitations` y `admin-layout` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y el oráculo de la fila anterior |
@@ -141,6 +142,9 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   (`qa/e2e/fixtures/compiler-double.ts`), y un pedido fuera del servidor de pruebas hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de
   `qa/e2e/lib/console-allowlist.ts` o en un `expectIssue` de la prueba, siempre con su motivo.
+- **La administración en los E2E.** Una ruta con id se registra con su propio `api.on`, y `ApiCall.search`
+  lleva la query de cada pedido. `AdminPage.open()` es el único método que sabe cómo se abre. El
+  portapapeles necesita `permissions: ['clipboard-read', 'clipboard-write']`.
 - **Los valores esperados salen del contrato:** el README, el mapa del front y las fixtures
   congeladas de `qa/fixtures/`, nunca el código que se prueba. El reloj se controla con `page.clock`.
 - **Una prueba que fija un defecto conocido lleva `KNOWN DEFECT` en el nombre** y cita su referencia
