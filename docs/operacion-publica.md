@@ -186,7 +186,7 @@ La otra parte comprueba que se pueda volver a un momento exacto. Va **en el equi
 
 ```sh
 sh backend/api/scripts/restore-check.sh --pitr --source-project taller-publico --allow-real-project \
-  --resolve <tu dominio>:443:127.0.0.1
+  --resolve taller.ejemplo.com:443:127.0.0.1
 ```
 
 Anotala igual, con `pitr` en lugar de `completa`.
