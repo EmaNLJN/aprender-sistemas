@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SendOutcome, SyncEnvelope } from '../../features/progress-sync/api/sync-transport';
 import { upToDate } from '../../features/progress-sync/model/progress-sync.fixture';
-import { photoFactory } from '../../features/progress-sync/model/server-rows.factory';
+import {
+  exerciseRowFactory,
+  photoFactory,
+} from '../../features/progress-sync/model/server-rows.factory';
 import { emptyAreas, type ProgressAreas } from '../../features/progress-sync/model/server-rows';
 import { twoTabWorld } from './two-tabs.fixture';
 
@@ -110,7 +113,10 @@ describe('when another tab of the account changed the space', () => {
   });
 
   it('is up to date once the other tab sent what this one queued', async () => {
-    const { lab, route, advance } = await opened();
+    const tabs = await opened();
+    const { lab, route, advance } = tabs;
+    const row = exerciseRowFactory.build({ exerciseId: 'rust-07', hintsRevealed: 1, revision: 5 });
+    answerWith(tabs, { exercises: [row] });
     route.edit('rust-07', { hints: 1 });
     await lab.engine.flushNow();
 

@@ -28,6 +28,9 @@ export interface QueueRecord {
   // The epoch each operation was made in: only the tab that knows that epoch sends it, and only a
   // later one sets it aside. One queued before any epoch was known has none.
   readonly epochs?: Readonly<Record<string, number>>;
+  // When each was typed. Its `at` may be dated ahead of that, to travel behind another one, so it
+  // does not say which of two was typed last.
+  readonly typed?: Readonly<Record<string, number>>;
 }
 
 export interface EpochCopyRecord {
