@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
-import { createMemoryStorage, keysWithPrefix } from './account-space';
+import type { ImportOutcome, SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
+import { createMemoryStorage, keysWithPrefix, type EnumerableStorage } from './account-space';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
 import {
@@ -1493,9 +1493,71 @@ describe('the mark of the v1 around its import', () => {
     await settle();
     await engine.answerImport(true);
     await answered;
-    expect(marks).toEqual(['{"userId":41}', '{"userId":41}']);
-    expect(backing.getItem(MARK)).toBe('{"userId":41}');
+    const { importId } = network.calls.imports[0];
+    const marked = `{"userId":41,"imports":["${importId}"]}`;
+    expect(marks).toEqual([marked, marked]);
+    expect(backing.getItem(MARK)).toBe(marked);
   });
+
+  it('leaves no mark when what the student confirmed is refused too', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.imports.push(
+      { kind: 'failed', failure: { kind: 'needs-confirmation' } },
+      { kind: 'failed', failure: { kind: 'too-large' } },
+    );
+    const answered = engine.answerImport(true);
+    await settle();
+    await engine.answerImport(true);
+    await answered;
+    expect(backing.getItem(MARK)).toBeNull();
+  });
+
+  // Another tab of the same account, over the same browser storage.
+  async function secondDocument(backing: EnumerableStorage) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const fill = countingFill();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: (bytes) => {
+        fill(bytes);
+        bytes[0] = 0xbb;
+        return bytes;
+      },
+    });
+    const { options } = bootOptions({}, backing);
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    return { engine, network };
+  }
+
+  const refusal: ImportOutcome = {
+    kind: 'failed',
+    failure: { kind: 'refused', message: 'm', retryAfterSeconds: 60 },
+  };
+
+  it.each<[string, ImportOutcome]>([
+    ['imported it', imported],
+    ['never heard back', { kind: 'failed', failure: { kind: 'offline' } }],
+  ])(
+    'keeps the mark when the tab that wrote it is refused after another one %s',
+    async (_, other) => {
+      const first = await offeredV1();
+      const second = await secondDocument(first.backing);
+      let refuse = () => {};
+      first.network.transport.importProgress = () =>
+        new Promise((resolve) => (refuse = () => resolve(refusal)));
+      const firstAnswer = first.engine.answerImport(true);
+      await settle();
+      second.network.imports.push(other);
+      await second.engine.answerImport(true);
+      refuse();
+      await firstAnswer;
+      first.backing.setItem(V1_KEYS.route, ROUTE);
+      expect(readV1Candidate(first.backing, V1_KEYS, 7)).toBeNull();
+    },
+  );
 
   it.each(['{"userId":7}', '{"userId":41}'])(
     'never removes a mark that was there before (%s)',

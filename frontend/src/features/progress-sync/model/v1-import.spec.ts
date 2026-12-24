@@ -276,10 +276,17 @@ describe('the v1 of a browser where an account already imported', () => {
 
   it('keeps the first account: another one cannot take the v1 over', () => {
     const storage = storageWith({ 'taller-learning-v1': ROUTE });
-    markAsImported(storage, 41);
-    markAsImported(storage, 7);
+    markAsImported(storage, 41, 'import-a');
+    markAsImported(storage, 7, 'import-b');
     storage.setItem('taller-learning-v1', LATER);
     expectOnlyForTheImporter(storage);
+  });
+
+  it('lists an import once, however often it is marked', () => {
+    const storage = storageWith({});
+    markAsImported(storage, 41, 'import-a');
+    markAsImported(storage, 41, 'import-a');
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
   });
 
   it('honours a mark saved with the hash of the text, from an earlier version', () => {
