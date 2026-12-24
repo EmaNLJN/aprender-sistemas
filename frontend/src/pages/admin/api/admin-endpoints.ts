@@ -1,0 +1,147 @@
+import type { AccountRole } from '../../../entities/session';
+import type { ApiClient, ApiResult } from '../../../shared/api/http';
+import { isPlainObject } from '../../../shared/lib/is-plain-object';
+import {
+  parseAdminInvitation,
+  parseAdminUser,
+  parseDeletion,
+  parseInviteEntries,
+  parseIssuedLink,
+  parsePage,
+} from '../model/parse-admin';
+import type {
+  AdminInvitation,
+  AdminOutcome,
+  AdminUser,
+  Deletion,
+  InvitationQuery,
+  InviteEntry,
+  IssuedLink,
+  ListPage,
+  UserChange,
+  UserQuery,
+} from '../model/types';
+
+const PER_PAGE = 25;
+
+function decode<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
+  if (!result.ok) return result;
+  const value = parse(result.body);
+  if (value === null) return { ok: false, failure: { kind: 'unexpected', status: result.status } };
+  return { ok: true, value };
+}
+
+function dataOf<T>(parse: (value: unknown) => T | null): (body: unknown) => T | null {
+  return (body) => (isPlainObject(body) ? parse(body.data) : null);
+}
+
+function accepted(): true {
+  return true;
+}
+
+function queryString(params: Readonly<Record<string, string | number>>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== '') query.set(key, String(value));
+  }
+  return query.toString();
+}
+
+export async function listUsers(
+  client: ApiClient,
+  query: UserQuery,
+  signal: AbortSignal,
+): Promise<AdminOutcome<ListPage<AdminUser>>> {
+  const params = queryString({
+    page: query.page,
+    perPage: PER_PAGE,
+    q: query.q.trim(),
+    role: query.role,
+    status: query.status,
+  });
+  const result = await client.get(`/api/admin/users?${params}`, { signal });
+  return decode(result, (body) => parsePage(body, parseAdminUser));
+}
+
+export async function changeUser(
+  client: ApiClient,
+  adminId: number,
+  userId: number,
+  change: UserChange,
+): Promise<AdminOutcome<AdminUser>> {
+  const result = await client.send('PATCH', `/api/admin/users/${userId}`, change, {
+    asUser: adminId,
+  });
+  return decode(result, dataOf(parseAdminUser));
+}
+
+export async function deleteUser(
+  client: ApiClient,
+  adminId: number,
+  userId: number,
+): Promise<AdminOutcome<Deletion>> {
+  const result = await client.send('DELETE', `/api/admin/users/${userId}`, undefined, {
+    asUser: adminId,
+  });
+  return decode(result, parseDeletion);
+}
+
+export async function listInvitations(
+  client: ApiClient,
+  query: InvitationQuery,
+  signal: AbortSignal,
+): Promise<AdminOutcome<ListPage<AdminInvitation>>> {
+  const params = queryString({
+    page: query.page,
+    perPage: PER_PAGE,
+    role: query.role,
+    state: query.state,
+  });
+  const result = await client.get(`/api/admin/invitations?${params}`, { signal });
+  return decode(result, (body) => parsePage(body, parseAdminInvitation));
+}
+
+export async function invite(
+  client: ApiClient,
+  adminId: number,
+  emails: readonly string[],
+  role: AccountRole,
+): Promise<AdminOutcome<readonly InviteEntry[]>> {
+  const body = { emails, role, delivery: 'link' };
+  const result = await client.send('POST', '/api/admin/invitations', body, { asUser: adminId });
+  return decode(result, parseInviteEntries);
+}
+
+export async function resendInvitation(
+  client: ApiClient,
+  adminId: number,
+  invitationId: number,
+): Promise<AdminOutcome<IssuedLink>> {
+  const path = `/api/admin/invitations/${invitationId}/resend`;
+  const result = await client.send('POST', path, { delivery: 'link' }, { asUser: adminId });
+  return decode(result, dataOf(parseIssuedLink));
+}
+
+export async function revokeInvitation(
+  client: ApiClient,
+  adminId: number,
+  invitationId: number,
+): Promise<AdminOutcome<true>> {
+  const path = `/api/admin/invitations/${invitationId}`;
+  const result = await client.send('DELETE', path, undefined, { asUser: adminId });
+  return decode(result, accepted);
+}
+
+export async function confirmPassword(
+  client: ApiClient,
+  adminId: number,
+  password: string,
+): Promise<AdminOutcome<true>> {
+  const result = await client.send(
+    'POST',
+    '/api/auth/confirm-password',
+    { password },
+    { asUser: adminId },
+  );
+  return decode(result, accepted);
+}
