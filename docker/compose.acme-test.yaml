@@ -1,7 +1,7 @@
-# Stands alone: only taller and Pebble, for backend/api/scripts/acme-check.sh. Not a way to deploy.
+# Stands alone: only taller, Pebble and the filter in front of it, for backend/api/scripts/acme-check.sh. Not a way to deploy.
 # Paths are relative to the repository root (--project-directory).
 services:
-  pebble:
+  pebble-ca:
     image: ghcr.io/letsencrypt/pebble:2.10.1@sha256:ddf230642b1a584f519f32e347de1b05a6e4c1f6c35c1863b33effeab5f78199
     command: ['-config', '/test/config/taller-pebble.json']
     environment:
@@ -17,6 +17,23 @@ services:
     security_opt: ['no-new-privileges:true']
     mem_limit: 256m
     pids_limit: 128
+
+  ari-filter:
+    image: nginxinc/nginx-unprivileged:stable-alpine@sha256:ed04ec1ff34502c339ee5c3ae3f855442398edc1d05591e2b98981dcbbd20b1e
+    entrypoint: ['nginx']
+    command: ['-g', 'daemon off;']
+    volumes:
+      - ./docker/nginx/acme-test/ari-filter.conf:/etc/nginx/nginx.conf:ro
+      - '${PEBBLE_CA_DIR:?el check copia ahí los certificados de prueba de Pebble}:/run/pebble:ro'
+    networks:
+      edge: { aliases: [pebble] }
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 64m
+    pids_limit: 32
 
   taller:
     build:
