@@ -63,11 +63,13 @@ export interface CodeEditorOptions {
 export interface CodeEditorController {
   focus(): void;
   replaceText(text: string): void;
+  syncText(text: string): void;
   destroy(): void;
 }
 
 type SnippetEntry = readonly [label: string, template: string, detail: string];
 
+// Marks what the student did not type: onChange does not hear it and the length limit lets it in.
 const programmaticReplacement = Annotation.define<boolean>();
 const keywords: Record<EditorLanguage, string[]> = {
   rust: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while'.split(
@@ -271,7 +273,10 @@ function createExtensions(options: CodeEditorOptions): Extension[] {
     indentUnit.of(language === 'go' ? '\t' : '    '),
     EditorState.tabSize.of(4),
     EditorState.changeFilter.of(
-      (transaction) => !transaction.docChanged || transaction.newDoc.length <= maxLength,
+      (transaction) =>
+        !transaction.docChanged ||
+        transaction.annotation(programmaticReplacement) === true ||
+        transaction.newDoc.length <= maxLength,
     ),
     EditorView.contentAttributes.of({
       'aria-label': label,
@@ -292,6 +297,16 @@ function createExtensions(options: CodeEditorOptions): Extension[] {
   ];
 }
 
+// The smallest single change from one text to the other: a cursor outside it does not move.
+function changedSpan(current: string, next: string) {
+  const shortest = Math.min(current.length, next.length);
+  let from = 0;
+  while (from < shortest && current[from] === next[from]) from++;
+  let kept = 0;
+  while (kept < shortest - from && current.at(-1 - kept) === next.at(-1 - kept)) kept++;
+  return { from, to: current.length - kept, insert: next.slice(from, next.length - kept) };
+}
+
 export function createCodeEditor(
   parent: HTMLElement,
   options: CodeEditorOptions,
@@ -302,6 +317,16 @@ export function createCodeEditor(
     replaceText(text) {
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: text },
+        annotations: [programmaticReplacement.of(true), isolateHistory.of('full')],
+      });
+    },
+    syncText(text) {
+      const current = view.state.doc.toString();
+      // The document keeps its own line breaks: a stored CRLF is not another text.
+      const next = view.state.toText(text).toString();
+      if (next === current) return;
+      view.dispatch({
+        changes: changedSpan(current, next),
         annotations: [programmaticReplacement.of(true), isolateHistory.of('full')],
       });
     },

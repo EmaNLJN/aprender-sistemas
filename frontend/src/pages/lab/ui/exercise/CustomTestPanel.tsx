@@ -3,7 +3,7 @@ import type { Exercise } from '../../../../entities/exercise';
 
 interface CustomTestPanelProps {
   exercise: Exercise;
-  initialValue: string;
+  value: string;
   languageName: string;
   panelRef: RefObject<HTMLDetailsElement | null>;
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -12,13 +12,13 @@ interface CustomTestPanelProps {
 
 const CustomTestPanel = ({
   exercise,
-  initialValue,
+  value,
   languageName,
   panelRef,
   inputRef,
   onChange,
 }: CustomTestPanelProps) => {
-  const [initiallyOpen] = useState(Boolean(initialValue));
+  const [initiallyOpen] = useState(Boolean(value));
   return (
     <details className="custom-test-panel" open={initiallyOpen} ref={panelRef}>
       <summary>＋ Inventá tu propio caso</summary>
@@ -35,7 +35,7 @@ const CustomTestPanel = ({
         maxLength={3000}
         spellCheck={false}
         placeholder={exercise.tests[0].expression}
-        defaultValue={initialValue}
+        value={value}
         ref={inputRef}
         onChange={(event) => onChange(event.target.value)}
       />

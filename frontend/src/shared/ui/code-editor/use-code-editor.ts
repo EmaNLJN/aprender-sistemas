@@ -66,6 +66,11 @@ const useCodeEditor = ({
     };
   }, [language, doc, maxLength, label]);
 
+  // The stored draft can change without this editor: another device or an imported copy.
+  useLayoutEffect(() => {
+    controllerRef.current?.syncText(initialText);
+  }, [initialText]);
+
   const [editor] = useState<CodeEditorHandle>(() => ({
     focus: () => controllerRef.current?.focus(),
     replaceText: (text) => controllerRef.current?.replaceText(text),
