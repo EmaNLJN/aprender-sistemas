@@ -5,7 +5,8 @@ export const IMPORT_UNREACHABLE =
   'No se pudo importar: el taller no responde. Probá de nuevo más tarde.';
 export const IMPORT_TOO_LARGE =
   'No se pudo importar: el archivo es demasiado grande para el taller.';
-export const IMPORT_SIGNED_OUT = 'Tu sesión venció: ingresá y volvé a importar la copia.';
+export const IMPORT_SIGNED_OUT =
+  'Tu sesión venció: recargá la página para ingresar y volvé a importar la copia.';
 export const IMPORT_EPOCH_MOVED =
   'Tu progreso se borró desde otra pestaña o dispositivo: volvé a importar la copia.';
 export const IMPORT_ACCOUNT_CHANGED = 'La sesión cambió de cuenta: recargá la página.';
