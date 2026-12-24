@@ -243,11 +243,16 @@ export interface AccessRequests {
   current(): AccessRequest | null;
   subscribe(listener: () => void): () => void;
   finish(user: PublishedUser): void;
+  // F11b: mientras esté retenido, current() da null y un pedido espera sin mostrarse. La función
+  // que devuelve lo suelta una sola vez; si alguien sigue pidiendo, el pedido se muestra.
+  hold(): () => void;
 }
 
 export function createAccessRequests(): AccessRequests;
 export const accessRequests: AccessRequests;
 export const requestSignIn: RequestSignIn; // = accessRequests.request
+export type HoldSignIn = () => () => void;
+export const holdSignIn: HoldSignIn; // = accessRequests.hold
 
 export type ReauthenticationOutcome = 'same-account' | 'reloading';
 export function reauthenticate(

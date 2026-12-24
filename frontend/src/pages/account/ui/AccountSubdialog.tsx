@@ -1,12 +1,20 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 interface AccountSubdialogProps {
   readonly title: string;
   readonly children: ReactNode;
+  readonly busy?: boolean;
+  readonly describedBy?: string;
   onClose(): void;
 }
 
-const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) => {
+const AccountSubdialog = ({
+  title,
+  children,
+  busy = false,
+  describedBy,
+  onClose,
+}: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useLayoutEffect(() => {
@@ -14,18 +22,35 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
     const opener = document.activeElement;
     if (element !== null && !element.open) element.showModal();
     return () => {
+      // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
+      element?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
+  // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const keepOpen = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', keepOpen);
+    return () => document.removeEventListener('keydown', keepOpen);
+  }, [busy]);
   return (
     <dialog
       ref={dialogRef}
       className="account-subdialog"
       aria-labelledby={titleId}
-      onCancel={(event) => event.stopPropagation()}
+      aria-describedby={describedBy}
+      onCancel={(event) => {
+        event.stopPropagation();
+        if (busy) event.preventDefault();
+      }}
       onClose={(event) => {
         event.stopPropagation();
-        onClose();
+        // Any other way out, such as the back gesture: the answer on its way still needs it.
+        if (busy) event.currentTarget.showModal();
+        else onClose();
       }}
     >
       <div className="dialog-content">
@@ -35,6 +60,7 @@ const AccountSubdialog = ({ title, children, onClose }: AccountSubdialogProps) =
             type="button"
             className="close-dialog"
             aria-label="Cerrar"
+            disabled={busy}
             onClick={() => dialogRef.current?.close()}
           >
             ×

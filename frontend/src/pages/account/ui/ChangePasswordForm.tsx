@@ -14,7 +14,7 @@ import {
 import { changePassword } from '../api/account-endpoints';
 import { useAccountContext } from '../model/account-context';
 import AccountFailureNotice from './AccountFailureNotice';
-import { CURRENT_PASSWORD_WRONG } from './account-texts';
+import { CHANGE_UNKNOWN, CURRENT_PASSWORD_WRONG } from './account-texts';
 import useAccountFailure from './use-account-failure';
 
 interface ChangePasswordValues {
@@ -24,13 +24,14 @@ interface ChangePasswordValues {
 }
 
 interface ChangePasswordFormProps {
+  onSendingChange(sending: boolean): void;
   onChanged(): void;
 }
 
 const VISIBLE_FIELDS = ['current_password', 'password', 'password_confirmation'] as const;
 const PASSWORD_RULE = { field: 'current_password', wrongMessage: CURRENT_PASSWORD_WRONG } as const;
 
-const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
+const ChangePasswordForm = ({ onSendingChange, onChanged }: ChangePasswordFormProps) => {
   const client = useApiClient();
   const { account } = useAccountContext();
   const {
@@ -43,19 +44,21 @@ const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
     criteriaMode: 'all',
     defaultValues: { current_password: '', password: '', password_confirmation: '' },
   });
-  const failure = useAccountFailure(setError, VISIBLE_FIELDS, PASSWORD_RULE);
+  const failure = useAccountFailure({ setError, setFocus }, VISIBLE_FIELDS, PASSWORD_RULE);
 
   useEffect(() => {
     setFocus('current_password');
   }, [setFocus]);
 
   const submit = useGuardedSubmit(async (values: ChangePasswordValues) => {
+    onSendingChange(true);
     const result = await changePassword(client, account.id, values);
+    onSendingChange(false);
     if (result.ok) {
       onChanged();
       return;
     }
-    failure.handle(result.failure);
+    failure.handle(result.failure, CHANGE_UNKNOWN);
   });
 
   const fieldHasError = VISIBLE_FIELDS.some((field) => errors[field] !== undefined);
@@ -68,12 +71,14 @@ const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
         onReload={failure.reloadDocument}
       />
       <PasswordField
+        required
         label="Contraseña actual"
         autoComplete="current-password"
         registration={register('current_password', { required: REQUIRED })}
         messages={messagesOf(errors.current_password)}
       />
       <PasswordField
+        required
         label="Contraseña nueva"
         autoComplete="new-password"
         hint={PASSWORD_HINT}
@@ -84,6 +89,7 @@ const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
         messages={messagesOf(errors.password)}
       />
       <PasswordField
+        required
         label="Repetí la contraseña nueva"
         autoComplete="new-password"
         registration={register('password_confirmation', {

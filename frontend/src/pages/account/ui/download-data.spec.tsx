@@ -2,14 +2,17 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
+import type { FetchLike } from '../../../shared/api/http';
 import { cutBody, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import DownloadDataDialog from './DownloadDataDialog';
 import {
   ANA,
   errorReply,
+  holdAt,
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
+  signInAgain,
   typeInto,
   type AccountUser,
 } from './render-account';
@@ -157,6 +160,39 @@ describe('downloading the data of the account', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it('goes back to the password, and says that it is still to be done, after signing in again', async () => {
+    const { user } = renderWithReplies(<DownloadDataDialog save={vi.fn()} onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+    ]);
+    await download(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ya volviste a ingresar. Si todavía querés hacerlo, volvé a intentarlo.',
+    );
+  });
+
+  it('requires the password, and asks nothing without it', async () => {
+    const { user, calls } = renderDownload([CONFIRMED, EXPORTED]);
+    await user.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    const field = screen.getByLabelText('Tu contraseña');
+    expect(field).toHaveAttribute('aria-required', 'true');
+    await waitFor(() => expect(field).toHaveAccessibleDescription('Completá este campo.'));
+    expect(calls).toHaveLength(0);
+  });
+
+  it('puts the focus on the general notice', async () => {
+    const { user } = renderDownload([
+      CONFIRMED,
+      errorReply(500, 'server_error', 'Algo salió mal.'),
+    ]);
+    await download(user);
+    const notice = await screen.findByRole('alert');
+    await waitFor(() => expect(notice).toHaveFocus());
+  });
+
   it('sends once when the form is submitted twice before the button locks', async () => {
     const held = holdFirstReply([CONFIRMED, EXPORTED]);
     const save = vi.fn<Save>();
@@ -171,6 +207,38 @@ describe('downloading the data of the account', () => {
     await screen.findByRole('status');
     expect(held.calls).toHaveLength(2);
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('saves nothing when a 200 does not bring the data', async () => {
+    const { user, save } = renderDownload([
+      CONFIRMED,
+      { status: 200, text: '<!DOCTYPE html><title>Portal</title>', headers: ATTACHMENT },
+    ]);
+    await download(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El taller no respondió como esperábamos. Probá de nuevo en un rato.',
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('cancels the export when the dialog closes, and saves nothing', async () => {
+    const server = holdAt('/api/me/export', [CONFIRMED, EXPORTED]);
+    let signal: AbortSignal | null | undefined;
+    const fetch: FetchLike = (path, init) => {
+      signal = init.signal;
+      return server.fetch(path, init);
+    };
+    const save = vi.fn<Save>();
+    const { user } = renderWithFetch(<ClosableDownload save={save} />, fetch, server.calls);
+    await download(user);
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(signal?.aborted).toBe(true));
+    await act(async () => {
+      server.release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('does not export when the dialog closed while the password was being confirmed', async () => {

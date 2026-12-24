@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import {
   afterEach,
@@ -11,16 +11,18 @@ import {
   type MockInstance,
 } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
+import { accessRequests, requestSignIn } from '../../../features/sign-in';
 import { contentCopies } from '../../../shared/api/content';
-import type { FetchLike } from '../../../shared/api/http';
-import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
+import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import DeleteAccountDialog from './DeleteAccountDialog';
 import {
   ANA,
   errorReply,
+  holdAt,
   holdFirstReply,
   renderWithFetch,
   renderWithReplies,
+  signInAgain,
   typeInto,
   type AccountUser,
 } from './render-account';
@@ -43,17 +45,25 @@ const ClosableDeletion = () => {
 beforeAll(stubDialogs);
 
 let forgetCopy: MockInstance<typeof contentCopies.clear>;
+const releases: (() => void)[] = [];
 
 beforeEach(() => {
   resetSession(ANA);
   forgetCopy = vi.spyOn(contentCopies, 'clear').mockResolvedValue(null);
+  const hold = accessRequests.hold;
+  vi.spyOn(accessRequests, 'hold').mockImplementation(() => {
+    const release = hold();
+    releases.push(release);
+    return release;
+  });
 });
 
 afterEach(() => {
-  forgetCopy.mockRestore();
+  releases.splice(0).forEach((release) => release());
+  vi.restoreAllMocks();
 });
 
-function renderDeletion(replies: readonly FakeReply[]) {
+function renderDeletion(replies: readonly (FakeReply | 'network-error')[]) {
   return renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, replies);
 }
 
@@ -79,15 +89,42 @@ describe('deleting the account', () => {
     ).not.toBeChecked();
   });
 
+  it('keeps the focus on the field when the server also has a general reason', async () => {
+    const { user } = renderDeletion([
+      errorReply(422, 'validation_failed', 'Hay datos que corregir.', {
+        errors: { password: ['Falta la contraseña.'], other: ['Falta otro dato.'] },
+      }),
+    ]);
+    await deleteWith(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falta otro dato.');
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+  });
+
+  it('opens on the password', async () => {
+    renderDeletion([]);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+  });
+
   it('sends nothing without the password and the box', async () => {
     const { user, calls } = renderDeletion([CONFIRMED, DELETED]);
     await user.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
     expect(await screen.findByText('Completá este campo.')).toBeInTheDocument();
-    expect(screen.getByText('Marcá la casilla para confirmar.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
+    ).toHaveAccessibleDescription('Marcá la casilla para confirmar.');
     expect(
       screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
     ).toHaveAttribute('aria-invalid', 'true');
     expect(calls).toHaveLength(0);
+  });
+
+  it('requires the password, and describes the dialog with what is deleted', async () => {
+    renderDeletion([]);
+    expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-required', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'Borrar tu cuenta' });
+    expect(dialog).toHaveAccessibleDescription(
+      /^Se borra tu cuenta con todo lo que guardó.*Ese progreso no se borra con la cuenta\.$/,
+    );
   });
 
   it('confirms, deletes with X-Taller-User, shows the message of the server, and «Entendido» reloads', async () => {
@@ -115,6 +152,13 @@ describe('deleting the account', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
   });
 
+  it('uses its own words when the message of the 202 is empty', async () => {
+    const empty = { status: 202, json: { data: { status: 'deleting' }, message: '' } };
+    const { user } = renderDeletion([CONFIRMED, empty]);
+    await deleteWith(user);
+    expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
+  });
+
   it('reloads too when the dialog is closed after the deletion', async () => {
     const { user, reloadDocument } = renderDeletion([CONFIRMED, DELETED]);
     await deleteWith(user);
@@ -129,9 +173,9 @@ describe('deleting the account', () => {
       errorReply(409, 'last_admin', 'Tiene que quedar al menos un admin activo.'),
     ]);
     await deleteWith(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Tiene que quedar al menos un admin activo.',
-    );
+    const notice = await screen.findByRole('alert');
+    expect(notice).toHaveTextContent('Tiene que quedar al menos un admin activo.');
+    await waitFor(() => expect(notice).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Recargar' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Borrar mi cuenta' })).toBeEnabled();
     expect(reloadDocument).not.toHaveBeenCalled();
@@ -235,6 +279,37 @@ describe('deleting the account', () => {
     expect(forgetCopy).not.toHaveBeenCalled();
   });
 
+  it('goes back to the password, and says that it is still to be done, after signing in again', async () => {
+    const { user } = renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+    ]);
+    await deleteWith(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ya volviste a ingresar. Si todavía querés hacerlo, volvé a intentarlo.',
+    );
+  });
+
+  it('asks for the box again after signing in, so that one more Enter deletes nothing', async () => {
+    const { user, calls } = renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, [
+      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+      { status: 200, json: { data: ANA } },
+      CONFIRMED,
+      DELETED,
+    ]);
+    await deleteWith(user);
+    await screen.findByRole('dialog', { name: 'Ingresá al taller' });
+    await signInAgain(user, ANA.email, PASSWORD);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+    const sent = calls.length;
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText('Marcá la casilla para confirmar.')).toBeInTheDocument();
+    expect(calls).toHaveLength(sent);
+  });
+
   it('sends once when the form is submitted twice before the button locks', async () => {
     const held = holdFirstReply([CONFIRMED, DELETED]);
     const dialog = <DeleteAccountDialog onClose={vi.fn()} />;
@@ -250,25 +325,81 @@ describe('deleting the account', () => {
     expect(held.calls).toHaveLength(2);
   });
 
-  it('forgets the copy and reloads when the dialog closed while the account was being deleted', async () => {
-    let answer: () => void = () => {};
-    const answered = new Promise<void>((resolve) => {
-      answer = resolve;
-    });
-    const fake = createFakeFetch([CONFIRMED, DELETED]);
-    const fetch: FetchLike = async (path, init) => {
-      const reply = await fake.fetch(path, init);
-      if (init.method === 'DELETE') await answered;
-      return reply;
-    };
-    const { user, reloadDocument } = renderWithFetch(<ClosableDeletion />, fetch, fake.calls);
+  it('cannot be closed from the DELETE until the server answers', async () => {
+    const server = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user } = renderWithFetch(<ClosableDeletion />, server.fetch, server.calls);
     await deleteWith(user);
-    await waitFor(() => expect(fake.calls).toHaveLength(2));
-    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(reloadDocument).not.toHaveBeenCalled();
-    answer();
+    await waitFor(() => expect(server.calls).toHaveLength(2));
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Borrar tu cuenta' });
+    const close = screen.getByRole('button', { name: 'Cerrar' });
+    await waitFor(() => expect(close).toBeDisabled());
+    const escape = new Event('cancel', { cancelable: true });
+    act(() => {
+      dialog.dispatchEvent(escape);
+      dialog.close();
+    });
+    expect(escape.defaultPrevented).toBe(true);
+    expect(dialog.open).toBe(true);
+    await act(async () => server.release());
+    expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
+    expect(close).toBeEnabled();
+  });
+
+  it('takes Escape away from the browser only while the server has not answered', async () => {
+    const held = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user } = renderWithFetch(<ClosableDeletion />, held.fetch, held.calls);
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    await deleteWith(user);
+    await waitFor(() => expect(held.calls).toHaveLength(2));
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false);
+    expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true);
+    held.release();
+    await screen.findByRole('status');
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+  });
+
+  it('reloads on its own when the dialog went away before the deletion was accepted', async () => {
+    const held = holdAt('/api/me', [CONFIRMED, DELETED]);
+    const { user, reloadDocument } = renderWithFetch(<ClosableDeletion />, held.fetch, held.calls);
+    await deleteWith(user);
+    await waitFor(() => expect(held.calls).toHaveLength(2));
+    cleanup();
+    held.release();
     await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
     expect(forgetCopy).toHaveBeenCalledOnce();
+  });
+
+  it('can be closed again after the server refuses the deletion', async () => {
+    const refused = errorReply(409, 'last_admin', 'Tiene que quedar al menos un admin activo.');
+    const { user } = renderWithReplies(<ClosableDeletion />, [CONFIRMED, refused]);
+    await deleteWith(user);
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('does not let another request ask to sign in over the deletion', async () => {
+    const { user } = renderDeletion([CONFIRMED, DELETED]);
+    await deleteWith(user);
+    await screen.findByRole('status');
+    act(() => {
+      void requestSignIn();
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ingresá al taller' })).toBeNull();
+    accessRequests.finish(ANA);
+  });
+
+  it('says that it does not know when the answer is lost and nobody confirms it', async () => {
+    const { user, reloadDocument } = renderDeletion([CONFIRMED, 'network-error', 'network-error']);
+    await deleteWith(user);
+    const result = await screen.findByRole('status');
+    expect(result).toHaveTextContent(
+      'No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la página para comprobarlo.',
+    );
+    expect(forgetCopy).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Borrar mi cuenta' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Recargar' }));
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
   });
 
   it('does not delete the account when the dialog closed while the password was being confirmed', async () => {

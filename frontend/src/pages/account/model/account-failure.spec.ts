@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiFailure } from '../../../shared/api/http';
-import { describeAccountFailure, passwordProblem } from './account-failure';
+import { describeAccountFailure, mayHaveHappened, passwordProblem } from './account-failure';
 
 function response(
   status: number,
@@ -83,5 +83,19 @@ describe('passwordProblem', () => {
     ).toBeNull();
     expect(passwordProblem({ kind: 'network' }, OWN_TEXT)).toBeNull();
     expect(passwordProblem({ kind: 'signed-out' }, OWN_TEXT)).toBeNull();
+  });
+});
+
+describe('mayHaveHappened', () => {
+  it('doubts a lost answer, a strange one and a failure of the server', () => {
+    expect(mayHaveHappened({ kind: 'network' })).toBe(true);
+    expect(mayHaveHappened({ kind: 'unexpected', status: 200 })).toBe(true);
+    expect(mayHaveHappened(response(500, 'server_error', 'Algo salió mal.'))).toBe(true);
+  });
+
+  it('trusts a refusal', () => {
+    expect(mayHaveHappened(response(409, 'last_admin', 'No.'))).toBe(false);
+    expect(mayHaveHappened(response(422, 'auth_failed', 'No.'))).toBe(false);
+    expect(mayHaveHappened({ kind: 'signed-out' })).toBe(false);
   });
 });

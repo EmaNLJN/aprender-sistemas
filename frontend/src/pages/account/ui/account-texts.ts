@@ -12,6 +12,12 @@ export const DELETION_NOT_RESET =
   'No es «Borrar todo» de Método, que sólo borra el progreso de este navegador. Ese progreso no se borra con la cuenta.';
 export const DELETION_STARTED =
   'Se está borrando tu cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
+export const DELETION_UNKNOWN =
+  'No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la página para comprobarlo.';
+export const CHANGE_UNKNOWN =
+  'Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.';
+export const SIGNED_IN_AGAIN =
+  'Ya volviste a ingresar. Si todavía querés hacerlo, volvé a intentarlo.';
 export const UNDERSTOOD_REQUIRED = 'Marcá la casilla para confirmar.';
 
 export function dataSaved(filename: string): string {

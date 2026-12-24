@@ -64,10 +64,15 @@ test.describe('nothing secret is left behind by the account actions', () => {
       deletion.getByRole('button', { name: 'Entendido', exact: true }).click(),
     );
     const afterReload = await leftoversOf(page);
+    const cdp = await page.context().newCDPSession(page);
+    const { entries } = await cdp.send('Page.getNavigationHistory');
+    const history = entries.map((entry) => entry.url).join('\n');
+    expect(history).toContain(page.url());
     for (const secret of [CURRENT, NEW_PASSWORD]) {
       expect(beforeReload).not.toContain(secret);
       expect(afterReload).not.toContain(secret);
       expect(consoleTexts.join('\n')).not.toContain(secret);
+      expect(history).not.toContain(secret);
     }
   });
 });

@@ -26,12 +26,26 @@ export async function changePassword(
   return result.ok ? { ok: true, value: true } : result;
 }
 
+// A 200 may be the page of a captive portal or a stream cut by the server (FR-022).
+async function isAccountData(blob: Blob): Promise<boolean> {
+  try {
+    const content: unknown = JSON.parse(await blob.text());
+    return isPlainObject(content) && typeof content.format === 'string';
+  } catch {
+    return false;
+  }
+}
+
 export async function exportAccountData(
   client: ApiClient,
   userId: number,
+  signal?: AbortSignal,
 ): Promise<AccountOutcome<AccountFile>> {
-  const result = await client.download('POST', '/api/me/export', { asUser: userId });
+  const result = await client.download('POST', '/api/me/export', { asUser: userId, signal });
   if (!result.ok) return result;
+  if (!(await isAccountData(result.blob))) {
+    return { ok: false, failure: { kind: 'unexpected', status: result.status } };
+  }
   return { ok: true, value: { blob: result.blob, filename: result.filename ?? NAMELESS_FILE } };
 }
 

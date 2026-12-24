@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
-import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
+import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import AccountMenu from './AccountMenu';
 import { ANA } from './render-account';
 
@@ -21,19 +21,20 @@ afterEach(() => {
   entryHost.remove();
 });
 
-async function openAccount() {
+async function openAccount(replies: readonly FakeReply[] = []) {
   const user = userEvent.setup();
   const client = createApiClient({
-    fetch: createFakeFetch([]).fetch,
+    fetch: createFakeFetch(replies).fetch,
     readCookies: () => 'XSRF-TOKEN=abc',
   });
+  const reloadDocument = vi.fn();
   render(
     <ApiClientContext value={client}>
-      <AccountMenu entryHost={entryHost} reloadDocument={vi.fn()} />
+      <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
     </ApiClientContext>,
   );
   await user.click(within(entryHost).getByRole('button', { name: 'Tu cuenta' }));
-  return { user, account: screen.getByRole('dialog', { name: 'Tu cuenta' }) };
+  return { user, account: screen.getByRole('dialog', { name: 'Tu cuenta' }), reloadDocument };
 }
 
 function buttonNames(container: HTMLElement): string[] {
@@ -86,5 +87,23 @@ describe('the actions of «Tu cuenta»', () => {
     ].map((name) => names.indexOf(name));
     expect(positions).not.toContain(-1);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+  });
+
+  it('gives the actions the reload of the document', async () => {
+    const mismatch = {
+      status: 409,
+      json: { message: 'La sesión cambió de cuenta.', code: 'account_mismatch' },
+    };
+    const { user, account, reloadDocument } = await openAccount([mismatch]);
+    await user.click(within(account).getByRole('button', { name: 'Descargar mis datos' }));
+    await user.type(screen.getByLabelText('Tu contraseña'), 'una frase larga para el taller');
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Descargá los datos de tu cuenta' })).getByRole(
+        'button',
+        { name: 'Descargar mis datos' },
+      ),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Recargar' }));
+    expect(reloadDocument).toHaveBeenCalledOnce();
   });
 });

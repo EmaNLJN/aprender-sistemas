@@ -15,7 +15,7 @@ export class AccountPage {
 
   constructor(readonly page: Page) {
     this.entry = page.getByRole('button', { name: 'Tu cuenta', exact: true });
-    this.dialog = page.getByRole('dialog', { name: 'Tu cuenta' });
+    this.dialog = page.getByRole('dialog', { name: 'Tu cuenta', exact: true });
     this.topbar = page.locator('.topbar');
   }
 

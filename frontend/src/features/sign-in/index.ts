@@ -1,9 +1,15 @@
-export { accessRequests, createAccessRequests, requestSignIn } from './model/access-request';
+export {
+  accessRequests,
+  createAccessRequests,
+  holdSignIn,
+  requestSignIn,
+} from './model/access-request';
 export type {
   AccessPresentation,
   AccessReason,
   AccessRequest,
   AccessRequests,
+  HoldSignIn,
   AccessToken,
   RequestSignIn,
   SignInOptions,

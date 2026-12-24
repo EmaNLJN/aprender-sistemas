@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { CONFIRMED_MISMATCH } from '../lib/account-contract';
+import { CONFIRMED_MISMATCH, answerExport } from '../lib/account-contract';
 import { MESSAGES, STUDENT, errorBody } from '../lib/api-contract';
 import { urls } from '../lib/urls';
 
@@ -12,17 +12,29 @@ test.describe('changing the password from «Tu cuenta»', () => {
     account,
     api,
     shell,
+    page,
   }) => {
-    api.on('PUT /api/me/password', () => ({ status: 200, json: { data: STUDENT } }));
+    // Like the real API, which regenerates the session, and its CSRF token, on both routes.
+    api.on('PUT /api/me/password', async () => {
+      await api.rotateXsrf();
+      return { status: 200, json: { data: STUDENT } };
+    });
+    api.on('POST /api/auth/confirm-password', async () => {
+      await api.rotateXsrf();
+      return { status: 201, json: {} };
+    });
+    answerExport(api);
     await shell.goto(urls.view('recorrido'));
     await account.open();
     const dialog = await account.openAction('Cambiar la contraseña');
     await expect(dialog.getByLabel('Contraseña actual', { exact: true })).toBeFocused();
+    const tokenBefore = api.xsrfValue();
     await account.changePassword(CURRENT, NEW_PASSWORD);
     await expect(dialog.getByRole('status')).toHaveText(CHANGED);
+    const tokenAfter = api.xsrfValue();
     const [call] = api.callsTo('PUT /api/me/password');
     expect(call?.user).toBe(String(STUDENT.id));
-    expect(call?.xsrf).toBe(api.xsrfValue());
+    expect(call?.xsrf).toBe(tokenBefore);
     expect(call?.body).toEqual({
       current_password: CURRENT,
       password: NEW_PASSWORD,
@@ -31,6 +43,11 @@ test.describe('changing the password from «Tu cuenta»', () => {
     await dialog.getByRole('button', { name: 'Listo', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(account.dialog).toBeVisible();
+    await account.openAction('Descargar mis datos');
+    const downloading = page.waitForEvent('download');
+    await account.confirmWithPassword('Descargar mis datos', NEW_PASSWORD);
+    await downloading;
+    expect(api.callsTo('POST /api/auth/confirm-password')[0]?.xsrf).toBe(tokenAfter);
   });
 
   test('marks the current password with its own text, never with the one about the email', async ({

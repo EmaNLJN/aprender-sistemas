@@ -41,4 +41,4 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S4 y S5) est
 ## Phase 5: Polish — documentación, peso y cierre (onda 6: K; onda 7: K)
 
 - [x] T052 K · `docs/architecture.md`, `qa/AGENTS.md` y la sección «`pages/account`» de `contracts/front-interfaces.md` (FR-077; plan 7.4)
-- [ ] T053 K · El peso contra T036, la compuerta final con la red cinco veces seguidas, `docker compose build taller`, la verificación a mano y el PR de `f11b/base` a `master` (FR-069, FR-073 y FR-077; SC-004, con la tabla de estados del plan, SC-008 y SC-011; plan 7.5; quickstart-f11b §3 y §4)
+- [x] T053 K · El peso contra T036, la compuerta final con la red cinco veces seguidas, `docker compose build taller`, la verificación a mano y el PR de `f11b/base` a `master` (FR-069, FR-073 y FR-077; SC-004, con la tabla de estados del plan, SC-008 y SC-011; plan 7.5; quickstart-f11b §3 y §4)

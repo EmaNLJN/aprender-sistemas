@@ -131,7 +131,7 @@ export class ApiDouble {
     ]);
   }
 
-  private async rotateXsrf(): Promise<void> {
+  async rotateXsrf(): Promise<void> {
     this.xsrfGeneration += 1;
     await this.setXsrfCookie();
   }

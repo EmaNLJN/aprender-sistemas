@@ -106,6 +106,7 @@ export function describeAccountFailure(failure: ApiFailure, visibleFields: reado
 // = describeFailure, y además offerReload: true ante un 403 account_disabled
 export function passwordProblem(failure: ApiFailure, wrongPasswordMessage: string): string | null;
 // 422 auth_failed: wrongPasswordMessage; 423: el mensaje del servidor; lo demás: null
+export function mayHaveHappened(failure: ApiFailure): boolean; // network, unexpected o un 5xx
 
 // pages/account/api/account-endpoints.ts
 export type AccountOutcome<T> =
@@ -121,47 +122,68 @@ export interface AccountFile {
   readonly filename: string; // el de Content-Disposition, o 'taller-datos.json'
 }
 export function changePassword(client: ApiClient, userId: number, change: PasswordChange): Promise<AccountOutcome<true>>;
-export function exportAccountData(client: ApiClient, userId: number): Promise<AccountOutcome<AccountFile>>;
+// Guarda sólo datos de verdad (FR-022): sobre los mismos bytes, comprueba que son un objeto JSON con
+// `format` de texto. Si no (HTML con 200, JSON cortado), la falla es { kind: 'unexpected', status }.
+export function exportAccountData(client: ApiClient, userId: number, signal?: AbortSignal): Promise<AccountOutcome<AccountFile>>;
 export function deleteAccount(client: ApiClient, userId: number): Promise<AccountOutcome<string | null>>; // el mensaje del 202, o null
 
 // pages/account/model/delete-own-account.ts
-export interface AccountDeletion {
-  readonly message: string | null;
-  readonly copyForgotten: Promise<void>; // termina siempre, también si el borrado de la copia falla
-}
-// Con el 202, borra además la última copia del contenido (A3). El mensaje no la espera; la recarga, sí.
+export type AccountDeletion =
+  | { readonly kind: 'deleted'; readonly message: string | null; readonly copyForgotten: Promise<void> }
+  | { readonly kind: 'unknown'; readonly copyForgotten: Promise<void> };
+// copyForgotten termina siempre, también si el borrado de la copia falla. El mensaje no la espera; la
+// recarga, sí.
 export function deleteOwnAccount(dependencies: {
   readonly client: ApiClient;
   readonly userId: number;
   readonly forgetContentCopy: () => Promise<void>;
-}): Promise<({ readonly ok: true } & AccountDeletion) | { readonly ok: false; readonly failure: ApiFailure }>;
+  readonly holdSignIn: () => () => void;
+}): Promise<AccountDeletion | { readonly kind: 'failed'; readonly failure: ApiFailure }>;
 
 // Hooks (un archivo cada uno, export default)
 useAccountFailure: <T extends FieldValues>(
-  setError: UseFormSetError<T>,
+  form: { readonly setError: UseFormSetError<T>; readonly setFocus: UseFormSetFocus<T> },
   visibleFields: readonly Path<T>[],
   password: { readonly field: Path<T>; readonly wrongMessage: string },
-) => { handle(failure: ApiFailure): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
-useStillMounted: () => () => boolean;
+) => { handle(failure: ApiFailure, doubtNotice?: string): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
+useUnmountSignal: () => () => AbortSignal; // la señal que se corta al desmontar
 
 // Componentes (un archivo cada uno, export default)
 AccountActions:       {}
-AccountSubdialog:     { title: string; children: ReactNode; onClose(): void } // modal, corta close y cancel
+AccountSubdialog:     { title: string; children: ReactNode; busy?: boolean; describedBy?: string; onClose(): void } // modal, corta close y cancel
 AccountResult:        { message: string; actionLabel: string; onAction(): void } // role="status", con el foco
 ChangePasswordDialog: { onClose(): void }
-ChangePasswordForm:   { onChanged(): void }
+ChangePasswordForm:   { onSendingChange(sending: boolean): void; onChanged(): void }
 DownloadDataDialog:   { save(blob: Blob, filename: string): void; onClose(): void }
 DownloadDataForm:     { save(blob: Blob, filename: string): void; onSaved(filename: string): void }
 DeleteAccountDialog:  { onClose(): void }
-DeleteAccountForm:    { onDeleted(deletion: AccountDeletion): void }
+DeleteAccountForm:    { onSendingChange(sending: boolean): void; onDeleted(deletion: AccountDeletion): void }
 IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly string[] }
 ```
 
 **`useAccountFailure`,** en este orden:
 
 1. `passwordProblem(failure, password.wrongMessage)` no es `null`: marca `password.field` con ese texto, con el foco.
-2. `signedOut`: llama a `reauthenticate(account.id, {requestSignIn, reloadDocument})` sin esperarla. Con la misma cuenta, el formulario sigue con lo escrito; con otra, recarga.
+2. `signedOut`: llama a `reauthenticate(account.id, {requestSignIn, reloadDocument})` sin esperarla. Con la misma cuenta, el formulario sigue con lo escrito, el aviso general dice «Ya volviste a ingresar. Si todavía querés hacerlo, volvé a intentarlo.» y el foco va al campo de la contraseña, nunca al botón de enviar; al borrar la cuenta, además, se desmarca la casilla (`onSignedInAgain`); con otra, recarga.
 3. Lo demás: `showFailure` con `describeAccountFailure`, `offerReload` y la espera del 429.
+
+**La respuesta perdida.** `deleteOwnAccount` retiene el ingreso justo antes del `DELETE` (FR-059: el 401 de
+otra consulta puede llegar antes que el 202). Ante `network`, `unexpected` o un 5xx, pregunta
+`GET /api/session`:
+
+- sin cuenta: como un 202 sin mensaje (copia olvidada, el ingreso sigue retenido, «Entendido» recarga);
+- la misma cuenta: no se borró; suelta el ingreso y la falla se muestra como siempre;
+- sin respuesta, u otra cuenta: `unknown`. Olvida la copia, no suelta el ingreso y el diálogo muestra
+  «No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la
+  página para comprobarlo.», con «Recargar».
+
+Ante cualquier otra falla, suelta el ingreso. En el cambio de contraseña, las mismas fallas suman al aviso
+general «Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.»
+
+**Cerrar mientras se espera.** Desde que sale el `PUT` o el `DELETE` hasta la respuesta, el diálogo no se
+cierra (`busy`): «×» deshabilitado, Esc no hace nada y, si el navegador fuerza el cierre, se vuelve a
+abrir. Durante la confirmación de la contraseña sí se cierra, y entonces el `DELETE` no sale. Cerrar la
+descarga la cancela: corta el pedido y no guarda nada.
 
 **El diálogo «Tu cuenta»** compone sus secciones en este orden, cualquiera llegue primero entre F11b, F12a y F11d (R26):
 
@@ -181,7 +203,7 @@ IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly 
 | --- | --- | --- | --- | --- |
 | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiar la contraseña» | «Cambiando la contraseña…» | «Tu contraseña cambió. Cerramos tus otras sesiones; esta sigue abierta.» y «Listo» |
 | «Descargar mis datos» | «Descargá los datos de tu cuenta» | «Descargar mis datos» | «Preparando el archivo…» | «Listo: se descargó {archivo}.» y «Volver» |
-| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga, aunque se haya cerrado durante el `DELETE` |
+| «Borrar mi cuenta» | «Borrar tu cuenta» | «Borrar mi cuenta» | «Borrando…» | El mensaje del 202 y «Entendido», que recarga; cerrar también recarga |
 
 ## `qa/e2e`: lo que suma F11b
 

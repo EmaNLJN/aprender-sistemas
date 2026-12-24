@@ -27,7 +27,10 @@ export interface AccessRequests {
   current(): AccessRequest | null;
   subscribe(listener: () => void): () => void;
   finish(user: PublishedUser): void;
+  hold(): () => void;
 }
+
+export type HoldSignIn = () => () => void;
 
 interface PendingRequest {
   readonly request: AccessRequest;
@@ -38,6 +41,7 @@ interface PendingRequest {
 export function createAccessRequests(): AccessRequests {
   let pending: PendingRequest | null = null;
   let nextId = 1;
+  let holds = 0;
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of listeners) listener();
@@ -61,7 +65,7 @@ export function createAccessRequests(): AccessRequests {
       notify();
       return promise;
     },
-    current: () => pending?.request ?? null,
+    current: () => (holds > 0 ? null : (pending?.request ?? null)),
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -75,9 +79,21 @@ export function createAccessRequests(): AccessRequests {
       notify();
       done.resolve(user);
     },
+    hold() {
+      let released = false;
+      holds += 1;
+      notify();
+      return () => {
+        if (released) return;
+        released = true;
+        holds -= 1;
+        notify();
+      };
+    },
   };
 }
 
 export const accessRequests = createAccessRequests();
 
 export const requestSignIn: RequestSignIn = (options) => accessRequests.request(options);
+export const holdSignIn: HoldSignIn = () => accessRequests.hold();
