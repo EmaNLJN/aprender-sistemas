@@ -23,7 +23,7 @@
 D1c y F11d ya están en `master` (#130) y F10b no. La primera parte lleva U1, U4 y los dos vigías de T016; la segunda, con F10b, lleva el pie, la franja y los diálogos de cuenta (U2, el resto de U3 y U5). Las secciones de abajo quedan como estaban; donde difieren, manda esto.
 
 - **Los vigías entran antes que el shell nuevo.** `app.js` los arranca por un adaptador de `app/legacy/`, con su `toast` como `notify`. F10b los muda a `startTaller`.
-- **La confirmación al cerrar no pregunta en los enlaces del taller.** En memoria, D1c guarda en el `sessionStorage` de la pestaña, que sobrevive a cambiar de documento: sólo se pierde al cerrarla. Seguir un enlace interno cuenta como una salida elegida.
+- **La confirmación al cerrar no pregunta en los enlaces del taller.** En memoria, D1c guarda en el `sessionStorage` de la pestaña, que sobrevive a cambiar de documento: sólo se pierde al cerrarla. Seguir un enlace interno cuenta como una salida elegida, salvo sin conexión o sin `sessionStorage`, y la elección vale para un solo `beforeunload` (data-model.md §7).
 - **Cada texto vive junto a quien lo usa.** Los de «Salir» van en `pages/account/ui`, y los de los toasts, en `sync-toasts.ts`. Los de la franja, la época, el reloj y la cuenta distinta llegan con sus componentes: `sync-copy.ts` y `when-text.ts` no se crean por anticipado, y tampoco `activeNotices`.
 - **La descarga** usa `downloadJsonFile` de `shared/lib/download-file.ts`, que ya existe: `unsent-download.ts` no hace falta.
 - **Qué se puede conservar lo dice el puerto de «Salir»**, no el modo que lee la pantalla: con el motor sin arrancar, el estado todavía no conoce el modo. `SignOutLeftover` suma `keepable`.
