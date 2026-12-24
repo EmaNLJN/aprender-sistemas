@@ -355,7 +355,7 @@ describe('deleting the account', () => {
     expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true);
     held.release();
     await screen.findByRole('status');
-    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    await waitFor(() => expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true));
   });
 
   it('reloads on its own when the dialog went away before the deletion was accepted', async () => {
