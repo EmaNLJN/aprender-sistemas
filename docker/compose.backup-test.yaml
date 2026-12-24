@@ -18,8 +18,12 @@ services:
     <<: *capped
     image: '${BACKUP_TEST_PHP_IMAGE:?}'
     command: ['php', '-S', '0.0.0.0:8000', '-t', 'public', 'public/index.php']
+    # The one of compose.yaml asks PHP-FPM. Disabling it is not enough: some versions of Compose then refuse to --wait.
     healthcheck:
-      disable: true
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8000/api/up']
+      interval: 2s
+      timeout: 5s
+      retries: 30
     ports:
       - '127.0.0.1:${BACKUP_TEST_WEB_PORT:-18870}:8000'
     networks: [probe]
