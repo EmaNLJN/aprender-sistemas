@@ -34,6 +34,10 @@ function assertSinglefileDocument(page: BuiltPage): void {
     !/<link\b[^>]*\brel="modulepreload"/.test(documentMarkup),
     'no external module preload dependencies',
   );
+  assert(
+    !/play\.rust-lang\.org|play\.golang\.org|go\.dev\/play/.test(page.html),
+    'the page names no public Playground (A4 SC-003)',
+  );
 }
 
 function assertParsesAsModule(script: { name: string; source: string }): void {
