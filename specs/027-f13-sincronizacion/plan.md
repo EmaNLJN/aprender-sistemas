@@ -18,6 +18,17 @@
 > - **La base.** F13 se implementa sobre `master` con D1c (U2 a U5), F10b y F11a, más A3 y F8, que D1c ya exige. Cada firma que usa sale del contrato de D1c (PR #93), de los planes de F10b, F11a, A3 y F8 en `master` y del código de `impl-f11a` (`a7b3c71d`). **Nada de F13 corrió al planificar.** T001 contrasta cada firma con la base, y la «regla de adaptación» dice qué hacer si una difiere.
 > - **La regla de adaptación.** Si un archivo de la base que F13 modifica (`Sidebar.tsx`, `Shell.tsx`, `AppRoot.tsx`, `start-taller.tsx`, `SignOutSection.tsx`, `api-double.ts`, los Page Objects) difiere del que cita este plan, se conserva el de la base y se le suman sólo las líneas de F13, con el mismo resultado. Cambia la forma, nunca el comportamiento.
 
+## Ajustes del 2026-12-24, al implementar la primera parte
+
+D1c y F11d ya están en `master` (#130) y F10b no. La primera parte lleva U1, U4 y los dos vigías de T016; la segunda, con F10b, lleva el pie, la franja y los diálogos de cuenta (U2, el resto de U3 y U5). Las secciones de abajo quedan como estaban; donde difieren, manda esto.
+
+- **Los vigías entran antes que el shell nuevo.** `app.js` los arranca por un adaptador de `app/legacy/`, con su `toast` como `notify`. F10b los muda a `startTaller`.
+- **La confirmación al cerrar no pregunta en los enlaces del taller.** En memoria, D1c guarda en el `sessionStorage` de la pestaña, que sobrevive a cambiar de documento: sólo se pierde al cerrarla. Seguir un enlace interno cuenta como una salida elegida.
+- **Cada texto vive junto a quien lo usa.** Los de «Salir» van en `pages/account/ui`, y los de los toasts, en `sync-toasts.ts`. Los de la franja, la época, el reloj y la cuenta distinta llegan con sus componentes: `sync-copy.ts` y `when-text.ts` no se crean por anticipado, y tampoco `activeNotices`.
+- **La descarga** usa `downloadJsonFile` de `shared/lib/download-file.ts`, que ya existe: `unsent-download.ts` no hace falta.
+- **Qué se puede conservar lo dice el puerto de «Salir»**, no el modo que lee la pantalla: con el motor sin arrancar, el estado todavía no conoce el modo. `SignOutLeftover` suma `keepable`.
+- **La decisión 1 ya está hecha:** D1c cambió la nota y su E2E.
+
 ## Summary
 
 F13 dibuja lo que pasa en la mecánica de D1c. El enfoque, con sus razones en research.md:
