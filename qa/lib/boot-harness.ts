@@ -20,10 +20,6 @@ const ELEMENT_IDS = [
   'sidebar-percent',
   'sidebar-progress',
   'resource-count',
-  'confirm-dialog',
-  'cancel-reset',
-  'confirm-reset',
-  'import-file',
   'export-progress',
 ];
 
@@ -74,7 +70,6 @@ export function describeError(value: unknown): string {
 export function createBootHarness(options: HarnessOptions = {}): BootHarness {
   const elements: Record<string, FakeElement> = {};
   for (const id of ELEMENT_IDS) elements[id] = new FakeElement('div', id);
-  elements['import-file'] = new FakeElement('input', 'import-file');
   elements['skip-link'] = new FakeElement('a');
   const languageButtons = ['rust', 'go'].map((language) => {
     const button = new FakeElement('button');

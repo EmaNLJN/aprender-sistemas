@@ -4,11 +4,10 @@ import {
   assertImportSize,
   importFailureNotice,
   type ProgressBackup,
+  type ResetOutcome,
 } from '../../../features/progress-backup';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
 import ResetDialog from './ResetDialog';
-
-type ResetResult = Awaited<ReturnType<ProgressBackup['resetAll']>>;
 
 interface ProgressPanelProps {
   readonly progressBackup: ProgressBackup;
@@ -41,7 +40,7 @@ const ProgressPanel = ({ progressBackup, store, notify }: ProgressPanelProps) =>
     input.value = '';
   };
 
-  const resetEverything = async (): Promise<ResetResult> => {
+  const resetEverything = async (): Promise<ResetOutcome> => {
     const outcome = await progressBackup.resetAll();
     if (!('refusal' in outcome)) store.save();
     return outcome;

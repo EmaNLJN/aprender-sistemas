@@ -64,7 +64,10 @@ const APP_SHELL = 'frontend/app.js';
 const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
 
 interface ExposedProgressBackup {
-  resetAll(confirmation: { password: string }): Promise<unknown>;
+  resetAll(confirmation: { password: string }): Promise<{ notice?: string }>;
+  exportProgress(): { text: string };
+  planImport(text: string): unknown;
+  applyImport(plan: unknown): Promise<{ notice: string }>;
 }
 
 interface ExposedApp {
@@ -131,6 +134,7 @@ const REACT_VIEWS: ReadonlySet<string> = new Set([
   'campana',
   'biblioteca',
   'laboratorio',
+  'metodo',
 ]);
 
 function mountedText(node: FakeNode): string {
@@ -178,39 +182,30 @@ const STORE_RESET_METHODS = [
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
 ] as const;
-const RESET_METHODS = [
-  ...STORE_RESET_METHODS,
-  ['TallerSystems', 'resetSimulations'],
-  ['TallerRoute', 'resetTimer'],
-] as const;
 
-await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorrido en blanco', async () => {
-  const harness = await bootApp();
+await test('borrar todo: resetAll del armado reinicia cada almacén y deja el recorrido en blanco', async () => {
+  const { harness, backup } = await bootExposingBackup();
   const progress = { version: 1, completed: ['rust-ownership'], favorites: ['rustlings'] };
   harness.storage.set(STORAGE_KEY, JSON.stringify(progress));
   harness.storage.set(BACKUP_KEY, 'copia anterior');
   const reset: string[] = [];
-  for (const [adapter, method] of RESET_METHODS) {
+  for (const [adapter, method] of STORE_RESET_METHODS) {
     const target = harness.context[adapter] as Record<string, (...args: unknown[]) => unknown>;
     const original = target[method];
-    // Si falta, no se espía: el clic falla con el `not a function` real de app.js.
     if (!original) continue;
-    const spy = (...args: unknown[]) => (reset.push(`${adapter}.${method}`), original(...args));
-    if (Object.isFrozen(target))
-      harness.context[adapter] = Object.freeze({ ...target, [method]: spy });
-    else target[method] = spy;
+    target[method] = (...args) => (reset.push(`${adapter}.${method}`), original(...args));
   }
-  await harness.elements['confirm-reset']?.dispatch('click');
+  const { notice } = await backup.resetAll({ password: 'contraseña de prueba' });
   await harness.flush();
   assert.deepEqual(harness.errors, []);
   assert.deepEqual(
     reset,
-    RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
+    STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
   );
   assert.equal(harness.storage.has(BACKUP_KEY), false);
-  const saved = JSON.parse(harness.storage.get(STORAGE_KEY) ?? 'null') as { completed: string[] };
-  assert.deepEqual(saved.completed, []);
-  assert.equal(harness.elements['toast']?.textContent, 'Progreso reiniciado. Un nuevo comienzo.');
+  const exported = JSON.parse(backup.exportProgress().text) as { completed: string[] };
+  assert.deepEqual(exported.completed, []);
+  assert.equal(notice, 'Progreso reiniciado. Un nuevo comienzo.');
 });
 
 await test('borrar todo: los tres pedidos del servidor van antes del primer reinicio local', async () => {
@@ -340,18 +335,12 @@ const FROZEN_EXPORTS = [
 
 for (const file of FROZEN_EXPORTS) {
   await test(`importación: ${file} se combina sin omisiones con los adaptadores reales`, async () => {
-    const harness = await bootApp();
-    const text = readFileSync(file, 'utf8');
-    const input = harness.elements['import-file'];
-    assert.ok(input);
-    input.files = [{ size: text.length, text: () => Promise.resolve(text) }];
-    await input.dispatch('change');
+    const { harness, backup } = await bootExposingBackup();
+    const plan = backup.planImport(readFileSync(file, 'utf8'));
+    const { notice } = await backup.applyImport(plan);
     await harness.flush();
     assert.deepEqual(harness.errors, []);
-    assert.equal(
-      harness.elements['toast']?.textContent,
-      'Copia importada y combinada con tu avance actual.',
-    );
+    assert.equal(notice, 'Copia importada y combinada con tu avance actual.');
   });
 }
 

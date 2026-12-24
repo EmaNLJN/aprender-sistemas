@@ -8,7 +8,6 @@ import type {
 } from '../../entities/systems-workshop';
 import {
   SystemsPage,
-  resetSimulations,
   type SystemsModelRegistry,
   type SystemsWorkshopView,
 } from '../../pages/systems';
@@ -32,7 +31,6 @@ interface TallerSystemsAdapter {
   sync(): SystemsSyncResult;
   mount(host: HTMLElement | null, lang: string, toast: Toast): void;
   unmount(): void;
-  resetSimulations(): void;
 }
 
 declare global {
@@ -114,5 +112,4 @@ window.TallerSystems = {
   sync,
   mount,
   unmount,
-  resetSimulations,
 };

@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import type { ProgressBackup } from '../../../features/progress-backup';
-
-type ResetResult = Awaited<ReturnType<ProgressBackup['resetAll']>>;
+import type { ResetOutcome } from '../../../features/progress-backup';
 
 interface ResetDialogProps {
-  onConfirm(): Promise<ResetResult>;
+  onConfirm(): Promise<ResetOutcome>;
   onDone(notice: string): void;
   onClose(): void;
 }
