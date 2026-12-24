@@ -275,6 +275,42 @@ describe('createServerReset keeps the local progress unless the reset answers 20
   });
 });
 
+describe('createServerReset when the confirmation is abandoned', () => {
+  function abandonedAt(path: string) {
+    const fake = createFakeFetch([CONFIRMED, SNAPSHOT, RESET]);
+    const controller = new AbortController();
+    const client = createApiClient({
+      fetch: (input, init) => {
+        if (input === path) controller.abort();
+        return fake.fetch(input, init);
+      },
+      readCookies: () => 'XSRF-TOKEN=abc',
+    });
+    const step = createServerReset({
+      client,
+      accountId: () => 41,
+      reauthenticate: async () => 'same-account',
+    });
+    const result = step({ password: 'secreta', signal: controller.signal });
+    return { result, calls: fake.calls };
+  }
+
+  it.each([
+    ['the password is being confirmed', '/api/auth/confirm-password', 1],
+    ['the epoch is being read', '/api/progress', 2],
+  ])('does not send the reset when it is abandoned while %s', async (_name, path, sent) => {
+    const { result, calls } = abandonedAt(path);
+    expect(await result).toEqual({ confirmed: false, refusal: NOTHING });
+    expect(calls).toHaveLength(sent);
+  });
+
+  it('keeps the answer of a reset that was already sent', async () => {
+    const { result, calls } = abandonedAt('/api/progress/reset');
+    expect(await result).toEqual({ confirmed: true });
+    expect(calls).toHaveLength(3);
+  });
+});
+
 describe('refusalFor', () => {
   it.each([
     ['no network', { kind: 'network' } as ApiFailure],
