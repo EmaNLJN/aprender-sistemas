@@ -6,6 +6,7 @@ const ACCOUNT = 41;
 function stageWith(boot: () => Promise<void>, accountId: number | null = ACCOUNT) {
   const drawn: string[] = [];
   const booted: number[] = [];
+  const bindWithoutAccount = vi.fn();
   const stage = createProgressStage({
     accountId: () => accountId,
     boot: (userId) => {
@@ -13,8 +14,9 @@ function stageWith(boot: () => Promise<void>, accountId: number | null = ACCOUNT
       return boot();
     },
     draw: (markup) => drawn.push(markup),
+    bindWithoutAccount,
   });
-  return { stage, drawn, booted };
+  return { stage, drawn, booted, bindWithoutAccount };
 }
 
 function pendingBoot() {
@@ -60,18 +62,28 @@ describe('progressStage', () => {
 
   it('lets the views start when the progress could not be prepared', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { stage } = stageWith(() => Promise.reject(new Error('broken')));
+    const { stage, bindWithoutAccount } = stageWith(() => Promise.reject(new Error('broken')));
 
     await expect(stage.run()).resolves.toBeUndefined();
 
     expect(logged).toHaveBeenCalledOnce();
+    expect(bindWithoutAccount).toHaveBeenCalledOnce();
   });
 
-  it('prepares nothing without an account', async () => {
-    const { stage, booted } = stageWith(() => Promise.resolve(), null);
+  it('keeps the stores out of the browser without an account', async () => {
+    const { stage, booted, bindWithoutAccount } = stageWith(() => Promise.resolve(), null);
 
     await stage.run();
 
     expect(booted).toEqual([]);
+    expect(bindWithoutAccount).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the binding of the engine when it could be prepared', async () => {
+    const { stage, bindWithoutAccount } = stageWith(() => Promise.resolve());
+
+    await stage.run();
+
+    expect(bindWithoutAccount).not.toHaveBeenCalled();
   });
 });

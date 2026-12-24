@@ -24,6 +24,7 @@ import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
 import { publishedVersion } from './content-version';
 import { createProgressContext } from './progress-context';
+import { forgetRememberedAccount, rememberAccount } from './remembered-account';
 import { progressStores } from './store-adapters';
 
 export const V1_KEYS: V1Keys = {
@@ -100,6 +101,11 @@ export function appProgressSync(): ProgressSyncEngine {
   return engine;
 }
 
+// The stores never open over the v1 keys: without an account space they keep what they hold here.
+export function bindWithoutAccount(): void {
+  bindProgressStorage({ storage: createMemoryStorage(), persistence: () => 'blocked' });
+}
+
 export async function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,
@@ -107,7 +113,10 @@ export async function bootProgressSync(
   const sync = appProgressSync();
   const local = environment.localStorage();
   const mode = chooseMode(local, userId);
-  if (mode === 'browser' && local !== null) sweepSpaces(local, userId, environment.now());
+  if (mode === 'browser' && local !== null) {
+    sweepSpaces(local, userId, environment.now());
+    rememberAccount(local, userId);
+  } else forgetRememberedAccount(local);
   space = createSpaceStorage(
     userId,
     mode === 'browser' && local !== null ? local : createMemoryStorage(),
@@ -133,8 +142,12 @@ export async function bootProgressSync(
     },
     createMemory: createMemoryStorage,
     rememberSharedMode(shared) {
-      if (shared) local?.setItem(sharedModeKey(userId), '1');
-      else local?.removeItem(sharedModeKey(userId));
+      if (!shared) {
+        local?.removeItem(sharedModeKey(userId));
+        return;
+      }
+      local?.setItem(sharedModeKey(userId), '1');
+      forgetRememberedAccount(local);
     },
   });
   sync.start();

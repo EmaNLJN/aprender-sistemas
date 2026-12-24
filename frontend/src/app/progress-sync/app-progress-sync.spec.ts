@@ -134,6 +134,38 @@ describe('bootProgressSync', () => {
   });
 });
 
+describe('the remembered account of the browser', () => {
+  it('is the one that booted in browser mode', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v2-cuenta')).toBe('41');
+  });
+
+  it('is forgotten when this account keeps nothing here', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    local.setItem('taller-v2-compartida:41', '1');
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
+  });
+
+  it('is forgotten when the account turns the shared computer on', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    await page.bootProgressSync(41, environmentWith(local));
+
+    await page.appProgressSync().enterSharedMode();
+
+    expect(local.getItem('taller-v2-cuenta')).toBeNull();
+  });
+});
+
 describe('progressStage', () => {
   it('starts in blocked mode, without failing, when reading local storage throws', async () => {
     const page = await newDocument();
@@ -146,21 +178,44 @@ describe('progressStage', () => {
     expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
   });
 
-  it('never stops the boot when the synchronization cannot be prepared', async () => {
+  it('never stops the boot when the synchronization cannot be prepared, nor writes the browser', async () => {
     const page = await newDocument();
+    const local = createMemoryStorage();
+    stubWindow(local);
     page.sessionStore.getState().applyUser(account(41));
     published.fails = true;
     const reported = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     await expect(page.progressStage.run()).resolves.toBeUndefined();
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'x');
+
     expect(reported).toHaveBeenCalledOnce();
+    expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
+    expect(local.getItem('taller-learning-v1')).toBeNull();
   });
 
-  it('does nothing without an account', async () => {
+  it('keeps the stores in memory without an account nor a remembered one, saying so', async () => {
     const page = await newDocument();
+    const local = createMemoryStorage();
+    stubWindow(local);
 
     await page.progressStage.run();
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'x');
 
-    expect(page.boundProgressStorage()).toBeNull();
+    expect(page.boundProgressStorage()?.persistence()).toBe('blocked');
+    expect(local.length).toBe(0);
+  });
+
+  it('works on the space of the remembered account when the session does not answer', async () => {
+    const page = await newDocument();
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    stubWindow(local);
+
+    await page.progressStage.run();
+    page.boundProgressStorage()?.storage.setItem('k', 'x');
+
+    expect(page.boundProgressStorage()?.persistence()).toBe('browser');
+    expect(local.getItem('taller-v2:41:k')).toBe('x');
   });
 });
