@@ -30,19 +30,20 @@ const AccountMenu = ({
     setPanel(null);
     entryRef.current?.focus();
   };
-  const administer =
-    Administration !== undefined && isAdmin(account) ? () => setPanel('administration') : undefined;
+  const mayAdminister = Administration !== undefined && isAdmin(account);
+  const shownPanel = panel === 'administration' && !mayAdminister ? null : panel;
+  const administer = mayAdminister ? () => setPanel('administration') : undefined;
   return (
     <>
       {createPortal(
         <AccountEntry
           ref={entryRef}
-          expanded={panel !== null}
+          expanded={shownPanel !== null}
           onOpen={() => setPanel('account')}
         />,
         entryHost,
       )}
-      {panel === 'account' ? (
+      {shownPanel === 'account' ? (
         <AccountDialog
           account={account}
           onClose={close}
@@ -50,7 +51,7 @@ const AccountMenu = ({
           reloadDocument={reloadDocument}
         />
       ) : null}
-      {panel === 'administration' && Administration !== undefined ? (
+      {shownPanel === 'administration' && Administration !== undefined ? (
         <Administration onClose={close} />
       ) : null}
     </>
