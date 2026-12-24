@@ -190,12 +190,12 @@ D1c suma un puerto a `features/sign-in` sin importar su slice (FR-068: la mecán
 ```ts
 // features/sign-in/model/sign-out.ts (D1c agrega `progress` y `choose`)
 export interface SignOutProgress {
-  flushNow(): Promise<{ readonly kind: 'sent' } | { readonly kind: 'left'; readonly count: number; readonly reason: string }>;
+  flushNow(): Promise<{ readonly kind: 'sent' } | ({ readonly kind: 'left' } & SignOutLeftover)>;
   afterSignOut(choice: 'keep' | 'discard'): void;
   forgetAccount(): void; // después de borrar la cuenta: no queda nada, tampoco la copia de la época
 }
 
-export type SignOutLeftover = { readonly count: number; readonly reason: string };
+export type SignOutLeftover = { readonly count: number; readonly reason: string; readonly keepable: boolean };
 export type ChooseAfterLeftover = (left: SignOutLeftover) => Promise<'keep' | 'discard' | 'stay'>;
 export type SignOutPhase = 'sending' | 'leaving';
 
@@ -225,7 +225,7 @@ export function useSignOutProgress(): SignOutProgress | null;
 3. `onPhase?.('leaving')` (F13: «Saliendo…») y `POST /api/auth/logout`; si falla, `{kind: 'failed'}` y nada se descartó;
 4. con el 204, el 401 o el 403 `account_disabled`: `progress.afterSignOut(choice)`, después `forgetContentCopy()`, y `{kind: 'signed-out'}`.
 
-`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` provee el de `app/progress-sync/sign-out-port.ts`: espera al motor si está arrancando y, si no arrancó, mira la cola guardada de la cuenta (`left`, con su cantidad) y limpia el espacio sólo si está vacía. D1c no pasa `choose` ni `onPhase`: los pasa F13 cuando dibuja la espera y la pregunta (F13 FR-030 a FR-033). La nota junto al botón ya es la de F13 (FR-034), porque la de F11a deja de ser cierta con D1c. En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
+`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` provee el de `app/progress-sync/sign-out-port.ts`: espera al motor si está arrancando y, si no arrancó, mira la cola guardada de la cuenta (`left`, con su cantidad) y limpia el espacio sólo si está vacía. «Tu cuenta» pasa `choose` y `onPhase` (F13 FR-030 a FR-033); `PrivacyReacceptance` no pregunta y conserva. `keepable` dice si lo que quedó está guardado en el navegador. «Descargar una copia» llama a `downloadUnsent()` y no responde a `choose`: sólo «Salir sin enviarlos» responde `discard`.
 
 ## 6. El armado de `app/progress-backup` con D1c
 

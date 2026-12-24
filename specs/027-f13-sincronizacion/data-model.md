@@ -84,6 +84,8 @@ La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{nul
 
 ## 6. «Salir»
 
+Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir»: `true` sólo si lo que quedó está guardado en el navegador. Coincide con el modo, salvo antes de que arranque el motor.
+
 | Modo | Nota junto a «Salir» | Opciones de la pregunta |
 | --- | --- | --- |
 | `status === null` (sin estado de D1c) | «Tu progreso se guarda en este navegador, no en tu cuenta: queda acá aunque salgas.» (FR-052 de F11) | Las de `browser`, si llegara a preguntar |
@@ -95,9 +97,9 @@ La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{nul
 | `offline` | no hay conexión con el taller |
 | `signed-out` | tu sesión venció |
 | `error`, `outdated` | el taller no responde |
-| `account-changed`, con `accountMismatch` | Sin pregunta: `choose` responde `stay` |
+| `account-changed`, con `accountMismatch` | Sin pregunta: `choose` responde `keep`, y el 409 del cierre ofrece «Recargar» sin descartar nada. Cuando exista el diálogo de cuenta distinta, pasa a `stay` |
 | `account-changed`, sin `accountMismatch` | el taller no responde |
 
 ## 7. La confirmación al cerrar
 
-El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. Ante una recarga elegida (`reloadWasChosen()` en `true`), no llama a `preventDefault()`.
+El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. Ante una salida elegida (`reloadWasChosen()` en `true`), no llama a `preventDefault()`. También es elegida la de un enlace a otro documento del taller: la memoria es el `sessionStorage` de la pestaña y sigue ahí.
