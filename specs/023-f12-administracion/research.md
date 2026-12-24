@@ -278,3 +278,15 @@ Recorrido automático en Chromium contra el stack de Docker, con un admin y dos 
 | Los rastros | Ningún enlace, email ni contraseña en `localStorage`, `sessionStorage`, la URL, las cookies ni el historial; todos los cambios llevan `X-XSRF-TOKEN` y `X-Taller-User` |
 
 **Para C4:** el servidor admite 10 pedidos de invitación por minuto y por red, y cada alta usa dos. Un aula detrás de una misma IP podría crear unas 5 cuentas por minuto.
+
+### Lo que cambió la revisión
+
+- **Crear las invitaciones es una acción modal.** Antes, mientras el lote viajaba, el resto de la administración seguía activo: se podían perder los enlaces sin aviso, o mandar el lote con la contraseña pedida para otra acción. Ningún diálogo pisa a otro.
+- **Esc no pierde los enlaces.** Chromium cierra un diálogo después de varios Esc aunque se frene su `cancel`; se intercepta la tecla, y las repeticiones no cuentan.
+- **Una respuesta perdida se dice:** la lista se vuelve a pedir y el aviso agrega que puede haberse hecho igual.
+- **La confirmación nombra la cuenta** con su email, porque dos personas pueden llamarse igual, y borrar a un admin avisa que caen las invitaciones que creó.
+- **Los avisos viejos se vacían** al empezar otra acción, y «Recargar» aparece en todos los lugares donde el texto lo pide.
+- **«Copiado: {email}.»** va junto al botón que se usó, y se vuelve a anunciar.
+- **Las listas** dicen que están cargando, no dejan actuar sobre filas viejas y no pierden el foco. La administración desaparece si la cuenta deja de ser admin.
+
+**Lo que queda:** cerrar y reabrir un diálogo olvida la espera de un 429, que el servidor vuelve a aplicar; y «El taller todavía no manda correos» deja de ser cierto en un taller con correo, hasta F12b.

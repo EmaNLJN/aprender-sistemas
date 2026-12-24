@@ -187,8 +187,12 @@ test.describe('inviting a group', () => {
       route.request().method() === 'POST' ? route.abort() : route.fallback(),
     );
     await admin.invite(['beto2@x.com']);
-    await expect(admin.inviteForm().getByRole('alert')).toHaveText(
+    const alert = admin.inviteForm().getByRole('alert');
+    await expect(alert).toContainText(
       'No pudimos conectar con el taller. Revisá tu conexión y probá de nuevo.',
+    );
+    await expect(alert).toContainText(
+      'Puede que las invitaciones se hayan creado igual: mirá la lista antes de volver a mandarlas.',
     );
     await expect(admin.inviteForm().getByLabel('Emails', { exact: true })).toHaveValue(
       'beto2@x.com',

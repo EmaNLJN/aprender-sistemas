@@ -78,6 +78,10 @@
   gap: 8px;
   align-items: center;
 }
+.admin-row-actions [aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}
 .admin-mark {
   display: block;
   color: var(--accent-dark);
