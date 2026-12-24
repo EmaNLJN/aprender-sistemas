@@ -1,6 +1,12 @@
 import type { CampaignImportPlan } from '../../entities/campaign';
 import type { SystemsImportPlan } from '../../entities/systems-workshop';
-import type { ProgressAreas, RouteArea, SectionPlan } from '../../features/progress-backup';
+import type {
+  ProgressAreas,
+  RouteArea,
+  SealedArea,
+  SectionArea,
+  SectionPlan,
+} from '../../features/progress-backup';
 import type { BackupEntry } from '../../shared/lib/versioned-storage';
 
 export interface LegacyLabProgress {
@@ -32,6 +38,40 @@ export interface ProgressSources {
   legacy(): LegacyProgressWindow;
 }
 
-export const createProgressAreas: (sources: ProgressSources) => ProgressAreas = () => {
-  throw new Error('not implemented');
-};
+function labArea(legacy: () => LegacyProgressWindow): SectionArea {
+  return {
+    exportState: () => legacy().TallerLab?.exportState(),
+    planImport: (raw) => (legacy().TallerLab as LegacyLabProgress).planImport(raw),
+    applyImport: (plan) => (legacy().TallerLab as LegacyLabProgress).applyImport(plan),
+    reset: () => legacy().TallerLab?.reset(),
+    backups: () => legacy().TallerLab?.backups?.() ?? [],
+  };
+}
+
+function engineArea<Plan extends SectionPlan>(
+  engine: EngineProgress<Plan>,
+  syncDerivedSeals: () => void,
+): SealedArea {
+  return {
+    exportState: () => engine.exportState(),
+    planImport: (raw) => engine.planImport(raw),
+    applyImport: (plan) => engine.applyImport(plan as Plan),
+    reset: async () => (await engine.reset()).removed,
+    backups: () => engine.backups(),
+    syncDerivedSeals,
+  };
+}
+
+export function createProgressAreas({
+  route,
+  campaign,
+  systems,
+  legacy,
+}: ProgressSources): ProgressAreas {
+  return {
+    route,
+    lab: labArea(legacy),
+    campaign: engineArea(campaign, () => legacy().TallerCampaign?.sync()),
+    systems: engineArea(systems, () => legacy().TallerSystems?.sync()),
+  };
+}

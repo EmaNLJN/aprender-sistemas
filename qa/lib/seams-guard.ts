@@ -16,11 +16,18 @@ const FACTORIES: readonly string[] = [
   'createSystemsEngine',
 ];
 
-const INDEX_OWNERS: Readonly<Record<string, string>> = {
-  guide: 'frontend/app.js',
-  exercise: 'frontend/src/app/legacy/lab-api.ts',
-  campaign: 'frontend/src/app/legacy/register-campaign-engine.ts',
-  'systems-workshop': 'frontend/src/app/legacy/register-systems-engine.ts',
+const PROGRESS_BACKUP_ASSEMBLY = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+
+// The assembly is evaluated only inside main.tsx's graph, after the gate and next to each owner;
+// no check bundles it alone (F8, L10).
+const INDEX_OWNERS: Readonly<Record<string, readonly string[]>> = {
+  guide: ['frontend/app.js', PROGRESS_BACKUP_ASSEMBLY],
+  exercise: ['frontend/src/app/legacy/lab-api.ts'],
+  campaign: ['frontend/src/app/legacy/register-campaign-engine.ts', PROGRESS_BACKUP_ASSEMBLY],
+  'systems-workshop': [
+    'frontend/src/app/legacy/register-systems-engine.ts',
+    PROGRESS_BACKUP_ASSEMBLY,
+  ],
 };
 
 const SLICE_INDEX_SPECIFIER =
@@ -119,9 +126,11 @@ function indexViolations(file: string, imports: ImportStatement[]): string[] {
     .filter((statement) => statement.isValueImport)
     .flatMap((statement) => {
       const slice = statement.specifier.match(SLICE_INDEX_SPECIFIER)?.[1];
-      if (slice === undefined || INDEX_OWNERS[slice] === file) return [];
+      if (slice === undefined) return [];
+      const owners = INDEX_OWNERS[slice] ?? [];
+      if (owners.includes(file)) return [];
       return [
-        `R4 ${file}: imports a value from entities/${slice}, whose index only ${INDEX_OWNERS[slice]} may import`,
+        `R4 ${file}: imports a value from entities/${slice}, whose index only ${owners.join(' or ')} may import`,
       ];
     });
 }
