@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Exercise, LabRecord } from '../../../../entities/exercise';
+import type { Exercise, HarnessTemplates, LabRecord } from '../../../../entities/exercise';
 import type { ExerciseRunner } from '../../../../features/run-exercise';
 import type { UseCodeEditorOptions } from '../../../../shared/ui/code-editor';
 
@@ -55,26 +55,54 @@ const exercise = {
   review: { success: 'Bien.', pitfall: 'Cuidado.' },
   transfer: 'Otra vuelta.',
 } as unknown as Exercise;
+const runState = { status: 'idle' } as { status: 'idle' | 'running' };
 const runner = {
+  state: {
+    getState: () => runState,
+    getInitialState: () => runState,
+    subscribe: () => () => undefined,
+  },
   run: vi.fn(),
   cancel: vi.fn(),
   abort: vi.fn(),
 } as unknown as ExerciseRunner;
 
-function renderPhase(running = false) {
+const templates: HarnessTemplates = {
+  rust: '{{code}}\n{{#tests}}\n// {{id}} {{nonce}}\n{{/tests}}',
+  go: '{{code}}',
+};
+
+function fakeHarness(initial: HarnessTemplates | null) {
+  let data = initial;
+  const listeners = new Set<() => void>();
+  return {
+    current: () => data,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    arrive(next: HarnessTemplates) {
+      data = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function renderPhase(running = false, harness = fakeHarness(templates)) {
   fakes.records['rust-01'] ??= {};
   const props = {
     exercise,
     runner,
     running,
     runningHere: running,
-    programBuilder: (_: unknown, draft: string, custom: string) => `${draft}|${custom}`,
+    harness,
     notify: vi.fn(),
     onPhase: vi.fn(),
   };
   const view = render(<CodePhase {...props} record={fakes.records['rust-01']} />);
   return {
     ...view,
+    notify: props.notify,
     rerenderWith: (next: { running: boolean; record: LabRecord }) =>
       view.rerender(
         <CodePhase
@@ -91,6 +119,7 @@ describe('CodePhase', () => {
   beforeEach(() => {
     fakes.records = {};
     vi.clearAllMocks();
+    runState.status = 'idle';
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
       this.open = true;
     });
@@ -203,5 +232,105 @@ describe('CodePhase', () => {
 
     expect(fakes.save).not.toHaveBeenCalled();
     expect(restore).toHaveFocus();
+  });
+
+  it('previews the program of the template and draws it again when the template arrives (A4 FR-029)', () => {
+    const harness = fakeHarness(null);
+    renderPhase(false, harness);
+    const source = document.getElementById('lab-program-source')!;
+    const note = document.getElementById('lab-program-note')!;
+    expect(note).toHaveTextContent(
+      'La vista previa no está disponible ahora: el taller todavía no mandó la plantilla del programa. Ejecutar y revisar sigue funcionando.',
+    );
+    expect(source).not.toBeVisible();
+    expect(source).toBeEmptyDOMElement();
+    expect(source).toHaveAttribute('hidden');
+
+    act(() => harness.arrive(templates));
+
+    expect(note).toHaveTextContent('que acá se muestra con ceros');
+    expect(source).not.toHaveAttribute('hidden');
+    expect(source.textContent).toBe(`fn inicio() {}\n// t1 ${'0'.repeat(32)}`);
+  });
+
+  it('without the template «Copiar programa completo» says so and copies nothing (A4 FR-029)', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    const view = renderPhase(false, fakeHarness(null));
+
+    await user.click(screen.getByRole('button', { name: 'Copiar programa completo ↗' }));
+
+    expect(view.notify).toHaveBeenCalledWith(
+      'Todavía no se puede copiar el programa completo: falta la plantilla del taller.',
+    );
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('does not send a stored draft over 64 KB, from the button or from the editor (A4 FR-002)', async () => {
+    const user = userEvent.setup();
+    const view = renderPhase();
+    fakes.records['rust-01'].draft = '€'.repeat(21_846);
+
+    await user.click(screen.getByRole('button', { name: '▷ Ejecutar y revisar' }));
+    act(() => fakes.options!.onRun());
+
+    expect(runner.run).not.toHaveBeenCalled();
+    expect(view.notify.mock.calls).toEqual([
+      ['El taller admite programas de hasta 64 KB. Reducí el código antes de volver a ejecutar.'],
+      ['El taller admite programas de hasta 64 KB. Reducí el código antes de volver a ejecutar.'],
+    ]);
+  });
+
+  it('sends a draft of exactly 64 KB', async () => {
+    const user = userEvent.setup();
+    const view = renderPhase();
+    fakes.records['rust-01'].draft = 'a'.repeat(65_536);
+
+    await user.click(screen.getByRole('button', { name: '▷ Ejecutar y revisar' }));
+
+    expect(runner.run).toHaveBeenCalledWith(exercise);
+    expect(view.notify).not.toHaveBeenCalled();
+  });
+
+  it('ignores a second run while one is going, even with a draft over the limit', () => {
+    const view = renderPhase();
+    fakes.records['rust-01'].draft = 'a'.repeat(65_537);
+    runState.status = 'running';
+
+    act(() => fakes.options!.onRun());
+
+    expect(runner.run).not.toHaveBeenCalled();
+    expect(view.notify).not.toHaveBeenCalled();
+  });
+
+  it('speaks of the server of the workshop and links no external service (A4 FR-033)', () => {
+    renderPhase();
+
+    const disclosure = document.querySelector('.lab-run-disclosure')!;
+    expect(disclosure).toHaveTextContent('tu código viaja al servidor del taller');
+    expect(document.body).not.toHaveTextContent('Playground');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('closes the review without the number of attempts and keeps the assisted note (A4 FR-038)', () => {
+    fakes.records['rust-01'] = {
+      attempts: 4,
+      assisted: true,
+      result: {
+        code: 'fn inicio() {}',
+        customTest: '',
+        success: true,
+        stdout: '',
+        stderr: '',
+        tests: [{ id: 't1', passed: true }],
+      },
+    };
+    renderPhase();
+
+    const scope = document.querySelector('.coach-scope')!;
+    expect(scope).toHaveTextContent(
+      'Práctica con solución de apoyo. Revisar es parte de aprender. La aprobación corresponde a estos 1 casos, no a una revisión completa de diseño.',
+    );
+    expect(scope).not.toHaveTextContent('intento');
   });
 });

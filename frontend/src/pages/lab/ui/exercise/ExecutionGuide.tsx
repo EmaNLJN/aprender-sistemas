@@ -16,9 +16,9 @@ const ExecutionGuide = () => (
       <div>
         <strong>02 · Compilá y comprobá</strong>
         <p>
-          El Playground oficial compila tu programa y ejecuta los tres casos. Cada expresión debe
-          dar <code>true</code>. Podés abrir las pruebas antes de resolverlas y agregar un caso
-          propio.
+          El taller compila tu programa en su propio entorno aislado y ejecuta los tres casos. Cada
+          expresión debe dar <code>true</code>. Podés abrir las pruebas antes de resolverlas y
+          agregar un caso propio.
         </p>
       </div>
       <div>
