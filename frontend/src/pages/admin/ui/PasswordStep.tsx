@@ -1,15 +1,20 @@
 import { useForm } from 'react-hook-form';
-import { useApiClient, type ApiFailure } from '../../../shared/api/http';
+import {
+  WRONG_PASSWORD,
+  confirmPassword,
+  isWrongPassword,
+} from '../../../features/confirm-password';
+import { useApiClient } from '../../../shared/api/http';
 import { reloadDocument } from '../../../shared/lib/reload-document';
 import {
   PasswordField,
+  REQUIRED,
   ServerError,
   messagesOf,
   showFailure,
   useGuardedSubmit,
   useRetryCountdown,
 } from '../../../shared/ui/form';
-import { confirmPassword } from '../api/admin-endpoints';
 import { reactionTo } from '../model/react-to-failure';
 
 interface PasswordValues {
@@ -21,13 +26,6 @@ interface PasswordStepProps {
   onConfirmed(): Promise<void>;
   onCancel(): void;
   onSignedOut(): void;
-}
-
-const WRONG_PASSWORD = 'La contraseña no es correcta.';
-const REQUIRED = 'Completá este campo.';
-
-function isWrongPassword(failure: ApiFailure): boolean {
-  return failure.kind === 'response' && failure.code === 'auth_failed';
 }
 
 const PasswordStep = ({ adminId, onConfirmed, onCancel, onSignedOut }: PasswordStepProps) => {

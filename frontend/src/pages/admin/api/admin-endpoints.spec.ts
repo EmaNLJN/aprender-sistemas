@@ -4,7 +4,6 @@ import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-f
 import { adminInvitationBodyFactory, adminUserBodyFactory, pageBody } from '../model/admin.factory';
 import {
   changeUser,
-  confirmPassword,
   deleteUser,
   invite,
   listInvitations,
@@ -145,21 +144,5 @@ describe('the invitations', () => {
     const { client, calls } = clientWith([{ status: 204 }]);
     expect(await revokeInvitation(client, OLGA_ID, 5)).toEqual({ ok: true, value: true });
     expect(calls[0]).toMatchObject({ method: 'DELETE', path: '/api/admin/invitations/5' });
-  });
-});
-
-describe('confirmPassword', () => {
-  it('sends the password with X-Taller-User and accepts the 201', async () => {
-    const { client, calls } = clientWith([{ status: 201, json: {} }]);
-    expect(await confirmPassword(client, OLGA_ID, 'una frase larga')).toEqual({
-      ok: true,
-      value: true,
-    });
-    expect(calls[0]).toMatchObject({
-      method: 'POST',
-      path: '/api/auth/confirm-password',
-      body: { password: 'una frase larga' },
-    });
-    expect(calls[0]?.headers['x-taller-user']).toBe('1');
   });
 });

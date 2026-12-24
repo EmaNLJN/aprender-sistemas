@@ -131,17 +131,3 @@ export async function revokeInvitation(
   const result = await client.send('DELETE', path, undefined, { asUser: adminId });
   return decode(result, accepted);
 }
-
-export async function confirmPassword(
-  client: ApiClient,
-  adminId: number,
-  password: string,
-): Promise<AdminOutcome<true>> {
-  const result = await client.send(
-    'POST',
-    '/api/auth/confirm-password',
-    { password },
-    { asUser: adminId },
-  );
-  return decode(result, accepted);
-}

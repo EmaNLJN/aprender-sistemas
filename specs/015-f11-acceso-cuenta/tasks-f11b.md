@@ -20,7 +20,7 @@ Las ondas, los dueños de archivos y los puntos de sincronización (S4 y S5) est
 - [x] T038 [US7] C · `download` y `renewingCsrf` en `api-client.ts`, y `attachment-name.ts` (FR-016 a FR-018 y FR-056; plan 5.2)
 - [x] T039 [P] [US7] W · Specs en rojo de `frontend/src/features/confirm-password/`, el slice que decidió el usuario el 2026-10-28 (FR-055; plan 5.3)
 - [x] T040 [US7] W · `confirmPassword`, `WRONG_PASSWORD` («La contraseña no es correcta.») e `isWrongPassword`, como decidió el usuario el 2026-10-28; `REQUIRED`, `MISMATCH` y `PASSWORD_HINT` en `frontend/src/shared/ui/form/form-texts.ts`, reexportados por `access-texts.ts` (FR-055; plan 5.4)
-- [ ] T041 [US7] W · Si F12a está en la base, su `confirmPassword` y su texto pasan a `features/confirm-password`, y `PasswordStep` se queda en `pages/admin` (decisión del usuario, 2026-10-28), con `action-dialog.spec.tsx` sin editar; si no, «no aplica» en la línea base (plan 5.5)
+- [x] T041 [US7] W · Si F12a está en la base, su `confirmPassword` y su texto pasan a `features/confirm-password`, y `PasswordStep` se queda en `pages/admin` (decisión del usuario, 2026-10-28), con `action-dialog.spec.tsx` sin editar; si no, «no aplica» en la línea base (plan 5.5)
 - [x] T042 [US6] M · Desde S4, specs en rojo de `account-context`, `account-failure` (el 422 `auth_failed` con texto propio, por la decisión del usuario del 2026-10-28) y `account-endpoints` en `frontend/src/pages/account/` (FR-054 a FR-056, FR-059 y FR-023; plan 5.6)
 - [x] T043 [US6] M · `model/account-context.ts`, `model/account-failure.ts` y `api/account-endpoints.ts` (FR-053 a FR-056 y FR-059; plan 5.7)
 - [x] T044 K · Compuerta y PR de U5 contra `f11b/base` (FR-076 y FR-077; plan 5.8)
