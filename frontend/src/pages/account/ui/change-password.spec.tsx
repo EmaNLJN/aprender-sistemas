@@ -17,6 +17,8 @@ const CURRENT = 'una frase larga para el taller';
 const NEW_PASSWORD = 'otra frase larga para cambiar';
 const CHANGED = 'Tu contraseña cambió. Cerramos tus otras sesiones; esta sigue abierta.';
 const CHANGE_ACCEPTED = { status: 200, json: { data: ANA } };
+const UNKNOWN =
+  'Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.';
 const TOO_MANY = 'Demasiados intentos. Esperá un momento antes de volver a probar.';
 
 beforeAll(stubDialogs);
@@ -217,5 +219,21 @@ describe('changing the password', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
     expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['the network fails', 'network-error' as const],
+    ['the server fails', errorReply(500, 'server_error', 'Algo salió mal.')],
+    ['the answer is not of the API', { status: 200, text: '<html>' }],
+  ])('warns that the password may have changed when %s', async (_name, reply) => {
+    const { user } = renderWithReplies(dialog(), [reply]);
+    await changeTo(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(UNKNOWN);
+  });
+
+  it('does not doubt a change that the server refused', async () => {
+    const { user } = renderWithReplies(dialog(), [errorReply(429, 'too_many_requests', TOO_MANY)]);
+    await changeTo(user);
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(UNKNOWN);
   });
 });

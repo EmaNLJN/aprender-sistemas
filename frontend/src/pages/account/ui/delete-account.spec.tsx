@@ -62,7 +62,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function renderDeletion(replies: readonly FakeReply[]) {
+function renderDeletion(replies: readonly (FakeReply | 'network-error')[]) {
   return renderWithReplies(<DeleteAccountDialog onClose={vi.fn()} />, replies);
 }
 
@@ -289,6 +289,19 @@ describe('deleting the account', () => {
     });
     expect(screen.queryByRole('dialog', { name: 'Ingresá al taller' })).toBeNull();
     accessRequests.finish(ANA);
+  });
+
+  it('says that it does not know when the answer is lost and nobody confirms it', async () => {
+    const { user, reloadDocument } = renderDeletion([CONFIRMED, 'network-error', 'network-error']);
+    await deleteWith(user);
+    const result = await screen.findByRole('status');
+    expect(result).toHaveTextContent(
+      'No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la página para comprobarlo.',
+    );
+    expect(forgetCopy).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Borrar mi cuenta' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Recargar' }));
+    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
   });
 
   it('does not delete the account when the dialog closed while the password was being confirmed', async () => {

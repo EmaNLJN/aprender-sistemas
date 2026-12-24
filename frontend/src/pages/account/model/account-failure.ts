@@ -3,6 +3,7 @@ import type { ApiFailure } from '../../../shared/api/http';
 import { describeFailure, type FailureDescription } from '../../../shared/ui/form';
 
 const PASSWORD_REQUIRED = 423;
+const SERVER_ERROR = 500;
 const ACCOUNT_DISABLED = 'account_disabled';
 
 export function describeAccountFailure(
@@ -14,6 +15,11 @@ export function describeAccountFailure(
     return { ...description, offerReload: true };
   }
   return description;
+}
+
+export function mayHaveHappened(failure: ApiFailure): boolean {
+  if (failure.kind === 'response') return failure.status >= SERVER_ERROR;
+  return failure.kind === 'network' || failure.kind === 'unexpected';
 }
 
 export function passwordProblem(failure: ApiFailure, wrongPasswordMessage: string): string | null {

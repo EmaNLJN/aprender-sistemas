@@ -14,7 +14,7 @@ import {
 import { changePassword } from '../api/account-endpoints';
 import { useAccountContext } from '../model/account-context';
 import AccountFailureNotice from './AccountFailureNotice';
-import { CURRENT_PASSWORD_WRONG } from './account-texts';
+import { CHANGE_UNKNOWN, CURRENT_PASSWORD_WRONG } from './account-texts';
 import useAccountFailure from './use-account-failure';
 
 interface ChangePasswordValues {
@@ -55,7 +55,7 @@ const ChangePasswordForm = ({ onChanged }: ChangePasswordFormProps) => {
       onChanged();
       return;
     }
-    failure.handle(result.failure);
+    failure.handle(result.failure, CHANGE_UNKNOWN);
   });
 
   const fieldHasError = VISIBLE_FIELDS.some((field) => errors[field] !== undefined);

@@ -7,12 +7,18 @@ import {
   DELETION_NOT_RESET,
   DELETION_STARTED,
   DELETION_TITLE,
+  DELETION_UNKNOWN,
   DELETION_WARNING,
 } from './account-texts';
 import DeleteAccountForm from './DeleteAccountForm';
 
 interface DeleteAccountDialogProps {
   onClose(): void;
+}
+
+function resultMessage(deletion: AccountDeletion): string {
+  if (deletion.kind === 'unknown') return DELETION_UNKNOWN;
+  return deletion.message ?? DELETION_STARTED;
 }
 
 const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
@@ -23,8 +29,8 @@ const DeleteAccountDialog = ({ onClose }: DeleteAccountDialogProps) => {
     return (
       <AccountSubdialog title={DELETION_TITLE} onClose={leave}>
         <AccountResult
-          message={deletion.message ?? DELETION_STARTED}
-          actionLabel="Entendido"
+          message={resultMessage(deletion)}
+          actionLabel={deletion.kind === 'unknown' ? 'Recargar' : 'Entendido'}
           onAction={leave}
         />
       </AccountSubdialog>

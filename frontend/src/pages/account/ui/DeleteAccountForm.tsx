@@ -64,7 +64,7 @@ const DeleteAccountForm = ({ onDeleted }: DeleteAccountFormProps) => {
       forgetContentCopy,
       holdSignIn,
     });
-    if (!deleted.ok) {
+    if (deleted.kind === 'failed') {
       failure.handle(deleted.failure);
       return;
     }

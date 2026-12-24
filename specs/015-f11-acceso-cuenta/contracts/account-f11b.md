@@ -106,6 +106,7 @@ export function describeAccountFailure(failure: ApiFailure, visibleFields: reado
 // = describeFailure, y además offerReload: true ante un 403 account_disabled
 export function passwordProblem(failure: ApiFailure, wrongPasswordMessage: string): string | null;
 // 422 auth_failed: wrongPasswordMessage; 423: el mensaje del servidor; lo demás: null
+export function mayHaveHappened(failure: ApiFailure): boolean; // network, unexpected o un 5xx
 
 // pages/account/api/account-endpoints.ts
 export type AccountOutcome<T> =
@@ -125,26 +126,24 @@ export function exportAccountData(client: ApiClient, userId: number): Promise<Ac
 export function deleteAccount(client: ApiClient, userId: number): Promise<AccountOutcome<string | null>>; // el mensaje del 202, o null
 
 // pages/account/model/delete-own-account.ts
-export interface AccountDeletion {
-  readonly message: string | null;
-  readonly copyForgotten: Promise<void>; // termina siempre, también si el borrado de la copia falla
-}
-// Con el 202, borra además la última copia del contenido (A3). El mensaje no la espera; la recarga, sí.
-// Retiene el ingreso justo antes del DELETE y lo suelta sólo si el borrado no ocurrió (FR-059): con el
-// borrado aceptado, la recarga es la única salida.
+export type AccountDeletion =
+  | { readonly kind: 'deleted'; readonly message: string | null; readonly copyForgotten: Promise<void> }
+  | { readonly kind: 'unknown'; readonly copyForgotten: Promise<void> };
+// copyForgotten termina siempre, también si el borrado de la copia falla. El mensaje no la espera; la
+// recarga, sí.
 export function deleteOwnAccount(dependencies: {
   readonly client: ApiClient;
   readonly userId: number;
   readonly forgetContentCopy: () => Promise<void>;
   readonly holdSignIn: () => () => void;
-}): Promise<({ readonly ok: true } & AccountDeletion) | { readonly ok: false; readonly failure: ApiFailure }>;
+}): Promise<AccountDeletion | { readonly kind: 'failed'; readonly failure: ApiFailure }>;
 
 // Hooks (un archivo cada uno, export default)
 useAccountFailure: <T extends FieldValues>(
   setError: UseFormSetError<T>,
   visibleFields: readonly Path<T>[],
   password: { readonly field: Path<T>; readonly wrongMessage: string },
-) => { handle(failure: ApiFailure): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
+) => { handle(failure: ApiFailure, doubtNotice?: string): void; offerReload: boolean; waiting: boolean; reloadDocument(): void };
 useStillMounted: () => () => boolean;
 
 // Componentes (un archivo cada uno, export default)
@@ -165,6 +164,19 @@ IrreversibleField:    { registration: UseFormRegisterReturn; messages: readonly 
 1. `passwordProblem(failure, password.wrongMessage)` no es `null`: marca `password.field` con ese texto, con el foco.
 2. `signedOut`: llama a `reauthenticate(account.id, {requestSignIn, reloadDocument})` sin esperarla. Con la misma cuenta, el formulario sigue con lo escrito; con otra, recarga.
 3. Lo demás: `showFailure` con `describeAccountFailure`, `offerReload` y la espera del 429.
+
+**La respuesta perdida.** `deleteOwnAccount` retiene el ingreso justo antes del `DELETE` (FR-059: el 401 de
+otra consulta puede llegar antes que el 202). Ante `network`, `unexpected` o un 5xx, pregunta
+`GET /api/session`:
+
+- sin cuenta: como un 202 sin mensaje (copia olvidada, el ingreso sigue retenido, «Entendido» recarga);
+- la misma cuenta: no se borró; suelta el ingreso y la falla se muestra como siempre;
+- sin respuesta, u otra cuenta: `unknown`. Olvida la copia, no suelta el ingreso y el diálogo muestra
+  «No pudimos saber si el taller recibió el pedido: puede que tu cuenta ya se esté borrando. Recargá la
+  página para comprobarlo.», con «Recargar».
+
+Ante cualquier otra falla, suelta el ingreso. En el cambio de contraseña, las mismas fallas suman al aviso
+general «Puede que el cambio se haya hecho igual: si tu contraseña actual ya no sirve, probá con la nueva.»
 
 **El diálogo «Tu cuenta»** compone sus secciones en este orden, cualquiera llegue primero entre F11b, F12a y F11d (R26):
 
