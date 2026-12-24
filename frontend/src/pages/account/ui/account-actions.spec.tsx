@@ -73,4 +73,18 @@ describe('the actions of «Tu cuenta»', () => {
     expect(screen.getByRole('dialog', { name: 'Tu cuenta' })).toBeInTheDocument();
     await waitFor(() => expect(opener).toHaveFocus());
   });
+
+  it('offers the three actions in order, after the privacy notice and before «Salir»', async () => {
+    const { account } = await openAccount();
+    const names = buttonNames(account);
+    const positions = [
+      'Aviso de privacidad',
+      'Cambiar la contraseña',
+      'Descargar mis datos',
+      'Borrar mi cuenta',
+      'Salir',
+    ].map((name) => names.indexOf(name));
+    expect(positions).not.toContain(-1);
+    expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+  });
 });
