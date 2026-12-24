@@ -7,22 +7,26 @@ export const NOTE_STATE = {
   notSaved: 'No se pudo guardar. Exportá tu avance al terminar.',
 } as const;
 
-export const noteStateOnMount: (storageAvailable: boolean) => string = () => {
-  throw new Error('not implemented');
-};
+const DEFAULT_NEXT_STEP = 'elegir un desafío pequeño del recorrido.';
+const KILOBYTE = 1024;
 
-export const noteStateAfterWrite: (storageAvailable: boolean) => string = () => {
-  throw new Error('not implemented');
-};
+export function noteStateOnMount(storageAvailable: boolean): string {
+  return storageAvailable ? NOTE_STATE.automatic : NOTE_STATE.unavailable;
+}
 
-export const languageName: (language: RouteProgressV1['language']) => string = () => {
-  throw new Error('not implemented');
-};
+export function noteStateAfterWrite(storageAvailable: boolean): string {
+  return storageAvailable ? NOTE_STATE.saved : NOTE_STATE.notSaved;
+}
 
-export const tutorPrompt: (progress: RouteProgressV1) => string = () => {
-  throw new Error('not implemented');
-};
+export function languageName(language: RouteProgressV1['language']): string {
+  return language === 'rust' ? 'Rust' : 'Go';
+}
 
-export const backupSizeLabel: (text: string) => string = () => {
-  throw new Error('not implemented');
-};
+export function tutorPrompt(progress: RouteProgressV1): string {
+  const nextStep = progress.notes[progress.language].next || DEFAULT_NEXT_STEP;
+  return `Estoy aprendiendo ${languageName(progress.language)} y ya sé programar. Me interesan los sistemas y el rendimiento. Tengo ${progress.minutes} minutos. Trabajemos un concepto con un ejercicio pequeño relacionado con archivos, memoria o redes.\n\nPrimero pedime predecir qué va a pasar y justificarlo. Esperá mi intento. Después dame una pista por vez, sin escribir ni modificar mi solución.\n\nCuando aparezca una duda de API, consultá Context7 o documentación oficial y enlazá la fuente. Si no tenés acceso, decímelo. Al terminar, pedime resolver una variante y explicar qué aprendí.\n\nMi próximo paso: ${nextStep}`;
+}
+
+export function backupSizeLabel(text: string): string {
+  return `${(text.length / KILOBYTE).toFixed(1)} KB`;
+}
