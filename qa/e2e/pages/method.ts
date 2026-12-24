@@ -1,5 +1,5 @@
 import type { Download, Locator, Page } from '@playwright/test';
-import type { FilePayload } from '../lib/method-files';
+import { E2E_PASSWORD, type FilePayload } from '../lib/method-files';
 
 export class MethodPage {
   readonly learnedNote: Locator;
@@ -7,6 +7,7 @@ export class MethodPage {
   readonly noteState: Locator;
   readonly tutorPrompt: Locator;
   readonly confirmation: Locator;
+  readonly password: Locator;
 
   constructor(readonly page: Page) {
     this.learnedNote = page.getByRole('textbox', {
@@ -16,6 +17,7 @@ export class MethodPage {
     this.noteState = page.locator('#note-state');
     this.tutorPrompt = page.locator('#tutor-prompt');
     this.confirmation = page.getByRole('dialog', { name: '¿Borrar tu progreso?' });
+    this.password = this.confirmation.getByLabel('Tu contraseña', { exact: true });
   }
 
   journalHeading(language: 'Rust' | 'Go'): Locator {
@@ -51,6 +53,12 @@ export class MethodPage {
 
   async resetAllProgress(): Promise<void> {
     await this.resetProgress().click();
+    await this.confirmReset().click();
+  }
+
+  async resetEverything(password: string = E2E_PASSWORD): Promise<void> {
+    await this.resetProgress().click();
+    await this.password.fill(password);
     await this.confirmReset().click();
   }
 

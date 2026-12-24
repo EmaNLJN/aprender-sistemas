@@ -235,5 +235,19 @@ export class ApiDouble {
       this.on(`GET ${PORTION_PATHS[name]}`, (call) => this.portionReply(name, call));
     }
     this.on('GET /api/harness', (call) => this.harnessReply(call));
+    this.on('POST /api/auth/confirm-password', () => ({ status: 201, json: {} }));
+    this.on('GET /api/progress', () => ({
+      status: 200,
+      headers: { 'Cache-Control': 'private, no-store' },
+      json: {
+        userId: this.account?.id ?? null,
+        epoch: 1,
+        revision: 0,
+        resetAt: null,
+        contentVersion: this.contentVersion,
+        serverTime: '2026-03-04T05:06:07.000Z',
+      },
+    }));
+    this.on('POST /api/progress/reset', () => ({ status: 200, json: { epoch: 2, revision: 1 } }));
   }
 }
