@@ -99,10 +99,9 @@ test.describe('the actions', () => {
     await shell.goto(urls.view('recorrido'));
     await admin.open();
     await admin.button('Deshabilitar a Ana Pérez').click();
-    await admin
-      .dialog('¿Deshabilitar la cuenta de Ana Pérez?')
-      .getByRole('button', { name: 'Deshabilitar', exact: true })
-      .click();
+    const disableDialog = admin.dialog('¿Deshabilitar la cuenta de Ana Pérez?');
+    await expect(disableDialog).toContainText('Ana Pérez · ana@x.com');
+    await disableDialog.getByRole('button', { name: 'Deshabilitar', exact: true }).click();
     await admin.confirmPassword(PASSWORD);
     await expect(admin.row(/Ana Pérez/)).toContainText('Deshabilitada');
     await expect(admin.button('Rehabilitar a Ana Pérez')).toBeFocused();

@@ -51,15 +51,18 @@ test.describe('inviting a group', () => {
       'alumno1@x.com · Invitación creada. Vence el 12 de octubre de 2026 a las 12:30.',
     );
     await result.getByRole('button', { name: 'Copiar el enlace de alumno2@x.com' }).click();
-    await expect(result.getByRole('status')).toHaveText('Copiado.');
+    await expect(
+      result.getByRole('listitem').filter({ hasText: 'alumno2@x.com' }).getByRole('status'),
+    ).toHaveText('Copiado: alumno2@x.com.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       linkFor('alumno2@x.com'),
     );
     await result.getByRole('button', { name: 'Copiar todos los enlaces' }).click();
-    const copiedLines = async () =>
-      (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
-    await expect.poll(async () => (await copiedLines()).length).toBe(40);
-    const lines = await copiedLines();
+    await expect(
+      result.getByRole('status').filter({ hasText: 'Copiamos los 40 enlaces.' }),
+    ).toBeVisible();
+    const lines = (await page.evaluate(() => navigator.clipboard.readText())).split('\n');
+    expect(lines).toHaveLength(40);
     expect(lines[0]).toBe(`alumno1@x.com\t${linkFor('alumno1@x.com')}`);
   });
 
