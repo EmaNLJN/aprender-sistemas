@@ -66,6 +66,20 @@ describe('the question of «Salir» about what was not sent', () => {
     expect(button('Volver al taller')).toHaveFocus();
   });
 
+  it('starts on the title when it interrupts, whatever the browser focuses first', () => {
+    const open = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+      this.querySelector('button')!.focus();
+    });
+
+    renderQuestion({ ...questionAbout(), interrupting: true });
+
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
+    open.mockRestore();
+  });
+
   it.each([
     ['Conservarlos y salir', 'keep'],
     ['Descartarlos y salir', 'discard'],
