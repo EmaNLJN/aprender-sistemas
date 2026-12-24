@@ -249,6 +249,31 @@ describe('the confirmation with the password', () => {
     expect(rig.backup.confirmations).toHaveLength(1);
   });
 
+  it('keeps the rest of the Retry-After wait after closing and opening it again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const rig = openMethod();
+    rig.backup.resetOutcomes = [{ refusal: { ...NO_REFUSAL, retryAfterSeconds: 60 } }];
+    const dialog = await typePasswordAndConfirm(user);
+    await vi.waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Borrar todo' })).toBeDisabled(),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Conservar mi avance' }));
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    await user.click(screen.getByRole('button', { name: 'Borrar mi progreso' }));
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeDisabled();
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(screen.getByRole('button', { name: 'Borrar todo' })).toBeEnabled();
+  });
+
   it('opens with an empty field after closing with a typed password', async () => {
     const user = userEvent.setup();
     openMethod();
