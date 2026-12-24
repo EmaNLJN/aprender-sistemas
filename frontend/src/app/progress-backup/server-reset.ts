@@ -6,7 +6,7 @@ import type {
 } from '../../features/progress-backup';
 import { WRONG_PASSWORD, confirmPassword, isWrongPassword } from '../../features/confirm-password';
 import type { ReauthenticationOutcome } from '../../features/sign-in';
-import type { ApiClient, ApiFailure } from '../../shared/api/http';
+import { mayHaveHappened, type ApiClient, type ApiFailure } from '../../shared/api/http';
 import { isPlainObject } from '../../shared/lib/is-plain-object';
 import { describeFailure } from '../../shared/ui/form';
 
@@ -14,7 +14,8 @@ export const SERVER_UNREACHABLE =
   'No pudimos borrar tu progreso: el taller no responde. No se borró nada; probá de nuevo más tarde.';
 export const EPOCH_MOVED =
   'Tu progreso de la cuenta se acaba de borrar desde otra pestaña o dispositivo. No se borró nada de este navegador: si querés, volvé a confirmar.';
-export const RESET_UNKNOWN: string = '';
+export const RESET_UNKNOWN =
+  'No sabemos si se llegó a borrar tu progreso de la cuenta: el taller no respondió. En este navegador no se borró nada; probá de nuevo para terminar.';
 export const ACCOUNT_LOST = 'La sesión cambió de cuenta: recargá la página.';
 
 const RESET_FORMAT = 2;
@@ -117,8 +118,11 @@ export function createServerReset(dependencies: ServerResetDependencies): Server
       { format: RESET_FORMAT, epoch },
       asAccount,
     );
-    if (!reset.ok) return settle(reset.failure, accountId, dependencies);
-    if (reset.status !== RESET_DONE) return refused(general(SERVER_UNREACHABLE));
+    if (!reset.ok) {
+      if (mayHaveHappened(reset.failure)) return refused(general(RESET_UNKNOWN));
+      return settle(reset.failure, accountId, dependencies);
+    }
+    if (reset.status !== RESET_DONE) return refused(general(RESET_UNKNOWN));
     return { confirmed: true };
   };
 }
