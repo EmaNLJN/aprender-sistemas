@@ -6,6 +6,7 @@ import { reloadDocument } from '../../../shared/lib/reload-document';
 import usePagedList, { type LoadPage } from '../lib/use-paged-list';
 import type { AdminOutcome, ListPage } from '../model/types';
 import ListView from './ListView';
+import Pagination from './Pagination';
 
 vi.mock('../../../shared/lib/reload-document', () => ({ reloadDocument: vi.fn() }));
 
@@ -22,7 +23,7 @@ const TEXTS = {
   loading: 'Cargando las cuentas…',
   failed: 'No pudimos cargar las cuentas.',
   empty: 'No hay cuentas con esa búsqueda o esos filtros.',
-  noun: 'cuentas',
+  noun: { one: 'cuenta', many: 'cuentas' },
 };
 const FIRST: Query = { page: 1 };
 
@@ -62,6 +63,23 @@ function renderList(...outcomes: AdminOutcome<ListPage<Item>>[]) {
 }
 
 afterEach(() => vi.mocked(reloadDocument).mockClear());
+
+describe('the pagination', () => {
+  it.each([
+    [1, 'Página 1 de 1 · 1 cuenta'],
+    [2, 'Página 1 de 1 · 2 cuentas'],
+  ])('counts %i in words that agree', (total, text) => {
+    render(
+      <Pagination
+        meta={{ page: 1, lastPage: 1, total }}
+        noun={{ one: 'cuenta', many: 'cuentas' }}
+        onPage={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Páginas de cuentas' })).toBeInTheDocument();
+  });
+});
 
 describe('a paged list', () => {
   it('says that it loads, then shows the page and where it is', async () => {

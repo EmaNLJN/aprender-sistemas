@@ -34,7 +34,7 @@ const TEXTS: ListTexts = {
   loading: 'Cargando las cuentas…',
   failed: 'No pudimos cargar las cuentas.',
   empty: 'No hay cuentas con esa búsqueda o esos filtros.',
-  noun: 'cuentas',
+  noun: { one: 'cuenta', many: 'cuentas' },
 };
 
 const AccountsSection = ({ ownId }: AccountsSectionProps) => {

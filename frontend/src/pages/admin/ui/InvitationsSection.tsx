@@ -26,7 +26,7 @@ const TEXTS: ListTexts = {
   loading: 'Cargando las invitaciones…',
   failed: 'No pudimos cargar las invitaciones.',
   empty: 'No hay invitaciones con esos filtros.',
-  noun: 'invitaciones',
+  noun: { one: 'invitación', many: 'invitaciones' },
 };
 
 const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {

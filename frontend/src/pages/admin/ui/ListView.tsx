@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import type { PagedList } from '../lib/use-paged-list';
 import { reactionTo } from '../model/react-to-failure';
 import FailureNotice from './FailureNotice';
-import Pagination from './Pagination';
+import Pagination, { type Noun } from './Pagination';
 
 export interface ListTexts {
   readonly loading: string;
   readonly failed: string;
   readonly empty: string;
-  readonly noun: string;
+  readonly noun: Noun;
 }
 
 interface ListViewProps<Q extends { readonly page: number }, T> {
