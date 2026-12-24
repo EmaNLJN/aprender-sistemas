@@ -1,12 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { MESSAGES, STUDENT, errorBody } from '../lib/api-contract';
-import { frozenProgress, type StorageKey } from '../lib/curriculum';
+import { frozenProgress } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls } from '../lib/urls';
 
 const NOTE =
-  'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
+  'Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.';
+// The v1 keys of before the account, already imported by another one: nobody asks about them.
+const V1_LEFT = {
+  ...frozenProgress,
+  'taller-v1-importado-marca': JSON.stringify({ userId: 999 }),
+};
 
 async function expectReload(page: Page, action: () => Promise<void>): Promise<void> {
   await markDocument(page);
@@ -42,7 +47,7 @@ test.describe('«Tu cuenta»', () => {
     await expect(shell.heading('biblioteca')).toBeVisible();
   });
 
-  test('signs out with X-Taller-User and reloads, and the progress of the browser stays', async ({
+  test('signs out with X-Taller-User and reloads, keeping nothing of the account and the v1 keys intact', async ({
     account,
     shell,
     storage,
@@ -51,7 +56,13 @@ test.describe('«Tu cuenta»', () => {
     page,
   }) => {
     await storage.seed(frozenProgress);
+    await storage.seedRaw(V1_LEFT);
     await shell.goto(urls.view('recorrido'));
+    const accountKeys = async () =>
+      Object.keys(await storage.rawSnapshot()).filter((key) =>
+        key.startsWith(storage.spaceKey('')),
+      );
+    expect((await accountKeys()).length).toBeGreaterThanOrEqual(Object.keys(frozenProgress).length);
     const xsrf = api.xsrfValue();
     await account.open();
     await expectReload(page, () => account.signOut());
@@ -59,9 +70,8 @@ test.describe('«Tu cuenta»', () => {
     expect(call?.user).toBe(String(STUDENT.id));
     expect(call?.xsrf).toBe(xsrf);
     await expect(access.heading('Ingresá al taller')).toBeVisible();
-    const stored = await storage.snapshot();
-    for (const key of Object.keys(frozenProgress) as StorageKey[])
-      expect(stored[key]).toBe(frozenProgress[key]);
+    expect(await accountKeys()).toEqual([]);
+    expect(await storage.rawSnapshot()).toEqual(V1_LEFT);
   });
 
   test('reloads too when the session had already ended', async ({
