@@ -124,7 +124,9 @@ export function createServerReset(dependencies: ServerResetDependencies): Server
       if (mayHaveHappened(reset.failure)) return refused(general(RESET_UNKNOWN));
       return settle(reset.failure, accountId, dependencies);
     }
-    if (reset.status !== RESET_DONE) return refused(general(RESET_UNKNOWN));
+    if (reset.status !== RESET_DONE || epochOf(reset.body) === null) {
+      return refused(general(RESET_UNKNOWN));
+    }
     return { confirmed: true };
   };
 }
