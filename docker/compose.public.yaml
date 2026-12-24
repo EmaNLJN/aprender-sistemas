@@ -9,6 +9,36 @@ x-logging: &logging
     max-file: '${LOG_MAX_FILE:-10}'
 
 services:
+  taller:
+    entrypoint: ['/bin/sh', '/usr/local/bin/taller-public-entrypoint']
+    ports: !override
+      - '${PUBLIC_HTTP_BIND:-0.0.0.0}:80:8080'
+      - '0.0.0.0:443:8443'
+    # The base closes DNS; the ACME client has to resolve the authority.
+    dns: !reset []
+    environment:
+      TALLER_DOMAIN: '${TALLER_DOMAIN:?falta TALLER_DOMAIN en .env}'
+      ACME_CONTACT: '${ACME_CONTACT:?falta ACME_CONTACT en .env}'
+      ACME_ACCEPT_TOS: '${ACME_ACCEPT_TOS:?falta ACME_ACCEPT_TOS=yes en .env}'
+      ACME_DIRECTORY_URL: '${ACME_DIRECTORY_URL:-https://acme-v02.api.letsencrypt.org/directory}'
+      ACME_CHALLENGE: '${ACME_CHALLENGE:-http-01}'
+      ACME_PROFILE: '${ACME_PROFILE:-}'
+      ACME_TRUSTED_CA: '${ACME_TRUSTED_CA:-}'
+      HSTS_MAX_AGE: '${HSTS_MAX_AGE:-300}'
+      TLS_SOURCE: '${TLS_SOURCE:-acme}'
+    volumes:
+      - acme-state:/var/lib/taller/acme
+    # Compose appends it to the /tmp of the base.
+    tmpfs:
+      - /etc/nginx/taller.d:rw,noexec,nosuid,size=1m,uid=101,gid=101,mode=0755
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/healthz']
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    logging: *logging
+
   backup:
     build:
       context: ./docker/backup
@@ -49,9 +79,28 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Compose has no setting for every service at once: each one repeats it (compose-check.sh).
+  mysql:
+    logging: *logging
+  php:
+    logging: *logging
+  migrate:
+    logging: *logging
+  scheduler:
+    logging: *logging
+  grants:
+    logging: *logging
+  executor:
+    logging: *logging
+  worker-runs:
+    logging: *logging
+  worker-mail:
+    logging: *logging
+
 networks:
   backup-out: {}
 
 volumes:
+  acme-state: {}
   backup-spool: {}
   backup-state: {}

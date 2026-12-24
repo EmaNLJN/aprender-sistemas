@@ -17,7 +17,7 @@ trap 'rm -rf "$work"' EXIT
 
 # Example values only; the real .env is never read.
 secrets='APP_KEY MYSQL_PASSWORD MYSQL_ROOT_PASSWORD LOG_HMAC_KEY EXECUTOR_TOKEN MAIL_DB_PASSWORD BACKUP_DB_PASSWORD'
-backup_required='BACKUP_DB_PASSWORD BACKUP_AGE_RECIPIENTS BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_BUCKET
+public_required='TALLER_DOMAIN ACME_CONTACT ACME_ACCEPT_TOS BACKUP_DB_PASSWORD BACKUP_AGE_RECIPIENTS BACKUP_S3_ENDPOINT BACKUP_S3_REGION BACKUP_S3_BUCKET
   BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY'
 {
   for name in $secrets; do
@@ -77,7 +77,54 @@ check_public_backup() {
     'backup entra como taller_backup'
   expect "$model" '.services.backup.environment.BACKUP_TIME == "06:00"' 'el respaldo nocturno es a las 06:00 UTC'
 
-  for name in $backup_required; do
+}
+
+check_public_ports() {
+  model=$(public_config --format json)
+  expect "$model" '[.services | to_entries[] | select(.value.ports) | .key] == ["taller"]' \
+    'en público sólo taller publica puertos'
+  expect "$model" '[.services.taller.ports[] | "\(.host_ip):\(.published)->\(.target)"] == ["0.0.0.0:80->8080", "0.0.0.0:443->8443"]' \
+    'taller publica 80 y 443 en IPv4 explícito y ya no 127.0.0.1:8080'
+  model=$(PUBLIC_HTTP_BIND=127.0.0.1 public_config --format json)
+  expect "$model" '[.services.taller.ports[] | .host_ip + ":" + .published] == ["127.0.0.1:80", "0.0.0.0:443"]' \
+    'con PUBLIC_HTTP_BIND el 80 queda en el loopback'
+}
+
+check_public_taller() {
+  model=$(public_config --format json)
+  expect "$model" '.services.taller | (.dns // []) == []' 'taller resuelve nombres para hablar con la autoridad'
+  expect "$model" '.services.taller.entrypoint == ["/bin/sh", "/usr/local/bin/taller-public-entrypoint"]' \
+    'taller arranca con el entrypoint público'
+  expect "$model" '.services.taller.healthcheck.test[-1] == "http://127.0.0.1:8081/healthz"' \
+    'la salud de taller se mira en el 8081'
+  expect "$model" '[.services.taller.volumes[] | .source + ":" + .target] == ["acme-state:/var/lib/taller/acme"]' \
+    'el estado ACME vive en su volumen'
+  expect "$model" '.services.taller.tmpfs | map(split(":")[0]) == ["/tmp", "/etc/nginx/taller.d"]' \
+    'la configuración renderizada va a un tmpfs'
+  expect "$model" '.services.taller | .read_only == true and .cap_drop == ["ALL"]' 'taller sigue endurecido'
+  expect "$model" '.services.taller.environment | .TALLER_DOMAIN == "taller.example.test" and .HSTS_MAX_AGE == "300"
+    and .ACME_CHALLENGE == "http-01" and .TLS_SOURCE == "acme"
+    and .ACME_DIRECTORY_URL == "https://acme-v02.api.letsencrypt.org/directory"' \
+    'taller recibe el dominio y los valores por omisión'
+  volumes=$(public_config --volumes | sort | tr '\n' ' ')
+  for volume in acme-state backup-spool backup-state mysql-data; do
+    case " $volumes" in
+      *" $volume "*) echo "ok: existe el volumen $volume" ;;
+      *) fail "falta el volumen $volume" ;;
+    esac
+  done
+}
+
+check_public_logging() {
+  model=$(public_config --format json)
+  for service in $(public_config --services); do
+    expect "$model" ".services[\"$service\"].logging.options[\"max-size\"] == \"20m\"
+      and .services[\"$service\"].logging.options[\"max-file\"] == \"10\"" "$service rota sus registros"
+  done
+}
+
+check_public_required() {
+  for name in $public_required; do
     grep -v "^$name=" "$work/env" > "$work/without"
     if output=$(ENV_FILE="$work/without" public_config 2>&1); then
       fail "sin $name, config tiene que fallar"
@@ -90,7 +137,34 @@ check_public_backup() {
   done
 }
 
+# The real docker compose behind public.sh: what it prints must carry no secret of the env file.
+check_public_script() {
+  if ! shown=$(TALLER_ENV_FILE="$work/env" sh docker/public.sh config 2>&1); then
+    fail 'public.sh config falla con un entorno completo'
+    return 0
+  fi
+  leaked=''
+  for name in $secrets BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY; do
+    value=$(sed -n "s/^$name=//p" "$work/env")
+    case "$shown" in *"$value"*) leaked="$leaked $name" ;; esac
+  done
+  if [ -n "$leaked" ]; then
+    fail "public.sh config imprime:$leaked"
+  else
+    echo 'ok: public.sh config no imprime secretos'
+  fi
+  case "$shown" in
+    *'TALLER_DOMAIN: taller.example.test'*) echo 'ok: public.sh config muestra el modo público' ;;
+    *) fail 'public.sh config no muestra el dominio público' ;;
+  esac
+}
+
 check_public_backup
+check_public_ports
+check_public_taller
+check_public_logging
+check_public_required
+check_public_script
 
 if [ "$failures" -gt 0 ]; then
   echo "compose-check: $failures fallas" >&2
