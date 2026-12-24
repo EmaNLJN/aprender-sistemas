@@ -208,6 +208,24 @@ describe('the actions on an account', () => {
     expect(screen.getByRole('row', { name: /Beto Gómez/ })).toHaveTextContent('Admin');
   });
 
+  it('says that a deletion with a lost answer may have been made and asks for the page', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 504, text: '<html>Gateway Timeout</html>' },
+      { status: 200, json: pageBody([{ ...ANA, status: 'deleting' }]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Borrar la cuenta de Ana Pérez' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar la cuenta' }));
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent(
+        'Puede que se haya hecho igual: volvimos a pedir la lista para que veas cómo quedó.',
+      ),
+    );
+    await vi.waitFor(() => expect(calls).toHaveLength(3));
+    expect(calls[2]?.method).toBe('GET');
+  });
+
   it('deletes only after the box is checked and leaves the row in «Borrándose» without actions', async () => {
     const message =
       'Se está borrando la cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';

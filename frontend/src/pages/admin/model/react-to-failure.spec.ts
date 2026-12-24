@@ -3,9 +3,11 @@ import type { ApiFailure } from '../../../shared/api/http';
 import {
   ACCOUNT_GONE,
   FORBIDDEN_HINT,
+  MAYBE_DONE,
   needsPassword,
   reactionTo,
   staleList,
+  unconfirmedIfLost,
 } from './react-to-failure';
 
 function response(status: number, code: string, message: string): ApiFailure {
@@ -74,6 +76,36 @@ describe('needsPassword and staleList', () => {
     expect(staleList(response(404, 'not_found', ''))).toBe(true);
     expect(staleList(response(422, 'validation_failed', ''))).toBe(true);
     expect(staleList(response(429, 'too_many_requests', ''))).toBe(false);
-    expect(staleList({ kind: 'network' })).toBe(false);
+  });
+
+  it('asks for the page again when the answer was lost', () => {
+    expect(staleList({ kind: 'network' })).toBe(true);
+    expect(staleList({ kind: 'unexpected', status: 504 })).toBe(true);
+    expect(staleList(response(500, 'server_error', ''))).toBe(true);
+    expect(staleList({ kind: 'account-changed', message: '' })).toBe(false);
+  });
+});
+
+describe('a lost answer to a change', () => {
+  const MAYBE =
+    'Puede que se haya hecho igual: volvimos a pedir la lista para que veas cómo quedó.';
+
+  it.each<ApiFailure>([
+    { kind: 'network' },
+    { kind: 'unexpected', status: 504 },
+    response(503, 'unavailable', 'El taller no está disponible.'),
+  ])('says that the change may have been made: $kind', (failure) => {
+    expect(MAYBE_DONE).toBe(MAYBE);
+    const reaction = reactionTo(unconfirmedIfLost(failure), '');
+    expect(reaction.kind === 'show' && reaction.description.generalMessages).toHaveLength(2);
+    expect(reaction).toMatchObject({
+      description: { generalMessages: [expect.any(String), MAYBE] },
+    });
+  });
+
+  it('adds nothing to an answer of the server, nor to a load', () => {
+    expect(unconfirmedIfLost(LAST_ADMIN)).toEqual(LAST_ADMIN);
+    const reaction = reactionTo({ kind: 'network' }, '');
+    expect(reaction.kind === 'show' && reaction.description.generalMessages).toHaveLength(1);
   });
 });
