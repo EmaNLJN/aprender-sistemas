@@ -12,8 +12,8 @@ while [ $# -gt 0 ]; do
 done
 case "$phase" in users|tables|all) ;; *) echo "fase inválida: $phase" >&2; exit 64 ;; esac
 sql=${DB_GRANTS_SQL:-/db-grants.sql}
-# shellcheck disable=SC2043 # one role today; C4 adds its four accounts to this list
-for role in MAIL; do
+roles='APP RUNS MAIL MIGRATE BACKUP AUDIT'
+for role in $roles; do
   value=''
   eval "value=\${${role}_DB_PASSWORD:-}"
   case "$value" in
@@ -24,13 +24,18 @@ for role in MAIL; do
     echo "${role}_DB_PASSWORD falta o no tiene de 24 a 128 caracteres de [A-Za-z0-9._~-] (sh backend/api/scripts/init-env.sh)" >&2
     exit 64
   fi
+  export "${role}_DB_PASSWORD"
 done
 [ -r "$sql" ] || { echo "no se puede leer $sql" >&2; exit 66; }
-# The password travels in the environment: an argument of awk or sed would show in ps.
+# The passwords travel in the environment: an argument of awk or sed would show in ps.
 section() {
-  MAIL_DB_PASSWORD=$MAIL_DB_PASSWORD awk -v want="$1" '
+  awk -v want="$1" -v roles="$roles" '
+    BEGIN { count = split(roles, role, " ") }
     /^-- @phase /{ on = (want == "all" || $3 == want); next }
-    on { gsub(/@@MAIL_DB_PASSWORD@@/, ENVIRON["MAIL_DB_PASSWORD"]); print }
+    on {
+      for (i = 1; i <= count; i++) gsub("@@" role[i] "_DB_PASSWORD@@", ENVIRON[role[i] "_DB_PASSWORD"])
+      print
+    }
   ' "$sql"
 }
 render() {
