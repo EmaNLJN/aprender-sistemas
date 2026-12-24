@@ -48,14 +48,14 @@ function alreadySignedOut(failure: ApiFailure): boolean {
   return failure.status === UNAUTHENTICATED || failure.code === ACCOUNT_DISABLED;
 }
 
-// FR-068 of D1: the queue goes before the sign-out; what stays is kept unless a screen asks.
+// FR-068 of D1: the queue goes before the sign-out. Only the person discards (F13): «keep» also
+// covers what is written while the logout travels.
 async function choiceAfterSending(
   progress: SignOutProgress,
   choose: ChooseAfterLeftover | undefined,
 ): Promise<SignOutChoice | 'stay'> {
   const flushed = await progress.flushNow();
-  if (flushed.kind === 'sent') return 'discard';
-  if (choose === undefined) return 'keep';
+  if (flushed.kind === 'sent' || choose === undefined) return 'keep';
   return choose({ count: flushed.count, reason: flushed.reason });
 }
 

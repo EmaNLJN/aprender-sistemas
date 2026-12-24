@@ -162,8 +162,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   let baseline: ProgressSnapshot | null = null;
   let suppressed = 0;
   let stopped = false;
-  // After «Salir» with discard the stores still change (a view saving on its way out): none of it is
-  // kept. With keep, what changes joins the queue that stays.
+  // After «Salir» clears the space the stores still change (a view saving on its way out): none of
+  // it is kept. Over a queue that stays, what changes joins it.
   let discarded = false;
   let waitingForSignIn = false;
   let outdated = false;
@@ -831,7 +831,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       if (session === null) return;
       stop();
       const { space } = opened();
-      if (choice === 'keep') {
+      // «keep» keeps what has not reached the server: with an empty queue there is nothing of that.
+      if (choice === 'keep' && queueRecord().operations.length > 0) {
         updateQueue((record) => record);
         return;
       }

@@ -6,7 +6,7 @@ import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import SignOutSection from './SignOutSection';
 
 describe('«Salir» in «Tu cuenta» with the progress of the account', () => {
-  it('sends the queue, signs out and then discards the space', async () => {
+  it('sends the queue, signs out and then lets the engine clear what was sent', async () => {
     const events: string[] = [];
     const client = createApiClient({
       fetch: async (path) => {
@@ -32,6 +32,6 @@ describe('«Salir» in «Tu cuenta» with the progress of the account', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Salir' }));
     await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
-    expect(events).toEqual(['flush', '/api/auth/logout', 'after discard']);
+    expect(events).toEqual(['flush', '/api/auth/logout', 'after keep']);
   });
 });

@@ -1267,6 +1267,36 @@ describe('signing out (FR-068)', () => {
   });
 });
 
+// Nobody chose to discard: only what already reached the server may go.
+describe('«Salir» without a choice to discard', () => {
+  it('leaves nothing of the account in the browser when everything was sent', async () => {
+    const { engine, network, clock, local, backing, options } = await booted();
+    backing.setItem('taller-learning-v1', 'v1 de otra persona');
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    engine.afterSignOut('keep');
+    markStep(local, 'rust-1-2');
+    options.space.setItem('taller-learning-v1', 'lo que la vista guarda al irse');
+    await clock.advance(60_000);
+    expect(keysWithPrefix(backing, '')).toEqual(['taller-learning-v1']);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('keeps what was written while the sign-out travelled', async () => {
+    const { engine, local, backing, options } = await booted();
+    markStep(local, 'rust-1-1');
+    await engine.flushNow();
+    markStep(local, 'rust-1-2');
+    options.space.setItem('taller-learning-v1', 'texto de la cuenta');
+    engine.afterSignOut('keep');
+    expect(JSON.parse(backing.getItem('taller-v2:41:cola')!).operations).toMatchObject([
+      { itemKey: 'rust-1-2' },
+    ]);
+    expect(options.space.getItem('taller-learning-v1')).toBe('texto de la cuenta');
+  });
+});
+
 describe('a change after «Salir»', () => {
   it('writes nothing back into a discarded space (FR-068)', async () => {
     const { engine, clock, network, local, backing } = await booted();
