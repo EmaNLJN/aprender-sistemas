@@ -389,3 +389,30 @@ describe('the focus when what held it leaves the list', () => {
     expect(screen.getByLabelText('Buscar por nombre o email')).toHaveFocus();
   });
 });
+
+describe('a list that is asking for another page', () => {
+  it('says that it loads, keeps the rows and does not let act on them', async () => {
+    const { fetch, release } = heldFetch(
+      [
+        { status: 200, json: pageBody([ANA], 1, 2, 30) },
+        { status: 200, json: pageBody([BETO], 2, 2, 30) },
+      ],
+      2,
+    );
+    const user = renderWithFetch(<AccountsSection ownId={OLGA.id} />, fetch);
+    await screen.findByRole('table');
+    expect(screen.queryByText('Cargando las cuentas…')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    expect(screen.getByText('Cargando las cuentas…')).toBeInTheDocument();
+    const disable = screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' });
+    expect(disable).toHaveAttribute('aria-disabled', 'true');
+    await user.click(disable);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await release();
+    expect(screen.queryByText('Cargando las cuentas…')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Quitar admin a Beto Gómez' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    );
+  });
+});
