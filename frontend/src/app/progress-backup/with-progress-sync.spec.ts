@@ -1,3 +1,4 @@
+import { importFailureNotice } from '../../features/progress-backup';
 import { describe, expect, it } from 'vitest';
 import type {
   ProgressBackup,
@@ -111,6 +112,27 @@ describe('withProgressSync', () => {
     expect(await backup.applyImport(backup.planImport('{}'))).toEqual({
       notice: notice + omitted,
     });
+  });
+
+  it.each([
+    ['with the engine running', true],
+    ['without the engine', false],
+  ])('refuses a copy of unsent changes before sending anything, %s', (_name, running) => {
+    const events: string[] = [];
+    const backup = withProgressSync(fakeBackup(events), fakeSync(events, running));
+    const unsent = '{"format":"taller-cambios-sin-enviar","version":1,"operations":[]}';
+
+    let refusal: unknown;
+    try {
+      backup.planImport(unsent);
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(importFailureNotice(refusal)).toBe(
+      'Ese archivo es una copia de cambios sin enviar: el taller no lo puede importar.',
+    );
+    expect(events).toEqual([]);
   });
 
   it('resets under the guard and then lets the engine close the reset', async () => {

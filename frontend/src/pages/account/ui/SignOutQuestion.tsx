@@ -4,6 +4,7 @@ import {
   DISCARD_AND_LEAVE,
   DISCARD_AND_LEAVE_HINT,
   DOWNLOAD_COPY,
+  DOWNLOAD_COPY_HINT,
   KEEP_AND_LEAVE,
   KEEP_AND_LEAVE_HINT,
   LEAVE_UNSENT,
@@ -56,11 +57,12 @@ const SignOutQuestion = ({ question, onAnswer, onDownload }: SignOutQuestionProp
         ) : (
           <>
             {downloadable ? (
-              <div className="sign-out-choice">
-                <button type="button" className="button dark" onClick={onDownload}>
-                  {DOWNLOAD_COPY}
-                </button>
-              </div>
+              <SignOutChoice
+                label={DOWNLOAD_COPY}
+                hint={DOWNLOAD_COPY_HINT}
+                emphasis="dark"
+                onChoose={onDownload}
+              />
             ) : null}
             <SignOutChoice
               label={LEAVE_UNSENT}

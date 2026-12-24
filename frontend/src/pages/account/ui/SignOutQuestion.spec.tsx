@@ -103,6 +103,14 @@ describe('the question of «Salir» about what was not sent', () => {
     expect(dialog.open).toBe(true);
   });
 
+  it('says that the copy cannot be imported back', () => {
+    renderQuestion(questionAbout({ keepable: false }, true));
+
+    expect(button('Descargar una copia')).toHaveAccessibleDescription(
+      'Es un archivo para guardar aparte: el taller no lo puede volver a importar.',
+    );
+  });
+
   it('offers no copy when there is nothing to download', () => {
     renderQuestion(questionAbout({ keepable: false }, false));
 

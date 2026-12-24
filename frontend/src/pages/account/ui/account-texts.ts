@@ -30,6 +30,8 @@ export const KEEP_AND_LEAVE_HINT =
 export const DISCARD_AND_LEAVE = 'Descartarlos y salir';
 export const DISCARD_AND_LEAVE_HINT = 'Se pierden y no se pueden recuperar.';
 export const DOWNLOAD_COPY = 'Descargar una copia';
+export const DOWNLOAD_COPY_HINT =
+  'Es un archivo para guardar aparte: el taller no lo puede volver a importar.';
 export const LEAVE_UNSENT = 'Salir sin enviarlos';
 export const LEAVE_UNSENT_HINT = 'Se pierden: en este navegador no queda nada guardado.';
 export const BACK_TO_WORKSHOP = 'Volver al taller';

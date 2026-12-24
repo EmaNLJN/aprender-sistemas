@@ -215,6 +215,34 @@ test.describe('«Salir» with changes that did not leave', () => {
     expect(dialogs).toEqual([]);
   });
 
+  test('the downloaded copy is refused by «Importar una copia», before anything is sent', async ({
+    api,
+    shell,
+    project,
+    account,
+    method,
+    storage,
+    page,
+  }) => {
+    await storage.seedRaw({ [SHARED_MODE]: '1' });
+    await leaveWithAChange(api, { shell, project, account });
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      account.questionButton('Descargar una copia').click(),
+    ]);
+    const text = await readFile((await download.path())!, 'utf8');
+    await account.questionButton('Volver al taller').click();
+    await account.button('Volver al taller').click();
+
+    await shell.openFromMenu('metodo');
+    await method.importCopy(text);
+
+    await expect(shell.toast).toHaveText(
+      'Ese archivo es una copia de cambios sin enviar: el taller no lo puede importar.',
+    );
+    expect(api.callsTo('POST /api/progress/import')).toHaveLength(0);
+  });
+
   test('«Volver al taller» and Esc keep the session, the changes and the focus', async ({
     api,
     shell,
