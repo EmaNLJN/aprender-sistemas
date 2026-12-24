@@ -441,6 +441,25 @@ await test('a route that throws while drawing is reported in Spanish and the she
   assert.ok(main && mountedText(main).includes(VIEW_HEADINGS['biblioteca']));
 });
 
+function withUnreadableCampaign(): unknown {
+  const document = curriculumDocument<{ campaign: { rust: { id: string }[] } }>();
+  const rust = document.campaign.rust.map(({ id }) => ({ id }));
+  return { ...document, campaign: { ...document.campaign, rust } };
+}
+
+await test('content that no view can read leaves an error in #main that offers to reload', async () => {
+  const unreadable = { kind: 'document' as const, document: withUnreadableCampaign() };
+  const harness = await boot({}, createContentServer([unreadable]));
+  assert.equal(harness.errors.length, 1);
+  assert.ok(harness.errors[0]?.startsWith('No se pudo iniciar el taller.'), harness.errors[0]);
+  const markup = harness.elements['main']?.innerHTML ?? '';
+  assert.ok(markup.includes('No se pudo abrir el taller'), 'the error is not in #main');
+  assert.ok(markup.includes('role="alert"'));
+  const button = harness.elements['boot-reload'];
+  assert.ok(button, 'there is no «Recargar» button');
+  assert.equal(button.focused, 1);
+});
+
 const SESSION_URL = '/api/session';
 const LOADING_MESSAGE = 'Cargando el contenido del taller';
 
@@ -496,7 +515,7 @@ const FAILURE_CASES: FailureCase[] = [
   {
     mode: 'missing portion',
     behavior: { kind: 'document', document: withoutPortion() },
-    failure: 'network',
+    failure: 'status',
   },
   {
     mode: 'malformed portion',
@@ -535,6 +554,15 @@ for (const { mode, behavior, failure, extraText } of FAILURE_CASES) {
   await test(`a failed content request (${mode}) leaves the views unevaluated and offers a retry`, () =>
     expectFailureShown(createContentServer([behavior]), failure, extraText));
 }
+
+await test('only the resource that is not there fails when one portion is missing', async () => {
+  const server = createContentServer([{ kind: 'document', document: withoutPortion() }]);
+  const answers = await Promise.all(PORTION_URLS.map((url) => server.fetch(url)));
+  assert.deepEqual(
+    PORTION_URLS.filter((_url, index) => answers[index]?.status !== 200),
+    ['/api/exercises?catalog=lab&language=go'],
+  );
+});
 
 await test('a retry that succeeds starts the views without a second boot', async () => {
   const server = createContentServer([{ kind: 'reject' }, { kind: 'serve' }]);

@@ -42,13 +42,13 @@ describe('the attempt budget', () => {
     expect(expired).toHaveBeenCalledOnce();
   });
 
-  it('does not count the time inside pausedWhile', async () => {
+  it('stops while restartAfter waits, and starts whole again afterwards', async () => {
     const budget = startedBudget();
     const expired = vi.fn();
     budget.onExpired(expired);
-    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(18_000);
     let finishSignIn: () => void = () => {};
-    const signIn = budget.pausedWhile(
+    const signIn = budget.restartAfter(
       () =>
         new Promise<void>((resolve) => {
           finishSignIn = resolve;
@@ -56,18 +56,19 @@ describe('the attempt budget', () => {
     );
     await vi.advanceTimersByTimeAsync(120_000);
     expect(expired).not.toHaveBeenCalled();
-    expect(budget.remainingMs()).toBe(15_000);
     finishSignIn();
     await signIn;
-    await vi.advanceTimersByTimeAsync(14_999);
+    expect(budget.remainingMs()).toBe(TOTAL_MS);
+    await vi.advanceTimersByTimeAsync(TOTAL_MS - 1);
     expect(expired).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(expired).toHaveBeenCalledOnce();
   });
 
-  it('counts again after the paused work fails', async () => {
+  it('starts whole again after the work fails too', async () => {
     const budget = startedBudget();
-    await expect(budget.pausedWhile(() => Promise.reject(new Error('closed')))).rejects.toThrow(
+    await vi.advanceTimersByTimeAsync(18_000);
+    await expect(budget.restartAfter(() => Promise.reject(new Error('closed')))).rejects.toThrow(
       'closed',
     );
     await vi.advanceTimersByTimeAsync(5_000);

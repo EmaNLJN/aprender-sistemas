@@ -90,12 +90,30 @@ describe('the session reader', () => {
     expect(fetchSession).toHaveBeenCalledTimes(2);
   });
 
-  it('does not spend the budget while the sign-in lasts', async () => {
+  it('gives the attempt a whole budget once the sign-in ends', async () => {
     const { budget, read } = setup([sessionOf(null), sessionOf(ANA)]);
+    await vi.advanceTimersByTimeAsync(18_000);
     const result = read({ signal: new AbortController().signal });
     await vi.advanceTimersByTimeAsync(60_000);
     await result;
     expect(budget.remainingMs()).toBe(20_000);
+  });
+
+  it('asks for the sign-in only once the copy is forgotten', async () => {
+    const { forgetContentCopy, requestSignIn, read } = setup([sessionOf(null), sessionOf(ANA)]);
+    let forgotten: () => void = () => {};
+    forgetContentCopy.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          forgotten = resolve;
+        }),
+    );
+    void read({ signal: new AbortController().signal });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(requestSignIn).not.toHaveBeenCalled();
+    forgotten();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestSignIn).toHaveBeenCalledOnce();
   });
 
   it('asks for the access with the token even with a live session, and only once', async () => {

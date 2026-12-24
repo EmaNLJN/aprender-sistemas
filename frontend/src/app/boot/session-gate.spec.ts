@@ -153,6 +153,68 @@ describe('the session stage', () => {
     expect(view.clear).toHaveBeenCalledOnce();
   });
 
+  const limitedFor = (retryAfterSeconds: number): SessionOutcome => ({
+    kind: 'rate-limited',
+    message: 'Demasiados intentos.',
+    retryAfterSeconds,
+  });
+
+  it('keeps saying it is connecting while it waits a Retry-After', async () => {
+    const { view, finished } = setup([limitedFor(15), sessionOf(ANA)]);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.showLoading).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(14_599);
+    expect(view.clear).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await finished;
+    expect(view.clear).toHaveBeenCalledOnce();
+  });
+
+  it('says it is connecting while the copy is being forgotten', async () => {
+    const forgetContentCopy = () => new Promise<void>((resolve) => setTimeout(resolve, 1_000));
+    const { view } = setup([sessionOf(null)], { forgetContentCopy });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(view.showLoading).toHaveBeenCalledOnce();
+    expect(view.clear).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(view.clear).toHaveBeenCalledOnce();
+  });
+
+  it('waits again, with its wait shown, for the read that follows a sign-in', async () => {
+    const after = deferred<SessionOutcome>();
+    const { view, signIn, finished } = setup([sessionOf(null), after.promise]);
+    await flush();
+    signIn.resolve(ANA);
+    await vi.advanceTimersByTimeAsync(399);
+    expect(view.showLoading).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view.showLoading).toHaveBeenCalledOnce();
+    after.resolve(sessionOf(ANA));
+    await finished;
+  });
+
+  it('gives the read after a late sign-in 20 s of its own', async () => {
+    const first = deferred<SessionOutcome>();
+    let calls = 0;
+    const fetchSession = vi.fn(({ signal }: { readonly signal: AbortSignal }) => {
+      calls += 1;
+      if (calls === 1) return first.promise;
+      return new Promise<SessionOutcome>((resolve) => {
+        signal.addEventListener('abort', () => resolve({ kind: 'unreachable' }));
+      });
+    });
+    const forgetContentCopy = () => new Promise<void>((resolve) => setTimeout(resolve, 3_000));
+    const { signIn, isResolved } = setup([], { fetchSession, forgetContentCopy });
+    await vi.advanceTimersByTimeAsync(18_000);
+    first.resolve(sessionOf(null));
+    await vi.advanceTimersByTimeAsync(3_000);
+    signIn.resolve(ANA);
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(isResolved()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(isResolved()).toBe(true);
+  });
+
   it('with a token asks for the access even with a live session, and only once', async () => {
     const takeAccessToken = vi
       .fn<() => AccessToken | null>()

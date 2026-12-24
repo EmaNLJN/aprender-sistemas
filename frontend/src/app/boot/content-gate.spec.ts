@@ -277,7 +277,7 @@ describe('content gate', () => {
     const budget = startedBudget();
     const { gate, view } = await setup(
       async (_request, portions) => {
-        await budget.pausedWhile(() => new Promise((resolve) => setTimeout(resolve, 60_000)));
+        await budget.restartAfter(() => new Promise((resolve) => setTimeout(resolve, 60_000)));
         return portions;
       },
       { budget },
@@ -286,6 +286,25 @@ describe('content gate', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(view.showFailure).not.toHaveBeenCalled();
     expect(published).toHaveLength(1);
+  });
+
+  it('gives a whole cap after a sign-in, with the signal of the attempt still alive', async () => {
+    const budget = startedBudget();
+    await vi.advanceTimersByTimeAsync(18_000);
+    let signal: AbortSignal | undefined;
+    const { gate, view } = await setup(
+      async (request) => {
+        signal = request.signal;
+        await budget.restartAfter(() => new Promise((resolve) => setTimeout(resolve, 60_000)));
+        return whenAborted(request);
+      },
+      { budget },
+    );
+    void gate.run();
+    await vi.advanceTimersByTimeAsync(60_000 + TIMEOUT_MS - 1);
+    expect(signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(view.showFailure.mock.calls[0]?.[0].kind).toBe('timeout');
   });
 
   it('starts a whole budget again for a retry', async () => {
