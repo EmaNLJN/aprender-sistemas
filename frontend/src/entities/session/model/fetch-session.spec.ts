@@ -5,7 +5,11 @@ import { sessionBodyFactory } from './session.factory';
 
 function clientAnswering(result: ApiResult) {
   const get = vi.fn<ApiClient['get']>(async () => result);
-  const client: ApiClient = { get, send: vi.fn<ApiClient['send']>() };
+  const client: ApiClient = {
+    get,
+    send: vi.fn<ApiClient['send']>(),
+    download: vi.fn<ApiClient['download']>(),
+  };
   return { client, get };
 }
 

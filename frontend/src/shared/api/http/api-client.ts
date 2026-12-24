@@ -1,5 +1,5 @@
 import { isPlainObject } from '../../lib/is-plain-object';
-import type { ApiFailure, ApiResult, FieldErrors } from './api-failure';
+import type { ApiDownload, ApiFailure, ApiResult, FieldErrors } from './api-failure';
 import { readXsrfToken } from './read-xsrf-token';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -18,6 +18,7 @@ export interface ApiClient {
     body: unknown,
     options?: ApiRequestOptions,
   ): Promise<ApiResult>;
+  download(method: ApiMethod, path: string, options?: ApiRequestOptions): Promise<ApiDownload>;
 }
 
 export interface ApiClientOptions {
@@ -145,5 +146,6 @@ export function createApiClient({ fetch, readCookies }: ApiClientOptions): ApiCl
   return {
     get: (path, options = {}) => perform('GET', path, undefined, options),
     send,
+    download: () => Promise.reject(new Error('not implemented')),
   };
 }
