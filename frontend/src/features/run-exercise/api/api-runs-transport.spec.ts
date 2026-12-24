@@ -436,6 +436,18 @@ describe('the adapter of /api/runs (A4)', () => {
     expect(t.clock.waits).toEqual([300, 5000]);
   });
 
+  it('never waits less than the schedule nor more than 10 s for the Retry-After of a poll', async () => {
+    const t = setUp();
+    const limited = (retryAfterSeconds: number) =>
+      apiError(429, 'too_many_requests', 'Demasiados intentos.', { retryAfterSeconds });
+    t.api.reply(RUNS, queued(1));
+    t.api.reply(POLL, limited(0), limited(3600), finished());
+
+    await t.run();
+
+    expect(t.clock.waits).toEqual([300, 450, 10_000]);
+  });
+
   it('an abort while the submission is in flight cancels the accepted run and throws AbortError (Review Focus 1)', async () => {
     const t = setUp();
     let accept: (result: ApiResult) => void = () => undefined;

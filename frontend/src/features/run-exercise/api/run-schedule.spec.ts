@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pollDelayMs, turnDelayMs } from './run-schedule';
+import { pollDelayMs, pollRetryDelayMs, turnDelayMs } from './run-schedule';
 
 describe('the schedule of the lab (ADR 0005 §3, A4 FR-004 and FR-010)', () => {
   it('waits from 0.3 s to 2 s between polls and stays at 2 s', () => {
@@ -14,5 +14,18 @@ describe('the schedule of the lab (ADR 0005 §3, A4 FR-004 and FR-010)', () => {
     expect(turnDelayMs(3, 2, () => 0)).toBe(6750);
     expect(turnDelayMs(3, 0, () => 0.5)).toBe(3500);
     expect(turnDelayMs(10, 0, () => 0.999)).toBe(10999);
+  });
+
+  it('waits the Retry-After of a poll, never less than its own wait nor more than 10 s', () => {
+    expect(pollRetryDelayMs(1, 5)).toBe(5000);
+    expect(pollRetryDelayMs(1, 0)).toBe(450);
+    expect(pollRetryDelayMs(6, 1)).toBe(2000);
+    expect(pollRetryDelayMs(1, 3600)).toBe(10_000);
+    expect(pollRetryDelayMs(2, null)).toBe(675);
+  });
+
+  it('never waits its turn less than one second', () => {
+    expect(turnDelayMs(0, 0, () => 0)).toBe(1000);
+    expect(turnDelayMs(0, 1, () => 0)).toBe(1500);
   });
 });

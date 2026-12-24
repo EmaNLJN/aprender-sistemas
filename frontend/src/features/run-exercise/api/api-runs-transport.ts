@@ -17,6 +17,7 @@ import {
   SUBMIT_RETRY_DELAYS_MS,
   TURN_LIMIT_MS,
   pollDelayMs,
+  pollRetryDelayMs,
   turnDelayMs,
 } from './run-schedule';
 import { verdictOfRun } from './run-verdict';
@@ -193,10 +194,7 @@ class ServerRunSession {
         state.nextDelay = pollDelayMs(state.polls);
       } else {
         if (this.failingTooLong(state)) return this.failure(NETWORK);
-        state.nextDelay =
-          decision.retryAfterSeconds === null
-            ? pollDelayMs(state.polls)
-            : decision.retryAfterSeconds * 1000;
+        state.nextDelay = pollRetryDelayMs(state.polls, decision.retryAfterSeconds);
       }
     }
   }
