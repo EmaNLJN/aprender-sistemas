@@ -50,6 +50,7 @@ const operationChecks = [
   'compose-runs-check.ts',
   'curriculum-audit-check.ts',
   'init-env-check.ts',
+  'deploy-script-check.ts',
   'apply-grants-check.ts',
   'compose-mail-check.ts',
   'go-warm-cache-check.ts',

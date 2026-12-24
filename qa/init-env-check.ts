@@ -68,6 +68,12 @@ test('it adds a 64-hex executor token and the numeric group id of the socket fil
   );
 });
 
+test('only the owner can read the file', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run().status, 0);
+  assert.equal(statSync(workspace.envFile).mode & 0o777, 0o600);
+});
+
 test('it keeps existing values on a second run', () => {
   const workspace = createWorkspace();
   writeFileSync(workspace.envFile, 'EXECUTOR_TOKEN=keep-me\nEXECUTOR_DOCKER_GID=4242\n');

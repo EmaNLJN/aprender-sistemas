@@ -61,3 +61,6 @@ Thumbs.db
 *.key
 *.p12
 *.pfx
+clave-respaldos*
+lectura.env
+copia

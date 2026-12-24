@@ -39,6 +39,11 @@ require() {
   printf '%s\n' "$value" | grep -Eq "$2" || refuse "$3"
 }
 
+# optional <name> <extended regex> <message>
+optional() {
+  [ -z "$(env_value "$1")" ] || require "$@"
+}
+
 validate() {
   [ -f "$env_file" ] || refuse "no existe el archivo de variables $env_file"
   require TALLER_DOMAIN '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' \
@@ -52,12 +57,25 @@ validate() {
     BACKUP_S3_SECRET_ACCESS_KEY; do
     require "$name" '.' "falta $name en $env_file"
   done
+  # Without this, a wrong value only shows as a container that restarts forever.
+  optional BACKUP_TIME '^([01][0-9]|2[0-3]):[0-5][0-9]$' 'BACKUP_TIME tiene que ser HH:MM en UTC, por ejemplo 06:00'
+  optional BACKUP_SPOOL_MAX_MIB '^[0-9]+$' 'BACKUP_SPOOL_MAX_MIB tiene que ser un número de MiB'
+  optional HSTS_MAX_AGE '^[0-9]+$' 'HSTS_MAX_AGE tiene que ser un número de segundos'
+  optional ACME_CHALLENGE '^(http-01|tls-alpn-01)$' 'ACME_CHALLENGE tiene que ser http-01 o tls-alpn-01'
+  optional ACME_DIRECTORY_URL '^https://[^[:space:];{}]+$' 'ACME_DIRECTORY_URL tiene que ser una dirección https://'
 }
 
-# The env file is the only source of what validate() checked: a variable of the terminal would override it.
+names_in_env_file() {
+  [ -f "$env_file" ] || return 0
+  sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}\([A-Z][A-Z0-9_]*\)[[:space:]]*=.*/\2/p' "$env_file"
+}
+
+# Compose lets a variable of the terminal override the env file: here the env file is the only source.
 export_compose_environment() {
-  # shellcheck disable=SC2086 # a list of names
-  unset $required COMPOSE_PROFILES
+  # shellcheck disable=SC2046,SC2086 # lists of names
+  unset $required $secret_names $(names_in_env_file)
+  # Empty, not unset: the env file could define it and start the development services in public.
+  export COMPOSE_PROFILES=
   domain=$(env_value TALLER_DOMAIN)
   export COMPOSE_PROJECT_NAME=taller-publico
   export COMPOSE_FILE=compose.yaml:docker/compose.public.yaml
@@ -200,7 +218,7 @@ print_certificate() {
 }
 
 print_hsts() {
-  if ! response=$(curl -sk --max-time 10 --resolve "$domain:443:127.0.0.1" -I "https://$domain/healthz"); then
+  if ! response=$(curl -sk --max-time 10 --noproxy '*' --resolve "$domain:443:127.0.0.1" -I "https://$domain/healthz"); then
     cannot_query 'HSTS'
     return 0
   fi
@@ -341,7 +359,7 @@ case "$command" in
   *) refuse_usage ;;
 esac
 
-cd "$(dirname "$0")/.."
+cd "$(CDPATH='' cd "$(dirname "$0")/.." && pwd)"
 env_file=${TALLER_ENV_FILE:-.env}
 deploy_script=${TALLER_DEPLOY_SCRIPT:-backend/api/scripts/deploy.sh}
 

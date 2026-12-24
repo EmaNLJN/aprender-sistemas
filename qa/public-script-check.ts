@@ -53,7 +53,11 @@ case "$*" in
   'compose exec -T mysql '*) [ -f "$FAKE/tables" ] || exit 1; cat "$FAKE/tables" ;;
   'compose exec -T taller wget '*) [ -f "$FAKE/taller-healthy" ] || exit 1 ;;
   'compose exec -T backup backup.sh status') [ -f "$FAKE/backup-status" ] || exit 1; cat "$FAKE/backup-status" ;;
-  *' backup once '*) [ ! -f "$FAKE/dump-exit" ] || exit "$(cat "$FAKE/dump-exit")" ;;
+  *' backup deploy-begin') [ ! -f "$FAKE/begin-exit" ] || exit "$(cat "$FAKE/begin-exit")" ;;
+  *' backup once '*)
+    [ ! -f "$FAKE/interrupt" ] || kill -INT "$PPID"
+    [ ! -f "$FAKE/dump-exit" ] || exit "$(cat "$FAKE/dump-exit")"
+    ;;
   *'restore-checks.log'*) cat >> "$FAKE/restore-checks.log" ;;
 esac
 `;
@@ -208,6 +212,46 @@ test('it rejects a contact that could inject an Nginx directive', () => {
   }
 });
 
+test('it rejects an optional value that would only fail inside a container', () => {
+  for (const [name, value] of [
+    ['BACKUP_TIME', '6:00'],
+    ['BACKUP_SPOOL_MAX_MIB', '2G'],
+    ['HSTS_MAX_AGE', 'one-day'],
+    ['ACME_CHALLENGE', 'dns-01'],
+    ['ACME_DIRECTORY_URL', 'http://acme.example.test/directory'],
+  ]) {
+    assertRefused(createWorkspace({ [name]: value }), ['up'], new RegExp(name));
+  }
+  assert.equal(createWorkspace({ BACKUP_TIME: '06:30' }).run(['up']).status, 0);
+});
+
+test('the env file wins over what the terminal exports, and no profile of it gets in', () => {
+  const workspace = createWorkspace({ HSTS_MAX_AGE: '86400', COMPOSE_PROFILES: 'dev,test' });
+  const result = workspace.run(['up'], { HSTS_MAX_AGE: '300', APP_KEY: 'from-the-terminal' });
+  assert.equal(result.status, 0, result.stderr);
+  const environment = workspace.environmentOf('docker compose up -d --wait');
+  assert.equal(environment.HSTS_MAX_AGE, undefined);
+  assert.equal(environment.APP_KEY, undefined);
+  assert.equal(environment.COMPOSE_PROFILES, '');
+});
+
+test('it runs from any directory, also with CDPATH exported', () => {
+  const workspace = createWorkspace();
+  mkdirSync(path.join(workspace.root, 'docker'), { recursive: true });
+  const result = spawnSync('sh', ['docker/public.sh', 'config'], {
+    cwd: repoRoot,
+    env: {
+      PATH: `${path.join(workspace.root, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
+      FAKE: workspace.root,
+      TALLER_ENV_FILE: workspace.envFile,
+      CDPATH: workspace.root,
+    },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(workspace.environmentOf('docker compose config --quiet').PWD, repoRoot);
+});
+
 test('an unknown command, a surplus argument or a missing env file exit 64', () => {
   assertRefused(createWorkspace(), ['destroy'], /uso:/);
   assertRefused(createWorkspace(), [], /uso:/);
@@ -240,7 +284,7 @@ test('config fixes the project, the files and the public cookies over what the t
   for (const [name, value] of Object.entries(expected))
     assert.equal(environment[name], value, name);
   assert.equal(environment.TALLER_DOMAIN, undefined);
-  assert.equal(environment.COMPOSE_PROFILES, undefined);
+  assert.equal(environment.COMPOSE_PROFILES, '');
 });
 
 test('config validates with the real values and prints the model with every secret masked', () => {
@@ -357,6 +401,23 @@ test('a failed previous dump stops the deploy and removes the mark', () => {
   const result = workspace.run(['deploy']);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /respaldo previo/);
+  assert.ok(!workspace.calls().includes('deploy.sh'));
+  assert.equal(workspace.calls().at(-1), `${BACKUP} deploy-end`);
+});
+
+test('a deploy that cannot take its mark does nothing else', () => {
+  const workspace = createWorkspace();
+  workspace.set('tables', '52\n');
+  workspace.set('begin-exit', '3');
+  assert.equal(workspace.run(['deploy']).status, 3);
+  assert.deepEqual(workspace.calls(), [`${BACKUP} deploy-begin`, `${BACKUP} deploy-end`]);
+});
+
+test('Ctrl+C during the previous dump does not deploy and removes the mark', () => {
+  const workspace = createWorkspace();
+  workspace.set('tables', '52\n');
+  workspace.set('interrupt', '');
+  assert.equal(workspace.run(['deploy']).status, 130);
   assert.ok(!workspace.calls().includes('deploy.sh'));
   assert.equal(workspace.calls().at(-1), `${BACKUP} deploy-end`);
 });
@@ -507,7 +568,9 @@ test('status reports a healthy stack and exits 0', () => {
       .includes('openssl s_client -connect 127.0.0.1:443 -servername taller.example.test'),
   );
   assert.ok(
-    workspace.calls().some((call) => call.includes('--resolve taller.example.test:443:127.0.0.1')),
+    workspace
+      .calls()
+      .some((call) => /--noproxy .*--resolve taller\.example\.test:443:127\.0\.0\.1/.test(call)),
   );
 });
 
