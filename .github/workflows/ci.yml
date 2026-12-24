@@ -47,9 +47,11 @@ jobs:
             react=true
             acme=true
           fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "react=$react" >> "$GITHUB_OUTPUT"
-          echo "acme=$acme" >> "$GITHUB_OUTPUT"
+          {
+            echo "code=$code"
+            echo "react=$react"
+            echo "acme=$acme"
+          } >> "$GITHUB_OUTPUT"
 
   secrets:
     name: secrets

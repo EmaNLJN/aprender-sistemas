@@ -15,9 +15,11 @@ ADD --checksum=sha256:836f6412307dc8722dd4a43cdb4a7625864d195e8226d2792c41f194f2
 FROM scratch AS acme-package-arm64
 ADD --checksum=sha256:67f81b31c128aa5ebd9e7e44b3a20b0a6a393fc5d6481c15c79d7ba1bf099c89 https://nginx.org/packages/alpine/v3.24/main/aarch64/nginx-module-acme-1.30.5.0.4.1-r1.apk /acme.apk
 
+# hadolint ignore=DL3006
 FROM acme-package-${TARGETARCH} AS acme-package
 
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:ed04ec1ff34502c339ee5c3ae3f855442398edc1d05591e2b98981dcbbd20b1e AS acme
+# hadolint ignore=DL3002
 USER root
 ADD --checksum=sha256:ff7cf138acc09f2a5029300ab713fe6a1440605fca72e2bab76a4da9206fec87 https://nginx.org/keys/nginx_signing.rsa.pub /etc/apk/keys/nginx_signing.rsa.pub
 COPY --from=acme-package /acme.apk /tmp/acme.apk

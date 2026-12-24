@@ -92,7 +92,7 @@ not() { ! "$@"; }
 equals() { [ "$1" = "$2" ]; }
 
 root_sql() {
-  compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B "$@"' sql "$@"
+  compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B'
 }
 
 # --- The backup container that the cases share
@@ -570,6 +570,7 @@ exits 0 'el simulacro recupera las sesiones' restore --pitr --source-project "$p
 check 'la línea de resultado' said "^[0-9-]\{10\} pitr [1-9][0-9]* [0-9]* ok\$"
 grep -E '^(sesiones|[0-9-]{10} )' "$work/out" | sed 's/^/      | /'
 no_plaintext() { in_tool '[ -z "$(ls -A /spool/drill 2>/dev/null)" ]' && work_is_empty; }
+# shellcheck disable=SC2120 # exits passes it the arguments
 drill() { restore --pitr --source-project "$project" "$@"; }
 check '(e) no queda el volcado sin cifrar' no_plaintext
 check 'el simulacro no sube nada ni manda latido' equals "$(object_count) $(beats ok)" "$kept $ok_beats"
@@ -630,7 +631,8 @@ restore_wrapper=$work/own-group
 restore_setting="PIDFILE=$work/pid RESTORE_TEST_DRILL_PAUSE=25"
 drill >"$work/out" 2>&1 &
 interrupted=$!
-restore_wrapper= restore_setting=
+restore_wrapper=''
+restore_setting=''
 check 'el volcado sin cifrar existe' wait_until 60 in_tool '[ -s /spool/work/dump.sql.zst ]'
 sleep 2
 kill -s INT -- "-$(cat "$work/pid")" 2>/dev/null || fail 'el simulacro ya había terminado'
