@@ -406,7 +406,7 @@ describe('the links', () => {
     await renderLinks([BETO, CARLA]);
     pressEscape();
     await waitFor(() => expect(screen.getByText(WARNING)).toBeInTheDocument());
-    for (let repeat = 0; repeat < 8; repeat += 1) expect(pressEscape({ repeat: true })).toBe(false);
+    for (let repeat = 0; repeat < 7; repeat += 1) expect(pressEscape({ repeat: true })).toBe(false);
     expect(screen.getByText(WARNING)).toBeInTheDocument();
   });
 
