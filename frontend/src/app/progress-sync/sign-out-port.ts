@@ -11,6 +11,7 @@ import {
   appProgressSync,
   bootedProgressSync,
   browserEnvironment,
+  chooseMode,
   discardSpace,
   endRunningProgressSync,
   type ProgressEnvironment,
@@ -42,10 +43,17 @@ export function createSignOutPort(
 
   return {
     async flushNow() {
-      if (await bootedProgressSync()) return appProgressSync().flushNow();
+      if (await bootedProgressSync()) {
+        const sync = appProgressSync();
+        const outcome = await sync.flushNow();
+        if (outcome.kind === 'sent') return outcome;
+        return { ...outcome, keepable: sync.state.getState().mode === 'browser' };
+      }
       const userId = account();
       const count = userId === null ? 0 : unsentOf(userId);
-      return count === 0 ? { kind: 'sent' } : { kind: 'left', count, reason: 'error' };
+      if (userId === null || count === 0) return { kind: 'sent' };
+      const keepable = chooseMode(environment.localStorage(), userId) === 'browser';
+      return { kind: 'left', count, reason: 'error', keepable };
     },
     afterSignOut(choice) {
       const userId = account();

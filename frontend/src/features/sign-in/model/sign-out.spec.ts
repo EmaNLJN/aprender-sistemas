@@ -88,7 +88,9 @@ function progressThat(left: number, events: string[] = []) {
   const progress: SignOutProgress = {
     flushNow: async () => {
       events.push('flush');
-      return left === 0 ? { kind: 'sent' } : { kind: 'left', count: left, reason: 'offline' };
+      return left === 0
+        ? { kind: 'sent' }
+        : { kind: 'left', count: left, reason: 'offline', keepable: false };
     },
     afterSignOut: (choice: SignOutChoice) => events.push(`after ${choice}`),
     forgetAccount: () => undefined,
@@ -149,7 +151,7 @@ describe('signOut with the progress of the account', () => {
     expect(await signOut({ client, userId: 41, forgetContentCopy, progress, choose })).toEqual({
       kind: 'stayed',
     });
-    expect(asked).toEqual([{ count: 2, reason: 'offline' }]);
+    expect(asked).toEqual([{ count: 2, reason: 'offline', keepable: false }]);
     expect(calls).toEqual([]);
     expect(events).toEqual(['flush']);
     expect(forgetContentCopy).not.toHaveBeenCalled();

@@ -799,11 +799,48 @@ describe('«Salir», through the port of the account screens', () => {
     tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
     const { port } = await signingOut(local, tab);
 
-    await expect(port.flushNow()).resolves.toEqual({ kind: 'left', count: 1, reason: 'error' });
+    await expect(port.flushNow()).resolves.toEqual({
+      kind: 'left',
+      count: 1,
+      reason: 'error',
+      keepable: true,
+    });
     port.afterSignOut('keep');
 
     expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:cola']);
   });
+
+  it.each([
+    ['the shared computer is chosen', { 'taller-v2-compartida:41': '1' }, false],
+    ['the browser keeps nothing', null, false],
+    ['the browser keeps the space', {}, true],
+  ])('without the engine, says it can keep only if %s', async (_name, stored, keepable) => {
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const local = stored === null ? null : browserWith(stored);
+    const port = page.createSignOutPort(environmentWith(local, tab));
+
+    await expect(port.flushNow()).resolves.toMatchObject({ kind: 'left', keepable });
+  });
+
+  it.each([
+    ['in the browser', {}, true],
+    ['on a shared computer', { 'taller-v2-compartida:41': '1' }, false],
+  ])(
+    'with the engine %s, says whether what is left can be kept',
+    async (_name, stored, keepable) => {
+      Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+      const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE, ...stored });
+      const tab = createMemoryStorage();
+      tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+      const { page, environment, port } = await signingOut(local, tab);
+      await page.bootProgressSync(41, environment);
+
+      await expect(port.flushNow()).resolves.toMatchObject({ kind: 'left', count: 1, keepable });
+    },
+  );
 
   it('discards what the person discards, also without the engine', async () => {
     const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE });
