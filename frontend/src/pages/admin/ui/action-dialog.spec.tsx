@@ -420,23 +420,59 @@ describe('the links', () => {
     expect(onFinish).toHaveBeenCalledWith('done');
   });
 
-  it('copies one link and all of them, one line per invitation', async () => {
+  const copyButton = (email: string) =>
+    screen.getByRole('button', { name: `Copiar el enlace de ${email}` });
+  const copyAllButton = () => screen.getByRole('button', { name: 'Copiar todos los enlaces' });
+  const statusTexts = () => screen.getAllByRole('status').map((status) => status.textContent);
+
+  it('says next to the button used which link was copied', async () => {
     const { user } = await renderLinks([BETO, CARLA]);
-    await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
+    await user.click(copyButton('beto@x.com'));
     expect(await navigator.clipboard.readText()).toBe('http://localhost:8080/#invitacion=b');
-    expect(screen.getByRole('status')).toHaveTextContent('Copiado.');
-    await user.click(screen.getByRole('button', { name: 'Copiar todos los enlaces' }));
+    await waitFor(() =>
+      expect(
+        within(copyButton('beto@x.com').closest('li') as HTMLElement).getByRole('status'),
+      ).toHaveTextContent('Copiado: beto@x.com.'),
+    );
+    await user.click(copyButton('carla@x.com'));
+    await waitFor(() => expect(statusTexts().filter(Boolean)).toEqual(['Copiado: carla@x.com.']));
+  });
+
+  it('copies all of them, one line per invitation, and says how many', async () => {
+    const { user } = await renderLinks([BETO, CARLA]);
+    await user.click(copyAllButton());
     expect(await navigator.clipboard.readText()).toBe(
       'beto@x.com\thttp://localhost:8080/#invitacion=b\ncarla@x.com\thttp://localhost:8080/#invitacion=c',
+    );
+    await waitFor(() => expect(statusTexts().filter(Boolean)).toEqual(['Copiamos los 2 enlaces.']));
+    const notice = screen.getByText('Copiamos los 2 enlaces.');
+    expect(copyAllButton().parentElement?.previousElementSibling).toContainElement(notice);
+  });
+
+  it('announces the same copy again', async () => {
+    const { user } = await renderLinks([BETO, CARLA]);
+    await user.click(copyButton('beto@x.com'));
+    const first = await screen.findByText('Copiado: beto@x.com.');
+    await user.click(copyButton('beto@x.com'));
+    await waitFor(() => expect(screen.getByText('Copiado: beto@x.com.')).not.toBe(first));
+  });
+
+  it('offers no «copy all» for a single link and does not let the link be edited', async () => {
+    await renderLinks([BETO]);
+    expect(screen.queryByRole('button', { name: 'Copiar todos los enlaces' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Enlace de beto@x.com' })).toHaveAttribute(
+      'readonly',
     );
   });
 
   it('leaves the link selected and says how to copy it when there is no clipboard', async () => {
     const { user } = await renderLinks([BETO, CARLA]);
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-    await user.click(screen.getByRole('button', { name: 'Copiar el enlace de beto@x.com' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'No pudimos copiar: seleccioná el enlace y copialo a mano.',
+    await user.click(copyButton('beto@x.com'));
+    await waitFor(() =>
+      expect(statusTexts().filter(Boolean)).toEqual([
+        'No pudimos copiar: seleccioná el enlace y copialo a mano.',
+      ]),
     );
     const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Enlace de beto@x.com' });
     await waitFor(() => expect(field).toHaveFocus());
