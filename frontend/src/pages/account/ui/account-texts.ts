@@ -48,3 +48,4 @@ export function unsentChanges(count: number, reason: string): string {
 }
 export const SENDING_CHANGES = 'Enviando tus cambios…';
 export const PROGRESS_LABEL = 'Tu progreso';
+export const ANOTHER_ACCOUNT_LINE = 'La sesión cambió de cuenta';

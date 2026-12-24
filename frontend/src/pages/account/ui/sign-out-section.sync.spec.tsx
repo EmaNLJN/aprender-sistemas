@@ -343,6 +343,15 @@ describe('«Tu progreso» in «Tu cuenta»', () => {
     expect(screen.getByRole('definition')).toHaveTextContent('Sincronizado con tu cuenta');
   });
 
+  it.each(['pending', 'synced', null] as const)(
+    'says the session changed account, over a %s status',
+    (status) => {
+      renderSignOut({ status, accountMismatch: { lostOnReload: 0 } });
+
+      expect(screen.getByRole('definition')).toHaveTextContent('La sesión cambió de cuenta');
+    },
+  );
+
   it('is not there before the engine says anything', () => {
     renderSignOut({ status: null });
 
