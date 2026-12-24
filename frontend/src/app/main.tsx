@@ -12,6 +12,7 @@ import '../shared/ui/form/form.css';
 import '../entities/privacy-notice/ui/privacy-notice.css';
 import '../features/sign-in/ui/access.css';
 import '../pages/account/ui/account.css';
+import '../pages/admin/ui/admin.css';
 
 import { forgetContentCopy } from '../shared/api/content';
 import { reloadDocument } from '../shared/lib/reload-document';
