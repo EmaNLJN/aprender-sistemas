@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
+import { serveImportOf } from '../lib/progress-import';
 import { urls } from '../lib/urls';
 
 const FINISHED = 'Terminó tu rato de foco. Anotá qué entendiste y por dónde seguir.';
@@ -135,7 +136,8 @@ test.describe('the focus timer', () => {
     await expect(route.timerButton('Pausar')).toBeVisible();
   });
 
-  test('importing a copy keeps it running', async ({ shell, route, method, page }) => {
+  test('importing a copy keeps it running', async ({ shell, route, method, api, page }) => {
+    serveImportOf(api, FROZEN_EXPORT);
     await pauseTheClock(page);
     await shell.goto(urls.view('recorrido'));
     await route.timerButton('Iniciar foco').click();
@@ -143,7 +145,9 @@ test.describe('the focus timer', () => {
 
     await shell.openFromMenu('metodo');
     await method.importCopy(FROZEN_EXPORT);
-    await expect(shell.toast).toHaveText('Copia importada y combinada con tu avance actual.');
+    await expect(shell.toast).toHaveText(
+      'Copia importada y combinada con el progreso de tu cuenta.',
+    );
     await page.clock.runFor(60_000);
     await shell.openFromMenu('recorrido');
 
