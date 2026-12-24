@@ -1,0 +1,57 @@
+# Public mode. It is added to compose.yaml with a second -f, so relative paths start at the repository root.
+# docker/public.sh is the only documented way to use it (ADR 0004).
+name: taller-publico
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '${LOG_MAX_SIZE:-20m}'
+    max-file: '${LOG_MAX_FILE:-10}'
+
+services:
+  backup:
+    build:
+      context: ./docker/backup
+    image: taller-backup:local
+    command: ['loop']
+    user: '999:999'
+    environment:
+      DB_HOST: mysql
+      DB_USER: taller_backup
+      DB_PASSWORD: '${BACKUP_DB_PASSWORD:?falta BACKUP_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+      BACKUP_AGE_RECIPIENTS: '${BACKUP_AGE_RECIPIENTS:?falta BACKUP_AGE_RECIPIENTS en .env}'
+      BACKUP_S3_ENDPOINT: '${BACKUP_S3_ENDPOINT:?falta BACKUP_S3_ENDPOINT en .env}'
+      BACKUP_S3_REGION: '${BACKUP_S3_REGION:?falta BACKUP_S3_REGION en .env}'
+      BACKUP_S3_BUCKET: '${BACKUP_S3_BUCKET:?falta BACKUP_S3_BUCKET en .env}'
+      BACKUP_S3_ACCESS_KEY_ID: '${BACKUP_S3_ACCESS_KEY_ID:?falta BACKUP_S3_ACCESS_KEY_ID en .env}'
+      BACKUP_S3_SECRET_ACCESS_KEY: '${BACKUP_S3_SECRET_ACCESS_KEY:?falta BACKUP_S3_SECRET_ACCESS_KEY en .env}'
+      BACKUP_S3_PREFIX: '${BACKUP_S3_PREFIX:-taller}'
+      BACKUP_TIME: '${BACKUP_TIME:-06:00}'
+      BACKUP_SPOOL_MAX_MIB: '${BACKUP_SPOOL_MAX_MIB:-2048}'
+      BACKUP_HEARTBEAT_URL: '${BACKUP_HEARTBEAT_URL:-}'
+      BACKUP_HEARTBEAT_FAIL_URL: '${BACKUP_HEARTBEAT_FAIL_URL:-}'
+    networks: [app, backup-out]
+    volumes:
+      - backup-spool:/spool
+      - backup-state:/state
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    pids_limit: 64
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  backup-out: {}
+
+volumes:
+  backup-spool: {}
+  backup-state: {}
