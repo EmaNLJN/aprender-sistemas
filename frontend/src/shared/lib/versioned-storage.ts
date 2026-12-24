@@ -1,4 +1,5 @@
 import { isLosslessNormalization } from './is-lossless-normalization';
+import { boundProgressStorage } from './progress-storage';
 
 export type StorageStatus = 'empty' | 'loaded' | 'unreadable' | 'unavailable';
 
@@ -111,11 +112,27 @@ export function openVersionedStore<T>(
   key: string,
   options: VersionedStoreOptions<T>,
 ): VersionedStore<T> {
-  const storage = resolveStorage(options.storage);
+  const binding = options.storage ? null : boundProgressStorage();
+  const storage = resolveStorage(options.storage ?? binding?.storage);
   let lastText: string | null = null;
   let writable = storage !== null;
 
+  const persists = (): boolean => (binding?.persistence() ?? 'browser') === 'browser';
+
+  // With the progress kept in memory, the store reads what D1c left there and never writes;
+  // with blocked storage it also reports what it reports today (ADR 0003).
+  function inMemory(loaded: LoadResult<T>): LoadResult<T> {
+    if (persists()) return loaded;
+    writable = false;
+    const status = binding?.persistence() === 'blocked' ? 'unavailable' : loaded.status;
+    return { ...loaded, status, writable: false };
+  }
+
   function load(): LoadResult<T> {
+    return inMemory(readStored());
+  }
+
+  function readStored(): LoadResult<T> {
     const result = (
       status: StorageStatus,
       state: T,
@@ -193,7 +210,7 @@ export function openVersionedStore<T>(
     // If the main key is still stored, `lastText` keeps that text: the next write
     // overwrites it instead of treating it as a change from another tab.
     if (mainKeyRemoved) lastText = null;
-    writable = true;
+    writable = persists();
     return allRemoved;
   }
 
