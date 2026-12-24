@@ -14,14 +14,6 @@ export interface LibraryFilters {
   favoritesOnly: boolean;
 }
 
-export const DEFAULT_LIBRARY_FILTERS: LibraryFilters = {
-  query: '',
-  language: 'all',
-  cost: 'all',
-  category: 'all',
-  favoritesOnly: false,
-};
-
 function searchableText(resource: GuideResource): string {
   return normalizeSearchText(
     [

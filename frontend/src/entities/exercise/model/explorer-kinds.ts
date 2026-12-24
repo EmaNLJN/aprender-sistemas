@@ -1,6 +1,5 @@
 export type LabExplorerKind = 'channel' | 'generic' | 'pointer';
 export type QuestExplorerMode = 'robot' | 'packet';
-export type ExplorerKind = LabExplorerKind | QuestExplorerMode;
 export type QuestLanguage = 'rust' | 'go';
 
 export interface QuestExplorerInfo {
@@ -93,8 +92,4 @@ export function labExplorerKindOf(exerciseId: string): LabExplorerKind | null {
 
 export function questExplorerOf(exerciseId: string): QuestExplorerInfo | null {
   return QUEST_EXPLORERS.get(exerciseId) ?? null;
-}
-
-export function explorerKindOf(exerciseId: string): ExplorerKind | null {
-  return questExplorerOf(exerciseId)?.mode ?? labExplorerKindOf(exerciseId);
 }

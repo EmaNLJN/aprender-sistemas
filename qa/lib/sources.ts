@@ -153,33 +153,6 @@ export function runSource(
   });
 }
 
-export function runModule<T>(
-  context: vm.Context,
-  relativePath: string,
-  options: RunOptions = {},
-): T {
-  const minify = options.minify ?? false;
-  const key = `${relativePath}|minify=${minify}`;
-  let wrapped = moduleCache.get(key);
-  if (wrapped === undefined) {
-    const bundle = build(relativePath, {
-      format: 'iife',
-      globalName: MODULE_GLOBAL_NAME,
-      platform: 'browser',
-      target: 'es2020',
-      legalComments: 'inline',
-      minify,
-    });
-    wrapped = `(function () {\n${bundle}\nreturn ${MODULE_GLOBAL_NAME};\n})()`;
-    moduleCache.set(key, wrapped);
-  }
-  return vm.runInContext(wrapped, context, {
-    filename: relativePath,
-    timeout: options.timeout,
-  }) as T;
-}
-
-// Node does not resolve extensionless relative imports, so the module is bundled as ESM and loaded from a data: URL.
 export async function importModule<T>(relativePath: string): Promise<T> {
   let text = esmCache.get(relativePath);
   if (text === undefined) {

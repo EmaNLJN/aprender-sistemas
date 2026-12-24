@@ -5,8 +5,6 @@ import type vm from 'node:vm';
 import { SYSTEMS_DOMAINS, type SystemsDomain } from '../../tools/content/catalogs.ts';
 import { runModuleEntry, runSource, type RunOptions } from './sources.ts';
 
-export type Language = 'rust' | 'go';
-
 // Contenido del recorrido, ejercicios, desafíos y mundos: un adaptador publica los 7 globals.
 export const CATALOGS_SOURCE = 'frontend/src/app/legacy/register-catalogs.ts';
 export const APP_SHELL_SOURCE = 'frontend/app.js';

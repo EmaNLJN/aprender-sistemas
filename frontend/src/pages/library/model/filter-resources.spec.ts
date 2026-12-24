@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LIBRARY_FILTERS, filterResources, type LibraryFilters } from './filter-resources';
+import { filterResources, type LibraryFilters } from './filter-resources';
 import { guideResourceFactory } from './guide-resource.factory';
 
 const rustExercises = guideResourceFactory.build({
@@ -45,10 +45,16 @@ const twoLanguages = guideResourceFactory.build({
 const CATALOG = [rustExercises, rustRover, context7, tourOfGo, goTests, twoLanguages];
 const EVERY_ID = ['rust-100', 'rust-rover', 'context7', 'go-tour', 'go-tests', 'pair'];
 
+const NO_FILTERS: LibraryFilters = {
+  query: '',
+  language: 'all',
+  cost: 'all',
+  category: 'all',
+  favoritesOnly: false,
+};
+
 const idsFor = (filters: Partial<LibraryFilters>, favorites: string[] = []) =>
-  filterResources(CATALOG, { ...DEFAULT_LIBRARY_FILTERS, ...filters }, favorites).map(
-    (resource) => resource.id,
-  );
+  filterResources(CATALOG, { ...NO_FILTERS, ...filters }, favorites).map((resource) => resource.id);
 
 describe('the search', () => {
   it('without filters keeps every resource in the received order', () => {

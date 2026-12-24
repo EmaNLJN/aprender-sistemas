@@ -22,7 +22,6 @@ adaptador legacy temporal; el shell (`frontend/app.js`) es lo que falta.
 - Para activar, instalar o actualizar skills, leé `docs/agent-skills.md`.
 - Para usar o reinstalar React Doctor, Desloppify, gitleaks o los linters de infraestructura
   (actionlint, zizmor, hadolint y shellcheck), leé `tools/quality/AGENTS.md`.
-- Para continuar el refactor en curso, leé `docs/refactor-roadmap.md`.
 - Para planificar o especificar trabajo del backend o del port del front (hoja de ruta, specs,
   planes, tareas o bugs), leé `.specify/memory/constitution.md` y la hoja de ruta del épico:
   `specs/backend-multiusuario/roadmap.md` o `specs/front-react/roadmap.md`.
