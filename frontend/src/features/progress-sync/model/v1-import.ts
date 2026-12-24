@@ -1,4 +1,5 @@
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
+import { sha256Hex } from '../../../shared/lib/sha256-hex';
 import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
 import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
 import { archiveKey, sharedModeKey } from './account-space';
@@ -105,6 +106,8 @@ function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
 interface ImportedMark {
   readonly userId: number;
   readonly imports?: readonly string[];
+  // The texts the server confirmed but no archive could take: not offered again while they last.
+  readonly done?: string;
 }
 
 function readMark(storage: StorageLike): ImportedMark | null {
@@ -113,7 +116,8 @@ function readMark(storage: StorageLike): ImportedMark | null {
   try {
     const mark: unknown = JSON.parse(text);
     if (!isPlainObject(mark) || typeof mark.userId !== 'number') return null;
-    const { userId, imports } = mark;
+    const { userId, imports, done } = mark;
+    if (typeof done === 'string') return { userId, done };
     return Array.isArray(imports) ? { userId, imports: imports as string[] } : { userId };
   } catch {
     return null;
@@ -128,6 +132,21 @@ function writeMark(storage: StorageLike, mark: ImportedMark): boolean {
   } catch {
     return false;
   }
+}
+
+// By another account, or already in this one with these very texts.
+function isTaken(storage: StorageLike, userId: number, texts: V1Candidate['texts']): boolean {
+  return (
+    isImportedByOtherAccount(storage, userId) || readMark(storage)?.done === fingerprintOf(texts)
+  );
+}
+
+// Short on purpose: the mark that carries it must fit in a full storage.
+function fingerprintOf(texts: V1Candidate['texts']): string {
+  return sha256Hex(JSON.stringify(V1_SECTIONS.map((section) => texts[section] ?? null))).slice(
+    0,
+    16,
+  );
 }
 
 export function isImportedByOtherAccount(storage: StorageLike, userId: number): boolean {
@@ -157,7 +176,7 @@ export function readV1Candidate(
     if (!BLANK[section](value)) somethingToImport = true;
   }
   if (!somethingToImport) return null;
-  if (isImportedByOtherAccount(storage, userId)) return null;
+  if (isTaken(storage, userId, texts)) return null;
   const lab = texts.lab === undefined ? undefined : (JSON.parse(texts.lab) as unknown);
   return { texts, summary: summarizeLab(lab) };
 }
@@ -329,5 +348,8 @@ export function archiveV1(
   }
   // After the removal: a full storage has room for the mark then.
   markAsImported(storage, userId, entry.importId);
+  // The v1 keys stay without an archive: the mark says they are in the account all the same.
+  if (!written && !isImportedByOtherAccount(storage, userId))
+    writeMark(storage, { userId, done: fingerprintOf(sent.texts) });
   return written;
 }

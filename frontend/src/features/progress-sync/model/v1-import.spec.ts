@@ -262,6 +262,24 @@ describe('the v1 of a browser where an account already imported', () => {
     return storage;
   }
 
+  // No new key, and no text longer than the one it replaces.
+  function fullStorageForTheArchive(entries: Record<string, string>) {
+    const storage = storageWith(entries);
+    const write = storage.setItem;
+    let full = false;
+    storage.setItem = (key, value) => {
+      const current = storage.getItem(key);
+      if (full && (current === null || value.length > current.length))
+        throw new Error('QuotaExceededError');
+      write(key, value);
+      if (key === 'taller-v1-importado-marca') full = true;
+    };
+    const free = (): void => {
+      storage.setItem = write;
+    };
+    return { storage, free };
+  }
+
   function expectOnlyForTheImporter(storage: ReturnType<typeof storageWith>) {
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
     expect(readV1Candidate(storage, KEYS, 41)).not.toBeNull();
@@ -288,6 +306,37 @@ describe('the v1 of a browser where an account already imported', () => {
     expect(storage.getItem('taller-learning-v1')).toBe(ROUTE);
     storage.setItem('taller-learning-v1', LATER);
     expectOnlyForTheImporter(storage);
+  });
+
+  it('is not offered again to the importer when only the archive did not fit', () => {
+    const { storage, free } = fullStorageForTheArchive({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41, entry.importId);
+
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
+
+    expect(readV1Candidate(storage, KEYS, 41)).toBeNull();
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+    free();
+    storage.setItem('taller-learning-v1', LATER);
+    expectOnlyForTheImporter(storage);
+  });
+
+  it('keeps the list of sends in the mark when the archive took the texts', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41, 'import-a');
+
+    archiveV1(storage, KEYS, 41, { ...entry, importId: 'import-a' }, sent);
+
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
+  });
+
+  it('leaves the mark of another account when the archive did not fit', () => {
+    const storage = storageThatRefuses('taller-v1-importado:41', { 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 7, 'import-b');
+
+    archiveV1(storage, KEYS, 41, entry, sent);
+
+    expect(storage.getItem(MARK)).toBe('{"userId":7,"imports":["import-b"]}');
   });
 
   it('keeps the first account: another one cannot take the v1 over', () => {
