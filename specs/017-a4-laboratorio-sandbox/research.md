@@ -346,3 +346,42 @@ En el scratchpad, con Node 24 y el código de los bloques del plan copiado tal c
 | La traza de la demora | El aviso a los 15 000 ms; las consultas en 300, 750, 1425, 2438, 3957, 5957, 7957, 9957, 11 957, 13 957, 15 957, 17 957 y 19 957 ms |
 
 No corrieron, porque necesitan F7a, F11a y A3 integrados: el adaptador con sus 20 pruebas, `decideSubmit` y `decidePoll`, la copia en IndexedDB, `lab.js` y las E2E. Sus valores esperados salen de los contratos y de la traza de arriba.
+
+## Línea base de la implementación (2026-12-24)
+
+Sobre `master` en `84848374`, con F7a, F7b, F11a, A3 y B3 mergeadas:
+
+| Qué | Base |
+| --- | --- |
+| Vitest | 1896 pruebas en 148 archivos |
+| Checks de `qa/` | 43 |
+| E2E | 463 pruebas en 36 archivos |
+| ESLint | 0 errores y 29 avisos |
+| `dist/index.html` | 1 276 844 caracteres, con tope de 1 500 000; 20 `import.meta` |
+
+- **Las firmas de R0** están todas, salvo las dos de la copia que cambió A3 (abajo).
+- **Los pedidos:** ninguna E2E cuenta todos los pedidos a `/api/` en una URL del laboratorio, así que no hace falta la variante B de T020.
+
+### F7b entró primero: rige R18, con estas precisiones
+
+- **La plantilla en la vista.** `LabPage` recibe `harness` (`Pick<HarnessHolder, 'current' | 'subscribe'>`) en lugar de `programBuilder`, y `CodePhase` se suscribe con `useSyncExternalStore`. El programa sale de una función pura, `buildServerProgram(templates, exercise, draft, customTest): string | null`, que reemplaza a `createServerProgramBuilder`, a `labProgramBuilder` y al tipo `ProgramBuilder`: un constructor que lee la plantilla por dentro no le avisa a React que cambió.
+- **El progreso en la vista.** `RunningReview` se suscribe al estado del runner y dibuja `describeRunProgress(progress)`. Los tres nodos conservan los ids del plan (`lab-run-line`, `lab-run-announcement` y `lab-run-delay`).
+- **`lab-state-check`** ejecuta con `labRunner.run`, sin clics.
+
+### La copia que dejó A3
+
+- `read()` da `{record, mark}`, y `write(copy, mark)` no escribe si alguien borró la copia en el medio.
+- **El arrastre de la plantilla va dentro de `write`,** en su misma transacción: así ni `content-stage.ts` ni la marca cambian. `update(change)` queda sólo para quien suma la plantilla.
+
+### Las pruebas que se editan de más
+
+R14 midió antes de F7b. Tres pruebas de `lab-react.spec.ts`, que entraron con F7b, afirman lo que cambian FR-038 y FR-030:
+
+- «a case that still fails and the output stay as the student left them» y «a case that fails again after an edit opens, though it was closed before» esperan «2 intentos.»;
+- «a first empty line is kept in the three fields, and the preview shows what is sent» compara la vista previa con el programa que viajaba al Playground.
+
+Con ellas, las E2E editadas son 23 y no 20.
+
+### El aviso de privacidad
+
+El código deja de ir a los servicios públicos, y cada ejecución guarda su código y su resultado en el servidor. El aviso lo dice y sube de versión, a `2026-12-dev-2`, así que cada cuenta lo acepta de nuevo.

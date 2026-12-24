@@ -8,7 +8,7 @@ description: "Tareas de A4, el laboratorio con el sandbox propio: un registro li
 
 ## Phase 1: Setup
 
-- [ ] T001 Base de integración (F7a, F11a, A3 y B3), firmas de R0 y línea base en `specs/017-a4-laboratorio-sandbox/research.md` (plan §0.1)
+- [x] T001 Base de integración (F7a, F11a, A3 y B3), firmas de R0 y línea base en `specs/017-a4-laboratorio-sandbox/research.md` (plan §0.1)
 
 ## Phase 2: Foundational (bloquea las historias)
 
@@ -38,16 +38,17 @@ description: "Tareas de A4, el laboratorio con el sandbox propio: un registro li
 ## Phase 5: User Story 8 - La red sigue protegiendo (Priority: P3)
 
 - [ ] T018 [P] [US8] Los dobles: `qa/e2e/fixtures/api-double.ts`, `compiler-double.ts`, `qa/e2e/lib/compiler-results.ts`, `lab-copy.ts` y `qa/e2e/pages/lab.ts` (plan §4.1)
-- [ ] T019 [US8] Las 20 E2E editadas (aprobadas por el usuario el 2026-10-28, D2) y `qa/e2e/specs/lab-sandbox.spec.ts`, en rojo (plan §4.2)
+- [ ] T019 [US8] Las 20 E2E editadas (aprobadas por el usuario el 2026-10-28, D2), las 3 de `lab-react.spec.ts` y `qa/e2e/specs/lab-sandbox.spec.ts`, en rojo (plan §4.2)
 
 ## Phase 6: User Story 4, 5 y 7 - La espera, las cuotas y sin Playgrounds en la vista (Priority: P2)
 
-- [ ] T020 [US1] `frontend/lab.js` compone el adaptador, la plantilla y la guarda; `qa/lab-state-check.ts` (plan §5.1)
-- [ ] T021 [US7] Los textos sin el Playground y la línea de intentos en `frontend/lab.js` (plan §5.2)
-- [ ] T022 [US4] La revisión en curso con la línea, el anuncio, la demora y el foco en `frontend/lab.js` (plan §5.3)
+- [ ] T020 [US1] `frontend/src/app/legacy/` compone el adaptador y la plantilla, y `CodePhase.tsx`, la vista previa y la guarda; `qa/lab-state-check.ts` (plan §5.1, con research «Línea base»)
+- [ ] T021 [US7] Los textos sin el Playground y la línea de intentos en `frontend/src/pages/lab/ui/exercise/` (plan §5.2)
+- [ ] T022 [US4] La revisión en curso con la línea, el anuncio, la demora y el foco en `frontend/src/pages/lab/ui/exercise/Review.tsx` (plan §5.3)
 
 ## Phase N: Polish
 
+- [ ] T030 El aviso de privacidad sin los servicios públicos, con versión nueva, en `frontend/src/entities/privacy-notice/`, `backend/api/config/taller.php` y `docker/compose.yaml` (research «Línea base»)
 - [ ] T023 [P] `build-run-result.spec.ts` con valores escritos, sin `interpretRun` (plan §6.1)
 - [ ] T024 Retiro del cliente de los Playgrounds, `buildProgram`, `interpretRun`, `runner-check` y `runtime-check` (plan §6.2)
 - [ ] T025 [P] La CSP en `docker/nginx/nginx.conf` y la guarda de los hosts en `qa/nginx-api-blocks-check.ts` y `qa/build-check.ts` (plan §6.3)
