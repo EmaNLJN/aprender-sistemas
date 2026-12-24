@@ -1,8 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import type { Exercise } from '../../../../entities/exercise';
+import type { Exercise, LabRecord } from '../../../../entities/exercise';
+import {
+  shareProgressSync,
+  type ProgressSync,
+  type ProgressSyncState,
+} from '../../../../features/progress-sync';
 import {
   type ApiRunProgress,
   type ExerciseRunner,
@@ -110,5 +115,92 @@ describe('the review while a run waits (A4 FR-036 and FR-039)', () => {
       'Esperando turno para ejecutar: vuelvo a intentar en 3 s.',
     );
     expect(view.announcement()).toHaveTextContent('Esperando turno para ejecutar.');
+  });
+});
+
+const PASSED: LabRecord = {
+  draft: 'fn resuelto() {}',
+  result: {
+    code: 'fn resuelto() {}',
+    time: 1,
+    success: true,
+    transportError: false,
+    tests: [{ id: 't1', passed: true }],
+    customTest: '',
+    customPassed: false,
+    stderr: '',
+    stdout: '',
+  },
+};
+
+function renderFinished(record: LabRecord = PASSED) {
+  render(
+    <Review
+      exercise={{ ...exercise, transfer: 'Otra.' }}
+      record={record}
+      running={false}
+      runner={{} as ExerciseRunner<ApiRunProgress>}
+      onVariant={vi.fn()}
+      onPhase={vi.fn()}
+    />,
+  );
+}
+
+// The engine as the review reads it: a row per exercise, and a state that changes with each answer.
+function sharedEngine(attempts: Record<string, number>) {
+  const state = createStore<Pick<ProgressSyncState, 'unsentCount'>>(() => ({ unsentCount: 0 }));
+  const exerciseSummary = (id: string) => (id in attempts ? { attemptCount: attempts[id] } : null);
+  shareProgressSync({ state, exerciseSummary } as unknown as ProgressSync);
+  const answer = () => act(() => state.setState({ unsentCount: 0 }));
+  return { attempts, answer };
+}
+
+const closing = () => screen.getByText(/Revisar es parte de aprender\./);
+const APPROVAL = 'La aprobación corresponde a estos 1 casos, no a una revisión completa de diseño.';
+
+describe('the attempts in the finished review (D1c-6)', () => {
+  afterEach(() => shareProgressSync(null));
+
+  it.each([
+    [1, '1 intento. '],
+    [3, '3 intentos. '],
+    [0, '0 intentos. '],
+  ])('counts %i before the closing line', (count, line) => {
+    sharedEngine({ 'rust-01': count });
+
+    renderFinished();
+
+    expect(closing().textContent).toBe(`${line}Revisar es parte de aprender. ${APPROVAL}`);
+  });
+
+  it('puts them between the support notice and the closing line', () => {
+    sharedEngine({ 'rust-01': 2 });
+
+    renderFinished({ ...PASSED, assisted: true });
+
+    expect(closing().textContent).toBe(
+      `Práctica con solución de apoyo. 2 intentos. Revisar es parte de aprender. ${APPROVAL}`,
+    );
+  });
+
+  it.each([
+    ['there is no engine', () => undefined],
+    ['the copy has no row of the exercise', () => void sharedEngine({ 'go-01': 4 })],
+  ])('keeps the line as it was when %s', (_, share) => {
+    share();
+
+    renderFinished();
+
+    expect(closing().textContent).toBe(`Revisar es parte de aprender. ${APPROVAL}`);
+  });
+
+  it('counts again when the engine hears from the server', () => {
+    const engine = sharedEngine({});
+    renderFinished();
+
+    engine.attempts['rust-01'] = 1;
+    engine.answer();
+
+    expect(closing().textContent).toBe(`1 intento. Revisar es parte de aprender. ${APPROVAL}`);
   });
 });

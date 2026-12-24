@@ -26,6 +26,23 @@ export function pendingClocks(
   return { clockOf: (fieldKey) => clocks.get(fieldKey) };
 }
 
+// No row beats it: the field stays as the store has it.
+const UNBEATABLE: Clock = '9999-12-31T23:59:59.999Z';
+
+export function holding(pending: PendingClocks, fieldKeys: ReadonlySet<string>): PendingClocks {
+  return {
+    clockOf: (fieldKey) => (fieldKeys.has(fieldKey) ? UNBEATABLE : pending.clockOf(fieldKey)),
+  };
+}
+
+// Every other field is held, and so is one of these that has a change waiting again.
+export function onlyFields(pending: PendingClocks, fieldKeys: ReadonlySet<string>): PendingClocks {
+  return {
+    clockOf: (fieldKey) =>
+      fieldKeys.has(fieldKey) && pending.clockOf(fieldKey) === undefined ? undefined : UNBEATABLE,
+  };
+}
+
 function rowWins(pending: PendingClocks, fieldKey: string, rowAt: Clock): boolean {
   const pendingAt = pending.clockOf(fieldKey);
   if (pendingAt === undefined) return true;
@@ -272,6 +289,13 @@ function applyPreferences(
     if (rowWins(pending, `preference.set|${name}`, selected.at))
       snapshot.lab.selected[language] = selected.value;
   }
+}
+
+// An open view does not follow a change of these: it would show one language and write in the other.
+export function keepViewChoices(next: ProgressSnapshot, shown: ProgressSnapshot): void {
+  next.route.language = shown.route.language;
+  next.route.minutes = shown.route.minutes;
+  next.lab.selected = shown.lab.selected;
 }
 
 // Risk 7 of A3: rows the published content does not know stay in the copy.

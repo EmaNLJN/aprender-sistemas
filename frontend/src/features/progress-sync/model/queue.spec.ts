@@ -152,7 +152,13 @@ describe('settle', () => {
       { id: 'op-4', status: 'stale_content' },
     ]);
     expect(settlement.remaining.map((operation) => operation.id)).toEqual(['op-5']);
-    expect(settlement.rejected).toBe(2);
+    expect(settlement.answered.map((operation) => operation.id)).toEqual([
+      'op-1',
+      'op-2',
+      'op-3',
+      'op-4',
+    ]);
+    expect(settlement.refused.map((operation) => operation.id)).toEqual(['op-2', 'op-3']);
     expect(settlement.stale.map((operation) => operation.id)).toEqual(['op-4']);
   });
 });

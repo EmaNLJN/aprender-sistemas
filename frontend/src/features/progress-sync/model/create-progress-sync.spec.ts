@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SyncFailure } from '../api/sync-transport';
-import { createMemoryStorage, keysWithPrefix } from './account-space';
+import type { LabRecord, LabResultV1 } from '../../../entities/exercise';
+import type { ImportOutcome, SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
+import { createMemoryStorage, keysWithPrefix, type EnumerableStorage } from './account-space';
 import { createProgressSync } from './create-progress-sync';
 import { CONTENT_VERSION } from './progress-context.fixture';
 import {
@@ -14,8 +15,10 @@ import {
   fakeTransport,
   upToDate,
 } from './progress-sync.fixture';
-import { emptyAreas } from './server-rows';
+import type { Operation } from './operations';
+import { emptyAreas, type ExerciseRow } from './server-rows';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
+import { blankCopy } from './sync-records';
 import { BUSY, IMPORTED, IMPORT_UNREACHABLE, IMPORT_UNREADABLE, NOT_IMPORTED } from './sync-texts';
 import { readV1Candidate, type V1Candidate } from './v1-import';
 
@@ -613,6 +616,333 @@ describe('what the server answers', () => {
     expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Otro dispositivo');
     await clock.advance(10_000);
     expect(network.calls.sends).toHaveLength(1);
+  });
+});
+
+// A row that lands while a newer change waits stays in the copy: once that change leaves the queue,
+// the answer does not bring the row again if the change lost to it.
+describe('the fields whose operations left the queue', () => {
+  const theirs = exerciseRowFactory.build({
+    reflection: { text: 'Del servidor', at: T1 },
+    customTest: { text: 'Caso del servidor', at: T1 },
+  });
+
+  type Answer = 'applied' | 'rejected';
+
+  function answering(
+    statusOf: (operation: Operation) => Answer,
+    rows: ExerciseRow[] = [],
+    whileItTravels: () => void = () => undefined,
+  ) {
+    return (envelope: SyncEnvelope): SendOutcome => {
+      whileItTravels();
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const results = envelope.operations.map((operation) => ({
+        id: operation.id,
+        status: statusOf(operation),
+      }));
+      const changes = areasWith({ exercises: rows });
+      return { ...answer, response: { ...answer.response, results, changes } };
+    };
+  }
+
+  // The row of the server arrives while what was typed here is still waiting to leave.
+  async function typedBeforeTheRowArrived(typed: { reflection: string; customTest?: string }) {
+    const setup = await booted();
+    const { network, clock, local } = setup;
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [theirs],
+        () => local.edit('lab', (lab) => (lab.records['rust-01'] = { ...typed })),
+      ),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01']).toMatchObject(typed);
+    return setup;
+  }
+
+  it('shows what the server kept when the change sent lost to it', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    await clock.advance(2_000);
+    expect(network.calls.sends[1].operations).toMatchObject([{ text: 'Lo mío' }]);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Del servidor');
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('keeps in the stores what the server refused', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    network.sends.push(answering(() => 'rejected'));
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Lo mío');
+  });
+
+  it('keeps what was refused even when the same answer brings its row', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({ reflection: 'Lo mío' });
+    network.sends.push(answering(() => 'rejected', [{ ...theirs, revision: 2 }]));
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Lo mío');
+  });
+
+  it('leaves alone the other fields of the row', async () => {
+    const { network, clock, local } = await typedBeforeTheRowArrived({
+      reflection: 'Lo mío',
+      customTest: 'Mi caso',
+    });
+    network.sends.push(
+      answering((operation) => (operation.type === 'exercise.customTest' ? 'rejected' : 'applied')),
+    );
+    await clock.advance(2_000);
+    local.edit('lab', (lab) => (lab.records['rust-01'].reflection = 'Otra'));
+    await clock.advance(2_000);
+    expect(network.calls.sends[2].operations).toMatchObject([{ text: 'Otra' }]);
+    expect(local.snapshot.lab.records['rust-01']).toMatchObject({
+      reflection: 'Del servidor',
+      customTest: 'Mi caso',
+    });
+  });
+
+  it('waits for a field that still has a change in the queue', async () => {
+    const ahead = '2026-10-28T13:00:00.000Z';
+    const { network, clock, local } = await booted();
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [exerciseRowFactory.build({ reflection: { text: 'Del servidor', at: ahead } })],
+      ),
+    );
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    const type = (text: string) =>
+      local.edit('lab', (lab) => (lab.records['rust-01'].reflection = text));
+    network.sends.push(
+      answering(
+        () => 'applied',
+        [],
+        () => type('Segundo'),
+      ),
+    );
+    type('Primero');
+    await clock.advance(2_000);
+    expect(local.snapshot.lab.records['rust-01'].reflection).toBe('Segundo');
+  });
+});
+
+// The server counts an attempt when its run closes, and nothing the run saves travels back.
+describe('a result of the server saved in the lab', () => {
+  const resultOf = (attemptId?: number): LabResultV1 => ({
+    code: 'fn main() {}',
+    success: true,
+    stdout: '',
+    stderr: '',
+    transportError: false,
+    tests: [],
+    time: START,
+    customTest: '',
+    customPassed: false,
+    ...(attemptId === undefined ? {} : { attemptId }),
+  });
+  const counted = exerciseRowFactory.build({ attemptCount: 3 });
+
+  function save(local: ReturnType<typeof fakeStores>, result: LabResultV1) {
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { ...lab.records['rust-01'], result } as LabRecord;
+    });
+  }
+
+  function countedAnswer(envelope: SyncEnvelope): SendOutcome {
+    const answer = upToDate(envelope);
+    if (answer.kind !== 'answered') return answer;
+    const changes = areasWith({ exercises: [counted] });
+    return { ...answer, response: { ...answer.response, changes } };
+  }
+
+  it('asks for news with an empty queue and learns the attempts counted', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(countedAnswer);
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    expect(network.calls.sends.map((envelope) => envelope.operations)).toEqual([[]]);
+    expect(engine.exerciseSummary('rust-01')?.attemptCount).toBe(3);
+  });
+
+  it('asks once for a result, however often the record is saved after it', async () => {
+    const { network, clock, local } = await booted();
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    local.edit('lab', (lab) => (lab.records['rust-01'].reflection = 'Entendí'));
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('asks again for the next attempt', async () => {
+    const { network, clock, local } = await booted();
+    save(local, resultOf(1873));
+    await clock.advance(0);
+    save(local, resultOf(1874));
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('asks nothing for a result the server did not number', async () => {
+    const { network, clock, local } = await booted();
+    save(local, { ...resultOf(), success: false, transportError: true });
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('makes a single request when there are changes to send too', async () => {
+    const { network, clock, local } = await booted();
+    local.edit('lab', (lab) => {
+      lab.records['rust-01'] = { reflection: 'Entendí', result: resultOf(1873) } as LabRecord;
+    });
+    await clock.advance(10_000);
+    expect(network.calls.sends.map((envelope) => envelope.operations.length)).toEqual([1]);
+  });
+
+  it('asks nothing for what is written without enqueuing, as a reset or an import does', async () => {
+    const { engine, network, clock, local } = await booted();
+    await engine.withoutEnqueuing(async () => save(local, resultOf(1873)));
+    await clock.advance(10_000);
+    expect(network.calls.sends).toEqual([]);
+  });
+
+  it('asks nothing for the rows it writes into the stores itself', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(countedAnswer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+    expect(network.calls.sends).toHaveLength(1);
+  });
+
+  it('waits for Retry-After before asking', async () => {
+    const { network, clock, local } = await booted();
+    network.sends.push(() => ({
+      kind: 'failed',
+      failure: { kind: 'error', retryAfterSeconds: 30 },
+    }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    save(local, resultOf(1873));
+    await clock.advance(29_000);
+    expect(network.calls.sends).toHaveLength(1);
+    await clock.advance(1_000);
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('asks after the request on its way, which may have left before the run closed', async () => {
+    const { engine, network, clock, local } = await booted();
+    const send = network.transport.sendBatch.bind(network.transport);
+    let land = () => {};
+    network.transport.sendBatch = async (envelope, userId) => {
+      const answer = await send(envelope, userId);
+      if (network.calls.sends.length === 1) await new Promise<void>((resolve) => (land = resolve));
+      return answer;
+    };
+    network.sends.push(upToDate, countedAnswer);
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    save(local, resultOf(1873));
+    await clock.advance(1_000);
+    land();
+    await clock.advance(0);
+    expect(network.calls.sends).toHaveLength(2);
+    expect(engine.exerciseSummary('rust-01')?.attemptCount).toBe(3);
+  });
+});
+
+// A view already open does not follow a change of these: it would show one language and write in the
+// other. The copy keeps them for the next boot.
+describe('the preferences of another device, with the workshop open', () => {
+  const preferences = {
+    routeLanguage: { value: 'go', at: T1 },
+    focusMinutes: { value: 45, at: T1 },
+    labSelected: { rust: { value: 'rust-02', at: T1 }, go: { value: 'go-01', at: T1 } },
+    revision: 1,
+  } as const;
+
+  function chosenIn(local: ReturnType<typeof fakeStores>) {
+    const { route, lab } = local.snapshot;
+    return { language: route.language, minutes: route.minutes, selected: lab.selected };
+  }
+
+  it('stay out of the stores until the next boot', async () => {
+    const { network, clock, local, backing } = await booted();
+    const before = structuredClone(chosenIn(local));
+    network.sends.push((envelope) => {
+      const answer = upToDate(envelope);
+      if (answer.kind !== 'answered') return answer;
+      const changes = areasWith({ preferences });
+      return { ...answer, response: { ...answer.response, changes } };
+    });
+    markStep(local, 'rust-1-1');
+    await clock.advance(10_000);
+    expect(chosenIn(local)).toEqual(before);
+    expect(network.calls.sends).toHaveLength(1);
+
+    network.reads.push({ kind: 'not-modified' });
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    await reopened.boot(bootOptions({}, backing).options);
+    expect(chosenIn(local)).toEqual({
+      language: 'go',
+      minutes: 45,
+      selected: { rust: 'rust-02', go: 'go-01' },
+    });
+  });
+
+  it('stay as they are when another device deletes everything', async () => {
+    const { engine, network, clock, local } = await booted();
+    local.edit('route', (route) => {
+      route.language = 'go';
+      route.minutes = 45;
+      route.completed.push('rust-1-1');
+    });
+    local.edit('lab', (lab) => (lab.selected = { rust: 'rust-02', go: null }));
+    await clock.advance(10_000);
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'epoch-mismatch' } }));
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1 }),
+      etag: null,
+    });
+    markStep(local, 'rust-1-2');
+    await clock.advance(10_000);
+    expect(local.snapshot.route.completed).toEqual([]);
+    expect(chosenIn(local)).toEqual({
+      language: 'go',
+      minutes: 45,
+      selected: { rust: 'rust-02', go: null },
+    });
+    expect(engine.state.getState()).toMatchObject({ unsentCount: 0, status: 'synced' });
+    expect(network.calls.sends).toHaveLength(2);
+  });
+
+  it('are applied by the boot that finds a new epoch', async () => {
+    const { network, local, backing } = await booted();
+    network.reads.push({
+      kind: 'photo',
+      photo: photoFactory.build({ epoch: 2, resetAt: T1, areas: areasWith({ preferences }) }),
+      etag: null,
+    });
+    const reopened = createProgressSync({
+      transport: network.transport,
+      stores: local.stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: countingFill(),
+    });
+    const { options } = bootOptions({}, backing);
+    options.space.setItem('copia', JSON.stringify({ ...blankCopy(USER_ID), revision: 1 }));
+    await reopened.boot(options);
+    expect(chosenIn(local)).toMatchObject({ language: 'go', minutes: 45 });
   });
 });
 
@@ -1380,9 +1710,71 @@ describe('the mark of the v1 around its import', () => {
     await settle();
     await engine.answerImport(true);
     await answered;
-    expect(marks).toEqual(['{"userId":41}', '{"userId":41}']);
-    expect(backing.getItem(MARK)).toBe('{"userId":41}');
+    const { importId } = network.calls.imports[0];
+    const marked = `{"userId":41,"imports":["${importId}"]}`;
+    expect(marks).toEqual([marked, marked]);
+    expect(backing.getItem(MARK)).toBe(marked);
   });
+
+  it('leaves no mark when what the student confirmed is refused too', async () => {
+    const { engine, network, backing } = await offeredV1();
+    network.imports.push(
+      { kind: 'failed', failure: { kind: 'needs-confirmation' } },
+      { kind: 'failed', failure: { kind: 'too-large' } },
+    );
+    const answered = engine.answerImport(true);
+    await settle();
+    await engine.answerImport(true);
+    await answered;
+    expect(backing.getItem(MARK)).toBeNull();
+  });
+
+  // Another tab of the same account, over the same browser storage.
+  async function secondDocument(backing: EnumerableStorage) {
+    const network = fakeTransport();
+    network.reads.push({ kind: 'photo', photo: photoFactory.build(), etag: null });
+    const fill = countingFill();
+    const engine = createProgressSync({
+      transport: network.transport,
+      stores: fakeStores().stores,
+      scheduler: fakeScheduler().scheduler,
+      randomFill: (bytes) => {
+        fill(bytes);
+        bytes[0] = 0xbb;
+        return bytes;
+      },
+    });
+    const { options } = bootOptions({}, backing);
+    await engine.boot({ ...options, v1: { ...options.v1, candidate } });
+    return { engine, network };
+  }
+
+  const refusal: ImportOutcome = {
+    kind: 'failed',
+    failure: { kind: 'refused', message: 'm', retryAfterSeconds: 60 },
+  };
+
+  it.each<[string, ImportOutcome]>([
+    ['imported it', imported],
+    ['never heard back', { kind: 'failed', failure: { kind: 'offline' } }],
+  ])(
+    'keeps the mark when the tab that wrote it is refused after another one %s',
+    async (_, other) => {
+      const first = await offeredV1();
+      const second = await secondDocument(first.backing);
+      let refuse = () => {};
+      first.network.transport.importProgress = () =>
+        new Promise((resolve) => (refuse = () => resolve(refusal)));
+      const firstAnswer = first.engine.answerImport(true);
+      await settle();
+      second.network.imports.push(other);
+      await second.engine.answerImport(true);
+      refuse();
+      await firstAnswer;
+      first.backing.setItem(V1_KEYS.route, ROUTE);
+      expect(readV1Candidate(first.backing, V1_KEYS, 7)).toBeNull();
+    },
+  );
 
   it.each(['{"userId":7}', '{"userId":41}'])(
     'never removes a mark that was there before (%s)',

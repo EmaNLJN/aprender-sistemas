@@ -9,6 +9,7 @@ import {
   type LabResultV1,
   type ReviewState,
 } from '../../../../entities/exercise';
+import { currentProgressSync, type ProgressSync } from '../../../../features/progress-sync';
 import {
   describeRunProgress,
   type ApiRunProgress,
@@ -162,6 +163,13 @@ const CustomResult = ({ result }: { result: LabResultV1 }) =>
     </div>
   ) : null;
 
+// The server counts an attempt after the run, so the line follows the engine.
+const AttemptsLine = ({ sync, exerciseId }: { sync: ProgressSync; exerciseId: string }) => {
+  const count = useStore(sync.state, () => sync.exerciseSummary(exerciseId)?.attemptCount);
+  if (count === undefined) return null;
+  return `${count} ${count === 1 ? 'intento' : 'intentos'}. `;
+};
+
 const FinishedReview = ({
   exercise,
   record,
@@ -181,6 +189,7 @@ const FinishedReview = ({
   const { assisted } = viewOf(record);
   const complete = review.kind === 'passed';
   const { heading, detail } = finishedCopy(exercise, review);
+  const sync = currentProgressSync();
   return (
     <>
       <h3 className={complete ? 'coach-success' : 'coach-warning'}>{heading}</h3>
@@ -213,7 +222,9 @@ const FinishedReview = ({
         <pre>{preformatted((result.stderr || '') + '\n' + (result.stdout || ''))}</pre>
       </details>
       <p className="coach-scope">
-        {`${assisted ? 'Práctica con solución de apoyo. ' : ''}Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
+        {assisted && 'Práctica con solución de apoyo. '}
+        {sync && <AttemptsLine sync={sync} exerciseId={exercise.id} />}
+        {`Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
       </p>
     </>
   );

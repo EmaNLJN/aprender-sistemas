@@ -22,9 +22,9 @@ import {
   exportImportBody,
   isImportedByOtherAccount,
   markAsImported,
-  removeImportedMark,
   storageImportBody,
   summarizeLab,
+  withdrawImport,
   type ImportBody,
   type ImportTicket,
   type V1Candidate,
@@ -63,8 +63,8 @@ interface ImportSteps {
   // Asked again at each «Sí»: the question may have been open while another account imported.
   stillOffered(): boolean;
   // Before each send: the page may be closed before an answer comes.
-  sending(): void;
-  notApplied(): void;
+  sending(ticket: ImportTicket): void;
+  notApplied(ticket: ImportTicket): void;
   imported(ticket: ImportTicket): void;
 }
 
@@ -146,9 +146,9 @@ export function createImportFlow(dependencies: ImportHost) {
     }
     if (!steps.stillOffered()) return NOT_IMPORTED;
     const send = async (sent: ImportBody) => {
-      steps.sending();
+      steps.sending(ticket);
       const outcome = await transport.importProgress(sent, userId);
-      if (outcome.kind === 'failed' && !mayHaveApplied(outcome.failure)) steps.notApplied();
+      if (outcome.kind === 'failed' && !mayHaveApplied(outcome.failure)) steps.notApplied(ticket);
       return outcome;
     };
     let outcome = await send(body);
@@ -169,15 +169,10 @@ export function createImportFlow(dependencies: ImportHost) {
 
   function storageSteps(candidate: V1Candidate): ImportSteps {
     const { v1, userId } = dependencies.opened();
-    let markedNow = false;
     return {
       stillOffered: () => !isImportedByOtherAccount(v1.storage, userId),
-      sending: () => {
-        markedNow = markAsImported(v1.storage, userId);
-      },
-      notApplied: () => {
-        if (markedNow) removeImportedMark(v1.storage);
-      },
+      sending: (ticket) => markAsImported(v1.storage, userId, ticket.importId),
+      notApplied: (ticket) => withdrawImport(v1.storage, ticket.importId),
       imported: (ticket) => {
         const entry = { importId: ticket.importId, importedAt: dependencies.nowIso() };
         archiveV1(v1.storage, v1.keys, userId, entry, candidate);

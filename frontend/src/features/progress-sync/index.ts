@@ -7,6 +7,7 @@ export type {
   Scheduler,
   V1Source,
 } from './model/create-progress-sync';
+export { currentProgressSync, shareProgressSync } from './model/current-progress-sync';
 export { createSyncTransport } from './api/sync-transport';
 export type { ProgressFetch, SyncTransport } from './api/sync-transport';
 export {

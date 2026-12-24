@@ -8,8 +8,15 @@ import {
   type EnumerableStorage,
   type SpaceStorage,
 } from './account-space';
-import { applyRows, pendingClocks } from './apply-rows';
-import { diffArea } from './diff-progress';
+import {
+  applyRows,
+  holding,
+  keepViewChoices,
+  onlyFields,
+  pendingClocks,
+  type PendingClocks,
+} from './apply-rows';
+import { diffArea, newAttempt } from './diff-progress';
 import { mergeAreas } from './merge-areas';
 import { createImportFlow } from './import-flow';
 import { fieldKeyOf, type Operation, type OperationBody } from './operations';
@@ -162,6 +169,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // The epoch comes from a stored copy or from a photo: nothing is sent before one of them says it.
   let epochKnown = false;
   let copyStored = false;
+  // From the end of the boot the views are open.
+  let booted = false;
   let epochMovedWithoutPhoto = false;
   // Counts the own «Borrar todo»: an answer to a request made before the last one says nothing.
   let resets = 0;
@@ -283,6 +292,13 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     schedule.afterChange();
   }
 
+  // A request on its way may have left before the run closed, and a timer that fires meanwhile is
+  // spent: ask once it is over.
+  function askAboutAttempt(): void {
+    if (sending === null) schedule.askSoon();
+    else void sending.then(() => schedule.askSoon());
+  }
+
   function onStoreChange(area: ProgressAreaName): void {
     if (session === null || baseline === null || discarded) return;
     const current = {
@@ -292,6 +308,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     const before = baseline;
     baseline = current;
     if (suppressed > 0) return;
+    if (area === 'lab' && newAttempt(before.lab, current.lab)) askAboutAttempt();
     enqueueBodies(diffArea(area, before, current, session.context));
   }
 
@@ -299,16 +316,21 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     for (const area of AREA_NAMES) onStoreChange(area);
   }
 
-  function project(areas: ProgressAreas, fromBlank: boolean): void {
+  function project(
+    areas: ProgressAreas,
+    fromBlank: boolean,
+    clocksOver: (queued: PendingClocks) => PendingClocks = (queued) => queued,
+  ): void {
     const { context } = opened();
     catchUp();
     const current = readAll();
     const next = applyRows(
       fromBlank ? context.blankSnapshot() : current,
       areas,
-      pendingClocks(queueRecord().operations, copy.clockOffsetMs),
+      clocksOver(pendingClocks(queueRecord().operations, copy.clockOffsetMs)),
       context,
     );
+    if (booted) keepViewChoices(next, current);
     suppressed += 1;
     try {
       for (const area of AREA_NAMES) {
@@ -502,6 +524,21 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     if (operations !== record.operations) updateQueue((latest) => ({ ...latest, operations }));
   }
 
+  // A row that lost to a queued change stayed in the copy and no answer brings it again: once that
+  // change leaves, its field is shown from there. A refused one stays as the stores have it.
+  function projectAnswer(
+    changes: ProgressAreas,
+    answered: readonly Operation[],
+    refused: readonly Operation[],
+  ): void {
+    const refusedFields = new Set(refused.map(fieldKeyOf));
+    const released = new Set(
+      answered.map(fieldKeyOf).filter((fieldKey) => !refusedFields.has(fieldKey)),
+    );
+    project(changes, false, (queued) => holding(queued, refusedFields));
+    project(copy.areas, false, (queued) => onlyFields(queued, released));
+  }
+
   function handleAnswer(
     batch: readonly Operation[],
     response: SyncResponse,
@@ -522,18 +559,19 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     };
     writeCopy();
     const sameContent = response.contentVersion === context.contentVersion;
-    let rejected = 0;
+    let answered: readonly Operation[] = [];
+    let refused: readonly Operation[] = [];
     let regradedCount = 0;
     updateQueue((record) => {
       const settlement = settle(record.operations, batch, response.results);
-      rejected = settlement.rejected;
+      ({ answered, refused } = settlement);
       const remaining = dateFollowers(settlement.remaining, batch, onItsWay(record), stamp);
       const regraded = sameContent ? regrade(settlement.stale, remaining) : [];
       regradedCount = regraded.length;
       return { ...record, operations: enqueue(remaining, regraded, onItsWay(record), stamp) };
     });
-    project(response.changes, false);
-    const rejectedCount = state.getState().rejectedCount + rejected;
+    projectAnswer(response.changes, answered, refused);
+    const rejectedCount = state.getState().rejectedCount + refused.length;
     const status = queueRecord().operations.length === 0 ? 'synced' : 'pending';
     patch({
       clockSkewMs: sentAtMs - Date.parse(response.serverTime),
@@ -720,6 +758,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     dateQueuedFollowers();
     const moved = await bootPhoto(stored !== null);
     project(copy.areas, moved);
+    booted = true;
     refreshCounts();
     // A boot that stopped (403, another account) has no good answer to report: the status stays.
     if (state.getState().status === null && !stopped)
