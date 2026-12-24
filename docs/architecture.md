@@ -44,14 +44,14 @@ La estructura actual es plana y se organiza por responsabilidad y prefijo:
 | Desafíos nuevos de campaña | sección `quests` de `content/{rust,go}/manifest.yaml` (la posición en el mundo fija tipo, `kind` y minutos del jefe) |
 | Mundos de campaña | `content/campaign/` |
 | Reglas, validación y progreso de campaña | `frontend/src/entities/campaign/`, adaptador `frontend/src/app/legacy/register-campaign-engine.ts` |
-| Campaña migrada a React/TypeScript (F6) | `frontend/src/pages/campaign/` (`ui`, con `campaign-page.css`, y `model`, con la sesión del mundo elegido y el filtro), los selectores, conteos y constantes en `frontend/src/entities/campaign/`, y el adaptador `frontend/src/app/legacy/register-campaign.tsx` (`window.TallerCampaign`, con los cuatro métodos que usa `app.js`) |
+| Campaña migrada a React/TypeScript (F6) | `frontend/src/pages/campaign/` (`ui`, con `campaign-page.css`, y `model`, con la sesión del mundo elegido y el filtro), los selectores, conteos y constantes en `frontend/src/entities/campaign/`, y el adaptador `frontend/src/app/legacy/register-campaign.tsx` (`window.TallerCampaign`, con los tres métodos que usa `app.js`) |
 | Contrato de simulaciones de Sistemas | `frontend/src/entities/systems-simulation/` (`defineModel`, tipos de vista y escena, y `mergeModelGroups`, el registro que une los modelos de los cuatro dominios para la página de Sistemas; F2, unidad 4. `sanitizeScene` sanea la escena de un modelo antes de dibujarla; F5) |
 | Modelos de Sistemas | `frontend/src/entities/systems-simulation/models/{lowlevel,infra,play,pc}/` (un archivo por modelo, con `defineModel`) |
 | Fichas de los talleres | `content/workshops/` |
 | Núcleos Rust/Go de Sistemas | sección `systems` de `content/{rust,go}/manifest.yaml` y una carpeta por núcleo en `content/{rust,go}/exercises/` |
 | Catálogos de Sistemas publicados en `window.SYSTEMS_*` | adaptadores `frontend/src/app/legacy/register-systems-{lowlevel,infra,play,pc}.ts`, que leen `getContent()` |
 | Sellos y progreso de Sistemas | `frontend/src/entities/systems-workshop/`, adaptador `frontend/src/app/legacy/register-systems-engine.ts` |
-| Sistemas migrado a React/TypeScript (F5) | `frontend/src/pages/systems/` (`ui`, con `systems.css`, y `model`, con la selección del taller y la parte en la URL) y adaptador `frontend/src/app/legacy/register-systems.tsx` (`window.TallerSystems`, con sus nueve métodos hasta F7, F8 y F10) |
+| Sistemas migrado a React/TypeScript (F5) | `frontend/src/pages/systems/` (`ui`, con `systems.css`, y `model`, con la selección del taller y la parte en la URL) y adaptador `frontend/src/app/legacy/register-systems.tsx` (`window.TallerSystems`, con sus tres métodos (`init`, `mount` y `unmount`) hasta F7, F8 y F10) |
 | Estado navegable en la URL (F5) | `frontend/src/app/legacy/url-state.tsx`: `UrlStateProvider`, el `NuqsAdapter` con `history: 'replace'`, y `startUrlStateSync`, que activa la sincronización con el historial al montar la vista, no al evaluar el módulo |
 | Animaciones | `frontend/src/shared/lib/celebration.ts` |
 | Kits ZIP de proyecto | `frontend/src/features/download-project-kit/` (archivos puros y ZIP con fflate), `frontend/src/shared/lib/download-file.ts`, adaptador `frontend/src/app/legacy/register-project-kit.ts` |

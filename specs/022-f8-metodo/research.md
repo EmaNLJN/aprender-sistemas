@@ -510,3 +510,10 @@ El 2026-10-28 (noche) el plan se corrigió contra el código que F11a fijó al i
 - **`frontend/src/pages/systems/session.ts` no existe:** T009 lo crea (Rama F5).
 - **`render()` no sube:** el montaje de Método reemplaza al ternario que dibujaba `renderMethod()`.
 - **F11b dejó `features/confirm-password`:** la confirmación de «Borrar todo» la usa si su contrato alcanza (T017 y T018).
+
+**Las comparaciones y la verificación a mano (T020 y T021, 2026-12-24):**
+
+- **El CSS:** 0 declaraciones perdidas y una nueva, `.routine-note`. El barrido de estilo calculado, en tres estados, seis anchos, pantalla e impresión y con movimiento reducido, dio 0 diferencias en 3,4 millones de valores.
+- **El DOM:** el de `renderMethod()` y el de la página son iguales, salvo los `data-*` del shell, el texto de la bitácora dentro del campo y `#import-file`, que ahora vive en la página.
+- **El archivo exportado:** los mismos bytes, según `method-files.spec.ts`, escrita contra la vista anterior.
+- **Contra la API real:** una contraseña equivocada da 422 y no cambia nada local ni la época; la correcta da 201, 200 y 200, la época pasa de 1 a 2 y recién ahí se borra lo local.

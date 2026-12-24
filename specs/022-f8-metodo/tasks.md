@@ -39,10 +39,10 @@ description: "Tareas de F8, el port de Método"
 - [x] T017 [P] [US3] La confirmación con la contraseña, en rojo, en `frontend/src/pages/method/ui/reset-dialog.spec.tsx` (FR-021, FR-025, FR-039, FR-047)
 - [x] T018 [US3] La confirmación en `frontend/src/pages/method/ui/ResetDialog.tsx`, `ProgressPanel.tsx` y `MethodPage.tsx`, `readOnly` en `shared/ui/form` y `reloadDocument` de `shared/lib` en el adaptador (FR-021, FR-025, FR-034, FR-047)
 - [x] T019 [P] [US3] `boot-check` con el servidor: las rutas en `qa/lib/content-server.ts`, `cookie` en `boot-harness.ts` y el orden en `qa/boot-check.ts`, en rojo hasta T016 (FR-022, FR-041; SC-013)
-- [ ] T020 La compuerta de U4 y la verificación a mano contra el stack (SC-001, SC-002)
+- [x] T020 La compuerta de U4 y la verificación a mano contra el stack (SC-001, SC-002)
 
 ## Phase 6: Polish (U5)
 
-- [ ] T021 Las comparaciones únicas: el DOM, la confirmación después de Q1 y los bytes del archivo (FR-042; SC-003, SC-007)
+- [x] T021 Las comparaciones únicas: el DOM, la confirmación después de Q1 y los bytes del archivo (FR-042; SC-003, SC-007)
 - [x] T022 La documentación en `docs/architecture.md` y `qa/AGENTS.md` (FR-044)
 - [ ] T023 El peso contra `BOOT_SIZE_LIMIT` (1 500 000), la compuerta final y el PR a `master` (o a `f11a/base`) (FR-004, FR-006; SC-008, SC-011, SC-012)
