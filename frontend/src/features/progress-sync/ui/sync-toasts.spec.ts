@@ -16,9 +16,9 @@ const BACK = 'Listo: tus cambios llegaron a tu cuenta.';
 function watched(initial: Partial<ProgressSyncState> = {}) {
   const store = createStore<ProgressSyncState>(() => syncStateFactory.build(initial));
   const notify = vi.fn<(message: string) => void>();
-  const stop = watchSyncToasts(store, notify);
+  watchSyncToasts(store, notify);
   const messages = () => notify.mock.calls.map(([message]) => message);
-  return { store, messages, stop };
+  return { store, messages };
 }
 
 describe('watchSyncToasts', () => {
@@ -55,11 +55,31 @@ describe('watchSyncToasts', () => {
     expect(messages()).toEqual([]);
   });
 
+  const RESET = { resetAt: '2026-10-28T12:00:00.000Z', ownReset: false, copy: null };
+
+  it.each<[string, Partial<ProgressSyncState>]>([
+    ['the server accepted nothing', {}],
+    ['the server refused something', { acceptedCount: 1, rejectedCount: 1 }],
+    ['the progress was erased elsewhere', { acceptedCount: 1, epochChange: RESET }],
+  ])('says nothing about the return when %s', (_case, meanwhile) => {
+    const { store, messages } = watched({ status: 'offline', unsentCount: 2 });
+    store.setState(meanwhile);
+    store.setState({ status: 'synced', unsentCount: 0 });
+    expect(messages()).toEqual([]);
+  });
+
+  it('says the return although an older episode had refusals and a change of epoch', () => {
+    const { store, messages } = watched({ rejectedCount: 1, epochChange: RESET, acceptedCount: 4 });
+    store.setState({ status: 'offline', unsentCount: 1 });
+    store.setState({ status: 'synced', unsentCount: 0, acceptedCount: 5 });
+    expect(messages()).toEqual([OFFLINE, BACK]);
+  });
+
   it('owes the return across pending, and for a change made while offline', () => {
     const { store, messages } = watched({ status: 'offline' });
     store.setState({ unsentCount: 2 });
     store.setState({ status: 'pending' });
-    store.setState({ unsentCount: 0 });
+    store.setState({ unsentCount: 0, acceptedCount: 2 });
     store.setState({ status: 'synced' });
     store.setState({ status: 'pending', unsentCount: 1 });
     store.setState({ status: 'synced', unsentCount: 0 });
@@ -69,14 +89,7 @@ describe('watchSyncToasts', () => {
   it('owes the return after the session expired with changes waiting', () => {
     const { store, messages } = watched();
     store.setState({ status: 'signed-out', unsentCount: 2 });
-    store.setState({ status: 'synced', unsentCount: 0 });
+    store.setState({ status: 'synced', unsentCount: 0, acceptedCount: 2 });
     expect(messages()).toEqual([BACK]);
-  });
-
-  it('stops listening when told to', () => {
-    const { store, messages, stop } = watched();
-    stop();
-    store.setState({ status: 'error' });
-    expect(messages()).toEqual([]);
   });
 });

@@ -14,13 +14,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('reloadDocument', () => {
   it('marks the choice before the reload starts', () => {
-    const seenByTheReload: boolean[] = [];
+    const seenByTheReload: unknown[] = [];
     vi.stubGlobal('window', {
-      location: { reload: () => seenByTheReload.push(module.reloadWasChosen()) },
+      location: { reload: () => seenByTheReload.push(module.chosenExit()) },
+      addEventListener: () => undefined,
     });
-    expect(module.reloadWasChosen()).toBe(false);
+    expect(module.chosenExit()).toBeNull();
     module.reloadDocument();
-    expect(seenByTheReload).toEqual([true]);
+    expect(seenByTheReload).toEqual(['reload']);
   });
 });
 
@@ -29,7 +30,7 @@ describe('noteDeparture', () => {
     'takes going to %s as a chosen exit',
     (destination) => {
       module.noteDeparture(destination);
-      expect(module.reloadWasChosen()).toBe(true);
+      expect(module.chosenExit()).toBe('link');
     },
   );
 
@@ -37,9 +38,45 @@ describe('noteDeparture', () => {
     'does not take %s as an exit of the workshop to another of its documents',
     (destination) => {
       module.noteDeparture(destination);
-      expect(module.reloadWasChosen()).toBe(false);
+      expect(module.chosenExit()).toBeNull();
     },
   );
+});
+
+describe('how long a choice lasts', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is worth the `beforeunload` of its exit and no other', () => {
+    vi.useFakeTimers();
+    module.noteDeparture('/taller/otra');
+    window.dispatchEvent(new Event('beforeunload'));
+    expect(module.chosenExit()).toBe('link');
+    vi.runAllTimers();
+    expect(module.chosenExit()).toBeNull();
+  });
+
+  it('does not come back with a page restored by «Atrás»', () => {
+    module.noteDeparture('/taller/otra');
+    window.dispatchEvent(new Event('pageshow'));
+    expect(module.chosenExit()).toBeNull();
+  });
+});
+
+describe('a link on a browser without the storage of the tab', () => {
+  it.each([
+    [
+      'throws',
+      (): never => {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      },
+    ],
+    ['is missing', () => null],
+  ])('is not a chosen exit when reading it %s: the next page finds nothing', (_case, read) => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(read as unknown as () => Storage);
+    module.noteDeparture('/taller/otra');
+    expect(module.chosenExit()).toBeNull();
+    vi.restoreAllMocks();
+  });
 });
 
 describe('watchFollowedLinks', () => {
@@ -70,7 +107,7 @@ describe('watchFollowedLinks', () => {
 
   it('takes a plain click inside a link to another document as a chosen exit', () => {
     click(link({ href: '?#laboratorio' }).firstElementChild!);
-    expect(module.reloadWasChosen()).toBe(true);
+    expect(module.chosenExit()).toBe('link');
   });
 
   it.each([
@@ -85,20 +122,20 @@ describe('watchFollowedLinks', () => {
     ['the middle button', { href: '/taller/otra' }, { button: 1 }],
   ])('does not count %s', (_case, attributes, init) => {
     click(link(attributes), init);
-    expect(module.reloadWasChosen()).toBe(false);
+    expect(module.chosenExit()).toBeNull();
   });
 
   it('does not count a click that the page cancelled', () => {
     const anchor = link({ href: '/taller/otra' });
     anchor.addEventListener('click', (event) => event.preventDefault());
     click(anchor);
-    expect(module.reloadWasChosen()).toBe(false);
+    expect(module.chosenExit()).toBeNull();
   });
 
   it('does not count a click outside a link', () => {
     const button = document.createElement('button');
     document.body.append(button);
     click(button);
-    expect(module.reloadWasChosen()).toBe(false);
+    expect(module.chosenExit()).toBeNull();
   });
 });

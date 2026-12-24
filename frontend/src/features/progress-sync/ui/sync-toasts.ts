@@ -19,23 +19,49 @@ const BACK_TOAST = 'Listo: tus cambios llegaron a tu cuenta.';
 const HEALTHY: readonly (SyncStatus | null)[] = ['synced', 'pending'];
 const KEEPS_CHANGES_WAITING: readonly (SyncStatus | null)[] = ['offline', 'error', 'signed-out'];
 
-interface Seen {
-  readonly status: SyncStatus | null;
-  readonly owesReturn: boolean;
+// From the first change left waiting until the account is up to date again.
+interface Episode {
+  readonly acceptedBefore: number;
+  readonly lostSomething: boolean;
 }
 
-function see(seen: Seen, { status, unsentCount }: ProgressSyncState): Seen {
-  const somethingWaits = KEEPS_CHANGES_WAITING.includes(status) && unsentCount > 0;
-  return { status, owesReturn: status !== 'synced' && (seen.owesReturn || somethingWaits) };
+function lostSince(before: ProgressSyncState, now: ProgressSyncState): boolean {
+  const refused = now.rejectedCount > before.rejectedCount;
+  const erased =
+    now.epochChange !== null && now.epochChange.resetAt !== before.epochChange?.resetAt;
+  return refused || erased;
+}
+
+function follow(
+  episode: Episode | null,
+  before: ProgressSyncState,
+  now: ProgressSyncState,
+): Episode | null {
+  if (episode !== null) {
+    return { ...episode, lostSomething: episode.lostSomething || lostSince(before, now) };
+  }
+  const somethingWaits = KEEPS_CHANGES_WAITING.includes(now.status) && now.unsentCount > 0;
+  return somethingWaits ? { acceptedBefore: now.acceptedCount, lostSomething: false } : null;
+}
+
+function everythingArrived(episode: Episode, { acceptedCount }: ProgressSyncState): boolean {
+  return acceptedCount > episode.acceptedBefore && !episode.lostSomething;
 }
 
 function problemToast(status: 'offline' | 'error', mode: StorageMode): string {
   return PROBLEM_TOASTS[status][mode === 'browser' ? 'browser' : 'memory'];
 }
 
-function toastFor(before: Seen, { status, mode }: ProgressSyncState): string | null {
+function toastFor(
+  episode: Episode | null,
+  before: ProgressSyncState,
+  now: ProgressSyncState,
+): string | null {
+  const { status, mode } = now;
   if (status === before.status) return null;
-  if (status === 'synced') return before.owesReturn ? BACK_TOAST : null;
+  if (status === 'synced') {
+    return episode !== null && everythingArrived(episode, now) ? BACK_TOAST : null;
+  }
   if ((status === 'offline' || status === 'error') && HEALTHY.includes(before.status))
     return problemToast(status, mode);
   return null;
@@ -44,11 +70,12 @@ function toastFor(before: Seen, { status, mode }: ProgressSyncState): string | n
 export function watchSyncToasts(
   store: StoreApi<ProgressSyncState>,
   notify: (message: string) => void,
-): () => void {
-  let seen = see({ status: null, owesReturn: false }, store.getState());
-  return store.subscribe((state) => {
-    const toast = toastFor(seen, state);
-    seen = see(seen, state);
+): void {
+  let episode = follow(null, store.getState(), store.getState());
+  store.subscribe((now, before) => {
+    const followed = follow(episode, before, now);
+    const toast = toastFor(followed, before, now);
+    episode = now.status === 'synced' ? null : followed;
     if (toast !== null) notify(toast);
   });
 }

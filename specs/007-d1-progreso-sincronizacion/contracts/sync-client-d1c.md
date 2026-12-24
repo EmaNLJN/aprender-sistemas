@@ -81,6 +81,7 @@ export interface ProgressSyncState {
   readonly lostOnUnload: number; // cola más copia de la época, sólo si viven en memoria
   readonly clockSkewMs: number | null; // reloj del dispositivo menos el del servidor
   readonly rejectedCount: number; // rechazos acumulados hasta acknowledgeRejected()
+  readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
@@ -99,10 +100,10 @@ export interface ProgressSyncState {
 | `pending` | Hay operaciones en la cola o un lote en camino, y el último pedido respondió bien (o todavía no hubo ninguno) |
 | `offline` | El último envío falló por la red (`fetch` rechazó o se abortó por la espera), nunca por `navigator.onLine` |
 | `error` | Un 5xx, un 503 (`content_not_imported` u otro), un 429, un 422 del sobre o una respuesta que no es JSON |
-| `signed-out` | Un 401, o un 419 después del cual la sesión ya no tiene cuenta |
+| `signed-out` | Un 401, un 419 después del cual la sesión ya no tiene cuenta, o un 403 `account_disabled` después del arranque |
 | `outdated` | Un 409 `client_outdated` |
 
-Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la cola queda en el espacio, y la pantalla es la de F11 (FR-023). Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
+Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out`: esa sesión no sirve más. Si fue la foto del arranque, sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
 
 **Los modos** (`mode`):
 
@@ -111,6 +112,8 @@ Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la col
 | `browser` | `localStorage` responde y la cuenta no eligió el modo compartido | En el espacio `taller-v2:<id>:…` | `storageAvailable()` como hoy |
 | `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En la memoria de la pestaña (`sessionStorage`) | `storageAvailable()` en `false`, sin aviso de carga |
 | `blocked` | Leer `localStorage` lanza, no entra un registro, o no hay sesión ni cuenta recordada | En la memoria de la pestaña | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
+
+**Lo aceptado** (`acceptedCount`) sólo crece, con las respuestas de `POST /api/sync` a este documento: cuenta los resultados `applied` y `duplicate`, no los `rejected`, `uuid_reused` ni `stale_content`. Con él F13 sabe que algo de lo que esperaba llegó: la cola vacía no alcanza, porque también la vacían un «Borrar todo» ajeno o un rechazo.
 
 **El desfase** (`clockSkewMs`) sale sólo de las respuestas de `POST /api/sync`: `sentAt − serverTime`, en milisegundos y con signo. Positivo es un reloj adelantado. `GET /api/progress` no lo mueve, así que el `serverTime` de la lectura no importa (research-d1c.md, R9).
 
@@ -147,7 +150,7 @@ export interface ProgressSync {
 
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
-| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
+| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo. Sigue mientras cada pedido saque algo de lo que esperaba, aunque entretanto se escriba; salido lo que había al llamarla, hace a lo sumo 5 pedidos más por lo nuevo | No cierra la sesión ni toca el espacio |
 | `afterSignOut('keep')` | Con algo en la cola, la deja con la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días). Con la cola vacía no hay nada que conservar: limpia como `discard` | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
 | `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |

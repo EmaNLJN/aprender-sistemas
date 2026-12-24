@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { reloadWasChosen } from '../../../shared/lib/reload-document';
+import { chosenExit } from '../../../shared/lib/reload-document';
 import { navigateTo, preformatted } from './browser';
 
 describe('preformatted', () => {
@@ -19,9 +19,10 @@ describe('navigateTo', () => {
   it('goes to another document of the workshop as a chosen exit', () => {
     const location = { href: 'http://taller.test/#laboratorio' };
     vi.stubGlobal('location', location);
-    vi.stubGlobal('window', { location });
+    const sessionStorage = { getItem: () => null };
+    vi.stubGlobal('window', { location, sessionStorage, addEventListener: () => undefined });
     navigateTo('?mundo=rust-world-1#campana');
-    expect(reloadWasChosen()).toBe(true);
+    expect(chosenExit()).toBe('link');
     expect(location.href).toBe('?mundo=rust-world-1#campana');
   });
 });

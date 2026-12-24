@@ -3,7 +3,7 @@ import {
   watchSyncToasts,
   watchUnloadGuard,
 } from '../../features/progress-sync';
-import { reloadWasChosen, watchFollowedLinks } from '../../shared/lib/reload-document';
+import { chosenExit, watchFollowedLinks } from '../../shared/lib/reload-document';
 
 interface SyncAwareShell {
   notify(message: string): void;
@@ -16,7 +16,7 @@ export function watchSync({ notify, onModeChange }: SyncAwareShell): void {
   if (sync === null) return;
   watchSyncToasts(sync.state, notify);
   watchFollowedLinks(window);
-  watchUnloadGuard(sync.state, window, reloadWasChosen);
+  watchUnloadGuard(sync.state, window, chosenExit);
   sync.state.subscribe((state, previous) => {
     if (state.mode !== previous.mode) onModeChange();
   });

@@ -12,6 +12,7 @@
 | `lostOnUnload` | La confirmación al cerrar, el aviso de la pestaña vieja en memoria y «Cambiaste de cuenta» |
 | `clockSkewMs` | El aviso del reloj |
 | `rejectedCount` | El aviso de los rechazos |
+| `acceptedCount` | Si de lo que esperaba llegó algo (el toast de la vuelta) |
 | `accountMismatch` | El diálogo de cuenta distinta y si la pregunta al salir se reemplaza |
 | `epochChange` | El aviso de la época, con su copia |
 
@@ -36,12 +37,12 @@ El punto lleva `aria-hidden="true"`; la línea no tiene `role` ni `aria-live` (F
 
 ## 3. Los toasts
 
-La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{null, false}`. Con cada cambio del almacén:
+La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptado al empezar y si desde entonces se perdió algo. Con cada cambio del almacén:
 
-1. `owed` pasa a `true` si el estado nuevo es `offline`, `error` o `signed-out` y `unsentCount` es mayor que 0; sigue en `true` mientras el estado no sea `synced`; con `synced`, vuelve a `false`.
+1. Sin episodio, empieza uno si el estado nuevo es `offline`, `error` o `signed-out` y `unsentCount` es mayor que 0. Con episodio, «se perdió algo» queda marcado si sube `rejectedCount` o aparece un `epochChange` con otro `resetAt`. Con `synced`, el episodio termina.
 2. Si el estado no cambió, no sale nada.
 3. Si el estado nuevo es `offline` o `error` y el anterior era `synced` o `pending`, sale el toast del problema.
-4. Si el estado nuevo es `synced` y la memoria tenía `owed`, sale «Listo: tus cambios llegaron a tu cuenta.».
+4. Si el estado nuevo es `synced`, hay episodio, `acceptedCount` subió desde que empezó y no se perdió nada, sale «Listo: tus cambios llegaron a tu cuenta.».
 
 | Toast | Navegador (`browser`) | En memoria (`shared` o `blocked`) |
 | --- | --- | --- |
@@ -102,4 +103,4 @@ Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir
 
 ## 7. La confirmación al cerrar
 
-El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. Ante una salida elegida (`reloadWasChosen()` en `true`), no llama a `preventDefault()`. También es elegida la de un enlace a otro documento del taller: la memoria es el `sessionStorage` de la pestaña y sigue ahí.
+El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. No llama a `preventDefault()` ante una recarga elegida, ni ante un enlace a otro documento del taller (la memoria es el `sessionStorage` de la pestaña y sigue ahí), salvo que `status` sea `offline`, porque la página puede no llegar. Sin `sessionStorage`, un enlace no cuenta como elegido. La elección (`chosenExit()`) vale para un solo `beforeunload` y no vuelve con una página restaurada por «Atrás».

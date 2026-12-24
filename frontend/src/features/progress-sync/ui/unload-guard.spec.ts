@@ -1,20 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createStore } from 'zustand/vanilla';
-import type { ProgressSyncState } from '../model/types';
+import type { ProgressSyncState, SyncStatus } from '../model/types';
 import { syncStateFactory } from './sync-state.factory';
 import { watchUnloadGuard } from './unload-guard';
 
-function guarded(initial: Partial<ProgressSyncState> = {}, reloadWasChosen = () => false) {
+function guarded(
+  initial: Partial<ProgressSyncState> = {},
+  chosenExit: () => 'reload' | 'link' | null = () => null,
+) {
   const store = createStore<ProgressSyncState>(() => syncStateFactory.build(initial));
   const target = new EventTarget();
   const added = vi.spyOn(target, 'addEventListener');
-  const stop = watchUnloadGuard(store, target, reloadWasChosen);
+  watchUnloadGuard(store, target, chosenExit);
   const asks = (): boolean => {
     const event = new Event('beforeunload', { cancelable: true });
     target.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  return { store, added, asks, stop };
+  return { store, added, asks };
 }
 
 describe('watchUnloadGuard', () => {
@@ -35,16 +38,14 @@ describe('watchUnloadGuard', () => {
     expect(guarded({ mode: 'shared', lostOnUnload: 1 }).asks()).toBe(true);
   });
 
-  it('lets an exit the student chose go without asking', () => {
-    expect(guarded({ mode: 'shared', lostOnUnload: 2 }, () => true).asks()).toBe(false);
-  });
-
-  it('stops asking when told to', () => {
-    const { store, asks, stop } = guarded({ lostOnUnload: 1 });
-    stop();
-    expect(asks()).toBe(false);
-    store.setState({ lostOnUnload: 0 });
-    store.setState({ lostOnUnload: 2 });
-    expect(asks()).toBe(false);
+  it.each<['reload' | 'link', SyncStatus, boolean]>([
+    ['reload', 'synced', false],
+    ['reload', 'offline', false],
+    ['link', 'pending', false],
+    ['link', 'error', false],
+    ['link', 'offline', true],
+  ])('with a chosen %s while %s, asks: %s', (exit, status, asks) => {
+    const guard = guarded({ mode: 'shared', status, lostOnUnload: 2 }, () => exit);
+    expect(guard.asks()).toBe(asks);
   });
 });
