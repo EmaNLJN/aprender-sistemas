@@ -62,8 +62,8 @@ comandos: no hace falta inventar tests de producto.
 Para React Doctor y Desloppify, consultá `tools/quality/AGENTS.md`. Son controles
 complementarios; una puntuación no reemplaza las pruebas de comportamiento.
 
-`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html`, sin
-el currículo. `npm test` ejecuta todos los checks locales de
+`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html`, un módulo y una hoja en
+`dist/assets/`, sin el currículo y sin código en línea. `npm test` ejecuta todos los checks locales de
 `qa/run-checks.ts`; al agregar un check, sumalo a esa lista. `npm run lint` y
 `npm run format:check` se ejecutan antes de cerrar cambios de código; el segundo es
 no mutante. Formateá los archivos propios que
@@ -102,6 +102,12 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Superficie auditada o resumen de la auditoría (B3) | `node qa/audit-summary-check.ts` (los escenarios del contrato `audit-summary.md`; corre en `npm test`) y, con una corrida real, `npm run audit:gate -- --body-file=qa/curriculum-audit/summary.md` |
 | Entrada `npm run api:audit` (`qa/curriculum-audit.ts`) | `node qa/curriculum-audit-check.ts` (con un `docker` y un `git` falsos en el `PATH`, en una copia temporal; corre en `npm test`, no en la imagen web) |
 | Compose, Nginx o `init-env.sh` de las ejecuciones | `node qa/compose-runs-check.ts`, `node qa/nginx-api-blocks-check.ts` (las ubicaciones de `/api/runs` y `/api/sync` repiten las directivas de `/api/`) y `node qa/init-env-check.ts`; los tres corren en `npm test` |
+| Cabeceras, nonce, caché, cierre por CSRF o límites de Nginx (C4) | `node qa/nginx-headers-check.ts` y, para las plantillas públicas, `node qa/nginx-public-check.ts`; corren en `npm test` |
+| HTML, estilos o scripts que la política del navegador puede bloquear (C4) | `node qa/csp-guard-check.ts` (corre en `npm test`) y el recorrido en Chromium contra un stack: `STACK_BASE_URL=<url> npx playwright test --config qa/e2e/stack.config.ts` |
+| Permisos de MySQL o una tabla nueva (C4) | `qa/fixtures/mysql-roles.json` y `docker/mysql/db-grants.sql` en el mismo cambio; `node qa/apply-grants-check.ts` y, con el stack levantado, `npm run api:grants:check` |
+| `docker/public.sh` o `docker/compose.public.yaml` (C4) | `node qa/public-script-check.ts` (con `docker`, `openssl` y `curl` falsos; corre en `npm test`), `sh backend/api/scripts/compose-check.sh` (necesita `jq`) y `npm run public:check` |
+| Certificado automático (C4) | `npm run public:acme-check` (contra Pebble; unos 11 minutos) |
+| Respaldo o restauración (C4) | `npm run public:backup-check` (contra un S3 local; unos 5 minutos) |
 | Correo en Compose y usuarios de MySQL (C3c) | `node qa/compose-mail-check.ts` (redes, credenciales, endurecimiento y cadena de plazos de `worker-mail`, y Mailpit) y `node qa/apply-grants-check.ts` (`apply-grants.sh` con un `mysql` falso); corren en `npm test`. Con el stack levantado, `sh backend/api/scripts/check-mail.sh` |
 | Lógica, almacenes y componentes del front nuevo o movido | `npm run test:unit` (Vitest; también corre dentro de `npm test`) |
 | Enlaces, recargas, arranque con progreso, puentes entre vistas y aspecto del front | `npm run build && npm run test:e2e` (Playwright contra `dist/index.html`; no forma parte de `npm test`); el laboratorio, en las specs `lab-*.spec.ts` |

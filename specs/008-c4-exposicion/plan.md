@@ -159,7 +159,7 @@ docker/
 frontend/
 ├── Dockerfile                       (cambia: el módulo ACME, los includes, el entrypoint)
 ├── vite.config.ts                   (cambia: sin singlefile, con `html.cspNonce`)
-└── src/shared/{lib/csp-nonce.ts,ui/code-editor/mount-code-editor.ts}   (cambian)
+└── src/shared/{lib/csp-nonce.ts,ui/code-editor/create-code-editor.ts}   (cambian)
 backend/api/
 ├── scripts/{init-env,deploy}.sh     (cambian)
 ├── scripts/{public-check,acme-check,backup-check,restore-check,compose-check}.sh   (nuevos)
@@ -228,7 +228,7 @@ Los dueños tienen archivos disjuntos. Cada uno trabaja en su worktree, parte de
 | --- | --- | --- | --- |
 | Coordinador (C) | `package.json`, `package-lock.json`, `qa/run-checks.ts`, `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/operacion-publica.md`, `docs/adr/` (el ADR nuevo), `qa/AGENTS.md`, `backend/api/AGENTS.md`, `.gitignore`, `.dockerignore`, `specs/008-c4-exposicion/` | todo | la línea de base, las descargas, la integración, la documentación, G1 y G2, y la evidencia |
 | N · Nginx y TLS | `docker/nginx/` (todo), `frontend/Dockerfile`, `docker/compose.acme-test.yaml`, `backend/api/scripts/acme-check.sh`, `qa/nginx-headers-check.ts`, `qa/nginx-public-check.ts` | de K: nada (los nombres están en el contrato) | las cabeceras, la CSP con nonce, la caché, el 419 por CSRF, los límites, la configuración pública, la imagen con el módulo ACME y el check con Pebble |
-| F · Front y build | `frontend/vite.config.ts`, `frontend/src/shared/lib/csp-nonce.ts`, `frontend/src/shared/lib/csp-nonce.spec.ts`, `frontend/src/shared/ui/code-editor/mount-code-editor.ts`, `qa/build-check.ts`, `qa/lib/built-page.ts`, `qa/csp-guard-check.ts` | de N (V2): la configuración con la CSP | el build en varios archivos, el nonce en el editor y la guardia de regresión |
+| F · Front y build | `frontend/vite.config.ts`, `frontend/src/shared/lib/csp-nonce.ts`, `frontend/src/shared/lib/csp-nonce.spec.ts`, `frontend/src/shared/ui/code-editor/create-code-editor.ts`, `qa/build-check.ts`, `qa/lib/built-page.ts`, `qa/csp-guard-check.ts` | de N (V2): la configuración con la CSP | el build en varios archivos, el nonce en el editor y la guardia de regresión |
 | D · MySQL y roles | `docker/mysql/` (todo), `qa/api-grants-check.ts`, `qa/apply-grants-check.ts` (de C3c), `qa/fixtures/mysql-roles.json`, `backend/api/docker/migrate.sh`, `backend/api/tests/Unit/MigrateScriptTest.php` | lo que dejó C3c | el SQL de roles, el script que lo aplica con los roles nuevos, el aviso de `migrate.sh` y la prueba de la matriz |
 | B · Respaldos | `docker/backup/` (todo), `docker/compose.backup-test.yaml`, `backend/api/scripts/{backup-check,restore-check}.sh` | de D: las cuentas y la matriz | la imagen y el script de respaldo, la prueba de punta a punta y la restauración |
 | K · Compose y operación | `docker/compose.yaml`, `docker/compose.public.yaml`, `docker/public.sh`, `backend/api/scripts/{init-env,deploy,compose-check}.sh`, `backend/api/.env.example`, `qa/public-script-check.ts`, `qa/compose-mail-check.ts` (de C3c) | de N, D y B: los nombres de archivos, servicios y variables de los contratos | la base de Compose con los roles y `grants-users`, el archivo público y el script `public.sh` |
@@ -670,13 +670,13 @@ server { listen 127.0.0.1:8081; access_log off; location = /healthz { default_ty
 ### Tarea 3.2 · El nonce en el editor (T012)
 
 - **Crea:** `frontend/src/shared/lib/csp-nonce.ts` y `csp-nonce.spec.ts`.
-- **Modifica:** `frontend/src/shared/ui/code-editor/mount-code-editor.ts`.
+- **Modifica:** `frontend/src/shared/ui/code-editor/create-code-editor.ts`.
 
 **Pasos:**
 
 1. `csp-nonce.spec.ts` (Vitest, el de F1) primero: `readCspNonce(documento)` devuelve el `nonce` de `<meta property="csp-nonce">` cuando es un valor real (32 hexadecimales), y `undefined` cuando no hay meta, cuando el nonce está vacío o cuando todavía es el marcador `__CSP_NONCE__` (`npm run dev`, la vista previa sin Nginx). El valor se lee de la propiedad `nonce` del elemento, no de `getAttribute`: el navegador oculta el atributo. Un doble mínimo de documento alcanza.
 2. Implementá `export function readCspNonce(doc: Pick<Document, 'querySelector'> = document): string | undefined`.
-3. En `mount-code-editor.ts`, agregá `EditorView.cspNonce.of(nonce)` a las extensiones sólo cuando `readCspNonce()` devuelve un valor.
+3. En `create-code-editor.ts`, agregá `EditorView.cspNonce.of(nonce)` a las extensiones sólo cuando `readCspNonce()` devuelve un valor.
 4. `npm test`, `npm run lint`, `npm run format:check` y `npm run typecheck`. El editor bajo la CSP real lo comprueba el recorrido de T021.
 
 **Compuerta:** el spec en verde y las comprobaciones habituales; el editor se verá con su tema en T021 (y ya lo vio V2).
@@ -727,8 +727,8 @@ ALTER USER 'taller_migrate'@'%' IDENTIFIED BY '@@MIGRATE_DB_PASSWORD@@';
 -- … lo mismo para taller_app, taller_runs, taller_backup y taller_audit (taller_mail ya está, de C3c) …
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES ON `taller`.* TO 'taller_migrate'@'%';
 GRANT SELECT ON performance_schema.events_transactions_current TO 'taller_migrate'@'%';
-GRANT RELOAD, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
-GRANT SELECT, SHOW VIEW ON `taller`.* TO 'taller_backup'@'%';
+GRANT FLUSH_TABLES, REPLICATION CLIENT ON *.* TO 'taller_backup'@'%';
+GRANT SELECT ON `taller`.* TO 'taller_backup'@'%';
 
 -- @phase tables
 GRANT SELECT ON `taller`.`exercises` TO 'taller_app'@'%';
@@ -791,10 +791,10 @@ PREPARE retire FROM @retire; EXECUTE retire; DEALLOCATE PREPARE retire;
 3. Con el stack local y los roles (T018), el check pasa. Mutaciones, que se revierten: un `GRANT DELETE ON taller.exercises TO 'taller_app'@'%'` a mano lo hace fallar; una tabla nueva sin fila en la matriz, también. Si B3 está integrada, `COMPOSE_PROJECT_NAME=taller-c4-d npm run api:audit -- --exercise=rust-01` corre con `taller_audit` sin un 1142; si pide otra tabla, se suma a la matriz con su motivo (R28).
 4. En un volumen que tenía a `taller` (un stack creado con el `docker/compose.yaml` de la base de T001):
    - `sh backend/api/scripts/deploy.sh` deja a los servicios con sus usuarios;
-   - `curl -s http://127.0.0.1:$TALLER_PORT/api/up` en un bucle durante el despliegue no registra ningún fallo;
+   - `curl -s http://127.0.0.1:$TALLER_PORT/api/up` en un bucle durante el despliegue, con los fallos contados (corregido al implementar: hay una sola réplica de `php` y `taller`, y la disponibilidad está fuera del alcance de la spec);
    - el check pasa.
 
-**Compuerta:** `npm run api:grants:check` en verde con las dos mutaciones fallando y el caso de `taller_mail`, y el traspaso de un volumen viejo sin interrupción, anotado. El `up` a secas sobre un volumen viejo lo prueba T018.
+**Compuerta:** `npm run api:grants:check` en verde con las dos mutaciones fallando y el caso de `taller_mail`, y el traspaso de un volumen viejo sin perder datos, con su corte medido. El `up` a secas sobre un volumen viejo lo prueba T018.
 
 ## 5. Respaldos (dueño B, onda 2)
 
@@ -828,7 +828,7 @@ PREPARE retire FROM @retire; EXECUTE retire; DEALLOCATE PREPARE retire;
 set -eu
 # subcomandos: loop | once [--reason …] [--drill] | status | deploy-begin | deploy-end | probe-destination
 once() {
-  acquire_lock            # flock -w 900 /spool/.lock, o mkdir; sale con 3 si no lo consigue
+  acquire_lock            # mkdir /spool/.lock, hasta 900 s; sale con 3 si no lo consigue
   check_spool_space       # sale con 4 si lo que espera + 2 × el último volcado supera BACKUP_SPOOL_MAX_MIB
   upload_pending          # lo que quedó de una corrida anterior
   measure before          # COUNT(*) de todas las tablas y CHECKSUM TABLE de verified-tables.txt

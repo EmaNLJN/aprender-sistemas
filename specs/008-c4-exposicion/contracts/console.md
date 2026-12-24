@@ -15,6 +15,9 @@
 | `status` | El resumen de abajo |
 | `backup` | `backup once --reason manual` |
 | `grants` | `docker compose --profile ops run --rm db-grants` (las dos fases) |
+| `retry-certificate` | `docker compose restart taller`: vuelve a pedir el certificado. Después de una orden rechazada, el módulo espera hasta 24 horas (V1) |
+| `probe-destination` | `backup.sh probe-destination`: comprueba que la credencial del host sólo pueda agregar copias (V5) |
+| `artisan <comando>` | `docker compose exec php php artisan <comando>`, sobre el proyecto público: por ejemplo, `taller:invite` |
 | `logs [servicio]` | `docker compose logs --tail 200 [servicio]` |
 | `restore-record <parte> <bytes> <segundos> <resultado>` | Agrega una línea con la fecha de hoy a `/state/restore-checks.log` de `backup-state` (`<parte>` es `completa` o `pitr`) |
 
@@ -31,7 +34,7 @@ Latido: configurado.
 Fallos: ninguno.
 ```
 
-El certificado se pide al puerto 443 del host con el nombre configurado (`openssl s_client`, sin salir a Internet). El respaldo sale de `/state/last-success.json` y `/state/last-failure.json` (`docker compose exec -T backup backup.sh status`). Sale con 1 si al certificado le quedan menos de 15 días, si el último respaldo tiene más de 36 horas, si hay un fallo sin resolver o si la última restauración tiene más de 40 días.
+El certificado se pide al puerto 443 del host con el nombre configurado (`openssl s_client`, sin salir a Internet). El respaldo sale de `/state/last-success.json` y `/state/last-failure.json` (`docker compose exec -T backup backup.sh status`). Si `taller` está sano y todavía no hay certificado, lo dice con el comando para volver a pedirlo y sale con 1. Sale con 1 también si al certificado le quedan menos de 15 días, si el último respaldo tiene más de 36 horas, si hay un fallo sin resolver o si la última restauración tiene más de 40 días.
 
 ## `deploy.sh` con los roles (K)
 
@@ -88,7 +91,7 @@ El script es el de C3c; C4 suma sus cinco roles.
 | Variable | Validación |
 | --- | --- |
 | `TALLER_DOMAIN` | `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$` |
-| `ACME_CONTACT` | un email (`^[^@[:space:]]+@[^@[:space:]]+$`) |
+| `ACME_CONTACT` | un email, sin espacios ni `;`, llaves, corchetes, comillas, `$` o barra invertida |
 | `ACME_DIRECTORY_URL` | `^https://[^[:space:];{}]+$` |
 | `ACME_CHALLENGE` | `http-01` o `tls-alpn-01` |
 | `ACME_PROFILE` | vacía o `^[a-z0-9-]+$` |
@@ -125,8 +128,15 @@ Con la credencial del host, y sin tocar nada existente, escribe `probe/<al azar>
 
 `sh backend/api/scripts/restore-check.sh [--identity <archivo age>] [--remote-env <archivo>] [--object <nombre>] [--pitr] [--keep]`, desde la raíz, en una máquina con Docker. Usa su propio proyecto (`taller-restore-<fecha>`) y una base descartable (MySQL 9.7 con tmpfs, en una red propia), y nunca toca el proyecto `taller-publico`.
 
-- **Parte (a), sin `--pitr`:** pide `--identity` (la clave privada) y `--remote-env` (variables `RESTORE_S3_*` con la credencial de lectura). Toma el objeto más nuevo (o `--object`), lo descifra, restaura `dump.sql.zst` y `structure.sql`, compara con `manifest.json` por la regla de [data-model.md](../data-model.md), corre `taller:reapply-deletions` con `ledger.tsv` si existe y mide el tiempo.
+- **Parte (a), sin `--pitr`:** pide `--identity` (la clave privada) y `--remote-env` (variables `RESTORE_S3_*` con la credencial de lectura). Toma el objeto más nuevo (o `--object`), lo descifra, restaura `dump.sql.zst` y `structure.sql`, compara con `manifest.json` por la regla de [data-model.md](../data-model.md), dice cuántas cuentas trae, corre `taller:reapply-deletions` con la unión de su libro y los de todas las copias posteriores (ADR 0006, D37; si alguna no se abre, sale con 2 y la nombra) y mide el tiempo. Avisa si la más nueva tiene fecha futura.
 - **Parte (b), con `--pitr`:** en el host, sin clave. Pide un volcado sin cifrar a `backup once --drill`, genera 20 sesiones con `GET /api/session`, copia los archivos del binlog con `docker compose cp`, restaura el volcado, aplica el binlog con `mysqlbinlog` desde la posición del encabezado hasta la actual y exige que la tabla `sessions` restaurada tenga al menos 20 filas más que la del volcado y no más que la del origen.
+  - **Contra el proyecto real** pide `--allow-real-project` y sólo vale como `--source-project` de `--pitr`: sin la opción, dice qué falta y qué va a hacer. `--resolve <dominio>:443:127.0.0.1` pide las sesiones por HTTPS sin salir a internet, con el certificado verificado. Durante un despliegue no corre, y sus fallos no se anotan como fallos del respaldo.
+  - El volcado sin cifrar es `/spool/drill/<id>.sql.zst`. `backup.sh drill-discard <id>` lo borra y corta sus procesos: es lo que corre al terminar, también con Ctrl+C.
+- **`--export <directorio>`:** la parte (a), y además deja el conjunto descifrado en un directorio 0700. Es el primer paso de una recuperación real.
+
+### `docker/restore.sh <directorio> [--binlog-volume <volumen> [--until 'AAAA-MM-DD HH:MM:SS']]`
+
+Carga en el modo público el conjunto que dejó `--export`: la copia, el binlog de un volumen viejo si se pide (hasta una hora en UTC posterior a la copia, sin los cambios de las tablas efímeras, que quedan vacías; sin nada que aplicar, sale con 3), las cuentas, las migraciones, los permisos y las supresiones, con la cuenta de `migrate`. Se niega con servicios corriendo o con una base que ya tiene tablas, y no abre el tráfico. Sale con 0 si cargó, 3 si se negó o falló y 64 ante un uso equivocado. El procedimiento completo está en `docs/operacion-publica.md`, «Recuperar el taller a partir de una copia».
 - **Salida:** una línea `AAAA-MM-DD <completa|pitr> <bytes> <segundos> <ok|fallo>`; lo que se compara y no coincide va aparte. Sale con 0 si pasó; 1 si hay diferencias; 2 si no pudo bajar o descifrar; 3 si falló la restauración; 64 por uso inválido.
 
 ## Los checks

@@ -1,8 +1,33 @@
-x-mysql-password: &mysql-password '${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
-
 x-executor-token: &executor-token '${EXECUTOR_TOKEN:?falta EXECUTOR_TOKEN en .env (sh backend/api/scripts/init-env.sh)}'
 
 x-mail-db-password: &mail-db-password '${MAIL_DB_PASSWORD:?falta MAIL_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+x-app-db-password: &app-db-password '${APP_DB_PASSWORD:?falta APP_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+x-runs-db-password: &runs-db-password '${RUNS_DB_PASSWORD:?falta RUNS_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+x-migrate-db-password: &migrate-db-password '${MIGRATE_DB_PASSWORD:?falta MIGRATE_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+x-backup-db-password: &backup-db-password '${BACKUP_DB_PASSWORD:?falta BACKUP_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+x-audit-db-password: &audit-db-password '${AUDIT_DB_PASSWORD:?falta AUDIT_DB_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
+
+# The MySQL account of each role (docker/mysql/db-grants.sql).
+x-db-app: &db-app
+  DB_USERNAME: taller_app
+  DB_PASSWORD: *app-db-password
+
+x-db-migrate: &db-migrate
+  DB_USERNAME: taller_migrate
+  DB_PASSWORD: *migrate-db-password
+
+x-db-runs: &db-runs
+  DB_USERNAME: taller_runs
+  DB_PASSWORD: *runs-db-password
+
+x-db-audit: &db-audit
+  DB_USERNAME: taller_audit
+  DB_PASSWORD: *audit-db-password
 
 x-laravel-base-env: &laravel-base-env
   APP_NAME: Taller
@@ -15,14 +40,18 @@ x-laravel-base-env: &laravel-base-env
   DB_HOST: mysql
   DB_PORT: '3306'
   DB_DATABASE: taller
-  DB_USERNAME: taller
-  DB_PASSWORD: *mysql-password
   APP_LOCALE: es
   LOG_STDERR_FORMATTER: 'Monolog\Formatter\JsonFormatter'
   LOG_HMAC_KEY: '${LOG_HMAC_KEY:?falta LOG_HMAC_KEY en .env (sh backend/api/scripts/init-env.sh)}'
 
 x-laravel-env: &laravel-env
   <<: *laravel-base-env
+  # Local by default; docker/public.sh sets the TALLER_* of the public mode.
+  APP_URL: '${TALLER_APP_URL:-http://localhost:${TALLER_PORT:-8080}}'
+  SESSION_COOKIE: '${TALLER_SESSION_COOKIE:-taller-session}'
+  SESSION_SECURE_COOKIE: '${TALLER_SESSION_SECURE:-false}'
+  DEVICE_COOKIE_NAME: '${TALLER_DEVICE_COOKIE:-taller-device}'
+  DEVICE_COOKIE_SECURE: '${TALLER_DEVICE_SECURE:-false}'
   RUNS_QUOTA_ACTIVE: '${RUNS_QUOTA_ACTIVE:-1}'
   RUNS_QUOTA_PER_MINUTE: '${RUNS_QUOTA_PER_MINUTE:-10}'
   RUNS_QUOTA_PER_DAY: '${RUNS_QUOTA_PER_DAY:-300}'
@@ -85,6 +114,8 @@ x-mysql-image: &mysql-image mysql:9.7@sha256:e2bde46db6563855d7177adb5f0b57b9dc6
 x-mysql-command: &mysql-command
   - --character-set-server=utf8mb4
   - --collation-server=utf8mb4_es_0900_ai_ci
+  - --binlog-expire-logs-seconds=604800
+  - --binlog-row-image=MINIMAL
 
 # Over TCP: while initializing, the temporary server listens only on the socket and would answer ping early (ADR 0004).
 x-mysql-healthcheck: &mysql-healthcheck
@@ -97,10 +128,15 @@ x-mysql-healthcheck: &mysql-healthcheck
 
 x-grants: &grants
   image: *mysql-image
-  entrypoint: ['sh', '/usr/local/bin/apply-grants.sh', '--phase', 'all', '--host', 'mysql']
+  entrypoint: ['sh', '/usr/local/bin/apply-grants.sh']
   environment:
     MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
     MAIL_DB_PASSWORD: *mail-db-password
+    APP_DB_PASSWORD: *app-db-password
+    RUNS_DB_PASSWORD: *runs-db-password
+    MIGRATE_DB_PASSWORD: *migrate-db-password
+    BACKUP_DB_PASSWORD: *backup-db-password
+    AUDIT_DB_PASSWORD: *audit-db-password
   volumes:
     - ./docker/mysql/db-grants.sql:/db-grants.sql:ro
     - ./docker/mysql/apply-grants.sh:/usr/local/bin/apply-grants.sh:ro
@@ -148,15 +184,20 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=32m
+      # The request bodies, apart from the answers. It has to hold what limit_conn admits (qa/nginx-headers-check.ts).
+      - /tmp/client_temp:rw,noexec,nosuid,size=320m,uid=101,gid=101,mode=0700
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    mem_limit: 128m
+    # The disk of bodies, which counts as memory, plus 4096 connections.
+    mem_limit: 640m
     pids_limit: 64
 
   php:
     <<: *laravel-runtime
+    environment:
+      <<: [*laravel-env, *db-app]
     networks: [web, app]
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=32m
@@ -165,7 +206,7 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      migrate:
+      grants:
         condition: service_completed_successfully
     healthcheck:
       test:
@@ -178,26 +219,30 @@ services:
       start_interval: 1s
     restart: unless-stopped
 
-  # The only service with bounded lock waits (ADR 0006 D35). php starts only after it succeeds,
-  # which is also why `up --wait` accepts that it exits.
+  # The only service with bounded lock waits (ADR 0006 D35). grants, and so php, start only after it
+  # succeeds, which is also why `up --wait` accepts that it exits.
   migrate:
     <<: *laravel-runtime
     environment:
-      <<: *laravel-env
+      <<: [*laravel-env, *db-migrate]
       MYSQL_ATTR_INIT_COMMAND: 'SET SESSION lock_wait_timeout=5, innodb_lock_wait_timeout=5'
     command: ['migrate-and-import']
     depends_on:
       mysql:
         condition: service_healthy
+      grants-users:
+        condition: service_completed_successfully
     restart: 'no'
 
   scheduler:
     <<: *laravel-runtime
+    environment:
+      <<: [*laravel-env, *db-app]
     command: ['php', 'artisan', 'schedule:work']
     depends_on:
       mysql:
         condition: service_healthy
-      migrate:
+      grants:
         condition: service_completed_successfully
     restart: unless-stopped
 
@@ -233,9 +278,7 @@ services:
     <<: *laravel-runtime
     profiles: [audit]
     environment:
-      <<: *laravel-base-env
-      DB_USERNAME: '${AUDIT_DB_USERNAME:-taller}'
-      DB_PASSWORD: '${AUDIT_DB_PASSWORD:-${MYSQL_PASSWORD}}'
+      <<: [*laravel-base-env, *db-audit]
       EXECUTOR_URL: http://executor-audit:8080
       EXECUTOR_TOKEN: *executor-token
       EXECUTOR_RUNTIME: '${AUDIT_RUNTIME:-runsc}'
@@ -251,6 +294,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      grants:
+        condition: service_completed_successfully
       executor-audit:
         condition: service_healthy
     restart: 'no'
@@ -258,11 +303,9 @@ services:
   worker-runs:
     <<: *laravel-runtime
     environment:
-      <<: *laravel-env
+      <<: [*laravel-env, *db-runs]
       EXECUTOR_TOKEN: *executor-token
       EXECUTOR_RUNTIME: '${EXECUTOR_RUNTIME:-runsc}'
-      DB_USERNAME: '${RUNS_DB_USERNAME:-taller}'
-      DB_PASSWORD: '${RUNS_DB_PASSWORD:-${MYSQL_PASSWORD}}'
     command:
       [
         'php',
@@ -280,7 +323,7 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      migrate:
+      grants:
         condition: service_completed_successfully
       executor:
         condition: service_healthy
@@ -342,10 +385,18 @@ services:
     stop_grace_period: 150s
     restart: unless-stopped
 
-  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. grants applies it on every start;
-  # db-grants does the same on demand, on a volume that already exists.
+  # The only file with MySQL users and privileges is docker/mysql/db-grants.sql. On every start grants-users
+  # creates the accounts before migrate and grants applies the table privileges after it; db-grants does both on demand.
+  grants-users:
+    <<: *grants
+    command: ['--phase', 'users', '--host', 'mysql']
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   grants:
     <<: *grants
+    command: ['--phase', 'tables', '--host', 'mysql']
     depends_on:
       mysql:
         condition: service_healthy
@@ -355,6 +406,7 @@ services:
   db-grants:
     <<: *grants
     profiles: [ops]
+    command: ['--phase', 'all', '--host', 'mysql']
     depends_on:
       mysql:
         condition: service_healthy
@@ -390,10 +442,13 @@ services:
     command: *mysql-command
     environment:
       MYSQL_DATABASE: taller
-      MYSQL_USER: taller
-      MYSQL_PASSWORD: *mysql-password
       MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env (sh backend/api/scripts/init-env.sh)}'
       MAIL_DB_PASSWORD: *mail-db-password
+      APP_DB_PASSWORD: *app-db-password
+      RUNS_DB_PASSWORD: *runs-db-password
+      MIGRATE_DB_PASSWORD: *migrate-db-password
+      BACKUP_DB_PASSWORD: *backup-db-password
+      AUDIT_DB_PASSWORD: *audit-db-password
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/10-db-grants.sh:/docker-entrypoint-initdb.d/10-db-grants.sh:ro

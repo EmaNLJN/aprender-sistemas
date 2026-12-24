@@ -67,3 +67,8 @@ Thumbs.db
 *~
 # Scratch de los flujos con subagentes (ledger, briefs, informes y paquetes de revisión).
 .superpowers/
+
+# Respaldos: la clave privada, la credencial de lectura y la copia descifrada (docs/operacion-publica.md).
+clave-respaldos*
+lectura.env
+/copia/

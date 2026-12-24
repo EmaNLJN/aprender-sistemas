@@ -30,10 +30,10 @@ Cada respuesta las lleva, una sola vez, con estos valores exactos. `Strict-Trans
 | 3 | Un 404 de Nginx | `GET /no-existe` | 404 | |
 | 4 | `/api/` con éxito | `GET /api/up` | 200 | |
 | 5 | `/api/` con un 404 de Laravel | `GET /api/no-existe` | 404 | JSON `{message, code}` |
-| 6 | `/api/` con un 419 de Laravel | `POST /api/auth/login` desde el mismo origen, sin token | 419 | Con la cookie de sesión que Laravel abre |
+| 6 | `/api/` con un 419 de Laravel | `POST /api/auth/login` sin `Sec-Fetch-Site` y sin token | 419 | Con la cookie de sesión que Laravel abre. Con `Sec-Fetch-Site: same-origin`, Laravel 13 acepta el pedido sin token |
 | 7 | La salud | `GET /healthz` | 200 | `ok` |
 | 8 | La redirección del puerto 80 | `GET http://<dominio>/ruta?x=1` | 301 | `Location: https://<dominio>/ruta?x=1`; sin HSTS (sólo por HTTPS) |
-| 9 | El cuerpo demasiado grande | `POST /api/runs` con más de 192 KiB | 413 | De Nginx |
+| 9 | El cuerpo demasiado grande | `POST /api/runs` con más de 192 KiB (o con más de 32 KiB en el resto de `/api/`) | 413 | De Nginx |
 | 10 | El límite | Una ráfaga a `/api/session` | 429 | JSON `{message, code: too_many_requests}` con `Retry-After` |
 | 11 | El 502 | `GET /api/up` sin `php` | 502 | De Nginx |
 | 12 | El cierre de sesión por CSRF | `POST /api/auth/logout` con `Sec-Fetch-Site: cross-site` | 419 | JSON `csrf_token_mismatch`; **sin `Set-Cookie`** |
@@ -43,7 +43,7 @@ Las clases 1 a 8 son las de SC-003. La 8 no lleva HSTS; las demás, si salen por
 ## La política de caché del front
 
 - `index.html`: `Cache-Control: no-cache`, sin validadores y con el nonce de la respuesta (FR-021).
-- Los archivos de `dist/assets/`: `Cache-Control: public, max-age=31536000, immutable`.
+- Los archivos de `dist/assets/`: `Cache-Control: public, max-age=31536000, immutable`, sólo cuando se sirven. Un 404 ahí no lleva `Cache-Control`: durante un despliegue quedaría guardado un año.
 - El resto de `dist/` (los avisos de licencia, el ícono): los valores por omisión de Nginx, con las seis cabeceras.
 - Los contenidos del currículo sólo salen por `/api/` con sesión (FR-022): `/content/` y `/content/curriculum.<versión>.json` responden 404.
 
@@ -88,11 +88,11 @@ Lo que cuentan los límites de Nginx y de Laravel, el bloqueo por cuenta y los r
 
 ## Los límites de conexión y de tiempo (FR-028)
 
-Por IP, las conexiones simultáneas tienen el tope `limit_conn perip` y lo que lo pasa recibe 429; con HTTP/2 cada pedido concurrente cuenta como una conexión. La cabecera tarda a lo sumo 10 segundos y el cuerpo, 20 entre dos lecturas (R10). Los límites de pedidos por IP son los de C3a, con la ráfaga de la zona `api` ajustada: el tope de conexiones y la ráfaga salen de la escalera de R26 (de 800 a 1 600 y de 400 a 1 200; el techo lo aceptó el usuario el 2026-10-28), con el criterio de que el arranque en frío de un aula de 40 desde una IP (unos 720 pedidos a `/api/`) no reciba ningún 429, ni en HTTP/1.1 ni en HTTP/2. Los valores elegidos quedan en research.md, R26, y en la guía de operación.
+Por IP, las conexiones simultáneas tienen el tope `limit_conn perip 1200` y lo que lo pasa recibe 429; con HTTP/2 cada pedido concurrente cuenta como una conexión. Una conexión no cuenta hasta que su cabecera llega completa, que tarda a lo sumo 10 segundos; el cuerpo, 20 entre dos lecturas (R10). Además, por IP se admiten a la vez 3 pedidos a `/api/progress/import` y 100 entre `/api/sync` y `/api/runs`, los únicos cuyo cuerpo va a disco; el siguiente recibe el mismo 429. Los límites de pedidos por IP son los de C3a, con la ráfaga de la zona `api` en 800: los dos salen de la escalera de R26 (el techo, 1 200 y 1 600, lo aceptó el usuario el 2026-10-28), con el criterio de que el arranque en frío de un aula de 40 desde una IP (unos 720 pedidos a `/api/`) no reciba ningún 429, ni en HTTP/1.1 ni en HTTP/2. La medida está en research.md, R26.
 
 ## Lo que los vecinos pueden suponer
 
 - **A3, F11 y el front:** la API, sus códigos y sus cuerpos no cambian. El nombre de `XSRF-TOKEN` y su lectura por el cliente tampoco. `index.html` cambia en cada respuesta (el nonce) y no se cachea; los archivos con huella cambian de nombre con cada build. El build sigue siendo un solo módulo de JS y una sola hoja (R25). Un 429 de la zona `api` o de `limit_conn` trae `Retry-After: 1`, como hoy.
 - **A4:** el segundo en llegar de C4 y A4 quita los dos Playgrounds de `connect-src`, en `docker/nginx/headers.conf` y en los valores esperados de los dos checks.
-- **B2, D1a y D1b:** `/api/runs` (192 KiB), `= /api/sync` (2 MiB) y `= /api/progress/import` (24 MiB) conservan su ubicación y su tope, y repiten el bloque de `/api/` con la línea `include …/headers.conf;` en el mismo lugar. Los 429 y los 413 llevan las seis cabeceras.
+- **B2, D1a y D1b:** `= /api/runs` (192 KiB, sólo el envío), `= /api/sync` (2 MiB) y `= /api/progress/import` (24 MiB) conservan su tope; el resto de `/api/` admite 32 KiB. Una ruta nueva con un cuerpo mayor lleva su propia ubicación exacta y su cuenta en `limit_conn`, o `qa/nginx-headers-check.ts` falla. Las cuatro repiten el bloque de `/api/` con la línea `include …/headers.conf;` en el mismo lugar. Los 429 y los 413 llevan las seis cabeceras.
 - **D1c, C5 y F14:** una ubicación nueva con cabeceras propias incluye `headers.conf`, o `qa/nginx-headers-check.ts` falla.

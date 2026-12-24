@@ -1,0 +1,14 @@
+# Only for backend/api/scripts/public-check.sh: the public mode on the loopback, with a test certificate.
+# It is added after docker/compose.public.yaml, so relative paths start at the repository root.
+services:
+  taller:
+    ports: !override
+      - '127.0.0.1:18080:8080'
+      - '127.0.0.1:18443:8443'
+    environment:
+      TLS_SOURCE: static
+    volumes:
+      - '${PUBLIC_TEST_TLS_DIR:?el check deja ahí el certificado de prueba}:/run/taller-tls:ro'
+
+  backup:
+    profiles: [disabled]

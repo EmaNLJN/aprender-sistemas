@@ -8,7 +8,16 @@ trap 'rm -f "$log"' EXIT
 attempt=1
 
 # A decision, not a lock wait: it runs once and is never retried.
-php artisan taller:check-transactions || exit $?
+status=0
+php artisan taller:check-transactions >"$log" 2>&1 || status=$?
+cat "$log"
+if [ "$status" -ne 0 ]; then
+  # Only reachable with `run --no-deps migrate`: every start creates the accounts before this step.
+  if grep -q 'Access denied for user' "$log"; then
+    echo 'El usuario de MySQL no existe en este volumen: corré `docker compose run --rm grants-users` (o `sh backend/api/scripts/deploy.sh`)'
+  fi
+  exit "$status"
+fi
 
 while :; do
   status=0

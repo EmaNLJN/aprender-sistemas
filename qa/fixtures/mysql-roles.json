@@ -1,0 +1,120 @@
+{
+  "database": "taller",
+  "roles": {
+    "taller_app": {
+      "tables": {
+        "languages": ["SELECT"],
+        "catalogs": ["SELECT"],
+        "content_imports": ["SELECT"],
+        "topics": ["SELECT"],
+        "workshops": ["SELECT"],
+        "exercises": ["SELECT"],
+        "exercise_grading_versions": ["SELECT"],
+        "exercise_tests": ["SELECT"],
+        "exercise_hints": ["SELECT"],
+        "workshop_objectives": ["SELECT"],
+        "workshop_steps": ["SELECT"],
+        "workshop_related_exercises": ["SELECT"],
+        "worlds": ["SELECT"],
+        "world_exercises": ["SELECT"],
+        "atlas_concepts": ["SELECT"],
+        "guide_resources": ["SELECT"],
+        "guide_sources": ["SELECT"],
+        "guide_tracks": ["SELECT"],
+        "guide_modules": ["SELECT"],
+        "guide_steps": ["SELECT"],
+        "guide_step_resources": ["SELECT"],
+        "harness_templates": ["SELECT"],
+        "users": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "invitations": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "password_reset_tokens": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "account_deletions": ["SELECT", "INSERT", "DELETE"],
+        "progress_heads": ["SELECT", "INSERT", "UPDATE"],
+        "exercise_progress": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "runs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "attempts": ["SELECT", "INSERT", "DELETE"],
+        "attempt_tests": ["SELECT", "INSERT", "DELETE"],
+        "attempt_payloads": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "sync_operations": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "progress_imports": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "drafts": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "campaign_seals": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "campaign_checkpoints": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "workshop_progress": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "workshop_observations": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "workshop_step_marks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "route_marks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "route_quiz_answers": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "route_notes": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "preferences": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "sessions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "cache_locks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "cache": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "failed_jobs": ["SELECT", "INSERT", "DELETE"],
+        "mail_jobs": ["INSERT"]
+      }
+    },
+    "taller_runs": {
+      "tables": {
+        "exercises": ["SELECT"],
+        "exercise_tests": ["SELECT"],
+        "exercise_grading_versions": ["SELECT"],
+        "harness_templates": ["SELECT"],
+        "users": ["SELECT"],
+        "progress_heads": ["SELECT", "INSERT", "UPDATE"],
+        "exercise_progress": ["SELECT", "INSERT", "UPDATE"],
+        "runs": ["SELECT", "UPDATE"],
+        "attempts": ["SELECT", "INSERT"],
+        "attempt_tests": ["SELECT", "INSERT"],
+        "attempt_payloads": ["SELECT", "INSERT"],
+        "cache": ["SELECT"],
+        "jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "failed_jobs": ["INSERT"]
+      }
+    },
+    "taller_mail": {
+      "tables": {
+        "failed_jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+        "mail_jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"]
+      },
+      "columns": {
+        "invitations": {
+          "SELECT": ["id", "token_hash"],
+          "UPDATE": ["sent_at", "send_failed_at"]
+        }
+      }
+    },
+    "taller_audit": {
+      "tables": {
+        "content_imports": ["SELECT"],
+        "harness_templates": ["SELECT"],
+        "exercises": ["SELECT"],
+        "exercise_tests": ["SELECT"]
+      }
+    },
+    "taller_migrate": {
+      "schema": [
+        "SELECT",
+        "INSERT",
+        "UPDATE",
+        "DELETE",
+        "CREATE",
+        "ALTER",
+        "DROP",
+        "INDEX",
+        "REFERENCES"
+      ],
+      "tables": {
+        "performance_schema.events_transactions_current": ["SELECT"]
+      }
+    },
+    "taller_backup": {
+      "schema": ["SELECT"]
+    }
+  },
+  "global": {
+    "taller_backup": ["FLUSH_TABLES", "REPLICATION CLIENT"]
+  },
+  "tablesWithoutAccess": ["migrations", "job_batches"]
+}

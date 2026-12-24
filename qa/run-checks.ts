@@ -3,6 +3,8 @@ import path from 'node:path';
 
 const webChecks = [
   'build-check.ts',
+  'csp-guard-check.ts',
+  'public-script-check.ts',
   'dist-content-check.ts',
   'load-order-check.ts',
   'vite-proxy-check.ts',
@@ -34,6 +36,8 @@ const webChecks = [
   'route-progress-check.ts',
   'versioned-storage-check.ts',
   'nginx-api-blocks-check.ts',
+  'nginx-headers-check.ts',
+  'nginx-public-check.ts',
   'route-milestones-check.ts',
   'merge-fixture-check.ts',
   'import-cases-check.ts',
@@ -46,6 +50,7 @@ const operationChecks = [
   'compose-runs-check.ts',
   'curriculum-audit-check.ts',
   'init-env-check.ts',
+  'deploy-script-check.ts',
   'apply-grants-check.ts',
   'compose-mail-check.ts',
   'go-warm-cache-check.ts',

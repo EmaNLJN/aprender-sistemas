@@ -182,6 +182,8 @@ add_header Cross-Origin-Opener-Policy same-origin always;
 - `ngx_http_sub_module` no se compila por omisión: V2 comprueba con `nginx -V` que la imagen lo tiene.
 - Lo que el nonce cubre en el taller es el `<style>` que CodeMirror arma al montarse. Los scripts no lo necesitan: `script-src 'self'` no admite ninguno en línea.
 
+**Lo que corrigió la implementación (T009).** `etag off` no alcanza: un pedido con `If-Modified-Since` igual a la fecha del archivo recibía un 304, con un nonce nuevo contra el cuerpo guardado, y hace falta `if_modified_since off`. `Cache-Control` de `/assets/` va sin `always`. Las ubicaciones con nombre que devuelven JSON vacían `types`: si no, la extensión del pedido (`.js`, `.html`) les cambiaba el tipo.
+
 **Alternativas descartadas.** Un hash del `<style>` de CodeMirror (el contenido cambia con cada versión del editor), `no-store` en `index.html` (FR-021 pide `no-cache`), un nonce generado en PHP (el HTML no pasa por PHP).
 
 ## R9. El cierre de sesión por CSRF
@@ -229,6 +231,21 @@ location @csrf_rejected {
 | `reset_timedout_connection on` | | Libera el socket de lo que venció |
 
 Se prueban con conexiones lentas desde un contenedor y con un aula simulada desde otro (los dos con IP distintas), sin descargar nada: la imagen `taller` trae `wget` y `nc` de BusyBox. El aula que arranca junta, con la ráfaga de la zona `api` y en los dos protocolos, se mide como dice R26. Los valores se revisan con una medición real en G2 (R22).
+
+**Los cuerpos y la memoria (corregido el 2026-12-24, tras la revisión del cierre).** `client_body_timeout` cuenta entre dos lecturas, así que un cuerpo que gotea no vence nunca, y Nginx lo guarda en disco mientras llega. Con todo en el `/tmp` de 32 MiB, dos conexiones sin cuenta lo llenaban: las escrituras de todos daban 500 y las respuestas grandes se cortaban. Quedó así:
+
+| Qué | Valor | Cuenta |
+| --- | --- | --- |
+| Disco de los cuerpos | un tmpfs propio de 320 MiB en `/tmp/client_temp` | Lleno, no afecta las respuestas |
+| `/api/` en general | `client_max_body_size 32k` y `client_body_buffer_size 64k` | Entra en memoria: no toca el disco. Sus cuerpos son formularios de unos pocos cientos de bytes |
+| `limit_conn import_bodies 3` | `/api/progress/import`, 24 MiB cada uno | 72 MiB por IP |
+| `limit_conn large_bodies 100` | `/api/sync` (2 MiB) y `/api/runs` (192 KiB) | 200 MiB por IP. Un aula de 40 sincroniza y ejecuta a la vez con 80 |
+| `worker_processes 4` y `mem_limit: 640m` | antes, `auto` y 128 MiB | El tmpfs cuenta como memoria. Con 128 MiB, 3 500 conexiones con la cabecera a medias desde una IP hacían que el sistema matara procesos de Nginx |
+
+- **Medido (2026-12-24), desde una sola IP y a la vez:** 3 importaciones de 23 MiB, 100 sincronizaciones de 2 MB y 3 500 conexiones con la cabecera a medias durante 30 segundos. El disco llegó a 264 de 320 MiB, la memoria a 442 de 640 MiB, no murió ningún proceso de Nginx y otra IP recibió la página las 95 veces que la pidió. `public-check.sh` repite la parte de los cuerpos.
+- **Se cuenta por ruta y no por método:** un `GET` también puede traer cuerpo, y en HTTP/2 sin declararlo.
+- **`/api/runs` pasa a ser una ubicación exacta:** sólo el envío lleva un cuerpo grande; la consulta y la cancelación quedan con el tope general.
+- **Lo que sigue sin cubrir:** varias IP a la vez pueden llenar ese disco, y `limit_conn` no cuenta una conexión hasta que su cabecera llega completa. Es el volumen distribuido que la spec deja fuera de alcance.
 
 **Docker Desktop.** En macOS, la VM de Docker Desktop suele reemplazar la IP de origen por la de su puerta de enlace. El modo público se prueba y se opera en Linux (ADR 0005, «Host»), y la guía lo dice.
 
@@ -281,9 +298,13 @@ Se prueban con conexiones lentas desde un contenedor y con un aula simulada desd
 
 Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` envía `SHOW BINARY LOG STATUS`, que exige `REPLICATION CLIENT`, y exige `RELOAD`; `PROCESS` hace falta salvo con `--no-tablespaces`; `--routines` exige `SHOW_ROUTINE` (en la tabla del manual, «SHOW CREATE ROUTINE») y `--events`, `EVENT`; los triggers exigen `TRIGGER`. FR-031 de la spec nombraba `RELOAD` pero no `REPLICATION CLIENT`.
 
-**Decisión.** `taller_backup`: globales `RELOAD` y `REPLICATION CLIENT`; sobre `taller.*`, `SELECT` y `SHOW VIEW`. El volcado usa `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --hex-blob`, sin `--routines` ni `--events`. `TRIGGER` y `EVENT` son privilegios de escritura (crear triggers y eventos), así que no se le dan a un usuario que no puede escribir. El esquema no tiene triggers, rutinas ni eventos, y la prueba de la matriz lo exige (lee `information_schema` como root): quien los cree edita el respaldo a propósito. V4 parte de este conjunto, saca privilegios de a uno y anota el mínimo que funciona.
+**Decisión (corregida por V4).** `taller_backup`: globales `FLUSH_TABLES` y `REPLICATION CLIENT`; sobre `taller.*`, sólo `SELECT`. Con `RELOAD`, la cuenta podría correr `RESET BINARY LOGS AND GTIDS` y borrar el binlog; `FLUSH_TABLES` alcanza y lo rechaza. `SHOW VIEW` no hace falta: no hay vistas y, si aparece una, el volcado falla a la vista. El volcado usa `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --skip-masking-policies --hex-blob`, sin `--routines` ni `--events`. `TRIGGER` y `EVENT` son privilegios de escritura (crear triggers y eventos), así que no se le dan a un usuario que no puede escribir. El esquema no tiene triggers, rutinas ni eventos, y la prueba de la matriz lo exige (lee `information_schema` como root): quien los cree edita el respaldo a propósito. V4 parte de este conjunto, saca privilegios de a uno y anota el mínimo que funciona.
 
-**Un riesgo que V4 mide.** Con `--source-data`, el `FLUSH TABLES WITH READ LOCK` con que empieza el volcado espera a que terminen las sentencias en curso y, mientras espera, frena las escrituras nuevas (documentación de `mysqldump`). Una consulta larga a la hora del volcado se las frena a todos. A las 3 de la mañana y con el `MAX_EXECUTION_TIME` de las estadísticas (D35) el riesgo es chico, y V4 lo mide: cuánto se frenan las escrituras con una sentencia de 30 segundos en curso.
+**El freno de las escrituras (V4 lo midió).** El volcado hace primero `FLUSH TABLES`, que espera a las sentencias que tienen tablas abiertas, y después `FLUSH TABLES WITH READ LOCK`. Una sentencia larga frena las consultas nuevas a su tabla hasta que termina; el freno de todas las escrituras pide dos sentencias largas solapadas. El volcado fija `--init-command="SET SESSION lock_wait_timeout=10"`: ante una sentencia larga aborta con el error 1205 y se reintenta a los 15 minutos, en lugar de esperar el año que da el valor por omisión. Las consultas de estadísticas tienen un tope de 5 segundos, así que no lo disparan.
+
+**El código de salida no alcanza (V4).** `mysqldump` 9.7 imprime algunos `Error:` y sale con 0. El respaldo falla también ante cualquier línea `mysqldump: Error` en su salida de errores.
+
+**La hora.** `BACKUP_TIME` vale `06:00` UTC por omisión, las 3 de la mañana en Argentina. El plan decía `03:00` UTC, que allá es medianoche.
 
 ## R15. El respaldo
 
@@ -299,9 +320,19 @@ Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` env�
 
 **Nombre del objeto.** `taller/AAAA-MM/taller-AAAAMMDDTHHMMSSZ-<8 hex al azar>.tar.age`. El sufijo al azar impide que la credencial que sólo agrega adivine el nombre de una copia vieja para escribir encima.
 
-**El ritmo.** El servicio es un bucle propio (`restart: unless-stopped`) que espera a `BACKUP_TIME` (UTC, 03:00 por omisión); si no hay un éxito en las últimas 26 horas al arrancar, corre uno de inmediato. Una falla se reintenta a los 15 minutos, hasta cuatro veces; después espera la noche siguiente. No es un `cron` del host: un respaldo que depende de una configuración de la máquina fuera del repositorio es el que falla en silencio. ADR 0006 §9 y D34 lo ubican en el perfil `ops`, pensando en un `docker compose run`; con el bucle propio vive en el archivo público y, para el modo local, no existe.
+**El ritmo.** El servicio es un bucle propio (`restart: unless-stopped`) que espera a `BACKUP_TIME` (UTC, 06:00 por omisión); si no hay un éxito en las últimas 26 horas al arrancar, corre uno de inmediato. Una falla se reintenta a los 15 minutos, hasta cuatro veces; después espera la noche siguiente. No es un `cron` del host: un respaldo que depende de una configuración de la máquina fuera del repositorio es el que falla en silencio. ADR 0006 §9 y D34 lo ubican en el perfil `ops`, pensando en un `docker compose run`; con el bucle propio vive en el archivo público y, para el modo local, no existe.
 
 **El spool** guarda sólo lo que todavía no salió, con un tope (`BACKUP_SPOOL_MAX_MIB`, 2 048 por omisión): si no entra una copia más, el respaldo falla con un mensaje claro y no borra lo que está esperando (FR-041).
+
+**Resultado (T016 y T017, 2026-12-24).** La imagen pesa 307 MB comprimida (`mysql:9.7`, 263 MB). Con el contenido actual y datos inventados, el objeto cifrado pesa 379 KB. La restauración completa contra un S3 local tarda de 18 a 22 s, incluidos el arranque del MySQL descartable y `taller:reapply-deletions`, y compara 46 tablas sin diferencias. El simulacro tarda 13 a 14 s y recupera con el binlog las 20 sesiones posteriores al volcado. `backup-check.sh` corre 136 casos en unos 5 minutos.
+
+**Lo que cambió al implementarlo.**
+- **El cerrojo** guarda generaciones (`/spool/.lock/<n>/`) con una marca que se toca mientras corre: si el contenedor muere, otro lo toma a los 60 segundos y borra el volcado sin cifrar que haya quedado.
+- **El volcado** tiene que terminar en `-- Dump completed`, además de salir bien y no traer errores.
+- **Primero sube lo pendiente y después mira el lugar:** al revés, un spool lleno no se vaciaba nunca.
+- **El manifiesto** suma `absentTables`, las tablas que la base todavía no tiene (un primer despliegue que se cortó).
+- **La sonda del destino** escribe en `<prefijo>/probe/` y no usa `rclone deletefile` ni `cat`, que listan antes de actuar y darían un rechazo falso.
+- **`backup` espera a `grants`:** su bucle respalda apenas arranca, y en un volumen nuevo la base todavía estaría vacía.
 
 ## R16. El destino
 
@@ -320,7 +351,7 @@ Del manual de 9.7 (`mysqldump` y `SHOW BINARY LOG STATUS`): `--source-data` env�
 ## R17. El despliegue y el volcado no se solapan
 
 **Decisión.** Una exclusión explícita, con la red de seguridad que ya existe.
-- El volcado toma `flock` sobre `/spool/.lock` (si `flock` no está en la imagen, `mkdir` como cerrojo atómico) durante todo el `once`.
+- El volcado toma un cerrojo atómico con `mkdir` sobre `/spool/.lock` durante todo el `once` (V4: la imagen no trae `flock`).
 - `deploy.sh` en el modo público corre `backup once --reason pre-deploy` (el respaldo previo que pide el ADR 0006 §10): si hay un volcado en curso, espera hasta 15 minutos a que termine; después toma el suyo, y recién entonces migra. Antes crea el marcador `/spool/.deploying` (`deploy-begin`) y lo borra al terminar (`deploy-end`, también desde un `trap`). El bucle nocturno posterga su corrida mientras el marcador existe y no tiene más de 30 minutos.
 - La segunda línea es lo que C3a y MySQL ya hacen: un volcado de más de 30 segundos abierto hace fallar el chequeo de transacciones largas de C3a antes de migrar; un DDL durante un volcado espera el bloqueo de metadatos de las tablas que el volcado ya leyó (`lock_wait_timeout=5` en `migrate`) o hace fallar al volcado con el error 1412 (la definición de la tabla cambió). Los dos casos son visibles y se reintentan.
 - Una prueba cubre los dos órdenes: un despliegue mientras corre un volcado largo (espera y migra después), y un volcado que le toca durante un despliegue (se posterga y corre después).
@@ -445,6 +476,18 @@ Se conservan `server.proxy` y `preview.proxy: {}` de F11a (`qa/vite-proxy-check.
 - No cambian el ritmo de la zona `api` (50 por segundo) ni la zona `session` (5 por segundo, ráfaga de 60): 40 sesiones entran en 60.
 - **El techo, decidido por el usuario el 2026-10-28:** el último escalón (ráfaga de 1 200 y `limit_conn perip 1600`) es el máximo aceptado. Si no alcanza, T020 se detiene y lo lleva al coordinador: sería el pool de PHP, no Nginx.
 
+**Resultado (2026-12-24): ráfaga de 800 y `limit_conn perip 1200`**, el segundo escalón. Una máquina de 4 núcleos sin otra carga, con `public-check.sh --classroom`:
+
+| Medida, con 40 alumnos desde una IP | 400 y 800 | 800 y 1 200 |
+| --- | --- | --- |
+| 720 pedidos por HTTP/2 | 409 con 200 y 311 con 429 | 720 con 200 |
+| Vistas de error en el navegador, sin copia y con copia | 0 y 0 | 0 y 0 |
+| Primera vista sin copia, la mediana y la última (HTTP/2) | 5,3 s y 8,5 s | 5,1 s y 6,8 s |
+| Primera vista con copia, la mediana y la última (HTTP/2) | 2,3 s y 2,6 s | 1,9 s y 2,4 s |
+| Respuestas 429 durante el arranque por HTTP/1.1 | 175 | 0 |
+
+Con el primer par nadie veía un error, porque el front respeta `Retry-After` y vuelve a pedir, pero el último esperaba más. El tercer escalón no hizo falta. El tiempo que queda es de PHP y del navegador: los 40 comparten esa máquina con el servidor.
+
 **Por qué no una cuenta.** Cuántos pedidos están en vuelo a la vez depende de lo rápido que responde PHP y de cuántos flujos abre el navegador por conexión. La medida es la fuente.
 
 **El costo, aceptado por el usuario el 2026-10-28.** Una IP sola puede mandar de golpe hasta la ráfaga elegida (como mucho 1 200), y no 400, y sostener hasta 1 600 conexiones o flujos. Los límites por cuenta de Laravel siguen intactos, y el volumen sin CDN ya estaba fuera de alcance.
@@ -462,6 +505,12 @@ Se conservan `server.proxy` y `preview.proxy: {}` de F11a (`qa/vite-proxy-check.
 - `deploy-check.sh` pasa sin editarse.
 
 Es la prueba de T027 de C3c, extendida a las seis cuentas.
+
+**Resultado (T015 y T018, 2026-12-24).** Con los servicios reales, cada cuenta alcanza para lo suyo y ninguna recibió una negativa que no se esperara (contadas por usuario en `performance_schema`): el ingreso, el progreso, las importaciones, la administración, las estadísticas, una ejecución real, cancelarla, barrerla, los comandos programados, el correo en modo `log` y la auditoría de un ejercicio. `api:grants:check` recorre 6 cuentas, 52 tablas y 1613 sondas.
+- **Volumen nuevo:** `docker compose up --build -d --wait` a secas termina bien, y `api:smoke`, `api:content:check` y `deploy-check.sh` pasan sin editarlos.
+- **Volumen anterior a C4,** con una cuenta, su progreso y una invitación: `init-env.sh` y después `up` a secas o `deploy.sh` conservan los datos y borran `taller`. Sin correr `init-env.sh`, cualquier comando de Compose falla, dice qué correr y no toca nada.
+- **El corte al actualizar:** `php` y `taller` tienen una sola réplica, así que un despliegue corta unos 2 segundos. El primero sobre un volumen anterior también recrea `mysql` (cambian sus opciones), y lo que toca la base falla unos 4 segundos: de 9 a 12 pedidos fallidos en cada corrida. La spec deja la disponibilidad fuera de alcance; la guía de operación lo dice.
+- **`taller:reapply-deletions`** necesita `taller_migrate`: se corre con el servicio `migrate`, no con `php`.
 
 ## R28. `taller_audit`, para la auditoría de B3 (hallazgo C4-5)
 
@@ -520,6 +569,15 @@ Así, el commit de A4 que retira el cliente hace fallar `npm test` hasta que edi
 
 F11a llega a `master` en un solo PR, al final de sus unidades (TR-12). A3 y F12a se integran sobre `f11a/base`, así que en `master` llegan juntas o después de F11a.
 
+## Línea de base (T001, 2026-12-24)
+
+- **Integrado:** `master` en `79c25e7`, con A3 (#123), A4 (#124), B3 (#111), C3a, C3b, C3c (#116), C5, F11a (#109), F11b (#125) y F12a (#126). A4 ya retiró los Playgrounds: `connect-src` sale con `'self'` y no hacen falta el valor provisorio ni su regla (R30).
+- **Suites:** la CI de `79c25e7` en verde (front, API y ejecutor); 2441 pruebas de Vitest, 563 de Playwright y 42 checks.
+- **Tamaño:** `bootSize` 1 334 777 caracteres, contra el tope de 1 500 000. Con el subpresupuesto de C4 (+2 000), 1 336 777.
+- **Estilos en línea propios:** dos `style=` (`SceneView.tsx` y la plantilla de Método en `frontend/app.js`) y un `cssText` (`celebration.ts`).
+- **Servicios:** `taller`, `php`, `migrate`, `scheduler`, `worker-runs`, `worker-mail`, `executor`, `grants` y `mysql`; con el perfil `ops`, además `db-grants`. **Volúmenes:** `mysql-data`. El comando de `mysql` no fija ninguna opción del binlog.
+- **Falta, y es del usuario:** la confirmación de que la conexión admite el 80 y el 443, el dominio, la cuenta del destino de los respaldos y las claves `age`. Se trabaja sin eso hasta V5 y G1.
+
 ## Verificaciones previas
 
 Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como spikes al empezar, antes de las tareas que dependen de ellos, y el resultado se anota en la línea «Resultado» de cada una (versiones, comandos y cifras). Cada una dice qué decide.
@@ -545,7 +603,29 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 - Si sólo TLS-ALPN-01 funciona, el desafío por omisión pasa a ser ese y el 80 queda en `127.0.0.1`.
 - La versión del módulo y su digest quedan fijados.
 
-**Dueño y momento.** N, en la onda 1, después del lote 1 de descargas. **Resultado.** Se anota al correrla.
+**Dueño y momento.** N, en la onda 1, después del lote 1 de descargas.
+
+**Resultado (2026-12-24): pasa.** Q1 queda en la opción A y el desafío por omisión, en `http-01`; `tls-alpn-01` es una alternativa probada si el puerto 80 no se puede abrir. El módulo corre en la imagen sin privilegios (uid 101, disco de sólo lectura, sin capacidades y un volumen de estado), con los desafíos en los puertos internos 8080 y 8443.
+
+*Versiones.* Nginx 1.30.5 (OpenSSL 3.5, `--with-compat`, `http_ssl`, `http_v2` y `http_sub`), `nginx-module-acme` 1.30.5.0.4.1-r1 y Pebble 2.10.1 (`sha256:ddf230642b1a584f519f32e347de1b05a6e4c1f6c35c1863b33effeab5f78199`). El paquete se baja por URL con `ADD --checksum`, uno por arquitectura (los sha256 están en `frontend/Dockerfile`), y `apk verify` comprueba la firma de nginx.org: `apk fetch` sólo ofrece la versión más nueva del repositorio y no sirve para fijarla. El `.so` pesa 898 824 bytes; la imagen pasa de 81,5 a 84,8 MB y no trae estado.
+
+*Método.* `sh backend/api/scripts/acme-check.sh`, tres veces seguidas (unos 11 minutos cada una): certificados de 180 segundos, sin reutilizar autorizaciones, y una ráfaga de unas 18 conexiones nuevas por segundo que verifican la cadena.
+
+| Desafío | Pedidos y fallos en cada corrida | Certificados vistos en cada corrida |
+| --- | --- | --- |
+| HTTP-01 | 3300 y 0, 3360 y 0, 3140 y 0 | tres: la emisión y dos renovaciones |
+| TLS-ALPN-01 | 3240 y 0, 3320 y 0, 2980 y 0 | tres: la emisión y dos renovaciones |
+
+- **La emisión** tarda menos de un segundo con la autoridad disponible. Si no lo estaba al arrancar, el módulo reintenta a los 60 segundos.
+- **Reiniciar** `taller` conserva el certificado y no pide una orden nueva.
+- **Con la autoridad inaccesible,** queda un `[warn]` con la causa, el certificado vigente sigue sirviendo y al volver se recupera.
+- **Con el volumen vacío,** el 8443 rechaza el apretón de manos sin entregar un autofirmado.
+- **El 301 del 8080 no pisa al desafío:** el módulo lo atiende antes.
+- **El check detecta fallas:** se puso rojo con un autofirmado, con el fallo fuera del registro y con el certificado perdido.
+
+*Para tener en cuenta.* Si no puede hablar con la autoridad, el módulo reintenta a los 60 segundos, 10 minutos, 100 minutos y después cada 24 horas (leído en el código de la 0.4.1; sólo se vio el primero). **Si la autoridad rechaza la orden, espera hasta 24 horas:** con un nombre que no resolvía hubo un solo intento en 150 segundos, y reiniciar `taller` pidió otro al instante. Es lo que puede pasar al abrir, con el DNS recién creado: `public.sh status` lo dice y `public.sh retry-certificate` lo vuelve a pedir. Let's Encrypt admite 5 validaciones fallidas por hora. Mientras no hay certificado, el 80 responde el 301, el HTTPS corta el apretón de manos y `up --wait` termina bien. La ventana ARI de Pebble cubre toda la vida del certificado y el módulo elige un punto al azar: en una corrida renovó justo al vencer y hubo 29 fallos. Por eso el check quita ARI del directorio, y no lo ejercita.
+
+*Sin medir:* Let's Encrypt real (G2), el build en `arm64` (sólo la firma y el sha256) y ARI con ventanas realistas.
 
 ### V2. La CSP con nonce y el editor
 
@@ -563,7 +643,16 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **Decide.** Si pasa, Q3 queda como está. Si el editor pierde el tema, la decisión vuelve al usuario (Q3, opción C) y no se degrada en silencio. Si aparece una violación de fuentes o imágenes `data:`, se ajusta `assetsInlineLimit` o la política con el valor mínimo.
 
-**Dueño y momento.** F, en la onda 1. **Resultado.** Se anota al correrla.
+**Dueño y momento.** F, en la onda 1.
+
+**Resultado (2026-12-24): pasa, con el nonce también en el editor (T012).** Q3 queda como está.
+- **Versiones:** Nginx 1.30.5 de la imagen sin privilegios fijada por el repositorio (con `--with-http_sub_module`), Vite 8.3.2, Playwright 1.63.0 con Chromium.
+- **Build:** sin `vite-plugin-singlefile`, con `html.cspNonce`, `cssCodeSplit: false` y `codeSplitting: false`, `dist/` queda con `index.html` (4 712 bytes), `assets/index-<huella>.js` (1 224 883), `assets/style-<huella>.css` (107 907) y los dos avisos de licencias. El HTML no tiene `<script>` ni `<style>` en línea y lleva el marcador tres veces (la `<meta property="csp-nonce">`, el script y la hoja). `bootSize` es 1 334 643 caracteres (base: 1 334 777). Sin `codeSplitting: false` salen 34 archivos de JS y dos `modulepreload`. El CSS no trae `url()` ni `@font-face`, así que `assetsInlineLimit` no cambia. `import(` sigue en 0 e `import.meta` baja de 20 a 3: las demás eran el envoltorio de precarga de Vite.
+- **Cabeceras:** dos `GET /` dan nonces distintos, el cuerpo lleva el mismo valor que su CSP (también con gzip), no hay `ETag` ni `Last-Modified`, y un pedido condicional responde 200.
+- **Recorrido:** contra el stack, con la CSP final (`connect-src 'self'`), comparado con el mismo recorrido sobre la base: las 8 vistas, los enlaces profundos, los 274 ejercicios, los talleres de Sistemas, el editor con autocompletado y búsqueda, una ejecución real, la celebración, las dos descargas (`blob:`), el ingreso, el alta, el restablecimiento, el aviso de privacidad, «Tu cuenta» con sus acciones y la administración.
+- **Sin el nonce en el editor:** 56 violaciones, todas `style-src-elem` en línea, del `<style>` que monta `style-mod` para CodeMirror. El editor pierde colores, tamaños y resaltado. No hubo ninguna otra violación.
+- **Con `EditorView.cspNonce`:** 0 violaciones, y los estilos computados del editor iguales a los de la base.
+- **Sin medir:** Firefox, la vista móvil, el restablecimiento por correo, los diálogos de acciones de la administración y la celebración de Campaña. Los toma el recorrido de T021.
 
 ### V3. La IP que ve Nginx
 
@@ -571,7 +660,9 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **V3b, en G2 (usuario, con el router abierto).** Desde un teléfono por datos móviles: el registro de Nginx muestra la IP pública del teléfono; seis ingresos fallidos agotan el límite desde el teléfono y no desde la red del hogar; y, si el host recibe IPv6, un pedido por IPv6 no recibe nada.
 
-**Decide.** Si V3b muestra la IP del puente, se ajusta la publicación (por ejemplo, desactivar el proxy de usuario en el daemon) antes de seguir. **Resultado.** Se anota al correrla.
+**Decide.** Si V3b muestra la IP del puente, se ajusta la publicación (por ejemplo, desactivar el proxy de usuario en el daemon) antes de seguir.
+
+**Resultado de V3a (2026-12-24).** Docker 29.10.1, Compose 5.8.1, `iptables`, con el proxy de usuario activo (el valor por omisión). Con `0.0.0.0:18443:8443` y `0.0.0.0:18080:8080`, `docker compose config` muestra los dos puertos con `host_ip: 0.0.0.0`, `docker port` los da sólo en `0.0.0.0` y `/healthz` responde por IPv4. Sin la dirección explícita, `config` no trae `host_ip`. La máquina de la prueba no tiene IPv6, así que ahí las dos formas terminan en `0.0.0.0`: que la explícita evita el `[::]` queda por ver en el host del taller, con `ss -ltn`, antes de abrir el router (G2). La publicación explícita se conserva. **V3b** corre en G2.
 
 ### V4. Los privilegios de `taller_backup` y el tiempo de restauración
 
@@ -585,7 +676,24 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 
 **Decide.** La lista final de privilegios (`data-model.md`), el nivel de `zstd`, si `flock` está o hay que usar `mkdir`, y si el tiempo mantiene a `mysqldump` o adelanta el cambio de herramienta del ADR 0006 §9.
 
-**Dueño y momento.** D, en la onda 1. **Resultado.** Se anota al correrla.
+**Dueño y momento.** D, en la onda 1.
+
+**Resultado (2026-12-24): alcanza, con menos privilegios que los planeados.** MySQL 9.7.2 (la imagen que fija Compose, Oracle Linux 9.8), `zstd` 1.5.5, una máquina de 4 núcleos y 15 GB compartida con otras cargas.
+- **La imagen** trae `curl`, `zstd`, `gzip`, `openssl`, `bash`, `microdnf`, `tar` y `mysqldump`. No trae `flock`, `age` ni `rclone`. `mysqlbinlog` no está en el `PATH`: viene en `/usr/libexec/mysqlsh/mysqlbinlog` (9.7.1).
+- **El servidor:** `log_bin=ON`, `gtid_mode=ON`, `binlog_row_image=FULL` y `lock_wait_timeout=31536000`. `--source-data=2` escribe `CHANGE REPLICATION SOURCE TO` y el encabezado trae además `GTID_PURGED`: la estructura de las tablas efímeras se vuelca con `--set-gtid-purged=OFF`, o restaurarla después del volcado principal falla con el error 3546.
+- **El mínimo,** con una cuenta nueva por intento y las 52 tablas del stack: `FLUSH_TABLES` y `REPLICATION CLIENT` globales, y `SELECT` sobre `taller.*`. Sin cualquiera de los tres, `mysqldump` sale con 2.
+- **Lo que se omite en silencio:** con un procedimiento o un disparador en el esquema y sin sus privilegios, el volcado sale con 0, sin aviso y sin ellos. La prueba de la matriz sobre `information_schema` es la única defensa.
+- **El volcado de hoy** (1 497 774 bytes, 356 140 comprimidos): 0,28 a 0,48 s; la restauración, 0,67 a 0,88 s (3 corridas).
+- **El volumen sintético** (filas de unos 2 KiB, dos índices):
+
+  | Crudo | Comprimido | Volcado | Restauración |
+  | --- | --- | --- | --- |
+  | 1,15 GB | 0,29 GB | 11,5 a 12,6 s (3 corridas) | 25,1 a 25,8 s (3) |
+  | 5,74 GB | 1,46 GB | 51 a 93 s (2) | 129 a 158 s (2) |
+
+  La extrapolación lineal a 20 GB da de 3 a 5,5 minutos de volcado y de 7,5 a 9,5 de restauración, lejos del disparador de una hora: se mantienen `mysqldump` y `zstd -3`. Con esa compresión, `BACKUP_SPOOL_MAX_MIB=2048` deja de alcanzar cerca de los 8 GB crudos.
+- **El freno de las escrituras,** con una sentencia larga en curso: las escrituras a su tabla esperan lo que le queda (15,1 s de 15) y las demás no se frenan (0,24 s como mucho). Con otra sentencia larga que arranca mientras el volcado espera, se frenan todas (20,2 s de 20). Con `lock_wait_timeout=5`, el volcado aborta a los 5 s.
+- **Sin medir:** el volcado desde la imagen de respaldo y la reproducción del binlog, que prueban T016 y T017.
 
 ### V5. El destino de los respaldos
 

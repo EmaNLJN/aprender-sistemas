@@ -9,10 +9,12 @@ const { test, done } = scenarios('nginx-api-blocks');
 const config = readFileSync(path.join(repoRoot, 'docker/nginx/nginx.conf'), 'utf8');
 
 const cappedLocations = [
-  { name: 'runs', opening: 'location ^~ /api/runs {', size: '192k' },
+  { name: 'runs', opening: 'location = /api/runs {', size: '192k' },
   { name: 'sync', opening: 'location = /api/sync {', size: '2m' },
   { name: 'progress import', opening: 'location = /api/progress/import {', size: '24m' },
 ];
+
+const GENERAL_LIMIT = 'client_max_body_size 32k;';
 
 function directivesOf(opening: string): string[] {
   const start = config.indexOf(opening);
@@ -38,9 +40,11 @@ for (const { name, opening, size } of cappedLocations) {
   });
 
   test(`the ${name} location repeats the API directives in the same order`, () => {
-    const withoutLimit = directivesOf(opening).filter((line) => line !== bodyLimit);
-    assert.ok(apiDirectives.length > 0);
-    assert.deepEqual(withoutLimit, apiDirectives);
+    const withGeneralLimit = directivesOf(opening).map((line) =>
+      line === bodyLimit ? GENERAL_LIMIT : line,
+    );
+    assert.ok(apiDirectives.includes(GENERAL_LIMIT));
+    assert.deepEqual(withGeneralLimit, apiDirectives);
   });
 }
 
@@ -50,12 +54,17 @@ test('a php that went away is answered well within the 20 s that a start waits f
 });
 
 test('the CSP lets the page connect only to its own origin (A4 FR-032)', () => {
-  const policy = config.match(/\$content_security_policy \{ default "([^"]+)"; \}/)?.[1] ?? '';
-  const connect = policy
+  const headers = readFileSync(path.join(repoRoot, 'docker/nginx/headers.conf'), 'utf8');
+  const policies = [
+    ...headers.matchAll(/^add_header Content-Security-Policy "([^"]+)" always;$/gm),
+  ];
+  assert.equal(policies.length, 1, 'headers.conf declares one policy');
+  assert.doesNotMatch(config, /add_header Content-Security-Policy/);
+  const connect = policies[0][1]
     .split(';')
     .map((directive) => directive.trim())
-    .find((directive) => directive.startsWith('connect-src'));
-  assert.equal(connect, "connect-src 'self'");
+    .filter((directive) => directive.startsWith('connect-src'));
+  assert.deepEqual(connect, ["connect-src 'self'"]);
 });
 
 done();

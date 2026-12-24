@@ -37,7 +37,7 @@
 | `BACKUP_S3_BUCKET` | sí | | `backup` | |
 | `BACKUP_S3_PREFIX` | no | `taller` | `backup` | |
 | `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | sí | | `backup` | La credencial que sólo agrega objetos (la del host) |
-| `BACKUP_TIME` | no | `03:00` | `backup` | UTC, `HH:MM` |
+| `BACKUP_TIME` | no | `06:00` | `backup` | UTC, `HH:MM`: las 3 de la mañana en Argentina |
 | `BACKUP_SPOOL_MAX_MIB` | no | `2048` | `backup` | Tope de lo que espera para salir |
 | `BACKUP_HEARTBEAT_URL`, `BACKUP_HEARTBEAT_FAIL_URL` | no | | `backup` | Del monitor externo; la segunda es opcional |
 | `LOG_MAX_SIZE`, `LOG_MAX_FILE` | no | `20m`, `10` | Compose | Rotación de los registros de Docker (R21) |
@@ -100,7 +100,7 @@ Cuentas con host `%`. Abreviaturas: **S**ELECT, **I**NSERT, **U**PDATE, **D**ELE
 | --- | --- | --- | --- |
 | `root` | todo | todo | sólo `db-grants`, `grants` y la inicialización de la imagen |
 | `taller_migrate` | — | SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES | `SELECT` sobre `performance_schema.events_transactions_current`. Sin `GRANT OPTION`, `LOCK TABLES`, `TRIGGER`, `EVENT`, vistas ni rutinas |
-| `taller_backup` | `RELOAD`, `REPLICATION CLIENT` | SELECT, SHOW VIEW | Sin `TRIGGER`, `EVENT`, `PROCESS` ni `SHOW_ROUTINE` (R14) |
+| `taller_backup` | `FLUSH_TABLES`, `REPLICATION CLIENT` | SELECT | Sin `RELOAD` (dejaría borrar el binlog), `SHOW VIEW`, `TRIGGER`, `EVENT`, `PROCESS` ni `SHOW_ROUTINE` (R14 y V4) |
 | `taller_app`, `taller_runs`, `taller_mail`, `taller_audit` | — | nada a nivel base: sólo lo de la tabla siguiente | |
 
 ### Por tabla (los cuatro roles de aplicación y el respaldo)
@@ -112,19 +112,21 @@ Cuentas con host `%`. Abreviaturas: **S**ELECT, **I**NSERT, **U**PDATE, **D**ELE
 | | `invitations` | S, I, U, D | — | `SELECT (id, token_hash)` y `UPDATE (sent_at, send_failed_at)` (plan de C3c: el `WHERE` de su `UPDATE` lee `id` y `token_hash`) | — | S |
 | | `password_reset_tokens` | S, I, U, D | — | — | — | S |
 | | `account_deletions` (C3b) | S, I, D | — | — | — | S |
-| Progreso y ejecuciones (B2) | `progress_heads` | S, I, U | S, U | — | — | S |
+| Progreso y ejecuciones (B2) | `progress_heads` | S, I, U | S, I, U | — | — | S |
 | | `exercise_progress` | S, I, U, D | S, I, U | — | — | S |
 | | `runs` | S, I, U, D | S, U | — | — | S |
-| | `attempts` | S, D | S, I | — | — | S |
-| | `attempt_tests` | S, D | S, I | — | — | S |
-| | `attempt_payloads` | S, U, D | S, I | — | — | S |
-| Progreso de D1 (entregado: D1a y D1b) | `sync_operations`, `progress_imports`, `drafts`, `campaign_seals`, `campaign_checkpoints`, `workshop_progress`, `workshop_observations`, `workshop_step_marks`, `route_marks`, `route_quiz_answers`, `route_notes`, `preferences` | S, I, U, D | — salvo lo que el cierre de una ejecución escriba (T001 lo lee en `backend/api/app/Runs/` y T015 lo prueba) | — | — | S |
+| | `attempts` | S, I, D | S, I | — | — | S |
+| | `attempt_tests` | S, I, D | S, I | — | — | S |
+| | `attempt_payloads` | S, I, U, D | S, I | — | — | S |
+| Progreso de D1 (entregado: D1a y D1b) | `sync_operations`, `progress_imports`, `drafts`, `campaign_seals`, `campaign_checkpoints`, `workshop_progress`, `workshop_observations`, `workshop_step_marks`, `route_marks`, `route_quiz_answers`, `route_notes`, `preferences` | S, I, U, D | — (el cierre de una ejecución no escribe ninguna) | — | — | S |
 | Operación | `sessions`, `cache_locks` | S, I, U, D | — | — | — | S (el volcado toma sólo la estructura) |
 | | `cache` | S, I, U, D | S (la señal de reinicio de `queue:work`) | — | — | S (sólo la estructura) |
 | | `jobs` | S, I, U, D | S, I, U, D (la cola `runs`) | — | — | S (sólo la estructura) |
 | | `failed_jobs` | S, I, D | I | S, I, U, D | — | S (sólo la estructura) |
 | | `mail_jobs` (C3c) | I | — | S, I, U, D | — | S (sólo la estructura) |
 | Sólo `migrate` | `migrations`, `job_batches` | — | — | — | — | S |
+
+`taller_app` también inserta intentos: cancelar una ejecución, barrer las vencidas (`runs:sweep`, en `scheduler`) e importar el progreso los escriben desde la aplicación. `taller_runs` inserta en `progress_heads` porque `AccountLock` usa `INSERT … ON DUPLICATE KEY UPDATE`, que pide `INSERT` aunque la fila exista. `taller:reapply-deletions` corre con `taller_migrate`: hace un `ALTER TABLE users AUTO_INCREMENT` que `taller_app` no puede.
 
 Reglas para lo que sumen D1, C3b, C3c y C5:
 - Una tabla de contenido: S para `app` y `backup`, y escribe sólo `migrate`.
@@ -148,7 +150,7 @@ Reglas para lo que sumen D1, C3b, C3c y C5:
     "taller_mail": { "tables": { "mail_jobs": ["SELECT", "INSERT", "UPDATE", "DELETE"] }, "columns": { "invitations": { "SELECT": ["id", "token_hash"], "UPDATE": ["sent_at", "send_failed_at"] } } },
     "taller_audit": { "tables": { "content_imports": ["SELECT"], "harness_templates": ["SELECT"], "exercises": ["SELECT"], "exercise_tests": ["SELECT"] } }
   },
-  "global": { "taller_backup": ["RELOAD", "REPLICATION CLIENT"] },
+  "global": { "taller_backup": ["FLUSH_TABLES", "REPLICATION CLIENT"] },
   "tablesWithoutAccess": ["migrations", "job_batches"]
 }
 ```
@@ -165,7 +167,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
 
 | Miembro | Qué es |
 | --- | --- |
-| `dump.sql.zst` | El volcado lógico y consistente de `taller` sin las tablas efímeras, comprimido con `zstd`, con `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --hex-blob`. Su encabezado trae el comentario `CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE=…, SOURCE_LOG_POS=…` |
+| `dump.sql.zst` | El volcado lógico y consistente de `taller` sin las tablas efímeras, comprimido con `zstd`, con `--single-transaction --source-data=2 --no-tablespaces --skip-triggers --skip-masking-policies --hex-blob`. Su encabezado trae el comentario `CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE=…, SOURCE_LOG_POS=…` |
 | `structure.sql` | Sólo la estructura de `sessions`, `cache`, `cache_locks`, `jobs`, `mail_jobs` y `failed_jobs` |
 | `ledger.tsv` | El libro de supresiones, con el encabezado `user_id`, `user_created_at`, `deleted_at` y las fechas en UTC. Falta si `account_deletions` no existe |
 | `manifest.json` | El de abajo |
@@ -185,6 +187,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
     "users": { "rows": { "before": 12, "after": 12 }, "checksum": { "before": 2193834017, "after": 2193834017 } },
     "exercises": { "rows": { "before": 274, "after": 274 } }
   },
+  "absentTables": [],
   "ledger": { "present": true, "rows": 3 }
 }
 ```
@@ -200,7 +203,7 @@ Existe sólo en los volúmenes anteriores a C4. La última pasada de `db-grants`
 | `/state/last-success.json` | `backup once`, después de subir | `{"at","reason","object","bytes","seconds","manifestSha256"}` |
 | `/state/last-failure.json` | `backup once`, ante un fallo | `{"at","reason","stage","message"}`; se borra con el siguiente éxito |
 | `/state/restore-checks.log` | `public.sh restore-record` | Una línea por prueba: `AAAA-MM-DD <parte> <bytes> <segundos> <resultado>` |
-| `/spool/.lock` | `backup once`, con `flock` | |
+| `/spool/.lock/` | `backup once`, con `mkdir` (la imagen no trae `flock`) | |
 | `/spool/.deploying` | `backup deploy-begin` | Vale 30 minutos desde su fecha de modificación |
 | `/spool/work/` | `backup once` | Lo que está armándose; se vacía al terminar o al fallar |
 | `/spool/pending/<nombre>.tar.age` | `backup once` | Lo cifrado que todavía no salió |

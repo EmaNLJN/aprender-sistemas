@@ -75,11 +75,13 @@ punta a punta contra el `dist/index.html` construido (`npm run test:e2e` despué
 con el navegador que baja `npm run test:e2e:install`; no forma parte de `npm test`, porque la imagen
 web no tiene navegador).
 
-Vite empaqueta React, las fuentes legacy y los estilos en `dist/index.html`. El currículo
+Vite empaqueta React, las fuentes legacy y los estilos en un solo módulo y una sola hoja de
+`dist/assets/`, que enlaza `dist/index.html`. El HTML no lleva código en línea y no funciona con
+`file://`: lo sirve Nginx, que pone el nonce de la política (ADR 0009). El currículo
 no sale en el build: llega de la API, y el navegador guarda la última copia en IndexedDB.
 `build/curriculum.json` sale de `content/` con `npm run curriculum`, que corre antes de
 `npm run typecheck` (y por eso de `build` y `test`) y de `npm run dev`.
-`vite-plugin-singlefile` conserva un solo documento de código y estilos hasta C4. Los checks
+Los checks
 de `qa/` validan el currículo y los contratos de comportamiento por separado.
 
 Para construir y servir con Docker:
@@ -107,13 +109,20 @@ llegar a la API, y `npm run dev` pasa `/api/` al stack en el puerto de la variab
 (8080 por omisión). La sesión de 8080 vale también en 8765 y en 5173, porque las cookies no distinguen puertos.
 `npm run preview` no pasa `/api/`.
 
-Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`,
-`LOG_HMAC_KEY`, `EXECUTOR_TOKEN`, `MAIL_DB_PASSWORD` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
+Docker necesita un `.env` en la raíz con `APP_KEY`, `MYSQL_ROOT_PASSWORD`, las contraseñas de los seis
+usuarios de MySQL (`{APP,RUNS,MAIL,MIGRATE,BACKUP,AUDIT}_DB_PASSWORD`),
+`LOG_HMAC_KEY`, `EXECUTOR_TOKEN` y `EXECUTOR_DOCKER_GID`: `sh backend/api/scripts/init-env.sh` agrega los
 que falten. `EXECUTOR_DOCKER_GID` sale del socket de Docker (`DOCKER_SOCKET` indica otra ruta) y, sin
-socket, el script falla. Un `.env` de antes de B2 o de C3c necesita correr el script otra vez. Ese archivo queda
+socket, el script falla. Un `.env` de antes de C4 necesita correr el script otra vez. Ese archivo queda
 fuera de Git y del contexto de Docker. `PRIVACY_VERSION` también va ahí (opcional; por omisión,
 `2026-12-dev-2`) y tiene que coincidir con la versión de `frontend/src/entities/privacy-notice`. Las pruebas de la API (`npm run api:test` y las demás de `backend/api/AGENTS.md`)
 usan Docker y no forman parte de `npm test`.
+
+El modo público (dominio propio, HTTPS y respaldos) se opera sólo con `sh docker/public.sh`, sobre un
+proyecto aparte (`taller-publico`); la guía es `docs/operacion-publica.md`. Sus checks usan Docker y no
+forman parte de `npm test`: `npm run api:grants:check` (contra el stack levantado), `npm run public:check`,
+`npm run public:acme-check` y `npm run public:backup-check`. El recorrido en un navegador contra un stack
+real es `STACK_BASE_URL=<url> npx playwright test --config qa/e2e/stack.config.ts`.
 
 ## Convenciones
 

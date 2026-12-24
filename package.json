@@ -33,6 +33,10 @@
     "api:analyse": "docker compose --profile test run --rm --build --no-deps --entrypoint php test vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
     "api:composer:validate": "docker run --rm --network=none -v \"$PWD/backend/api\":/app:ro -w /app composer:2.10@sha256:af98f42dfff7c68ba8d53c2164fd9fde1087b7d449514baa38c418b1f6bc4bac validate --strict",
     "api:smoke": "sh backend/api/scripts/smoke.sh",
+    "public:check": "sh backend/api/scripts/public-check.sh",
+    "public:backup-check": "sh backend/api/scripts/backup-check.sh",
+    "public:acme-check": "sh backend/api/scripts/acme-check.sh",
+    "api:grants:check": "node qa/api-grants-check.ts",
     "api:content:check": "node qa/api-content-check.ts",
     "api:sync:check": "node qa/api-sync-check.ts",
     "api:import:check": "node qa/api-import-check.ts",
@@ -84,7 +88,6 @@
     "typescript": "6.0.2",
     "typescript-eslint": "8.72.1",
     "vite": "8.3.2",
-    "vite-plugin-singlefile": "2.3.3",
     "vitest": "5.0.3",
     "yaml": "2.9.1"
   }

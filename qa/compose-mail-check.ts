@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { scenarios } from './lib/content-fixtures.ts';
@@ -46,7 +48,14 @@ function numberAfter(source: string, pattern: RegExp): number {
 
 const source = read('docker/compose.yaml');
 const compose = parse(source, { merge: true }) as Compose;
-const { 'worker-mail': worker, grants, 'db-grants': dbGrants, mailpit } = compose.services;
+const {
+  'worker-mail': worker,
+  grants,
+  'grants-users': grantsUsers,
+  'db-grants': dbGrants,
+  migrate,
+  mailpit,
+} = compose.services;
 
 function defaultMembersOf(network: string): string[] {
   return Object.entries(compose.services)
@@ -107,22 +116,108 @@ test('mail is off by default and no sender setting defaults to an empty string',
   assert.equal(worker?.environment?.MAIL_EHLO_DOMAIN, '${MAIL_EHLO_DOMAIN:-}');
 });
 
-test('grants runs both phases at start and db-grants does the same on demand', () => {
-  const command = ['sh', '/usr/local/bin/apply-grants.sh', '--phase', 'all', '--host', 'mysql'];
+const APPLY_GRANTS = ['sh', '/usr/local/bin/apply-grants.sh'];
+
+function phase(name: string): string[] {
+  return ['--phase', name, '--host', 'mysql'];
+}
+
+test('grants-users creates the accounts after MySQL and before migrate', () => {
+  assert.equal(grantsUsers?.profiles, undefined);
+  assert.deepEqual(grantsUsers?.entrypoint, APPLY_GRANTS);
+  assert.deepEqual(grantsUsers?.command, phase('users'));
+  assert.equal(grantsUsers?.depends_on?.mysql?.condition, 'service_healthy');
+  assert.equal(grantsUsers?.depends_on?.migrate, undefined);
+  assert.equal(migrate?.depends_on?.['grants-users']?.condition, 'service_completed_successfully');
+});
+
+test('grants applies the table phase after migrate and db-grants keeps both on demand', () => {
   assert.equal(grants?.profiles, undefined);
-  assert.deepEqual(grants?.entrypoint, command);
+  assert.deepEqual(grants?.entrypoint, APPLY_GRANTS);
+  assert.deepEqual(grants?.command, phase('tables'));
   assert.equal(grants?.depends_on?.migrate?.condition, 'service_completed_successfully');
   assert.deepEqual(dbGrants?.profiles, ['ops']);
-  assert.deepEqual(dbGrants?.entrypoint, command);
+  assert.deepEqual(dbGrants?.entrypoint, APPLY_GRANTS);
+  assert.deepEqual(dbGrants?.command, phase('all'));
   assert.equal(dbGrants?.depends_on?.migrate, undefined);
 });
 
-test('a deploy starts grants too, because the smoke checks that it finished', () => {
-  const up = read('backend/api/scripts/deploy.sh')
-    .split('\n')
-    .filter((line) => line.startsWith('docker compose up '));
-  assert.equal(up.length, 1);
-  assert.ok(up[0].split(' ').includes('grants'), up[0]);
+test('each Laravel service logs in to MySQL with the account of its role', () => {
+  const users = Object.fromEntries(
+    ['php', 'scheduler', 'migrate', 'worker-runs', 'worker-mail', 'audit'].map((name) => [
+      name,
+      compose.services[name]?.environment?.DB_USERNAME,
+    ]),
+  );
+  assert.deepEqual(users, {
+    php: 'taller_app',
+    scheduler: 'taller_app',
+    migrate: 'taller_migrate',
+    'worker-runs': 'taller_runs',
+    'worker-mail': 'taller_mail',
+    audit: 'taller_audit',
+  });
+  assert.equal(compose['x-laravel-base-env'].DB_USERNAME, undefined);
+  assert.equal(compose['x-laravel-base-env'].DB_PASSWORD, undefined);
+  assert.doesNotMatch(source, /MYSQL_PASSWORD|MYSQL_USER/);
+});
+
+test('a missing password of a role says which command writes it', () => {
+  for (const name of ['APP', 'RUNS', 'MAIL', 'MIGRATE', 'BACKUP', 'AUDIT']) {
+    const variable = `${name}_DB_PASSWORD`;
+    assert.ok(
+      source.includes(
+        `\${${variable}:?falta ${variable} en .env (sh backend/api/scripts/init-env.sh)}`,
+      ),
+      variable,
+    );
+  }
+});
+
+// Runs deploy.sh with a stand-in for docker and returns the docker commands it sent.
+function deployCalls(legacyUsers: string): string[] {
+  const bin = mkdtempSync(path.join(tmpdir(), 'taller-fake-docker-'));
+  try {
+    writeFileSync(
+      path.join(bin, 'docker'),
+      `#!/bin/sh
+echo "$*" >> "${bin}/calls"
+case "$*" in
+  'compose exec -T mysql '*) echo '${legacyUsers}' ;;
+esac
+`,
+    );
+    chmodSync(path.join(bin, 'docker'), 0o755);
+    execFileSync('sh', [path.join(repoRoot, 'backend/api/scripts/deploy.sh')], {
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}` },
+    });
+    return readFileSync(path.join(bin, 'calls'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((call) => (call.startsWith('compose exec -T mysql ') ? 'count legacy user' : call));
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+}
+
+const ALL_GRANTS = 'compose --profile ops run --rm --no-deps db-grants';
+const DEPLOY_STEPS = [
+  'compose build',
+  'compose up -d --wait mysql',
+  'compose run --rm --no-deps grants-users',
+  'compose run --rm --no-deps migrate',
+  ALL_GRANTS,
+  // grants stays in the list: the smoke checks that it finished.
+  'compose up -d --wait --no-deps mysql grants php taller scheduler executor worker-runs worker-mail',
+  'count legacy user',
+];
+
+test('a deploy creates the accounts, migrates, grants and only then replaces the services', () => {
+  assert.deepEqual(deployCalls('0'), DEPLOY_STEPS);
+});
+
+test('a deploy over a volume that still has the user taller removes it once its sessions end', () => {
+  assert.deepEqual(deployCalls('1'), [...DEPLOY_STEPS, ALL_GRANTS]);
 });
 
 test('each timeout of the mail chain is shorter than the next', () => {

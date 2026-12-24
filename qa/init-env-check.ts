@@ -68,6 +68,12 @@ test('it adds a 64-hex executor token and the numeric group id of the socket fil
   );
 });
 
+test('only the owner can read the file', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run().status, 0);
+  assert.equal(statSync(workspace.envFile).mode & 0o777, 0o600);
+});
+
 test('it keeps existing values on a second run', () => {
   const workspace = createWorkspace();
   writeFileSync(workspace.envFile, 'EXECUTOR_TOKEN=keep-me\nEXECUTOR_DOCKER_GID=4242\n');
@@ -100,6 +106,39 @@ test('an empty mail database password fails saying what to do', () => {
   const result = workspace.run();
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /MAIL_DB_PASSWORD está vacía/);
+});
+
+const ROLE_PASSWORDS = [
+  'APP_DB_PASSWORD',
+  'RUNS_DB_PASSWORD',
+  'MIGRATE_DB_PASSWORD',
+  'BACKUP_DB_PASSWORD',
+  'AUDIT_DB_PASSWORD',
+  'MAIL_DB_PASSWORD',
+];
+
+test('it adds a different 48-hex password for each database role and keeps them', () => {
+  const workspace = createWorkspace();
+  assert.equal(workspace.run().status, 0);
+  const passwords = ROLE_PASSWORDS.map((name) => valueOf(workspace.envFile, name) ?? '');
+  for (const password of passwords) assert.match(password, /^[0-9a-f]{48}$/);
+  assert.equal(new Set(passwords).size, ROLE_PASSWORDS.length);
+  assert.equal(workspace.run().status, 0);
+  assert.deepEqual(
+    ROLE_PASSWORDS.map((name) => valueOf(workspace.envFile, name)),
+    passwords,
+  );
+});
+
+test('it no longer writes MYSQL_PASSWORD, and leaves the one of an older file alone', () => {
+  const fresh = createWorkspace();
+  assert.equal(fresh.run().status, 0);
+  assert.equal(valueOf(fresh.envFile, 'MYSQL_PASSWORD'), undefined);
+  const older = createWorkspace();
+  writeFileSync(older.envFile, 'MYSQL_PASSWORD=from-before\n');
+  assert.equal(older.run().status, 0);
+  assert.equal(valueOf(older.envFile, 'MYSQL_PASSWORD'), 'from-before');
+  assert.match(valueOf(older.envFile, 'APP_DB_PASSWORD') ?? '', /^[0-9a-f]{48}$/);
 });
 
 done();
