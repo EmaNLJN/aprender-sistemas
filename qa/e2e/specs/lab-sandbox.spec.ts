@@ -123,7 +123,7 @@ test.describe('the wait in the sandbox of the workshop (A4)', () => {
     });
 
     await lab.runCode();
-    await expect(lab.runLine()).toHaveText(RUNNING);
+    await expect(lab.runAnnouncement()).toHaveText(RUNNING);
     release();
     await expect(lab.reviewHeading()).toHaveText(SOLVED);
 
