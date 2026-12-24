@@ -1,6 +1,12 @@
 import type { StoreApi } from 'zustand/vanilla';
 import type { ProgressSyncState } from '../model/types';
 
+// Without a connection the page of a link may not come, and what comes instead asks nothing. With
+// another account in the session the page that comes is theirs: the changes stay behind.
+function linkKeepsTheChanges({ status, accountMismatch }: ProgressSyncState): boolean {
+  return status !== 'offline' && accountMismatch === null;
+}
+
 export function watchUnloadGuard(
   store: StoreApi<ProgressSyncState>,
   target: EventTarget,
@@ -8,9 +14,9 @@ export function watchUnloadGuard(
 ): void {
   const ask = (event: Event): void => {
     const exit = chosenExit();
-    // Without a connection the page of a link may not come, and what comes instead asks nothing.
-    const linkArrives = exit === 'link' && store.getState().status !== 'offline';
-    if (exit !== 'reload' && !linkArrives) event.preventDefault();
+    if (exit !== 'reload' && !(exit === 'link' && linkKeepsTheChanges(store.getState()))) {
+      event.preventDefault();
+    }
   };
   let listening = false;
   // Listening only while there is something to lose: a listener that stays costs the back cache.
