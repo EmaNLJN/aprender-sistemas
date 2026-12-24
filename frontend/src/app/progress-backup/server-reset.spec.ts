@@ -24,7 +24,7 @@ const NOTHING = {
   offerReload: false,
   clearPassword: false,
 };
-const WRONG_PASSWORD = 'El email o la contraseña no son correctos.';
+const SERVER_AUTH_FAILED = 'El email o la contraseña no son correctos.';
 
 function errorReply(status: number, code: string, message: string): FakeReply {
   return { status, json: apiErrorBodyFactory.build({ code, message }) };
@@ -93,10 +93,10 @@ describe('createServerReset', () => {
   });
 
   it('stops after a refused confirmation and shows the message on the password', async () => {
-    const { step, calls } = stepWith([errorReply(422, 'auth_failed', WRONG_PASSWORD)]);
+    const { step, calls } = stepWith([errorReply(422, 'auth_failed', SERVER_AUTH_FAILED)]);
     expect(await step({ password: 'mala' })).toEqual({
       confirmed: false,
-      refusal: { ...NOTHING, passwordMessages: [WRONG_PASSWORD] },
+      refusal: { ...NOTHING, passwordMessages: ['La contraseña no es correcta.'] },
     });
     expect(calls).toHaveLength(1);
   });
@@ -272,11 +272,16 @@ describe('refusalFor', () => {
     expect(refusalFor(failure)).toEqual({ ...NOTHING, generalMessages: [EPOCH_MOVED] });
   });
 
-  it.each([
-    [422, 'auth_failed', WRONG_PASSWORD],
-    [423, 'password_confirmation_required', 'Confirmá tu contraseña para continuar.'],
-  ])('puts a %i %s on the password', (status, code, message) => {
-    expect(refusalFor(response(status, code, message))).toEqual({
+  it('says on the field that the password is wrong, with the text every confirmation uses', () => {
+    expect(refusalFor(response(422, 'auth_failed', SERVER_AUTH_FAILED))).toEqual({
+      ...NOTHING,
+      passwordMessages: ['La contraseña no es correcta.'],
+    });
+  });
+
+  it('asks for the password again after a 423 password_confirmation_required', () => {
+    const message = 'Confirmá tu contraseña para continuar.';
+    expect(refusalFor(response(423, 'password_confirmation_required', message))).toEqual({
       ...NOTHING,
       passwordMessages: [message],
     });

@@ -41,7 +41,7 @@ function recordingAreas(events: string[]): ProgressAreas {
 
 describe('resetting with the server', () => {
   const REFUSAL: ResetRefusal = {
-    passwordMessages: ['El email o la contraseña no son correctos.'],
+    passwordMessages: ['La contraseña no es correcta.'],
     generalMessages: [],
     retryAfterSeconds: null,
     offerReload: false,
