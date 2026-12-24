@@ -1,22 +1,14 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRouteStore } from '../../../entities/guide';
 import type { ResetRefusal } from '../../../features/progress-backup';
-import type { ProgressBackupDouble } from './progress-backup-double';
-import { guide, memoryStorage, renderMethod } from './render-method';
+import { methodOpener, stubDialogElement } from './render-method';
+
+const openMethod = methodOpener(createRouteStore);
+stubDialogElement();
 
 const ROUTE_KEY = 'taller-learning-v1';
-
-function openMethod(
-  stored: Record<string, string> = {},
-  configure?: (backup: ProgressBackupDouble) => void,
-) {
-  const storage = memoryStorage(stored);
-  const store = createRouteStore();
-  store.open(guide, { storage });
-  return renderMethod(store, storage, configure);
-}
 
 const NO_REFUSAL: ResetRefusal = {
   passwordMessages: [],
@@ -27,25 +19,6 @@ const NO_REFUSAL: ResetRefusal = {
 };
 const RESET_DONE = 'Progreso reiniciado. Un nuevo comienzo.';
 const PASSWORD = 'una contraseña larga';
-
-const realShowModal = HTMLDialogElement.prototype.showModal;
-const realClose = HTMLDialogElement.prototype.close;
-
-beforeAll(() => {
-  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
-    if (!this.open) return;
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
-
-afterAll(() => {
-  HTMLDialogElement.prototype.showModal = realShowModal;
-  HTMLDialogElement.prototype.close = realClose;
-});
 
 afterEach(() => {
   vi.useRealTimers();

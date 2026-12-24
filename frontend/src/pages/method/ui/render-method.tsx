@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import { afterAll, beforeAll } from 'vitest';
 import curriculum from '../../../../../build/curriculum.json';
 import type { GuideData, RouteStore } from '../../../entities/guide';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
@@ -56,4 +57,38 @@ export function renderMethod(
     />,
   );
   return { ...view, store, storage, backup, events };
+}
+
+export function methodOpener(createStore: () => RouteStore) {
+  return (
+    stored: Record<string, string> = {},
+    configure?: (backup: ProgressBackupDouble) => void,
+  ) => {
+    const storage = memoryStorage(stored);
+    const store = createStore();
+    store.open(guide, { storage });
+    return renderMethod(store, storage, configure);
+  };
+}
+
+// jsdom implements neither showModal() nor close() (ADR 0008).
+export function stubDialogElement(): void {
+  const realShowModal = HTMLDialogElement.prototype.showModal;
+  const realClose = HTMLDialogElement.prototype.close;
+
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      if (!this.open) return;
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+  });
+
+  afterAll(() => {
+    HTMLDialogElement.prototype.showModal = realShowModal;
+    HTMLDialogElement.prototype.close = realClose;
+  });
 }
