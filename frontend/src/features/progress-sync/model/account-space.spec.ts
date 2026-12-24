@@ -315,3 +315,148 @@ describe('the archive of the imported v1', () => {
     expect(keysWithPrefix(local, '')).toEqual(['taller-v1-importado:7']);
   });
 });
+
+function queueWith(...operations: Record<string, unknown>[]): string {
+  return JSON.stringify({
+    format: 1,
+    touchedAt: at(9),
+    operations: operations.map((operation, index) => ({ at: at(index), ...operation })),
+  });
+}
+
+const prediction = (id: string, correct: boolean, minute: number) => ({
+  id,
+  at: at(minute),
+  type: 'exercise.prediction',
+  exerciseId: 'rust-01',
+  answer: 0,
+  correct,
+  contentVersion: 'v',
+});
+
+describe('mergeSpace and what only accumulates', () => {
+  it.each([
+    ['a right prediction', prediction('older', true, 1), prediction('newer', false, 5)],
+    [
+      'a passed checkpoint',
+      { id: 'older', at: at(1), type: 'checkpoint.answer', worldId: 'w', answer: 0, passed: true },
+      { id: 'newer', at: at(5), type: 'checkpoint.answer', worldId: 'w', answer: 1, passed: false },
+    ],
+    [
+      'the help of the solution',
+      { id: 'older', at: at(1), type: 'exercise.assist', exerciseId: 'rust-01', assisted: true },
+      {
+        id: 'newer',
+        at: at(5),
+        type: 'exercise.assist',
+        exerciseId: 'rust-01',
+        solutionSeen: true,
+      },
+    ],
+    [
+      'the hints revealed',
+      { id: 'older', at: at(1), type: 'exercise.hints', exerciseId: 'rust-01', revealed: 3 },
+      { id: 'newer', at: at(5), type: 'exercise.hints', exerciseId: 'rust-01', revealed: 1 },
+    ],
+  ])('keeps %s that a newer change of its field does not carry', (_name, older, newer) => {
+    const tab = storageWith({ cola: queueWith(newer) });
+    const browser = storageWith({ cola: queueWith(older) });
+
+    mergeSpace(tab, browser, 41);
+
+    expect(queuedIds(browser)).toEqual(['older', 'newer']);
+  });
+
+  it('drops the older one when the newer says all it said', () => {
+    const tab = storageWith({ cola: queueWith(prediction('newer', true, 5)) });
+    const browser = storageWith({ cola: queueWith(prediction('older', true, 1)) });
+
+    mergeSpace(tab, browser, 41);
+
+    expect(queuedIds(browser)).toEqual(['newer']);
+  });
+});
+
+describe('mergeSpace and another tab writing at the same time', () => {
+  // The other tab writes the queue it had read, over what the merge has just written.
+  function overwrittenBy(entries: Record<string, string>, times: number) {
+    const storage = storageWith(entries);
+    let left = times;
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      write(key, value);
+      if (key.endsWith(':cola') && left > 0) {
+        left -= 1;
+        write(key, queueOf({ id: 'of-the-other-tab', minute: 2, field: 'next' }));
+      }
+    };
+    return storage;
+  }
+
+  it('writes once more what the other one wrote over', () => {
+    const tab = storageWith({ cola: queueOf({ id: 'mine', minute: 1 }) });
+    const browser = overwrittenBy({}, 1);
+
+    expect(mergeSpace(tab, browser, 41)).toBe(true);
+
+    expect(queuedIds(browser)).toEqual(['mine', 'of-the-other-tab']);
+    expect(tab.length).toBe(0);
+  });
+
+  it('leaves in the source what never stays in the target', () => {
+    const tab = storageWith({ cola: queueOf({ id: 'mine', minute: 1 }) });
+    const browser = overwrittenBy({}, 2);
+
+    expect(mergeSpace(tab, browser, 41)).toBe(false);
+
+    expect(queuedIds(tab)).toEqual(['mine']);
+  });
+
+  it('takes from the source only what arrived', () => {
+    const tab = storageWith({
+      cola: queueOf({ id: 'mine', minute: 1 }),
+      'copia-epoca': queueWith({ ...prediction('set-aside', true, 1) }),
+    });
+    const browser = overwrittenBy({}, 2);
+
+    mergeSpace(tab, browser, 41);
+
+    expect(queuedIds(tab)).toEqual(['mine']);
+    expect(queuedIds(tab, 'copia-epoca')).toEqual([]);
+    expect(queuedIds(browser, 'copia-epoca')).toEqual(['set-aside']);
+  });
+
+  it('joins what both sides had set aside', () => {
+    const tab = storageWith({ 'copia-epoca': queueWith(prediction('of-the-tab', true, 1)) });
+    const before = { ...prediction('of-before', true, 0), exerciseId: 'rust-02' };
+    const browser = storageWith({ 'copia-epoca': queueWith(before) });
+
+    mergeSpace(tab, browser, 41);
+
+    expect(queuedIds(browser, 'copia-epoca')).toContain('of-the-tab');
+    expect(queuedIds(browser, 'copia-epoca')).toContain('of-before');
+  });
+
+  it.each(['null', '{roto', '{"format":2}'])(
+    'leaves a queue it does not understand where it is, and merges the rest (%s)',
+    (text) => {
+      const tab = storageWith({ cola: text, 'taller-learning-v1': 'of the tab' });
+      const browser = storageWith({});
+
+      expect(mergeSpace(tab, browser, 41)).toBe(true);
+
+      expect(tab.getItem('taller-v2:41:cola')).toBe(text);
+      expect(browser.getItem('taller-v2:41:taller-learning-v1')).toBe('of the tab');
+    },
+  );
+
+  it.each(['null', '{roto'])('does not write over one in the target (%s)', (text) => {
+    const tab = storageWith({ cola: queueOf({ id: 'mine', minute: 1 }) });
+    const browser = storageWith({ cola: text });
+
+    expect(mergeSpace(tab, browser, 41)).toBe(false);
+
+    expect(browser.getItem('taller-v2:41:cola')).toBe(text);
+    expect(queuedIds(tab)).toEqual(['mine']);
+  });
+});
