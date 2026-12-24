@@ -53,15 +53,16 @@ export function createSessionReader(options: SessionReaderOptions): ReadSession 
         continue;
       }
       options.storeSession(outcome.snapshot);
-      if (outcome.snapshot.user === null) await options.forgetContentCopy();
+      const signedOut = outcome.snapshot.user === null;
       if (!needsAccess(outcome.snapshot, token)) {
         return { kind: 'ready', contentVersion: outcome.snapshot.contentVersion };
       }
       const pending = token;
       token = null;
-      await options.budget.pausedWhile(() =>
-        options.requestSignIn({ presentation: 'page', reason: 'boot', token: pending }),
-      );
+      await options.budget.restartAfter(async () => {
+        if (signedOut) await options.forgetContentCopy();
+        await options.requestSignIn({ presentation: 'page', reason: 'boot', token: pending });
+      });
     }
   };
 }

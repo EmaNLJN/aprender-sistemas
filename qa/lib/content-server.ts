@@ -167,7 +167,7 @@ export function createContentServer(
         );
       case 'document': {
         const data = portionOf(behavior.document, name);
-        if (data === undefined) return Promise.reject(new TypeError('fetch failed'));
+        if (data === undefined) return Promise.resolve(respond(404, 'not found'));
         return Promise.resolve(servedPortion(name, data, contentVersion(), init));
       }
       case 'reject':

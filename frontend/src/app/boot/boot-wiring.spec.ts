@@ -179,9 +179,7 @@ describe('the boot wiring', () => {
     await advance(100);
     await saved;
     // React mounts «Tu cuenta», and its listener of links, after the stage is done.
-    await vi.waitFor(() =>
-      expect(documentListeners.map(([type]) => type)).toContain('hashchange'),
-    );
+    await vi.waitFor(() => expect(documentListeners.map(([type]) => type)).toContain('hashchange'));
   }
 
   it('reloads for an access link opened while the copy is in use without the server', async () => {

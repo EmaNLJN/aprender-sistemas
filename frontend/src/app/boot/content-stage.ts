@@ -15,6 +15,7 @@ import {
 import { createContentGate } from './content-gate';
 import { showCopyNotice } from './copy-notice';
 import { createGateView } from './gate-view';
+import { reloadOnAccessLink } from './reload-on-access-link';
 
 const LOADING_DELAY_MS = 400;
 
@@ -25,6 +26,7 @@ function announceCopySaved(saved: boolean): void {
 function afterPublish(reading: ContentReading): void {
   if (reading.origin === 'offline-copy') {
     showCopyNotice(reading.confirmedAt);
+    reloadOnAccessLink();
     return;
   }
   void contentCopies.write(copyOf(reading)).then(announceCopySaved);
@@ -38,7 +40,7 @@ export const contentGate = createContentGate({
       return bootRead === null ? readSessionForContent(request) : Promise.resolve(bootRead);
     },
     requestAccess: async () => {
-      await attemptBudget.pausedWhile(() =>
+      await attemptBudget.restartAfter(() =>
         signInFromBoot({ presentation: 'page', reason: 'expired' }),
       );
     },

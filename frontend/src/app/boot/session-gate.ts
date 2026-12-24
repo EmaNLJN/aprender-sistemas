@@ -23,22 +23,23 @@ export interface SessionStage extends BootStage {
   readAgain(request: { readonly signal: AbortSignal }): Promise<SessionRead>;
 }
 
-// One request. Its timer does nothing once it has settled: the harness of boot-check runs every
-// queued timer on flush() and never cancels one.
-async function fetchShowingLoading(
-  options: SessionGateOptions,
-  request: { readonly signal: AbortSignal },
-): Promise<SessionOutcome> {
-  let settled = false;
-  const loadingTimer = setTimeout(() => {
-    if (!settled) options.view.showLoading();
-  }, options.loadingDelayMs);
-  try {
-    return await options.fetchSession(request);
-  } finally {
-    settled = true;
-    clearTimeout(loadingTimer);
-  }
+// The wait of the stage, shown when it lasts. A timer of a wait that already stopped does nothing
+// when it fires: the harness of boot-check runs every queued timer on flush() and never cancels one.
+function createLoadingWait({ view, loadingDelayMs }: SessionGateOptions) {
+  let current = 0;
+  return {
+    start(): void {
+      current += 1;
+      const started = current;
+      setTimeout(() => {
+        if (started === current) view.showLoading();
+      }, loadingDelayMs);
+    },
+    stop(): void {
+      current += 1;
+      view.clear();
+    },
+  };
 }
 
 export function createSessionGate(options: SessionGateOptions): SessionStage {
@@ -49,20 +50,25 @@ export function createSessionGate(options: SessionGateOptions): SessionStage {
     return options.requestSignIn(request);
   };
   const shared = {
+    fetchSession: options.fetchSession,
     storeSession: options.storeSession,
     requestSignIn: requestSignInSpendingToken,
     forgetContentCopy: options.forgetContentCopy,
     budget: options.budget,
   };
+  const loading = createLoadingWait(options);
   const readAtBoot = createSessionReader({
     ...shared,
-    fetchSession: (request) => fetchShowingLoading(options, request),
-    requestSignIn: (request) => {
-      options.view.clear();
-      return requestSignInSpendingToken(request);
+    requestSignIn: async (request) => {
+      loading.stop();
+      try {
+        return await requestSignInSpendingToken(request);
+      } finally {
+        loading.start();
+      }
     },
   });
-  const readLater = createSessionReader({ ...shared, fetchSession: options.fetchSession });
+  const readLater = createSessionReader(shared);
   return {
     name: 'sessionStage',
     async run() {
@@ -70,12 +76,13 @@ export function createSessionGate(options: SessionGateOptions): SessionStage {
       options.budget.begin();
       const controller = new AbortController();
       const stopCap = options.budget.onExpired(() => controller.abort());
+      loading.start();
       try {
         read = await readAtBoot({ signal: controller.signal, token });
       } finally {
         stopCap();
+        loading.stop();
       }
-      options.view.clear();
       if (read.kind === 'ready') options.onReady();
     },
     takeRead() {
