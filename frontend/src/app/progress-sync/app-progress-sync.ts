@@ -157,12 +157,12 @@ export function bindWithoutAccount(): void {
   bindProgressStorage({ storage: createMemoryStorage(), persistence: () => 'blocked' });
 }
 
-export async function bootProgressSync(
+// Leaves the space of the account where this document keeps it, with what others left of it.
+function openAccountSpace(
+  environment: ProgressEnvironment,
+  local: EnumerableStorage | null,
   userId: number,
-  environment: ProgressEnvironment = browserEnvironment,
-): Promise<void> {
-  const sync = appProgressSync();
-  const local = environment.localStorage();
+): { readonly mode: StorageMode; readonly tab: EnumerableStorage } {
   const tab = createTabStorage(environment.sessionStorage());
   let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
@@ -170,7 +170,19 @@ export async function bootProgressSync(
     rememberAccount(local, userId);
     mode = takeBackFromTab(tab, local, userId);
   } else forgetRememberedAccount(local);
+  // Another tab may have written the space again: the queue is sent from memory.
+  if (mode === 'shared' && local !== null) mergeSpace(local, tab, userId);
   space = createSpaceStorage(userId, mode === 'browser' && local !== null ? local : tab, tab);
+  return { mode, tab };
+}
+
+export async function bootProgressSync(
+  userId: number,
+  environment: ProgressEnvironment = browserEnvironment,
+): Promise<void> {
+  const sync = appProgressSync();
+  const local = environment.localStorage();
+  const { mode, tab } = openAccountSpace(environment, local, userId);
   bindProgressStorage({
     storage: space,
     persistence: () => {

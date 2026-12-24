@@ -335,6 +335,19 @@ describe('the memory of a shared computer', () => {
     expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
   });
 
+  it('takes what another tab wrote back into the browser, and sends it from memory', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    local.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    local.setItem('taller-v2:7:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(page.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual(['taller-v2:7:cola']);
+  });
+
   it('is the storage of the tab of the browser', () => {
     const tab = createMemoryStorage();
     stubWindow(createMemoryStorage());
