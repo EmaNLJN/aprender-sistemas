@@ -16,10 +16,16 @@ export interface ContentCopy {
   readonly portions: Readonly<Record<PortionName, CopiedPortion>>;
 }
 
+export interface StoredCopy {
+  readonly record: unknown;
+  readonly mark: string | null;
+}
+
+// The mark changes on every clear: a write made with an older one forgets the copy instead.
 export interface ContentCopyStore {
-  read(): Promise<unknown>;
-  write(copy: ContentCopy): Promise<boolean>;
-  clear(): Promise<boolean>;
+  read(): Promise<StoredCopy>;
+  write(copy: ContentCopy, mark: string | null): Promise<boolean>;
+  clear(): Promise<string | null>;
 }
 
 function copiedPortion(name: PortionName, value: unknown): CopiedPortion | null {

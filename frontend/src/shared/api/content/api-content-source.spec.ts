@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../../build/curriculum.json';
 import meta from '../../../../../build/curriculum.meta.json';
 import { createApiContentSource, type SessionRead } from './api-content-source';
+import { copyOf, type ContentCopy } from './content-copy';
 import { ContentLoadError, type ContentFailureKind, type ContentReading } from './content-source';
 import { createFakeContentApi, type FakeAnswer, type FetchCall } from './fake-content-api';
 import { createFakeCopyStore, type FakeCopyStore } from './fake-copy-store';
@@ -72,6 +73,10 @@ function storedCopy(version = OLD): Record<string, unknown> {
       PORTION_NAMES.map((name) => [name, { etag: etagOf(name), data: realPortion(name) }]),
     ),
   };
+}
+
+function storedCopyOf(version: string): ContentCopy {
+  return storedCopy(version) as unknown as ContentCopy;
 }
 
 interface SetupOptions {
@@ -162,7 +167,7 @@ describe('the content source of the API', () => {
     const copies = createFakeCopyStore(storedCopy(OLD));
     const { read } = setup({ copies });
     await read();
-    expect(copies.events).toEqual(['read', 'clear']);
+    expect(copies.events).toEqual(['read', 'read', 'clear']);
     expect(copies.stored()).toBeNull();
   });
 
@@ -489,6 +494,83 @@ describe('the content source of the API', () => {
     const { read } = setup({ sessions: [{ kind: 'unreachable', failure: 'network' }], copies });
     expect((await failureOf(read())).kind).toBe('network');
     expect(copies.events).toEqual(['read', 'clear']);
+  });
+
+  describe('the mark of the copy', () => {
+    async function publishAndSave(
+      reading: ContentReading,
+      copies: FakeCopyStore,
+    ): Promise<boolean> {
+      return copies.write(copyOf(reading), reading.copyMark);
+    }
+
+    it('lets the copy of a server reading be saved', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ version: VERSION });
+    });
+
+    it('lets a confirmed copy be saved again with its new date (FR-015)', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ confirmedAt: NOW.toISOString() });
+    });
+
+    it('does not bring back a confirmed copy that another tab cleared (FR-021)', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const reading = await setup({ copies }).read();
+      await copies.clear();
+      expect(await publishAndSave(reading, copies)).toBe(false);
+      expect(copies.stored()).toBeNull();
+    });
+
+    it('takes the mark before the session, so a clear during that read is seen', async () => {
+      const copies = createFakeCopyStore(storedCopy(VERSION));
+      const { readSession, read } = setup({ copies });
+      readSession.mockImplementation(async () => {
+        await copies.clear();
+        return { kind: 'ready', contentVersion: VERSION };
+      });
+      expect(await publishAndSave(await read(), copies)).toBe(false);
+    });
+
+    it('does not save what was still arriving when another tab signed out', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const { read } = setup({
+        copies,
+        answer: (name) => {
+          if (name === 'guide') void copies.clear();
+          return served(name);
+        },
+      });
+      const reading = await read();
+      expect(await publishAndSave(reading, copies)).toBe(false);
+      expect(copies.stored()).toBeNull();
+    });
+
+    it('saves it when the other tab cleared to publish the same version (FR-022)', async () => {
+      const copies = createFakeCopyStore(storedCopy(OLD));
+      const { read } = setup({
+        copies,
+        answer: (name) => {
+          if (name === 'guide') {
+            void copies.clear().then((mark) => copies.write(storedCopyOf(VERSION), mark));
+          }
+          return served(name);
+        },
+      });
+      const reading = await read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+      expect(copies.stored()).toMatchObject({ confirmedAt: NOW.toISOString() });
+    });
+
+    it('takes the mark that the discard of an unusable copy leaves', async () => {
+      const copies = createFakeCopyStore({ ...storedCopy(OLD), format: 0 });
+      const reading = await setup({ copies }).read();
+      expect(await publishAndSave(reading, copies)).toBe(true);
+    });
   });
 
   it.each([

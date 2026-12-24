@@ -69,6 +69,7 @@ describe('copyOf and readingOf', () => {
       version: VERSION,
       origin: 'server',
       confirmedAt: CONFIRMED_AT,
+      copyMark: null,
       portions: PORTION_NAMES.map((name) => ({
         name,
         version: VERSION,
@@ -82,7 +83,8 @@ describe('copyOf and readingOf', () => {
       etag: 'W/"atlas.go"',
       data: realPortion('atlas.go'),
     });
-    const back = readingOf(copy, 'offline-copy', CONFIRMED_AT);
+    const back = readingOf(copy, 'offline-copy', CONFIRMED_AT, 'mark-1');
+    expect(back.copyMark).toBe('mark-1');
     expect(back.origin).toBe('offline-copy');
     expect(back.portions.map((portion) => portion.name)).toEqual([...PORTION_NAMES]);
     expect(back.portions.find((portion) => portion.name === 'lab.rust')?.data).toBe(

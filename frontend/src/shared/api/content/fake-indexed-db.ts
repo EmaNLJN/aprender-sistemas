@@ -6,6 +6,7 @@ export interface FakeIndexedDb {
   readonly upgrades: string[];
   readonly counts: { opened: number; closed: number };
   failWrites: boolean;
+  throwOnPut: boolean;
 }
 
 interface Handlers {
@@ -15,9 +16,9 @@ interface Handlers {
   onupgradeneeded: (() => void) | null;
 }
 
-interface FakeTransaction {
-  oncomplete: (() => void) | null;
-  onabort: (() => void) | null;
+interface FakeRequest {
+  result: unknown;
+  onsuccess: (() => void) | null;
 }
 
 export function createFakeIndexedDb(open: OpenBehavior = 'answer'): FakeIndexedDb {
@@ -25,35 +26,51 @@ export function createFakeIndexedDb(open: OpenBehavior = 'answer'): FakeIndexedD
   const records = new Map<string, unknown>();
   const upgrades: string[] = [];
   const counts = { opened: 0, closed: 0 };
-
-  const state = { failWrites: false };
+  const failures = { failWrites: false, throwOnPut: false };
+  // Transactions over one store run one after another, as readwrite ones do in a browser.
+  let previous = Promise.resolve();
 
   function transaction(mode: IDBTransactionMode) {
-    const handlers: FakeTransaction = { oncomplete: null, onabort: null };
-    const request = (run: () => unknown) => {
-      const pending = { result: undefined as unknown };
-      queueMicrotask(() => {
-        if (mode === 'readwrite' && state.failWrites) {
-          handlers.onabort?.();
-          return;
-        }
-        pending.result = run();
-        handlers.oncomplete?.();
-      });
-      return pending;
+    const pending: { request: FakeRequest; run: () => unknown }[] = [];
+    let aborted = false;
+    const handlers = {
+      oncomplete: null as (() => void) | null,
+      onabort: null as (() => void) | null,
+      abort() {
+        aborted = true;
+      },
+    };
+    const request = (run: () => unknown): FakeRequest => {
+      const queued: FakeRequest = { result: undefined, onsuccess: null };
+      pending.push({ request: queued, run });
+      return queued;
     };
     const objectStore = () => ({
       get: (key: string) => request(() => records.get(key)),
-      put: (value: unknown, key: string) =>
-        request(() => {
-          records.set(key, structuredClone(value));
-          return key;
-        }),
-      delete: (key: string) =>
-        request(() => {
-          records.delete(key);
-          return undefined;
-        }),
+      put: (value: unknown, key: string) => {
+        if (failures.throwOnPut) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        return request(() => records.set(key, structuredClone(value)));
+      },
+      delete: (key: string) => request(() => records.delete(key)),
+    });
+    previous = previous.then(async () => {
+      const before = new Map(records);
+      for (let next = pending.shift(); next !== undefined && !aborted; next = pending.shift()) {
+        await Promise.resolve();
+        if (mode === 'readwrite' && failures.failWrites) {
+          aborted = true;
+          break;
+        }
+        next.request.result = next.run();
+        next.request.onsuccess?.();
+      }
+      if (!aborted) {
+        handlers.oncomplete?.();
+        return;
+      }
+      records.clear();
+      for (const [key, value] of before) records.set(key, value);
+      handlers.onabort?.();
     });
     return Object.assign(handlers, { objectStore });
   }
@@ -93,16 +110,5 @@ export function createFakeIndexedDb(open: OpenBehavior = 'answer'): FakeIndexedD
     },
   } as unknown as IDBFactory;
 
-  return {
-    factory,
-    records,
-    upgrades,
-    counts,
-    get failWrites() {
-      return state.failWrites;
-    },
-    set failWrites(value: boolean) {
-      state.failWrites = value;
-    },
-  };
+  return Object.assign(failures, { factory, records, upgrades, counts });
 }
