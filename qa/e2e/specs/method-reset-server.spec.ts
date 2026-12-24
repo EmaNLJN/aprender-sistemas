@@ -447,3 +447,121 @@ test('after a reset with no answer, confirming again uses the new epoch and only
   ]);
   await expectProgressDeleted(storage);
 });
+
+const RESET_REPLY: ApiReply = { status: 200, json: { epoch: 2, revision: 1 } };
+// Long enough for the requests that would follow a released reply: nothing on screen announces them.
+const AFTER_RELEASE_MS = 1000;
+
+async function confirmAndGoBack(method: MethodPage, api: ApiDouble, held: ApiRoute): Promise<void> {
+  await confirmWithPassword(method);
+  await expect.poll(() => api.callsTo(held).length).toBe(1);
+  await method.page.goBack();
+  await expect(method.page.locator('#confirm-dialog')).toHaveCount(0);
+}
+
+const BEFORE_THE_RESET: readonly { readonly name: string; route: ApiRoute; reply: ApiReply }[] = [
+  { name: 'the password', route: CONFIRM, reply: { status: 201, json: {} } },
+  {
+    name: 'the epoch read',
+    route: READ,
+    reply: { status: 200, json: { userId: STUDENT.id, epoch: 1, revision: 0, resetAt: null } },
+  },
+];
+
+for (const item of BEFORE_THE_RESET) {
+  test(`going Back while ${item.name} is in flight sends no reset and deletes nothing`, async ({
+    shell,
+    method,
+    storage,
+    api,
+    page,
+  }) => {
+    const release = holdRoute(api, item.route, item.reply);
+    await shell.goto(urls.view('recorrido'));
+    await shell.openFromMenu('metodo');
+    const before = await storage.snapshot();
+    // The broken campaign seeded above already left its load notice in the toast.
+    const loadNotice = await shell.toast.innerText();
+    await confirmAndGoBack(method, api, item.route);
+    release();
+    await page.waitForTimeout(AFTER_RELEASE_MS);
+    expect(api.callsTo(RESET)).toEqual([]);
+    expect(await storage.snapshot()).toEqual(before);
+    await expect(shell.toast).toHaveText(loadNotice);
+  });
+}
+
+for (const [view, eyebrow] of [
+  ['recorrido', 'Tu taller de'],
+  ['laboratorio', 'Laboratorio ·'],
+] as const) {
+  test(`going Back to #${view} with the reset sent deletes on the 200 and leaves the view in the language of the sidebar`, async ({
+    shell,
+    method,
+    storage,
+    api,
+    page,
+  }) => {
+    const release = holdRoute(api, RESET, RESET_REPLY);
+    const main = page.locator('#main');
+    await shell.goto(urls.view(view));
+    await expect(main).toContainText(new RegExp(`${eyebrow} Go`, 'i'));
+    await shell.openFromMenu('metodo');
+    await confirmAndGoBack(method, api, RESET);
+    release();
+    await expect(shell.toast).toHaveText(RESET_DONE);
+    await expectProgressDeleted(storage);
+    await expect(page.locator('#sidebar-language')).toHaveText('RUST');
+    await expect(shell.body).toHaveAttribute('data-language', 'rust');
+    await expect(main).toContainText(new RegExp(`${eyebrow} Rust`, 'i'));
+  });
+}
+
+test('going Back with the reset sent and losing the answer says so in a notice and deletes nothing', async ({
+  shell,
+  method,
+  storage,
+  api,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/net::ERR_FAILED/, 'the lost answer of the reset');
+  const release = holdRoute(api, RESET, { status: 502, abort: true });
+  await shell.goto(urls.view('recorrido'));
+  await shell.openFromMenu('metodo');
+  const before = await storage.snapshot();
+  await confirmAndGoBack(method, api, RESET);
+  release();
+  await expect(shell.toast).toHaveText(RESET_UNKNOWN);
+  expect(await storage.snapshot()).toEqual(before);
+});
+
+test('closing and reopening the confirmation does not cut the wait of a 429 short', async ({
+  shell,
+  method,
+  storage,
+  api,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 429/, 'the daily limit of the reset');
+  api.reply(RESET, failure('too_many_requests', 429, { 'Retry-After': '3600' }));
+  await page.clock.install();
+  await shell.goto(urls.view('metodo'));
+  const before = await storage.snapshot();
+  await confirmWithPassword(method);
+  await expect(method.confirmReset()).toBeDisabled();
+
+  await method.keepProgress().click();
+  await method.resetProgress().click();
+  await method.password.fill(E2E_PASSWORD);
+  await expect(method.confirmReset()).toBeDisabled();
+  await method.password.press('Enter');
+  await page.waitForTimeout(AFTER_RELEASE_MS);
+  expect(progressCalls(api)).toEqual([CONFIRM, READ, RESET]);
+  expect(await storage.snapshot()).toEqual(before);
+
+  await page.clock.fastForward('01:00:01');
+  await expect(method.confirmReset()).toBeEnabled();
+  await method.confirmReset().click();
+  await expect(shell.toast).toHaveText(RESET_DONE);
+});
