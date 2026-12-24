@@ -99,6 +99,11 @@ Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir
 | `signed-out` | tu sesión venció |
 | `error`, `outdated` | el taller no responde |
 | `account-changed` | la sesión cambió de cuenta |
+| `still-writing` | seguiste escribiendo mientras salías |
+| `rejected` | el taller no los aceptó (con uno solo, «no lo aceptó») |
+| `erased` | tu progreso se borró desde otra pestaña o dispositivo |
+
+`rejected` y `erased` son cambios que ya no llegan a la cuenta: lo que se perdió desde un momento dado lo dice `lostSince` (features/progress-sync). El puerto lo mira antes y después del envío, y la pregunta, desde que se abrió. En los dos casos pregunta con `keepable: false`, ofrece la copia sólo si el motor tiene algo para bajar y la salida no sigue sola. Con `still-writing` y `keepable` no hay pregunta: `choose` responde `keep`.
 
 Con otra cuenta en la sesión y lo que quedó en el navegador, no hay pregunta: `choose` responde `keep` y el 409 del cierre ofrece «Recargar» sin descartar nada. En memoria sí la hay, y «Salir sin enviarlos» borra el espacio aunque el cierre reciba el 409.
 

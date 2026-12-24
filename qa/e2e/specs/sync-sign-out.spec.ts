@@ -435,6 +435,102 @@ test('a sign-out that fails with «Tu cuenta» closed opens it again on the erro
   await expect(alert).toBeFocused();
 });
 
+// The changes of the open question never reach the account: they are lost, not sent.
+const LOSSES: ReadonlyArray<{
+  name: string;
+  why: string;
+  issue?: RegExp;
+  lose(api: ApiDouble): void;
+}> = [
+  {
+    name: 'refused by the server',
+    why: '1 cambio no se pudo enviar: el taller no lo aceptó.',
+    lose(api) {
+      api.on(SYNC, (call) => {
+        const batch = call.body as Parameters<ReturnType<ApiDouble['progressOf']>['sync']>[0];
+        const answer = api
+          .progressOf(STUDENT.id)
+          .sync({ ...batch, operations: [] }, api.contentVersion);
+        const results = batch.operations.map(({ id }) => ({
+          id,
+          status: 'rejected',
+          reason: 'out_of_range',
+        }));
+        return { ...answer, json: { ...(answer.json as object), results } };
+      });
+    },
+  },
+  {
+    name: 'erased from another device',
+    why: '1 cambio no se pudo enviar: tu progreso se borró desde otra pestaña o dispositivo.',
+    issue: /status of 409/,
+    lose(api) {
+      api.progressOf(STUDENT.id).reset(1, new Date().toISOString());
+      api.on(SYNC, (call) => answered(api, call));
+    },
+  },
+];
+
+for (const { name, why, issue, lose } of LOSSES) {
+  for (const [computer, stored] of [
+    ['the browser of the student', {}],
+    ['a shared computer', { [SHARED_MODE]: '1' }],
+  ] as const) {
+    test(`the question stays open when the changes are ${name}, on ${computer}`, async ({
+      api,
+      shell,
+      project,
+      account,
+      storage,
+      page,
+      pageIssues,
+    }) => {
+      pageIssues.expectIssue(OFFLINE_ISSUE, 'the sync cannot reach the server');
+      if (issue) pageIssues.expectIssue(issue, 'another epoch');
+      await storage.seedRaw(stored);
+      await leaveWithAChange(api, { shell, project, account });
+
+      lose(api);
+      // Behind the modal question, where no role reaches.
+      await expect(page.locator('.account-progress dd')).toHaveText('Sincronizado con tu cuenta', {
+        timeout: 20_000,
+      });
+
+      await expect(account.question).toContainText(why);
+      await expect(account.questionButton('Conservarlos y salir')).toHaveCount(0);
+      await expect(account.questionButton('Salir sin enviarlos')).toBeVisible();
+      expect(api.callsTo(LOGOUT)).toHaveLength(0);
+    });
+
+    test(`«Salir» asks before closing when what it sends is ${name}, on ${computer}`, async ({
+      api,
+      shell,
+      project,
+      account,
+      storage,
+      pageIssues,
+    }) => {
+      pageIssues.expectIssue(OFFLINE_ISSUE, 'the sync cannot reach the server');
+      if (issue) pageIssues.expectIssue(issue, 'another epoch');
+      await storage.seedRaw(stored);
+      api.on(SYNC, () => OFFLINE);
+      await shell.goto(urls.view('proyecto'));
+      await project.milestone(FIRST).check();
+      await expect.poll(() => api.callsTo(SYNC).length).toBeGreaterThan(0);
+      await account.open();
+      await expect(account.progress).toHaveText('Sin conexión con el taller');
+
+      lose(api);
+      await account.signOut();
+
+      await expect(account.question).toContainText(why);
+      await expect(account.questionButton('Conservarlos y salir')).toHaveCount(0);
+      await expect(account.questionButton('Salir sin enviarlos')).toBeVisible();
+      expect(api.callsTo(LOGOUT)).toHaveLength(0);
+    });
+  }
+}
+
 test('with another account in the session, «Salir sin enviarlos» leaves nothing of the first', async ({
   api,
   shell,

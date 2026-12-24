@@ -6,11 +6,13 @@ const FIRST: SignOutQuestionState = {
   left: { count: 2, reason: 'offline', keepable: true },
   downloadable: false,
   interrupting: false,
+  since: null,
 };
 const SECOND: SignOutQuestionState = {
   left: { count: 5, reason: 'error', keepable: true },
   downloadable: false,
   interrupting: false,
+  since: null,
 };
 
 describe('the question of «Salir» as a promise', () => {

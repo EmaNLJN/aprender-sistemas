@@ -2,6 +2,7 @@ import { sessionStore } from '../../entities/session';
 import {
   createSpaceStorage,
   createTabStorage,
+  lostSince,
   queuedIds,
   type EnumerableStorage,
   type SpaceStorage,
@@ -45,8 +46,12 @@ export function createSignOutPort(
     async flushNow() {
       if (await bootedProgressSync()) {
         const sync = appProgressSync();
+        const before = sync.state.getState();
         const outcome = await sync.flushNow();
-        if (outcome.kind === 'sent') return outcome;
+        if (outcome.kind === 'sent') {
+          const lost = lostSince(before, sync.state.getState());
+          return lost === null ? outcome : { kind: 'left', ...lost, keepable: false };
+        }
         return { ...outcome, keepable: sync.state.getState().mode === 'browser' };
       }
       const userId = account();
