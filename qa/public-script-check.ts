@@ -51,6 +51,7 @@ printf 'docker %s\\n' "$*" >> "$FAKE/calls"
 env > "$FAKE/env.$(grep -c '^docker ' "$FAKE/calls")"
 case "$*" in
   'compose exec -T mysql '*) [ -f "$FAKE/tables" ] || exit 1; cat "$FAKE/tables" ;;
+  'compose exec -T taller wget '*) [ -f "$FAKE/taller-healthy" ] || exit 1 ;;
   'compose exec -T backup backup.sh status') [ -f "$FAKE/backup-status" ] || exit 1; cat "$FAKE/backup-status" ;;
   *' backup once '*) [ ! -f "$FAKE/dump-exit" ] || exit "$(cat "$FAKE/dump-exit")" ;;
   *'restore-checks.log'*) cat >> "$FAKE/restore-checks.log" ;;
@@ -197,6 +198,14 @@ test('it rejects terms not accepted, a recipient that is no public key and a dom
     /TALLER_DOMAIN/,
   );
   assertRefused(createWorkspace({ ACME_CONTACT: 'nobody' }), ['up'], /ACME_CONTACT/);
+});
+
+test('it rejects a contact that could inject an Nginx directive', () => {
+  for (const contact of ['ops', 'ops@example.test;', 'ops{}@example.test', 'o ps@example.test']) {
+    const result = createWorkspace({ ACME_CONTACT: `'${contact}'` }).run(['config']);
+    assert.equal(result.status, 64, contact);
+    assert.match(result.stderr, /ACME_CONTACT tiene que ser un email/);
+  }
 });
 
 test('an unknown command, a surplus argument or a missing env file exit 64', () => {
@@ -364,6 +373,7 @@ test('backup, grants and logs run their one command', () => {
   for (const [args, command] of [
     [['backup'], `${BACKUP} once --reason manual`],
     [['grants'], 'docker compose --profile ops run --rm db-grants'],
+    [['retry-certificate'], 'docker compose restart taller'],
     [['logs'], 'docker compose logs --tail 200'],
     [['logs', 'php'], 'docker compose logs --tail 200 php'],
   ] as const) {
@@ -530,6 +540,22 @@ test('status with no backup and no restoration yet asks for attention', () => {
   assert.equal(result.status, 1);
   assert.match(result.stdout, /Último respaldo: ninguno\./);
   assert.match(result.stdout, /Última restauración probada: ninguna\./);
+});
+
+// After a rejected order the ACME module waits up to a day (research.md, V1): only a restart asks again.
+test('status says that there is no certificate yet, and how to ask for it again', () => {
+  const { workspace } = healthyStack();
+  rmSync(path.join(workspace.root, 'certificate'));
+  rmSync(path.join(workspace.root, 'headers'));
+  workspace.set('taller-healthy', '');
+  const result = workspace.run(['status']);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const [certificate, next] = result.stdout.split('\n');
+  assert.equal(
+    certificate,
+    'Certificado: todavía no hay. Comprobá que el DNS de taller.example.test apunte a esta conexión y corré: sh docker/public.sh retry-certificate',
+  );
+  assert.match(next, /^Último respaldo: /);
 });
 
 test('status exits 2 when the stack does not answer', () => {

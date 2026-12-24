@@ -580,7 +580,7 @@ Cinco supuestos de la spec no se pudieron probar al planificar. Se corren como s
 - **El 301 del 8080 no pisa al desafío:** el módulo lo atiende antes.
 - **El check detecta fallas:** se puso rojo con un autofirmado, con el fallo fuera del registro y con el certificado perdido.
 
-*Para tener en cuenta.* Los reintentos del módulo son a los 60 segundos, 10 minutos, 100 minutos y después cada 24 horas (leído en el código de la 0.4.1; sólo se vio el primero). La ventana ARI de Pebble cubre toda la vida del certificado y el módulo elige un punto al azar: en una corrida renovó justo al vencer y hubo 29 fallos. Por eso el check quita ARI del directorio, y no lo ejercita.
+*Para tener en cuenta.* Si no puede hablar con la autoridad, el módulo reintenta a los 60 segundos, 10 minutos, 100 minutos y después cada 24 horas (leído en el código de la 0.4.1; sólo se vio el primero). **Si la autoridad rechaza la orden, espera hasta 24 horas:** con un nombre que no resolvía hubo un solo intento en 150 segundos, y reiniciar `taller` pidió otro al instante. Es lo que puede pasar al abrir, con el DNS recién creado: `public.sh status` lo dice y `public.sh retry-certificate` lo vuelve a pedir. Let's Encrypt admite 5 validaciones fallidas por hora. Mientras no hay certificado, el 80 responde el 301, el HTTPS corta el apretón de manos y `up --wait` termina bien. La ventana ARI de Pebble cubre toda la vida del certificado y el módulo elige un punto al azar: en una corrida renovó justo al vencer y hubo 29 fallos. Por eso el check quita ARI del directorio, y no lo ejercita.
 
 *Sin medir:* Let's Encrypt real (G2), el build en `arm64` (sólo la firma y el sha256) y ARI con ventanas realistas.
 

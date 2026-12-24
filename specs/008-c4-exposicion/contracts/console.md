@@ -15,6 +15,7 @@
 | `status` | El resumen de abajo |
 | `backup` | `backup once --reason manual` |
 | `grants` | `docker compose --profile ops run --rm db-grants` (las dos fases) |
+| `retry-certificate` | `docker compose restart taller`: vuelve a pedir el certificado. Después de una orden rechazada, el módulo espera hasta 24 horas (V1) |
 | `logs [servicio]` | `docker compose logs --tail 200 [servicio]` |
 | `restore-record <parte> <bytes> <segundos> <resultado>` | Agrega una línea con la fecha de hoy a `/state/restore-checks.log` de `backup-state` (`<parte>` es `completa` o `pitr`) |
 
@@ -31,7 +32,7 @@ Latido: configurado.
 Fallos: ninguno.
 ```
 
-El certificado se pide al puerto 443 del host con el nombre configurado (`openssl s_client`, sin salir a Internet). El respaldo sale de `/state/last-success.json` y `/state/last-failure.json` (`docker compose exec -T backup backup.sh status`). Sale con 1 si al certificado le quedan menos de 15 días, si el último respaldo tiene más de 36 horas, si hay un fallo sin resolver o si la última restauración tiene más de 40 días.
+El certificado se pide al puerto 443 del host con el nombre configurado (`openssl s_client`, sin salir a Internet). El respaldo sale de `/state/last-success.json` y `/state/last-failure.json` (`docker compose exec -T backup backup.sh status`). Si `taller` está sano y todavía no hay certificado, lo dice con el comando para volver a pedirlo y sale con 1. Sale con 1 también si al certificado le quedan menos de 15 días, si el último respaldo tiene más de 36 horas, si hay un fallo sin resolver o si la última restauración tiene más de 40 días.
 
 ## `deploy.sh` con los roles (K)
 

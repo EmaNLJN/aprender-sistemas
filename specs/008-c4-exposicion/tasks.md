@@ -25,7 +25,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 *Parten de S1. Dentro de la onda: T014 antes de la verificación de T018, y T018 antes de T015. T014 y T018 extienden lo que dejó C3c.*
 
 - [x] T009 [P] [US3] Cabeceras en los cuatro bloques de la API, nonce, caché, cierre por CSRF, `connect-src` atado al cliente de Playgrounds y el primer escalón de los límites en `docker/nginx/` y `qa/nginx-headers-check.ts` (FR-013, FR-015, FR-016, FR-021, FR-025, FR-028; plan 2.1)
-- [ ] T010 [US1] La configuración pública y la imagen: plantillas, entrypoint y módulo ACME en `docker/nginx/public/` y `frontend/Dockerfile` (FR-004 a FR-009, FR-012; plan 2.2)
+- [x] T010 [US1] La configuración pública y la imagen: plantillas, entrypoint y módulo ACME en `docker/nginx/public/` y `frontend/Dockerfile` (FR-004 a FR-009, FR-012; plan 2.2)
 - [x] T011 [P] [US3] Sin `vite-plugin-singlefile`, con `codeSplitting: false` y `cssCodeSplit: false`: `frontend/vite.config.ts`, `qa/build-check.ts` (`BOOT_SIZE_LIMIT` 1 500 000 y el HTML bajo 20 000) y `qa/lib/built-page.ts` (FR-020, FR-023; SC-013; plan 3.1)
 - [x] T012 [US3] El nonce en el editor: `frontend/src/shared/lib/csp-nonce.ts` y `create-code-editor.ts` (FR-018; plan 3.2)
 - [x] T013 [US3] La guardia de regresión de la política en `qa/csp-guard-check.ts` (FR-017, FR-019; SC-005; plan 3.3)
@@ -49,7 +49,7 @@ Las ondas, los dueños de archivos, las interfaces y los puntos de sincronizaci�
 *Parten de S2, con F11b y F12a en `master`.*
 
 - [ ] T020 [P] [US1] `backend/api/scripts/public-check.sh`, `docker/compose.public-test.yaml` y `qa/classroom-boot-check.ts` de A3 ampliado: las clases, el nombre único, las cookies, la IP real, los límites, el aula en HTTP/1.1 y en HTTP/2 con la escalera, y TLS (FR-001, FR-004, FR-005, FR-010, FR-012, FR-015, FR-022, FR-024 a FR-028, FR-043; SC-001, SC-003, SC-006, SC-011; plan 7.1)
-- [ ] T021 [P] [US3] El recorrido en Chromium, con las pantallas de F11a, F11b y F12a, y el cierre de sesión por CSRF en un navegador real: `qa/e2e/stack.config.ts`, `qa/e2e/stack/csp-walk.spec.ts` y `qa/lib/api-account.ts` (FR-018, FR-023, FR-025; SC-004; plan 7.2)
+- [x] T021 [P] [US3] El recorrido en Chromium, con las pantallas de F11a, F11b y F12a, y el cierre de sesión por CSRF en un navegador real: `qa/e2e/stack.config.ts`, `qa/e2e/stack/csp-walk.spec.ts` y `qa/lib/api-account.ts` (FR-018, FR-023, FR-025; SC-004; plan 7.2)
 - [ ] T022 [US7] El job `public` de la CI en `.github/workflows/ci.yml` (FR-046; plan 7.3)
 - [ ] T023 [US4] La rotación de registros comprobada en los contenedores, y su medición una semana después de G2 (FR-029; plan 7.4)
 

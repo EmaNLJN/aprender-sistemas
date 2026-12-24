@@ -3,7 +3,7 @@
 # removes volumes and never prints a secret.
 set -eu
 
-usage='uso: sh docker/public.sh config|up|deploy|down|status|backup|grants|logs [servicio]|restore-record <completa|pitr> <bytes> <segundos> <ok|fallo>'
+usage='uso: sh docker/public.sh config|up|deploy|down|status|backup|grants|retry-certificate|logs [servicio]|restore-record <completa|pitr> <bytes> <segundos> <ok|fallo>'
 
 required='TALLER_DOMAIN ACME_CONTACT ACME_ACCEPT_TOS BACKUP_AGE_RECIPIENTS BACKUP_S3_ENDPOINT BACKUP_S3_REGION
   BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY'
@@ -43,7 +43,8 @@ validate() {
   [ -f "$env_file" ] || refuse "no existe el archivo de variables $env_file"
   require TALLER_DOMAIN '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' \
     'TALLER_DOMAIN tiene que ser un nombre en minúsculas, sin esquema ni puerto'
-  require ACME_CONTACT '^[^@[:space:]]+@[^@[:space:]]+$' 'ACME_CONTACT tiene que ser un email'
+  # The same pattern as docker/nginx/public/validate.sh: the value is written into the Nginx configuration.
+  require ACME_CONTACT '^[^][@[:space:];{}"'\''$\]+@[^][@[:space:];{}"'\''$\]+$' 'ACME_CONTACT tiene que ser un email'
   require ACME_ACCEPT_TOS '^yes$' 'falta ACME_ACCEPT_TOS=yes: aceptar los términos de la autoridad es explícito'
   require BACKUP_AGE_RECIPIENTS '^age1[0-9a-z]+(,age1[0-9a-z]+)*$' \
     'BACKUP_AGE_RECIPIENTS lleva claves públicas age1… separadas por comas, sin espacios'
@@ -162,6 +163,18 @@ cannot_query() {
   unreachable=1
 }
 
+# Nginx is up without a certificate until the authority issues the first one. After a rejected order the ACME
+# module waits up to a day, and only a restart asks again.
+explain_no_certificate() {
+  if docker compose exec -T taller wget -q -O /dev/null http://127.0.0.1:8081/healthz 2> /dev/null; then
+    echo "Certificado: todavía no hay. Comprobá que el DNS de $domain apunte a esta conexión y corré: sh docker/public.sh retry-certificate"
+    needs_attention
+    certificate_missing=1
+  else
+    cannot_query 'Certificado'
+  fi
+}
+
 print_certificate() {
   certificate=$(openssl s_client -connect 127.0.0.1:443 -servername "$domain" < /dev/null 2> /dev/null |
     openssl x509 -noout -enddate -issuer 2> /dev/null) || certificate=''
@@ -169,7 +182,7 @@ print_certificate() {
   # shellcheck disable=SC2086 # "Dec  1 12:00:00 2026 GMT"
   set -- $not_after
   if [ $# -lt 4 ] || ! month=$(month_number "$1"); then
-    cannot_query 'Certificado'
+    explain_no_certificate
     return 0
   fi
   day=$(printf '%02d' "$2")
@@ -277,9 +290,10 @@ print_heartbeat() {
 cmd_status() {
   attention=0
   unreachable=0
+  certificate_missing=0
   now=$(date -u +%s)
   print_certificate
-  print_hsts
+  [ "$certificate_missing" = 1 ] || print_hsts
   if backup_status=$(docker compose exec -T backup backup.sh status); then
     print_last_backup
     print_last_restore
@@ -309,7 +323,7 @@ cmd_restore_record() {
 command=$1
 shift
 case "$command" in
-  config | up | deploy | down | status | backup | grants) [ $# -eq 0 ] || refuse_usage ;;
+  config | up | deploy | down | status | backup | grants | retry-certificate) [ $# -eq 0 ] || refuse_usage ;;
   logs) [ $# -le 1 ] || refuse_usage ;;
   restore-record) validate_restore_record "$@" ;;
   *) refuse_usage ;;
@@ -331,6 +345,7 @@ case "$command" in
   status) cmd_status ;;
   backup) backup_run once --reason manual ;;
   grants) docker compose --profile ops run --rm db-grants ;;
+  retry-certificate) docker compose restart taller ;;
   logs) docker compose logs --tail 200 "$@" ;;
   restore-record) cmd_restore_record "$@" ;;
 esac

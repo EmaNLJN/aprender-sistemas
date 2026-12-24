@@ -37,6 +37,7 @@ const webChecks = [
   'versioned-storage-check.ts',
   'nginx-api-blocks-check.ts',
   'nginx-headers-check.ts',
+  'nginx-public-check.ts',
   'route-milestones-check.ts',
   'merge-fixture-check.ts',
   'import-cases-check.ts',
