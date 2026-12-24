@@ -1,5 +1,6 @@
 import { isPlainObject } from '../../lib/is-plain-object';
 import type { ContentCopy, ContentCopyStore, StoredCopy } from './content-copy';
+import { harnessToCarry, withHarness } from './harness-copy';
 
 export const COPY_DATABASE = 'taller-contenido';
 export const COPY_DATABASE_VERSION = 1;
@@ -10,6 +11,10 @@ export const COPY_MARK_KEY = 'marca';
 export interface IndexedDbCopyStoreOptions {
   readonly factory: () => IDBFactory | undefined;
   readonly limitMs: number;
+}
+
+export interface ContentCopyUpdates {
+  update(change: (record: unknown) => ContentCopy | null): Promise<boolean>;
 }
 
 // Every operation settles: with the fallback when the store fails, is missing or does not answer
@@ -63,9 +68,31 @@ function readCopy(store: IDBObjectStore): () => StoredCopy {
   return () => ({ record: record.result ?? null, mark: markOf(mark.result) });
 }
 
+// Reads and writes inside the caller's transaction, so no other write lands in between.
+function rewriteRecord(
+  store: IDBObjectStore,
+  transaction: IDBTransaction,
+  change: (record: unknown) => ContentCopy | null,
+): () => boolean {
+  let wrote = false;
+  const stored = store.get(COPY_KEY);
+  stored.onsuccess = () => {
+    try {
+      const next = change(stored.result ?? null);
+      if (next === null) return;
+      store.put(next, COPY_KEY);
+      wrote = true;
+    } catch {
+      transaction.abort();
+    }
+  };
+  return () => wrote;
+}
+
 function writeCopy(copy: ContentCopy, expected: string | null) {
   return (store: IDBObjectStore, transaction: IDBTransaction): (() => boolean) => {
     let saved = false;
+    let rewritten = (): boolean => false;
     const forgetOtherVersion = (): void => {
       const stored = store.get(COPY_KEY);
       stored.onsuccess = () => {
@@ -79,14 +106,11 @@ function writeCopy(copy: ContentCopy, expected: string | null) {
         forgetOtherVersion();
         return;
       }
-      try {
-        store.put(copy, COPY_KEY);
-        saved = true;
-      } catch {
-        transaction.abort();
-      }
+      rewritten = rewriteRecord(store, transaction, (previous) =>
+        withHarness(copy, harnessToCarry(previous)),
+      );
     };
-    return () => saved;
+    return () => saved || rewritten();
   };
 }
 
@@ -98,7 +122,7 @@ function clearCopy(store: IDBObjectStore): () => string | null {
 export function createIndexedDbCopyStore({
   factory,
   limitMs,
-}: IndexedDbCopyStoreOptions): ContentCopyStore {
+}: IndexedDbCopyStoreOptions): ContentCopyStore & ContentCopyUpdates {
   // Older Safari may leave every operation without an answer: it is waited for only once, until
   // something answers.
   let answers = true;
@@ -152,5 +176,7 @@ export function createIndexedDbCopyStore({
     read: () => run('readonly', readCopy, { record: null, mark: null }),
     write: (copy, mark) => run('readwrite', writeCopy(copy, mark), false),
     clear: () => run('readwrite', clearCopy, null),
+    update: (change) =>
+      run('readwrite', (store, transaction) => rewriteRecord(store, transaction, change), false),
   };
 }

@@ -168,8 +168,8 @@ export interface HarnessHolder {
 export function createHarnessHolder(options: HarnessHolderOptions): HarnessHolder;
 ```
 
-- `update` lee el registro y escribe lo que devuelve `change` en **una** transacción `readwrite`. Si `change` devuelve `null`, no escribe.
-- `afterPublish` (`app/boot/content-stage.ts`) escribe con `update((previous) => withHarness(copyOf(reading), harnessToCarry(previous)))`.
+- `update` lee el registro y escribe lo que devuelve `change` en **una** transacción `readwrite`. Si `change` devuelve `null`, no escribe. No mira la marca: es sólo para sumar la plantilla, y con la copia borrada `change` recibe `null`.
+- `write(copy, mark)`, con la marca vigente, lee en su misma transacción el registro anterior y guarda `withHarness(copy, harnessToCarry(anterior))`. Con la marca cambiada no arrastra nada. `app/boot/content-stage.ts` no cambia.
 - `refresh`:
   - la primera vez lee la plantilla de la copia;
   - pide `GET /api/harness` con `If-None-Match` si conoce un `ETag`;
