@@ -210,6 +210,35 @@ test('R4: a spec and an @x entry are not reported', () => {
   );
 });
 
+const PROGRESS_BACKUP_ASSEMBLY = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+
+test('R4: the progress backup assembly may import the guide, campaign and systems-workshop indexes', () => {
+  assert.deepEqual(
+    findViolations({
+      [PROGRESS_BACKUP_ASSEMBLY]: `
+        import { campaignEngine } from '../../entities/campaign';
+        import { routeStore } from '../../entities/guide';
+        import { systemsEngine } from '../../entities/systems-workshop';`,
+    }),
+    [],
+  );
+});
+
+test('R4: the assembly may not import the exercise index', () => {
+  const violations = findViolations({
+    [PROGRESS_BACKUP_ASSEMBLY]: `import { labStore } from '../../entities/exercise';`,
+  });
+  assert.deepEqual(rulesOf(violations), ['R4']);
+  assert.match(violations[0], /entities\/exercise/);
+});
+
+test('R4: another app file next to the assembly is still reported for the same import', () => {
+  const violations = findViolations({
+    'frontend/src/app/progress-backup/progress-areas.ts': `import { routeStore } from '../../entities/guide';`,
+  });
+  assert.deepEqual(rulesOf(violations), ['R4']);
+});
+
 test('R5: entities, features and shared that import the curriculum JSON are reported', () => {
   const importJson = `import curriculum from '../../../../build/curriculum.json';`;
   const violations = findViolations({
