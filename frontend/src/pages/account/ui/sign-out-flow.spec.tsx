@@ -161,7 +161,72 @@ describe('a «Salir» that failed, once «Tu cuenta» is closed', () => {
   });
 });
 
+const heading = () => screen.getByRole('heading', { name: TITLE });
+
+describe('the question of «Salir» when it interrupts', () => {
+  async function interrupted() {
+    const editor = document.createElement('textarea');
+    document.body.append(editor);
+    const menu = renderMenu();
+    await leaveAndClose(menu);
+    editor.focus();
+    await menu.finishFlush(LEFT);
+    return { menu, editor };
+  }
+
+  afterEach(() => document.querySelectorAll('textarea').forEach((editor) => editor.remove()));
+
+  it('takes the focus on its title, so no key meant for the page answers it', async () => {
+    await interrupted();
+
+    expect(heading()).toHaveFocus();
+  });
+
+  it('gives the focus back where it was', async () => {
+    const { menu, editor } = await interrupted();
+
+    await menu.click('Volver al taller');
+
+    expect(editor).toHaveFocus();
+  });
+
+  it('gives it to «Tu cuenta» when that place is gone', async () => {
+    const { menu, editor } = await interrupted();
+    editor.remove();
+
+    await menu.click('Volver al taller');
+
+    expect(menu.entry()).toHaveFocus();
+  });
+
+  it('does the same over a dialog of «Tu cuenta»', async () => {
+    const menu = renderMenu();
+    await menu.open();
+    await menu.click('Salir');
+    await menu.click('Cambiar la contraseña');
+    const field = screen.getByLabelText('Contraseña actual');
+    field.focus();
+
+    await menu.finishFlush(LEFT);
+    expect(heading()).toHaveFocus();
+    await act(async () => heading().closest('dialog')!.close());
+
+    expect(field).toHaveFocus();
+  });
+});
+
 describe('the question of «Salir» over «Tu cuenta»', () => {
+  it('starts on the way back, after the click on «Salir»', async () => {
+    const menu = renderMenu();
+    await menu.open();
+    await menu.click('Salir');
+
+    await menu.finishFlush(LEFT);
+
+    const asked = screen.getByRole('dialog', { name: TITLE });
+    expect(within(asked).getByRole('button', { name: 'Volver al taller' })).toHaveFocus();
+  });
+
   it('closes without closing «Tu cuenta», and the focus goes back to «Salir»', async () => {
     const menu = renderMenu();
     await menu.open();

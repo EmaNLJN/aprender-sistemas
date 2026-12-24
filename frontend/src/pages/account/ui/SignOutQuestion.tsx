@@ -25,12 +25,15 @@ interface SignOutQuestionProps {
 const SignOutQuestion = ({ question, onAnswer, onDownload }: SignOutQuestionProps) => {
   const backRef = useRef<HTMLButtonElement>(null);
   const reasonId = useId();
-  const { left, downloadable } = question;
-  useEffect(() => backRef.current?.focus(), []);
+  const { left, downloadable, interrupting } = question;
+  useEffect(() => {
+    if (!interrupting) backRef.current?.focus();
+  }, [interrupting]);
   return (
     <AccountSubdialog
       title={SIGN_OUT_QUESTION_TITLE}
       describedBy={reasonId}
+      startOnTitle={interrupting}
       onClose={() => onAnswer('stay')}
     >
       <p id={reasonId}>{unsentChanges(left.count, left.reason)}</p>

@@ -5,10 +5,12 @@ import useSignOutQuestion, { type SignOutQuestionState } from './use-sign-out-qu
 const FIRST: SignOutQuestionState = {
   left: { count: 2, reason: 'offline', keepable: true },
   downloadable: false,
+  interrupting: false,
 };
 const SECOND: SignOutQuestionState = {
   left: { count: 5, reason: 'error', keepable: true },
   downloadable: false,
+  interrupting: false,
 };
 
 describe('the question of «Salir» as a promise', () => {

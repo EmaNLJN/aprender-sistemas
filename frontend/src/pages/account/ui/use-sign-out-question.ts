@@ -4,6 +4,8 @@ import type { SignOutChoice, SignOutLeftover } from '../../../features/sign-in';
 export interface SignOutQuestionState {
   readonly left: SignOutLeftover;
   readonly downloadable: boolean;
+  // It opened away from «Salir», over whatever the person was doing.
+  readonly interrupting: boolean;
 }
 
 export type SignOutAnswer = SignOutChoice | 'stay';

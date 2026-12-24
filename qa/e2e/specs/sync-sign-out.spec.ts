@@ -368,6 +368,43 @@ for (const { computer, stored, choice } of [
   });
 }
 
+test('the question that interrupts takes no key meant for the page, and gives the focus back', async ({
+  api,
+  shell,
+  account,
+  method,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(OFFLINE_ISSUE, 'the sync cannot reach the server');
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.on(SYNC, async () => {
+    await held;
+    return OFFLINE;
+  });
+  await shell.goto(urls.view('metodo'));
+  await method.nextNote.fill('una nota');
+  await account.open();
+  await account.signOut();
+  await account.button('Volver al taller').click();
+  await method.learnedNote.click();
+  await page.keyboard.type('hoy entendí');
+
+  release();
+  const title = account.question.getByRole('heading');
+  await expect(title).toBeFocused();
+  await page.keyboard.type(' el préstamo\n');
+  await expect(account.question).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(account.question).toBeHidden();
+  await expect(method.learnedNote).toBeFocused();
+  expect(api.callsTo(LOGOUT)).toHaveLength(0);
+});
+
 test('a sign-out that fails with «Tu cuenta» closed opens it again on the error', async ({
   api,
   shell,

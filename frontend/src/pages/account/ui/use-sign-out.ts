@@ -65,6 +65,13 @@ function nothingToAsk({ accountMismatch, mode, status, unsentCount }: ProgressSy
   return status === 'synced' && unsentCount === 0;
 }
 
+// Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
+function isAwayFrom(button: HTMLButtonElement | null): boolean {
+  if (button === null) return true;
+  const dialog = document.activeElement?.closest('dialog') ?? null;
+  return dialog !== null && dialog !== button.closest('dialog');
+}
+
 const useSignOut = ({
   userId,
   sync,
@@ -78,6 +85,7 @@ const useSignOut = ({
   const { question, ask, answer } = useSignOutQuestion();
   const engine = useEngineState(sync);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const interruptedRef = useRef(false);
   const [phase, setPhase] = useState<SignOutPhase | null>(null);
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
@@ -94,10 +102,21 @@ const useSignOut = ({
       return Promise.resolve('keep');
     }
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
-    return ask({ left, downloadable });
+    const interrupting = isAwayFrom(buttonRef.current);
+    interruptedRef.current = interrupting;
+    return ask({ left, downloadable, interrupting });
+  };
+
+  // The closing question gave the focus back where it was, unless that place is gone.
+  const focusAfterStaying = (): void => {
+    const restored = interruptedRef.current && document.activeElement !== document.body;
+    if (restored) return;
+    if (buttonRef.current === null) focusWithoutButton();
+    else buttonRef.current.focus();
   };
 
   const leave = useGuardedSubmit(async () => {
+    interruptedRef.current = false;
     setFailure(null);
     const outcome = await signOut({
       client,
@@ -114,8 +133,7 @@ const useSignOut = ({
     if (outcome.kind === 'stayed') {
       // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- a disabled button cannot take the focus
       flushSync(() => setPhase(null));
-      if (buttonRef.current === null) focusWithoutButton();
-      else buttonRef.current.focus();
+      focusAfterStaying();
       return;
     }
     const description = describeFailure(outcome.failure, []);

@@ -17,7 +17,8 @@ function questionAbout(
   left: Partial<SignOutQuestionState['left']> = {},
   downloadable = false,
 ): SignOutQuestionState {
-  return { left: { count: 2, reason: 'offline', keepable: true, ...left }, downloadable };
+  const asked = { count: 2, reason: 'offline', keepable: true, ...left };
+  return { left: asked, downloadable, interrupting: false };
 }
 
 function renderQuestion(question: SignOutQuestionState) {
