@@ -4,6 +4,7 @@ import { SPACE_LIFETIME_MS } from './sync-limits';
 
 export const SPACE_PREFIX = 'taller-v2:';
 export const SHARED_MODE_PREFIX = 'taller-v2-compartida:';
+export const ARCHIVE_PREFIX = 'taller-v1-importado:';
 export const COPY_KEY = 'copia';
 export const QUEUE_KEY = 'cola';
 export const EPOCH_COPY_KEY = 'copia-epoca';
@@ -16,6 +17,11 @@ export interface EnumerableStorage extends StorageLike {
 export interface SpaceStorage extends StorageLike {
   switchBacking(backing: EnumerableStorage): void;
   clear(): void;
+}
+
+// What the import of the v1 kept aside, in clear text: it lives as long as the space does.
+export function archiveKey(userId: number): string {
+  return `${ARCHIVE_PREFIX}${userId}`;
 }
 
 export function spacePrefix(userId: number): string {
@@ -106,8 +112,10 @@ export function createSpaceStorage(
       backings.add(next);
     },
     clear() {
-      for (const used of backings)
+      for (const used of backings) {
         for (const key of keysWithPrefix(used, prefix)) used.removeItem(key);
+        used.removeItem(archiveKey(userId));
+      }
     },
   };
 }
@@ -182,6 +190,7 @@ export function sweepSpaces(
     const prefix = spacePrefix(id);
     if (fateOf(storage, prefix, now) === 'keep') continue;
     for (const key of keysWithPrefix(storage, prefix)) storage.removeItem(key);
+    storage.removeItem(archiveKey(id));
     swept.push(id);
   }
   return swept;

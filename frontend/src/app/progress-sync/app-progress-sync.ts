@@ -8,6 +8,7 @@ import {
   QUEUE_KEY,
   spacePrefix,
   blankSnapshot,
+  archiveKey,
   createMemoryStorage,
   createProgressSync,
   createSpaceStorage,
@@ -172,8 +173,12 @@ function openAccountSpace(
     mode = takeBackFromTab(tab, local, userId);
   } else forgetRememberedAccount(local);
   // Another tab may have written the space again: the queue is sent from memory.
-  if (mode === 'shared' && local !== null) mergeSpace(local, tab, userId);
-  space = createSpaceStorage(userId, mode === 'browser' && local !== null ? local : tab, tab);
+  if (mode === 'shared' && local !== null) {
+    mergeSpace(local, tab, userId);
+    local.removeItem(archiveKey(userId));
+  }
+  const initial = mode === 'browser' && local !== null ? local : tab;
+  space = createSpaceStorage(userId, initial, tab, ...(local === null ? [] : [local]));
   return { mode, tab };
 }
 

@@ -379,6 +379,29 @@ describe('the memory of a shared computer', () => {
     expect(keysWithPrefix(local, 'taller-v2:')).toEqual(['taller-v2:7:cola']);
   });
 
+  it('leaves no archive of the imported v1 in the browser', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    local.setItem('taller-v1-importado:41', '{"format":1,"imports":[]}');
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local));
+
+    expect(local.getItem('taller-v1-importado:41')).toBeNull();
+  });
+
+  it('clears at «Salir» what another tab wrote in the browser meanwhile', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    const page = await newDocument();
+    await page.bootProgressSync(41, environmentWith(local));
+    local.setItem('taller-v1-importado:41', '{"format":1,"imports":[]}');
+
+    page.appProgressSync().afterSignOut('discard');
+
+    expect(local.getItem('taller-v1-importado:41')).toBeNull();
+  });
+
   it('is the storage of the tab of the browser', () => {
     const tab = createMemoryStorage();
     stubWindow(createMemoryStorage());

@@ -79,13 +79,16 @@ describe('sweepSpaces (FR-069)', () => {
       'taller-v2:41:cola': queueText(0, NOW),
       'taller-v2-compartida:7': '1',
       'taller-v1-importado:7': '{}',
+      'taller-v1-importado:41': '{}',
+      'taller-v1-importado-marca': '{"userId":7}',
       'taller-learning-v1': '{}',
     });
     expect(sweepSpaces(storage, 41, NOW)).toEqual([7]);
     expect(keysWithPrefix(storage, '')).toEqual([
       'taller-v2:41:cola',
       'taller-v2-compartida:7',
-      'taller-v1-importado:7',
+      'taller-v1-importado:41',
+      'taller-v1-importado-marca',
       'taller-learning-v1',
     ]);
   });
@@ -277,5 +280,18 @@ describe('mergeSpace', () => {
 
     expect(mergeSpace(tab, full, 41)).toBe(false);
     expect(queuedIds(tab)).toEqual(['kept']);
+  });
+});
+
+describe('the archive of the imported v1', () => {
+  it('goes away with the space of its account, wherever it was written', () => {
+    const tab = createMemoryStorage();
+    const local = createMemoryStorage();
+    local.setItem('taller-v1-importado:41', '{}');
+    local.setItem('taller-v1-importado:7', '{}');
+
+    createSpaceStorage(41, tab, local).clear();
+
+    expect(keysWithPrefix(local, '')).toEqual(['taller-v1-importado:7']);
   });
 });
