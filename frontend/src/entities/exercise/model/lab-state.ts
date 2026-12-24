@@ -1,3 +1,4 @@
+import type { LabResultV1 } from './lab-result';
 import type { LabRecord } from './merge-record';
 import { mergeRecord } from './merge-record';
 import { testPassed } from './passing-evidence';
@@ -28,7 +29,7 @@ function isFiniteNumber(value: unknown): value is number {
   return Number.isFinite(value);
 }
 
-export function sanitizeResult(result: RawObject, exercise: Exercise) {
+export function sanitizeResult(result: RawObject, exercise: Exercise): LabResultV1 {
   const tests = exercise.tests.map((test) => ({
     id: test.id,
     passed: testPassed(result, test.id),

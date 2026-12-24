@@ -1,5 +1,5 @@
 import { LEVEL_IDS, type LevelId } from '../../../shared/config/levels';
-import type { LabTestOutcome } from './lab-result';
+import type { LabResultV1, LabTestOutcome } from './lab-result';
 import type { LabRecord } from './merge-record';
 import type { Exercise } from './types';
 
@@ -10,13 +10,6 @@ export const REFLECTION_MINIMUM = 40;
 
 interface ExpectedTests {
   tests: readonly { id: string }[];
-}
-
-interface StoredResult {
-  code?: unknown;
-  success?: unknown;
-  customTest?: unknown;
-  tests?: readonly LabTestOutcome[];
 }
 
 export function levelOf(exercise: Pick<Exercise, 'level' | 'stage'>): LevelId {
@@ -55,7 +48,7 @@ export function normalizeCustomTest(raw: unknown): string {
 }
 
 export function isResultCurrent(exercise: Pick<Exercise, 'starter'>, record: LabRecord): boolean {
-  const result = record.result as StoredResult | undefined;
+  const result = record.result as LabResultV1 | undefined;
   if (!result) return false;
   return (
     result.code === draftOf(exercise, record) &&
@@ -75,7 +68,7 @@ export function isReflectionSolved(
   exercise: ExpectedTests & Pick<Exercise, 'starter'>,
   record: LabRecord,
 ): boolean {
-  const result = record.result as StoredResult | undefined;
+  const result = record.result as LabResultV1 | undefined;
   if (!result?.success || !isResultCurrent(exercise, record)) return false;
   const outcomes = result.tests ?? [];
   return exercise.tests.every((test) =>
