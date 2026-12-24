@@ -31,6 +31,19 @@ Una revisión encontró pérdidas de datos en el código que dicta este plan. Lo
 - **Limpieza y respaldos.** `clear()` recorre todos los respaldos usados y un espacio con sólo la copia de una época también vence.
 - **Avisos y salidas.** Descartar la copia no cierra el aviso, una cuenta deshabilitada no es «otra cuenta», y una respuesta posterior a «Salir» no escribe.
 
+## Correcciones del 2026-12-24
+
+La implementación de las unidades 3 a 5 encontró estos casos. Los fragmentos de abajo quedan como estaban; manda el código.
+
+- **Los campos de texto siguen al almacén.** El editor, la reflexión, el caso propio y la nota de Sistemas mostraban el texto con el que se abrieron: si llegaba una fila más nueva, la tecla siguiente la pisaba con el texto viejo.
+- **Las preferencias** (lenguaje, minutos y ejercicio elegido) se aplican sólo al arrancar. A mitad de la sesión cambiaban la barra y no la vista.
+- **Lo que pierde una fusión se ve enseguida:** después de cada respuesta se proyectan, desde la copia, los campos que salieron de la cola, salvo los rechazados.
+- **Los intentos:** el motor pide novedades cuando el laboratorio guarda un resultado que numeró el servidor. Sin eso, la revisión mostraba la cuenta anterior.
+- **«Borrar todo».** `beginOwnReset()` reemplaza a `withoutEnqueuing()`: lo escrito mientras el servidor contesta se encola, y sólo queda afuera el borrado local, que empieza con su sí.
+- **«Salir».** `discard` es sólo la decisión de la persona. Con todo enviado se usa `keep`, que con la cola vacía limpia el espacio y no pierde lo escrito mientras viajaba el cierre.
+- **La marca del v1** guarda los `importId` que pudieron llegar al servidor, y se borra sólo si todos recibieron una negativa segura. Si no entra uno más, queda permanente.
+- **La etapa** muestra «Cargando tu progreso…» a los 400 ms, y `resume()` corre sólo cuando la sesión publica la cuenta de nuevo.
+
 ## Summary
 
 D1c es la tercera parte de D1: la mecánica del cliente. El enfoque, con sus razones en research-d1c.md:

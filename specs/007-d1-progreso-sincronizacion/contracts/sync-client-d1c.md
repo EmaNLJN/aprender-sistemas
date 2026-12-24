@@ -147,7 +147,7 @@ export interface ProgressSync {
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
 | `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
-| `afterSignOut('keep')` | Deja la cola y la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días) | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
+| `afterSignOut('keep')` | Con algo en la cola, la deja con la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días). Con la cola vacía no hay nada que conservar: limpia como `discard` | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
 | `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |
 | `downloadEpochCopy()` | Devuelve el archivo con la copia de la época, o `null` | No la borra |
@@ -219,11 +219,11 @@ export function useSignOutProgress(): SignOutProgress | null;
 **El orden** (el de F13, «El orden de "Salir"»):
 
 1. con `progress`, `onPhase?.('sending')` (F13: «Enviando tus cambios…») y `await progress.flushNow()`;
-2. si quedó algo: con `choose`, su respuesta (`stay` termina en `{kind: 'stayed'}` sin cerrar nada); sin `choose`, `keep`. Si no quedó nada, `discard` (FR-068: «si la envió, limpia el espacio»);
+2. si quedó algo: con `choose`, su respuesta (`stay` termina en `{kind: 'stayed'}` sin cerrar nada); sin `choose`, `keep`. Si no quedó nada, también `keep`, que con la cola vacía limpia el espacio (FR-068) y no borra lo que se haya escrito mientras viajaba el cierre. `discard` sale sólo de la respuesta de la persona;
 3. `onPhase?.('leaving')` (F13: «Saliendo…») y `POST /api/auth/logout`; si falla, `{kind: 'failed'}` y nada se descartó;
 4. con el 204, el 401 o el 403 `account_disabled`: `progress.afterSignOut(choice)`, después `forgetContentCopy()`, y `{kind: 'signed-out'}`.
 
-`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` lo provee con el motor de D1c. D1c no pasa `choose` ni `onPhase` y no cambia ningún texto de «Salir»: los pasa F13 cuando dibuja la espera, la pregunta y su nota (F13 FR-030 a FR-034). En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
+`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` lo provee con el motor de D1c. D1c no pasa `choose` ni `onPhase`: los pasa F13 cuando dibuja la espera y la pregunta (F13 FR-030 a FR-033). La nota junto al botón ya es la de F13 (FR-034), porque la de F11a deja de ser cierta con D1c. En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
 
 ## 6. El armado de `app/progress-backup` con D1c
 
