@@ -1,0 +1,131 @@
+.button.danger {
+  background: #a83928;
+  border-color: #a83928;
+}
+.method-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 22px;
+}
+.method-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 25px;
+  min-width: 0;
+}
+.method-panel h2 {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  margin-bottom: 17px;
+}
+.method-panel p,
+.method-panel li {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.routine {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 17px;
+}
+.routine li {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+.routine-time {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  flex-shrink: 0;
+  min-width: 32px;
+}
+.routine strong {
+  color: var(--ink);
+  font-weight: 550;
+}
+.routine-note {
+  margin: 22px 0 0;
+}
+.notes-panel {
+  margin-top: 24px;
+}
+.notes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.notes-grid textarea {
+  display: block;
+  width: 100%;
+  min-height: 160px;
+  resize: vertical;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.tutor-prompt {
+  white-space: pre-wrap;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+.source-list {
+  padding: 0;
+  list-style: none;
+}
+.source-list li {
+  border-bottom: 1px solid var(--line);
+  padding: 13px 0;
+  font-size: 12px;
+}
+.source-list a {
+  color: var(--accent);
+  font-weight: 550;
+}
+.source-list p {
+  font-size: 11px;
+  margin: 4px 0 0;
+}
+.data-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.data-explainer {
+  font-size: 11px !important;
+  margin-top: 17px !important;
+}
+@media (max-width: 1150px) {
+  .method-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 590px) {
+  .notes-grid {
+    grid-template-columns: 1fr;
+  }
+  .method-panel {
+    padding: 21px;
+  }
+  .method-grid {
+    gap: 16px;
+  }
+}
+@media print {
+  .data-actions {
+    display: none;
+  }
+}

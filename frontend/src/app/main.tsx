@@ -2,6 +2,7 @@ import '../../styles.css';
 import '../pages/route/ui/route.css';
 import '../pages/library/ui/library.css';
 import '../pages/project/ui/project.css';
+import '../pages/method/ui/method.css';
 import '../pages/lab/ui/lab.css';
 import '../pages/lab/ui/lab-page.css';
 import '../pages/atlas/ui/atlas.css';

@@ -147,7 +147,8 @@ El motivo está en el comentario de la regla: los checks empaquetan cada fuente 
 
 | Falla | Rechazo |
 | --- | --- |
-| `network`, `unexpected`, o una respuesta 5xx (incluidos el 502 y el 504 de Nginx y el 503 `content_not_imported`) | General: «No pudimos borrar tu progreso: el taller no responde. No se borró nada; probá de nuevo más tarde.» (L6) |
+| `network`, `unexpected`, o una respuesta 5xx (incluidos el 502 y el 504 de Nginx y el 503 `content_not_imported`) en `confirm-password` o en el `GET` | General: «No pudimos borrar tu progreso: el taller no responde. No se borró nada; probá de nuevo más tarde.» (L6) |
+| Lo mismo, o un 2xx que no sea 200, en el reset (`mayHaveHappened`) | General: «No sabemos si se llegó a borrar tu progreso de la cuenta: el taller no respondió. En este navegador no se borró nada; probá de nuevo para terminar.» (2026-12-24: el servidor pudo haber borrado, así que L6 sería falso) |
 | 409 `epoch_mismatch` | General: el texto de L5 |
 | 422 `auth_failed` y 423 `password_confirmation_required` | En el campo: el mensaje del servidor (L2; ver la decisión 1 del informe) |
 | 409 `client_outdated` y 403 `account_disabled` | General, con «Recargar» |
@@ -488,3 +489,31 @@ El 2026-10-28 (noche) el plan se corrigió contra el código que F11a fijó al i
 - **A3** cambia el doble (`contentVersion` como campo), `qa/lib/sources.ts` (sin `__CONTENT_VERSION__`) y `content-server.ts`. La «Rama A3» del plan dice qué hace F8 en cada caso.
 - **F7b** deja `window.TallerLab` en `frontend/src/app/legacy/lab-api.ts`; «Borrar todo» sigue por ahí.
 - **Las trampas del barrido de estilo computado** de F5 (TR-13) quedan anotadas en T021 y en quickstart.md, §3.
+
+## Línea base de la implementación (T001, 2026-12-24)
+
+**La base:** `master` en `97102fe`, con F3 a F7b, F9, F11a, F11b, F12a, A3, A4 y C4 entregados. Método es la única vista que sigue en `frontend/app.js`.
+
+| Medida | Valor |
+| --- | --- |
+| Tamaño del arranque según `qa/build-check.ts` (HTML, módulo y hoja) | 1 334 023 caracteres; el tope es 1 500 000 |
+| `import.meta` e `import(` en el módulo de `dist/assets/` | 3 y 0 |
+| Avisos de `npm run lint` | 30; `render()` de `app.js` está en 16 y `syncLinkedLanguage()` en 11 |
+| `app-shell-check`, `boot-check` y `load-order-check` | 57 y 43 escenarios; 31 imports, 22 restricciones de orden y 3 de etapas |
+| Vitest y E2E | 2442 y 563 |
+
+**Las detecciones:** B1 a B12 están todas. Valen las ramas F5, F9, A3 y F7b del plan. B1 ya llama a `syncShell`. `TallerRoute` está congelado, pero ninguno de los cuatro adaptadores que espía «borrar todo» lo está.
+
+**Lo que cambió desde que se escribió el plan:**
+
+- **C4 separó el HTML de su código:** no hay más documento autónomo. Donde el plan mide `dist/index.html`, vale el tamaño del arranque de `build-check`, y `import.meta` se cuenta en `dist/assets/*.js`. La CSP rechaza un `<style>` creado por un script (`qa/csp-guard-check.ts`).
+- **`frontend/src/pages/systems/session.ts` no existe:** T009 lo crea (Rama F5).
+- **`render()` no sube:** el montaje de Método reemplaza al ternario que dibujaba `renderMethod()`.
+- **F11b dejó `features/confirm-password`:** la confirmación de «Borrar todo» la usa si su contrato alcanza (T017 y T018).
+
+**Las comparaciones y la verificación a mano (T020 y T021, 2026-12-24):**
+
+- **El CSS:** 0 declaraciones perdidas y una nueva, `.routine-note`. El barrido de estilo calculado, en tres estados, seis anchos, pantalla e impresión y con movimiento reducido, dio 0 diferencias en 3,4 millones de valores.
+- **El DOM:** el de `renderMethod()` y el de la página son iguales, salvo los `data-*` del shell, el texto de la bitácora dentro del campo y `#import-file`, que ahora vive en la página.
+- **El archivo exportado:** los mismos bytes, según `method-files.spec.ts`, escrita contra la vista anterior.
+- **Contra la API real:** una contraseña equivocada da 422 y no cambia nada local ni la época; la correcta da 201, 200 y 200, la época pasa de 1 a 2 y recién ahí se borra lo local.

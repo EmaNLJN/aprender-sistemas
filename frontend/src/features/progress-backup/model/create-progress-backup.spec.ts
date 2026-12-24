@@ -143,7 +143,7 @@ function buildRig(scripts: Partial<Record<AreaKey, AreaScript>> = {}): Rig {
         if (all[key].failApply) throw new Error(all[key].failApply);
         return all[key].applyResult;
       }),
-    reset: () => settle(all[key], events, `${key}:reset`, () => all[key].resetResult),
+    reset: () => settle(all[key], events, `${key}:reset`, () => all[key].resetResult as boolean),
     backups: () => all[key].backups ?? [],
   });
 
@@ -524,11 +524,6 @@ describe.each([
       expect(rig.sessionEvents).toEqual(['first', 'second']);
     },
   );
-
-  it('does not count an undefined result as a failure', async () => {
-    const rig = rigWith({ lab: undefined, campaign: undefined });
-    expect(await rig.backup.resetAll()).toEqual({ notice: RESET_SUCCESS });
-  });
 
   it('ignores the confirmation', async () => {
     const withPassword = await rigWith().backup.resetAll({ password: 'x' });

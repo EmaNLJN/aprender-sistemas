@@ -1,29 +1,17 @@
 // Contrato entre app.js y los adaptadores `window.Taller*`: la lista única de métodos
-// que app.js invoca de cada uno (verificada leyendo app.js: render, init, reinicio,
-// exportación, importación en dos fases y respaldos). El DOM falso de app-shell-check se
-// construye desde acá y boot-check comprueba que los adaptadores reales publiquen
+// que app.js invoca de cada uno (verificada leyendo app.js: init y render). El DOM
+// falso de app-shell-check se construye desde acá y boot-check comprueba que los adaptadores reales publiquen
 // exactamente estos métodos; si app.js empieza a usar otro, se agrega acá y ambos checks lo exigen.
 export const APP_ADAPTER_METHODS = {
-  TallerLab: [
-    'init',
-    'mount',
-    'unmount',
-    'getExercises',
-    'exportState',
-    'planImport',
-    'applyImport',
-    'reset',
-    'loadWarning',
-    'backups',
-  ],
+  TallerLab: ['init', 'mount', 'unmount', 'getExercises', 'exportState', 'loadWarning'],
   TallerAtlas: ['mount', 'unmount'],
-  TallerRoute: ['mount', 'unmount', 'resetTimer'],
+  TallerMethodPage: ['mount', 'unmount'],
+  TallerRoute: ['mount', 'unmount'],
   TallerLibrary: ['mount', 'unmount'],
   TallerProjectPage: ['mount', 'unmount'],
-  TallerCampaign: ['refresh', 'sync', 'mount', 'unmount'],
-  TallerSystems: ['init', 'sync', 'mount', 'unmount', 'resetSimulations'],
-  TallerCampaignEngine: ['init', 'exportState', 'planImport', 'applyImport', 'reset', 'backups'],
-  TallerSystemsEngine: ['exportState', 'planImport', 'applyImport', 'reset', 'backups'],
+  TallerCampaign: ['refresh', 'mount', 'unmount'],
+  TallerSystems: ['init', 'mount', 'unmount'],
+  TallerCampaignEngine: ['init'],
 } as const;
 
 export type AdapterName = keyof typeof APP_ADAPTER_METHODS;

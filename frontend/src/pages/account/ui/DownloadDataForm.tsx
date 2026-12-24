@@ -13,7 +13,7 @@ import { exportAccountData } from '../api/account-endpoints';
 import { useAccountContext } from '../model/account-context';
 import AccountFailureNotice from './AccountFailureNotice';
 import useAccountFailure from './use-account-failure';
-import useUnmountSignal from './use-unmount-signal';
+import useUnmountSignal from '../../../shared/lib/use-unmount-signal';
 
 interface DownloadValues {
   password: string;

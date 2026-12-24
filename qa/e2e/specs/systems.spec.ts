@@ -526,8 +526,7 @@ test('«Borrar todo» resets the simulations and the seals and keeps the family 
   await expect(systems.seal('Modelo explorado')).toHaveClass(/earned/);
 
   await shell.openFromMenu('metodo');
-  await method.resetProgress().click();
-  await method.confirmReset().click();
+  await method.resetEverything();
   await expect(shell.toast).toHaveText('Progreso reiniciado. Un nuevo comienzo.');
 
   await shell.openFromMenu('sistemas');

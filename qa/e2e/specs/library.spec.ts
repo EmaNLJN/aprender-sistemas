@@ -432,16 +432,16 @@ test.describe('(i) where the filters live', () => {
   test('«Borrar todo» keeps the filters and the library shows the blank progress', async ({
     shell,
     library,
+    method,
     storage,
-    page,
   }) => {
     await storage.seed({ 'taller-learning-v1': frozenProgress['taller-learning-v1'] });
     await shell.goto(urls.view('biblioteca'));
     await library.chooseLanguage('Rust');
 
     await shell.openFromMenu('metodo');
-    await page.getByRole('button', { name: 'Borrar mi progreso' }).click();
-    await page.getByRole('button', { name: 'Borrar todo' }).click();
+    await method.resetEverything();
+    await expect(shell.toast).toHaveText('Progreso reiniciado. Un nuevo comienzo.');
     await shell.openFromMenu('biblioteca');
 
     await expect(library.languageFilter).toHaveValue('rust');

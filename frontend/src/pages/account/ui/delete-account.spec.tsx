@@ -81,9 +81,9 @@ describe('deleting the account', () => {
       'Se borra tu cuenta con todo lo que guardó en el servidor: el progreso, los intentos, el código y las importaciones. No se puede deshacer.',
     );
     expect(dialog).toHaveTextContent(
-      'No es «Borrar todo» de Método, que sólo borra el progreso de este navegador.',
+      'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta.',
     );
-    expect(dialog).toHaveTextContent('Ese progreso no se borra con la cuenta.');
+    expect(dialog).toHaveTextContent('El progreso de este navegador no se borra con la cuenta.');
     expect(
       screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
     ).not.toBeChecked();
@@ -123,7 +123,7 @@ describe('deleting the account', () => {
     expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-required', 'true');
     const dialog = screen.getByRole('dialog', { name: 'Borrar tu cuenta' });
     expect(dialog).toHaveAccessibleDescription(
-      /^Se borra tu cuenta con todo lo que guardó.*Ese progreso no se borra con la cuenta\.$/,
+      /^Se borra tu cuenta con todo lo que guardó.*El progreso de este navegador no se borra con la cuenta\.$/,
     );
   });
 
@@ -355,7 +355,7 @@ describe('deleting the account', () => {
     expect(fireEvent.keyDown(document.body, { key: 'Tab' })).toBe(true);
     held.release();
     await screen.findByRole('status');
-    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
+    await waitFor(() => expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true));
   });
 
   it('reloads on its own when the dialog went away before the deletion was accepted', async () => {

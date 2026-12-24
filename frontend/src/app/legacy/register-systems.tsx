@@ -8,7 +8,6 @@ import type {
 } from '../../entities/systems-workshop';
 import {
   SystemsPage,
-  resetSimulations,
   type SystemsModelRegistry,
   type SystemsWorkshopView,
 } from '../../pages/systems';
@@ -29,10 +28,8 @@ type Toast = (message: string) => void;
 
 interface TallerSystemsAdapter {
   init(): SystemsInitResult;
-  sync(): SystemsSyncResult;
   mount(host: HTMLElement | null, lang: string, toast: Toast): void;
   unmount(): void;
-  resetSimulations(): void;
 }
 
 declare global {
@@ -65,10 +62,6 @@ function workshops(): SystemsWorkshop[] {
 
 function refresh(): SystemsSyncResult {
   return engine.refreshFromLab(lab().exportState());
-}
-
-function sync(): SystemsSyncResult {
-  return engine.syncLab(lab().exportState());
 }
 
 function init(): SystemsInitResult {
@@ -111,8 +104,6 @@ function mount(host: HTMLElement | null, lang: string, toast: Toast): void {
 
 window.TallerSystems = {
   init,
-  sync,
   mount,
   unmount,
-  resetSimulations,
 };

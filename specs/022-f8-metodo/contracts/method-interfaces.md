@@ -4,6 +4,14 @@
 
 Las rutas son relativas a `frontend/src/`, salvo que digan otra cosa. Un slice se importa por su `index.ts`, y una tarea que cambia una firma cambia este contrato en el mismo commit. Lo de F11a sale de su contrato (`specs/015-f11-acceso-cuenta/contracts/front-interfaces.md`) y, desde la enmienda del 2026-10-28 (noche), de su código implementado (`impl-f11a`, `a7b3c71d`); se usa tal cual.
 
+> **Lo que quedó distinto al implementar (2026-12-24).** Manda el código; el resto de este contrato vale.
+>
+> - `ResetConfirmation` lleva `signal?: AbortSignal`: la confirmación la aborta al desmontarse, y el paso del servidor la mira antes de leer la época y antes de pedir el reset. Después de pedirlo ya no se corta.
+> - Sólo un 200 con una `epoch` válida confirma el reset. Si la respuesta se pierde, el rechazo es `RESET_UNKNOWN`, que no afirma que no se borró nada.
+> - `appProgressBackup()` devuelve `ProgressBackup`: `AppProgressBackup` y `registerSessionReset` no existen, porque F9 ya había portado el temporizador. `createProgressAreas` recibe el laboratorio y los motores importados: no lee `window`, y `LegacyProgressWindow` y `LegacyLabProgress` no existen.
+> - `window.TallerMethodPage.mount` recibe `redraw` como cuarto argumento, para volver a dibujar la vista abierta si el reset termina cuando el alumno ya salió de Método.
+> - `loadAppShell` usa `runModuleEntry`, que ya existía: no hay `runEntry`.
+
 ## 1. `features/progress-backup`: lo que suma Q1
 
 ```ts

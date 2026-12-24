@@ -23,11 +23,13 @@ const APP = 'frontend/app.js';
 const LAB = 'frontend/src/app/legacy/register-lab.tsx';
 const STYLES = 'frontend/styles.css';
 const ROUTE_STYLES = 'frontend/src/pages/route/ui/route.css';
+const METHOD_STYLES = 'frontend/src/pages/method/ui/method.css';
 const LAB_STYLES = 'frontend/src/pages/lab/ui/lab.css';
 const ATLAS = 'frontend/src/app/legacy/register-atlas.tsx';
 const ROUTE = 'frontend/src/app/legacy/register-route.tsx';
 const LIBRARY = 'frontend/src/app/legacy/register-library.tsx';
 const PROJECT_PAGE = 'frontend/src/app/legacy/register-project-page.tsx';
+const METHOD_PAGE = 'frontend/src/app/legacy/register-method-page.tsx';
 const CAMPAIGN_ADAPTER = CAMPAIGN_ADAPTER_SOURCE;
 const CAMPAIGN_ENGINE = 'frontend/src/app/legacy/register-campaign-engine.ts';
 const SYSTEMS_UI = 'frontend/src/app/legacy/register-systems.tsx';
@@ -42,8 +44,7 @@ const SYSTEMS_CATALOGS = SYSTEMS_DOMAINS;
 const BEFORE_APP_REASONS: Record<string, string> = {
   [LAB]:
     'render() de app.js llama a window.TallerLab.mount(); app.js también usa getExercises() en syncLinkedLanguage()',
-  [CAMPAIGN_ADAPTER]:
-    'render() de app.js llama a window.TallerCampaign.refresh() y mount(), y el respaldo a sync()',
+  [CAMPAIGN_ADAPTER]: 'render() de app.js llama a window.TallerCampaign.refresh() y mount()',
   [CAMPAIGN_ENGINE]: 'startApp() inicializa el motor con window.TallerCampaignEngine.init()',
   [SYSTEMS_UI]: 'app.js llama a window.TallerSystems?.init() al cargar y a mount() en render()',
   [CATALOGS]:
@@ -56,6 +57,8 @@ const BEFORE_APP_REASONS: Record<string, string> = {
     'render() de app.js llama a window.TallerLibrary.mount() sin guarda opcional en la vista biblioteca',
   [PROJECT_PAGE]:
     'render() de app.js llama a window.TallerProjectPage.unmount() y mount() sin guarda opcional',
+  [METHOD_PAGE]:
+    'render() de app.js llama a window.TallerMethodPage.unmount() y mount() sin guarda opcional',
 };
 
 const CONSTRAINTS: Constraint[] = [
@@ -90,6 +93,12 @@ const CONSTRAINTS: Constraint[] = [
     'route.css holds rules that left styles.css: it goes after it to keep the cascade',
   ],
   [ROUTE_STYLES, LAB_STYLES, 'the route rules lived in styles.css, which loads before lab.css'],
+  [
+    STYLES,
+    METHOD_STYLES,
+    'method.css holds rules that left styles.css: it goes after it to keep the cascade',
+  ],
+  [METHOD_STYLES, LAB_STYLES, 'the method rules lived in styles.css, which loads before lab.css'],
 ];
 
 const STAGE_CONSTRAINTS: Constraint[] = [
@@ -126,7 +135,7 @@ function normalizeImport(specifier: string, entryDirectory: string): string {
 const IMPORT_STATEMENT = /^\s*import\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm;
 const CHAIN_ENTRY = /^\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]\s*\),?\s*$/gm;
 const BOOT_STAGES = /runBoot\(\s*\[([^\]]*)\]/;
-const START_CALL = /^[ \t]*startApp\(\);?[ \t]*$/gm;
+const START_CALL = /^[ \t]*startApp\([^)]*\);?[ \t]*$/gm;
 
 function readStyles(source: string, entryDirectory: string): string[] {
   return [...source.matchAll(IMPORT_STATEMENT)]

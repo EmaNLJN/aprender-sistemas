@@ -55,4 +55,10 @@ describe('importing the singletons', () => {
     expect(systems.systemsEngine.changes.getState()).toEqual({ revision: 0 });
     expect(counter).toEqual({ windowReads: 0, storageAccesses: 0 });
   });
+
+  it('importing the progress backup assembly does not touch localStorage', async () => {
+    const assembly = await import('./progress-backup/app-progress-backup');
+    expect(typeof assembly.appProgressBackup).toBe('function');
+    expect(counter.storageAccesses).toBe(0);
+  });
 });

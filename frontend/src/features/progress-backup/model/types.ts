@@ -19,7 +19,7 @@ export interface SectionArea {
   exportState(): unknown;
   planImport(raw: unknown): SectionPlan;
   applyImport(plan: SectionPlan): MaybePromise<unknown>;
-  reset(): MaybePromise<boolean | undefined>;
+  reset(): MaybePromise<boolean>;
   backups(): BackupEntry[];
 }
 
@@ -38,6 +38,7 @@ export interface ProgressBackupOptions {
   guide: GuideData;
   areas: ProgressAreas;
   sessionResets: readonly (() => void)[];
+  serverReset?: ServerReset;
 }
 
 export interface ProgressFile {
@@ -66,7 +67,27 @@ export interface ProgressNotice {
 
 export interface ResetConfirmation {
   password: string;
+  readonly signal?: AbortSignal;
 }
+
+export interface ResetRefusal {
+  readonly passwordMessages: readonly string[];
+  readonly generalMessages: readonly string[];
+  readonly retryAfterSeconds: number | null;
+  readonly offerReload: boolean;
+  readonly clearPassword: boolean;
+}
+
+export type ServerResetResult =
+  { readonly confirmed: true } | { readonly confirmed: false; readonly refusal: ResetRefusal };
+
+export type ServerReset = (confirmation: ResetConfirmation) => Promise<ServerResetResult>;
+
+export interface ResetRefused {
+  readonly refusal: ResetRefusal;
+}
+
+export type ResetOutcome = ProgressNotice | ResetRefused;
 
 export interface ProgressBackup {
   exportProgress(): ProgressFile;
@@ -74,5 +95,5 @@ export interface ProgressBackup {
   readBackup(key: string): ProgressFile | undefined;
   planImport(text: string): ProgressImportPlan;
   applyImport(plan: ProgressImportPlan): Promise<ProgressNotice>;
-  resetAll(confirmation?: ResetConfirmation): Promise<ProgressNotice>;
+  resetAll(confirmation?: ResetConfirmation): Promise<ResetOutcome>;
 }

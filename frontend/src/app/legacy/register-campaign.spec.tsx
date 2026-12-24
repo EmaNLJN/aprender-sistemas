@@ -6,7 +6,7 @@ import masterStorage from '../../../../qa/fixtures/progress-master-2a278ad-stora
 import type { CampaignConfig, CampaignLabState } from '../../entities/campaign';
 import type { StorageLike } from '../../shared/lib/versioned-storage';
 
-const METHODS = ['mount', 'refresh', 'sync', 'unmount'];
+const METHODS = ['mount', 'refresh', 'unmount'];
 const MASTER_LAB = JSON.parse(masterStorage['taller-laboratorio-v1']);
 const EXERCISES = [
   ...curriculum.lab.rust,
@@ -91,7 +91,7 @@ afterEach(() => {
 });
 
 describe('the campaign adapter', () => {
-  it('publishes exactly the four methods that app.js uses', async () => {
+  it('publishes exactly the three methods that app.js uses', async () => {
     await loadAdapter();
 
     expect(Object.keys(window.TallerCampaign).sort()).toEqual(METHODS);

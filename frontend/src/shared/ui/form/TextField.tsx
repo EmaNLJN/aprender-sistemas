@@ -10,6 +10,7 @@ interface TextFieldProps {
   readonly hint?: string;
   readonly required?: boolean;
   readonly adornment?: ReactNode;
+  readonly readOnly?: boolean;
 }
 
 const TextField = ({
@@ -21,6 +22,7 @@ const TextField = ({
   hint,
   required = false,
   adornment,
+  readOnly,
 }: TextFieldProps) => {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -43,6 +45,7 @@ const TextField = ({
           aria-required={required || undefined}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy || undefined}
+          readOnly={readOnly}
           {...registration}
         />
         {adornment}

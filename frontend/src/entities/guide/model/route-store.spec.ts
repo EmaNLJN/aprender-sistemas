@@ -140,6 +140,20 @@ describe('the revision of the route store', () => {
     expect(storedRoute(storage).favorites).toEqual(['go-tour']);
   });
 
+  it('keeps the imported state in memory when the storage rejects the write', () => {
+    const storage = memoryStorage({ [KEY]: savedRoute({ favorites: ['rustlings'] }) });
+    const store = openStore({
+      ...storage,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    });
+    const imported = JSON.parse(savedRoute({ favorites: ['go-tour'], minutes: 45 }));
+    expect(store.applyImport({ state: imported, lossy: false })).toBe(false);
+    expect(store.getProgress()).toMatchObject({ favorites: ['go-tour'], minutes: 45 });
+    expect(storedRoute(storage).favorites).toEqual(['rustlings']);
+  });
+
   it('rises by one on reset, which blanks the state and removes every key', () => {
     const storage = memoryStorage({ [KEY]: savedRoute({ favorites: ['ghost-resource'] }) });
     const store = openStore(storage);

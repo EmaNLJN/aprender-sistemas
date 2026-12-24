@@ -5,8 +5,7 @@
  * Cubre lo que los checks por módulo no ven: que cada adaptador real publique los
  * métodos que app.js consume (qa/lib/app-adapters.ts), que la app arranque, que cada
  * vista se pueda navegar por hash y que «Borrar todo» termine. Un adaptador al que le
- * falta un método (unmount, resetSimulations, reset...) rompe el arranque o deja el
- * reinicio a medias, y ningún check con adaptadores falsos lo detecta.
+ * falta un método rompe el arranque, y ningún check con adaptadores falsos lo detecta.
  *
  * Límite: el DOM falso no parsea HTML ni calcula layout; sólo se verifica que renderizar
  * no lance y que las vistas dejen contenido, no su aspecto.
@@ -32,7 +31,7 @@ import {
 } from './lib/content-server.ts';
 import { curriculumDocument } from './lib/content-document.ts';
 import { FakeText, type FakeElement, type FakeNode } from './lib/fake-dom.ts';
-import { CAMPAIGN_ADAPTER_SOURCE, type AppShellModule } from './lib/legacy-sources.ts';
+import { CAMPAIGN_ADAPTER_SOURCE } from './lib/legacy-sources.ts';
 import { bundleApp, runSource } from './lib/sources.ts';
 
 const ENTRY = 'frontend/src/app/main.tsx';
@@ -60,6 +59,45 @@ async function bootApp(initialStorage: Record<string, string> = {}): Promise<Boo
   return harness;
 }
 
+const APP_SHELL = 'frontend/app.js';
+const PROGRESS_BACKUP = 'frontend/src/app/progress-backup/app-progress-backup.ts';
+const LAB_API = 'frontend/src/app/legacy/lab-api.ts';
+
+interface ExposedProgressBackup {
+  resetAll(confirmation: { password: string }): Promise<{ notice?: string }>;
+  exportProgress(): { text: string };
+  planImport(text: string): unknown;
+  applyImport(plan: unknown): Promise<{ notice: string }>;
+}
+
+interface ExposedApp {
+  startApp(progressBackup: ExposedProgressBackup): void;
+  appProgressBackup(): ExposedProgressBackup;
+  labApi: Record<string, unknown>;
+}
+
+function exposed<T>(harness: BootHarness): T {
+  return harness.context['__QA_EXPOSED__'] as T;
+}
+
+async function bootExposingBackup(): Promise<{
+  harness: BootHarness;
+  backup: ExposedProgressBackup;
+  stores: Record<string, unknown>;
+}> {
+  const harness = createBootHarness({ fetch: createContentServer().fetch });
+  const bundle = await bundleApp(ENTRY, { expose: [PROGRESS_BACKUP, LAB_API] });
+  vm.runInContext(bundle, harness.context, { filename: ENTRY });
+  await harness.flush();
+  const { appProgressBackup, labApi } = exposed<ExposedApp>(harness);
+  const stores = {
+    labApi,
+    TallerCampaignEngine: harness.context['TallerCampaignEngine'],
+    TallerSystemsEngine: harness.context['TallerSystemsEngine'],
+  };
+  return { harness, backup: appProgressBackup(), stores };
+}
+
 let passed = 0;
 let failed = 0;
 async function test(name: string, run: () => Promise<void> | void): Promise<void> {
@@ -85,12 +123,11 @@ await test('adaptadores: cada window.Taller* real publica los métodos que consu
   assert.deepEqual(missingAdapterMethods(context), []);
 });
 
-await test('TallerCampaign publishes exactly the four methods that app.js uses', async () => {
+await test('TallerCampaign publishes exactly the three methods that app.js uses', async () => {
   const { context } = await boot();
   assert.deepEqual(Object.keys(context.TallerCampaign as object).sort(), [
     'mount',
     'refresh',
-    'sync',
     'unmount',
   ]);
 });
@@ -103,6 +140,7 @@ const REACT_VIEWS: ReadonlySet<string> = new Set([
   'campana',
   'biblioteca',
   'laboratorio',
+  'metodo',
 ]);
 
 function mountedText(node: FakeNode): string {
@@ -145,41 +183,63 @@ await test('navegación: cada vista se renderiza por hash sin lanzar', async () 
 
 const STORAGE_KEY = 'taller-learning-v1';
 const BACKUP_KEY = 'taller-learning-v1:respaldo';
-const RESET_METHODS = [
-  ['TallerLab', 'reset'],
+const STORE_RESET_METHODS = [
+  ['labApi', 'reset'],
   ['TallerCampaignEngine', 'reset'],
   ['TallerSystemsEngine', 'reset'],
-  ['TallerSystems', 'resetSimulations'],
-  ['TallerRoute', 'resetTimer'],
 ] as const;
 
-await test('borrar todo: confirm-reset reinicia cada adaptador y deja el recorrido en blanco', async () => {
-  const harness = await bootApp();
+await test('resetting everything resets each store and leaves a blank route', async () => {
+  const { harness, backup, stores } = await bootExposingBackup();
   const progress = { version: 1, completed: ['rust-ownership'], favorites: ['rustlings'] };
   harness.storage.set(STORAGE_KEY, JSON.stringify(progress));
   harness.storage.set(BACKUP_KEY, 'copia anterior');
   const reset: string[] = [];
-  for (const [adapter, method] of RESET_METHODS) {
-    const target = harness.context[adapter] as Record<string, (...args: unknown[]) => unknown>;
+  for (const [adapter, method] of STORE_RESET_METHODS) {
+    const target = stores[adapter] as Record<string, (...args: unknown[]) => unknown>;
     const original = target[method];
-    // Si falta, no se espía: el clic falla con el `not a function` real de app.js.
     if (!original) continue;
-    const spy = (...args: unknown[]) => (reset.push(`${adapter}.${method}`), original(...args));
-    if (Object.isFrozen(target))
-      harness.context[adapter] = Object.freeze({ ...target, [method]: spy });
-    else target[method] = spy;
+    target[method] = (...args) => (reset.push(`${adapter}.${method}`), original(...args));
   }
-  await harness.elements['confirm-reset']?.dispatch('click');
+  const { notice } = await backup.resetAll({ password: 'contraseña de prueba' });
   await harness.flush();
   assert.deepEqual(harness.errors, []);
   assert.deepEqual(
     reset,
-    RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
+    STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
   );
   assert.equal(harness.storage.has(BACKUP_KEY), false);
-  const saved = JSON.parse(harness.storage.get(STORAGE_KEY) ?? 'null') as { completed: string[] };
-  assert.deepEqual(saved.completed, []);
-  assert.equal(harness.elements['toast']?.textContent, 'Progreso reiniciado. Un nuevo comienzo.');
+  const exported = JSON.parse(backup.exportProgress().text) as { completed: string[] };
+  assert.deepEqual(exported.completed, []);
+  assert.equal(notice, 'Progreso reiniciado. Un nuevo comienzo.');
+});
+
+await test('resetting everything makes the three requests before the first local reset', async () => {
+  const { harness, backup, stores } = await bootExposingBackup();
+  const events: string[] = [];
+  const realFetch = harness.context['fetch'] as (
+    url: string,
+    init?: { method?: string },
+  ) => Promise<unknown>;
+  harness.context['fetch'] = (url: string, init?: { method?: string }) => {
+    if (url.startsWith('/api/progress') || url === '/api/auth/confirm-password') {
+      events.push(`${init?.method ?? 'GET'} ${url}`);
+    }
+    return realFetch(url, init);
+  };
+  for (const [adapter, method] of STORE_RESET_METHODS) {
+    const target = stores[adapter] as Record<string, (...args: unknown[]) => unknown>;
+    const original = target[method];
+    if (!original) continue;
+    target[method] = (...args) => (events.push(`${adapter}.${method}`), original(...args));
+  }
+  await backup.resetAll({ password: 'contraseña de prueba' });
+  assert.deepEqual(events, [
+    'POST /api/auth/confirm-password',
+    'GET /api/progress',
+    'POST /api/progress/reset',
+    ...STORE_RESET_METHODS.map(([adapter, method]) => `${adapter}.${method}`),
+  ]);
 });
 
 // Las cuatro claves que escribió master 2a278ad: contrato congelado de compatibilidad.
@@ -281,22 +341,16 @@ const FROZEN_EXPORTS = [
 
 for (const file of FROZEN_EXPORTS) {
   await test(`importación: ${file} se combina sin omisiones con los adaptadores reales`, async () => {
-    const harness = await bootApp();
-    const text = readFileSync(file, 'utf8');
-    const input = harness.elements['import-file'];
-    assert.ok(input);
-    input.files = [{ size: text.length, text: () => Promise.resolve(text) }];
-    await input.dispatch('change');
+    const { harness, backup } = await bootExposingBackup();
+    const plan = backup.planImport(readFileSync(file, 'utf8'));
+    const { notice } = await backup.applyImport(plan);
     await harness.flush();
     assert.deepEqual(harness.errors, []);
-    assert.equal(
-      harness.elements['toast']?.textContent,
-      'Copia importada y combinada con tu avance actual.',
-    );
+    assert.equal(notice, 'Copia importada y combinada con tu avance actual.');
   });
 }
 
-const LEGACY_SOURCES = ['frontend/app.js', 'frontend/src/app/legacy/lab-api.ts'];
+const LEGACY_SOURCES = ['frontend/app.js', LAB_API];
 const REACT_ADAPTERS = [CAMPAIGN_ADAPTER_SOURCE, 'frontend/src/app/legacy/register-lab.tsx'];
 
 await test('each legacy source evaluated alone neither throws nor touches the storage', async () => {
@@ -326,16 +380,19 @@ interface GuideWithBrokenTitle {
 
 interface UnstartedApp {
   harness: BootHarness;
-  startApp: AppShellModule['startApp'];
+  startApp(): void;
 }
 
 async function evaluateWithoutStartCall(options: HarnessOptions = {}): Promise<UnstartedApp> {
   const harness = createBootHarness({ fetch: createContentServer().fetch, ...options });
-  vm.runInContext(await bundleApp(ENTRY, { withoutStartCall: true }), harness.context, {
-    filename: ENTRY,
+  const bundle = await bundleApp(ENTRY, {
+    withoutStartCall: true,
+    expose: [APP_SHELL, PROGRESS_BACKUP],
   });
+  vm.runInContext(bundle, harness.context, { filename: ENTRY });
   await harness.flush();
-  return { harness, startApp: harness.context['deferredStartApp'] as AppShellModule['startApp'] };
+  const app = exposed<ExposedApp>(harness);
+  return { harness, startApp: () => app.startApp(app.appProgressBackup()) };
 }
 
 await test('main.tsx without its call evaluates quietly and leaves #main empty', async () => {

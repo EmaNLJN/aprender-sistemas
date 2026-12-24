@@ -34,20 +34,43 @@ export function loadGuideContent(context: vm.Context): void {
   runAdapter(context, CATALOGS_SOURCE);
 }
 
+export interface ShellProgressBackup {
+  exportProgress(): { fileName: string; text: string };
+}
+
 export interface AppShellRouteStore {
-  getProgress(): { favorites: string[]; completed: string[] };
+  getProgress(): {
+    language: 'rust' | 'go';
+    favorites: string[];
+    completed: string[];
+    notes: Record<'rust' | 'go', { learned: string; next: string }>;
+  };
   save(): boolean;
+  reset(): boolean;
   toggleMark(collection: 'completed' | 'milestones' | 'favorites', id: string): boolean;
 }
 
 export interface AppShellModule {
-  startApp(): void;
+  startApp(progressBackup: ShellProgressBackup): void;
   routeStore: AppShellRouteStore;
+  createProgressBackup(options: {
+    guide: unknown;
+    areas: unknown;
+    sessionResets: readonly (() => void)[];
+  }): ShellProgressBackup;
+  createProgressAreas(sources: {
+    route: unknown;
+    lab: unknown;
+    campaign: unknown;
+    systems: unknown;
+  }): unknown;
 }
 
 const APP_SHELL_ENTRY = [
   `export { startApp } from './${APP_SHELL_SOURCE}';`,
   "export { routeStore } from './frontend/src/entities/guide';",
+  "export { createProgressBackup } from './frontend/src/features/progress-backup';",
+  "export { createProgressAreas } from './frontend/src/app/progress-backup/progress-areas';",
 ].join('\n');
 
 export function loadAppShell(context: vm.Context): AppShellModule {

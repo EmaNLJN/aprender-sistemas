@@ -1,10 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
-import type {
-  CampaignLabState,
-  CampaignLanguage,
-  RefreshResult,
-  SyncLabResult,
-} from '../../entities/campaign';
+import type { CampaignLabState, CampaignLanguage, RefreshResult } from '../../entities/campaign';
 import {
   CampaignPage,
   createCampaignSession,
@@ -22,7 +17,6 @@ declare global {
       mount: typeof mount;
       unmount: typeof unmount;
       refresh: typeof refresh;
-      sync: typeof sync;
     }>;
   }
 }
@@ -35,10 +29,6 @@ let root: Root | null = null;
 
 function refresh(): RefreshResult {
   return engine.refreshFromLab(lab().exportState());
-}
-
-function sync(): SyncLabResult {
-  return engine.syncLab(lab().exportState());
 }
 
 function missionContentFor(
@@ -91,4 +81,4 @@ function mount(
   );
 }
 
-window.TallerCampaign = Object.freeze({ mount, unmount, refresh, sync });
+window.TallerCampaign = Object.freeze({ mount, unmount, refresh });

@@ -41,6 +41,7 @@
 ## Phase 4: User Story 1 - Mi progreso de hoy llega a mi cuenta sin perder nada (Priority: P1)
 
 - [ ] T019 [US1] El armado de `progress-backup` con D1c (`frontend/src/app/progress-backup/with-progress-sync.ts`)
+  - **Requisito (revisión de F8, 2026-12-24).** Dos «Borrar todo» de la misma pestaña se pueden solapar: el alumno sale de Método con el primero enviado, vuelve y confirma otro. Uno da 200 y el otro 409, y el último aviso dice «No se borró nada de este navegador» cuando esta pestaña acaba de borrar. `exclusive` tiene que rechazar el segundo también si el primero empezó en una página que ya se desmontó.
 
 ## Phase 5: User Story 3 - En una computadora compartida no se mezclan las cuentas (Priority: P1)
 

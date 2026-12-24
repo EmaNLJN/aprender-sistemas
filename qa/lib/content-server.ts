@@ -57,6 +57,7 @@ export interface FakeResponse {
 
 export interface FetchInit {
   signal?: AbortSignal;
+  method?: string;
   headers?: Record<string, string>;
 }
 
@@ -86,6 +87,19 @@ function respond(status: number, body: string, headers: Record<string, string> =
     json: async () => JSON.parse(body) as unknown,
   };
 }
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+function jsonResponse(status: number, body: unknown): FakeResponse {
+  return respond(status, JSON.stringify(body), JSON_HEADERS);
+}
+
+const PROGRESS_API: Readonly<Record<string, () => FakeResponse>> = {
+  'POST /api/auth/confirm-password': () => jsonResponse(201, {}),
+  'GET /api/progress': () =>
+    jsonResponse(200, { userId: ACCOUNT.id, epoch: 1, revision: 0, resetAt: null }),
+  'POST /api/progress/reset': () => jsonResponse(200, { epoch: 2, revision: 1 }),
+};
 
 function hangUntilAborted(init: FetchInit | undefined): Promise<FakeResponse> {
   return new Promise((_resolve, reject) => {
@@ -198,6 +212,9 @@ export function createContentServer(
     sessionRequests,
     order,
     fetch(url, init) {
+      const route = `${init?.method ?? 'GET'} ${url}`;
+      const answer = PROGRESS_API[route];
+      if (answer !== undefined) return Promise.resolve(answer());
       order.push(url);
       const count = counts.get(url) ?? 0;
       counts.set(url, count + 1);

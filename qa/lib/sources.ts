@@ -21,11 +21,12 @@ const appCache = new Map<string, string>();
 const moduleCache = new Map<string, string>();
 
 const MODULE_GLOBAL_NAME = '__sourceModule';
-const START_CALL_STATEMENT = /^[ \t]*startApp\(\);?[ \t]*$/gm;
-const DEFERRED_START = 'globalThis.deferredStartApp = startApp;';
+const START_CALL_STATEMENT = /^[ \t]*startApp\([^)]*\);?[ \t]*$/gm;
+const EXPOSED_GLOBAL = '__QA_EXPOSED__';
 
 export interface AppBundleOptions {
   withoutStartCall?: boolean;
+  expose?: readonly string[];
 }
 
 function buildOptions(relativePath: string, options: esbuild.BuildOptions): esbuild.BuildOptions {
@@ -108,13 +109,26 @@ function stripStartCall(): esbuild.Plugin {
     name: 'strip-start-call',
     setup(pluginBuild) {
       pluginBuild.onLoad({ filter: APP_SOURCE }, async (args) => ({
-        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(
-          START_CALL_STATEMENT,
-          DEFERRED_START,
-        ),
+        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(START_CALL_STATEMENT, ''),
         loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts',
       }));
     },
+  };
+}
+
+function exposingEntry(relativePath: string, exposed: readonly string[]): esbuild.BuildOptions {
+  const lines = [
+    `import ${JSON.stringify(path.join(repoRoot, relativePath))};`,
+    ...exposed.map((module) => `export * from ${JSON.stringify(path.join(repoRoot, module))};`),
+  ];
+  return {
+    stdin: {
+      contents: lines.join('\n'),
+      resolveDir: repoRoot,
+      loader: 'ts',
+      sourcefile: `exposing:${relativePath}`,
+    },
+    globalName: EXPOSED_GLOBAL,
   };
 }
 
@@ -123,10 +137,12 @@ export async function bundleApp(
   options: AppBundleOptions = {},
 ): Promise<string> {
   const withoutStartCall = options.withoutStartCall ?? false;
-  const key = `${relativePath}|withoutStartCall=${withoutStartCall}`;
+  const exposed = options.expose ?? [];
+  const key = `${relativePath}|withoutStartCall=${withoutStartCall}|expose=${exposed.join(',')}`;
   const cached = appCache.get(key);
   if (cached !== undefined) return cached;
   const text = await buildWithPlugins(relativePath, {
+    ...(exposed.length > 0 ? exposingEntry(relativePath, exposed) : {}),
     ...(withoutStartCall ? { plugins: [stripStartCall()] } : {}),
     format: 'iife',
     platform: 'browser',

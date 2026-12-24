@@ -17,7 +17,7 @@ import AccountFailureNotice from './AccountFailureNotice';
 import { UNDERSTOOD_REQUIRED } from './account-texts';
 import IrreversibleField from './IrreversibleField';
 import useAccountFailure from './use-account-failure';
-import useUnmountSignal from './use-unmount-signal';
+import useUnmountSignal from '../../../shared/lib/use-unmount-signal';
 
 interface DeleteValues {
   password: string;
