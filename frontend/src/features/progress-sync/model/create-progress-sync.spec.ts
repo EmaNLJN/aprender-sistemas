@@ -3017,3 +3017,34 @@ describe('Review Focus', () => {
     expect(second.snapshot.lab.records['rust-77'].reflection).toBe('Del contenido nuevo');
   });
 });
+
+describe('«Salir» while something new is written', () => {
+  function writingDuringEachSend(
+    setup: Awaited<ReturnType<typeof booted>>,
+    times: number,
+    sent = 0,
+  ): void {
+    if (sent === times) return;
+    setup.network.sends.push((envelope) => {
+      markStep(setup.local, `rust-meanwhile-${sent}`);
+      writingDuringEachSend(setup, times, sent + 1);
+      return upToDate(envelope);
+    });
+  }
+
+  it('goes on sending while what was waiting keeps leaving', async () => {
+    const setup = await booted();
+    writingDuringEachSend(setup, 1);
+    markStep(setup.local, 'rust-1-1');
+    expect(await setup.engine.flushNow()).toEqual({ kind: 'sent' });
+    expect(setup.network.calls.sends).toHaveLength(2);
+  });
+
+  it('gives up after a few more requests when the writing does not stop', async () => {
+    const setup = await booted();
+    writingDuringEachSend(setup, 50);
+    markStep(setup.local, 'rust-1-1');
+    expect(await setup.engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+    expect(setup.network.calls.sends).toHaveLength(6);
+  });
+});

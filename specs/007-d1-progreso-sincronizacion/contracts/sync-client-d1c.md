@@ -147,7 +147,7 @@ export interface ProgressSync {
 
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
-| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
+| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo. Sigue mientras cada pedido saque algo de lo que esperaba, aunque entretanto se escriba; salido lo que había al llamarla, hace a lo sumo 5 pedidos más por lo nuevo | No cierra la sesión ni toca el espacio |
 | `afterSignOut('keep')` | Con algo en la cola, la deja con la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días). Con la cola vacía no hay nada que conservar: limpia como `discard` | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
 | `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |

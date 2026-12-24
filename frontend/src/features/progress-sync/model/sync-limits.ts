@@ -23,3 +23,5 @@ export const PHOTO_WAIT_WITH_COPY_MS = 3_000;
 export const PHOTO_WAIT_WITHOUT_COPY_MS = 10_000;
 export const SPACE_LIFETIME_MS = 2_592_000_000;
 export const CLOCK_SKEW_WARNING_MS = 120_000;
+// How many more requests «Salir» makes for what keeps being typed after it was pressed.
+export const SIGN_OUT_EXTRA_REQUESTS = 5;
