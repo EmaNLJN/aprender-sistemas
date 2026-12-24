@@ -20,6 +20,7 @@ import {
   sweepSpaces,
   type EnumerableStorage,
   type ProgressSyncEngine,
+  type SpaceStorage,
   type StorageMode,
   type V1Keys,
   type V1Parsers,
@@ -176,6 +177,26 @@ function openAccountSpace(
   return { mode, tab };
 }
 
+function chooseSharedComputer(
+  local: EnumerableStorage,
+  account: {
+    readonly space: SpaceStorage;
+    readonly tab: EnumerableStorage;
+    readonly userId: number;
+  },
+): void {
+  const save = (): void => local.setItem(sharedModeKey(account.userId), '1');
+  try {
+    save();
+  } catch {
+    // A full browser: the space goes to the memory of the tab first, which makes room.
+    account.space.switchBacking(account.tab);
+    mergeSpace(local, account.tab, account.userId);
+    save();
+  }
+  forgetRememberedAccount(local);
+}
+
 export async function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,
@@ -204,12 +225,9 @@ export async function bootProgressSync(
     },
     createMemory: () => tab,
     rememberSharedMode(shared) {
-      if (!shared) {
-        local?.removeItem(sharedModeKey(userId));
-        return;
-      }
-      local?.setItem(sharedModeKey(userId), '1');
-      forgetRememberedAccount(local);
+      if (local === null) return;
+      if (shared) chooseSharedComputer(local, { space, tab, userId });
+      else local.removeItem(sharedModeKey(userId));
     },
   });
   sync.start();

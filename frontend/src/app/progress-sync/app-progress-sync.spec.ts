@@ -335,6 +335,37 @@ describe('the memory of a shared computer', () => {
     expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
   });
 
+  it('can be turned on with the browser full, without losing what was not sent', async () => {
+    const items = createMemoryStorage();
+    // No room for one more key while the space of the account is there.
+    const local: EnumerableStorage = {
+      get length() {
+        return items.length;
+      },
+      key: (index) => items.key(index),
+      getItem: (key) => items.getItem(key),
+      removeItem: (key) => items.removeItem(key),
+      setItem(key, value) {
+        const isChoice = key === 'taller-v2-compartida:41';
+        if (isChoice && keysWithPrefix(items, 'taller-v2:41:').length > 0)
+          throw new Error('QuotaExceededError');
+        items.setItem(key, value);
+      },
+    };
+    const tab = createMemoryStorage();
+    local.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+
+    await first.appProgressSync().enterSharedMode();
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(local.getItem('taller-v2-compartida:41')).toBe('1');
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
   it('takes what another tab wrote back into the browser, and sends it from memory', async () => {
     const local = createMemoryStorage();
     local.setItem('taller-v2-compartida:41', '1');
