@@ -67,5 +67,6 @@ function mount(
   );
 }
 
-const adapter = { ...labApi, mount, unmount };
+const { init, loadWarning, getExercises, exportState } = labApi;
+const adapter = { init, loadWarning, getExercises, exportState, mount, unmount };
 window.TallerLab = adapter;

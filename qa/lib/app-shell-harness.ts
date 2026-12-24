@@ -275,9 +275,9 @@ function progressBackupFor(harness: Harness, shell: AppShellModule): ShellProgre
     guide: context['GUIDE_DATA'],
     areas: shell.createProgressAreas({
       route: shell.routeStore,
+      lab: context['TallerLab'],
       campaign: context['TallerCampaignEngine'],
       systems: context['TallerSystemsEngine'],
-      legacy: () => context,
     }),
     sessionResets: [],
   });

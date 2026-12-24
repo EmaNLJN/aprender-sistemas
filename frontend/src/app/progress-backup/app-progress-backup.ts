@@ -9,23 +9,20 @@ import { resetSimulations } from '../../pages/systems/session';
 import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
-import { createProgressAreas, type LegacyProgressWindow } from './progress-areas';
+import { labApi } from '../legacy/lab-api';
+import { createProgressAreas } from './progress-areas';
 import { createServerReset } from './server-reset';
 
 let instance: ProgressBackup | null = null;
-
-function legacyWindow(): LegacyProgressWindow {
-  return window as unknown as LegacyProgressWindow;
-}
 
 function createAppProgressBackup(): ProgressBackup {
   return createProgressBackup({
     guide: getContent().guide,
     areas: createProgressAreas({
       route: routeStore,
+      lab: labApi,
       campaign: campaignEngine,
       systems: systemsEngine,
-      legacy: legacyWindow,
     }),
     sessionResets: [resetSimulations, () => focusTimer.reset()],
     serverReset: createServerReset({
