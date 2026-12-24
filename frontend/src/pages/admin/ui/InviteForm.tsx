@@ -46,6 +46,7 @@ const InviteForm = ({ adminId, onInvited, onPasswordRequired, onSignedOut }: Inv
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<InviteValues>({
     criteriaMode: 'all',
@@ -54,7 +55,11 @@ const InviteForm = ({ adminId, onInvited, onPasswordRequired, onSignedOut }: Inv
 
   const submit = useGuardedSubmit(async ({ emails, role }: InviteValues) => {
     const sent = splitEmails(emails);
-    const send: SendInvitations = () => invite(client, adminId, sent, role);
+    const send: SendInvitations = async () => {
+      const invited = await invite(client, adminId, sent, role);
+      if (invited.ok) reset();
+      return invited;
+    };
     const outcome = await send();
     if (outcome.ok) return onInvited(outcome.value, submitButtonRef.current);
     if (needsPassword(outcome.failure)) return onPasswordRequired(send, submitButtonRef.current);

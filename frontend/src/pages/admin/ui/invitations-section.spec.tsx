@@ -248,6 +248,22 @@ describe('inviting', () => {
     );
     expect(sent).toHaveLength(2);
     expect(sent[1]?.body).toEqual(sent[0]?.body);
+    expect(emailsField()).toHaveValue('');
+    expect(inviteForm().getByLabelText('Rol')).toHaveValue('student');
+  });
+
+  it('starts the next batch empty and for students, once the links are created', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: { data: [CREATED] } },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.type(emailsField(), 'beto@x.com');
+    await user.selectOptions(inviteForm().getByLabelText('Rol'), 'admin');
+    await user.click(submitButton());
+    await screen.findByRole('dialog', { name: 'Resultado' });
+    expect(emailsField()).toHaveValue('');
+    expect(inviteForm().getByLabelText('Rol')).toHaveValue('student');
   });
 
   it('sends nothing more and keeps the emails when the password is not given', async () => {
