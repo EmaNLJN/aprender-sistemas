@@ -18,6 +18,7 @@ function settleWithin<T>(
   limitMs: number,
   fallback: T,
   work: (finish: (value: T) => void) => void,
+  onLimit: () => void,
 ): Promise<T> {
   return new Promise((resolve) => {
     let settled = false;
@@ -26,7 +27,11 @@ function settleWithin<T>(
       settled = true;
       resolve(value);
     };
-    setTimeout(() => finish(fallback), limitMs);
+    setTimeout(() => {
+      if (settled) return;
+      onLimit();
+      finish(fallback);
+    }, limitMs);
     try {
       work(finish);
     } catch {
@@ -86,12 +91,15 @@ export function createIndexedDbCopyStore({
   factory,
   limitMs,
 }: IndexedDbCopyStoreOptions): ContentCopyStore {
+  // Older Safari may leave every operation without an answer: only the first one is waited for.
+  let answers = true;
+
   function run<T>(
     mode: IDBTransactionMode,
     operate: (store: IDBObjectStore, transaction: IDBTransaction) => () => T,
     fallback: T,
   ): Promise<T> {
-    return settleWithin(limitMs, fallback, (finish) => {
+    const work = (finish: (value: T) => void): void => {
       const indexedDb = factory();
       if (indexedDb === undefined) {
         finish(fallback);
@@ -121,6 +129,9 @@ export function createIndexedDbCopyStore({
           finish(fallback);
         }
       };
+    };
+    return settleWithin(answers ? limitMs : 0, fallback, work, () => {
+      answers = false;
     });
   }
 

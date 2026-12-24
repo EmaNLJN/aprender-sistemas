@@ -43,7 +43,13 @@ function fakeView() {
 }
 
 function readingOf(portions: readonly ServedPortion[]): ContentReading {
-  return { version: VERSION, origin: 'server', confirmedAt: CONFIRMED_AT, portions };
+  return {
+    version: VERSION,
+    origin: 'server',
+    confirmedAt: CONFIRMED_AT,
+    portions,
+    copyMark: null,
+  };
 }
 
 function sourceReturning(read: (request: ContentRequest) => Promise<readonly ServedPortion[]>) {

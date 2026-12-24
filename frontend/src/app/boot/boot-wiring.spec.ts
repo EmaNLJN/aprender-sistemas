@@ -79,7 +79,7 @@ async function loadBoot() {
   document.body.innerHTML =
     '<div id="account-entry"></div><div id="session-status"></div>' +
     '<div id="content-copy-notice"></div><main id="main"></main><div id="account-root"></div>';
-  portionPaths = (await import('../../shared/api/content')).PORTION_RESOURCES;
+  portionPaths = (await import('../../shared/api/content/portion-resources')).PORTION_RESOURCES;
   const account = await import('./account-stages');
   const { contentGate } = await import('./content-stage');
   const { accessRequests } = await import('../../features/sign-in');

@@ -270,6 +270,9 @@ Para agregar un ejercicio:
    - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios;
    - `starter.<rs|go>` y `solution.<rs|go>`, con el código tal cual. Los `.go` empiezan con `package main` y una línea en blanco.
 4. Corré `npm run curriculum`, que valida todo `content/` y nombra el archivo y el campo de cada error. Después, `npm test`.
+5. Para verlo en el taller, `docker compose up --build -d --wait`: el servicio `migrate` importa el contenido nuevo a MySQL, de donde lo lee la API. `npm run dev` y la vista previa muestran el contenido del stack, no el de `content/`.
+
+Si cambiás la **forma** de una porción (un campo que se agrega, se saca o cambia de tipo), subí `COPY_FORMAT` en `frontend/src/shared/api/content/content-copy.ts`: así los navegadores descartan la copia guardada con la forma anterior.
 
 La clave de una prueba tiene de 1 a 64 letras ASCII, dígitos o guiones bajos, es única dentro del ejercicio y no puede ser `custom`, que es la prueba propia del alumno. Las claves no cambian ni se reutilizan, porque las marcas de evidencia y los veredictos guardados las nombran: una prueba quitada no vuelve con la misma clave (`content:import` lo rechaza), y una prueba nueva lleva otra.
 

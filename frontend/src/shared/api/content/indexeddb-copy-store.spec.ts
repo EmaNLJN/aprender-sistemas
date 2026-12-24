@@ -74,6 +74,18 @@ describe('the copy store over IndexedDB', () => {
     expect(read).toEqual({ record: null, mark: null });
   });
 
+  it('waits only once for a database that never answers', async () => {
+    const { store } = storeOver('silent');
+    const read = store.read();
+    await vi.advanceTimersByTimeAsync(LIMIT_MS);
+    await read;
+    let settled = 0;
+    void store.clear().then(() => (settled += 1));
+    void store.write(COPY, null).then(() => (settled += 1));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(2);
+  });
+
   it('settles with the fallback without IndexedDB, or when reaching it throws', async () => {
     const missing = createIndexedDbCopyStore({ factory: () => undefined, limitMs: LIMIT_MS });
     const blocked = createIndexedDbCopyStore({
