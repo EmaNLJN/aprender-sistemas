@@ -82,7 +82,7 @@ function textsFor(action: UserAction, { name, role }: AdminUser): UserActionText
       return {
         button: `Borrar la cuenta de ${name}`,
         title: `¿Borrar la cuenta de ${name}?`,
-        body: [DELETE_BODY],
+        body: role === 'admin' ? [DELETE_BODY, DROPS_INVITATIONS] : [DELETE_BODY],
         confirm: 'Borrar la cuenta',
         pending: 'Borrando…',
         done: '',
