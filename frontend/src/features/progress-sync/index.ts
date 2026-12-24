@@ -17,6 +17,7 @@ export {
   createMemoryStorage,
   createSpaceStorage,
   createTabStorage,
+  mergeSpace,
   sharedModeKey,
   sweepSpaces,
 } from './model/account-space';

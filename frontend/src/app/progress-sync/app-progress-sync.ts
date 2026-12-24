@@ -12,6 +12,7 @@ import {
   createProgressSync,
   createSpaceStorage,
   createTabStorage,
+  mergeSpace,
   createSyncTransport,
   readV1Candidate,
   sharedModeKey,
@@ -69,6 +70,18 @@ function followOtherTab(
   // Turning the shared computer on forgets the account too, and this document goes on in memory.
   if (accountLeft && newValue !== oldValue && chooseMode(local, userId) !== 'shared')
     reloadDocument();
+}
+
+// A document that found the browser full went on in the memory of the tab: what it holds goes back
+// when it fits, and the tab goes on in memory while it does not.
+function takeBackFromTab(
+  tab: EnumerableStorage,
+  local: EnumerableStorage,
+  userId: number,
+): StorageMode {
+  if (mergeSpace(tab, local, userId)) return 'browser';
+  mergeSpace(local, tab, userId, 'keep');
+  return 'blocked';
 }
 
 export const browserEnvironment: ProgressEnvironment = {
@@ -150,12 +163,13 @@ export async function bootProgressSync(
 ): Promise<void> {
   const sync = appProgressSync();
   const local = environment.localStorage();
-  const mode = chooseMode(local, userId);
+  const tab = createTabStorage(environment.sessionStorage());
+  let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
     sweepSpaces(local, userId, environment.now());
     rememberAccount(local, userId);
+    mode = takeBackFromTab(tab, local, userId);
   } else forgetRememberedAccount(local);
-  const tab = createTabStorage(environment.sessionStorage());
   space = createSpaceStorage(userId, mode === 'browser' && local !== null ? local : tab, tab);
   bindProgressStorage({
     storage: space,

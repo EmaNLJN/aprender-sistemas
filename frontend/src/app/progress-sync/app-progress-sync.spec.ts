@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMemoryStorage, type EnumerableStorage } from '../../features/progress-sync';
+import {
+  blankSnapshot,
+  createMemoryStorage,
+  type EnumerableStorage,
+} from '../../features/progress-sync';
 import { keysWithPrefix } from '../../features/progress-sync/model/account-space';
 import { browserEnvironment, chooseMode } from './app-progress-sync';
 
@@ -338,6 +342,43 @@ describe('the memory of a shared computer', () => {
     expect(browserEnvironment.sessionStorage()).toBe(tab);
     Object.assign(window, { sessionStorage: unreadableStorage });
     expect(browserEnvironment.sessionStorage()).toBeNull();
+  });
+});
+
+describe('what a document left in the memory of the tab after the browser filled up', () => {
+  it('goes back to the queue of the browser', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(local.getItem('taller-v2:41:cola')).toContain('not sent yet');
+    expect(tab.length).toBe(0);
+    expect(page.appProgressSync().state.getState().mode).toBe('browser');
+  });
+
+  it('stays in memory while the browser does not take it', async () => {
+    const local = createMemoryStorage();
+    const route = JSON.stringify({ ...blankSnapshot().route, minutes: 40 });
+    local.setItem('taller-v2:41:taller-learning-v1', route);
+    const full = {
+      ...local,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+
+    await page.bootProgressSync(41, environmentWith(full, tab));
+
+    const sync = page.appProgressSync().state.getState();
+    expect([sync.mode, sync.unsentCount]).toEqual(['blocked', 1]);
+    expect(tab.getItem('taller-v2:41:taller-learning-v1')).toContain('"minutes":40');
+    expect(local.getItem('taller-v2:41:taller-learning-v1')).toBe(route);
   });
 });
 
