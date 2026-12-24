@@ -9,7 +9,7 @@ const AccountProgressLine = ({ sync }: { readonly sync: ProgressSync }) => {
   return (
     <dl className="account-progress">
       <dt>{PROGRESS_LABEL}</dt>
-      <dd>{line.text}</dd>
+      <dd>{line}</dd>
     </dl>
   );
 };

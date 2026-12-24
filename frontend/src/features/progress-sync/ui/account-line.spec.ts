@@ -3,14 +3,14 @@ import { accountLine } from './account-line';
 
 describe('the line of the account', () => {
   it.each([
-    ['synced', 'Sincronizado con tu cuenta', 'synced'],
-    ['pending', 'Enviando a tu cuenta…', 'pending'],
-    ['offline', 'Sin conexión con el taller', 'problem'],
-    ['error', 'No pudimos sincronizar', 'problem'],
-    ['signed-out', 'Sesión vencida', 'problem'],
-    ['outdated', 'Pestaña vieja', 'problem'],
-  ] as const)('draws %s literally', (status, text, family) => {
-    expect(accountLine(status)).toEqual({ text, family });
+    ['synced', 'Sincronizado con tu cuenta'],
+    ['pending', 'Enviando a tu cuenta…'],
+    ['offline', 'Sin conexión con el taller'],
+    ['error', 'No pudimos sincronizar'],
+    ['signed-out', 'Sesión vencida'],
+    ['outdated', 'Pestaña vieja'],
+  ] as const)('draws %s literally', (status, text) => {
+    expect(accountLine(status)).toBe(text);
   });
 
   it('draws nothing before the first report', () => {

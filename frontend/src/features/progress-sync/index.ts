@@ -32,7 +32,7 @@ export { readV1Candidate } from './model/v1-import';
 export type { V1Keys, V1Parsers } from './model/v1-import';
 export { BUSY, IMPORTED } from './model/sync-texts';
 export { ProgressSyncContext, useProgressSync } from './ui/progress-sync-context';
-export { accountLine, type AccountFamily, type AccountLine } from './ui/account-line';
+export { accountLine } from './ui/account-line';
 export type {
   AccountMismatch,
   EpochChange,
