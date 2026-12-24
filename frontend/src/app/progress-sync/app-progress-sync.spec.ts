@@ -357,6 +357,102 @@ describe('what a tab tells the others of its account', () => {
   });
 });
 
+describe('«Salir» in one tab while another one is still opening', () => {
+  // The session of the second tab has answered; its content or its photo are still on their way.
+  async function openingTab() {
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const tab = createMemoryStorage();
+    const environment = { ...page.browserEnvironment, sessionStorage: () => tab };
+    page.watchForSignOut(41, environment);
+    return { page, tab, environment };
+  }
+
+  async function signOutElsewhere(local: EnumerableStorage): Promise<void> {
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const environment = environmentWith(local);
+    await page.bootProgressSync(41, environment);
+    page.createSignOutPort(environment).afterSignOut('discard');
+  }
+
+  function expectNothingOfTheAccount(local: EnumerableStorage, tab: EnumerableStorage): void {
+    expect(keysWithPrefix(local, 'taller-v2')).toEqual([]);
+    expect(keysWithPrefix(tab, 'taller-v2')).toEqual([]);
+    expect(reload).toHaveBeenCalledOnce();
+  }
+
+  it('starts again and writes nothing, when it happens before the space is read', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    const opening = await openingTab();
+
+    await signOutElsewhere(local);
+    await opening.page.bootProgressSync(41, opening.environment);
+    opening.page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'late');
+
+    expect(opening.page.boundProgressStorage()?.persistence()).toBe('blocked');
+    expectNothingOfTheAccount(local, opening.tab);
+  });
+
+  it('writes nothing more when it happens while the photo travels', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    let arrive: () => void = () => undefined;
+    const photo = new Promise<Response>((resolve) => {
+      arrive = () => resolve(json({ ...PHOTO, revision: 3 }));
+    });
+    const opening = await openingTab();
+    Object.assign(window, { fetch: () => photo });
+    const booting = opening.page.bootProgressSync(41, opening.environment);
+    Object.assign(window, { fetch: () => Promise.reject(new TypeError('offline')) });
+
+    await signOutElsewhere(local);
+    arrive();
+    await booting;
+
+    expectNothingOfTheAccount(local, opening.tab);
+    await expect(opening.page.bootedProgressSync()).resolves.toBe(false);
+  });
+
+  it('hears it also when it opens on the remembered account, without the session', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-cuenta', '41');
+    stubWindow(local);
+    let arrive: () => void = () => undefined;
+    const photo = new Promise<Response>((resolve) => {
+      arrive = () => resolve(json({ ...PHOTO, revision: 3 }));
+    });
+    const opening = await newDocument();
+    const tab = createMemoryStorage();
+    const environment = { ...opening.browserEnvironment, sessionStorage: () => tab };
+    Object.assign(window, { fetch: () => photo });
+    const booting = opening.bootProgressSync(41, environment);
+    Object.assign(window, { fetch: () => Promise.reject(new TypeError('offline')) });
+
+    await signOutElsewhere(local);
+    arrive();
+    await booting;
+
+    expectNothingOfTheAccount(local, tab);
+  });
+
+  it('keeps what was not sent', async () => {
+    const local = createMemoryStorage();
+    stubWindow(local);
+    await openingTab();
+    local.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    local.setItem('taller-v2:41:copia-epoca', 'set aside');
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+
+    page.createSignOutPort(environmentWith(local)).afterSignOut('keep');
+
+    expect(local.getItem('taller-v2:41:cola')).toBe(QUEUED_NOTE);
+    expect(local.getItem('taller-v2:41:copia-epoca')).toBe('set aside');
+  });
+});
+
 describe('a page restored by «Atrás»', () => {
   async function restoredPage(shared: boolean) {
     const local = createMemoryStorage();

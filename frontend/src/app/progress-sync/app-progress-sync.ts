@@ -12,6 +12,7 @@ import {
   createMemoryStorage,
   createProgressSync,
   createSpaceStorage,
+  EPOCH_COPY_KEY,
   createTabStorage,
   mergeSpace,
   createSyncTransport,
@@ -88,10 +89,45 @@ function hearTab(
 ): void {
   const { mode } = engine.state.getState();
   if (news === 'news' && mode !== 'browser') engine.onNews();
-  if (news !== 'signed-out') return;
-  // What this tab had not sent waits for its account; with nothing waiting, nothing of it stays.
-  if (queuedIds(tab, userId).length === 0) createSpaceStorage(userId, tab).clear();
+  if (news === 'signed-out') leaveAccount(userId, tab, browserEnvironment.localStorage());
+}
+
+// What was set aside by a «Borrar todo» stays, as the engine leaves it.
+export function discardSpace(userId: number, places: readonly EnumerableStorage[]): void {
+  const [first, ...others] = places;
+  const account = createSpaceStorage(userId, first, ...others);
+  const setAside = account.getItem(EPOCH_COPY_KEY);
+  account.clear();
+  if (setAside !== null) account.setItem(EPOCH_COPY_KEY, setAside);
+}
+
+// Set once another tab signed the account out: this document is on its way out.
+let leaving = false;
+
+// What had not been sent waits for its account; with nothing waiting, nothing of it stays.
+function leaveAccount(
+  userId: number,
+  tab: EnumerableStorage,
+  local: EnumerableStorage | null,
+): void {
+  leaving = true;
+  // What is still on its way is written in this document only.
+  space.switchBacking(createMemoryStorage());
+  for (const place of local === null ? [tab] : [tab, local])
+    if (queuedIds(place, userId).length === 0) discardSpace(userId, [place]);
   reloadDocument();
+}
+
+// From the moment the account is known: a sign-out in another tab may arrive while this one opens.
+export function watchForSignOut(
+  userId: number,
+  environment: ProgressEnvironment = browserEnvironment,
+): void {
+  joinTabs(userId, (news) => {
+    if (news !== 'signed-out') return;
+    const tab = createTabStorage(environment.sessionStorage());
+    leaveAccount(userId, tab, environment.localStorage());
+  });
 }
 
 // A page that «Atrás» brings back shows what it had: not to be trusted unless the browser keeps the
@@ -302,6 +338,9 @@ async function prepareProgressSync(
   userId: number,
   environment: ProgressEnvironment,
 ): Promise<void> {
+  watchForSignOut(userId, environment);
+  // Signed out before the space was read: nothing of the account is written, nor the v1 keys.
+  if (leaving) return bindWithoutAccount();
   const sync = appProgressSync();
   const local = environment.localStorage();
   const { mode, tab } = openAccountSpace(environment, local, userId);
@@ -333,6 +372,7 @@ async function prepareProgressSync(
       else local.removeItem(sharedModeKey(userId));
     },
   });
+  if (leaving) return;
   sync.start();
   running = true;
   shareProgressSync(sync);

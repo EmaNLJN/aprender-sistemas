@@ -66,8 +66,12 @@ async function fakeFetch(input: string, init: RequestInit = {}): Promise<Respons
 
 let documentListeners: [string, EventListenerOrEventListenerObject][] = [];
 
+let documentChannels: BroadcastChannel[] = [];
+
 // jsdom keeps one window for the whole file: a new document takes the listeners of the last one away.
 function leaveDocument(): void {
+  for (const channel of documentChannels) channel.close();
+  documentChannels = [];
   for (const [type, listener] of documentListeners) window.removeEventListener(type, listener);
   documentListeners = [];
 }
@@ -100,6 +104,15 @@ describe('the boot wiring', () => {
     vi.stubGlobal('fetch', fakeFetch);
     vi.mocked(reloadDocument).mockClear();
     document.cookie = 'XSRF-TOKEN=abc';
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class extends window.BroadcastChannel {
+        constructor(name: string) {
+          super(name);
+          documentChannels.push(this);
+        }
+      },
+    );
     const listen = window.addEventListener.bind(window);
     vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) => {
       documentListeners.push([type, listener]);
