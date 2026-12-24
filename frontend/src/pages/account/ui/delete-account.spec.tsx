@@ -89,11 +89,29 @@ describe('deleting the account', () => {
     ).not.toBeChecked();
   });
 
+  it('keeps the focus on the field when the server also has a general reason', async () => {
+    const { user } = renderDeletion([
+      errorReply(422, 'validation_failed', 'Hay datos que corregir.', {
+        errors: { password: ['Falta la contraseña.'], other: ['Falta otro dato.'] },
+      }),
+    ]);
+    await deleteWith(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falta otro dato.');
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+  });
+
+  it('opens on the password', async () => {
+    renderDeletion([]);
+    await waitFor(() => expect(screen.getByLabelText('Tu contraseña')).toHaveFocus());
+  });
+
   it('sends nothing without the password and the box', async () => {
     const { user, calls } = renderDeletion([CONFIRMED, DELETED]);
     await user.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
     expect(await screen.findByText('Completá este campo.')).toBeInTheDocument();
-    expect(screen.getByText('Marcá la casilla para confirmar.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
+    ).toHaveAccessibleDescription('Marcá la casilla para confirmar.');
     expect(
       screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
     ).toHaveAttribute('aria-invalid', 'true');
@@ -134,6 +152,13 @@ describe('deleting the account', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
   });
 
+  it('uses its own words when the message of the 202 is empty', async () => {
+    const empty = { status: 202, json: { data: { status: 'deleting' }, message: '' } };
+    const { user } = renderDeletion([CONFIRMED, empty]);
+    await deleteWith(user);
+    expect(await screen.findByRole('status')).toHaveTextContent(DELETION);
+  });
+
   it('reloads too when the dialog is closed after the deletion', async () => {
     const { user, reloadDocument } = renderDeletion([CONFIRMED, DELETED]);
     await deleteWith(user);
@@ -148,9 +173,9 @@ describe('deleting the account', () => {
       errorReply(409, 'last_admin', 'Tiene que quedar al menos un admin activo.'),
     ]);
     await deleteWith(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Tiene que quedar al menos un admin activo.',
-    );
+    const notice = await screen.findByRole('alert');
+    expect(notice).toHaveTextContent('Tiene que quedar al menos un admin activo.');
+    await waitFor(() => expect(notice).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'Recargar' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Borrar mi cuenta' })).toBeEnabled();
     expect(reloadDocument).not.toHaveBeenCalled();

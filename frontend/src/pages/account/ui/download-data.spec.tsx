@@ -181,6 +181,16 @@ describe('downloading the data of the account', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('puts the focus on the general notice', async () => {
+    const { user } = renderDownload([
+      CONFIRMED,
+      errorReply(500, 'server_error', 'Algo salió mal.'),
+    ]);
+    await download(user);
+    const notice = await screen.findByRole('alert');
+    await waitFor(() => expect(notice).toHaveFocus());
+  });
+
   it('sends once when the form is submitted twice before the button locks', async () => {
     const held = holdFirstReply([CONFIRMED, EXPORTED]);
     const save = vi.fn<Save>();

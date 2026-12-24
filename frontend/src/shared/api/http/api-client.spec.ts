@@ -392,6 +392,47 @@ describe('the API client', () => {
       ]);
     });
 
+    it('retries a download with the token of the renewed session', async () => {
+      const fake = createFakeFetch([
+        CSRF_EXPIRED,
+        sessionOf(41),
+        { status: 200, text: FILE, headers: ATTACHMENT },
+      ]);
+      let cookies = 'XSRF-TOKEN=stale';
+      const client = createApiClient({
+        fetch: (path, init) => {
+          if (path === '/api/session') cookies = 'XSRF-TOKEN=fresh';
+          return fake.fetch(path, init);
+        },
+        readCookies: () => cookies,
+      });
+      const result = await client.download('POST', '/api/me/export', { asUser: 41 });
+      expect(result).toMatchObject({ ok: true, status: 200 });
+      expect(fake.calls[2]?.headers['x-xsrf-token']).toBe('fresh');
+    });
+
+    it('gives signed-out when the renewed session has no account', async () => {
+      const { client } = clientWith([CSRF_EXPIRED, sessionOf(null)]);
+      expect(await client.download('POST', '/api/me/export', { asUser: 41 })).toEqual({
+        ok: false,
+        failure: { kind: 'signed-out' },
+      });
+    });
+
+    it('sends the signal of the caller, to cancel the download', async () => {
+      const controller = new AbortController();
+      let sent: AbortSignal | null | undefined;
+      const client = createApiClient({
+        fetch: (_path, init) => {
+          sent = init.signal;
+          return Promise.resolve(new Response(FILE, { headers: ATTACHMENT }));
+        },
+        readCookies: () => '',
+      });
+      await client.download('POST', '/api/me/export', { signal: controller.signal });
+      expect(sent).toBe(controller.signal);
+    });
+
     it('does not download again when the renewed session is another account', async () => {
       const { client, calls } = clientWith([CSRF_EXPIRED, sessionOf(7)]);
       expect(await client.download('POST', '/api/me/export', { asUser: 41 })).toEqual({

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -44,5 +44,21 @@ describe('AccountSubdialog', () => {
     await user.click(screen.getByRole('button', { name: 'Listo' }));
     await waitFor(() => expect(openWhenFocused).toEqual([false]));
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps its cancel to itself', async () => {
+    const user = userEvent.setup();
+    const onOuterCancel = vi.fn();
+    render(
+      <dialog open onCancel={onOuterCancel}>
+        <Harness onClose={vi.fn()} />
+      </dialog>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    fireEvent(
+      screen.getByRole('dialog', { name: 'Acción' }),
+      new Event('cancel', { bubbles: false, cancelable: true }),
+    );
+    expect(onOuterCancel).not.toHaveBeenCalled();
   });
 });

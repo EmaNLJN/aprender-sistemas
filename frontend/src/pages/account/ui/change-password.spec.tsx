@@ -272,4 +272,11 @@ describe('changing the password', () => {
     }
     expect(calls).toHaveLength(0);
   });
+
+  it('puts the focus on the general notice', async () => {
+    const { user } = renderWithReplies(dialog(), ['network-error']);
+    await changeTo(user);
+    const notice = await screen.findByRole('alert');
+    await waitFor(() => expect(notice).toHaveFocus());
+  });
 });

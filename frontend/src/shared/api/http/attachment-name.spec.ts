@@ -19,4 +19,13 @@ describe('readAttachmentName', () => {
     expect(readAttachmentName('inline')).toBeNull();
     expect(readAttachmentName("attachment; filename*=UTF-8''taller.json")).toBeNull();
   });
+
+  it('reads the parameter in any case', () => {
+    expect(readAttachmentName('attachment; FILENAME="taller.json"')).toBe('taller.json');
+    expect(readAttachmentName('attachment; Filename=taller.json')).toBe('taller.json');
+  });
+
+  it('ends a name without quotes where the next parameter starts', () => {
+    expect(readAttachmentName('attachment; filename=taller.json; size=3')).toBe('taller.json');
+  });
 });

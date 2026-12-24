@@ -16,7 +16,6 @@ const AccountSubdialog = ({
   onClose,
 }: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const leavingRef = useRef(false);
   const titleId = useId();
   useLayoutEffect(() => {
     const element = dialogRef.current;
@@ -24,7 +23,6 @@ const AccountSubdialog = ({
     if (element !== null && !element.open) element.showModal();
     return () => {
       // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
-      leavingRef.current = true;
       element?.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
@@ -41,7 +39,6 @@ const AccountSubdialog = ({
       }}
       onClose={(event) => {
         event.stopPropagation();
-        if (leavingRef.current) return;
         // The browser may close it past a prevented cancel: the answer on its way still needs it.
         if (busy) event.currentTarget.showModal();
         else onClose();
