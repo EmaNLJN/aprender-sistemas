@@ -1,3 +1,12 @@
+export const EMPTY_AREAS = {
+  exercises: [],
+  drafts: [],
+  campaign: { seals: [], checkpoints: [] },
+  workshops: { progress: [], objectives: [], steps: [] },
+  route: { marks: [], quiz: [], notes: [] },
+  preferences: null,
+} as const;
+
 export interface PublishedAccount {
   id: number;
   name: string;

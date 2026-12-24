@@ -10,13 +10,22 @@ import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
 import { getContent } from '../content/content';
 import { labApi } from '../legacy/lab-api';
+import { appProgressSync } from '../progress-sync/app-progress-sync';
 import { createProgressAreas } from './progress-areas';
 import { createServerReset } from './server-reset';
+import { beginningOwnReset, withProgressSync } from './with-progress-sync';
 
 let instance: ProgressBackup | null = null;
 
 function createAppProgressBackup(): ProgressBackup {
-  return createProgressBackup({
+  const sync = appProgressSync();
+  const serverReset = createServerReset({
+    client: apiClient,
+    accountId: () => sessionStore.getState().user?.id ?? null,
+    reauthenticate: (expectedUserId) =>
+      reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
+  });
+  const backup = createProgressBackup({
     guide: getContent().guide,
     areas: createProgressAreas({
       route: routeStore,
@@ -25,13 +34,9 @@ function createAppProgressBackup(): ProgressBackup {
       systems: systemsEngine,
     }),
     sessionResets: [resetSimulations, () => focusTimer.reset()],
-    serverReset: createServerReset({
-      client: apiClient,
-      accountId: () => sessionStore.getState().user?.id ?? null,
-      reauthenticate: (expectedUserId) =>
-        reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
-    }),
+    serverReset: beginningOwnReset(serverReset, sync),
   });
+  return withProgressSync(backup, sync);
 }
 
 export function appProgressBackup(): ProgressBackup {

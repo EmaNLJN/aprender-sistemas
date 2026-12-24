@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { WRONG_PASSWORD, confirmPassword } from '../../../features/confirm-password';
-import { holdSignIn } from '../../../features/sign-in';
+import { holdSignIn, useSignOutProgress } from '../../../features/sign-in';
 import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient } from '../../../shared/api/http';
 import {
@@ -36,6 +36,7 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
   const client = useApiClient();
   const { account, reloadDocument } = useAccountContext();
   const unmountSignal = useUnmountSignal();
+  const progress = useSignOutProgress();
   const {
     register,
     handleSubmit,
@@ -82,6 +83,8 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
       failure.handle(deleted.failure);
       return;
     }
+    // Nothing of a deleted account stays behind in this browser.
+    if (deleted.kind === 'deleted') progress?.forgetAccount();
     if (signal.aborted) {
       void deleted.copyForgotten.then(reloadDocument);
       return;

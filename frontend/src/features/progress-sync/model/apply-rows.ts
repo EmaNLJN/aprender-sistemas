@@ -26,6 +26,23 @@ export function pendingClocks(
   return { clockOf: (fieldKey) => clocks.get(fieldKey) };
 }
 
+// No row beats it: the field stays as the store has it.
+const UNBEATABLE: Clock = '9999-12-31T23:59:59.999Z';
+
+export function holding(pending: PendingClocks, fieldKeys: ReadonlySet<string>): PendingClocks {
+  return {
+    clockOf: (fieldKey) => (fieldKeys.has(fieldKey) ? UNBEATABLE : pending.clockOf(fieldKey)),
+  };
+}
+
+// Every other field is held, and so is one of these that has a change waiting again.
+export function onlyFields(pending: PendingClocks, fieldKeys: ReadonlySet<string>): PendingClocks {
+  return {
+    clockOf: (fieldKey) =>
+      fieldKeys.has(fieldKey) && pending.clockOf(fieldKey) === undefined ? undefined : UNBEATABLE,
+  };
+}
+
 function rowWins(pending: PendingClocks, fieldKey: string, rowAt: Clock): boolean {
   const pendingAt = pending.clockOf(fieldKey);
   if (pendingAt === undefined) return true;
@@ -38,7 +55,7 @@ function millisOf(instant: string | null): number | undefined {
   return Number.isNaN(millis) ? undefined : millis;
 }
 
-function recordOf(lab: LabStateV1, exerciseId: string): LabRecord {
+export function recordOf(lab: LabStateV1, exerciseId: string): LabRecord {
   lab.records[exerciseId] ??= {
     predictionCorrect: false,
     assisted: false,
@@ -148,7 +165,7 @@ function applySeals(
   }
 }
 
-function workshopRecordOf(
+export function workshopRecordOf(
   systems: SystemsStateV1,
   language: Language,
   workshopId: string,
@@ -163,6 +180,31 @@ function workshopRecordOf(
     note: '',
   };
   return systems.records[key];
+}
+
+// A proof of the server is the evidence the code seals ask for; `solvedAt` alone may come from a v1
+// without one.
+function applyProofs(
+  snapshot: ProgressSnapshot,
+  areas: ProgressAreas,
+  context: ProgressContext,
+): void {
+  for (const row of areas.exercises) {
+    if (row.proof === null) continue;
+    if (context.knowsCampaignMission(row.exerciseId)) sealMission(snapshot.campaign, row);
+    for (const { workshopId, language } of context.workshopsBuiltOn(row.exerciseId))
+      workshopRecordOf(snapshot.systems, language, workshopId).code = true;
+  }
+}
+
+// The marks of prediction and help as `sealFromLabRecord` derives them.
+function sealMission(campaign: CampaignStateV1, row: ExerciseRow): void {
+  const local = campaign.seals[row.exerciseId];
+  campaign.seals[row.exerciseId] = {
+    code: true,
+    prediction: local?.prediction === true || row.predictionCorrect.value,
+    assisted: local?.assisted === true || row.assisted || row.solutionSeen,
+  };
 }
 
 function applyWorkshopProgress(
@@ -208,13 +250,13 @@ function applyWorkshopMarks(
   }
 }
 
-const MARK_LISTS: Record<RouteMarkKind, 'completed' | 'milestones' | 'favorites'> = {
+export const MARK_LISTS: Record<RouteMarkKind, 'completed' | 'milestones' | 'favorites'> = {
   step: 'completed',
   milestone: 'milestones',
   favorite: 'favorites',
 };
 
-function knowsMark(context: ProgressContext, kind: RouteMarkKind, itemKey: string): boolean {
+export function knowsMark(context: ProgressContext, kind: RouteMarkKind, itemKey: string): boolean {
   if (kind === 'step') return context.knowsGuideStep(itemKey);
   if (kind === 'milestone') return context.knowsMilestone(itemKey);
   return context.knowsGuideResource(itemKey);
@@ -274,6 +316,13 @@ function applyPreferences(
   }
 }
 
+// An open view does not follow a change of these: it would show one language and write in the other.
+export function keepViewChoices(next: ProgressSnapshot, shown: ProgressSnapshot): void {
+  next.route.language = shown.route.language;
+  next.route.minutes = shown.route.minutes;
+  next.lab.selected = shown.lab.selected;
+}
+
 // Risk 7 of A3: rows the published content does not know stay in the copy.
 export function applyRows(
   snapshot: ProgressSnapshot,
@@ -287,6 +336,7 @@ export function applyRows(
   applySeals(next.campaign, areas, context);
   applyWorkshopProgress(next.systems, areas, pending, context);
   applyWorkshopMarks(next.systems, areas, pending, context);
+  applyProofs(next, areas, context);
   applyRoute(next.route, areas, pending, context);
   applyPreferences(next, areas, pending, context);
   return next;

@@ -10,7 +10,7 @@ export interface PrivacyNotice {
 }
 
 export const PRIVACY_NOTICE: PrivacyNotice = {
-  version: '2026-12-dev-2',
+  version: '2026-12-dev-3',
   title: 'Aviso de privacidad',
   sections: [
     {
@@ -24,7 +24,7 @@ export const PRIVACY_NOTICE: PrivacyNotice = {
       heading: 'Qué guardamos',
       paragraphs: [
         'De tu cuenta: tu nombre, tu email, tu contraseña cifrada de forma que nadie puede leerla, y cuándo aceptaste este aviso. De tus sesiones: la dirección IP, el navegador y la última actividad.',
-        'De tu estudio: los ejercicios que hacés, tus intentos y resultados, las pistas que pedís, y lo que escribís, como código, notas y explicaciones. Cada vez que ejecutás un ejercicio, el código que mandaste y su resultado se guardan en el servidor. El resto de tu avance se guarda por ahora sólo en este navegador. Cuando el taller empiece a sincronizarlo, se va a guardar también en el servidor, para que puedas seguir desde otro dispositivo.',
+        'De tu estudio: los ejercicios que hacés, tus intentos y resultados, las pistas que pedís, y lo que escribís, como código, notas y explicaciones. Cada vez que ejecutás un ejercicio, el código que mandaste y su resultado se guardan en el servidor. El resto de tu avance se guarda en tu cuenta, en el servidor, y también en el navegador que uses, salvo que elijas «Estoy en una computadora compartida».',
         'Usamos sólo las cookies necesarias para mantener tu sesión y proteger tu ingreso. No hay publicidad ni seguimiento.',
       ],
     },
@@ -58,13 +58,13 @@ export const PRIVACY_NOTICE: PrivacyNotice = {
       heading: 'Cuánto tiempo los guardamos',
       paragraphs: [
         'Tu cuenta y tu avance, mientras tengas la cuenta. El código de cada ejecución guardada en el servidor, 90 días; el que aprobó un ejercicio y el último que probaste quedan mientras tengas la cuenta. Los archivos de avance que importes, 90 días.',
-        '«Borrar todo» borra el avance de este navegador, pero no lo que ya guardó el servidor: el código que ejecutaste, sus resultados y qué ejercicios aprobaste. Para eso hay que borrar la cuenta: se borra todo y no se puede deshacer. Las copias de seguridad pueden conservarlo hasta 35 días más.',
+        '«Borrar todo» borra tu avance de la cuenta y de este navegador, pero no el historial de lo que ejecutaste ni las copias que importaste. Para eso hay que borrar la cuenta: se borra todo y no se puede deshacer. Las copias de seguridad pueden conservarlo hasta 35 días más.',
       ],
     },
     {
       heading: 'Si compartís la computadora',
       paragraphs: [
-        'Usá «Salir» al terminar y no marques «Recordarme». Mientras tu avance se guarde sólo en el navegador, otra persona que use ese mismo navegador puede verlo.',
+        'Usá «Salir» al terminar y no marques «Recordarme». Si activás «Estoy en una computadora compartida» en «Tu cuenta», tu avance no queda guardado en ese navegador.',
       ],
     },
     {

@@ -122,6 +122,7 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
     nodeType: 9,
     nodeName: '#document',
     cookie: '',
+    visibilityState: 'visible',
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
     activeElement: null,
@@ -170,6 +171,7 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
     queueMicrotask,
     performance,
     structuredClone,
+    crypto: globalThis.crypto,
     AbortController,
     AbortSignal,
     Event,
@@ -199,10 +201,17 @@ export function createBootHarness(options: HarnessOptions = {}): BootHarness {
           storageCalls.push(`removeItem ${key}`);
           storage.delete(key);
         },
+        key: (index: number) => [...storage.keys()][index] ?? null,
+        get length() {
+          return storage.size;
+        },
       };
     },
     setTimeout: schedule,
-    clearTimeout: () => undefined,
+    clearTimeout: (handle?: number) => {
+      const index = timers.findIndex((timer) => timer.order === handle);
+      if (index !== -1) timers.splice(index, 1);
+    },
     requestAnimationFrame: (callback: () => void) => schedule(callback, 16),
     cancelAnimationFrame: () => undefined,
     setInterval: () => ++counters.intervals,

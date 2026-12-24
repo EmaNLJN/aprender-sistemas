@@ -137,6 +137,14 @@ Correcciones de redacción que trajo el plan de F11d ([plan-f11d.md](./plan-f11d
 - **«Salir» con la cola sin enviar (FR-068 de D1).** D1c envía la cola y limpia; F13, aceptado, dibuja la espera, la pregunta y la nota (su L7). F11d no toca «Salir» y conserva sus dos superficies: la computadora compartida y «¿Este progreso es tuyo?».
 - **Lo que quedó viejo:** «D1c no tiene plan» (lo tiene: PR #93) y el tope de SC-008, que es 1 500 000 desde el PR #76.
 
+### Session 2026-12-24 (implementación de D1c y F11d)
+
+- Q: Con D1c, ¿qué dice «Borrar tu cuenta» del progreso del navegador? → A: Se borra también, y el texto cambia a «También se borra lo que tu cuenta guardó en este navegador.». Decidió el usuario. (FR-058)
+- Q: ¿Qué cambia en el aviso de privacidad? → A: Dice que el avance se guarda en la cuenta y en el navegador, qué borra «Borrar todo» y qué hacer en una computadora compartida. Versión `2026-12-dev-3`. Decidió el usuario.
+- La segunda pregunta (409) tiene su propio texto y su botón, sin decir el motivo: con el mismo texto parecía que el «Sí» no había hecho nada. (FR-065)
+- La espera de la importación se puede cerrar («Seguir estudiando»), y el resultado aparece cuando llega.
+- La respuesta a la pregunta vale para la visita, no para cada documento. Con «Seguir estudiando», el resultado llega sin mover el foco ni recargar.
+
 ## Partición
 
 **La aplicó el usuario el 2026-10-28 (P1).** F11 se parte en cuatro, cada parte con su plan y sus tareas, y sigue siendo una sola spec, como D1 y F2: cada parte toma su rango de requisitos.
@@ -330,7 +338,7 @@ Son propuestas, para que el usuario las corrija. «(servidor)» marca un mensaje
 
 - Título «Borrar tu cuenta».
 - «Se borra tu cuenta con todo lo que guardó en el servidor: el progreso, los intentos, el código y las importaciones. No se puede deshacer. Las copias de seguridad lo conservan un tiempo: el aviso de privacidad dice cuánto.».
-- «No es «Borrar todo» de Método, que borra tu progreso en este navegador y en tu cuenta. El progreso guardado en este navegador no se borra con la cuenta.».
+- «No es «Borrar todo» de Método, que borra tu progreso en este navegador y en tu cuenta. También se borra lo que tu cuenta guardó en este navegador.» (desde D1c).
 - Campo «Tu contraseña». Con la contraseña equivocada: «La contraseña no es correcta.».
 - Casilla «Entiendo que no se puede deshacer.».
 - Botón «Borrar mi cuenta», que mientras espera dice «Borrando…».

@@ -311,7 +311,17 @@ AccountMenu: { entryHost: HTMLElement; reloadDocument(): void }
 
 - **F12a** suma «Administrar el taller» entre el aviso y «Salir», visible sólo con `isAdmin(user)`. Su diálogo a pantalla entera se monta en `AccountMenu`, que cierra «Tu cuenta» antes de abrirlo.
 - **F11b** suma sus tres acciones, en este orden y justo antes de «Salir»: «Cambiar la contraseña», «Descargar mis datos» y «Borrar mi cuenta» ([account-f11b.md](./account-f11b.md)). La contraseña se confirma con `features/confirm-password`.
-- **F11d** suma «Estoy en una computadora compartida» después de «Salir».
+- **F11d** suma «Estoy en una computadora compartida» después de «Salir» (`SharedComputerSection`), y dos exportaciones al índice: `ImportQuestionDialog` (`{ reloadDocument(): void }`), que `AccountRoot` dibuja después de `AccountMenu`, y `SharedComputerContext`, con el puerto:
+
+  ```ts
+  export interface SharedComputer {
+    enter(): Promise<void>; // borra el espacio de la cuenta y después la copia del contenido; rechaza si no pudo
+    leave(): void; // el progreso vuelve a guardarse desde el próximo documento
+    hasLeft(): boolean; // si este documento ya salió del modo
+  }
+  ```
+
+  Lo arma `app/account/shared-computer.ts` (`appSharedComputer()`). Su `keepsNoContentCopy()` lee la elección guardada antes de que arranque el motor, para que `afterPublish` no vuelva a escribir la copia (F11d-1).
 - **A3** suma, en `features/sign-in/model/sign-out.ts` y antes de devolver `signed-out`, el borrado de la última copia (FR-050).
 - **D1c** suma el envío de la cola antes del `POST` de salida.
 

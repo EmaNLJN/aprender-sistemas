@@ -172,6 +172,8 @@ test.describe('two tabs', () => {
     api.contentVersion = NEXT_VERSION;
 
     const other = await context.newPage();
+    // Without the channel between tabs, this one does not hear the sign-out and goes on loading.
+    await other.addInitScript(() => Reflect.deleteProperty(window, 'BroadcastChannel'));
     await api.serve(other);
     let releaseGuide = () => {};
     const released = new Promise<void>((resolve) => (releaseGuide = resolve));
@@ -522,7 +524,8 @@ test.describe('the rounds and the limits', () => {
 
   test('a portion request never carries the headers of a change', async ({ shell, api }) => {
     await shell.goto(urls.view('recorrido'));
-    const portions = api.calls.filter((call) => call.path !== '/api/session');
+    const otherThanContent = ['/api/session', '/api/progress'];
+    const portions = api.calls.filter((call) => !otherThanContent.includes(call.path));
     expect(portions).toHaveLength(17);
     for (const call of portions) {
       expect(call.xsrf).toBeUndefined();

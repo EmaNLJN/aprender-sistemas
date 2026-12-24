@@ -4,6 +4,7 @@ import type { FakeReply } from '../../shared/api/http/fake-fetch';
 
 interface Setup {
   signedInAs?: number;
+  syncing?: boolean;
 }
 
 const ACCOUNT = { id: 41, name: 'Ana Pérez', email: 'ana@x.com', role: 'student' as const };
@@ -17,7 +18,10 @@ const EXPIRED: FakeReply = {
   json: { code: 'unauthenticated', message: 'Iniciá sesión para continuar.' },
 };
 
-async function assemble(replies: readonly FakeReply[], { signedInAs = 41 }: Setup = {}) {
+async function assemble(
+  replies: readonly FakeReply[],
+  { signedInAs = 41, syncing = false }: Setup = {},
+) {
   const events: string[] = [];
   const record = (event: string) => () => {
     events.push(event);
@@ -31,6 +35,13 @@ async function assemble(replies: readonly FakeReply[], { signedInAs = 41 }: Setu
   });
   const requestSignIn = vi.fn(async () => ({ ...ACCOUNT, id: signedInAs }));
   const reloadDocument = vi.fn();
+  const sync = {
+    isRunning: () => syncing,
+    exclusive: <T>(_kind: string, task: () => Promise<T>) => task(),
+    beginOwnReset: record('own reset begins'),
+    afterOwnReset: async () => void events.push('own reset ends'),
+  };
+  vi.doMock('../progress-sync/app-progress-sync', () => ({ appProgressSync: () => sync }));
 
   vi.doMock('../content/content', () => ({ getContent: () => curriculum }));
   vi.doMock('../../entities/guide', async (importOriginal) => ({
@@ -68,6 +79,13 @@ describe('appProgressBackup', () => {
     const { backup, events } = await assemble(RESET_REPLIES);
     await backup.resetAll({ password: 'secreta' });
     expect(events).toEqual(['route', 'lab', 'campaign', 'systems', 'simulations', 'timer']);
+  });
+
+  it('tells the engine to leave out what it clears, once the server confirmed', async () => {
+    const { backup, events } = await assemble(RESET_REPLIES, { syncing: true });
+    await backup.resetAll({ password: 'secreta' });
+    expect(events[0]).toBe('own reset begins');
+    expect(events.slice(-2)).toEqual(['timer', 'own reset ends']);
   });
 
   it('asks to sign in again in a dialog when the session expired, and deletes nothing', async () => {

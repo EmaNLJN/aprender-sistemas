@@ -68,3 +68,58 @@
     border-radius: 0;
   }
 }
+.import-report {
+  display: grid;
+  gap: 10px;
+}
+.import-report p {
+  margin: 0;
+}
+.import-report-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 590px) {
+  .import-question-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+.account-shared-computer {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.account-shared-computer p {
+  margin: 0;
+}
+.account-shared-confirm {
+  display: grid;
+  gap: 12px;
+}
+/* Not modal: it leaves the workshop usable, so it takes a corner and not the screen. */
+.import-result-notice {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 30;
+  width: min(420px, calc(100% - 32px));
+  max-height: 45vh;
+  margin: 0;
+  overflow: auto;
+}
+.import-result-notice .dialog-content {
+  padding: 20px;
+}
+.import-result-notice .dialog-content h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+  letter-spacing: normal;
+}

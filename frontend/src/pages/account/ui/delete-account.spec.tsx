@@ -11,7 +11,7 @@ import {
   type MockInstance,
 } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
-import { accessRequests, requestSignIn } from '../../../features/sign-in';
+import { SignOutProgressContext, accessRequests, requestSignIn } from '../../../features/sign-in';
 import { contentCopies } from '../../../shared/api/content';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import DeleteAccountDialog from './DeleteAccountDialog';
@@ -83,7 +83,7 @@ describe('deleting the account', () => {
     expect(dialog).toHaveTextContent(
       'No es «Borrar todo» de Método, que borra tu progreso y conserva la cuenta.',
     );
-    expect(dialog).toHaveTextContent('El progreso de este navegador no se borra con la cuenta.');
+    expect(dialog).toHaveTextContent('También se borra lo que tu cuenta guardó en este navegador.');
     expect(
       screen.getByRole('checkbox', { name: 'Entiendo que no se puede deshacer.' }),
     ).not.toBeChecked();
@@ -123,7 +123,7 @@ describe('deleting the account', () => {
     expect(screen.getByLabelText('Tu contraseña')).toHaveAttribute('aria-required', 'true');
     const dialog = screen.getByRole('dialog', { name: 'Borrar tu cuenta' });
     expect(dialog).toHaveAccessibleDescription(
-      /^Se borra tu cuenta con todo lo que guardó.*El progreso de este navegador no se borra con la cuenta\.$/,
+      /^Se borra tu cuenta con todo lo que guardó.*También se borra lo que tu cuenta guardó en este navegador\.$/,
     );
   });
 
@@ -232,6 +232,46 @@ describe('deleting the account', () => {
     ]);
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
     expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  function renderDeletionWithProgress(replies: readonly (FakeReply | 'network-error')[]) {
+    const progress = {
+      flushNow: vi.fn(async () => ({ kind: 'sent' as const })),
+      afterSignOut: vi.fn(),
+      forgetAccount: vi.fn(),
+    };
+    const rendered = renderWithReplies(
+      <SignOutProgressContext value={progress}>
+        <DeleteAccountDialog onClose={vi.fn()} />
+      </SignOutProgressContext>,
+      replies,
+    );
+    return { ...rendered, progress };
+  }
+
+  it('discards what the account kept in the browser once the deletion is confirmed', async () => {
+    const { user, progress } = renderDeletionWithProgress([CONFIRMED, DELETED]);
+    await deleteWith(user);
+    await screen.findByRole('status');
+    expect(progress.forgetAccount).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    {
+      when: 'the server refuses the deletion',
+      replies: [CONFIRMED, errorReply(409, 'last_admin', 'Tiene que quedar otro admin.')],
+      region: 'alert',
+    },
+    {
+      when: 'nobody can say whether it happened',
+      replies: [CONFIRMED, 'network-error', 'network-error'] as const,
+      region: 'status',
+    },
+  ])('keeps it when $when', async ({ replies, region }) => {
+    const { user, progress } = renderDeletionWithProgress(replies);
+    await deleteWith(user);
+    await screen.findByRole(region);
+    expect(progress.forgetAccount).not.toHaveBeenCalled();
   });
 
   it('forgets the copy of the content when the deletion is accepted', async () => {

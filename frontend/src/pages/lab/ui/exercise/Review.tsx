@@ -9,6 +9,7 @@ import {
   type LabResultV1,
   type ReviewState,
 } from '../../../../entities/exercise';
+import { currentProgressSync, type ProgressSync } from '../../../../features/progress-sync';
 import {
   describeRunProgress,
   type ApiRunProgress,
@@ -162,6 +163,28 @@ const CustomResult = ({ result }: { result: LabResultV1 }) =>
     </div>
   ) : null;
 
+// The server counts an attempt after the run, so the line follows the engine.
+function countedAttempts(sync: ProgressSync, exerciseId: string, attemptId: number | undefined) {
+  const summary = sync.exerciseSummary(exerciseId);
+  if (summary === null || summary.attemptCount === 0) return null;
+  const includesThisRun =
+    attemptId === undefined ||
+    (summary.lastAttemptId !== null && summary.lastAttemptId >= attemptId);
+  return includesThisRun ? summary.attemptCount : null;
+}
+
+interface AttemptsLineProps {
+  sync: ProgressSync;
+  exerciseId: string;
+  attemptId: number | undefined;
+}
+
+const AttemptsLine = ({ sync, exerciseId, attemptId }: AttemptsLineProps) => {
+  const count = useStore(sync.state, () => countedAttempts(sync, exerciseId, attemptId));
+  if (count === null) return null;
+  return `${count} ${count === 1 ? 'intento' : 'intentos'}. `;
+};
+
 const FinishedReview = ({
   exercise,
   record,
@@ -181,6 +204,7 @@ const FinishedReview = ({
   const { assisted } = viewOf(record);
   const complete = review.kind === 'passed';
   const { heading, detail } = finishedCopy(exercise, review);
+  const sync = currentProgressSync();
   return (
     <>
       <h3 className={complete ? 'coach-success' : 'coach-warning'}>{heading}</h3>
@@ -213,7 +237,9 @@ const FinishedReview = ({
         <pre>{preformatted((result.stderr || '') + '\n' + (result.stdout || ''))}</pre>
       </details>
       <p className="coach-scope">
-        {`${assisted ? 'Práctica con solución de apoyo. ' : ''}Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
+        {assisted && 'Práctica con solución de apoyo. '}
+        {sync && <AttemptsLine sync={sync} exerciseId={exercise.id} attemptId={result.attemptId} />}
+        {`Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
       </p>
     </>
   );

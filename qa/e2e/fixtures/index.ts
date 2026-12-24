@@ -8,12 +8,14 @@ import { CampaignPage } from '../pages/campaign';
 import { LabPage } from '../pages/lab';
 import { LibraryPage } from '../pages/library';
 import { MethodPage } from '../pages/method';
+import { ProgressQuestionPage } from '../pages/progress-question';
 import { ProjectPage } from '../pages/project';
 import { RoutePage } from '../pages/route';
 import { ShellPage } from '../pages/shell';
 import { SystemsPage } from '../pages/systems';
 import { ApiDouble } from './api-double';
 import { CompilerDouble } from './compiler-double';
+import { openDevice, openTab, type OtherDevice, type OtherPage } from './other-page';
 import { PageIssues } from './page-issues';
 import { StorageControl } from './storage-control';
 import { StrictNetwork } from './strict-network';
@@ -37,9 +39,12 @@ interface Fixtures {
   library: LibraryPage;
   project: ProjectPage;
   method: MethodPage;
+  progressQuestion: ProgressQuestionPage;
   access: AccessPage;
   account: AccountPage;
   admin: AdminPage;
+  otherTab: OtherPage;
+  otherDevice: OtherDevice;
 }
 
 export const test = base.extend<Fixtures & Options>({
@@ -69,7 +74,8 @@ export const test = base.extend<Fixtures & Options>({
     { auto: true },
   ],
   compiler: async ({ api }, use) => use(new CompilerDouble(api)),
-  storage: async ({ context, page }, use) => use(new StorageControl(context, page)),
+  storage: async ({ context, page, sessionAccount }, use) =>
+    use(new StorageControl(context, page, sessionAccount?.id ?? null)),
   shell: async ({ page }, use) => use(new ShellPage(page)),
   lab: async ({ page }, use) => use(new LabPage(page)),
   campaign: async ({ page }, use) => use(new CampaignPage(page)),
@@ -79,9 +85,13 @@ export const test = base.extend<Fixtures & Options>({
   library: async ({ page }, use) => use(new LibraryPage(page)),
   project: async ({ page }, use) => use(new ProjectPage(page)),
   method: async ({ page }, use) => use(new MethodPage(page)),
+  progressQuestion: async ({ page }, use) => use(new ProgressQuestionPage(page)),
   account: async ({ page }, use) => use(new AccountPage(page)),
   admin: async ({ page, account }, use) => use(new AdminPage(page, account)),
   access: async ({ page }, use) => use(new AccessPage(page)),
+  otherTab: async ({ context, api }, use) => openTab(context, api, use),
+  otherDevice: async ({ browser, api, sessionAccount }, use, testInfo) =>
+    openDevice(browser, api, sessionAccount?.id ?? null, testInfo, use),
 });
 
 export { expect };

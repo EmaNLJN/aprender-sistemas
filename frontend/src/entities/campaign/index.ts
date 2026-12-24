@@ -1,4 +1,8 @@
-export { campaignEngine, createCampaignEngine } from './model/create-campaign-engine';
+export {
+  CAMPAIGN_PROGRESS_KEY,
+  campaignEngine,
+  createCampaignEngine,
+} from './model/create-campaign-engine';
 export type {
   AttemptPermission,
   CampaignCheckpoint,

@@ -29,4 +29,9 @@ export const curriculumIds = readFixture<CurriculumIds>('qa/fixtures/curriculum-
 export const frozenProgress = readFixture<Record<StorageKey, string>>(
   'qa/fixtures/progress-master-2a278ad-storage.json',
 );
+// The v1 keys of before the account, already imported by another one: nobody asks about them.
+export const V1_LEFT: Record<string, string> = {
+  ...frozenProgress,
+  'taller-v1-importado-marca': JSON.stringify({ userId: 999 }),
+};
 export const routeMilestoneIds = readFixture<string[]>('qa/fixtures/shared/route-milestones.json');

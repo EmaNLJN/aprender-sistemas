@@ -1,4 +1,5 @@
 import { isLosslessNormalization } from './is-lossless-normalization';
+import { announceMerge, boundProgressStorage } from './progress-storage';
 
 export type StorageStatus = 'empty' | 'loaded' | 'unreadable' | 'unavailable';
 
@@ -74,7 +75,7 @@ function readItem(storage: StorageLike, key: string): { available: boolean; text
   }
 }
 
-function secureBackup(storage: StorageLike, key: string, text: string): string | null {
+export function secureBackup(storage: StorageLike, key: string, text: string): string | null {
   try {
     let firstEmpty: string | null = null;
     for (const slot of backupKeysFor(key)) {
@@ -111,11 +112,27 @@ export function openVersionedStore<T>(
   key: string,
   options: VersionedStoreOptions<T>,
 ): VersionedStore<T> {
-  const storage = resolveStorage(options.storage);
+  const binding = options.storage ? null : boundProgressStorage();
+  const storage = resolveStorage(options.storage ?? binding?.storage);
   let lastText: string | null = null;
   let writable = storage !== null;
 
+  const persists = (): boolean => (binding?.persistence() ?? 'browser') === 'browser';
+
+  // With the progress kept in memory, the store reads what D1c left there and never writes;
+  // with blocked storage it also reports what it reports today (ADR 0003).
+  function inMemory(loaded: LoadResult<T>): LoadResult<T> {
+    if (persists()) return loaded;
+    writable = false;
+    const status = binding?.persistence() === 'blocked' ? 'unavailable' : loaded.status;
+    return { ...loaded, status, writable: false };
+  }
+
   function load(): LoadResult<T> {
+    return inMemory(readStored());
+  }
+
+  function readStored(): LoadResult<T> {
     const result = (
       status: StorageStatus,
       state: T,
@@ -149,6 +166,7 @@ export function openVersionedStore<T>(
   function reconcile(state: T, current: string | null, target: StorageLike): T | null {
     if (current === null) return state;
     const { parsed, lossy } = inspectText(current, options.parse);
+    if (binding && options.merge) announceMerge(key, state);
     if (parsed && !lossy) return options.merge ? options.merge(parsed.state, state) : state;
     if (secureBackup(target, key, current) === null) {
       writable = false;
@@ -172,7 +190,8 @@ export function openVersionedStore<T>(
       const text = JSON.stringify(toSave);
       storage.setItem(key, text);
       lastText = text;
-      return { saved: true, state: toSave };
+      // Once the progress moved to memory, what is written here is not saved in the browser.
+      return { saved: persists(), state: toSave };
     } catch {
       return { saved: false, state: toSave };
     }
@@ -193,7 +212,7 @@ export function openVersionedStore<T>(
     // If the main key is still stored, `lastText` keeps that text: the next write
     // overwrites it instead of treating it as a change from another tab.
     if (mainKeyRemoved) lastText = null;
-    writable = true;
+    writable = persists();
     return allRemoved;
   }
 

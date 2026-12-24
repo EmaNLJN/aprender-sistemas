@@ -13,7 +13,9 @@ import {
   type AccessRequests,
   type SignInOptions,
 } from '../model/access-request';
+import type { SignOutProgress } from '../model/sign-out';
 import AccessGate from './AccessGate';
+import { SignOutProgressContext } from './sign-out-progress-context';
 
 export type AccessUser = ReturnType<typeof userEvent.setup>;
 
@@ -55,6 +57,7 @@ export function renderAccess(
   fetch: FetchLike,
   options: SignInOptions = BOOT,
   calls: readonly RecordedCall[] = [],
+  progress: SignOutProgress | null = null,
 ): RenderedAccess {
   const user = userEvent.setup();
   const client = createApiClient({ fetch, readCookies: () => 'XSRF-TOKEN=abc' });
@@ -62,7 +65,9 @@ export function renderAccess(
   const reloadDocument = vi.fn<() => void>();
   render(
     <ApiClientContext value={client}>
-      <AccessGate requests={requests} setShellInert={vi.fn()} reloadDocument={reloadDocument} />
+      <SignOutProgressContext value={progress}>
+        <AccessGate requests={requests} setShellInert={vi.fn()} reloadDocument={reloadDocument} />
+      </SignOutProgressContext>
     </ApiClientContext>,
   );
   let signedIn: Promise<PublishedUser> = new Promise<PublishedUser>(() => {});

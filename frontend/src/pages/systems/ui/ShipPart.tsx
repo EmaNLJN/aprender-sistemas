@@ -101,7 +101,7 @@ const ShipPart = ({ workshop, language, notify, downloadKit }: ShipPartProps) =>
           id="sys-note"
           maxLength={10000}
           placeholder="Observé que… Mi próximo test va a demostrar…"
-          defaultValue={workshop.progress.note}
+          value={workshop.progress.note}
           onChange={(event) => saveNote(event.target.value)}
         />
       </label>

@@ -39,7 +39,7 @@ import type {
 } from './types';
 import { validateCampaignConfig } from './validate-config';
 
-const STORAGE_KEY = 'taller-campaign-v1';
+export const CAMPAIGN_PROGRESS_KEY = 'taller-campaign-v1';
 
 function rejectedAnswer(passed: boolean, reasons: string[]): CheckpointAnswerResult {
   return { accepted: false, correct: false, passed, explanation: '', reasons };
@@ -88,7 +88,7 @@ export function createCampaignEngine(): CampaignEngine {
   function init(config: CampaignConfig, labState?: CampaignLabState | null): InitResult {
     const validated = validateCampaignConfig(config);
     catalog = validated;
-    store = openVersionedStore(STORAGE_KEY, {
+    store = openVersionedStore(CAMPAIGN_PROGRESS_KEY, {
       blank: blankCampaignState,
       parse: (raw) => parseSavedCampaignState(validated, raw),
       merge(stored, local) {
@@ -201,6 +201,7 @@ export function createCampaignEngine(): CampaignEngine {
       return cloneJson(state);
     },
     planImport,
+    parseSaved: (raw: unknown) => parseSavedCampaignState(assertReady(), raw),
     applyImport,
     backups: () => requireStore().backups(),
     reset,

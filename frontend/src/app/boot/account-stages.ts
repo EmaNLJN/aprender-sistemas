@@ -1,12 +1,14 @@
-import { fetchSession, sessionStore, type SessionSnapshot } from '../../entities/session';
+import { fetchSession, type SessionSnapshot } from '../../entities/session';
 import { requestSignIn, type RequestSignIn } from '../../features/sign-in';
 import { forgetContentCopy } from '../../shared/api/content';
 import { apiClient } from '../account/api-client';
 import { mountAccountRoot } from '../account/mount-account-root';
+import { browserEnvironment, watchForSignOut } from '../progress-sync/app-progress-sync';
 import { createTokenStage } from './access-tokens';
 import { createAttemptBudget } from './attempt-budget';
 import { createSessionGate, type SessionStage } from './session-gate';
 import { createSessionView } from './session-view';
+import { storeSessionSnapshot } from './store-session';
 
 const ATTEMPT_BUDGET_MS = 20_000;
 const LOADING_DELAY_MS = 400;
@@ -14,7 +16,7 @@ const LOADING_DELAY_MS = 400;
 const fetchFromApi = (request: { readonly signal: AbortSignal }) =>
   fetchSession(apiClient, request);
 const storeSession = (snapshot: SessionSnapshot): void => {
-  sessionStore.getState().applySnapshot(snapshot);
+  storeSessionSnapshot(snapshot, () => browserEnvironment.localStorage(), watchForSignOut);
 };
 
 export const attemptBudget = createAttemptBudget({

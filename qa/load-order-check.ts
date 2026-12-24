@@ -114,8 +114,13 @@ const STAGE_CONSTRAINTS: Constraint[] = [
   ],
   [
     'contentGate',
+    'progressStage',
+    'el motor del progreso traduce las filas del servidor con el contenido publicado (D1c, R8)',
+  ],
+  [
+    'progressStage',
     'legacyViews',
-    'los adaptadores y las vistas legacy leen el contenido publicado al evaluarse',
+    'los almacenes se abren al evaluar las vistas: antes tiene que estar vinculado el espacio de la cuenta (D1c, R2)',
   ],
 ];
 

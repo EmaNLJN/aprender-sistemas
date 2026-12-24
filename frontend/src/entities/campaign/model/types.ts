@@ -1,6 +1,6 @@
 import type { StoreApi } from 'zustand/vanilla';
 import type { LevelId } from '../../../shared/config/levels';
-import type { BackupEntry } from '../../../shared/lib/versioned-storage';
+import type { BackupEntry, ParsedState } from '../../../shared/lib/versioned-storage';
 
 export type CampaignLanguage = 'rust' | 'go';
 
@@ -175,6 +175,7 @@ export interface CampaignEngine {
   getSummary(language: string): CampaignSummary;
   exportState(): CampaignStateV1;
   planImport(raw: unknown): CampaignImportPlan;
+  parseSaved(raw: unknown): ParsedState<CampaignStateV1>;
   applyImport(plan: CampaignImportPlan): ImportResult;
   backups(): BackupEntry[];
   reset(): ResetResult;

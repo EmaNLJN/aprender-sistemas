@@ -4,7 +4,9 @@ import {
   createApiContentSource,
   type ContentReading,
 } from '../../shared/api/content';
+import { keepsNoContentCopy } from '../account/shared-computer';
 import { CONTENT_COPY_SAVED_EVENT } from '../content/content';
+import { rememberPublishedVersion } from '../progress-sync/content-version';
 import {
   attemptBudget,
   readSessionForContent,
@@ -24,9 +26,14 @@ function announceCopySaved(saved: boolean): void {
 }
 
 function afterPublish(reading: ContentReading): void {
+  rememberPublishedVersion(reading.version);
   if (reading.origin === 'offline-copy') {
     showCopyNotice(reading.confirmedAt);
     reloadOnAccessLink();
+    return;
+  }
+  if (keepsNoContentCopy()) {
+    announceCopySaved(false);
     return;
   }
   void contentCopies.write(copyOf(reading), reading.copyMark).then(announceCopySaved);

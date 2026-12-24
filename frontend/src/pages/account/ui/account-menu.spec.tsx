@@ -14,7 +14,7 @@ const ANA: PublishedUser = {
   privacyAccepted: true,
 };
 const NOTE =
-  'Tu progreso queda en este navegador aunque salgas. En tu cuenta se guarda sólo lo que ejecutaste.';
+  'Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

@@ -1,6 +1,8 @@
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
+import { sha256Hex } from '../../../shared/lib/sha256-hex';
 import { backupKeysFor, type StorageLike } from '../../../shared/lib/versioned-storage';
 import { wellFormed, wellFormedDeep } from '../../../shared/lib/well-formed';
+import { archiveKey, sharedModeKey } from './account-space';
 import type { ImportSource, V1Summary } from './types';
 import { SYNC_FORMAT } from './sync-limits';
 
@@ -9,7 +11,6 @@ export type V1Keys = Readonly<Record<V1Section, string>>;
 export type V1Parsers = Readonly<Record<V1Section, (raw: unknown) => unknown>>;
 
 export const V1_SECTIONS: readonly V1Section[] = ['route', 'lab', 'campaign', 'systems'];
-export const ARCHIVE_PREFIX = 'taller-v1-importado:';
 const IMPORTED_MARK_KEY = 'taller-v1-importado-marca';
 const EXPORT_ONLY_KEYS = ['lab', 'campaign', 'systems', 'exportedAt'];
 
@@ -101,20 +102,56 @@ function rawOf(texts: V1Candidate['texts'], keys: V1Keys): string {
   return JSON.stringify(stored);
 }
 
-function accountThatImported(storage: StorageLike): number | null {
+// `imports` are the sends that may have reached the server. A mark without the list is permanent.
+interface ImportedMark {
+  readonly userId: number;
+  readonly imports?: readonly string[];
+  // The texts the server confirmed but no archive could take: not offered again while they last.
+  readonly done?: string;
+}
+
+function readMark(storage: StorageLike): ImportedMark | null {
   const text = readText(storage, IMPORTED_MARK_KEY);
   if (typeof text !== 'string') return null;
   try {
     const mark: unknown = JSON.parse(text);
-    return isPlainObject(mark) && typeof mark.userId === 'number' ? mark.userId : null;
+    if (!isPlainObject(mark) || typeof mark.userId !== 'number') return null;
+    const { userId, imports, done } = mark;
+    if (typeof done === 'string') return { userId, done };
+    return Array.isArray(imports) ? { userId, imports: imports as string[] } : { userId };
   } catch {
     return null;
   }
 }
 
+// False when the storage did not take it: what was there stays.
+function writeMark(storage: StorageLike, mark: ImportedMark): boolean {
+  try {
+    storage.setItem(IMPORTED_MARK_KEY, JSON.stringify(mark));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// By another account, or already in this one with these very texts.
+function isTaken(storage: StorageLike, userId: number, texts: V1Candidate['texts']): boolean {
+  return (
+    isImportedByOtherAccount(storage, userId) || readMark(storage)?.done === fingerprintOf(texts)
+  );
+}
+
+// Short on purpose: the mark that carries it must fit in a full storage.
+function fingerprintOf(texts: V1Candidate['texts']): string {
+  return sha256Hex(JSON.stringify(V1_SECTIONS.map((section) => texts[section] ?? null))).slice(
+    0,
+    16,
+  );
+}
+
 export function isImportedByOtherAccount(storage: StorageLike, userId: number): boolean {
-  const importer = accountThatImported(storage);
-  return importer !== null && importer !== userId;
+  const mark = readMark(storage);
+  return mark !== null && mark.userId !== userId;
 }
 
 export function readV1Candidate(
@@ -139,7 +176,7 @@ export function readV1Candidate(
     if (!BLANK[section](value)) somethingToImport = true;
   }
   if (!somethingToImport) return null;
-  if (isImportedByOtherAccount(storage, userId)) return null;
+  if (isTaken(storage, userId, texts)) return null;
   const lab = texts.lab === undefined ? undefined : (JSON.parse(texts.lab) as unknown);
   return { texts, summary: summarizeLab(lab) };
 }
@@ -203,10 +240,6 @@ export function exportImportBody(
   };
 }
 
-export function archiveKey(userId: number): string {
-  return `${ARCHIVE_PREFIX}${userId}`;
-}
-
 // Null when there is an archive that cannot be read: writing over it would discard what it holds.
 function archivedImports(storage: StorageLike, userId: number): unknown[] | null {
   const text = readText(storage, archiveKey(userId));
@@ -230,21 +263,36 @@ function writeArchive(storage: StorageLike, userId: number, imports: unknown[]):
   }
 }
 
-// From the first import that may have reached the server, the v1 keys belong to that account: a tab
-// opened before D1c keeps saving its whole progress there. True when this call wrote the mark, so
-// only that attempt may take it back.
-export function markAsImported(storage: StorageLike, userId: number): boolean {
-  if (accountThatImported(storage) !== null) return false;
-  try {
-    storage.setItem(IMPORTED_MARK_KEY, JSON.stringify({ userId }));
-    return true;
-  } catch {
-    // A storage that takes not even the mark leaves nothing else to do.
-    return false;
-  }
+function appendToArchive(storage: StorageLike, userId: number, added: unknown): boolean {
+  const imports = archivedImports(storage, userId);
+  return imports !== null && writeArchive(storage, userId, [...imports, added]);
 }
 
-export function removeImportedMark(storage: StorageLike): void {
+// From the first import that may have reached the server, the v1 keys belong to that account: a tab
+// opened before D1c keeps saving its whole progress there.
+export function markAsImported(storage: StorageLike, userId: number, importId: string): void {
+  const mark = readMark(storage);
+  if (mark === null) {
+    writeMark(storage, { userId, imports: [importId] });
+    return;
+  }
+  if (mark.userId !== userId || mark.imports === undefined) return;
+  if (mark.imports.includes(importId)) return;
+  // A send that cannot be listed must not lose the mark to another one's refusal: the permanent
+  // mark is shorter, so a full storage takes it.
+  if (!writeMark(storage, { userId, imports: [...mark.imports, importId] }))
+    writeMark(storage, { userId });
+}
+
+// Only for a send that certainly applied nothing. The mark goes with the last one.
+export function withdrawImport(storage: StorageLike, importId: string): void {
+  const mark = readMark(storage);
+  if (mark?.imports === undefined) return;
+  const imports = mark.imports.filter((sent) => sent !== importId);
+  if (imports.length > 0) {
+    writeMark(storage, { userId: mark.userId, imports });
+    return;
+  }
   try {
     storage.removeItem(IMPORTED_MARK_KEY);
   } catch {
@@ -291,13 +339,17 @@ export function archiveV1(
     {},
     ...sections.map((section) => section.entries),
   );
-  const imports = archivedImports(storage, userId);
+  // A shared computer keeps no copy: the server holds the text that was sent.
   const written =
-    imports !== null && writeArchive(storage, userId, [...imports, { ...entry, entries }]);
+    readText(storage, sharedModeKey(userId)) === '1' ||
+    appendToArchive(storage, userId, { ...entry, entries });
   if (written) {
     for (const key of sections.flatMap((section) => section.imported)) storage.removeItem(key);
   }
   // After the removal: a full storage has room for the mark then.
-  markAsImported(storage, userId);
+  markAsImported(storage, userId, entry.importId);
+  // The v1 keys stay without an archive: the mark says they are in the account all the same.
+  if (!written && !isImportedByOtherAccount(storage, userId))
+    writeMark(storage, { userId, done: fingerprintOf(sent.texts) });
   return written;
 }

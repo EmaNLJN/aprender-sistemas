@@ -31,6 +31,30 @@ Una revisión encontró pérdidas de datos en el código que dicta este plan. Lo
 - **Limpieza y respaldos.** `clear()` recorre todos los respaldos usados y un espacio con sólo la copia de una época también vence.
 - **Avisos y salidas.** Descartar la copia no cierra el aviso, una cuenta deshabilitada no es «otra cuenta», y una respuesta posterior a «Salir» no escribe.
 
+## Correcciones del 2026-12-24
+
+La implementación de las unidades 3 a 5 encontró estos casos. Los fragmentos de abajo quedan como estaban; manda el código.
+
+- **Los campos de texto siguen al almacén.** El editor, la reflexión, el caso propio y la nota de Sistemas mostraban el texto con el que se abrieron: si llegaba una fila más nueva, la tecla siguiente la pisaba con el texto viejo.
+- **Las preferencias** (lenguaje, minutos y ejercicio elegido) se aplican sólo al arrancar. A mitad de la sesión cambiaban la barra y no la vista.
+- **Lo que pierde una fusión se ve enseguida:** después de cada respuesta se proyectan, desde la copia, los campos que salieron de la cola, salvo los rechazados.
+- **Los intentos:** el motor pide novedades cuando el laboratorio guarda un resultado que numeró el servidor. Sin eso, la revisión mostraba la cuenta anterior.
+- **«Borrar todo».** `beginOwnReset()` reemplaza a `withoutEnqueuing()`: lo escrito mientras el servidor contesta se encola, y sólo queda afuera el borrado local, que empieza con su sí.
+- **«Salir».** `discard` es sólo la decisión de la persona. Con todo enviado se usa `keep`, que con la cola vacía limpia el espacio y no pierde lo escrito mientras viajaba el cierre.
+- **La marca del v1** guarda los `importId` que pudieron llegar al servidor, y se borra sólo si todos recibieron una negativa segura. Si no entra uno más, queda permanente.
+- **Dos revisiones adversariales** encontraron pérdidas entre pestañas y dispositivos que las pruebas no veían, porque el doble de la API devolvía `changes` vacío y los almacenes de las specs no compartían el espacio. De ahí salen:
+  - la proyección de filas más cola (`converge.ts`), los avisos entre pestañas y la época de cada operación;
+  - los sellos de campaña y de Sistemas desde `exercises[].proof` (FR-035);
+  - el arranque con la cuenta recordada cuando la sesión no responde: los almacenes nunca se abren sobre las claves v1;
+  - la corrección de un reloj que cambia antes de enviar (`clock-watch.ts`);
+  - el navegador lleno, que pasa el espacio entero a la memoria de la pestaña;
+  - la cola que se repara sola cuando otra pestaña la pisa (`own-operations.ts`) y los avisos por `BroadcastChannel` (`tab-channel.ts`), de la segunda revisión.
+- **Queda anotado, sin corregir:**
+  - un reloj que el sistema corrige mientras el alumno escribe puede hacer ganar un texto anterior si además la pestaña se recarga, envía otra pestaña o había un pedido en camino;
+  - sin red y con la sesión sin responder, «Tu cuenta» no aparece hasta recargar;
+  - al activar «computadora compartida», el pie dice «Guardado en este navegador» hasta el próximo cambio. Lo toma F13, que hace visible el estado.
+- **La etapa** muestra «Cargando tu progreso…» a los 400 ms, y `resume()` corre sólo cuando la sesión publica la cuenta de nuevo.
+
 ## Summary
 
 D1c es la tercera parte de D1: la mecánica del cliente. El enfoque, con sus razones en research-d1c.md:

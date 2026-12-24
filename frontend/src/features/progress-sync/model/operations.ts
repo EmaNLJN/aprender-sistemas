@@ -143,7 +143,13 @@ const KEY_PARTS: KeyParts = {
   'preference.set': (body) => [body.name],
 };
 
+// The queue may hold what a newer version queued, after going back to this one.
+export function isKnownOperation(operation: { readonly type: string }): boolean {
+  return Object.hasOwn(KEY_PARTS, operation.type);
+}
+
 export function fieldKeyOf(body: OperationBody): string {
+  if (!isKnownOperation(body)) return `unknown|${(body as Operation).id}`;
   const parts = KEY_PARTS[body.type] as (operation: OperationBody) => string[];
   return [body.type, ...parts(body)].join('|');
 }

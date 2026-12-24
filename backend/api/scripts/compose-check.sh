@@ -140,7 +140,7 @@ check_local_web() {
     TALLER_DEVICE_COOKIE=__Host-d TALLER_DEVICE_SECURE=true local_config config --format json)
   expect_web "$overridden" https://x.test __Host-s true __Host-d
   for service in php migrate scheduler worker-runs; do
-    expect "$model" ".services[\"$service\"].environment.PRIVACY_VERSION == \"2026-12-dev-2\"" \
+    expect "$model" ".services[\"$service\"].environment.PRIVACY_VERSION == \"2026-12-dev-3\"" \
       "$service conserva PRIVACY_VERSION"
   done
 }

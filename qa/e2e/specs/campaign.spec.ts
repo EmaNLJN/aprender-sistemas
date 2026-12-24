@@ -235,6 +235,7 @@ test.describe('the mission cards', () => {
   test('an open mission links to the lab and a locked boss lists what is missing', async ({
     shell,
     campaign,
+    storage,
     page,
   }) => {
     await shell.goto(urls.view('campana'));
@@ -263,7 +264,7 @@ test.describe('the mission cards', () => {
 
     await page.evaluate(
       ([key, saved]) => localStorage.setItem(key, saved),
-      [CAMPAIGN_KEY, savedCampaign({ codeOnly: expectedIds })],
+      [storage.spaceKey(CAMPAIGN_KEY), savedCampaign({ codeOnly: expectedIds })],
     );
     await page.reload();
 
@@ -279,6 +280,7 @@ test.describe('the next move', () => {
   test('the next move asks for the IDE and then for the prediction', async ({
     shell,
     campaign,
+    storage,
     page,
   }) => {
     const href = '?campana=rust-world-1&ejercicio=rust-02&paso=learn#laboratorio';
@@ -292,7 +294,7 @@ test.describe('the next move', () => {
 
     await page.evaluate(
       ([key, saved]) => localStorage.setItem(key, saved),
-      [CAMPAIGN_KEY, savedCampaign({ codeOnly: ['rust-02'] })],
+      [storage.spaceKey(CAMPAIGN_KEY), savedCampaign({ codeOnly: ['rust-02'] })],
     );
     await page.reload();
 

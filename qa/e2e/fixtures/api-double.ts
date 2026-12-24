@@ -11,6 +11,7 @@ import {
   portionHeaders,
   type PortionName,
 } from '../lib/content-portions';
+import { AccountProgress, type SentBatch } from './account-progress';
 
 export type ApiRoute = `${'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'} /api/${string}`;
 
@@ -37,6 +38,7 @@ export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 
 const MODIFYING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FEATURES = { passwordReset: false, registration: false };
+const SERVER_TIME = '2026-03-04T05:06:07.000Z';
 const BUILD = resolve(import.meta.dirname, '../../../build');
 const HARNESS_BODY = readFileSync(resolve(BUILD, 'harness.json'), 'utf8');
 const HARNESS_ETAG = `"${(
@@ -73,14 +75,17 @@ export class ApiDouble {
   private readonly unhandled: string[] = [];
   private readonly handlers = new Map<ApiRoute, ApiHandler>();
   private readonly queued = new Map<ApiRoute, ApiReply[]>();
+  private readonly progress = new Map<number, AccountProgress>();
+  private readonly devices: BrowserContext[];
   private xsrfGeneration = 1;
 
   private constructor(
-    private readonly context: BrowserContext,
+    context: BrowserContext,
     private readonly origin: string,
     account: PublishedAccount | null,
   ) {
     this.account = account;
+    this.devices = [context];
     this.installDefaults();
   }
 
@@ -126,9 +131,18 @@ export class ApiDouble {
   }
 
   private async setXsrfCookie(): Promise<void> {
-    await this.context.addCookies([
-      { name: 'XSRF-TOKEN', value: encodeURIComponent(this.xsrfValue()), url: this.origin },
-    ]);
+    const cookie = {
+      name: 'XSRF-TOKEN',
+      value: encodeURIComponent(this.xsrfValue()),
+      url: this.origin,
+    };
+    for (const device of this.devices) await device.addCookies([cookie]);
+  }
+
+  // Another browser signed in to the same account: it talks to the same server.
+  async addDevice(context: BrowserContext): Promise<void> {
+    this.devices.push(context);
+    await this.setXsrfCookie();
   }
 
   async rotateXsrf(): Promise<void> {
@@ -189,6 +203,26 @@ export class ApiDouble {
     return { status: 200, headers, body: HARNESS_BODY, contentType: 'application/json' };
   }
 
+  progressOf(userId: number): AccountProgress {
+    const progress = this.progress.get(userId) ?? new AccountProgress();
+    this.progress.set(userId, progress);
+    return progress;
+  }
+
+  // The routes of the progress act on the account of the session, like the server.
+  private onProgress(
+    route: ApiRoute,
+    answer: (progress: AccountProgress, userId: number, call: ApiCall) => ApiReply,
+  ): void {
+    this.on(route, (call) => {
+      if (this.account === null) return { status: 401, json: errorBody('unauthenticated') };
+      const { id } = this.account;
+      if (call.user !== undefined && call.user !== String(id))
+        return { status: 409, json: errorBody('account_mismatch') };
+      return answer(this.progressOf(id), id, call);
+    });
+  }
+
   private installDefaults(): void {
     this.on('GET /api/session', () => ({
       status: 200,
@@ -236,18 +270,17 @@ export class ApiDouble {
     }
     this.on('GET /api/harness', (call) => this.harnessReply(call));
     this.on('POST /api/auth/confirm-password', () => ({ status: 201, json: {} }));
-    this.on('GET /api/progress', () => ({
+    this.onProgress('GET /api/progress', (progress, userId) => ({
       status: 200,
       headers: { 'Cache-Control': 'private, no-store' },
-      json: {
-        userId: this.account?.id ?? null,
-        epoch: 1,
-        revision: 0,
-        resetAt: null,
-        contentVersion: this.contentVersion,
-        serverTime: '2026-03-04T05:06:07.000Z',
-      },
+      json: progress.photo(userId, this.contentVersion, SERVER_TIME),
     }));
-    this.on('POST /api/progress/reset', () => ({ status: 200, json: { epoch: 2, revision: 1 } }));
+    this.onProgress('POST /api/sync', (progress, _userId, call) => ({
+      headers: { 'Cache-Control': 'no-store' },
+      ...progress.sync(call.body as SentBatch, this.contentVersion),
+    }));
+    this.onProgress('POST /api/progress/reset', (progress, _userId, call) =>
+      progress.reset((call.body as { epoch: number }).epoch, SERVER_TIME),
+    );
   }
 }

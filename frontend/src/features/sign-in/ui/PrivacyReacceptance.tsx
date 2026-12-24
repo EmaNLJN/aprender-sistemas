@@ -14,6 +14,7 @@ import { acceptPrivacy } from '../api/access-endpoints';
 import { VERSION_CHANGED, versionChanged } from '../model/privacy-version';
 import { signOut, signOutFailureMessages } from '../model/sign-out';
 import AccessHeading from './AccessHeading';
+import { useSignOutProgress } from './sign-out-progress-context';
 
 interface PrivacyReacceptanceProps {
   readonly account: PublishedUser;
@@ -43,6 +44,7 @@ const PrivacyReacceptance = ({
   reloadDocument,
 }: PrivacyReacceptanceProps) => {
   const client = useApiClient();
+  const progress = useSignOutProgress();
   const { waiting, start } = useRetryCountdown();
   const [pending, setPending] = useState<'accept' | 'leave' | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -68,12 +70,18 @@ const PrivacyReacceptance = ({
   const leave = useGuardedSubmit(async () => {
     setPending('leave');
     setProblem(null);
-    const outcome = await signOut({ client, userId: account.id, forgetContentCopy });
+    const outcome = await signOut({
+      client,
+      userId: account.id,
+      forgetContentCopy,
+      progress: progress ?? undefined,
+    });
     if (outcome.kind === 'signed-out') {
       reloadDocument();
       return;
     }
     setPending(null);
+    if (outcome.kind === 'stayed') return;
     const description = describeFailure(outcome.failure, []);
     setProblem({
       messages: signOutFailureMessages(description),

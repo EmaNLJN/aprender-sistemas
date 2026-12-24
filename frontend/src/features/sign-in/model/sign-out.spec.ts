@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
-import { signOut } from './sign-out';
+import { signOut, type SignOutChoice, type SignOutProgress } from './sign-out';
 
 function clientWith(replies: readonly (FakeReply | 'network-error')[]) {
   const fake = createFakeFetch(replies);
@@ -81,5 +81,110 @@ describe('signOut', () => {
     const forgetContentCopy = vi.fn(async () => {});
     await signOut({ client, userId: 41, forgetContentCopy });
     expect(forgetContentCopy).not.toHaveBeenCalled();
+  });
+});
+
+function progressThat(left: number, events: string[] = []) {
+  const progress: SignOutProgress = {
+    flushNow: async () => {
+      events.push('flush');
+      return left === 0 ? { kind: 'sent' } : { kind: 'left', count: left, reason: 'offline' };
+    },
+    afterSignOut: (choice: SignOutChoice) => events.push(`after ${choice}`),
+    forgetAccount: () => undefined,
+  };
+  return { progress, events };
+}
+
+const forget = async (): Promise<void> => {};
+
+describe('signOut with the progress of the account', () => {
+  it('sends the queue before the logout and, with nothing left, keeps only what was written since', async () => {
+    const events: string[] = [];
+    const client = createApiClient({
+      fetch: async () => {
+        events.push('logout');
+        return new Response(null, { status: 204 });
+      },
+      readCookies: () => 'XSRF-TOKEN=abc',
+    });
+    const { progress } = progressThat(0, events);
+    const forgetContentCopy = async (): Promise<void> => {
+      events.push('forget the copy');
+    };
+    expect(await signOut({ client, userId: 41, forgetContentCopy, progress })).toEqual({
+      kind: 'signed-out',
+    });
+    expect(events).toEqual(['flush', 'logout', 'after keep', 'forget the copy']);
+  });
+
+  it('keeps what was left when no screen asks', async () => {
+    const { client } = clientWith([{ status: 204 }]);
+    const { progress, events } = progressThat(3);
+    await signOut({ client, userId: 41, forgetContentCopy: forget, progress });
+    expect(events).toEqual(['flush', 'after keep']);
+  });
+
+  it.each(['keep', 'discard'] as const)(
+    'applies «%s» when the screen answers it',
+    async (answer) => {
+      const { client, calls } = clientWith([{ status: 204 }]);
+      const { progress, events } = progressThat(2);
+      const choose = async () => answer;
+      await signOut({ client, userId: 41, forgetContentCopy: forget, progress, choose });
+      expect(calls.map((call) => call.path)).toEqual(['/api/auth/logout']);
+      expect(events).toEqual(['flush', `after ${answer}`]);
+    },
+  );
+
+  it('closes nothing when the screen answers «stay»', async () => {
+    const { client, calls } = clientWith([{ status: 204 }]);
+    const { progress, events } = progressThat(2);
+    const asked: unknown[] = [];
+    const choose = async (left: { count: number; reason: string }) => {
+      asked.push(left);
+      return 'stay' as const;
+    };
+    const forgetContentCopy = vi.fn(forget);
+    expect(await signOut({ client, userId: 41, forgetContentCopy, progress, choose })).toEqual({
+      kind: 'stayed',
+    });
+    expect(asked).toEqual([{ count: 2, reason: 'offline' }]);
+    expect(calls).toEqual([]);
+    expect(events).toEqual(['flush']);
+    expect(forgetContentCopy).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing when everything was sent', async () => {
+    const { client } = clientWith([{ status: 204 }]);
+    const { progress } = progressThat(0);
+    const choose = vi.fn(async () => 'stay' as const);
+    await signOut({ client, userId: 41, forgetContentCopy: forget, progress, choose });
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('tells the screen when it sends the queue and when it signs out (F13 FR-030)', async () => {
+    const { client } = clientWith([{ status: 204 }]);
+    const { progress, events } = progressThat(0);
+    const onPhase = (phase: string) => events.push(`phase ${phase}`);
+    await signOut({ client, userId: 41, forgetContentCopy: forget, progress, onPhase });
+    expect(events).toEqual(['phase sending', 'flush', 'phase leaving', 'after keep']);
+  });
+
+  it('applies the choice too when there was no session any more', async () => {
+    const { client } = clientWith([
+      { status: 401, json: { message: 'Iniciá sesión para continuar.', code: 'unauthenticated' } },
+    ]);
+    const { progress, events } = progressThat(1);
+    await signOut({ client, userId: 41, forgetContentCopy: forget, progress });
+    expect(events).toEqual(['flush', 'after keep']);
+  });
+
+  it('discards nothing when the sign-out fails', async () => {
+    const { client } = clientWith(['network-error']);
+    const { progress, events } = progressThat(0);
+    const outcome = await signOut({ client, userId: 41, forgetContentCopy: forget, progress });
+    expect(outcome.kind).toBe('failed');
+    expect(events).toEqual(['flush']);
   });
 });

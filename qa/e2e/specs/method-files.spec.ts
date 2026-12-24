@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '../fixtures';
 import { frozenProgress } from '../lib/curriculum';
+import { serveImportOf } from '../lib/progress-import';
 import {
   FROZEN_EXPORTS,
   brokenJsonFile,
@@ -11,8 +12,9 @@ import {
 import { urls } from '../lib/urls';
 
 const EXPORTED_AT = '2026-03-04T05:06:07.000Z';
-const IMPORTED = 'Copia importada y combinada con tu avance actual.';
+const IMPORTED = 'Copia importada y combinada con el progreso de tu cuenta.';
 const CAMPAIGN_BACKUP = 'taller-campaign-v1:respaldo';
+const IMPORT = 'POST /api/progress/import';
 
 function readCopy<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
@@ -72,8 +74,11 @@ test.describe('importing', () => {
       shell,
       method,
       storage,
+      api,
       page,
     }) => {
+      const text = readFileSync(file, 'utf8');
+      serveImportOf(api, text);
       await shell.goto(urls.view('metodo'));
       await method.importFile(file);
       await expect(shell.toast).toHaveText(IMPORTED);
@@ -86,7 +91,11 @@ test.describe('importing', () => {
       const lab = JSON.parse(stored['taller-laboratorio-v1'] ?? 'null') as {
         records: Record<string, unknown>;
       };
-      expect(Object.keys(lab.records)).toEqual(frozenLabIds(file));
+      // The records arrive as the rows of the server, which come ordered by exercise (http.md §5).
+      expect(Object.keys(lab.records)).toEqual(frozenLabIds(file).toSorted());
+      expect(api.callsTo(IMPORT).map((call) => call.body)).toEqual([
+        expect.objectContaining({ source: 'export', format: 2, epoch: 1, raw: text }),
+      ]);
     });
   }
 
@@ -94,17 +103,20 @@ test.describe('importing', () => {
     shell,
     method,
     storage,
+    api,
     page,
   }) => {
+    serveImportOf(api, readFileSync(FROZEN_EXPORTS.d0e1b49, 'utf8'));
     await storage.watchWrites();
     await shell.goto(urls.view('metodo'));
     await method.importFile(FROZEN_EXPORTS.d0e1b49);
     await expect(shell.toast).toHaveText(IMPORTED);
     await expect(page.locator('#import-file')).toHaveValue('');
-    const firstWrites = (await storage.writes()).length;
     await method.importFile(FROZEN_EXPORTS.d0e1b49);
-    await expect.poll(async () => (await storage.writes()).length).toBeGreaterThan(firstWrites);
+    await expect.poll(() => api.callsTo(IMPORT).length).toBe(2);
     await expect(shell.toast).toHaveText(IMPORTED);
+    const space = storage.spaceKey('');
+    expect((await storage.rawWrites()).filter((write) => !write.includes(` ${space}`))).toEqual([]);
   });
 
   for (const [name, file, notice] of [
@@ -161,7 +173,10 @@ test.describe('the backups', () => {
     await storage.seed({ 'taller-campaign-v1': '{roto' });
     await shell.goto(urls.view('metodo'));
     await expect(method.backupItem(CAMPAIGN_BACKUP)).toBeVisible();
-    await page.evaluate((key) => localStorage.setItem(key, '{"cambió":true}'), CAMPAIGN_BACKUP);
+    await page.evaluate(
+      (key) => localStorage.setItem(key, '{"cambió":true}'),
+      storage.spaceKey(CAMPAIGN_BACKUP),
+    );
     const download = page.waitForEvent('download');
     await method.downloadBackup('campaña', CAMPAIGN_BACKUP).click();
     expect(await downloadedText(await download)).toBe('{"cambió":true}');

@@ -39,7 +39,7 @@ import {
   validateSystemsConfig,
 } from './validate-catalog';
 
-const STORAGE_KEY = 'taller-systems-v1';
+export const SYSTEMS_PROGRESS_KEY = 'taller-systems-v1';
 
 function recordKey(id: string, language: string): string {
   return `${language}:${id}`;
@@ -113,7 +113,7 @@ export function createSystemsEngine(): SystemsEngine {
   function init(config: SystemsConfig): SystemsInitResult {
     const validated = validateSystemsConfig(config);
     catalog = validated;
-    store = openVersionedStore(STORAGE_KEY, {
+    store = openVersionedStore(SYSTEMS_PROGRESS_KEY, {
       blank: blankSystemsState,
       parse: (raw) => parseSavedSystemsState(validated, raw),
       merge(stored, local) {
@@ -251,6 +251,10 @@ export function createSystemsEngine(): SystemsEngine {
     refreshFromLab,
     syncLab,
     planImport,
+    parseSaved(raw: unknown) {
+      assertReady();
+      return parseSavedSystemsState(catalog, raw);
+    },
     applyImport,
     backups: () => requireStore().backups(),
     list(language) {

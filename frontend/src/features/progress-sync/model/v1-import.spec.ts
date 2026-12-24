@@ -192,6 +192,22 @@ describe('archiveV1 (FR-072)', () => {
     });
   });
 
+  it('writes no archive on a shared computer, and removes what was imported', () => {
+    const storage = storageWith({
+      'taller-learning-v1': '{"version":1}',
+      'taller-v2-compartida:41': '1',
+    });
+    const sent = { texts: { route: '{"version":1}' }, summary: summarizeLab(null) };
+    const entry = { importId: TICKET.importId, importedAt: '2026-10-28T12:00:00.000Z' };
+
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(true);
+
+    expect(keysWithPrefix(storage, '')).toEqual([
+      'taller-v2-compartida:41',
+      'taller-v1-importado-marca',
+    ]);
+  });
+
   it('archives what was sent and leaves what another tab wrote afterwards', () => {
     const storage = storageWith({
       'taller-learning-v1': '{"version":1,"completed":["rust-1-1"]}',
@@ -246,6 +262,24 @@ describe('the v1 of a browser where an account already imported', () => {
     return storage;
   }
 
+  // No new key, and no text longer than the one it replaces.
+  function fullStorageForTheArchive(entries: Record<string, string>) {
+    const storage = storageWith(entries);
+    const write = storage.setItem;
+    let full = false;
+    storage.setItem = (key, value) => {
+      const current = storage.getItem(key);
+      if (full && (current === null || value.length > current.length))
+        throw new Error('QuotaExceededError');
+      write(key, value);
+      if (key === 'taller-v1-importado-marca') full = true;
+    };
+    const free = (): void => {
+      storage.setItem = write;
+    };
+    return { storage, free };
+  }
+
   function expectOnlyForTheImporter(storage: ReturnType<typeof storageWith>) {
     expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
     expect(readV1Candidate(storage, KEYS, 41)).not.toBeNull();
@@ -274,12 +308,74 @@ describe('the v1 of a browser where an account already imported', () => {
     expectOnlyForTheImporter(storage);
   });
 
-  it('keeps the first account: another one cannot take the v1 over', () => {
-    const storage = storageWith({ 'taller-learning-v1': ROUTE });
-    markAsImported(storage, 41);
-    markAsImported(storage, 7);
+  it('is not offered again to the importer when only the archive did not fit', () => {
+    const { storage, free } = fullStorageForTheArchive({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41, entry.importId);
+
+    expect(archiveV1(storage, KEYS, 41, entry, sent)).toBe(false);
+
+    expect(readV1Candidate(storage, KEYS, 41)).toBeNull();
+    expect(readV1Candidate(storage, KEYS, 7)).toBeNull();
+    free();
     storage.setItem('taller-learning-v1', LATER);
     expectOnlyForTheImporter(storage);
+  });
+
+  it('keeps the list of sends in the mark when the archive took the texts', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41, 'import-a');
+
+    archiveV1(storage, KEYS, 41, { ...entry, importId: 'import-a' }, sent);
+
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
+  });
+
+  it('leaves the mark of another account when the archive did not fit', () => {
+    const storage = storageThatRefuses('taller-v1-importado:41', { 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 7, 'import-b');
+
+    archiveV1(storage, KEYS, 41, entry, sent);
+
+    expect(storage.getItem(MARK)).toBe('{"userId":7,"imports":["import-b"]}');
+  });
+
+  it('keeps the first account: another one cannot take the v1 over', () => {
+    const storage = storageWith({ 'taller-learning-v1': ROUTE });
+    markAsImported(storage, 41, 'import-a');
+    markAsImported(storage, 7, 'import-b');
+    storage.setItem('taller-learning-v1', LATER);
+    expectOnlyForTheImporter(storage);
+  });
+
+  it('lists an import once, however often it is marked', () => {
+    const storage = storageWith({});
+    markAsImported(storage, 41, 'import-a');
+    markAsImported(storage, 41, 'import-a');
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
+  });
+
+  // A full storage still takes a text no longer than the one it replaces.
+  function fullStorageWithMark(accepts: (value: string, current: string) => boolean) {
+    const storage = storageWith({});
+    markAsImported(storage, 41, 'import-a');
+    const write = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (!accepts(value, storage.getItem(key) ?? '')) throw new Error('QuotaExceededError');
+      write(key, value);
+    };
+    return storage;
+  }
+
+  it('makes the mark permanent when one more import does not fit in it', () => {
+    const storage = fullStorageWithMark((value, current) => value.length <= current.length);
+    markAsImported(storage, 41, 'import-b');
+    expect(storage.getItem(MARK)).toBe('{"userId":41}');
+  });
+
+  it('keeps the mark that was there when not even the permanent one fits', () => {
+    const storage = fullStorageWithMark(() => false);
+    markAsImported(storage, 41, 'import-b');
+    expect(storage.getItem(MARK)).toBe('{"userId":41,"imports":["import-a"]}');
   });
 
   it('honours a mark saved with the hash of the text, from an earlier version', () => {

@@ -133,7 +133,7 @@ describe('CodePhase', () => {
 
     expect(fakes.options).toMatchObject({
       language: 'rust',
-      initialText: 'fn inicio() {}',
+      text: 'fn inicio() {}',
       maxLength: 30000,
       label: 'Editor de código Rust',
     });

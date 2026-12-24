@@ -28,36 +28,36 @@
 
 ## Phase 3: User Story 2 - Trabajo en dos dispositivos y todo converge (Priority: P1)
 
-- [ ] T013 [P] [US2] La vinculación del almacenamiento (`shared/lib/progress-storage.ts`, `versioned-storage.ts`)
-- [ ] T014 [US2] Las entidades exportan su clave y su parser; la guarda R4 admite el armado
-- [ ] T015 [US2] La versión publicada, el contexto real y los adaptadores (`frontend/src/app/progress-sync/`)
+- [x] T013 [P] [US2] La vinculación del almacenamiento (`shared/lib/progress-storage.ts`, `versioned-storage.ts`)
+- [x] T014 [US2] Las entidades exportan su clave y su parser; la guarda R4 admite el armado
+- [x] T015 [US2] La versión publicada, el contexto real y los adaptadores (`frontend/src/app/progress-sync/`)
   - **Requisito (2026-12-23).** `labStore.applyImport` durante una ejecución reemplaza los registros: el que `lab.js` guarda antes del `await` queda huérfano y el `solvedAt` que escribe después se pierde. El adaptador no puede aplicar así mientras hay una ejecución en curso.
-- [ ] T016 [US2] El motor único y la etapa `progressStage`
+- [x] T016 [US2] El motor único y la etapa `progressStage`
   - **Pendiente para esta unidad (revisión de U2).** Después de cada respuesta hay que proyectar en los almacenes las filas de los campos que salieron de la cola, aunque la respuesta no las traiga de nuevo: un dispositivo que perdió una fusión puede seguir mostrando su texto hasta el próximo arranque. Sin pisar lo rechazado, que F13 conserva en los almacenes.
   - **Pendiente para esta unidad (revisión de U2).** Dos documentos de la misma cuenta importando el v1: si el que puso la marca recibe una negativa segura (un 429, por ejemplo) después de que el otro ya importó, la quita. Sólo importa si además quedó algo en las claves v1.
-- [ ] T017 [US2] La etapa en `main.tsx` y `load-order-check`, `afterPublish` y `boot-check`
-- [ ] T018 [US2] Compuerta de U3
+- [x] T017 [US2] La etapa en `main.tsx` y `load-order-check`, `afterPublish` y `boot-check`
+- [x] T018 [US2] Compuerta de U3
 
 ## Phase 4: User Story 1 - Mi progreso de hoy llega a mi cuenta sin perder nada (Priority: P1)
 
-- [ ] T019 [US1] El armado de `progress-backup` con D1c (`frontend/src/app/progress-backup/with-progress-sync.ts`)
+- [x] T019 [US1] El armado de `progress-backup` con D1c (`frontend/src/app/progress-backup/with-progress-sync.ts`)
   - **Requisito (revisión de F8, 2026-12-24).** Dos «Borrar todo» de la misma pestaña se pueden solapar: el alumno sale de Método con el primero enviado, vuelve y confirma otro. Uno da 200 y el otro 409, y el último aviso dice «No se borró nada de este navegador» cuando esta pestaña acaba de borrar. `exclusive` tiene que rechazar el segundo también si el primero empezó en una página que ya se desmontó.
 
 ## Phase 5: User Story 3 - En una computadora compartida no se mezclan las cuentas (Priority: P1)
 
-- [ ] T020 [US3] El puerto de «Salir» (`frontend/src/features/sign-in/model/sign-out.ts`, sus dos llamadores y `AccountRoot`)
+- [x] T020 [US3] El puerto de «Salir» (`frontend/src/features/sign-in/model/sign-out.ts`, sus dos llamadores y `AccountRoot`)
   - **Anotado (revisión de U2).** Lo que se escribe mientras viaja `POST /api/auth/logout`, después de un envío completo, lo borra el `discard` automático sin avisar.
-- [ ] T021 [US3] El número de intentos vuelve a la revisión (D1c-6)
-- [ ] T022 [US3] Compuerta de U4
+- [x] T021 [US3] El número de intentos vuelve a la revisión (D1c-6)
+- [x] T022 [US3] Compuerta de U4
 
 ## Phase 6: User Story 4 - Trabajo sin conexión y no pierdo nada (Priority: P2)
 
-- [ ] T023 [US4] El doble de la API sincroniza y `StorageControl` traduce al espacio (`qa/e2e/fixtures/`)
-- [ ] T024 [US4] Las ediciones de E2E aprobadas por el usuario, una por commit
-- [ ] T025 [US4] Los E2E de D1c (`qa/e2e/specs/progress-sync.spec.ts`)
-- [ ] T026 [US4] Compuerta de U5
+- [x] T023 [US4] El doble de la API sincroniza y `StorageControl` traduce al espacio (`qa/e2e/fixtures/`)
+- [x] T024 [US4] Las ediciones de E2E aprobadas por el usuario, una por commit
+- [x] T025 [US4] Los E2E de D1c (`qa/e2e/specs/progress-sync.spec.ts`)
+- [x] T026 [US4] Compuerta de U5
 
 ## Phase 7: Polish
 
-- [ ] T027 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md`
-- [ ] T028 Cierre: checks, tamaño, `api:sync:check` y `api:import:check` con permiso, y la verificación a mano de FR-086
+- [x] T027 Documentación: `docs/architecture.md`, `qa/AGENTS.md` y `AGENTS.md`
+- [x] T028 Cierre: checks, tamaño, `api:sync:check` y `api:import:check` con permiso, y la verificación a mano de FR-086

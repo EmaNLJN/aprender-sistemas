@@ -295,3 +295,55 @@ describe('applyRows', () => {
     ]);
   });
 });
+
+// The stores derive the code seals from `record.result`, which does not travel: elsewhere only the
+// proof of the server says that the exercise passed.
+describe('the seals an exercise row with a proof gives back', () => {
+  const proof = { attemptId: 7, at: T1, state: 'current' as const, tests: [] };
+  const rowsWith = (row: Parameters<typeof exerciseRowFactory.build>[0]) =>
+    applyRows(
+      blankSnapshot(),
+      areasWith({ exercises: [exerciseRowFactory.build(row)] }),
+      nothingPending,
+      progressContext,
+    );
+
+  it('seals the code of its campaign mission and of the workshop built on it', () => {
+    const next = rowsWith({
+      proof,
+      predictionCorrect: { value: true, at: T1 },
+      solutionSeen: true,
+    });
+
+    expect(next.campaign.seals['rust-01']).toEqual({
+      code: true,
+      prediction: true,
+      assisted: true,
+    });
+    expect(next.systems.records['rust:ws-cache']).toMatchObject({ code: true, predicted: false });
+  });
+
+  it('adds nothing for a solved date alone, which may come from a v1 without evidence', () => {
+    const next = rowsWith({ solvedAt: T1, proof: null });
+
+    expect(next.campaign.seals).toEqual({});
+    expect(next.systems.records).toEqual({});
+  });
+
+  it('never takes a seal away', () => {
+    const snapshot = blankSnapshot();
+    snapshot.campaign.seals['rust-01'] = { code: false, prediction: true, assisted: true };
+    const next = applyRows(
+      snapshot,
+      areasWith({ exercises: [exerciseRowFactory.build({ proof })] }),
+      nothingPending,
+      progressContext,
+    );
+
+    expect(next.campaign.seals['rust-01']).toEqual({
+      code: true,
+      prediction: true,
+      assisted: true,
+    });
+  });
+});

@@ -3,6 +3,7 @@ import { PrivacyNoticeDialog } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
 import { AccountContext } from '../model/account-context';
 import AccountActions from './AccountActions';
+import SharedComputerSection from './SharedComputerSection';
 import SignOutSection from './SignOutSection';
 
 interface AccountDialogProps {
@@ -47,6 +48,7 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
             <AccountActions />
           </AccountContext>
           <SignOutSection userId={account.id} reloadDocument={reloadDocument} />
+          <SharedComputerSection />
           <div className="dialog-actions">
             <button
               type="button"
