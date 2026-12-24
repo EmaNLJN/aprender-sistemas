@@ -29,7 +29,8 @@ import type { StoreApi } from 'zustand/vanilla';
 
 export type SyncStatus = 'synced' | 'pending' | 'offline' | 'error' | 'signed-out' | 'outdated';
 export type StorageMode = 'browser' | 'shared' | 'blocked';
-export type LeftReason = 'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed';
+export type LeftReason =
+  'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed' | 'still-writing';
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
@@ -150,7 +151,7 @@ export interface ProgressSync {
 
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
-| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo. Sigue mientras cada pedido saque algo de lo que esperaba, aunque entretanto se escriba; salido lo que había al llamarla, hace a lo sumo 5 pedidos más por lo nuevo | No cierra la sesión ni toca el espacio |
+| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo. Sigue mientras cada pedido saque algo de lo que esperaba, aunque entretanto se escriba; salido lo que había al llamarla, hace a lo sumo 5 pedidos más por lo nuevo y, si el servidor sigue contestando bien y todavía queda algo, termina con `still-writing` | No cierra la sesión ni toca el espacio |
 | `afterSignOut('keep')` | Con algo en la cola, la deja con la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días). Con la cola vacía no hay nada que conservar: limpia como `discard` | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
 | `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |
@@ -179,7 +180,7 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
 | La cantidad de operaciones rechazadas de cada lote | `rejectedCount`, acumulado hasta `acknowledgeRejected()` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
-| «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta |
+| «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta, y `still-writing`, cuando se siguió escribiendo más allá del tope |
 | Conservar o descartar lo no enviado después del cierre | `afterSignOut('keep' \| 'discard')` | Igual |
 | «Descargar lo que no se envió» con la cola en memoria | `downloadUnsent()`, en cualquier modo | Igual |
 | Respuestas por omisión de `POST /api/sync` y `GET /api/progress` en el doble, con una cuenta al día y un `serverTime` que sigue el reloj de la página | La sincronización responde `serverTime` igual al `sentAt` del lote; la lectura conserva el valor fijo que dejó F8 (o el que haya), porque no mueve el desfase | Igual en la sincronización; en la lectura, D1c lo decide así |

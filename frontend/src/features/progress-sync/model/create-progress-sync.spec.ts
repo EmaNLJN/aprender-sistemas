@@ -3054,7 +3054,8 @@ describe('«Salir» while something new is written', () => {
     const setup = await booted();
     writingDuringEachSend(setup, 50);
     markStep(setup.local, 'rust-1-1');
-    expect(await setup.engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+    const outcome = await setup.engine.flushNow();
+    expect(outcome).toEqual({ kind: 'left', count: 1, reason: 'still-writing' });
     expect(setup.network.calls.sends).toHaveLength(6);
   });
 });
