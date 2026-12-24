@@ -15,11 +15,15 @@ import {
 export interface ImportQuestionControls {
   readonly view: ImportView;
   answer(yes: boolean): Promise<void>;
+  leave(): void;
   finish(): void;
 }
 
-function declining(current: ImportPhase): ImportPhase {
-  return current.kind === 'sending' ? { kind: 'sending', declined: true } : current;
+type SendingPhase = Extract<ImportPhase, { kind: 'sending' }>;
+
+function whileSending(change: Partial<SendingPhase>) {
+  return (current: ImportPhase): ImportPhase =>
+    current.kind === 'sending' ? { ...current, ...change } : current;
 }
 
 function afterSending(outcome: ImportOutcome) {
@@ -39,14 +43,15 @@ async function sendOffer(sync: ProgressSync): Promise<ImportOutcome> {
 
 const useImportQuestion = (sync: ProgressSync): ImportQuestionControls => {
   const question = useStore(sync.state, selectOpenQuestion);
+  const lastImport = useStore(sync.state, (state) => state.lastImport);
   const [phase, setPhase] = useState<ImportPhase>(IDLE);
-  const view = importViewOf(question, phase);
+  const view = importViewOf(question, phase, lastImport);
 
   const answer = async (yes: boolean): Promise<void> => {
     if (view.kind !== 'question') return;
     const { stage, source } = view.question;
     if (stage === 'confirm' || source === 'export') {
-      if (!yes) setPhase(declining);
+      setPhase(whileSending(yes ? { dismissed: false } : { declined: true }));
       await sync.answerImport(yes);
       return;
     }
@@ -54,11 +59,16 @@ const useImportQuestion = (sync: ProgressSync): ImportQuestionControls => {
       await sync.answerImport(false);
       return;
     }
-    setPhase({ kind: 'sending', declined: false });
+    setPhase({ kind: 'sending', declined: false, dismissed: false, before: lastImport });
     setPhase(afterSending(await sendOffer(sync)));
   };
 
-  return { view, answer, finish: () => setPhase(IDLE) };
+  return {
+    view,
+    answer,
+    leave: () => setPhase(whileSending({ dismissed: true })),
+    finish: () => setPhase(IDLE),
+  };
 };
 
 export default useImportQuestion;

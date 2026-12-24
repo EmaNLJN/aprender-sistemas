@@ -5,6 +5,7 @@ import {
   ProgressSyncContext,
   type ImportQuestion,
   type ImportReport,
+  type ProgressSyncState,
   type SyncStatus,
 } from '../../../features/progress-sync';
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
@@ -35,6 +36,8 @@ const IMPORTED = 'Copia importada y combinada con el progreso de tu cuenta.';
 const NOT_IMPORTED = 'No se importó la copia.';
 const UNREACHABLE = 'No se pudo importar: el taller no responde. Probá de nuevo más tarde.';
 const ASKED_AGAIN = 'Te lo volvemos a preguntar la próxima vez que abras el taller.';
+const SLOW =
+  'Está tardando más de lo habitual. Podés seguir estudiando: te avisamos cuando termine.';
 const DONE = 'Listo: sumamos este progreso a tu cuenta.';
 
 function deferred() {
@@ -158,16 +161,85 @@ describe('«¿Este progreso es tuyo?»', () => {
     expect(screen.queryByRole('button', { name: 'Sí, es mío' })).toBeNull();
   });
 
-  it('stays open when the browser closes it while the import runs', async () => {
-    const { answerImport, user } = renderQuestion(OFFER);
-    answerImport.mockImplementation(() => new Promise<void>(() => undefined));
-    await user.click(yes());
+  const closeByEsc = async (): Promise<void> => {
     const dialog = screen.getByRole('dialog', { name: TITLE }) as HTMLDialogElement;
     await act(async () => {
       dialog.close();
     });
-    expect(dialog.open).toBe(true);
-    expect(answerImport).toHaveBeenCalledOnce();
+  };
+
+  function heldImport(fake: ReturnType<typeof renderQuestion>, end: Partial<ProgressSyncState>) {
+    const server = deferred();
+    fake.answerImport.mockImplementation(async () => {
+      await server.promise;
+      fake.store.setState({ importQuestion: null, ...end });
+    });
+    return () => act(async () => server.resolve());
+  }
+
+  it('can be closed from the start of the wait, and comes back with the result', async () => {
+    const fake = renderQuestion(OFFER);
+    const answer = heldImport(fake, { importNotice: UNREACHABLE });
+    await fake.user.click(yes());
+    await closeByEsc();
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(fake.answerImport).toHaveBeenCalledOnce();
+    await answer();
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE);
+    expect(screen.getByRole('alert')).toHaveFocus();
+  });
+
+  it('offers to keep studying once the import takes 8 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = renderQuestion(OFFER);
+      const answer = heldImport(fake, { lastImport: REPORT });
+      await act(async () => {
+        fireEvent.click(yes());
+      });
+      await act(async () => vi.advanceTimersByTime(7_999));
+      expect(screen.queryByRole('button', { name: 'Seguir estudiando' })).toBeNull();
+      expect(screen.getByRole('status')).not.toHaveTextContent(SLOW);
+      await act(async () => vi.advanceTimersByTime(1));
+      expect(screen.getByRole('status')).toHaveTextContent(SLOW);
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Seguir estudiando' }));
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await answer();
+      expect(screen.getByRole('status')).toHaveTextContent(DONE);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the report without waiting for what the client asks after importing', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      store.setState({ lastImport: REPORT });
+      await new Promise<void>(() => undefined);
+    });
+    await user.click(yes());
+    expect(await screen.findByRole('status')).toHaveTextContent(DONE);
+    expect(screen.getByRole('button', { name: 'Entendido' })).toBeVisible();
+  });
+
+  it('asks to confirm even after leaving the wait, and waits on screen after the yes', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    const server = deferred();
+    answerImport.mockImplementationOnce(async () => {
+      await server.promise;
+      store.setState({ importQuestion: CONFIRM });
+      await new Promise<void>(() => undefined);
+    });
+    answerImport.mockImplementationOnce(async () => {
+      store.setState({ importQuestion: null });
+    });
+    await user.click(yes());
+    await closeByEsc();
+    await act(async () => server.resolve());
+    await user.click(confirmYes());
+    expect(screen.getByRole('status')).toHaveTextContent('Sumando tu progreso…');
   });
 
   it('asks again without the reason when the server wants a confirmation, and sends the second yes', async () => {

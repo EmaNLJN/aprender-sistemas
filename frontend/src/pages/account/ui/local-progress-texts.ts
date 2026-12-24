@@ -6,6 +6,9 @@ export const ANSWER_YES = 'Sí, es mío';
 export const ANSWER_CONFIRM = 'Sí, confirmo que es mío';
 export const ANSWER_NO = 'No es mío';
 export const IMPORTING = 'Sumando tu progreso…';
+export const TAKING_LONG =
+  'Está tardando más de lo habitual. Podés seguir estudiando: te avisamos cuando termine.';
+export const KEEP_STUDYING = 'Seguir estudiando';
 export const UNDERSTOOD = 'Entendido';
 export const IMPORT_DONE = 'Listo: sumamos este progreso a tu cuenta.';
 export const NOTHING_WRITTEN = 'Tu cuenta ya tenía todo lo que traía este progreso.';

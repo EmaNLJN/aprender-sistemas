@@ -1,11 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ProgressSync } from '../../../features/progress-sync';
 import ImportOutcomeView from './ImportOutcomeView';
+import ImportWaiting from './ImportWaiting';
 import {
   ANSWER_CONFIRM,
   ANSWER_NO,
   ANSWER_YES,
-  IMPORTING,
   QUESTION_TITLE,
   questionText,
 } from './local-progress-texts';
@@ -17,7 +17,7 @@ interface ImportQuestionFlowProps {
 }
 
 const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) => {
-  const { view, answer, finish } = useImportQuestion(sync);
+  const { view, answer, leave, finish } = useImportQuestion(sync);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
@@ -58,7 +58,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       return;
     }
     if (view.kind === 'sending') {
-      dialogRef.current?.showModal();
+      leave();
       return;
     }
     close();
@@ -94,11 +94,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
             </div>
           </>
         ) : null}
-        {view.kind === 'sending' ? (
-          <div ref={messageRef} role="status" tabIndex={-1}>
-            <p>{IMPORTING}</p>
-          </div>
-        ) : null}
+        {view.kind === 'sending' ? <ImportWaiting regionRef={messageRef} onLeave={leave} /> : null}
         {view.kind === 'done' ? (
           <ImportOutcomeView outcome={view.outcome} regionRef={messageRef} onDone={close} />
         ) : null}
