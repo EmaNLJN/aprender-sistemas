@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createMemoryStorage,
   createSpaceStorage,
+  createTabStorage,
   keysWithPrefix,
   sweepSpaces,
 } from './account-space';
@@ -111,5 +112,42 @@ describe('sweepSpaces (FR-069)', () => {
   it('keeps a space whose queue it cannot read', () => {
     const storage = storageWith({ 'taller-v2:7:cola': '{roto' });
     expect(sweepSpaces(storage, 41, NOW)).toEqual([]);
+  });
+});
+
+describe('the storage of the tab', () => {
+  it('keeps what it takes in the tab, where the next document finds it', () => {
+    const session = createMemoryStorage();
+    createTabStorage(session).setItem('k', 'v');
+    expect(createTabStorage(session).getItem('k')).toBe('v');
+  });
+
+  it('keeps in the document what the tab cannot take', () => {
+    const session = createMemoryStorage();
+    const full = {
+      ...session,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
+    const tab = createTabStorage(full);
+    tab.setItem('k', 'v');
+    expect([tab.getItem('k'), keysWithPrefix(tab, '')]).toEqual(['v', ['k']]);
+    tab.removeItem('k');
+    expect([tab.getItem('k'), tab.length]).toEqual([null, 0]);
+  });
+
+  it('is a plain memory without a storage of the tab', () => {
+    const tab = createTabStorage(null);
+    tab.setItem('k', 'v');
+    expect(tab.getItem('k')).toBe('v');
+  });
+
+  it('is cleared with the space even when the space is elsewhere', () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    tab.setItem('taller-v2:41:cola', 'x');
+    createSpaceStorage(41, local, tab).clear();
+    expect(tab.length).toBe(0);
   });
 });

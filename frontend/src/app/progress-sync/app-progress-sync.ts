@@ -11,6 +11,7 @@ import {
   createMemoryStorage,
   createProgressSync,
   createSpaceStorage,
+  createTabStorage,
   createSyncTransport,
   readV1Candidate,
   sharedModeKey,
@@ -44,6 +45,7 @@ export const V1_KEYS: V1Keys = {
 
 export interface ProgressEnvironment {
   localStorage(): EnumerableStorage | null;
+  sessionStorage(): EnumerableStorage | null;
   listen(engine: ProgressSyncEngine, userId: number): void;
   now(): number;
 }
@@ -73,6 +75,15 @@ export const browserEnvironment: ProgressEnvironment = {
   localStorage() {
     try {
       const storage = window.localStorage;
+      storage.getItem(sharedModeKey(0));
+      return storage;
+    } catch {
+      return null;
+    }
+  },
+  sessionStorage() {
+    try {
+      const storage = window.sessionStorage;
       storage.getItem(sharedModeKey(0));
       return storage;
     } catch {
@@ -144,10 +155,8 @@ export async function bootProgressSync(
     sweepSpaces(local, userId, environment.now());
     rememberAccount(local, userId);
   } else forgetRememberedAccount(local);
-  space = createSpaceStorage(
-    userId,
-    mode === 'browser' && local !== null ? local : createMemoryStorage(),
-  );
+  const tab = createTabStorage(environment.sessionStorage());
+  space = createSpaceStorage(userId, mode === 'browser' && local !== null ? local : tab, tab);
   bindProgressStorage({
     storage: space,
     persistence: () => {
@@ -167,7 +176,7 @@ export async function bootProgressSync(
       parsers: v1Parsers,
       storage: local ?? createMemoryStorage(),
     },
-    createMemory: createMemoryStorage,
+    createMemory: () => tab,
     rememberSharedMode(shared) {
       if (!shared) {
         local?.removeItem(sharedModeKey(userId));

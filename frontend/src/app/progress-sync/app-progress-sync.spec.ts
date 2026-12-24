@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStorage, type EnumerableStorage } from '../../features/progress-sync';
+import { keysWithPrefix } from '../../features/progress-sync/model/account-space';
 import { browserEnvironment, chooseMode } from './app-progress-sync';
 
 const published = vi.hoisted(() => ({ fails: false }));
@@ -66,9 +67,29 @@ async function newDocument() {
   };
 }
 
-function environmentWith(local: EnumerableStorage | null) {
-  return { localStorage: () => local, listen: () => undefined, now: () => 0 };
+function environmentWith(local: EnumerableStorage | null, tab = createMemoryStorage()) {
+  return {
+    localStorage: () => local,
+    sessionStorage: () => tab,
+    listen: () => undefined,
+    now: () => 0,
+  };
 }
+
+const QUEUED_NOTE = JSON.stringify({
+  format: 1,
+  touchedAt: '2026-10-28T12:00:00.000Z',
+  operations: [
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      at: '2026-10-28T12:00:00.000Z',
+      type: 'route.note',
+      language: 'rust',
+      field: 'learned',
+      body: 'not sent yet',
+    },
+  ],
+});
 
 const account = (id: number) => ({ id }) as never;
 
@@ -276,6 +297,47 @@ describe('what another tab does with the space', () => {
     await leaving.appProgressSync().flushNow();
 
     expect(JSON.stringify(sent)).toContain('written in the other tab');
+  });
+});
+
+describe('the memory of a shared computer', () => {
+  it('keeps what was not sent for the next document of the tab', async () => {
+    const local = createMemoryStorage();
+    local.setItem('taller-v2-compartida:41', '1');
+    const tab = createMemoryStorage();
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+    first.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
+  it('takes what was not sent when the account turns the shared computer on', async () => {
+    const local = createMemoryStorage();
+    const tab = createMemoryStorage();
+    const first = await newDocument();
+    await first.bootProgressSync(41, environmentWith(local, tab));
+    first.boundProgressStorage()?.storage.setItem('cola', QUEUED_NOTE);
+    await first.appProgressSync().enterSharedMode();
+
+    const next = await newDocument();
+    await next.bootProgressSync(41, environmentWith(local, tab));
+
+    expect(next.appProgressSync().state.getState().unsentCount).toBe(1);
+    expect(keysWithPrefix(local, 'taller-v2:')).toEqual([]);
+  });
+
+  it('is the storage of the tab of the browser', () => {
+    const tab = createMemoryStorage();
+    stubWindow(createMemoryStorage());
+    Object.assign(window, { sessionStorage: tab });
+    expect(browserEnvironment.sessionStorage()).toBe(tab);
+    Object.assign(window, { sessionStorage: unreadableStorage });
+    expect(browserEnvironment.sessionStorage()).toBeNull();
   });
 });
 

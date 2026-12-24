@@ -47,10 +47,44 @@ export function createMemoryStorage(): EnumerableStorage {
   };
 }
 
-export function createSpaceStorage(userId: number, initial: EnumerableStorage): SpaceStorage {
+// What a tab keeps when nothing may stay in the browser: it outlives a change of page and goes
+// with the tab. What the storage of the tab does not take stays in this document.
+export function createTabStorage(session: EnumerableStorage | null): EnumerableStorage {
+  const overflow = createMemoryStorage();
+  if (session === null) return overflow;
+  const keys = (): string[] => [
+    ...new Set([...keysWithPrefix(session, ''), ...keysWithPrefix(overflow, '')]),
+  ];
+  return {
+    get length() {
+      return keys().length;
+    },
+    key: (index) => keys()[index] ?? null,
+    getItem: (key) => overflow.getItem(key) ?? session.getItem(key),
+    setItem(key, value) {
+      try {
+        session.setItem(key, value);
+        overflow.removeItem(key);
+      } catch {
+        overflow.setItem(key, value);
+      }
+    },
+    removeItem(key) {
+      overflow.removeItem(key);
+      session.removeItem(key);
+    },
+  };
+}
+
+// `alsoCleared`: where the space of this account may have been left by another document.
+export function createSpaceStorage(
+  userId: number,
+  initial: EnumerableStorage,
+  ...alsoCleared: EnumerableStorage[]
+): SpaceStorage {
   const prefix = spacePrefix(userId);
   let backing = initial;
-  const backings = new Set([initial]);
+  const backings = new Set([initial, ...alsoCleared]);
   return {
     getItem: (key) => backing.getItem(prefix + key),
     setItem: (key, value) => backing.setItem(prefix + key, value),
