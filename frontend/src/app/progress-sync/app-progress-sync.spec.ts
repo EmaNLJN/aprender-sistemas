@@ -299,7 +299,7 @@ describe('what another tab does with the space', () => {
     writing.routeStore.getProgress().notes.rust.learned = 'written in the other tab';
     writing.routeStore.save();
 
-    await leaving.appProgressSync().flushNow();
+    await expect(leaving.appProgressSync().flushNow()).resolves.toEqual({ kind: 'sent' });
 
     expect(JSON.stringify(sent)).toContain('written in the other tab');
   });
