@@ -60,9 +60,9 @@ export interface AppShellModule {
   }): ShellProgressBackup;
   createProgressAreas(sources: {
     route: unknown;
+    lab: unknown;
     campaign: unknown;
     systems: unknown;
-    legacy(): unknown;
   }): unknown;
 }
 
