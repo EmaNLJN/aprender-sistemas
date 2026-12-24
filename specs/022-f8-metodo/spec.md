@@ -486,7 +486,7 @@ El alumno quiere empezar de cero. Abre la confirmación, puede arrepentirse y, s
    - salen, en este orden, `POST /api/auth/confirm-password`, `GET /api/progress` y `POST /api/progress/reset` con `{format: 2, epoch}` (la época del `GET`), `X-Taller-User` y `X-XSRF-TOKEN`;
    - mientras esperan, el botón dice «Borrando…»;
    - con el 200, el aviso dice «Progreso reiniciado. Un nuevo comienzo.»;
-   - `taller-laboratorio-v1`, `taller-campaign-v1`, `taller-systems-v1` y todas las ranuras `:respaldo` quedan borradas;
+   - `taller-campaign-v1`, `taller-systems-v1` y todas las ranuras `:respaldo` quedan borradas, y `taller-laboratorio-v1`, reescrita en blanco, como ya hacía la vista anterior (corregido el 2026-12-24);
    - `taller-learning-v1` queda escrita con el recorrido en blanco (idioma Rust, 25 minutos; `KNOWN DEFECT`, FR-022);
    - la página muestra «Tu bitácora de Rust.» con los campos vacíos y sin el panel de respaldos;
    - la barra lateral dice «RUST» y «0 de 12».
