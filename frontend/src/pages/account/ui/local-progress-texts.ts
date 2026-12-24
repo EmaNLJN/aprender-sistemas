@@ -9,6 +9,7 @@ export const IMPORTING = 'Sumando tu progreso…';
 export const UNDERSTOOD = 'Entendido';
 export const IMPORT_DONE = 'Listo: sumamos este progreso a tu cuenta.';
 export const NOTHING_WRITTEN = 'Tu cuenta ya tenía todo lo que traía este progreso.';
+export const NOTHING_NEW = 'No hubo nada nuevo para guardar.';
 export const OMITTED_HEADING = 'No se guardaron estos datos:';
 export const REPLACED_HEADING =
   'Estos textos tenían caracteres que no se podían leer, y los reemplazamos:';
@@ -19,6 +20,7 @@ export const ASKED_AGAIN = 'Te lo volvemos a preguntar la próxima vez que abras
 type Noun = readonly [singular: string, plural: string];
 
 const SOLVED: Noun = ['ejercicio resuelto', 'ejercicios resueltos'];
+const NOTHING_SOLVED = 'Ningún ejercicio resuelto todavía.';
 
 const AREA_NOUNS: Readonly<Record<string, Noun>> = {
   exercises: ['ejercicio', 'ejercicios'],
@@ -55,10 +57,10 @@ function counted(count: number, [singular, plural]: Noun): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function solvedPhrase(summary: V1Summary, timeZone?: string): string {
-  const solved = counted(summary.solvedCount, SOLVED);
-  if (summary.lastResultAt === null) return solved;
-  return `${solved}, el último el ${formatLongDate(summary.lastResultAt, timeZone)}`;
+function summaryText({ solvedCount, lastResultAt }: V1Summary, timeZone?: string): string {
+  const solved = solvedCount === 0 ? NOTHING_SOLVED : `${counted(solvedCount, SOLVED)}.`;
+  if (lastResultAt === null) return solved;
+  return `${solved} La última ejecución fue el ${formatLongDate(lastResultAt, timeZone)}.`;
 }
 
 function confirmationText(source: ImportQuestion['source']): string {
@@ -68,16 +70,17 @@ function confirmationText(source: ImportQuestion['source']): string {
 
 export function questionText(question: ImportQuestion, timeZone?: string): string {
   if (question.stage === 'confirm') return confirmationText(question.source);
-  const solved = solvedPhrase(question.summary, timeZone);
-  return `Este navegador tiene progreso guardado sin cuenta: ${solved}. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.`;
+  const separator = question.summary.solvedCount === 0 ? '.' : ':';
+  const summary = summaryText(question.summary, timeZone);
+  return `Este navegador tiene progreso guardado sin cuenta${separator} ${summary} Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.`;
 }
 
-export function writtenText(written: ImportReport['written']): string {
+export function writtenText(written: ImportReport['written'], hasExceptions = false): string {
   const extra = Object.keys(written).filter((area) => !AREA_ORDER.includes(area));
   const parts = [...AREA_ORDER, ...extra]
     .filter((area) => (written[area] ?? 0) > 0)
     .map((area) => counted(written[area] ?? 0, AREA_NOUNS[area] ?? [area, area]));
-  if (parts.length === 0) return NOTHING_WRITTEN;
+  if (parts.length === 0) return hasExceptions ? NOTHING_NEW : NOTHING_WRITTEN;
   return `Guardamos ${LIST.format(parts)}.`;
 }
 

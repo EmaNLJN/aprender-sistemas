@@ -20,7 +20,7 @@ const OFFER: ImportQuestion = {
 const CONFIRM: ImportQuestion = { ...OFFER, stage: 'confirm' };
 const FROM_FILE: ImportQuestion = { ...CONFIRM, source: 'export' };
 const SUMMARY =
-  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+  'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos. La última ejecución fue el 4 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
 const CONFIRM_QUESTION =
   'Antes de sumarlo necesitamos que lo confirmes. Si este progreso es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
 const CONFIRM_FILE_QUESTION =
@@ -82,6 +82,7 @@ describe('«¿Este progreso es tuyo?»', () => {
   it('asks with the summary and the two answers, with the focus on the title', () => {
     renderQuestion(OFFER);
     expect(screen.getByRole('dialog', { name: TITLE })).toHaveTextContent(SUMMARY);
+    expect(screen.getByRole('dialog', { name: TITLE })).toHaveAccessibleDescription(SUMMARY);
     expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
     expect([yes(), no()]).toHaveLength(2);
   });
@@ -134,6 +135,17 @@ describe('«¿Este progreso es tuyo?»', () => {
     expect(report).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Entendido' }));
     expect(reloadDocument).toHaveBeenCalledOnce();
+  });
+
+  it('does not say the account had it all when everything was kept or left out', async () => {
+    const { store, answerImport, user } = renderQuestion(OFFER);
+    answerImport.mockImplementation(async () => {
+      const lastImport = { ...REPORT, written: { exercises: 0 } };
+      store.setState({ importQuestion: null, lastImport });
+    });
+    await user.click(yes());
+    expect(await screen.findByRole('status')).toHaveTextContent('No hubo nada nuevo para guardar.');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Tu cuenta ya tenía todo');
   });
 
   it('a second click on «Sí, es mío» while the import runs sends nothing more', async () => {

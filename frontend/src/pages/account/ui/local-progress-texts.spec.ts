@@ -10,17 +10,24 @@ const FROM_BROWSER: ImportQuestion = {
 };
 
 describe('questionText', () => {
-  it('writes the summary of the browser with the count and the day of the last result', () => {
-    expect(questionText(FROM_BROWSER, BUENOS_AIRES)).toBe(
-      'Este navegador tiene progreso guardado sin cuenta: 9 ejercicios resueltos, el último el 3 de octubre de 2026. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
-    );
+  const INTRO = 'Este navegador tiene progreso guardado sin cuenta';
+  const OUTRO = 'Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.';
+  const SINCE = 'La última ejecución fue el 3 de octubre de 2026.';
+  const summed = (solvedCount: number, lastResultAt: string | null): string =>
+    questionText({ ...FROM_BROWSER, summary: { solvedCount, lastResultAt } }, BUENOS_AIRES);
+  const RAN = FROM_BROWSER.summary.lastResultAt;
+
+  it('counts the solved ones and dates the last execution, which may have failed', () => {
+    expect(summed(9, RAN)).toBe(`${INTRO}: 9 ejercicios resueltos. ${SINCE} ${OUTRO}`);
   });
 
   it('writes one exercise in singular and leaves out the date it does not have', () => {
-    const one = { ...FROM_BROWSER, summary: { solvedCount: 1, lastResultAt: null } };
-    expect(questionText(one, BUENOS_AIRES)).toBe(
-      'Este navegador tiene progreso guardado sin cuenta: 1 ejercicio resuelto. Si es tuyo, lo sumamos a tu cuenta. Si no, queda como está.',
-    );
+    expect(summed(1, null)).toBe(`${INTRO}: 1 ejercicio resuelto. ${OUTRO}`);
+  });
+
+  it('says that nothing is solved yet, with the date of the last execution if there is one', () => {
+    expect(summed(0, RAN)).toBe(`${INTRO}. Ningún ejercicio resuelto todavía. ${SINCE} ${OUTRO}`);
+    expect(summed(0, null)).toBe(`${INTRO}. Ningún ejercicio resuelto todavía. ${OUTRO}`);
   });
 
   it('asks to confirm, without the reason, when the server wants it (FR-065)', () => {
@@ -63,6 +70,11 @@ describe('writtenText', () => {
     expect(writtenText({ routeNotes: 2, drafts: 0, exercises: 1 })).toBe(
       'Guardamos 1 ejercicio y 2 notas.',
     );
+  });
+
+  it('does not say the account had everything when some data was left out or kept', () => {
+    expect(writtenText({ exercises: 0 }, true)).toBe('No hubo nada nuevo para guardar.');
+    expect(writtenText({ exercises: 1 }, true)).toBe('Guardamos 1 ejercicio.');
   });
 
   it('says the account already had everything when nothing was written', () => {

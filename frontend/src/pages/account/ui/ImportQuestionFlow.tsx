@@ -69,6 +69,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
       ref={dialogRef}
       className="import-question-dialog"
       aria-labelledby={titleId}
+      aria-describedby={view.kind === 'question' ? textId : undefined}
       onClose={dismiss}
     >
       <div className="dialog-content">

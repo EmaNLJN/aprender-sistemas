@@ -21,7 +21,7 @@ const ImportReportSummary = ({ report }: ImportReportSummaryProps) => {
   return (
     <>
       <p>{IMPORT_DONE}</p>
-      <p>{writtenText(report.written)}</p>
+      <p>{writtenText(report.written, sections.length > 0)}</p>
       {sections.map((section) => (
         <div key={section.heading}>
           <p>{section.heading}</p>
