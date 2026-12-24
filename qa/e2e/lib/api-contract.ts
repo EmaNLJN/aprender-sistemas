@@ -47,6 +47,11 @@ export const MESSAGES = {
   unauthenticated: 'Iniciá sesión para continuar.',
   not_found: 'No existe lo que pedís.',
   server_error: 'Algo salió mal de nuestro lado. Probá de nuevo en un rato.',
+  password_confirmation_required: 'Confirmá tu contraseña para continuar.',
+  epoch_mismatch: 'Tu progreso se borró desde otro dispositivo. Se cargará el estado nuevo.',
+  client_outdated: 'Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.',
+  email_unverified: 'Verificá tu email para continuar.',
+  content_not_imported: 'Todavía no hay contenido importado.',
 } as const;
 
 export type ApiCode = keyof typeof MESSAGES;

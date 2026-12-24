@@ -4,6 +4,7 @@ import type { Download } from '@playwright/test';
 
 const root = resolve(import.meta.dirname, '../../..');
 const TEN_MEGABYTES = 10 * 1024 * 1024;
+export const E2E_PASSWORD = 'una-contraseña-de-prueba-larga';
 
 export interface FilePayload {
   name: string;
