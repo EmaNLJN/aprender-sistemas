@@ -4,7 +4,7 @@ import type {
   ServerReset,
   ServerResetResult,
 } from '../../features/progress-backup';
-import { confirmPassword } from '../../features/confirm-password';
+import { WRONG_PASSWORD, confirmPassword, isWrongPassword } from '../../features/confirm-password';
 import type { ReauthenticationOutcome } from '../../features/sign-in';
 import type { ApiClient, ApiFailure } from '../../shared/api/http';
 import { isPlainObject } from '../../shared/lib/is-plain-object';
@@ -20,10 +20,6 @@ const RESET_FORMAT = 2;
 const RESET_DONE = 200;
 const UNAUTHENTICATED = 401;
 const SERVER_ERROR = 500;
-const PASSWORD_CODES: ReadonlySet<string> = new Set([
-  'auth_failed',
-  'password_confirmation_required',
-]);
 const RELOAD_CODES: ReadonlySet<string> = new Set(['client_outdated', 'account_disabled']);
 const NOTHING: ResetRefusal = {
   passwordMessages: [],
@@ -48,7 +44,10 @@ function general(message: string, offerReload = false): ResetRefusal {
 function refusalForResponse(failure: ResponseFailure): ResetRefusal {
   if (failure.status >= SERVER_ERROR) return general(SERVER_UNREACHABLE);
   if (failure.code === 'epoch_mismatch') return general(EPOCH_MOVED);
-  if (PASSWORD_CODES.has(failure.code)) return { ...NOTHING, passwordMessages: [failure.message] };
+  if (isWrongPassword(failure)) return { ...NOTHING, passwordMessages: [WRONG_PASSWORD] };
+  if (failure.code === 'password_confirmation_required') {
+    return { ...NOTHING, passwordMessages: [failure.message] };
+  }
   if (RELOAD_CODES.has(failure.code)) return general(failure.message, true);
   const description = describeFailure(failure, ['password']);
   return {

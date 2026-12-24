@@ -183,7 +183,7 @@ Los tres pedidos van por el cliente de la API de F11a, que pone el CSRF y `X-Tal
 | Punto | Qué hace F8 | Lectura a confirmar (recomendación) |
 | --- | --- | --- |
 | **La época sin D1c** | La lee con `GET /api/progress` justo antes del reset y no la guarda. Antes de D1c la foto es chica: hoy, nada; después de A4, lo que cerraron las ejecuciones. D1a midió 737 474 bytes para una cuenta con los 274 ejercicios | **L1.** Leerla con el `GET` y no adivinarla. La alternativa, mandar la época 1 y reintentar con la del 409, gasta uno de los tres resets del día en cada `epoch_mismatch` |
-| **La contraseña** | El diálogo la pide siempre, antes del primer pedido, como «Borrar la cuenta» de F11b (D1, FR-074: «DEBE pedir la contraseña»). Con 422 `auth_failed`, el mensaje del servidor queda en el campo. Con 423 en el reset, el campo vuelve a pedirla con «Confirmá tu contraseña para continuar.» y no se reintenta solo | **L2.** Pedirla siempre y confirmarla primero, como F11b. La alternativa, intentar el reset y pedirla sólo ante el 423, no cumple el «DEBE pedir» de FR-074 |
+| **La contraseña** | El diálogo la pide siempre, antes del primer pedido, como «Borrar la cuenta» de F11b (D1, FR-074: «DEBE pedir la contraseña»). Con 422 `auth_failed`, el campo dice «La contraseña no es correcta.» (corregido el 2026-12-24: la hoja de ruta del front, del 2026-10-28 y posterior, fija ese texto para toda confirmación). Con 423 en el reset, el campo vuelve a pedirla con «Confirmá tu contraseña para continuar.» y no se reintenta solo | **L2.** Pedirla siempre y confirmarla primero, como F11b. La alternativa, intentar el reset y pedirla sólo ante el 423, no cumple el «DEBE pedir» de FR-074 |
 | **El 401** | Llama a «pedir el ingreso» de F11a sin cerrar el shell. Si entra la misma cuenta, la confirmación sigue abierta, con el campo vacío y sin nada borrado. Si entra otra, el documento se recarga (F11 FR-020) | **L3.** No reintentar solo una operación destructiva: la sesión nueva no tiene la contraseña confirmada, y el alumno vuelve a decidir |
 | **El tope de tres por día** | Con el 429 del reset, el diálogo muestra el mensaje del servidor y cuánto falta según `Retry-After`, en horas o minutos, y «Borrar todo» no se puede reenviar antes (F11 FR-021). Un 423 no gasta un reset; un `epoch_mismatch` sí | **L4.** Usar el mensaje del servidor con el tiempo restante, como el resto de los formularios de F11a, sin un texto propio de Método |
 | **`resetAt` y las importaciones que siguen** | F8 no importa al servidor: su importación sigue local hasta D1c. El efecto lo ve D1c y su ítem del front: cualquier importación posterior pide confirmación (409 `import_needs_confirmation`, D1 FR-045). Importar el archivo que se exportó antes de borrar se aplica igual, con confirmación (D1, SC-005). El diálogo conserva «Podés exportarlos antes.» | — (consecuencia de D1, sin decisión de F8) |
@@ -492,7 +492,7 @@ El alumno quiere empezar de cero. Abre la confirmación, puede arrepentirse y, s
    - la barra lateral dice «RUST» y «0 de 12».
 5. **Dado** lo anterior, **cuando** se cierra el diálogo, **entonces** el foco vuelve a «Borrar mi progreso» (cambio aceptado por X1: hoy cae al documento).
 6. **Dado** una contraseña incorrecta (422 `auth_failed`), **cuando** se confirma, **entonces**:
-   - el diálogo sigue abierto, con el mensaje del servidor en el campo;
+   - el diálogo sigue abierto, con «La contraseña no es correcta.» en el campo;
    - no salen ni el `GET` ni el reset;
    - las cuatro claves y sus respaldos siguen intactos.
 7. **Dado** el servidor caído (sin red o 5xx), un 429 del reset y un 423 del reset, **cuando** se confirma en cada caso, **entonces** las claves locales siguen intactas. El diálogo muestra, respectivamente:
@@ -706,7 +706,7 @@ Los IDs no se renumeraron después del clarify: FR-045 a FR-049 son nuevos y van
 
   | Respuesta | Pedido | Qué hace la confirmación |
   | --- | --- | --- |
-  | 422 `auth_failed` | confirmar | Sigue abierta, con el mensaje del servidor en el campo de la contraseña (L2) |
+  | 422 `auth_failed` | confirmar | Sigue abierta, con «La contraseña no es correcta.» en el campo de la contraseña (L2) |
   | 423 `password_confirmation_required` | reset | Sigue abierta y vuelve a pedir la contraseña con el mensaje del servidor, sin reintentar sola (L2) |
   | 429 | confirmar o reset | El mensaje del servidor y cuánto falta según `Retry-After`; «Borrar todo» no se puede reenviar antes (F11 FR-021; L4) |
   | 401 | cualquiera | «Pedir el ingreso». Con la misma cuenta, sigue abierta con el campo vacío y sin reintentar; con otra, el documento se recarga (F11 FR-020; L3) |
