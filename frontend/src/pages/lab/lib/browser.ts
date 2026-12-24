@@ -1,3 +1,5 @@
+import { noteDeparture } from '../../../shared/lib/reload-document';
+
 export function currentTime(): number {
   return Date.now();
 }
@@ -7,6 +9,7 @@ export function pickAtRandom<T>(items: readonly T[]): T {
 }
 
 export function navigateTo(href: string): void {
+  noteDeparture(href);
   location.href = href;
 }
 

@@ -32,6 +32,8 @@ export { readV1Candidate } from './model/v1-import';
 export type { V1Keys, V1Parsers } from './model/v1-import';
 export { BUSY, IMPORTED } from './model/sync-texts';
 export { ProgressSyncContext, useProgressSync } from './ui/progress-sync-context';
+export { watchSyncToasts } from './ui/sync-toasts';
+export { watchUnloadGuard } from './ui/unload-guard';
 export type {
   AccountMismatch,
   EpochChange,

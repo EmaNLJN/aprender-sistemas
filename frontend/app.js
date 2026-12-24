@@ -1,4 +1,5 @@
 import { countCompletedSteps, routeStore, trackSteps } from './src/entities/guide';
+import { watchSync } from './src/app/legacy/watch-sync';
 import {
   isLinkLanguage,
   readLinkQuery,
@@ -169,4 +170,5 @@ export function startApp(progressBackup) {
   routeStore.changes.subscribe(() => syncShell());
   render();
   if (loadNotices.length) toast(loadNotices.join(' · '));
+  watchSync({ notify: toast, onModeChange: updateSaveLabel });
 }

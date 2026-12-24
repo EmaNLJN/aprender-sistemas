@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import masterStorage from '../../../../../qa/fixtures/progress-master-2a278ad-storage.json';
+import {
+  bindProgressStorage,
+  type ProgressPersistence,
+} from '../../../shared/lib/progress-storage';
 import type { StorageLike } from '../../../shared/lib/versioned-storage';
 import { buildGuide } from './guide-fixture';
 import type { RouteProgressV1 } from './route-progress';
@@ -103,6 +107,23 @@ describe('opening the route store', () => {
       'No se pudo leer o guardar el avance. Podés exportarlo al terminar.',
     );
   });
+});
+
+describe('where the progress is kept', () => {
+  afterEach(() => bindProgressStorage(null));
+
+  it.each<ProgressPersistence>(['memory', 'blocked'])(
+    'stops saying it is saved as soon as it moves to %s, without another change',
+    (moved) => {
+      let persistence: ProgressPersistence = 'browser';
+      bindProgressStorage({ storage: memoryStorage(), persistence: () => persistence });
+      const store = createRouteStore();
+      store.open(guide);
+      expect(store.storageAvailable()).toBe(true);
+      persistence = moved;
+      expect(store.storageAvailable()).toBe(false);
+    },
+  );
 });
 
 describe('the revision of the route store', () => {
