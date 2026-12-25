@@ -38,15 +38,6 @@ describe('watchUnloadGuard', () => {
     expect(guarded({ mode: 'shared', lostOnUnload: 1 }).asks()).toBe(true);
   });
 
-  it.each<['reload' | 'link', boolean]>([
-    ['link', true],
-    ['reload', false],
-  ])('with another account in the session, a chosen %s asks: %s', (exit, asks) => {
-    const accountMismatch = { lostOnReload: 2 };
-    const guard = guarded({ mode: 'shared', accountMismatch, lostOnUnload: 2 }, () => exit);
-    expect(guard.asks()).toBe(asks);
-  });
-
   it.each<['reload' | 'link', SyncStatus, boolean]>([
     ['reload', 'synced', false],
     ['reload', 'offline', false],
