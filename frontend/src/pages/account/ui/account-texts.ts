@@ -39,7 +39,6 @@ export const BACK_TO_WORKSHOP = 'Volver al taller';
 const UNSENT_REASONS: Readonly<Record<string, string>> = {
   offline: 'no hay conexión con el taller',
   'signed-out': 'tu sesión venció',
-  'account-changed': 'la sesión cambió de cuenta',
   'still-writing': 'seguiste escribiendo mientras salías',
   rejected: 'el taller no los aceptó',
   erased: 'tu progreso se borró desde otra pestaña o dispositivo',
@@ -53,4 +52,3 @@ export function unsentChanges(count: number, reason: string): string {
 }
 export const SENDING_CHANGES = 'Enviando tus cambios…';
 export const PROGRESS_LABEL = 'Tu progreso';
-export const ANOTHER_ACCOUNT_LINE = 'La sesión cambió de cuenta';

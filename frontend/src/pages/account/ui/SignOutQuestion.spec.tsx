@@ -37,7 +37,6 @@ describe('the question of «Salir» about what was not sent', () => {
     [1, 'signed-out', '1 cambio no se pudo enviar: tu sesión venció.'],
     [3, 'error', '3 cambios no se pudieron enviar: el taller no responde.'],
     [2, 'outdated', '2 cambios no se pudieron enviar: el taller no responde.'],
-    [2, 'account-changed', '2 cambios no se pudieron enviar: la sesión cambió de cuenta.'],
     [1, 'rejected', '1 cambio no se pudo enviar: el taller no lo aceptó.'],
     [2, 'rejected', '2 cambios no se pudieron enviar: el taller no los aceptó.'],
     [

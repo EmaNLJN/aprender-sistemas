@@ -59,7 +59,6 @@ interface EngineNow {
   readonly mode: StorageMode | null;
   readonly status: SyncStatus | null;
   readonly unsentCount: number | null;
-  readonly otherAccount: boolean | null;
   readonly lost: Loss | null;
   readonly hasFile: boolean;
 }
@@ -87,25 +86,12 @@ function useQuestionAsItStands(
   const mode = useEngineValue(sync, (state) => state.mode);
   const status = useEngineValue(sync, (state) => state.status);
   const unsentCount = useEngineValue(sync, (state) => state.unsentCount);
-  const otherAccount = useEngineValue(sync, (state) => state.accountMismatch !== null);
   const rejectedCount = useEngineValue(sync, (state) => state.rejectedCount);
   const epochChange = useEngineValue(sync, (state) => state.epochChange);
   const hasFile = useEngineValue(sync, () => sync !== null && sync.downloadUnsent() !== null);
   if (asked === null) return null;
   const lost = lossSinceAsked(asked, rejectedCount, epochChange);
-  return asItStands(asked, {
-    mode,
-    status,
-    unsentCount,
-    otherAccount,
-    lost,
-    hasFile: hasFile === true,
-  });
-}
-
-function reasonNow({ status, otherAccount }: EngineNow, asked: string): string {
-  if (otherAccount === true) return 'account-changed';
-  return TROUBLES.includes(status) ? String(status) : asked;
+  return asItStands(asked, { mode, status, unsentCount, lost, hasFile: hasFile === true });
 }
 
 function asItStands(asked: SignOutQuestionState, engine: EngineNow): SignOutQuestionState {
@@ -114,18 +100,19 @@ function asItStands(asked: SignOutQuestionState, engine: EngineNow): SignOutQues
     return { ...asked, downloadable: engine.hasFile, left: { ...engine.lost, keepable: false } };
   }
   const keepable = asked.left.keepable && (engine.mode === null || engine.mode === 'browser');
-  const reason = reasonNow(engine, asked.left.reason);
+  const reason = TROUBLES.includes(engine.status) ? String(engine.status) : asked.left.reason;
   const count = engine.unsentCount || asked.left.count;
   return { ...asked, left: { count, reason, keepable } };
 }
 
-// Everything arrived, so the sign-out goes on as the person asked. With another account in the
-// session, what waits in the browser is safe: the sign-out gets its 409, which says so.
-function nothingToAsk(since: LossMarks, now: ProgressSyncState): boolean {
-  if (lostSince(since, now) !== null) return false;
-  if (now.accountMismatch !== null) return now.mode === 'browser';
-  return now.status === 'synced' && now.unsentCount === 0;
+// Everything arrived, so the sign-out goes on as the person asked.
+function everythingArrived(since: LossMarks, now: ProgressSyncState): boolean {
+  return lostSince(since, now) === null && now.status === 'synced' && now.unsentCount === 0;
 }
+
+// The dialog of the other account takes over: nothing is decided under it.
+const isWithAnotherAccount = (sync: ProgressSync | null): boolean =>
+  sync !== null && sync.state.getState().accountMismatch !== null;
 
 // Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
 function isAwayFrom(button: HTMLButtonElement | null): boolean {
@@ -152,23 +139,18 @@ const useSignOut = ({
   const [failure, setFailure] = useState<FailureDescription | null>(null);
 
   useEffect(() => {
-    const since = question?.since ?? null;
-    if (question === null || since === null || isAboutALoss(question)) return undefined;
+    if (question === null) return undefined;
+    const since = isAboutALoss(question) ? null : question.since;
     return sync?.state.subscribe((state) => {
-      if (nothingToAsk(since, state)) answer('keep');
+      if (state.accountMismatch !== null) answer('stay');
+      else if (since !== null && everythingArrived(since, state)) answer('keep');
     });
   }, [sync, question, answer]);
 
-  // Another account in the session, or the student still writing: keeping loses nothing.
-  const keepsWithoutAsking = ({ keepable, reason }: SignOutLeftover): boolean => {
-    if (!keepable) return false;
-    return (
-      reason === STILL_WRITING || (sync !== null && sync.state.getState().accountMismatch !== null)
-    );
-  };
-
   const choose = (left: SignOutLeftover): Promise<SignOutAnswer> => {
-    if (keepsWithoutAsking(left)) return Promise.resolve('keep');
+    if (isWithAnotherAccount(sync)) return Promise.resolve('stay');
+    // The student still writing: keeping loses nothing.
+    if (left.keepable && left.reason === STILL_WRITING) return Promise.resolve('keep');
     const downloadable = sync !== null && sync.downloadUnsent() !== null;
     const interrupting = isAwayFrom(buttonRef.current);
     interruptedRef.current = interrupting;

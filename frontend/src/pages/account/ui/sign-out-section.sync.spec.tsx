@@ -206,33 +206,6 @@ describe('«Salir» with changes that did not leave', () => {
     expect(screen.queryByRole('button', { name: 'Conservarlos y salir' })).toBeNull();
     expect(button('Salir sin enviarlos')).toBeEnabled();
   });
-
-  it('closes without asking when the tab is left with another account, and says why it cannot', async () => {
-    const section = renderSignOut({ accountMismatch: { lostOnReload: 2 } }, 409);
-    await section.leave();
-
-    await section.finishFlush(left({ reason: 'account-changed' }));
-    await section.finishLogout();
-
-    expect(question()).toBeNull();
-    expect(screen.getByRole('alert')).toHaveTextContent(MISMATCH);
-    expect(button('Recargar')).toBeEnabled();
-    expect(section.events).toEqual(['flush', 'logout']);
-  });
-
-  it('withdraws the question and does the same when the account changes while it is open', async () => {
-    const section = renderSignOut({}, 409);
-    await section.leave();
-    await section.finishFlush(left());
-
-    await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
-    await section.finishLogout();
-
-    expect(question()).toBeNull();
-    expect(screen.getByRole('alert')).toHaveTextContent(MISMATCH);
-    expect(button('Recargar')).toBeEnabled();
-    expect(section.events).toEqual(['flush', 'logout']);
-  });
 });
 
 describe('the question of «Salir» while the engine goes on', () => {
@@ -338,7 +311,6 @@ describe('the question of «Salir» while the engine goes on', () => {
       await section.finishFlush(left({ reason, keepable: false }));
 
       await act(async () => section.store.setState({ clockSkewMs: 1 }));
-      await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 0 } }));
 
       expect(screen.getByText(text)).toBeInTheDocument();
       expect(section.events).toEqual(['flush']);
@@ -396,28 +368,35 @@ describe('«Salir» while the student goes on writing', () => {
   });
 });
 
-describe('«Salir» in memory with another account in the session', () => {
-  const REASON = '2 cambios no se pudieron enviar: la sesión cambió de cuenta.';
-
-  it('asks, because nothing can be kept for later', async () => {
-    const section = renderSignOut({ mode: 'shared', accountMismatch: { lostOnReload: 2 } });
+// The dialog of the other account takes over: «Salir» decides nothing under it.
+describe('«Salir» when the tab is left with another account', () => {
+  it.each([
+    ['in the browser', 'browser'],
+    ['in memory', 'shared'],
+  ] as const)('asks nothing and stays, %s', async (_name, mode) => {
+    const section = renderSignOut({ mode, accountMismatch: { lostOnReload: 2 } });
     await section.leave();
 
-    await section.finishFlush(left({ keepable: false, reason: 'account-changed' }));
+    await section.finishFlush(left({ keepable: mode === 'browser', reason: 'account-changed' }));
 
-    expect(screen.getByText(REASON)).toBeInTheDocument();
-    expect(button('Salir sin enviarlos')).toBeEnabled();
+    expect(question()).toBeNull();
+    expect(button('Salir')).toBeEnabled();
     expect(section.events).toEqual(['flush']);
   });
 
-  it('keeps the open question and changes its reason when the account changes', async () => {
-    const section = renderSignOut({ mode: 'shared', status: 'offline', unsentCount: 2 });
+  it.each([
+    ['what can be kept', left()],
+    ['what cannot', left({ keepable: false })],
+    ['what was already lost', left({ keepable: false, reason: 'rejected' })],
+  ])('withdraws the open question about %s', async (_name, asked) => {
+    const section = renderSignOut();
     await section.leave();
-    await section.finishFlush(left({ keepable: false }));
+    await section.finishFlush(asked);
 
     await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
 
-    expect(screen.getByText(REASON)).toBeInTheDocument();
+    expect(question()).toBeNull();
+    expect(button('Salir')).toBeEnabled();
     expect(section.events).toEqual(['flush']);
   });
 });
@@ -444,15 +423,6 @@ describe('«Tu progreso» in «Tu cuenta»', () => {
 
     expect(screen.getByRole('definition')).toHaveTextContent('Sincronizado con tu cuenta');
   });
-
-  it.each(['pending', 'synced', null] as const)(
-    'says the session changed account, over a %s status',
-    (status) => {
-      renderSignOut({ status, accountMismatch: { lostOnReload: 0 } });
-
-      expect(screen.getByRole('definition')).toHaveTextContent('La sesión cambió de cuenta');
-    },
-  );
 
   it('is not there before the engine says anything', () => {
     renderSignOut({ status: null });
