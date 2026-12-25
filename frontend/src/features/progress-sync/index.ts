@@ -37,6 +37,7 @@ export { watchSyncToasts } from './ui/sync-toasts';
 export { watchUnloadGuard } from './ui/unload-guard';
 export { accountLine } from './ui/account-line';
 export { default as AccountChangedDialog } from './ui/AccountChangedDialog';
+export { default as AccountMismatchDialog } from './ui/AccountMismatchDialog';
 export type {
   AccountMismatch,
   EpochChange,
