@@ -85,11 +85,10 @@ test.describe('history', () => {
 });
 
 test.describe('the language switch', () => {
-  test('KNOWN DEFECT (new, found by F1): <body> carries aria-pressed because [data-language] matches it', async ({
-    shell,
-  }) => {
+  test('only its buttons carry aria-pressed, not <body>', async ({ shell }) => {
     await shell.goto(urls.view('recorrido'));
 
-    await expect(shell.body).toHaveAttribute('aria-pressed', 'true');
+    await expect(shell.body).toHaveAttribute('data-language', 'rust');
+    await expect(shell.body).not.toHaveAttribute('aria-pressed');
   });
 });
