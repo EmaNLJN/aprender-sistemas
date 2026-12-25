@@ -326,6 +326,13 @@ export function endRunningProgressSync(choice: SignOutChoice): boolean {
   return true;
 }
 
+// The reload of a tab whose account changed, after offering a copy. What it kept in memory goes now:
+// nothing sends it any more and a shared computer keeps nothing. The browser keeps it for its account.
+export function reloadLeavingAccount(): void {
+  if (appProgressSync().state.getState().mode !== 'browser') endRunningProgressSync('discard');
+  reloadDocument();
+}
+
 export function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,

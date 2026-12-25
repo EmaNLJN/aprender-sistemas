@@ -1,14 +1,19 @@
 import type { SyncStatus } from '../model/types';
 
-const LINES: Readonly<Record<SyncStatus, string>> = {
-  synced: 'Sincronizado con tu cuenta',
-  pending: 'Enviando a tu cuenta…',
-  offline: 'Sin conexión con el taller',
-  error: 'No pudimos sincronizar',
-  'signed-out': 'Sesión vencida',
-  outdated: 'Pestaña vieja',
+export interface AccountLine {
+  readonly text: string;
+  readonly family: 'synced' | 'pending' | 'problem';
+}
+
+const LINES: Readonly<Record<SyncStatus, AccountLine>> = {
+  synced: { text: 'Sincronizado con tu cuenta', family: 'synced' },
+  pending: { text: 'Enviando a tu cuenta…', family: 'pending' },
+  offline: { text: 'Sin conexión con el taller', family: 'problem' },
+  error: { text: 'No pudimos sincronizar', family: 'problem' },
+  'signed-out': { text: 'Sesión vencida', family: 'problem' },
+  outdated: { text: 'Pestaña vieja', family: 'problem' },
 };
 
-export function accountLine(status: SyncStatus | null): string | null {
+export function accountLine(status: SyncStatus | null): AccountLine | null {
   return status === null ? null : LINES[status];
 }

@@ -34,6 +34,8 @@ export class ShellPage {
   readonly contentAlert: Locator;
   readonly contentFailure: Locator;
   readonly retryButton: Locator;
+  readonly accountStatus: Locator;
+  readonly mismatchDialog: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -44,11 +46,21 @@ export class ShellPage {
     this.contentFailure = page.locator('#main [data-content-gate="failed"]');
     this.contentAlert = page.getByRole('alert');
     this.retryButton = page.getByRole('button', { name: 'Reintentar' });
+    // A line of text, neither a status nor a live region (F13 FR-008).
+    this.accountStatus = page.locator('.sidebar .account-status');
+    this.mismatchDialog = page.getByRole('alertdialog', {
+      name: 'Esta pestaña quedó con otra cuenta',
+      exact: true,
+    });
   }
 
   async goto(url: string): Promise<void> {
     await this.page.goto(url);
     await this.page.locator('#main > :not([data-content-gate="loading"])').first().waitFor();
+  }
+
+  mismatchButton(name: string): Locator {
+    return this.mismatchDialog.getByRole('button', { name, exact: true });
   }
 
   menuLink(view: View): Locator {

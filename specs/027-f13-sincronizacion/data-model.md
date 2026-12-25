@@ -98,14 +98,13 @@ Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir
 | `offline` | no hay conexión con el taller |
 | `signed-out` | tu sesión venció |
 | `error`, `outdated` | el taller no responde |
-| `account-changed` | la sesión cambió de cuenta |
 | `still-writing` | seguiste escribiendo mientras salías |
 | `rejected` | el taller no los aceptó (con uno solo, «no lo aceptó») |
 | `erased` | tu progreso se borró desde otra pestaña o dispositivo |
 
 `rejected` y `erased` son cambios que ya no llegan a la cuenta: lo que se perdió desde un momento dado lo dice `lostSince` (features/progress-sync). El puerto lo mira antes y después del envío, y la pregunta, desde que se abrió. En los dos casos pregunta con `keepable: false`, ofrece la copia sólo si el motor tiene algo para bajar y la salida no sigue sola. Con `still-writing` y `keepable` no hay pregunta: `choose` responde `keep`.
 
-Con otra cuenta en la sesión y lo que quedó en el navegador, no hay pregunta: `choose` responde `keep` y el 409 del cierre ofrece «Recargar» sin descartar nada. En memoria sí la hay, y «Salir sin enviarlos» borra el espacio aunque el cierre reciba el 409.
+Con `accountMismatch` manda el diálogo de cuenta distinta: `choose` responde `stay` y una pregunta abierta se cierra con `stay`, en cualquier modo. Si la otra cuenta la descubre el propio cierre (409), se ve «La sesión cambió de cuenta» con «Recargar»; con `discard`, además, se borra el espacio.
 
 La pregunta sigue al motor: la cantidad, el motivo y las opciones cambian mientras está abierta, y si todo llegó, la salida sigue sola. «Descargar una copia» aclara que el taller no la puede volver a importar, y Método rechaza ese archivo.
 

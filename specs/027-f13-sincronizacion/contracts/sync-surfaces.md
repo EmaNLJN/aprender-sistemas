@@ -6,7 +6,16 @@
 
 ```ts
 // ui/account-line.ts
-export function accountLine(status: SyncStatus | null): string | null; // la familia del punto llega con el pie
+export interface AccountLine {
+  readonly text: string;
+  readonly family: 'synced' | 'pending' | 'problem';
+}
+export function accountLine(status: SyncStatus | null): AccountLine | null;
+
+// ui/AccountStatusLine.tsx (default, reexportado con nombre): la línea del pie, en `#account-status`
+interface AccountStatusLineProps {
+  readonly sync: ProgressSync;
+}
 
 // ui/sync-toasts.ts
 export function watchSyncToasts(
@@ -50,6 +59,8 @@ interface AccountChangedDialogProps {
 | `SyncNoticeStrip` | La franja: `#sync-notices`, `aria-live="polite"`, sin `role`, montada siempre | No mueve el foco cuando aparece un aviso |
 | `AccountMismatchDialog` | Con `accountMismatch`, el diálogo modal sin Esc (FR-019 a FR-022); sin él, nada | No muestra nombres, emails ni ids |
 | `AccountChangedDialog` | «Cambiaste de cuenta», modal sin Esc (FR-016) | No recarga solo |
+
+`app/progress-sync/app-progress-sync.ts` suma `reloadLeavingAccount()`: la recarga de «Recargar» y de «Seguir», que antes borra de la pestaña lo que la cuenta anterior tenía en memoria.
 
 ## 2. `shared/lib/reload-document.ts`
 
