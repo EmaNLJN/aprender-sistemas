@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
-import type { View } from '../../shared/config/url-grammar';
+import type { Route } from '../../shared/config/url-grammar';
 import { createNavigator, type Navigator, type NavigatorSteps } from './navigator';
 
 type NavigationEvent = 'hashchange' | 'popstate';
@@ -34,7 +34,7 @@ function fakeEnvironment(address: string) {
 }
 
 interface PageProbeProps {
-  readonly view: View;
+  readonly view: Route;
   readonly log: string[];
 }
 

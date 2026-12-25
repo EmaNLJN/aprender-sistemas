@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { AccountStatusLine } from '../../features/progress-sync';
-import type { View } from '../../shared/config/url-grammar';
+import type { Route } from '../../shared/config/url-grammar';
 import AccountRoot from '../account/AccountRoot';
 import { bootScreens } from '../boot/boot-screens';
 import { failBoot } from '../boot/fail-boot';
@@ -43,7 +43,7 @@ const CurrentPage = ({ view, page }: NavigationState) => {
 };
 
 interface FrameProps {
-  readonly view: View | null;
+  readonly view: Route | null;
   readonly content: Content | null;
   readonly children: ReactNode;
 }

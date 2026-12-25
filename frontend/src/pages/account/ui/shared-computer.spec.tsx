@@ -141,7 +141,12 @@ describe('«Estoy en una computadora compartida»', () => {
             onFailed={vi.fn()}
             focusWithoutButton={vi.fn()}
           >
-            <AccountDialog account={ANA} onClose={vi.fn()} reloadDocument={vi.fn()} />
+            <AccountDialog
+              account={ANA}
+              administers={false}
+              onClose={vi.fn()}
+              reloadDocument={vi.fn()}
+            />
           </SignOutFlow>
         </SharedComputerContext>
       </ProgressSyncContext>,

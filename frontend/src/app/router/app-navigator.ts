@@ -5,13 +5,12 @@ import { getContent } from '../content/content';
 import { labApi } from '../lab/lab-api';
 import { appProgressBackup } from '../progress-backup/app-progress-backup';
 import { refreshCampaign } from '../routes/page-engines';
-import { enterPage, leavePages } from '../routes/page-entries';
+import { enterPage, leavePages, resolveRoute } from '../routes/page-entries';
 import { currentLanguage, saveRoute, setLanguageInMemory } from '../shell/shell-state';
 import { notify } from '../shell/toast';
 import { linkedLanguage } from './linked-language';
+import { focusMain } from './focus-main';
 import { createNavigator } from './navigator';
-
-const focusMain = (): void => document.getElementById('main')?.focus({ preventScroll: true });
 
 export const appNavigator = createNavigator(
   {
@@ -21,6 +20,7 @@ export const appNavigator = createNavigator(
     focusMain,
   },
   {
+    resolve: resolveRoute,
     syncLinkedLanguage(view, search) {
       const language = linkedLanguage(view, search, {
         worlds: getContent().campaign,
@@ -31,7 +31,8 @@ export const appNavigator = createNavigator(
     },
     leavePages,
     beforeEachPage: refreshCampaign,
-    enter: (view) => enterPage(view, { language: currentLanguage(), notify, redraw }),
+    enter: (view) =>
+      enterPage(view, { language: currentLanguage(), notify, redraw, closeAdministration }),
   },
 );
 
@@ -48,6 +49,10 @@ function redraw(): void {
   syncLanguageQuery();
   appNavigator.redraw();
   if (document.activeElement === document.body) focusMain();
+}
+
+function closeAdministration(): void {
+  location.hash = appNavigator.previous() ?? 'recorrido';
 }
 
 const LANGUAGE_NAMES: Readonly<Record<GuideLanguage, string>> = { rust: 'Rust', go: 'Go' };

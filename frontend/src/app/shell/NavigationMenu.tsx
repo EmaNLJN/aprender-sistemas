@@ -1,4 +1,4 @@
-import { FREE_LAB_HREF, type View } from '../../shared/config/url-grammar';
+import { FREE_LAB_HREF, type Route, type View } from '../../shared/config/url-grammar';
 import type { MenuCounts } from './menu-counts';
 
 interface MenuEntry {
@@ -19,7 +19,7 @@ const MENU: readonly MenuEntry[] = [
 ];
 
 interface NavigationMenuProps {
-  readonly current: View | null;
+  readonly current: Route | null;
   readonly counts: MenuCounts;
 }
 

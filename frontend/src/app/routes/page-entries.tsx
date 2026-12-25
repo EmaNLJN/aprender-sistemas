@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { GuideLanguage } from '../../entities/guide';
+import { isAdmin, sessionStore } from '../../entities/session';
 import {
   AtlasPage,
   createAtlasSession,
@@ -19,9 +20,10 @@ import { MethodPage } from '../../pages/method';
 import { ProjectPage } from '../../pages/project';
 import { RoutePage } from '../../pages/route';
 import { SystemsPage } from '../../pages/systems';
-import { readLinkQuery, type View } from '../../shared/config/url-grammar';
+import { ADMIN_VIEW, readLinkQuery, type Route } from '../../shared/config/url-grammar';
 import { stop } from '../../shared/lib/celebration';
 import { reloadDocument } from '../../shared/lib/reload-document';
+import AdminRoute from '../account/AdminRoute';
 import { getContent } from '../content/content';
 import {
   announceWith,
@@ -41,6 +43,7 @@ export interface PageContext {
   notify(message: string): void;
   // What Método does when its «Borrar todo» ends with another view on screen.
   redraw(): void;
+  closeAdministration(): void;
 }
 
 type PageEntry = (context: PageContext) => ReactElement;
@@ -118,7 +121,8 @@ const enterLaboratory: PageEntry = ({ language, notify }) => {
   );
 };
 
-const ENTRIES: Readonly<Record<View, PageEntry>> = {
+const ENTRIES: Readonly<Record<Route, PageEntry>> = {
+  administracion: ({ closeAdministration }) => <AdminRoute onClose={closeAdministration} />,
   recorrido: ({ language, notify }) => (
     <RoutePage guide={getContent().guide} language={language} notify={notify} />
   ),
@@ -148,7 +152,8 @@ const ENTRIES: Readonly<Record<View, PageEntry>> = {
   ),
 };
 
-const PAGE_NAMES: Readonly<Record<View, string>> = {
+const PAGE_NAMES: Readonly<Record<Route, string>> = {
+  administracion: 'la administración',
   recorrido: 'el recorrido',
   campana: 'la campaña',
   sistemas: 'Sistemas',
@@ -160,11 +165,17 @@ const PAGE_NAMES: Readonly<Record<View, string>> = {
 };
 
 // What the console says when the page of a view cannot be drawn.
-export function pageFailureMessage(view: View): string {
+export function pageFailureMessage(view: Route): string {
   return `No se pudo mostrar ${PAGE_NAMES[view]}.`;
 }
 
-export function enterPage(view: View, context: PageContext): ReactElement {
+// The server is the authority: without the role the address shows the route, and asks for nothing.
+export function resolveRoute(route: Route): Route {
+  if (route !== ADMIN_VIEW) return route;
+  return isAdmin(sessionStore.getState().user) ? route : 'recorrido';
+}
+
+export function enterPage(view: Route, context: PageContext): ReactElement {
   return ENTRIES[view](context);
 }
 

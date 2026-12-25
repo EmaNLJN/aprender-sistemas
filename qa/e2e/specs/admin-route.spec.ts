@@ -31,7 +31,7 @@ test.describe('the administration route for an admin', () => {
     await expect(page).toHaveURL(ADDRESS);
     await expect(admin.title).toBeFocused();
     await expect(account.dialog).toBeHidden();
-    await expect(shell.menu.getByRole('link', { current: 'page' })).toHaveCount(0);
+    await expect(shell.menu.locator('[aria-current]')).toHaveCount(0);
   });
 
   test('opens by its link and survives a reload', async ({ admin, shell, page }) => {
