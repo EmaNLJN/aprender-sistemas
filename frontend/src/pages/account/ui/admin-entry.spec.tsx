@@ -1,10 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../../entities/session';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
-import AccountMenu, { type AdministrationProps } from './AccountMenu';
+import AccountMenu from './AccountMenu';
 
 const OLGA: PublishedUser = {
   id: 1,
@@ -20,12 +20,6 @@ const ANA: PublishedUser = {
   role: 'student',
   privacyAccepted: true,
 };
-
-const FakeAdministration = ({ onClose }: AdministrationProps) => (
-  <button type="button" onClick={onClose}>
-    Cerrar la administración de prueba
-  </button>
-);
 
 let entryHost: HTMLElement;
 
@@ -48,7 +42,7 @@ afterEach(() => {
   entryHost.remove();
 });
 
-function renderMenu(account: PublishedUser, withAdministration = true) {
+function renderMenu(account: PublishedUser) {
   sessionStore.setState({
     status: 'signed-in',
     user: account,
@@ -58,11 +52,7 @@ function renderMenu(account: PublishedUser, withAdministration = true) {
   const client = createApiClient({ fetch: createFakeFetch([]).fetch, readCookies: () => '' });
   render(
     <ApiClientContext value={client}>
-      <AccountMenu
-        entryHost={entryHost}
-        administration={withAdministration ? FakeAdministration : undefined}
-        reloadDocument={vi.fn()}
-      />
+      <AccountMenu entryHost={entryHost} reloadDocument={vi.fn()} />
     </ApiClientContext>,
   );
   return {
@@ -71,36 +61,22 @@ function renderMenu(account: PublishedUser, withAdministration = true) {
   };
 }
 
+const administrationLink = () => screen.queryByRole('link', { name: 'Administrar el taller' });
+
 describe('the entry to the administration', () => {
   it('does not exist for a student', async () => {
     const { user, entry } = renderMenu(ANA);
     await user.click(entry);
     expect(screen.getByRole('dialog', { name: 'Tu cuenta' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Administrar el taller' })).toBeNull();
+    expect(administrationLink()).toBeNull();
   });
 
-  it('does not exist when nobody mounts the administration', async () => {
-    const { user, entry } = renderMenu(OLGA, false);
-    await user.click(entry);
-    expect(screen.queryByRole('button', { name: 'Administrar el taller' })).toBeNull();
-  });
-
-  it('closes «Tu cuenta», opens the administration and gives the focus back to the entry on close', async () => {
+  it('is a link to the route that closes «Tu cuenta»', async () => {
     const { user, entry } = renderMenu(OLGA);
     await user.click(entry);
-    await user.click(screen.getByRole('button', { name: 'Administrar el taller' }));
+    expect(administrationLink()).toHaveAttribute('href', '#administracion');
+    await user.click(screen.getByRole('link', { name: 'Administrar el taller' }));
     expect(screen.queryByRole('dialog', { name: 'Tu cuenta' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Cerrar la administración de prueba' }));
-    expect(screen.queryByRole('button', { name: 'Cerrar la administración de prueba' })).toBeNull();
-    expect(entry).toHaveFocus();
-  });
-
-  it('takes the administration away when the account stops being an admin', async () => {
-    const { user, entry } = renderMenu(OLGA);
-    await user.click(entry);
-    await user.click(screen.getByRole('button', { name: 'Administrar el taller' }));
-    act(() => sessionStore.setState({ user: ANA }));
-    expect(screen.queryByRole('button', { name: 'Cerrar la administración de prueba' })).toBeNull();
     expect(entry).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -108,7 +84,7 @@ describe('the entry to the administration', () => {
     const { user, entry } = renderMenu(OLGA);
     await user.click(entry);
     const privacy = screen.getByRole('button', { name: 'Aviso de privacidad' });
-    const administer = screen.getByRole('button', { name: 'Administrar el taller' });
+    const administer = screen.getByRole('link', { name: 'Administrar el taller' });
     expect(privacy.parentElement).toBe(administer.parentElement);
     expect(privacy.parentElement).toHaveClass('account-links');
   });
