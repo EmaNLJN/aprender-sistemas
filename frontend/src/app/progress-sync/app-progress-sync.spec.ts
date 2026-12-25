@@ -956,6 +956,8 @@ describe('reloading to leave an account behind', () => {
     const page = await newDocument();
     page.sessionStore.getState().applyUser(account(41));
     const tab = createMemoryStorage();
+    // What a document that found the browser full left behind.
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
     await page.bootProgressSync(41, environmentWith(local, tab));
     page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'typed');
     local.setItem('taller-v2-cuenta', '52');
