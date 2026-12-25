@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useStore } from 'zustand';
+import { selectReadyAccount, sessionStore } from '../../entities/session';
 import {
   AccountMismatchDialog,
   AccountStatusLine,
@@ -45,6 +47,8 @@ const AccountRoot = ({ client, entryHost, statusHost, noticeHost }: AccountRootP
     return () => window.removeEventListener('hashchange', startAgainWithToken);
   }, []);
   const progressSync = appProgressSync();
+  // Opened without the server there is none, and an answer to the question could not be kept.
+  const hasAccount = useStore(sessionStore, (state) => selectReadyAccount(state) !== null);
   return (
     <SignOutProgressContext value={signOutPort}>
       <ProgressSyncContext value={progressSync}>
@@ -62,7 +66,7 @@ const AccountRoot = ({ client, entryHost, statusHost, noticeHost }: AccountRootP
                 reloadDocument={reloadDocument}
               />
             </SharedComputerContext>
-            <ImportQuestionDialog reloadDocument={reloadDocument} />
+            {hasAccount ? <ImportQuestionDialog reloadDocument={reloadDocument} /> : null}
             {createPortal(<AccountStatusLine sync={progressSync} />, statusHost)}
             <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
             <SyncNotices

@@ -81,7 +81,7 @@ La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptad
 | El reloj ya entendido | `useState` de `SyncNoticeStrip` | `false` | «Entendido» del reloj; nunca vuelve a `false` en el documento (L5) |
 | La confirmación del descarte | `useState<EpochChange \| null>` de `EpochNotice` | `null` | «Descartar la copia» la abre; «Cancelar» la cierra; «Descartar» llama a `discardEpochCopy()` y luego a `dismissEpochChange()`, y el aviso se va; si cambió la referencia de época, exige otra confirmación |
 | La pregunta al salir | `useSignOutQuestion` en `pages/account` | sin pregunta | `choose` la abre con lo que quedó; cada respuesta la cierra |
-| Lo que se pierde al cambiar de cuenta | `useState` de `SyncNotices` (`app/account`) | `null` | La recarga de `reauthenticate` con otra cuenta y `lostOnUnload` mayor que 0 |
+| Lo que se pierde al cambiar de cuenta | `otherAccountExit` (`app/account/other-account-exit.ts`), porque el ingreso puede pedirse desde cinco lugares | `null` | Cualquier ingreso que termina con otra cuenta y `lostOnUnload` mayor que 0 |
 
 **Dónde empieza el foco.** Una excepción a FR-039: lo que se abre solo, encima de lo que el alumno está haciendo, empieza en su título (`tabIndex={-1}`) y no en un botón, para que una tecla que iba a la página no responda nada. Vale para los diálogos de cuenta distinta y «Cambiaste de cuenta», y para la pregunta al salir cuando aparece lejos de «Salir». El orden de los botones no cambia: la opción que no pierde nada va primero.
 
