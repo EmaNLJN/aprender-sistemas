@@ -17,7 +17,7 @@ const SignOutFlow = ({ children, ...options }: SignOutFlowProps) => {
   const sync = useProgressSync();
   const { question, answer, download, ...state } = useSignOut({ ...options, sync });
   return (
-    <SignOutContext value={{ ...state, reloadDocument: options.reloadDocument }}>
+    <SignOutContext value={state}>
       {children}
       {question === null ? null : (
         <SignOutQuestion question={question} onAnswer={answer} onDownload={download} />

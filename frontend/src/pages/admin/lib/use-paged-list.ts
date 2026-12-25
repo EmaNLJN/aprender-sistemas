@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiFailure } from '../../../shared/api/http';
+import { useOtherAccountExit } from '../../../features/sign-in';
 import { useRetryCountdown } from '../../../shared/ui/form';
 import type { AdminOutcome, ListPage } from '../model/types';
 import { recoverSession } from './recover-session';
@@ -60,6 +61,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
   const [settled, setSettled] = useState<Settled<Q, T> | null>(null);
   const inFlightRef = useRef(false);
   const { waiting, start } = useRetryCountdown();
+  const leaveForOtherAccount = useOtherAccountExit();
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const onSignedInAgain = useCallback(() => {
@@ -78,13 +80,17 @@ const usePagedList = <Q extends Paged, T extends Identified>(
       }
       inFlightRef.current = false;
       setSettled({ query, attempt, outcome });
-      if (outcome.ok || recoverSession(outcome.failure, ownId, onSignedInAgain)) return;
+      if (
+        outcome.ok ||
+        recoverSession(outcome.failure, ownId, onSignedInAgain, leaveForOtherAccount)
+      )
+        return;
       const { failure } = outcome;
       if (failure.kind === 'response' && failure.retryAfterSeconds !== null)
         start(failure.retryAfterSeconds);
     });
     return () => controller.abort();
-  }, [load, query, attempt, ownId, start, onSignedInAgain]);
+  }, [load, query, attempt, ownId, start, onSignedInAgain, leaveForOtherAccount]);
 
   const replace = useCallback(
     (item: T) => {

@@ -213,7 +213,7 @@ describe('the boot wiring', () => {
     await sessionStage.run();
     window.history.replaceState(null, '', '#invitacion=k3J8');
     await contentGate.run();
-    expect(reloadDocument).toHaveBeenCalled();
+    await vi.waitFor(() => expect(reloadDocument).toHaveBeenCalled());
   });
 
   it('reloads for an access link opened while the copy is in use without the server', async () => {
@@ -228,6 +228,21 @@ describe('the boot wiring', () => {
     window.location.hash = '#invitacion=k3J8';
     await advance(100);
     expect(reloadDocument).toHaveBeenCalled();
+  });
+
+  it('mounts the account root over the saved copy, for what the synchronization says later', async () => {
+    await bootAndKeepACopy();
+    server.session = () => 'down';
+    const { sessionStage, contentGate } = await loadBoot();
+    await sessionStage.run();
+    void contentGate.run();
+    await advance(100);
+    const { appProgressSync } = await import('../progress-sync/app-progress-sync');
+
+    appProgressSync().state.setState({ status: 'offline' });
+
+    await vi.waitFor(() => expect(textOf('account-status')).toBe('Sin conexión con el taller'));
+    expect(textOf('account-entry')).toBe('');
   });
 
   it('forgets the copy when the learner leaves from the privacy notice', async () => {

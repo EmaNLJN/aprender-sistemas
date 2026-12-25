@@ -80,7 +80,7 @@ export interface ProgressSyncState {
   readonly rejectedCount: number; // rechazos en este documento: sólo crece, y con él se mide lo perdido
   readonly acknowledgedRejections: number; // de esos, los que el alumno ya dio por entendidos
   readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
-  readonly accountMismatch: true | null; // otra cuenta en la sesión; lo que perdería recargar lo dice `lostOnUnload`
+  readonly accountMismatch: boolean; // otra cuenta en la sesión; lo que perdería recargar lo dice `lostOnUnload`
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
   readonly lastImport: ImportReport | null;
@@ -101,7 +101,7 @@ export interface ProgressSyncState {
 | `signed-out` | Un 401, un 419 después del cual la sesión ya no tiene cuenta, o un 403 `account_disabled` después del arranque |
 | `outdated` | Un 409 `client_outdated` |
 
-Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out` y el cliente espera un ingreso, como con un 401: la cuenta puede volver a habilitarse. Si fue la foto del arranque, se detiene y el estado sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
+Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out` y el cliente espera un ingreso, como con un 401: la cuenta puede volver a habilitarse. Si fue la foto del arranque, se detiene y el estado sigue en `null`. Con `accountMismatch`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
 
 **Los modos** (`mode`):
 

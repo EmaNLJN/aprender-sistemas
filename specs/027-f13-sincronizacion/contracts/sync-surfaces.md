@@ -82,20 +82,30 @@ interface SidebarProps {
   readonly accountLine?: AccountLine | null;
 }
 
-// app/account/SyncNotices.tsx (default): la franja en `#sync-notices` y «Cambiaste de cuenta»
+// app/account/SyncNotices.tsx (default): la franja en `#sync-notices`
 interface SyncNoticesProps {
   readonly sync: ProgressSync;
   readonly noticeHost: HTMLElement;
   readonly requestSignIn: RequestSignIn;
   reloadDocument(): void;
-  reloadLeavingAccount(): void;
+  leaveForOtherAccount(): void;
 }
+
+// app/account/other-account-exit.ts: la única salida cuando el ingreso termina con otra cuenta.
+// Con cambios en memoria abre «Cambiaste de cuenta» (AccountChangedNotice); si no, recarga.
+// Las páginas la reciben por `useOtherAccountExit()` (features/sign-in) y la pasan a `reauthenticate`.
+export function leaveForOtherAccount(): void;
+
+// app/account/other-account-exit-slot.ts: la misma salida para el laboratorio, que se empaqueta sin el
+// motor; la raíz de la cuenta la deja ahí al montarse.
+export function provideOtherAccountExit(leave: () => void): void;
+export function takeOtherAccountExit(): void;
 
 // app/legacy/watch-sync.ts, hasta que F10b lo mude a startTaller
 export function watchSync(shell: { notify(message: string): void; onModeChange(): void }): void;
 ```
 
-- **`AccountRoot`** dibuja `<SyncNotices>`; el contenedor `#sync-notices` está en `index.html`, antes de `<main>`, hasta que F10b lo mude a `Shell`.
+- **`AccountRoot`** provee `OtherAccountExitContext`, dibuja `<AccountChangedNotice>` y `<SyncNotices>`; el contenedor `#sync-notices` está en `index.html`, antes de `<main>`, hasta que F10b lo mude a `Shell`.
 - **`Shell`** pasa a `Sidebar` la línea de `appProgressSync()`.
 - **`AppRoot`** dibuja `<AccountMismatchDialog>` después de `#account-root`, y envuelve el árbol con `SignOutProgressContext` y `ProgressSyncContext` si la base no lo hace (plan, T001, D8).
 - **`app.js`** llama a `watchSync` una vez, al final del arranque, con su toast. F10b lo pasa a `startTaller`.
@@ -165,7 +175,7 @@ El método privado `upToDateSync(call)` del doble de D1c pasa a devolver `syncRe
 
 - `EpochNotice` confirma contra la referencia de `EpochChange` presentada al alumno. Si sigue siendo la vigente, llama a `discardEpochCopy()` y después a `dismissEpochChange()`: la primera acción de D1c sólo quita la copia. No se atribuye al motor la eliminación del aviso.
 - «Descargar una copia» en la pregunta al salir no resuelve `choose`. El alumno conserva la pregunta abierta; «Salir sin enviarlos» responde `discard`. Es la recomendación 3 de plan.md, que precisa la frase de §5 del contrato D1c sin cambiar su interfaz.
-- `SyncNotices` conserva el archivo descargable del motor anterior cuando intercepta la recarga por ingreso con otra cuenta. No busca después el archivo en el motor de la cuenta nueva.
+- `leaveForOtherAccount` conserva el archivo descargable del motor cuando intercepta la recarga por ingreso con otra cuenta. No busca después el archivo en el motor de la cuenta nueva.
 - La aparición de `accountMismatch` resuelve con `keep` la pregunta de salida pendiente si lo que quedó está en el navegador. En memoria, la pregunta sigue y cambia su motivo (data-model.md §6). Cuando exista el diálogo de cuenta distinta, tiene prioridad.
 - `quietSync` observa todo el escenario, incluidos avisos transitorios y recargas. Los escenarios anteriores con errores deliberados se exceptúan en una lista de títulos exactos/motivos; el criterio de cero es para el doble al día. No se editan sus escenarios para instalar la observación.
 

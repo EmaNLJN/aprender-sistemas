@@ -109,6 +109,28 @@ test('opens the dialog over a photo of the progress of another account', async (
   await expect(shell.mismatchDialog).toBeVisible();
 });
 
+test('takes no key meant for what the student was writing', async ({
+  shell,
+  method,
+  api,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 409/, 'the session is of another account');
+  await page.clock.install({ time: START });
+  await shell.goto(urls.view('metodo'));
+  api.account = BETO;
+  await method.learnedNote.click();
+  await page.keyboard.type('hoy entendí');
+  await page.clock.runFor(2_500);
+  await expect(shell.mismatchDialog).toBeVisible();
+
+  await page.keyboard.type(' que el préstamo no copia\n');
+
+  await expect(shell.mismatchDialog.getByRole('heading')).toBeFocused();
+  await expect(shell.mismatchDialog).toBeVisible();
+});
+
 test('leaves the page inert until it is reloaded, and sends nothing more', async ({
   shell,
   project,
@@ -158,7 +180,7 @@ test('in the browser only reloads, and what was not sent waits for its account',
   await shell.goto(urls.view('proyecto'));
   await changeAccount(api, page, { shell, project });
   await expect(shell.mismatchButton(DOWNLOAD)).toHaveCount(0);
-  await expect(shell.mismatchButton('Recargar')).toBeFocused();
+  await expect(shell.mismatchDialog.getByRole('heading')).toBeFocused();
   const kept = await accountKeys(storage);
   api.account = null;
 
@@ -197,7 +219,7 @@ for (const blocked of [false, true]) {
     await expect.poll(() => api.callsTo(SYNC).length).toBe(1);
     await changeAccount(api, page, { shell, project });
     await expect(shell.mismatchDialog).toContainText('2 cambios que no llegaron a enviarse');
-    await expect(shell.mismatchButton(DOWNLOAD)).toBeFocused();
+    await expect(shell.mismatchDialog.getByRole('heading')).toBeFocused();
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -243,6 +265,6 @@ test('takes over from the question of «Salir», which decides nothing', async (
 
   await expect(shell.mismatchDialog).toBeVisible();
   await expect(account.question).toHaveCount(0);
-  await expect(shell.mismatchButton('Recargar')).toBeFocused();
+  await expect(shell.mismatchDialog.getByRole('heading')).toBeFocused();
   expect(api.callsTo(LOGOUT)).toHaveLength(0);
 });

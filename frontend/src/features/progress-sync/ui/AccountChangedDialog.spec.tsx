@@ -37,14 +37,29 @@ describe('«Cambiaste de cuenta»', () => {
     expect(dialog).toHaveAccessibleDescription(`${text} ${HINT}`);
   });
 
-  it('offers first what loses nothing, and starts there', () => {
+  it('starts on its title, whatever the browser focuses first: it opens by itself', () => {
+    const open = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+      this.querySelector('button')!.focus();
+    });
+
+    const { dialog } = renderDialog();
+
+    expect(screen.getByRole('heading', { name: 'Cambiaste de cuenta' })).toHaveFocus();
+    act(() => dialog.close());
+    expect(screen.getByRole('heading', { name: 'Cambiaste de cuenta' })).toHaveFocus();
+    open.mockRestore();
+  });
+
+  it('offers first what loses nothing', () => {
     renderDialog();
 
     expect(screen.getAllByRole('button').map((item) => item.textContent)).toEqual([
       DOWNLOAD,
       'Seguir',
     ]);
-    expect(button(DOWNLOAD)).toHaveFocus();
   });
 
   it('says next to the download that the copy cannot be imported back', () => {
@@ -79,14 +94,14 @@ describe('«Cambiaste de cuenta»', () => {
     expect(cancel.defaultPrevented).toBe(true);
   });
 
-  it('opens again when something closes it, on the safe option', () => {
+  it('opens again when something closes it, on its title', () => {
     const { dialog, proceed } = renderDialog();
     button('Seguir').focus();
 
     act(() => dialog.close());
 
     expect(dialog.open).toBe(true);
-    expect(button(DOWNLOAD)).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Cambiaste de cuenta' })).toHaveFocus();
     expect(proceed).not.toHaveBeenCalled();
   });
 });

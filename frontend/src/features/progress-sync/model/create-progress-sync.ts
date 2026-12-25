@@ -149,7 +149,7 @@ const INITIAL_STATE: ProgressSyncState = {
   rejectedCount: 0,
   acknowledgedRejections: 0,
   acceptedCount: 0,
-  accountMismatch: null,
+  accountMismatch: false,
   epochChange: null,
   importQuestion: null,
   lastImport: null,
@@ -923,8 +923,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function leftReason(): FlushOutcome {
     const { status, accountMismatch, unsentCount } = state.getState();
-    if (accountMismatch !== null)
-      return { kind: 'left', count: unsentCount, reason: 'account-changed' };
+    if (accountMismatch) return { kind: 'left', count: unsentCount, reason: 'account-changed' };
     const reason =
       status === null || status === 'synced' || status === 'pending'
         ? 'error'

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../../entities/session';
+import { OtherAccountExitContext } from '../../../features/sign-in';
 import { ApiClientContext, createApiClient, type FetchLike } from '../../../shared/api/http';
 import { createFakeFetch, type FakeReply } from '../../../shared/api/http/fake-fetch';
 import AccountMenu from './AccountMenu';
@@ -52,15 +53,19 @@ function renderMenu(replies: readonly FakeReply[] = [], fetch?: FetchLike) {
     readCookies: () => 'XSRF-TOKEN=abc',
   });
   const reloadDocument = vi.fn();
+  const leaveForOtherAccount = vi.fn();
   render(
     <ApiClientContext value={client}>
-      <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
+      <OtherAccountExitContext value={leaveForOtherAccount}>
+        <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
+      </OtherAccountExitContext>
     </ApiClientContext>,
   );
   return {
     user,
     calls: fake.calls,
     reloadDocument,
+    leaveForOtherAccount,
     entry: () => within(entryHost).getByRole('button', { name: 'Tu cuenta' }),
   };
 }
@@ -151,7 +156,7 @@ describe('«Tu cuenta»', () => {
   });
 
   it('offers to reload when the session belongs to another account', async () => {
-    const { user, entry, reloadDocument } = renderMenu([
+    const { user, entry, leaveForOtherAccount } = renderMenu([
       {
         status: 409,
         json: {
@@ -166,7 +171,7 @@ describe('«Tu cuenta»', () => {
       'La sesión cambió de cuenta: recargá la página.',
     );
     await user.click(screen.getByRole('button', { name: 'Recargar' }));
-    expect(reloadDocument).toHaveBeenCalledOnce();
+    expect(leaveForOtherAccount).toHaveBeenCalledOnce();
   });
 
   it('opens the privacy notice from «Tu cuenta»', async () => {

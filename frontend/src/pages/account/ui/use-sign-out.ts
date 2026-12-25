@@ -112,7 +112,7 @@ function everythingArrived(since: LossMarks, now: ProgressSyncState): boolean {
 
 // The dialog of the other account takes over: nothing is decided under it.
 const isWithAnotherAccount = (sync: ProgressSync | null): boolean =>
-  sync !== null && sync.state.getState().accountMismatch !== null;
+  sync !== null && sync.state.getState().accountMismatch;
 
 // Over «Tu cuenta» the question follows the click on «Salir»; anywhere else it interrupts.
 function isAwayFrom(button: HTMLButtonElement | null): boolean {
@@ -142,7 +142,7 @@ const useSignOut = ({
     if (question === null) return undefined;
     const since = isAboutALoss(question) ? null : question.since;
     return sync?.state.subscribe((state) => {
-      if (state.accountMismatch !== null) answer('stay');
+      if (state.accountMismatch) answer('stay');
       else if (since !== null && everythingArrived(since, state)) answer('keep');
     });
   }, [sync, question, answer]);
@@ -187,8 +187,10 @@ const useSignOut = ({
       focusAfterStaying();
       return;
     }
-    const description = describeFailure(outcome.failure, []);
     setPhase(null);
+    // The dialog of the other account is already on screen: «Tu cuenta» does not come back over it.
+    if (isWithAnotherAccount(sync)) return;
+    const description = describeFailure(outcome.failure, []);
     setFailure(description);
     onFailed();
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);

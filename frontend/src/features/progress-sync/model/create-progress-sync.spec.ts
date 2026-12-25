@@ -2625,7 +2625,7 @@ describe('what an import learns about the account', () => {
 
   it('reports another account', async () => {
     const { engine, network } = await importRefusedWith({ kind: 'account-mismatch' });
-    expect(engine.state.getState().accountMismatch).not.toBeNull();
+    expect(engine.state.getState().accountMismatch).toBe(true);
     expect(network.calls.sends).toEqual([]);
   });
 });

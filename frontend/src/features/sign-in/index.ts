@@ -15,6 +15,7 @@ export type {
   SignInOptions,
 } from './model/access-request';
 export { reauthenticate } from './model/reauthenticate';
+export { OtherAccountExitContext, useOtherAccountExit } from './ui/other-account-exit-context';
 export type { ReauthenticationOutcome } from './model/reauthenticate';
 export { default as AccessGate } from './ui/AccessGate';
 export { signOut, signOutFailureMessages } from './model/sign-out';

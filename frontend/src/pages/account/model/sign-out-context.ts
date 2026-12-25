@@ -9,7 +9,6 @@ export interface SignOutContextValue {
   readonly buttonRef: RefObject<HTMLButtonElement | null>;
   leave(): Promise<void>;
   forgetFailure(): void;
-  reloadDocument(): void;
 }
 
 export const SignOutContext = createContext<SignOutContextValue | null>(null);

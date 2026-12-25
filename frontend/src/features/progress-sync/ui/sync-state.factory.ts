@@ -10,7 +10,7 @@ export const syncStateFactory = Factory.define<ProgressSyncState>(() => ({
   rejectedCount: 0,
   acknowledgedRejections: 0,
   acceptedCount: 0,
-  accountMismatch: null,
+  accountMismatch: false,
   epochChange: null,
   importQuestion: null,
   lastImport: null,

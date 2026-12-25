@@ -3,20 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../entities/session';
 import type { ProgressSyncState } from '../../features/progress-sync';
-import { COPY_FILE, fakeSync } from '../../features/progress-sync/ui/sync-surfaces.fixture';
+import { fakeSync } from '../../features/progress-sync/ui/sync-surfaces.fixture';
 import type { RequestSignIn } from '../../features/sign-in';
 import { resetSession, stubDialogs } from '../../features/sign-in/ui/render-access';
-import { downloadJsonFile } from '../../shared/lib/download-file';
 import SyncNotices from './SyncNotices';
-
-vi.mock('../../shared/lib/download-file', () => ({ downloadJsonFile: vi.fn() }));
 
 const ANA = { id: 41 } as PublishedUser;
 const BETO = { id: 52 } as PublishedUser;
 
 beforeAll(() => stubDialogs());
 beforeEach(() => {
-  vi.mocked(downloadJsonFile).mockClear();
   localStorage.clear();
   document.body.replaceChildren();
   resetSession(ANA);
@@ -35,7 +31,7 @@ function renderNotices(initial: Partial<ProgressSyncState> = {}) {
       noticeHost={noticeHost}
       requestSignIn={requestSignIn}
       reloadDocument={reload}
-      reloadLeavingAccount={leave}
+      leaveForOtherAccount={leave}
     />,
   );
   const user = userEvent.setup();
@@ -49,7 +45,6 @@ function renderNotices(initial: Partial<ProgressSyncState> = {}) {
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-const changed = () => screen.queryByRole('alertdialog', { name: 'Cambiaste de cuenta' });
 
 describe('the notices of the synchronization', () => {
   it('draws the strip in its container and asks for nothing by itself', () => {
@@ -72,36 +67,14 @@ describe('the notices of the synchronization', () => {
     expect(requestSignIn).toHaveBeenCalledOnce();
     await signInAs(ANA);
     expect(leave).not.toHaveBeenCalled();
-    expect(changed()).toBeNull();
     await user.click(button('Ingresar'));
     expect(requestSignIn).toHaveBeenCalledTimes(2);
   });
 
-  it.each<[string, Partial<ProgressSyncState>]>([
-    ['the browser keeps what was not sent', { mode: 'browser' }],
-    ['nothing was waiting', { mode: 'shared', unsentCount: 0 }],
-  ])('leaves for another account without a question when %s', async (_case, state) => {
-    const { leave, user, signInAs } = renderNotices(state);
+  it('leaves by the exit of the document when another account signs in', async () => {
+    const { leave, user, signInAs } = renderNotices();
     await user.click(button('Ingresar'));
     await signInAs(BETO);
-    expect(leave).toHaveBeenCalledOnce();
-    expect(changed()).toBeNull();
-  });
-
-  it('offers the copy of the previous account before leaving it, from memory', async () => {
-    const { sync, noticeHost, leave, user, signInAs } = renderNotices({
-      mode: 'blocked',
-      lostOnUnload: 2,
-    });
-    await user.click(button('Ingresar'));
-    await signInAs(BETO);
-    expect(changed()).toBeVisible();
-    expect(noticeHost).not.toContainElement(changed());
-    expect(sync.downloadUnsent).toHaveBeenCalledOnce();
-    await user.click(button('Descargar lo que no se envió'));
-    expect(downloadJsonFile).toHaveBeenCalledWith(COPY_FILE);
-    expect(leave).not.toHaveBeenCalled();
-    await user.click(button('Seguir'));
     expect(leave).toHaveBeenCalledOnce();
   });
 
@@ -111,17 +84,6 @@ describe('the notices of the synchronization', () => {
     const { leave, user, signInAs } = renderNotices();
     await user.click(button('Ingresar'));
     await signInAs(ANA);
-    expect(leave).not.toHaveBeenCalled();
-  });
-
-  it('leaves the question to the dialog of the other account when that one got there first', async () => {
-    const { sync, leave, user, signInAs } = renderNotices({ mode: 'shared', lostOnUnload: 2 });
-    await user.click(button('Ingresar'));
-    act(() => {
-      sync.state.setState({ accountMismatch: true });
-    });
-    await signInAs(BETO);
-    expect(changed()).toBeNull();
     expect(leave).not.toHaveBeenCalled();
   });
 });

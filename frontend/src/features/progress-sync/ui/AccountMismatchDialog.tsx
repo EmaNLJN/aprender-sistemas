@@ -71,9 +71,9 @@ const Mismatch = ({ sync, lost, reloadDocument }: MismatchProps) => {
 };
 
 const AccountMismatchDialog = ({ sync, reloadDocument }: AccountMismatchDialogProps) => {
-  const mismatch = useStore(sync.state, (state) => state.accountMismatch);
+  const hasOtherAccount = useStore(sync.state, (state) => state.accountMismatch);
   const lost = useStore(sync.state, (state) => state.lostOnUnload);
-  if (mismatch === null) return null;
+  if (!hasOtherAccount) return null;
   return <Mismatch sync={sync} lost={lost} reloadDocument={reloadDocument} />;
 };
 

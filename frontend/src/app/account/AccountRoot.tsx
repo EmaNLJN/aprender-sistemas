@@ -7,6 +7,7 @@ import {
 } from '../../features/progress-sync';
 import {
   AccessGate,
+  OtherAccountExitContext,
   SignOutProgressContext,
   accessRequests,
   requestSignIn,
@@ -17,7 +18,9 @@ import { reloadDocument } from '../../shared/lib/reload-document';
 import { readAccessToken } from '../boot/access-tokens';
 import { appProgressSync, reloadLeavingAccount } from '../progress-sync/app-progress-sync';
 import { createSignOutPort } from '../progress-sync/sign-out-port';
+import AccountChangedNotice from './AccountChangedNotice';
 import AdminDialog from './AdminDialog';
+import { leaveForOtherAccount } from './other-account-exit';
 import { appSharedComputer } from './shared-computer';
 import { setShellInert } from './shell-inertness';
 import SyncNotices from './SyncNotices';
@@ -45,30 +48,33 @@ const AccountRoot = ({ client, entryHost, statusHost, noticeHost }: AccountRootP
   return (
     <SignOutProgressContext value={signOutPort}>
       <ProgressSyncContext value={progressSync}>
-        <ApiClientContext value={client}>
-          <AccessGate
-            requests={accessRequests}
-            setShellInert={setShellInert}
-            reloadDocument={reloadDocument}
-          />
-          <SharedComputerContext value={appSharedComputer()}>
-            <AccountMenu
-              entryHost={entryHost}
-              administration={AdminDialog}
+        <OtherAccountExitContext value={leaveForOtherAccount}>
+          <ApiClientContext value={client}>
+            <AccessGate
+              requests={accessRequests}
+              setShellInert={setShellInert}
               reloadDocument={reloadDocument}
             />
-          </SharedComputerContext>
-          <ImportQuestionDialog reloadDocument={reloadDocument} />
-          {createPortal(<AccountStatusLine sync={progressSync} />, statusHost)}
-          <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
-          <SyncNotices
-            sync={progressSync}
-            noticeHost={noticeHost}
-            requestSignIn={requestSignIn}
-            reloadDocument={reloadDocument}
-            reloadLeavingAccount={reloadLeavingAccount}
-          />
-        </ApiClientContext>
+            <SharedComputerContext value={appSharedComputer()}>
+              <AccountMenu
+                entryHost={entryHost}
+                administration={AdminDialog}
+                reloadDocument={reloadDocument}
+              />
+            </SharedComputerContext>
+            <ImportQuestionDialog reloadDocument={reloadDocument} />
+            {createPortal(<AccountStatusLine sync={progressSync} />, statusHost)}
+            <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
+            <SyncNotices
+              sync={progressSync}
+              noticeHost={noticeHost}
+              requestSignIn={requestSignIn}
+              reloadDocument={reloadDocument}
+              leaveForOtherAccount={leaveForOtherAccount}
+            />
+            <AccountChangedNotice />
+          </ApiClientContext>
+        </OtherAccountExitContext>
       </ProgressSyncContext>
     </SignOutProgressContext>
   );

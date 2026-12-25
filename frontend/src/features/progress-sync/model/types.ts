@@ -59,7 +59,7 @@ export interface ProgressSyncState {
   readonly acknowledgedRejections: number;
   readonly acceptedCount: number;
   // True once the engine found another account in the session: it sends nothing more.
-  readonly accountMismatch: true | null;
+  readonly accountMismatch: boolean;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
   readonly lastImport: ImportReport | null;

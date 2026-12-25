@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { OtherAccountExitContext } from '../../../features/sign-in';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetSession, stubDialogs } from '../../../features/sign-in/ui/render-access';
 import ChangePasswordDialog from './ChangePasswordDialog';
@@ -200,14 +201,18 @@ describe('changing the password', () => {
 
   it('reloads the document when another account signs in after a 401', async () => {
     const beto = { ...ANA, id: 7, name: 'Beto Gómez', email: 'beto@x.com' };
-    const { user, reloadDocument } = renderWithReplies(dialog(), [
-      errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
-      { status: 200, json: { data: beto } },
-    ]);
+    const leave = vi.fn();
+    const { user } = renderWithReplies(
+      <OtherAccountExitContext value={leave}>{dialog()}</OtherAccountExitContext>,
+      [
+        errorReply(401, 'unauthenticated', 'Iniciá sesión para continuar.'),
+        { status: 200, json: { data: beto } },
+      ],
+    );
     await changeTo(user);
     await screen.findByRole('dialog', { name: 'Ingresá al taller' });
     await signInAgain(user, beto.email, CURRENT);
-    await waitFor(() => expect(reloadDocument).toHaveBeenCalledOnce());
+    await waitFor(() => expect(leave).toHaveBeenCalledOnce());
   });
 
   it.each([

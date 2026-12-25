@@ -46,7 +46,7 @@ describe('the tab left with another account', () => {
   });
 
   it('shows nothing while the session is of its account', () => {
-    renderDialog({ accountMismatch: null });
+    renderDialog({ accountMismatch: false });
 
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
@@ -65,7 +65,7 @@ describe('the tab left with another account', () => {
     expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${KEPT}`);
     expect(screen.queryByText(HINT)).toBeNull();
     expect(buttons()).toEqual(['Recargar']);
-    expect(button('Recargar')).toHaveFocus();
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
   });
 
   it.each([
@@ -83,7 +83,7 @@ describe('the tab left with another account', () => {
     expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${loss} ${HINT}`);
     expect(button(DOWNLOAD)).toHaveAccessibleDescription(HINT);
     expect(buttons()).toEqual([DOWNLOAD, 'Recargar']);
-    expect(button(DOWNLOAD)).toHaveFocus();
+    expect(screen.getByRole('heading', { name: TITLE })).toHaveFocus();
   });
 
   it('in memory with nothing unsent only reloads', () => {
