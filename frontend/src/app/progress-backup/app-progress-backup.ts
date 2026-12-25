@@ -9,7 +9,7 @@ import { resetSimulations } from '../../pages/systems/session';
 import { apiClient } from '../account/api-client';
 import { leaveForOtherAccount } from '../account/other-account-exit';
 import { getContent } from '../content/content';
-import { labApi } from '../legacy/lab-api';
+import { labApi } from '../lab/lab-api';
 import { appProgressSync } from '../progress-sync/app-progress-sync';
 import { createProgressAreas } from './progress-areas';
 import { createServerReset } from './server-reset';

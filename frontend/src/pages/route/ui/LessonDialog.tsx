@@ -85,7 +85,6 @@ const LessonDialog = ({
             id="quiz-feedback"
             role="status"
             aria-live="polite"
-            hidden={!feedback}
           >
             {feedback?.text}
           </p>

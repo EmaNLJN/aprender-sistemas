@@ -1,24 +1,22 @@
 import { sessionStore } from '../../entities/session';
+import { progressView } from '../boot/boot-screens';
 import type { BootStage } from '../boot/run-boot';
 import { bindWithoutAccount, bootProgressSync, browserEnvironment } from './app-progress-sync';
 import { readRememberedAccount } from './remembered-account';
 
 const LOADING_DELAY_MS = 400;
 
-export const LOADING_PROGRESS_MARKUP =
-  '<section class="empty-state" data-progress-stage="loading"><p role="status">Cargando tu progreso…</p></section>';
-
 interface ProgressStageDependencies {
   accountId(): number | null;
   boot(userId: number): Promise<void>;
-  draw(markup: string): void;
+  readonly view: { showLoading(): void; clear(): void };
   bindWithoutAccount(): void;
 }
 
 export function createProgressStage({
   accountId,
   boot,
-  draw,
+  view,
   bindWithoutAccount,
 }: ProgressStageDependencies): BootStage {
   return {
@@ -32,7 +30,7 @@ export function createProgressStage({
       let drawn = false;
       const loadingTimer = setTimeout(() => {
         drawn = true;
-        draw(LOADING_PROGRESS_MARKUP);
+        view.showLoading();
       }, LOADING_DELAY_MS);
       try {
         await boot(userId);
@@ -41,7 +39,7 @@ export function createProgressStage({
         bindWithoutAccount();
       } finally {
         clearTimeout(loadingTimer);
-        if (drawn) draw('');
+        if (drawn) view.clear();
       }
     },
   };
@@ -53,8 +51,5 @@ export const progressStage = createProgressStage({
     sessionStore.getState().user?.id ?? readRememberedAccount(browserEnvironment.localStorage()),
   boot: bootProgressSync,
   bindWithoutAccount,
-  draw(markup) {
-    const main = document.getElementById('main');
-    if (main) main.innerHTML = markup;
-  },
+  view: progressView,
 });

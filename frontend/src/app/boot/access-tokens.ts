@@ -55,6 +55,8 @@ export function readAccessToken(hash: string): AccessToken | null {
 export function createTokenStage(environment: {
   readonly location: LocationLike;
   readonly history: HistoryLike;
+  listen(onHashChange: () => void): void;
+  reloadDocument(): void;
 }): TokenStage {
   let token: AccessToken | null = null;
   let hadToken = false;
@@ -66,6 +68,10 @@ export function createTokenStage(environment: {
     async run() {
       const { location, history } = environment;
       const found = readAccessToken(location.hash);
+      // The token of a link is read once: a link opened later needs a new document.
+      environment.listen(() => {
+        if (readAccessToken(location.hash) !== null) environment.reloadDocument();
+      });
       if (found === null) return;
       token = found;
       hadToken = true;

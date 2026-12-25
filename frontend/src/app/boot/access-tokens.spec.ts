@@ -31,10 +31,20 @@ describe('readAccessToken', () => {
 describe('the token stage', () => {
   function environment(hash: string) {
     const replaceState = vi.fn();
+    const location = { pathname: '/', search: '?ejercicio=rust-02&paso=code', hash };
+    let onHashChange: () => void = () => undefined;
     return {
       replaceState,
-      location: { pathname: '/', search: '?ejercicio=rust-02&paso=code', hash },
+      location,
       history: { state: { kept: true }, replaceState },
+      listen: (listener: () => void) => {
+        onHashChange = listener;
+      },
+      reloadDocument: vi.fn(),
+      openLink(next: string) {
+        location.hash = next;
+        onHashChange();
+      },
     };
   }
 
@@ -62,6 +72,18 @@ describe('the token stage', () => {
       expect(stage.hadToken).toBe(true);
     },
   );
+
+  it('starts a new document for a link opened later, and not for its own token', async () => {
+    const env = environment('#invitacion=abc');
+    const stage = createTokenStage(env);
+    await stage.run();
+    expect(env.reloadDocument).not.toHaveBeenCalled();
+
+    env.openLink('#laboratorio');
+    expect(env.reloadDocument).not.toHaveBeenCalled();
+    env.openLink('#restablecer=9f2c&email=ana%40x.com');
+    expect(env.reloadDocument).toHaveBeenCalledOnce();
+  });
 
   it('leaves any other fragment alone', async () => {
     const env = environment('#laboratorio');

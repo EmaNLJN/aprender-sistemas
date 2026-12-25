@@ -3,12 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { plainJson as plain } from './lib/plain-json.ts';
-import {
-  LAB_EXERCISE_SOURCES,
-  SYSTEMS_CATALOG_SOURCES,
-  loadLabCatalogs,
-  loadSystemsEngine,
-} from './lib/legacy-sources.ts';
+import { SYSTEMS_DOMAINS, type SystemsDomain } from '../tools/content/catalogs.ts';
+import { loadSystemsEngine, loadSystemsModels } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import { importModule, repoRoot as root } from './lib/sources.ts';
 import {
   achievedBelongToWorkshop,
@@ -178,37 +175,27 @@ interface Storage {
   setItem(key: string, value: unknown): void;
   removeItem(key: string): void;
 }
-interface SystemsWindow {
-  TallerSystemsEngine?: Engine;
-  SYSTEMS_LOWLEVEL?: Domain;
-  SYSTEMS_INFRA?: Domain;
-  SYSTEMS_PLAY?: Domain;
-  SYSTEMS_PC?: Domain;
-  SYSTEMS_LOWLEVEL_LABS?: Lab[];
-  SYSTEMS_INFRA_LABS?: Lab[];
-  SYSTEMS_PLAY_LABS?: Lab[];
-  SYSTEMS_PC_LABS?: Lab[];
-  RUST_LAB?: Exercise[];
-  RUST_QUESTS?: Exercise[];
-  GO_LAB?: Exercise[];
-  GO_QUESTS?: Exercise[];
-}
 interface ExerciseModule {
   createExerciseCatalog(groups: Record<string, readonly unknown[]>): {
     exercises: readonly Exercise[];
   };
 }
-function exerciseGroups(window: SystemsWindow): Record<string, readonly unknown[]> {
-  const globals = window as Required<SystemsWindow>;
+interface Curriculum {
+  lab: Record<Language, Exercise[]>;
+  quests: Record<Language, Exercise[]>;
+  cores: Record<SystemsDomain, Lab[]>;
+  workshops: Record<SystemsDomain, Workshop[]>;
+}
+function exerciseGroups({ lab, quests, cores }: Curriculum): Record<string, readonly unknown[]> {
   return {
-    rustLab: globals.RUST_LAB,
-    rustQuests: globals.RUST_QUESTS,
-    goLab: globals.GO_LAB,
-    goQuests: globals.GO_QUESTS,
-    systemsLowlevel: globals.SYSTEMS_LOWLEVEL_LABS,
-    systemsInfra: globals.SYSTEMS_INFRA_LABS,
-    systemsPlay: globals.SYSTEMS_PLAY_LABS,
-    systemsPc: globals.SYSTEMS_PC_LABS,
+    rustLab: lab.rust,
+    rustQuests: quests.rust,
+    goLab: lab.go,
+    goQuests: quests.go,
+    systemsLowlevel: cores.lowlevel,
+    systemsInfra: cores.infra,
+    systemsPlay: cores.play,
+    systemsPc: cores.pc,
   };
 }
 interface Domain {
@@ -216,12 +203,10 @@ interface Domain {
   models: Record<string, CatalogModel>;
 }
 interface Sandbox {
-  window: SystemsWindow;
   localStorage?: Storage;
 }
 interface Catalog extends Config {
   workshops: Workshop[];
-  context: Sandbox;
   domains: Domain[];
   models: Record<string, CatalogModel>;
   labs: Lab[];
@@ -292,11 +277,9 @@ function fixture(): Config {
   return { workshops, exercises, models: { alpha: {}, beta: {} } };
 }
 function environment(store = storage(), config: Config = fixture()) {
-  const context: Sandbox = { window: {}, localStorage: store };
+  const context: Sandbox = { localStorage: store };
   vm.createContext(context);
-  loadSystemsEngine(context);
-  const engine = context.window.TallerSystemsEngine;
-  if (!engine) throw new Error('TallerSystemsEngine was not published by its adapter');
+  const engine = loadSystemsEngine(context) as Engine;
   const status = engine.init(config);
   return { engine, status, store, context };
 }
@@ -1001,37 +984,35 @@ if (process.argv.includes('--engine-only')) {
   const { createExerciseCatalog } = await importModule<ExerciseModule>(
     'frontend/src/entities/exercise/index.ts',
   );
+  const curriculum = curriculumDocument<Curriculum>();
+  const systemsModels = await loadSystemsModels();
   test('All four workshop domains and lab integration files are available', () => {
-    const files = [...LAB_EXERCISE_SOURCES, ...SYSTEMS_CATALOG_SOURCES];
-    const context: Sandbox = { window: {}, localStorage: storage() };
-    vm.createContext(context);
+    const files = [
+      'build/curriculum.json',
+      ...SYSTEMS_DOMAINS.map(
+        (domain) => `frontend/src/entities/systems-simulation/models/${domain}/index.ts`,
+      ),
+    ];
     for (const file of files) {
       assert(fs.existsSync(path.join(root, file)), `Awaiting completed snapshot: ${file}`);
     }
-    loadLabCatalogs(context);
-    const w = context.window,
-      domains = [w.SYSTEMS_LOWLEVEL, w.SYSTEMS_INFRA, w.SYSTEMS_PLAY, w.SYSTEMS_PC].filter(
-        (domain): domain is Domain => Boolean(domain),
-      );
-    assert(domains.length === 4, 'All four global domain objects must exist.');
-    assert(
-      [w.SYSTEMS_LOWLEVEL_LABS, w.SYSTEMS_INFRA_LABS, w.SYSTEMS_PLAY_LABS, w.SYSTEMS_PC_LABS].every(
-        Array.isArray,
-      ),
-      'All four lab globals must exist.',
+    const domains = (['lowlevel', 'infra', 'play', 'pc'] as const)
+      .map((domain) => ({
+        workshops: curriculum.workshops[domain],
+        models: systemsModels[domain] as Record<string, CatalogModel>,
+      }))
+      .filter((domain) => Array.isArray(domain.workshops));
+    assert(domains.length === 4, 'All four domain catalogs must exist.');
+    const labs = (['lowlevel', 'infra', 'play', 'pc'] as const).map(
+      (domain) => curriculum.cores[domain],
     );
+    assert(labs.every(Array.isArray), 'All four lab catalogs must exist.');
     real = {
-      context,
       workshops: domains.flatMap((d) => d.workshops),
       domains,
       models: Object.assign({}, ...domains.map((d) => d.models)) as Record<string, CatalogModel>,
-      labs: [
-        ...(w.SYSTEMS_LOWLEVEL_LABS ?? []),
-        ...(w.SYSTEMS_INFRA_LABS ?? []),
-        ...(w.SYSTEMS_PLAY_LABS ?? []),
-        ...(w.SYSTEMS_PC_LABS ?? []),
-      ],
-      exercises: createExerciseCatalog(exerciseGroups(w)).exercises as Exercise[],
+      labs: labs.flat(),
+      exercises: createExerciseCatalog(exerciseGroups(curriculum)).exercises as Exercise[],
     };
   });
   if (real) {

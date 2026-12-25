@@ -46,8 +46,7 @@ function toFailure(error: unknown, timedOut: boolean): ContentLoadError {
   return new ContentLoadError('network', error instanceof Error ? error.message : String(error));
 }
 
-// One attempt. Its timers do nothing once it has settled: the harness of boot-check runs every
-// queued timer on flush() and never cancels one.
+// One attempt. Its timers do nothing once it has settled.
 async function attemptOnce(
   options: ContentGateOptions,
   showLoadingAfterDelay: boolean,

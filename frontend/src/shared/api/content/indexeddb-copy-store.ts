@@ -18,8 +18,7 @@ export interface ContentCopyUpdates {
 }
 
 // Every operation settles: with the fallback when the store fails, is missing or does not answer
-// within limitMs (FR-019). Its timer does nothing once the operation settled: the harness of
-// boot-check runs every queued timer on flush() and never cancels one.
+// within limitMs (FR-019). Its timer does nothing once the operation settled.
 function settleWithin<T>(
   limitMs: number,
   fallback: T,

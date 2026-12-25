@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-// The real stages, wired as main.tsx imports them, against a fake server and a fake IndexedDB.
+// The real stages under the real root, against a fake server and a fake IndexedDB.
 import { fireEvent } from '@testing-library/react';
+import { createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../build/curriculum.json';
 import { createFakeIndexedDb, type FakeIndexedDb } from '../../shared/api/content/fake-indexed-db';
@@ -68,8 +70,12 @@ let documentListeners: [string, EventListenerOrEventListenerObject][] = [];
 
 let documentChannels: BroadcastChannel[] = [];
 
+let documentRoot: Root | null = null;
+
 // jsdom keeps one window for the whole file: a new document takes the listeners of the last one away.
 function leaveDocument(): void {
+  documentRoot?.unmount();
+  documentRoot = null;
   for (const channel of documentChannels) channel.close();
   documentChannels = [];
   for (const [type, listener] of documentListeners) window.removeEventListener(type, listener);
@@ -80,14 +86,16 @@ function leaveDocument(): void {
 async function loadBoot() {
   leaveDocument();
   vi.resetModules();
-  document.body.innerHTML =
-    '<div id="account-entry"></div><div id="account-status"></div><div id="session-status"></div>' +
-    '<div id="content-copy-notice"></div><div id="sync-notices"></div><main id="main"></main>' +
-    '<div id="account-root"></div>';
   portionPaths = (await import('../../shared/api/content/portion-resources')).PORTION_RESOURCES;
   const account = await import('./account-stages');
   const { contentGate } = await import('./content-stage');
   const { accessRequests } = await import('../../features/sign-in');
+  const { default: AppRoot } = await import('../root/AppRoot');
+  document.body.replaceChildren();
+  documentRoot = createRoot(document.body.appendChild(document.createElement('div')));
+  documentRoot.render(createElement(AppRoot));
+  await vi.waitFor(() => expect(document.getElementById('main')).not.toBeNull());
+  await account.tokenStage.run();
   return { ...account, contentGate, accessRequests };
 }
 
@@ -192,8 +200,6 @@ describe('the boot wiring', () => {
     void contentGate.run();
     await advance(100);
     await saved;
-    // React mounts «Tu cuenta», and its listener of links, after the stage is done.
-    await vi.waitFor(() => expect(documentListeners.map(([type]) => type)).toContain('hashchange'));
   }
 
   it('dates the copy again when the session confirms its version (FR-015)', async () => {
@@ -204,16 +210,6 @@ describe('the boot wiring', () => {
     await advance(60_000);
     await bootAndKeepACopy();
     expect(Date.parse(dateOfCopy()) - first).toBeGreaterThanOrEqual(60_000);
-  });
-
-  it('reloads when the access link was already there as the copy is published', async () => {
-    await bootAndKeepACopy();
-    server.session = () => 'down';
-    const { sessionStage, contentGate } = await loadBoot();
-    await sessionStage.run();
-    window.history.replaceState(null, '', '#invitacion=k3J8');
-    await contentGate.run();
-    await vi.waitFor(() => expect(reloadDocument).toHaveBeenCalled());
   });
 
   it('reloads for an access link opened while the copy is in use without the server', async () => {
@@ -230,7 +226,7 @@ describe('the boot wiring', () => {
     expect(reloadDocument).toHaveBeenCalled();
   });
 
-  it('mounts the account root over the saved copy, for what the synchronization says later', async () => {
+  it('shows over the saved copy what the synchronization says later', async () => {
     await bootAndKeepACopy();
     server.session = () => 'down';
     const { sessionStage, contentGate } = await loadBoot();

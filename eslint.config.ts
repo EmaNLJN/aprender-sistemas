@@ -54,10 +54,6 @@ export default defineConfig([
     },
   },
   {
-    files: ['frontend/*.js'],
-    languageOptions: { sourceType: 'module', globals: globals.browser },
-  },
-  {
     files: ['frontend/src/**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       sourceType: 'module',

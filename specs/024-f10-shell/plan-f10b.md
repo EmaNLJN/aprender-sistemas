@@ -1,5 +1,7 @@
 # Implementation Plan: F10b · La raíz única, el shell y el router
 
+> **Leé primero [`plan-f10b-al-dia.md`](plan-f10b-al-dia.md) (2026-12-25).** Corrige este plan contra la base real y manda donde difieran.
+
 **Branch**: `024-f10-shell` (nombre de la feature; el proyecto no crea una rama por feature) | **Date**: 2026-10-28 | **Spec**: [spec.md](./spec.md)
 
 **Input**: la spec de F10, en su parte b: FR-012 a FR-053 y FR-058, y los compartidos FR-001 a FR-006, FR-059 y FR-060.

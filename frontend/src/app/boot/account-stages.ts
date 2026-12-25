@@ -1,13 +1,13 @@
 import { fetchSession, type SessionSnapshot } from '../../entities/session';
-import { requestSignIn, type RequestSignIn } from '../../features/sign-in';
+import { requestSignIn } from '../../features/sign-in';
 import { forgetContentCopy } from '../../shared/api/content';
+import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
-import { mountAccountRoot } from '../account/mount-account-root';
 import { browserEnvironment, watchForSignOut } from '../progress-sync/app-progress-sync';
 import { createTokenStage } from './access-tokens';
 import { createAttemptBudget } from './attempt-budget';
-import { createSessionGate, type SessionStage } from './session-gate';
-import { createSessionView } from './session-view';
+import { sessionView } from './boot-screens';
+import { createSessionGate } from './session-gate';
 import { storeSessionSnapshot } from './store-session';
 
 const ATTEMPT_BUDGET_MS = 20_000;
@@ -24,27 +24,20 @@ export const attemptBudget = createAttemptBudget({
   now: () => Date.now(),
 });
 
-export const tokenStage = createTokenStage({ location: window.location, history: window.history });
-
-export const signInFromBoot: RequestSignIn = (options) => {
-  mountAccountRoot();
-  return requestSignIn(options);
-};
+export const tokenStage = createTokenStage({
+  location: window.location,
+  history: window.history,
+  listen: (onHashChange) => window.addEventListener('hashchange', onHashChange),
+  reloadDocument,
+});
 
 export const sessionStage = createSessionGate({
   fetchSession: fetchFromApi,
   storeSession,
   takeAccessToken: () => tokenStage.take(),
-  requestSignIn: signInFromBoot,
+  requestSignIn,
   forgetContentCopy,
-  onReady: mountAccountRoot,
-  view: createSessionView(),
+  view: sessionView,
   budget: attemptBudget,
   loadingDelayMs: LOADING_DELAY_MS,
 });
-
-export const readSessionForContent: SessionStage['readAgain'] = async (request) => {
-  const read = await sessionStage.readAgain(request);
-  if (read.kind === 'ready') mountAccountRoot();
-  return read;
-};

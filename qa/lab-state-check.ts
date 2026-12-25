@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { loadCampaignEngine, loadLab, loadLabCatalogs } from './lib/legacy-sources.ts';
+import { loadLab } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import { plainJson as plain } from './lib/plain-json.ts';
 import { bundleSource, importModule, repoRoot } from './lib/sources.ts';
 
@@ -42,11 +43,6 @@ interface CampaignApi {
   syncLab: (state: LabState) => { xpGained: number };
   getSummary: (language: string) => { totalXP: number };
 }
-interface LabWindow {
-  RUST_LAB: unknown[];
-  TallerLab: TallerLabApi;
-  TallerCampaignEngine: CampaignApi;
-}
 const { mergeRecord } = await importModule<{
   mergeRecord: (
     local: Record<string, unknown> | undefined,
@@ -74,27 +70,28 @@ function environment(stored?: string, blocked = false): Environment {
     tests: [{ id: 't1' }, { id: 't2' }, { id: 't3' }],
   };
   const saved = new Map<string, string>(stored === undefined ? [] : [[LAB_KEY, stored]]);
-  const window = { RUST_LAB: [exercise] } as LabWindow;
   const guard = (): void => {
     if (blocked) throw new Error('almacenamiento bloqueado');
   };
   const context = vm.createContext({
-    window,
     localStorage: {
       getItem: (key: string) => (guard(), saved.get(key) ?? null),
       setItem: (key: string, value: string) => (guard(), saved.set(key, value)),
       removeItem: (key: string) => (guard(), saved.delete(key)),
     },
   });
-  loadLab(context);
-  loadCampaignEngine(context);
-  const lab = window.TallerLab,
-    campaign = window.TallerCampaignEngine;
+  const module = loadLab(context, {
+    lab: { rust: [exercise], go: [] },
+    quests: { rust: [], go: [] },
+    cores: { lowlevel: [], infra: [], play: [], pc: [] },
+  });
+  const lab = module.labApi as TallerLabApi,
+    campaign = module.campaignEngine as CampaignApi;
   campaign.init({ exercises: [exercise], worlds: { rust: [], go: [] } });
   return { lab, campaign, saved };
 }
 
-// Importa en dos fases, como app.js: planifica la copia y aplica el plan.
+// Importa en dos fases, como el respaldo del progreso: planifica la copia y aplica el plan.
 function importState(lab: TallerLabApi, raw: unknown): void {
   lab.applyImport(lab.planImport(raw));
 }
@@ -449,7 +446,7 @@ async function testAsync(name: string, run: () => Promise<void>): Promise<void> 
   }
 }
 
-// --- Tabs with the real catalog: the lab adapter without the page, as app.js and the runner use it ---
+// --- Tabs with the real catalog: the lab without the page, as the runner uses it ---
 
 const SLOT_KEYS = [LAB_BACKUP_KEY, ...[2, 3, 4, 5].map((number) => `${LAB_BACKUP_KEY}-${number}`)];
 
@@ -463,14 +460,11 @@ interface Tab {
   run(id: string): Promise<void>;
 }
 
-// A browser tab over the shared storage `saved`. The engines are stubs: a run syncs them
-// through window, as lab-api.ts does.
+// A browser tab over the shared storage `saved`. The engines are stubs: what a run asks of them
+// is replaced on the instances that lab-api.ts imports.
 function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
   const notices: string[] = [];
-  const window: Record<string, unknown> = {
-    TallerCampaignEngine: { syncLab: () => ({}), canAttempt: () => ({ worldId: null }) },
-    TallerSystemsEngine: { syncLab: () => ({}) },
-  };
+  const window: Record<string, unknown> = {};
   const context = vm.createContext({
     window,
     URL,
@@ -495,12 +489,17 @@ function openTab(saved: Map<string, string>, options: TabOptions = {}): Tab {
     },
   });
   if (options.fetch) window.fetch = options.fetch;
-  loadLabCatalogs(context);
-  const module = loadLab(context);
+  const module = loadLab(context, curriculumDocument());
+  Object.assign(module.campaignEngine as object, {
+    syncLab: () => ({}),
+    canAttempt: () => ({ worldId: null }),
+  });
+  Object.assign(module.systemsEngine as object, { syncLab: () => ({}) });
+  const lab = module.labApi as TallerLabApi;
   module.sessionStore.getState().applyUser({ id: 41 });
   module.announceWith((message) => notices.push(message));
   return {
-    lab: window.TallerLab as TallerLabApi,
+    lab,
     notices,
     run: (id) => module.labRunner.run(module.labCatalog.byId.get(id)),
   };
@@ -582,7 +581,7 @@ await testAsync(
   },
 );
 
-// «Borrar todo» while a run waits: TallerLab.reset aborts it, the late acceptance only asks to
+// «Borrar todo» while a run waits: labApi.reset aborts it, the late acceptance only asks to
 // cancel, and nothing is written (spec 021, FR-050; A4 FR-008).
 await testAsync('Reset during a run aborts it and the late answer writes nothing', async () => {
   const saved = new Map<string, string>();
@@ -666,14 +665,14 @@ test('A degraded load without a secured copy never touches the key', () => {
   assert.deepEqual([...saved.entries()], before);
 });
 
-// lab-api.ts is bundled alone and loaded beside register-campaign-engine.ts: it must carry the
-// lab store once and no engine (spec 021, FR-014 and FR-015).
-test('lab-api.ts bundles the lab store once and no engine or route store', () => {
-  const bundle = bundleSource('frontend/src/app/legacy/lab-api.ts');
+// lab-api.ts imports the two engines: each progress store travels once, and the route store never
+// (spec 021, FR-014 and FR-015).
+test('lab-api.ts bundles the lab store and the two engines once each, and no route store', () => {
+  const bundle = bundleSource('frontend/src/app/lab/lab-api.ts');
   const occurrences = (key: string) => bundle.split(key).length - 1;
   assert.equal(occurrences('taller-laboratorio-v1'), 1);
-  assert.equal(occurrences('taller-campaign-v1'), 0);
-  assert.equal(occurrences('taller-systems-v1'), 0);
+  assert.equal(occurrences('taller-campaign-v1'), 1);
+  assert.equal(occurrences('taller-systems-v1'), 1);
   assert.equal(occurrences('taller-learning-v1'), 0);
 });
 

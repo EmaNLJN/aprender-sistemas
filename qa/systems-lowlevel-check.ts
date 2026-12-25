@@ -1,8 +1,8 @@
 'use strict';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { plainJson as plain } from './lib/plain-json.ts';
-import { loadSystemsDomain } from './lib/legacy-sources.ts';
+import { loadSystemsModels } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import {
   achievedBelongToWorkshop,
   assertUnchanged,
@@ -97,17 +97,12 @@ interface LowLevelWorkshop extends ModelWorkshop {
   prediction: { options: unknown[] };
   code: Record<'rust' | 'go', string>;
 }
-interface LowLevelWindow {
-  SYSTEMS_LOWLEVEL?: { workshops: LowLevelWorkshop[]; models: Models };
-  SYSTEMS_LOWLEVEL_LABS?: LowLevelLab[];
-}
-
-const context: { window: LowLevelWindow } = { window: {} };
-vm.createContext(context);
-loadSystemsDomain(context, 'lowlevel');
-const lowLevel = context.window.SYSTEMS_LOWLEVEL;
-if (!lowLevel) throw new Error('SYSTEMS_LOWLEVEL was not published by its adapter');
-const { workshops, models } = lowLevel;
+const content = curriculumDocument<{
+  workshops: { lowlevel: LowLevelWorkshop[] };
+  cores: { lowlevel: LowLevelLab[] };
+}>();
+const workshops = content.workshops.lowlevel;
+const models = (await loadSystemsModels()).lowlevel as unknown as Models;
 let passed = 0;
 function test(name: string, fn: () => void): void {
   fn();
@@ -167,8 +162,8 @@ function assertResetYieldsFreshState<Id extends ModelId>(w: LowLevelWorkshop & {
 
 test('Eight models, sixteen executable cores and unambiguous links', () => {
   assert.equal(workshops.length, 8);
-  const labs = context.window.SYSTEMS_LOWLEVEL_LABS;
-  assert(labs, 'SYSTEMS_LOWLEVEL_LABS must be published by its adapter');
+  const labs = content.cores.lowlevel;
+  assert(labs, 'the curriculum document must carry cores.lowlevel');
   assert.equal(labs.length, 16);
   assert.equal(new Set(labs.map((x) => x.id)).size, 16);
   for (const [index, w] of workshops.entries()) {

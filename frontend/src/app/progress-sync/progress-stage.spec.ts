@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProgressStage, LOADING_PROGRESS_MARKUP } from './progress-stage';
+import { createProgressStage } from './progress-stage';
 
 const ACCOUNT = 41;
 
@@ -13,7 +13,7 @@ function stageWith(boot: () => Promise<void>, accountId: number | null = ACCOUNT
       booted.push(userId);
       return boot();
     },
-    draw: (markup) => drawn.push(markup),
+    view: { showLoading: () => drawn.push('loading'), clear: () => drawn.push('clear') },
     bindWithoutAccount,
   });
   return { stage, drawn, booted, bindWithoutAccount };
@@ -53,11 +53,11 @@ describe('progressStage', () => {
     await vi.advanceTimersByTimeAsync(399);
     expect(drawn).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
-    expect(drawn).toEqual([LOADING_PROGRESS_MARKUP]);
+    expect(drawn).toEqual(['loading']);
     finish();
     await running;
 
-    expect(drawn).toEqual([LOADING_PROGRESS_MARKUP, '']);
+    expect(drawn).toEqual(['loading', 'clear']);
   });
 
   it('lets the views start when the progress could not be prepared', async () => {

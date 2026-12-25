@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { loadLabExercises, loadSystemsDomain } from './lib/legacy-sources.ts';
+import { loadSystemsModels } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import {
   achievedBelongToWorkshop,
   hasSupportedTones,
@@ -101,23 +101,15 @@ interface InfraLab {
 interface IdItem {
   id: string;
 }
-interface InfraWindow {
-  SYSTEMS_INFRA?: { workshops: InfraWorkshop[]; models: Models };
-  SYSTEMS_INFRA_LABS?: InfraLab[];
-  RUST_LAB?: IdItem[];
-  GO_LAB?: IdItem[];
-  RUST_QUESTS?: IdItem[];
-  GO_QUESTS?: IdItem[];
-}
-
-const context: { window: InfraWindow } = { window: {} };
-vm.createContext(context);
-loadSystemsDomain(context, 'infra');
-loadLabExercises(context);
-const infra = context.window.SYSTEMS_INFRA;
-const labs = context.window.SYSTEMS_INFRA_LABS;
-if (!infra || !labs) throw new Error('SYSTEMS_INFRA was not published by its adapter');
-const { workshops, models } = infra;
+const content = curriculumDocument<{
+  workshops: { infra: InfraWorkshop[] };
+  cores: { infra: InfraLab[] };
+  lab: Record<'rust' | 'go', IdItem[]>;
+  quests: Record<'rust' | 'go', IdItem[]>;
+}>();
+const workshops = content.workshops.infra;
+const labs = content.cores.infra;
+const models = (await loadSystemsModels()).infra as unknown as Models;
 const expected: ModelId[] = [
   'wal',
   'lsm',
@@ -128,16 +120,12 @@ const expected: ModelId[] = [
   'balancing',
   'sharding',
 ];
-function published<T>(list: T[] | undefined, name: string): T[] {
-  if (!Array.isArray(list)) throw new Error(`${name} was not published by its source`);
-  return list;
-}
 const allKnown = new Set(
   [
-    ...published(context.window.RUST_LAB, 'RUST_LAB'),
-    ...published(context.window.GO_LAB, 'GO_LAB'),
-    ...published(context.window.RUST_QUESTS, 'RUST_QUESTS'),
-    ...published(context.window.GO_QUESTS, 'GO_QUESTS'),
+    ...content.lab.rust,
+    ...content.lab.go,
+    ...content.quests.rust,
+    ...content.quests.go,
     ...labs,
   ].map((item) => item.id),
 );

@@ -2,7 +2,7 @@ import type { ProgressSync } from './types';
 
 let shared: ProgressSync | null = null;
 
-// For the views outside the account context: the boot stage shares the engine here.
+// The engine once it runs: null without an account, or while the document leaves it.
 export function shareProgressSync(sync: ProgressSync | null): void {
   shared = sync;
 }

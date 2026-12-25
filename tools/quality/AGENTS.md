@@ -2,8 +2,7 @@
 
 Este directorio mantiene las CLI separadas de las dependencias del taller.
 React Doctor y Desloppify se instalaron el 2026-10-03, junto con sus skills en
-`.agents/skills/`. Atlas ya migró a React/TypeScript con Vite; las demás vistas
-conservan módulos JavaScript legacy detrás de adaptadores durante la migración.
+`.agents/skills/`.
 
 ## Instalación reproducible
 

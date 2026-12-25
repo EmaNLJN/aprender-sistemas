@@ -7,7 +7,6 @@ import { rasterModel } from './raster';
 import { raycastModel } from './raycast';
 import { transformsModel } from './transforms';
 
-// Key order is the publication order in `window.SYSTEMS_PLAY.models`.
 export const playModels = {
   transforms: transformsModel,
   raster: rasterModel,

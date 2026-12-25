@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { plainJson as plain } from './lib/plain-json.ts';
-import { loadSystemsDomain } from './lib/legacy-sources.ts';
+import { loadSystemsModels } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import {
   achievedBelongToWorkshop,
   assertUnchanged,
@@ -77,22 +77,13 @@ interface PcLab {
   solution: string;
   review: { success: string; pitfall: string };
 }
-interface PcWindow {
-  SYSTEMS_PC?: {
-    workshops: PcWorkshop[];
-    models: { pc: SystemsModel<PcState, PcView, PcWorkshop> };
-  };
-  SYSTEMS_PC_LABS?: PcLab[];
-}
-
-const context: { window: PcWindow } = { window: {} };
-vm.createContext(context);
-loadSystemsDomain(context, 'pc');
-const pcDomain = context.window.SYSTEMS_PC;
-if (!pcDomain) throw new Error('SYSTEMS_PC was not published by its adapter');
-const { workshops, models } = pcDomain,
+const content = curriculumDocument<{
+  workshops: { pc: PcWorkshop[] };
+  cores: { pc: PcLab[] };
+}>();
+const workshops = content.workshops.pc,
   w = workshops[0],
-  model = models.pc;
+  model = (await loadSystemsModels()).pc.pc as SystemsModel<PcState, PcView, PcWorkshop>;
 let checks = 0,
   states = 0;
 function test(name: string, fn: () => void): void {
@@ -183,8 +174,8 @@ test('One workshop, two correctly linked original cores and full teaching metada
   assert(w.prediction.answer >= 0 && w.prediction.answer < 3);
   assert.equal(new Set(w.objectives.map((o) => o.id)).size, 3);
   for (const source of w.sources) assert.equal(new URL(source.url).protocol, 'https:');
-  const labs = context.window.SYSTEMS_PC_LABS;
-  assert(labs, 'SYSTEMS_PC_LABS must be published by its adapter');
+  const labs = content.cores.pc;
+  assert(labs, 'the curriculum document must carry cores.pc');
   assert.equal(labs.length, 2);
   for (const language of ['rust', 'go'] as const) {
     const item: PcLab | undefined = labs.find((x) => x.language === language);

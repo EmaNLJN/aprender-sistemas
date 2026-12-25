@@ -2,13 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { plainJson } from './lib/plain-json.ts';
-import {
-  SYSTEMS_DOMAINS,
-  loadCampaignEngine,
-  loadCampaignWorlds,
-  loadLabExercises,
-  loadSystemsDomain,
-} from './lib/legacy-sources.ts';
+import { loadCampaignEngine } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 
 interface TestRef {
   id: string;
@@ -166,7 +161,6 @@ interface FreshOptions {
 function freshWith(options: FreshOptions): Fresh {
   const { failStorage = false, failRemove = false, store = new Map<string, string>() } = options;
   const context = vm.createContext({
-    window: {} as { TallerCampaignEngine?: unknown },
     localStorage: {
       getItem(key: string) {
         if (failStorage) throw Error('unavailable');
@@ -182,8 +176,7 @@ function freshWith(options: FreshOptions): Fresh {
       },
     },
   });
-  loadCampaignEngine(context);
-  const engine = context.window.TallerCampaignEngine as CampaignEngine;
+  const engine = loadCampaignEngine(context) as CampaignEngine;
   const initialized = engine.init({ exercises, worlds });
   return { engine, store, initialized };
 }
@@ -647,29 +640,21 @@ test('planImport marks as lossy a backup with IDs this catalog does not know', (
 });
 test('planImport is not lossy for the campaign section of the frozen progress exports', () => {
   const context = vm.createContext({
-    window: {} as Record<string, unknown>,
     localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   });
-  loadLabExercises(context);
-  loadCampaignWorlds(context);
-  const catalogExercises: ExerciseFixture[] = [];
-  const realWorlds: Worlds = {};
-  for (const language of languages) {
-    const name = language.toUpperCase();
-    realWorlds[language] = context.window[name + '_CAMPAIGN'] as WorldFixture[];
-    catalogExercises.push(
-      ...(context.window[name + '_LAB'] as ExerciseFixture[]),
-      ...(context.window[name + '_QUESTS'] as ExerciseFixture[]),
-    );
-  }
-  for (const domain of SYSTEMS_DOMAINS) {
-    loadSystemsDomain(context, domain);
-    catalogExercises.push(
-      ...(context.window['SYSTEMS_' + domain.toUpperCase() + '_LABS'] as ExerciseFixture[]),
-    );
-  }
-  loadCampaignEngine(context);
-  const engine = context.window.TallerCampaignEngine as CampaignEngine;
+  const {
+    lab,
+    quests,
+    cores,
+    campaign: realWorlds,
+  } = curriculumDocument<{
+    lab: Record<string, ExerciseFixture[]>;
+    quests: Record<string, ExerciseFixture[]>;
+    cores: Record<string, ExerciseFixture[]>;
+    campaign: Worlds;
+  }>();
+  const catalogExercises = [lab, quests, cores].flatMap((group) => Object.values(group).flat());
+  const engine = loadCampaignEngine(context) as CampaignEngine;
   engine.init({ exercises: catalogExercises, worlds: realWorlds });
   for (const file of ['progress-master-2a278ad-export.json', 'progress-d0e1b49-export.json']) {
     const exported = JSON.parse(readFileSync('qa/fixtures/' + file, 'utf8')) as {

@@ -24,11 +24,13 @@ const STORE_FILES: Record<string, string> = {
     export const createSystemsEngine = () => openVersionedStore(STORAGE_KEY, {});`,
 };
 
-const LEGACY_OWNERS: Record<string, string> = {
-  'frontend/src/app/legacy/lab-api.ts': `import { labStore, exerciseCatalog } from '../../entities/exercise';`,
-  'frontend/app.js': `import {\n  mergeRouteProgress,\n  routeStore,\n} from './src/entities/guide';`,
-  'frontend/src/app/legacy/register-campaign-engine.ts': `import { campaignEngine, type CampaignEngine } from '../../entities/campaign';`,
-  'frontend/src/app/legacy/register-systems-engine.ts': `import { systemsEngine, type SystemsEngine } from '../../entities/systems-workshop';`,
+const APP_OWNERS: Record<string, string> = {
+  'frontend/src/app/lab/lab-api.ts': `import { labStore, exerciseCatalog } from '../../entities/exercise';
+import { campaignEngine } from '../../entities/campaign';
+import { systemsEngine } from '../../entities/systems-workshop';`,
+  'frontend/src/app/shell/shell-state.ts': `import {\n  trackSteps,\n  routeStore,\n} from '../../entities/guide';`,
+  'frontend/src/app/routes/page-engines.ts': `import { campaignEngine, type CampaignEngine } from '../../entities/campaign';
+import { systemsEngine, type SystemsEngine } from '../../entities/systems-workshop';`,
 };
 
 const INDEXES: Record<string, string> = {
@@ -46,10 +48,10 @@ function rulesOf(violations: string[]): string[] {
   return violations.map((violation) => violation.slice(0, 2));
 }
 
-test('the four store owners, the legacy owners, an index, a spec and a clean file give no violations', () => {
+test('the four store owners, the owners in app/, an index, a spec and a clean file give no violations', () => {
   const sources = {
     ...STORE_FILES,
-    ...LEGACY_OWNERS,
+    ...APP_OWNERS,
     ...INDEXES,
     'frontend/src/pages/atlas/model/filter-concepts.ts': `export const filter = () => [];`,
     'frontend/src/pages/atlas/model/atlas-catalog.ts': `import curriculum from '../../../../../build/curriculum.json';`,
@@ -102,15 +104,15 @@ test('R1 and R2 together: a page that opens a progress key with openVersionedSto
   assert.deepEqual(rulesOf(violations).sort(), ['R1', 'R2']);
 });
 
-test('R3: an adapter that imports a factory is reported, but a re-export is not', () => {
+test('R3: an owner that imports a factory is reported, but a re-export is not', () => {
   const violations = findViolations({
     ...INDEXES,
-    'frontend/src/app/legacy/register-campaign-engine.ts': `
+    'frontend/src/app/routes/page-engines.ts': `
       import { createCampaignEngine } from '../../entities/campaign';
       export const engine = createCampaignEngine();`,
   });
   assert.deepEqual(rulesOf(violations), ['R3']);
-  assert.match(violations[0], /register-campaign-engine\.ts/);
+  assert.match(violations[0], /page-engines\.ts/);
   assert.match(violations[0], /createCampaignEngine/);
 });
 
@@ -136,30 +138,30 @@ test('R3: a type-only import of a factory name is erased and is not reported', (
   );
 });
 
-test('R4: a legacy view that imports a singleton of another owner is reported', () => {
+test('R4: page entries that import a singleton are reported', () => {
   const violations = findViolations({
-    ...LEGACY_OWNERS,
-    'frontend/campaign.js': `import { routeStore } from './src/entities/guide';`,
+    ...APP_OWNERS,
+    'frontend/src/app/routes/page-entries.tsx': `import { routeStore } from '../../entities/guide';`,
   });
   assert.deepEqual(rulesOf(violations), ['R4']);
-  assert.match(violations[0], /frontend\/campaign\.js/);
+  assert.match(violations[0], /page-entries\.tsx/);
   assert.match(violations[0], /entities\/guide/);
 });
 
-test('R4: an adapter under app/legacy that imports a singleton of another owner is reported', () => {
+test('R4: an owner that imports a singleton of another owner is reported', () => {
   const violations = findViolations({
-    'frontend/src/app/legacy/register-systems-engine.ts': `import { campaignEngine } from '../../entities/campaign';`,
+    'frontend/src/app/shell/shell-state.ts': `import { campaignEngine } from '../../entities/campaign';`,
   });
   assert.deepEqual(rulesOf(violations), ['R4']);
 });
 
-test('R4: any value import of a slice index outside its legacy owner is reported', () => {
+test('R4: any value import of a slice index outside its owner is reported', () => {
   const violations = findViolations({
-    ...LEGACY_OWNERS,
-    'frontend/systems.js': `import { diagnose } from './src/entities/exercise';`,
+    ...APP_OWNERS,
+    'frontend/src/app/root/AppRoot.tsx': `import { diagnose } from '../../entities/exercise';`,
   });
   assert.deepEqual(rulesOf(violations), ['R4']);
-  assert.match(violations[0], /frontend\/systems\.js/);
+  assert.match(violations[0], /AppRoot\.tsx/);
   assert.match(violations[0], /entities\/exercise/);
 });
 
@@ -191,7 +193,7 @@ test('R4: an inline type import mixed with a value import is reported, a type-on
   );
   assert.deepEqual(
     findViolations({
-      'frontend/src/app/legacy/register-atlas.ts': `
+      'frontend/src/app/routes/page-entries.tsx': `
         import type { Exercise } from '../../entities/exercise';
         import { type GuideData } from '../../entities/guide';`,
     }),
@@ -272,25 +274,25 @@ test('R5: entities, features and shared that import the curriculum JSON are repo
   assert.deepEqual(rulesOf(violations), ['R5', 'R5', 'R5']);
 });
 
-test('R6: a legacy view that imports a model file of a slice is reported', () => {
+test('R6: page entries that import a model file of a slice are reported', () => {
   const violations = findViolations({
-    'frontend/campaign.js': `import { campaignMissionContext } from './src/entities/campaign/model/mission-bridge';`,
+    'frontend/src/app/routes/page-entries.tsx': `import { campaignMissionContext } from '../../entities/campaign/model/mission-bridge';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
-  assert.match(violations[0], /frontend\/campaign\.js/);
-  assert.match(violations[0], /\.\/src\/entities\/campaign\/model\/mission-bridge/);
+  assert.match(violations[0], /page-entries\.tsx/);
+  assert.match(violations[0], /entities\/campaign\/model\/mission-bridge/);
 });
 
-test('R6: an adapter under app/legacy that imports a type from a slice model is reported', () => {
+test('R6: a module of app/ that imports a type from a slice model is reported', () => {
   const violations = findViolations({
-    'frontend/src/app/legacy/register-x.ts': `import type { LabState } from '../../entities/exercise/model/lab-store';`,
+    'frontend/src/app/routes/page-entries.tsx': `import type { LabState } from '../../entities/exercise/model/lab-store';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
 });
 
-test('R6: an @x entry of a slice imported from a legacy source is reported', () => {
+test('R6: an @x entry of a slice imported from app/ is reported', () => {
   const violations = findViolations({
-    'frontend/app.js': `import { hasPassingEvidence } from './src/entities/exercise/@x/campaign';`,
+    'frontend/src/app/routes/page-engines.ts': `import { hasPassingEvidence } from '../../entities/exercise/@x/campaign';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
 });
@@ -298,9 +300,9 @@ test('R6: an @x entry of a slice imported from a legacy source is reported', () 
 test('R6: the declared stateless entries and the slice entries themselves are not reported', () => {
   assert.deepEqual(
     findViolations({
-      'frontend/campaign.js': `import { campaignLinkAccess } from './src/entities/campaign/bridge';`,
-      'frontend/systems.js': `import { workshopMissionIds } from './src/entities/systems-workshop/bridge';`,
-      'frontend/src/app/legacy/lab-api.ts': `import { initialLabExplorerState } from '../../entities/exercise/explorers';`,
+      'frontend/src/app/routes/page-entries.tsx': `import { campaignLinkAccess } from '../../entities/campaign/bridge';`,
+      'frontend/src/app/routes/project-kit.ts': `import { workshopMissionIds } from '../../entities/systems-workshop/bridge';`,
+      'frontend/src/app/lab/lab-api.ts': `import { initialLabExplorerState } from '../../entities/exercise/explorers';`,
       'frontend/src/entities/campaign/bridge.ts': `export { campaignLinkAccess } from './model/mission-bridge';
 import { campaignLinkAccess } from './model/mission-bridge';`,
     }),
@@ -326,19 +328,19 @@ test('R5: a page that imports app/content/content is reported', () => {
   assert.deepEqual(rulesOf(violations), ['R5']);
 });
 
-test('R5: an adapter under app/legacy may import app/content', () => {
+test('R5: a module of app/ may import app/content', () => {
   assert.deepEqual(
     findViolations({
-      'frontend/src/app/legacy/register-atlas.tsx': `import { getContent } from '../content';`,
+      'frontend/src/app/routes/page-entries.tsx': `import { getContent } from '../content';`,
     }),
     [],
   );
 });
 
-test('the campaign adapter may import the stateless entry and the URL grammar', () => {
+test('the page entries may import the stateless entry and the URL grammar', () => {
   assert.deepEqual(
     findViolations({
-      'frontend/src/app/legacy/register-campaign.tsx': `import { CODE_XP, PREDICTION_XP, campaignLinkAccess, campaignMissionContext, missionTypeLabel } from '../../entities/campaign/bridge';
+      'frontend/src/app/routes/page-entries.tsx': `import { CODE_XP, PREDICTION_XP, campaignLinkAccess, campaignMissionContext, missionTypeLabel } from '../../entities/campaign/bridge';
 import type { CampaignEngine } from '../../entities/campaign';
 import type { ChallengeType } from '../../entities/exercise';
 import { readLinkQuery, worldHref } from '../../shared/config/url-grammar';`,
@@ -347,16 +349,16 @@ import { readLinkQuery, worldHref } from '../../shared/config/url-grammar';`,
   );
 });
 
-test('R6: the campaign adapter that imports the selectors module is reported', () => {
+test('R6: page entries that import the selectors module are reported', () => {
   const violations = findViolations({
-    'frontend/src/app/legacy/register-campaign.tsx': `import { missionTypeLabel } from '../../entities/campaign/model/selectors';`,
+    'frontend/src/app/routes/page-entries.tsx': `import { missionTypeLabel } from '../../entities/campaign/model/selectors';`,
   });
   assert.deepEqual(rulesOf(violations), ['R6']);
 });
 
-test('R4: the campaign adapter that imports a selector from the slice index is reported', () => {
+test('R4: page entries that import a selector from the slice index are reported', () => {
   const violations = findViolations({
-    'frontend/src/app/legacy/register-campaign.tsx': `import { missionTypeLabel } from '../../entities/campaign';`,
+    'frontend/src/app/routes/page-entries.tsx': `import { missionTypeLabel } from '../../entities/campaign';`,
   });
   assert.deepEqual(rulesOf(violations), ['R4']);
 });
@@ -364,9 +366,6 @@ test('R4: the campaign adapter that imports a selector from the slice index is r
 function productionSources(): Record<string, string> {
   const sources: Record<string, string> = {};
   const frontend = path.join(repoRoot, 'frontend');
-  for (const entry of fs.readdirSync(frontend)) {
-    if (entry.endsWith('.js')) sources[`frontend/${entry}`] = readFrontend(entry);
-  }
   for (const entry of fs.readdirSync(path.join(frontend, 'src'), { recursive: true })) {
     const relative = String(entry).split(path.sep).join('/');
     if (/\.tsx?$/.test(relative) && !/\.spec\.tsx?$/.test(relative)) {

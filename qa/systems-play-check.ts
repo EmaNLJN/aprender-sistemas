@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import { plainJson as plain } from './lib/plain-json.ts';
-import { loadSystemsDomain } from './lib/legacy-sources.ts';
+import { loadSystemsModels } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 import {
   achievedBelongToWorkshop,
   assertUnchanged,
@@ -131,18 +131,13 @@ interface PlayLab {
   starter: string;
   solution: string;
 }
-interface PlayWindow {
-  SYSTEMS_PLAY?: { workshops: PlayWorkshop[]; models: Models };
-  SYSTEMS_PLAY_LABS?: PlayLab[];
-}
-
-const context: { window: PlayWindow } = { window: {} };
-vm.createContext(context);
-loadSystemsDomain(context, 'play', { timeout: 3000 });
-const playDomain = context.window.SYSTEMS_PLAY;
-const labs = context.window.SYSTEMS_PLAY_LABS;
-if (!playDomain || !labs) throw new Error('SYSTEMS_PLAY was not published by its adapter');
-const { workshops, models } = playDomain;
+const content = curriculumDocument<{
+  workshops: { play: PlayWorkshop[] };
+  cores: { play: PlayLab[] };
+}>();
+const workshops = content.workshops.play;
+const models = (await loadSystemsModels()).play as unknown as Models;
+const labs = content.cores.play;
 function equal(actual: unknown, expected: unknown, message?: string): void {
   if (message === undefined) assert.deepEqual(plain(actual), plain(expected));
   else assert.deepEqual(plain(actual), plain(expected), message);

@@ -4,20 +4,14 @@ import {
   createApiContentSource,
   type ContentReading,
 } from '../../shared/api/content';
-import { mountAccountRoot } from '../account/mount-account-root';
 import { keepsNoContentCopy } from '../account/shared-computer';
 import { CONTENT_COPY_SAVED_EVENT } from '../content/content';
 import { rememberPublishedVersion } from '../progress-sync/content-version';
-import {
-  attemptBudget,
-  readSessionForContent,
-  sessionStage,
-  signInFromBoot,
-  tokenStage,
-} from './account-stages';
+import { requestSignIn } from '../../features/sign-in';
+import { attemptBudget, sessionStage, tokenStage } from './account-stages';
+import { gateView } from './boot-screens';
 import { createContentGate } from './content-gate';
 import { showCopyNotice } from './copy-notice';
-import { createGateView } from './gate-view';
 
 const LOADING_DELAY_MS = 400;
 
@@ -29,8 +23,6 @@ function afterPublish(reading: ContentReading): void {
   rememberPublishedVersion(reading.version);
   if (reading.origin === 'offline-copy') {
     showCopyNotice(reading.confirmedAt);
-    // The synchronization goes on over the copy: what it has to say needs the account root.
-    mountAccountRoot();
     return;
   }
   if (keepsNoContentCopy()) {
@@ -45,11 +37,11 @@ export const contentGate = createContentGate({
     fetch: (input, init) => window.fetch(input, init),
     readSession: (request) => {
       const bootRead = sessionStage.takeRead();
-      return bootRead === null ? readSessionForContent(request) : Promise.resolve(bootRead);
+      return bootRead === null ? sessionStage.readAgain(request) : Promise.resolve(bootRead);
     },
     requestAccess: async () => {
       await attemptBudget.restartAfter(() =>
-        signInFromBoot({ presentation: 'page', reason: 'expired' }),
+        requestSignIn({ presentation: 'page', reason: 'expired' }),
       );
     },
     copies: contentCopies,
@@ -57,7 +49,7 @@ export const contentGate = createContentGate({
     remainingMs: () => attemptBudget.remainingMs(),
     now: () => new Date(),
   }),
-  view: createGateView(),
+  view: gateView,
   budget: attemptBudget,
   loadingDelayMs: LOADING_DELAY_MS,
   onPublished: afterPublish,

@@ -1,33 +1,18 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import esbuild from 'esbuild';
-import { curriculumDocumentText } from './content-document.ts';
 
 export const repoRoot: string = path.resolve(import.meta.dirname, '..', '..');
 
 export interface BundleOptions {
   minify?: boolean;
-  withContent?: boolean;
-}
-
-export interface RunOptions extends BundleOptions {
-  timeout?: number;
 }
 
 const iifeCache = new Map<string, string>();
 const esmCache = new Map<string, string>();
-const appCache = new Map<string, string>();
 const moduleCache = new Map<string, string>();
 
 const MODULE_GLOBAL_NAME = '__sourceModule';
-const START_CALL_STATEMENT = /^[ \t]*startApp\([^)]*\);?[ \t]*$/gm;
-const EXPOSED_GLOBAL = '__QA_EXPOSED__';
-
-export interface AppBundleOptions {
-  withoutStartCall?: boolean;
-  expose?: readonly string[];
-}
 
 function buildOptions(relativePath: string, options: esbuild.BuildOptions): esbuild.BuildOptions {
   return {
@@ -61,37 +46,12 @@ function build(relativePath: string, options: esbuild.BuildOptions): string {
   }
 }
 
-async function buildWithPlugins(
-  relativePath: string,
-  options: esbuild.BuildOptions,
-): Promise<string> {
-  try {
-    return firstOutput(await esbuild.build(buildOptions(relativePath, options)));
-  } catch (error) {
-    throw bundleFailure(relativePath, error);
-  }
-}
-
-function entryWithContent(adapter: string): esbuild.BuildOptions {
-  const fixture = path.join(repoRoot, 'qa', 'lib', 'publish-content-fixture.ts');
-  return {
-    stdin: {
-      contents: `import ${JSON.stringify(fixture)};\nimport ${JSON.stringify(path.join(repoRoot, adapter))};`,
-      resolveDir: repoRoot,
-      loader: 'js',
-      sourcefile: `with-content:${adapter}`,
-    },
-  };
-}
-
 export function bundleSource(relativePath: string, options: BundleOptions = {}): string {
   const minify = options.minify ?? false;
-  const withContent = options.withContent ?? false;
-  const key = `${relativePath}|minify=${minify}|withContent=${withContent}`;
+  const key = `${relativePath}|minify=${minify}`;
   const cached = iifeCache.get(key);
   if (cached !== undefined) return cached;
   const text = build(relativePath, {
-    ...(withContent ? entryWithContent(relativePath) : {}),
     format: 'iife',
     platform: 'browser',
     target: 'es2020',
@@ -100,73 +60,6 @@ export function bundleSource(relativePath: string, options: BundleOptions = {}):
   });
   iifeCache.set(key, text);
   return text;
-}
-
-const APP_SOURCE = /[\\/]frontend[\\/]src[\\/]app[\\/].*\.tsx?$/;
-
-function stripStartCall(): esbuild.Plugin {
-  return {
-    name: 'strip-start-call',
-    setup(pluginBuild) {
-      pluginBuild.onLoad({ filter: APP_SOURCE }, async (args) => ({
-        contents: (await fs.promises.readFile(args.path, 'utf8')).replace(START_CALL_STATEMENT, ''),
-        loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts',
-      }));
-    },
-  };
-}
-
-function exposingEntry(relativePath: string, exposed: readonly string[]): esbuild.BuildOptions {
-  const lines = [
-    `import ${JSON.stringify(path.join(repoRoot, relativePath))};`,
-    ...exposed.map((module) => `export * from ${JSON.stringify(path.join(repoRoot, module))};`),
-  ];
-  return {
-    stdin: {
-      contents: lines.join('\n'),
-      resolveDir: repoRoot,
-      loader: 'ts',
-      sourcefile: `exposing:${relativePath}`,
-    },
-    globalName: EXPOSED_GLOBAL,
-  };
-}
-
-export async function bundleApp(
-  relativePath: string,
-  options: AppBundleOptions = {},
-): Promise<string> {
-  const withoutStartCall = options.withoutStartCall ?? false;
-  const exposed = options.expose ?? [];
-  const key = `${relativePath}|withoutStartCall=${withoutStartCall}|expose=${exposed.join(',')}`;
-  const cached = appCache.get(key);
-  if (cached !== undefined) return cached;
-  const text = await buildWithPlugins(relativePath, {
-    ...(exposed.length > 0 ? exposingEntry(relativePath, exposed) : {}),
-    ...(withoutStartCall ? { plugins: [stripStartCall()] } : {}),
-    format: 'iife',
-    platform: 'browser',
-    target: 'es2020',
-    jsx: 'automatic',
-    loader: { '.css': 'empty' },
-    define: {
-      'process.env.NODE_ENV': '"production"',
-    },
-  });
-  appCache.set(key, text);
-  return text;
-}
-
-export function runSource(
-  context: vm.Context,
-  relativePath: string,
-  options: RunOptions = {},
-): void {
-  if (options.withContent) context.__TALLER_QA_CONTENT__ = curriculumDocumentText();
-  vm.runInContext(bundleSource(relativePath, options), context, {
-    filename: relativePath,
-    timeout: options.timeout,
-  });
 }
 
 export async function importModule<T>(relativePath: string): Promise<T> {
@@ -184,8 +77,14 @@ export async function importModule<T>(relativePath: string): Promise<T> {
   return (await import(url)) as T;
 }
 
-export function runModuleEntry<T>(context: vm.Context, name: string, contents: string): T {
-  const key = `entry:${name}|${contents}`;
+export function runModuleEntry<T>(
+  context: vm.Context,
+  name: string,
+  contents: string,
+  options: BundleOptions = {},
+): T {
+  const minify = options.minify ?? false;
+  const key = `entry:${name}|minify=${minify}|${contents}`;
   let wrapped = moduleCache.get(key);
   if (wrapped === undefined) {
     const bundle = build(name, {
@@ -195,6 +94,7 @@ export function runModuleEntry<T>(context: vm.Context, name: string, contents: s
       platform: 'browser',
       target: 'es2020',
       legalComments: 'inline',
+      minify,
     });
     wrapped = `(function () {\n${bundle}\nreturn ${MODULE_GLOBAL_NAME};\n})()`;
     moduleCache.set(key, wrapped);

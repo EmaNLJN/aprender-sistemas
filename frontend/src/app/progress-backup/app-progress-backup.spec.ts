@@ -48,7 +48,7 @@ async function assemble(
     ...(await importOriginal<object>()),
     routeStore: { reset: record('route') },
   }));
-  vi.doMock('../legacy/lab-api', () => ({ labApi: { reset: record('lab') } }));
+  vi.doMock('../lab/lab-api', () => ({ labApi: { reset: record('lab') } }));
   vi.doMock('../../entities/campaign', () => ({ campaignEngine: engine('campaign') }));
   vi.doMock('../../entities/systems-workshop', () => ({ systemsEngine: engine('systems') }));
   vi.doMock('../../pages/systems/session', () => ({ resetSimulations: record('simulations') }));

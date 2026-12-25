@@ -129,7 +129,7 @@ test.describe('the steps of the route', () => {
     await page.keyboard.press('Enter');
     await expect(route.lesson).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(route.lesson).toBeHidden();
+    await expect(page.locator('#lesson-dialog')).toHaveCount(0);
 
     await route.duration(45).focus();
     await page.keyboard.press('Space');

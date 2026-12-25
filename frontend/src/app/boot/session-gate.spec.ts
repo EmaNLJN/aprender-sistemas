@@ -53,7 +53,6 @@ function setup(
     takeAccessToken: vi.fn(() => null),
     requestSignIn: vi.fn<RequestSignIn>(() => signIn.promise),
     forgetContentCopy: vi.fn(async () => {}),
-    onReady: vi.fn(),
     view,
     budget,
     loadingDelayMs: 400,
@@ -84,7 +83,6 @@ describe('the session stage', () => {
     await finished;
     expect(fetchSession).toHaveBeenCalledOnce();
     expect(options.storeSession).toHaveBeenCalledWith(snapshotOf(ANA));
-    expect(options.onReady).toHaveBeenCalledOnce();
     expect(options.requestSignIn).not.toHaveBeenCalled();
     expect(stage.takeRead()).toEqual({ kind: 'ready', contentVersion: 'v1' });
     expect(stage.takeRead()).toBeNull();
@@ -126,7 +124,6 @@ describe('the session stage', () => {
     signIn.resolve(ANA);
     await finished;
     expect(fetchSession).toHaveBeenCalledTimes(2);
-    expect(options.onReady).toHaveBeenCalledOnce();
   });
 
   it('fires no cap and shows no wait while a sign-in lasts longer than the cap', async () => {
@@ -303,13 +300,11 @@ describe('the session stage', () => {
     expect(options.requestSignIn).toHaveBeenCalledOnce();
     signIn.resolve(ANA);
     await finished;
-    expect(options.onReady).toHaveBeenCalledOnce();
   });
 
   it('resolves without the account when the session does not answer, and leaves the failure to the content', async () => {
-    const { options, view, stage, finished } = setup([{ kind: 'unreachable' }]);
+    const { view, stage, finished } = setup([{ kind: 'unreachable' }]);
     await finished;
-    expect(options.onReady).not.toHaveBeenCalled();
     expect(view.clear).toHaveBeenCalledOnce();
     expect(stage.takeRead()).toEqual({ kind: 'unreachable', failure: 'network' });
   });
