@@ -163,7 +163,9 @@ test('a tab left with another account stops sending (FR-065)', async ({
   await project.milestone(MILESTONE).click();
   await page.clock.runFor(2_500);
   await expect.poll(() => api.callsTo(SYNC).length).toBe(1);
-  await project.milestone(MILESTONE).click();
+  await expect(shell.mismatchDialog).toBeVisible();
+  // The change is still queued, and coming back online would send it.
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await page.clock.runFor(120_000);
   expect(api.callsTo(SYNC)).toHaveLength(1);
 });
