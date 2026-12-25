@@ -8,12 +8,13 @@ export function mountAccountRoot(): void {
   if (mounted) return;
   const host = document.getElementById('account-root');
   const entryHost = document.getElementById('account-entry');
-  if (host === null || entryHost === null) return;
+  const statusHost = document.getElementById('account-status');
+  if (host === null || entryHost === null || statusHost === null) return;
   mounted = true;
   const root = createRoot(host, {
     onUncaughtError(error) {
       console.error('No se pudo mostrar la cuenta.', error);
     },
   });
-  root.render(<AccountRoot client={apiClient} entryHost={entryHost} />);
+  root.render(<AccountRoot client={apiClient} entryHost={entryHost} statusHost={statusHost} />);
 }
