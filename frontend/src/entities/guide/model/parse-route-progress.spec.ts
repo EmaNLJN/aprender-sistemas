@@ -59,6 +59,15 @@ describe('parseRouteProgress', () => {
     expect(parsed.dropped).toBe(0);
   });
 
+  it('drops a note that is not a string and counts it', () => {
+    const parsed = parseRouteProgress(
+      { version: 1, notes: { go: { learned: 42, next: 'tests' } } },
+      guide,
+    );
+    expect(parsed.state.notes.go).toEqual({ learned: '', next: 'tests' });
+    expect(parsed.dropped).toBe(1);
+  });
+
   it('keeps in-range quiz answers and drops the rest', () => {
     const parsed = parseRouteProgress(
       {
