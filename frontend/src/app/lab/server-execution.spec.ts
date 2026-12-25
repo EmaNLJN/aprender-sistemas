@@ -4,13 +4,16 @@ import type { RequestSignIn } from '../../features/sign-in';
 const fakes = vi.hoisted(() => ({
   requestSignIn: vi.fn<RequestSignIn>(),
   reloadDocument: vi.fn(),
+  leaveForOtherAccount: vi.fn(),
 }));
 
 vi.mock('../../features/sign-in/requests', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   requestSignIn: fakes.requestSignIn,
 }));
-vi.mock('../../shared/lib/reload-document', () => ({ reloadDocument: fakes.reloadDocument }));
+vi.mock('../account/other-account-exit-slot', () => ({
+  takeOtherAccountExit: fakes.leaveForOtherAccount,
+}));
 
 const { sessionStore } = await import('../../entities/session');
 const { labTransport } = await import('./server-execution');
@@ -71,14 +74,14 @@ describe('the composition of the lab with /api/runs (A4 FR-012)', () => {
 
     expect(fakes.requestSignIn).toHaveBeenCalledWith({ presentation: 'dialog', reason: 'expired' });
     await new Promise((resolve) => setTimeout(resolve));
-    expect(fakes.reloadDocument).not.toHaveBeenCalled();
+    expect(fakes.leaveForOtherAccount).not.toHaveBeenCalled();
   });
 
-  it('reloads the page when another account signs in', async () => {
+  it('leaves by the exit of the document when another account signs in', async () => {
     fakes.requestSignIn.mockResolvedValue({ ...STUDENT, id: 77 });
 
     await run();
 
-    await vi.waitFor(() => expect(fakes.reloadDocument).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(fakes.leaveForOtherAccount).toHaveBeenCalledTimes(1));
   });
 });

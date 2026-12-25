@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { accessRequests } from '../../../features/sign-in';
 import type { FetchLike } from '../../../shared/api/http';
 import { createFakeFetch } from '../../../shared/api/http/fake-fetch';
+import { OtherAccountExitContext } from '../../../features/sign-in';
 import { reloadDocument } from '../../../shared/lib/reload-document';
 import { adminUserBodyFactory, pageBody } from '../model/admin.factory';
 import AccountsSection from './AccountsSection';
@@ -27,8 +28,13 @@ function queryOf(path: string | undefined): Record<string, string> {
   return Object.fromEntries(new URL(path ?? '', 'http://taller').searchParams);
 }
 
-function renderSection(replies: Parameters<typeof renderAdmin>[1]) {
-  return renderAdmin(<AccountsSection ownId={OLGA.id} />, replies);
+function renderSection(replies: Parameters<typeof renderAdmin>[1], leave = () => undefined) {
+  return renderAdmin(
+    <OtherAccountExitContext value={leave}>
+      <AccountsSection ownId={OLGA.id} />
+    </OtherAccountExitContext>,
+    replies,
+  );
 }
 
 beforeAll(stubDialogs);
@@ -264,6 +270,34 @@ describe('the actions on an account', () => {
       expect(screen.getByRole('button', { name: 'Deshabilitar a Ana Pérez' })).toHaveFocus(),
     );
   });
+
+  it.each([
+    ['an action', true],
+    ['the list', false],
+  ])(
+    'leaves by the exit of the document when %s ends with another account',
+    async (_case, acting) => {
+      const leave = vi.fn();
+      const expired = {
+        status: 401,
+        json: { message: 'Iniciá sesión para continuar.', code: 'unauthenticated' },
+      };
+      const { user } = renderSection(
+        acting ? [{ status: 200, json: pageBody([ANA]) }, expired] : [expired],
+        leave,
+      );
+      if (acting) {
+        await user.click(await screen.findByRole('button', { name: 'Deshabilitar a Ana Pérez' }));
+        await user.click(screen.getByRole('button', { name: 'Deshabilitar' }));
+      }
+      await vi.waitFor(() => expect(accessRequests.current()).not.toBeNull());
+
+      await act(async () => accessRequests.finish({ ...OLGA, id: 99 }));
+
+      expect(leave).toHaveBeenCalledOnce();
+      expect(reloadDocument).not.toHaveBeenCalled();
+    },
+  );
 
   it('explains a lost role, offers to reload and does not retry', async () => {
     const { user, calls } = renderSection([

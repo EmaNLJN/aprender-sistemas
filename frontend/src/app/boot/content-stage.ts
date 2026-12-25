@@ -4,6 +4,7 @@ import {
   createApiContentSource,
   type ContentReading,
 } from '../../shared/api/content';
+import { mountAccountRoot } from '../account/mount-account-root';
 import { keepsNoContentCopy } from '../account/shared-computer';
 import { CONTENT_COPY_SAVED_EVENT } from '../content/content';
 import { rememberPublishedVersion } from '../progress-sync/content-version';
@@ -17,7 +18,6 @@ import {
 import { createContentGate } from './content-gate';
 import { showCopyNotice } from './copy-notice';
 import { createGateView } from './gate-view';
-import { reloadOnAccessLink } from './reload-on-access-link';
 
 const LOADING_DELAY_MS = 400;
 
@@ -29,7 +29,8 @@ function afterPublish(reading: ContentReading): void {
   rememberPublishedVersion(reading.version);
   if (reading.origin === 'offline-copy') {
     showCopyNotice(reading.confirmedAt);
-    reloadOnAccessLink();
+    // The synchronization goes on over the copy: what it has to say needs the account root.
+    mountAccountRoot();
     return;
   }
   if (keepsNoContentCopy()) {

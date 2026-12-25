@@ -334,6 +334,47 @@ describe('what a tab tells the others of its account', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['on a shared computer', true],
+    ['in the browser mode', false],
+  ])('wakes the other tabs when its account signs in again, %s', async (_name, shared) => {
+    const local = createMemoryStorage();
+    if (shared) local.setItem('taller-v2-compartida:41', '1');
+    stubWindow(local);
+    const other = await openTab(local);
+    const expired = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    expired.page.sessionStore.getState().applyUser(account(41));
+
+    expect(resume).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('wakes them too when a tab opens with the session of the account', async () => {
+    const local = sharedComputer();
+    const other = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    await openTab(local);
+
+    expect(resume).toHaveBeenCalledOnce();
+  });
+
+  it('wakes nobody when a tab opens with the account that the browser remembers', async () => {
+    const local = sharedComputer();
+    const other = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    const unanswered = await newDocument();
+    await unanswered.bootProgressSync(41, {
+      ...unanswered.browserEnvironment,
+      sessionStorage: () => createMemoryStorage(),
+    });
+
+    expect(resume).not.toHaveBeenCalled();
+  });
+
   it('starts them again when another account comes into the browser', async () => {
     const local = createMemoryStorage();
     stubWindow(local);
@@ -947,6 +988,80 @@ describe('«Salir», through the port of the account screens', () => {
     expect(tab.length).toBe(0);
     expect(local.getItem('taller-v2-cuenta')).toBeNull();
   });
+});
+
+describe('reloading to leave an account behind', () => {
+  // A document of account 41 with something typed, while the browser already remembers another.
+  async function leaving(local: EnumerableStorage) {
+    stubWindow(local);
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const tab = createMemoryStorage();
+    // What a document that found the browser full left behind.
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    await page.bootProgressSync(41, environmentWith(local, tab));
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'typed');
+    local.setItem('taller-v2-cuenta', '52');
+    local.setItem('taller-v2:52:cola', QUEUED_NOTE);
+    return { page, tab };
+  }
+
+  it.each(['the shared computer', 'a full browser'])(
+    'on %s clears what the tab holds of it and nothing of the other account',
+    async (memory) => {
+      const local = createMemoryStorage();
+      if (memory === 'the shared computer') local.setItem('taller-v2-compartida:41', '1');
+      else {
+        const { setItem } = local;
+        local.setItem = (key, value) => {
+          if (key.startsWith('taller-v2:41:')) throw new Error('QuotaExceededError');
+          setItem(key, value);
+        };
+      }
+      const { page, tab } = await leaving(local);
+      expect(page.appProgressSync().state.getState().mode).not.toBe('browser');
+
+      page.reloadLeavingAccount();
+      page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'on the way out');
+
+      expect(keysWithPrefix(tab, 'taller-v2:41:')).toEqual([]);
+      expect(local.getItem('taller-v2-cuenta')).toBe('52');
+      expect(local.getItem('taller-v2:52:cola')).toBe(QUEUED_NOTE);
+      expect(reload).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('keeps what waits in the browser for its account', async () => {
+    const local = createMemoryStorage();
+    const { page } = await leaving(local);
+    const before = keysWithPrefix(local, 'taller-v2:41:');
+
+    page.reloadLeavingAccount();
+
+    expect(before).not.toEqual([]);
+    expect(keysWithPrefix(local, 'taller-v2:41:')).toEqual(before);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('what another account left in the memory of the tab', () => {
+  it.each(['browser', 'shared'])(
+    'goes when this one opens, unless it still waits to be sent (%s mode)',
+    async (mode) => {
+      const page = await newDocument();
+      const local = createMemoryStorage();
+      if (mode === 'shared') local.setItem('taller-v2-compartida:41', '1');
+      const tab = createMemoryStorage();
+      tab.setItem('taller-v2:7:copia', '{}');
+      tab.setItem('taller-v2:7:taller-learning-v1', 'a note of theirs');
+      tab.setItem('taller-v2:8:cola', QUEUED_NOTE);
+
+      await page.bootProgressSync(41, environmentWith(local, tab));
+
+      expect(keysWithPrefix(tab, 'taller-v2:7:')).toEqual([]);
+      expect(keysWithPrefix(tab, 'taller-v2:8:')).toEqual(['taller-v2:8:cola']);
+    },
+  );
 });
 
 describe('the remembered account of the browser', () => {

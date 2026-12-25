@@ -89,6 +89,8 @@ function hearTab(
 ): void {
   const { mode } = engine.state.getState();
   if (news === 'news' && mode !== 'browser') engine.onNews();
+  // Only an engine that waited for a sign-in does something with it.
+  if (news === 'signed-in') engine.resume();
   if (news === 'signed-out') leaveAccount(userId, tab, browserEnvironment.localStorage());
 }
 
@@ -269,6 +271,8 @@ function openAccountSpace(
   userId: number,
 ): { readonly mode: StorageMode; readonly tab: EnumerableStorage } {
   const tab = createTabStorage(environment.sessionStorage());
+  // The tab may have been of another account: a reload does not empty its memory.
+  sweepSpaces(tab, userId, environment.now());
   let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
     sweepSpaces(local, userId, environment.now());
@@ -326,6 +330,13 @@ export function endRunningProgressSync(choice: SignOutChoice): boolean {
   return true;
 }
 
+// The reload of a tab whose account changed, after offering a copy. What it kept in memory goes now:
+// nothing sends it any more and a shared computer keeps nothing. The browser keeps it for its account.
+export function reloadLeavingAccount(): void {
+  if (appProgressSync().state.getState().mode !== 'browser') endRunningProgressSync('discard');
+  reloadDocument();
+}
+
 export function bootProgressSync(
   userId: number,
   environment: ProgressEnvironment = browserEnvironment,
@@ -377,10 +388,15 @@ async function prepareProgressSync(
   running = true;
   shareProgressSync(sync);
   environment.listen(sync, userId, tab);
+  const signedIn = (): void => tellTabs(userId, 'signed-in');
+  if (sessionStore.getState().user?.id === userId) signedIn();
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
     if (state.user === previous.user || state.user === null) return;
-    if (state.user.id === userId) sync.resume();
+    if (state.user.id === userId) {
+      sync.resume();
+      signedIn();
+    }
     // Another account signed in over this document: the tabs of this one start again.
     else tellTabs(userId, 'signed-out');
   });

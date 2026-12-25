@@ -34,7 +34,7 @@ async function assemble(
     },
   });
   const requestSignIn = vi.fn(async () => ({ ...ACCOUNT, id: signedInAs }));
-  const reloadDocument = vi.fn();
+  const leaveForOtherAccount = vi.fn();
   const sync = {
     isRunning: () => syncing,
     exclusive: <T>(_kind: string, task: () => Promise<T>) => task(),
@@ -57,7 +57,7 @@ async function assemble(
     ...(await vi.importActual<object>('../../features/sign-in/model/reauthenticate')),
     requestSignIn,
   }));
-  vi.doMock('../../shared/lib/reload-document', () => ({ reloadDocument }));
+  vi.doMock('../account/other-account-exit', () => ({ leaveForOtherAccount }));
   const { createApiClient } = await import('../../shared/api/http');
   const { createFakeFetch } = await import('../../shared/api/http/fake-fetch');
   const fake = createFakeFetch(replies);
@@ -67,7 +67,7 @@ async function assemble(
   const { sessionStore } = await import('../../entities/session');
   sessionStore.getState().applyUser({ ...ACCOUNT, privacyAccepted: true });
   const { appProgressBackup } = await import('./app-progress-backup');
-  return { backup: appProgressBackup(), events, requestSignIn, reloadDocument };
+  return { backup: appProgressBackup(), events, requestSignIn, leaveForOtherAccount };
 }
 
 describe('appProgressBackup', () => {
@@ -89,19 +89,19 @@ describe('appProgressBackup', () => {
   });
 
   it('asks to sign in again in a dialog when the session expired, and deletes nothing', async () => {
-    const { backup, events, requestSignIn, reloadDocument } = await assemble([EXPIRED]);
+    const { backup, events, requestSignIn, leaveForOtherAccount } = await assemble([EXPIRED]);
     expect(await backup.resetAll({ password: 'secreta' })).toMatchObject({
       refusal: { clearPassword: true },
     });
     expect(requestSignIn).toHaveBeenCalledWith({ presentation: 'dialog', reason: 'expired' });
-    expect(reloadDocument).not.toHaveBeenCalled();
+    expect(leaveForOtherAccount).not.toHaveBeenCalled();
     expect(events).toEqual([]);
   });
 
-  it('reloads the document when another account signs in', async () => {
-    const { backup, events, reloadDocument } = await assemble([EXPIRED], { signedInAs: 99 });
+  it('leaves by the exit of the document when another account signs in', async () => {
+    const { backup, events, leaveForOtherAccount } = await assemble([EXPIRED], { signedInAs: 99 });
     await backup.resetAll({ password: 'secreta' });
-    expect(reloadDocument).toHaveBeenCalledOnce();
+    expect(leaveForOtherAccount).toHaveBeenCalledOnce();
     expect(events).toEqual([]);
   });
 });

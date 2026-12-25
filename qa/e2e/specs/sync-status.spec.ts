@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import type { SentBatch } from '../fixtures/account-progress';
-import type { ApiDouble, ApiReply } from '../fixtures/api-double';
-import { STUDENT } from '../lib/api-contract';
+import type { ApiCall, ApiDouble, ApiReply } from '../fixtures/api-double';
+import { STUDENT, errorBody } from '../lib/api-contract';
 import { urls } from '../lib/urls';
 
 const MILESTONES = ['Un lugar para guardar cosas', 'Tu programa entiende comandos'] as const;
@@ -159,6 +159,8 @@ test('with everything up to date a change says nothing', async ({ shell, project
   await project.milestone(MILESTONES[0]).click();
   await page.clock.runFor(2_500);
   await expect.poll(() => api.callsTo(SYNC).length).toBe(1);
+  // The answer comes in real time: the clock would run past the limit of the request.
+  await expect(shell.accountStatus).toHaveText('Sincronizado con tu cuenta');
   await page.clock.runFor(120_000);
   expect(await toasts()).toEqual([]);
 });
@@ -175,3 +177,71 @@ test('the footer stops saying the browser keeps the progress when the computer b
   await expect(account.sharedComputer()).toBeChecked();
   await expect(shell.saveStatus('Exportá para conservar tu avance')).toBeVisible();
 });
+
+const FOOT_STATES: ReadonlyArray<{
+  line: string;
+  family: 'synced' | 'pending' | 'problem';
+  reply: ApiReply | 'held' | 'answered';
+  issue?: RegExp;
+}> = [
+  { line: 'Sincronizado con tu cuenta', family: 'synced', reply: 'answered' },
+  { line: 'Enviando a tu cuenta…', family: 'pending', reply: 'held' },
+  {
+    line: 'Sin conexión con el taller',
+    family: 'problem',
+    reply: { status: 0, abort: true },
+    issue: /net::ERR_FAILED/,
+  },
+  {
+    line: 'No pudimos sincronizar',
+    family: 'problem',
+    reply: { status: 500, json: errorBody('server_error') },
+    issue: /status of 500/,
+  },
+  {
+    line: 'Sesión vencida',
+    family: 'problem',
+    reply: { status: 401, json: errorBody('unauthenticated') },
+    issue: /status of 401/,
+  },
+  {
+    line: 'Pestaña vieja',
+    family: 'problem',
+    reply: { status: 426, json: errorBody('client_outdated') },
+    issue: /status of 426/,
+  },
+];
+
+for (const { line, family, reply, issue } of FOOT_STATES) {
+  test(`the foot of the workshop says «${line}» under what the browser keeps`, async ({
+    shell,
+    project,
+    api,
+    page,
+    pageIssues,
+  }) => {
+    if (issue) pageIssues.expectIssue(issue, 'the sync fails on purpose');
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const answered = (call: ApiCall) =>
+      api.progressOf(STUDENT.id).sync(call.body as SentBatch, api.contentVersion);
+    api.on(SYNC, async (call) => {
+      if (reply === 'held') await held;
+      else if (reply !== 'answered') return reply;
+      return answered(call);
+    });
+    await page.clock.install({ time: START });
+    await shell.goto(urls.view('proyecto'));
+    await project.milestone(MILESTONES[0]).click();
+    await page.clock.runFor(2_500);
+
+    await expect(shell.accountStatus).toHaveText(line);
+    await expect(shell.accountStatus.locator('.status-dot')).toHaveClass(
+      new RegExp(`account-status-dot--${family}`),
+    );
+    await expect(shell.saveStatus('Guardado en este navegador')).toBeVisible();
+    release();
+  });
+}

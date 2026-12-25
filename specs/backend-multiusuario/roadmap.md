@@ -178,7 +178,7 @@ Cada línea nombra lo que entra y lo que queda fuera. Los detalles están en el 
   - **Qué falta, con el usuario:** T007 (el destino real de los respaldos), G1, G2 y el cierre (T025 a T027). Las mediciones están en su [research.md](../008-c4-exposicion/research.md).
 - **D1c entregado, junto con F11d** (2026-12-24, PR #130): el progreso vive en la cuenta, con una copia y una cola por cuenta en el navegador.
   - **Qué trae:** seguir sin conexión, combinar dispositivos y pestañas campo por campo, importar el progreso v1 con «¿Este progreso es tuyo?» y «Estoy en una computadora compartida».
-  - **Qué falta:** F13 (el estado visible y la pregunta de «Salir» con cambios sin enviar) antes de abrir a alumnos.
+  - **Lo que se ve** (el estado, los avisos y la pregunta de «Salir») es F13, entregado en #131 y #132.
 
 Las evidencias salen de los mensajes de los commits y de la hoja de ruta anterior.
 

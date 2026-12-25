@@ -29,6 +29,18 @@ D1c y F11d ya están en `master` (#130) y F10b no. La primera parte lleva U1, U4
 - **Qué se puede conservar lo dice el puerto de «Salir»**, no el modo que lee la pantalla: con el motor sin arrancar, el estado todavía no conoce el modo. `SignOutLeftover` suma `keepable`.
 - **La decisión 1 ya está hecha:** D1c cambió la nota y su E2E.
 
+### La segunda parte, también antes que el shell nuevo
+
+La raíz de la cuenta (`app/account/AccountRoot.tsx`) ya provee el motor y «pedir el ingreso», así que las superficies que faltaban se montan ahí y F10b las muda a `Shell` y `AppRoot`.
+
+- **Dónde se dibujan.** `index.html` suma dos contenedores que están desde el primer cuadro: `#sync-notices` (`aria-live="polite"`, sin rol), entre `#content-copy-notice` y `<main>`, y `#account-status`, debajo de `.save-status`. `AccountRoot` los llena con portales. El diálogo de cuenta distinta se dibuja en la raíz de la cuenta.
+- **Los estilos** van en hojas de `features/progress-sync/ui`, importadas desde `main.tsx` como las de los demás slices. F10c no las muda.
+- **Recargar no pierde la memoria de la pestaña** (D1c la guarda en `sessionStorage`). El aviso de la pestaña vieja dice que algo se pierde, y ofrece la copia, sólo si la pestaña no puede guardar.
+- **Al recargar con otra cuenta, en memoria, lo que no se envió se borra de la pestaña:** es lo que dice el diálogo, y en una computadora compartida no tiene que quedar.
+- **Con el diálogo de cuenta distinta, `choose` responde `stay`** (data-model.md §6): el diálogo tapa «Salir» y ofrece la copia y «Recargar».
+- **Un «Borrar todo» de otra pestaña** también es una época cambiada: el motor lo informa con `epochChange`, como el de otro dispositivo (FR-023).
+- **La observación de silencio** (`quietSync`, SC-002) se corre una vez sobre toda la red al cerrar, sin dejar una fixture permanente con su lista de excepciones.
+
 ## Summary
 
 F13 dibuja lo que pasa en la mecánica de D1c. El enfoque, con sus razones en research.md:

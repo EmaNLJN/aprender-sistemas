@@ -147,8 +147,9 @@ const INITIAL_STATE: ProgressSyncState = {
   lostOnUnload: 0,
   clockSkewMs: null,
   rejectedCount: 0,
+  acknowledgedRejections: 0,
   acceptedCount: 0,
-  accountMismatch: null,
+  accountMismatch: false,
   epochChange: null,
   importQuestion: null,
   lastImport: null,
@@ -616,13 +617,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   function mismatch(): void {
     stop();
     refreshCounts();
-    const { mode, unsentCount } = state.getState();
-    const epochCount = epochCopy?.operations.length ?? 0;
-    patch({
-      accountMismatch: {
-        lostOnReload: mode === 'browser' ? 0 : unsentCount + epochCount,
-      },
-    });
+    patch({ accountMismatch: true });
   }
 
   // Each age is measured on one clock, so the skew of the device does not matter.
@@ -702,9 +697,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         patch({ status: 'outdated' });
         return;
       case 'disabled':
-        stop();
         // A boot refused with it has nothing to correct: it reports no status at all.
-        if (state.getState().status !== null) patch({ status: 'signed-out' });
+        if (state.getState().status === null) {
+          stop();
+          return;
+        }
+        // The account may be enabled again: what waits leaves after the next sign-in.
+        waitingForSignIn = true;
+        patch({ status: 'signed-out' });
         return;
       default:
         patch({ status: 'error' });
@@ -923,8 +923,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
 
   function leftReason(): FlushOutcome {
     const { status, accountMismatch, unsentCount } = state.getState();
-    if (accountMismatch !== null)
-      return { kind: 'left', count: unsentCount, reason: 'account-changed' };
+    if (accountMismatch) return { kind: 'left', count: unsentCount, reason: 'account-changed' };
     const reason =
       status === null || status === 'synced' || status === 'pending'
         ? 'error'
@@ -1150,8 +1149,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     heal();
     const aside = setAside(madeBefore(copy.epoch, false), previous);
     if (moved || aside) {
+      // An erasure in another tab is told too, with or without something set aside.
       epochCopy = readEpochCopy(opened().space) ?? epochCopy;
-      if (epochCopy !== null) epochNotice(copy.resetAt);
+      epochNotice(copy.resetAt);
     }
     converge(moved);
     followQueue();
@@ -1264,7 +1264,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       refreshCounts();
     },
     acknowledgeRejected() {
-      patch({ rejectedCount: 0 });
+      patch({ acknowledgedRejections: state.getState().rejectedCount });
     },
     answerImport: imports.answerImport,
     async enterSharedMode() {

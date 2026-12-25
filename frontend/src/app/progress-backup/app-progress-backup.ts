@@ -6,8 +6,8 @@ import { createProgressBackup, type ProgressBackup } from '../../features/progre
 import { reauthenticate, requestSignIn } from '../../features/sign-in';
 import { focusTimer } from '../../pages/route';
 import { resetSimulations } from '../../pages/systems/session';
-import { reloadDocument } from '../../shared/lib/reload-document';
 import { apiClient } from '../account/api-client';
+import { leaveForOtherAccount } from '../account/other-account-exit';
 import { getContent } from '../content/content';
 import { labApi } from '../legacy/lab-api';
 import { appProgressSync } from '../progress-sync/app-progress-sync';
@@ -23,7 +23,7 @@ function createAppProgressBackup(): ProgressBackup {
     client: apiClient,
     accountId: () => sessionStore.getState().user?.id ?? null,
     reauthenticate: (expectedUserId) =>
-      reauthenticate(expectedUserId, { requestSignIn, reloadDocument }),
+      reauthenticate(expectedUserId, { requestSignIn, leaveForOtherAccount }),
   });
   const backup = createProgressBackup({
     guide: getContent().guide,

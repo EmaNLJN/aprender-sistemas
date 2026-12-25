@@ -238,3 +238,4 @@ Una fila ausente no borra nada: sólo «Borrar todo» borra, y lo informa la ép
 - **La memoria** de los modos `shared` y `blocked` es el `sessionStorage` de la pestaña, con el mismo prefijo, y un `Map` para lo que no entre. Sobrevive a cambiar de página y se va con la pestaña.
 - **`taller-v1-respondido:<id>`**, también en `sessionStorage`: la respuesta a la pregunta del v1, sea cual sea, vale para la visita.
 - **La marca del v1** guarda además `imports`, los `importId` que pudieron llegar al servidor, y `done`, una huella de los textos que el servidor confirmó cuando el archivo no entró en el navegador: no se vuelven a ofrecer mientras no cambien.
+- **Al abrir una cuenta,** la limpieza de los espacios ajenos mira también el `sessionStorage` de la pestaña, con la misma regla: lo que no espera envío se borra (2026-12-25).

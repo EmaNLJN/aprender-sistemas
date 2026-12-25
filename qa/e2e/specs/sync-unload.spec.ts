@@ -217,13 +217,13 @@ test('without the storage of the tab, following a link of the workshop asks', as
   await expect.poll(() => dialogs).toEqual(['beforeunload']);
 });
 
-// The next document would be of the other account: what waits in the tab would be left there.
-test('with another account in the session, following a link of the workshop asks', async ({
+// The next document would be of the other account: what waits in the tab would be left there. The
+// dialog leaves the menu inert, so what takes the student away is the browser's own reload.
+test('with another account in the session, reloading without «Recargar» asks', async ({
   shell,
   project,
-  account,
-  api,
   storage,
+  api,
   page,
   pageIssues,
 }) => {
@@ -232,12 +232,12 @@ test('with another account in the session, following a link of the workshop asks
   api.on(SYNC, () => ({ status: 409, json: errorBody('account_mismatch') }));
   await shell.goto(urls.view('proyecto'));
   await project.milestone(MILESTONE).click();
-  await expect.poll(() => api.callsTo(SYNC).length, SENT).toBe(1);
-  await account.open();
-  await expect(account.progress).toHaveText('La sesión cambió de cuenta');
-  await account.button('Volver al taller').click();
+  await expect(shell.mismatchDialog).toBeVisible(SENT);
 
   const dialogs = dialogsRefused(page);
-  await shell.menuLink('laboratorio').click();
+  // Refused, the reload never ends.
+  void page.reload().catch(() => undefined);
+
   await expect.poll(() => dialogs).toEqual(['beforeunload']);
+  await expect(shell.mismatchDialog).toBeVisible();
 });
