@@ -56,7 +56,7 @@ La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptad
 
 | Aviso | Condición | Texto | Botones | Cómo termina |
 | --- | --- | --- | --- | --- |
-| Pestaña vieja | `status === 'outdated'` | «Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.» y, con `lostOnUnload` mayor que 0, «Al recargar se pierden {n} cambios que no se enviaron.» | «Descargar lo que no se envió» (sólo con pérdida) y «Recargar» | Recargando |
+| Pestaña vieja | `status === 'outdated'` | «Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.» y, con `lostOnUnload` mayor que 0 en una pestaña sin `sessionStorage`, «Al recargar se pierden {n} cambios que no se enviaron.» | «Descargar lo que no se envió» (sólo con pérdida) y «Recargar» | Recargando |
 | Sesión vencida | `status === 'signed-out'` | El de su modo (spec, «La franja») | «Ingresar» | Cuando D1c vuelve a enviar |
 | Época cambiada | `epochChange !== null` y `!epochChange.ownReset` | «Tu progreso se borró desde otra pestaña o dispositivo {cuándo}. Te mostramos tu cuenta como quedó.» y, con copia, «{n} cambios de esta pestaña no llegaron a enviarse antes del borrado, y guardamos una copia.» | Sin copia, «Entendido»; con copia, «Descargar la copia» y «Descartar la copia» | `dismissEpochChange()` sin copia, o `discardEpochCopy()` seguido de `dismissEpochChange()` tras confirmar; también termina si D1c lo quita |
 | Rechazos | `rejectedCount > 0` | «{n} cambios no se pudieron guardar en tu cuenta. Por ahora siguen en este navegador, pero pueden perderse. Si se repite, avisale a quien administra el taller.» | «Entendido» | `acknowledgeRejected()` |
@@ -81,7 +81,7 @@ La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptad
 | El reloj ya entendido | `useState` de `SyncNoticeStrip` | `false` | «Entendido» del reloj; nunca vuelve a `false` en el documento (L5) |
 | La confirmación del descarte | `useState<EpochChange \| null>` de `EpochNotice` | `null` | «Descartar la copia» la abre; «Cancelar» la cierra; «Descartar» llama a `discardEpochCopy()` y luego a `dismissEpochChange()`, y el aviso se va; si cambió la referencia de época, exige otra confirmación |
 | La pregunta al salir | `useSignOutQuestion` en `pages/account` | sin pregunta | `choose` la abre con lo que quedó; cada respuesta la cierra |
-| Lo que se pierde al cambiar de cuenta | `useState` de `SyncNotices` (`app/shell`) | `null` | La recarga de `reauthenticate` con otra cuenta y `lostOnUnload` mayor que 0 |
+| Lo que se pierde al cambiar de cuenta | `useState` de `SyncNotices` (`app/account`) | `null` | La recarga de `reauthenticate` con otra cuenta y `lostOnUnload` mayor que 0 |
 
 ## 6. «Salir»
 

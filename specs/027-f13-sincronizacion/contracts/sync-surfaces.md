@@ -71,18 +71,21 @@ interface SidebarProps {
   readonly accountLine?: AccountLine | null;
 }
 
-// app/shell/SyncNotices.tsx (default)
+// app/account/SyncNotices.tsx (default): la franja en `#sync-notices` y «Cambiaste de cuenta»
 interface SyncNoticesProps {
   readonly sync: ProgressSync;
+  readonly noticeHost: HTMLElement;
   readonly requestSignIn: RequestSignIn;
   reloadDocument(): void;
+  reloadLeavingAccount(): void;
 }
 
 // app/legacy/watch-sync.ts, hasta que F10b lo mude a startTaller
 export function watchSync(shell: { notify(message: string): void; onModeChange(): void }): void;
 ```
 
-- **`Shell`** dibuja `<SyncNotices>` entre `#session-status` y `<main>`, y pasa a `Sidebar` la línea de `appProgressSync()`.
+- **`AccountRoot`** dibuja `<SyncNotices>`; el contenedor `#sync-notices` está en `index.html`, antes de `<main>`, hasta que F10b lo mude a `Shell`.
+- **`Shell`** pasa a `Sidebar` la línea de `appProgressSync()`.
 - **`AppRoot`** dibuja `<AccountMismatchDialog>` después de `#account-root`, y envuelve el árbol con `SignOutProgressContext` y `ProgressSyncContext` si la base no lo hace (plan, T001, D8).
 - **`app.js`** llama a `watchSync` una vez, al final del arranque, con su toast. F10b lo pasa a `startTaller`.
 
