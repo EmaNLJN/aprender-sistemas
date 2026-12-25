@@ -259,6 +259,22 @@ test('a stale tab says so in the words of the server and reloads on request', as
   expect(dialogs).toEqual([]);
 });
 
+test('a stale tab of a shared computer loses nothing by reloading, and says no such thing', async ({
+  shell,
+  project,
+  api,
+  storage,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 409/, 'the tab is stale');
+  await storage.seedRaw({ [`taller-v2-compartida:${STUDENT.id}`]: '1' });
+  api.on(SYNC, staleTab);
+  await shell.goto(urls.view('proyecto'));
+  await project.milestone(MILESTONES[0]).click();
+  await expect(shell.syncParagraphs).toHaveText([OUTDATED], SENT);
+  await expect(shell.syncNotices.getByRole('button')).toHaveText(['Recargar']);
+});
+
 test('a stale tab that cannot keep its changes offers them before reloading', async ({
   shell,
   project,
