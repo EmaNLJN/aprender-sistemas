@@ -5,13 +5,9 @@ import vm from 'node:vm';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
-import {
-  SYSTEMS_DOMAINS,
-  loadLabExercises,
-  loadSystemsDomain,
-  systemsDomainSources,
-} from './lib/legacy-sources.ts';
-import { bundleSource, importModule, repoRoot as root, runSource } from './lib/sources.ts';
+import { SYSTEMS_DOMAINS, type SystemsDomain } from '../tools/content/catalogs.ts';
+import { curriculumDocument } from './lib/content-document.ts';
+import { bundleSource, importModule, repoRoot as root, runModuleEntry } from './lib/sources.ts';
 
 type Language = 'rust' | 'go';
 interface TestCase {
@@ -47,11 +43,6 @@ interface Workshop {
   sources: { title: string; url: string }[];
   progress: { note: string };
 }
-function projectKit(ctx: FakeContext): ProjectKitApi {
-  const api = ctx.window.TallerProjectKit;
-  if (!api) throw new Error('TallerProjectKit was not published by register-project-kit.ts');
-  return api;
-}
 interface Draft {
   draft?: string;
   customTest?: string;
@@ -75,15 +66,13 @@ interface LabApi {
 interface ExerciseModule {
   createExerciseCatalog(groups: Record<string, Exercise[]>): { exercises: readonly Exercise[] };
 }
-interface BrowserWindow {
-  TallerLab?: LabApi;
-  TallerProjectKit?: ProjectKitApi;
-  [global: string]: unknown;
+interface Curriculum {
+  lab: Record<Language, Exercise[]>;
+  quests: Record<Language, Exercise[]>;
+  cores: Record<SystemsDomain, Exercise[]>;
+  workshops: Record<SystemsDomain, Workshop[]>;
 }
-interface FakeContext {
-  window: BrowserWindow;
-  [name: string]: unknown;
-}
+type FakeContext = Record<string, unknown>;
 interface Prepared {
   kit: Kit;
   language: Language;
@@ -173,7 +162,7 @@ interface PriorReport {
   referenceKitsCompiled?: number;
 }
 interface RealCatalog {
-  ctx: FakeContext;
+  kit: ProjectKitApi;
   workshops: Workshop[];
   exercises: Exercise[];
 }
@@ -188,15 +177,15 @@ const previous: PriorReport | null = previousText ? JSON.parse(previousText) : n
 const IMAGE: Record<Language, string> = { rust: 'rust:1.90-alpine', go: 'golang:1.25-alpine' };
 const digest = (data: string | Uint8Array): string =>
   crypto.createHash('sha256').update(data).digest('hex');
-const ADAPTER = 'frontend/src/app/legacy/register-project-kit.ts';
+const KIT_ENTRY_SOURCE = 'frontend/src/app/routes/project-kit.ts';
 const KIT_SOURCES = [
-  ADAPTER,
+  KIT_ENTRY_SOURCE,
   'frontend/src/features/download-project-kit/index.ts',
   'frontend/src/features/download-project-kit/lib/archive.ts',
   'frontend/src/features/download-project-kit/model/kit-files.ts',
   'frontend/src/shared/lib/download-file.ts',
 ].sort();
-const bundle = bundleSource(ADAPTER, { minify: true });
+const bundle = bundleSource(KIT_ENTRY_SOURCE, { minify: true });
 const report: Report = {
   checkedAt: new Date().toISOString(),
   partial,
@@ -252,7 +241,6 @@ function check(name: string, run: () => void): void {
 }
 function context(): FakeContext {
   const context: FakeContext = {
-    window: {},
     Uint8Array,
     Uint16Array,
     Int32Array,
@@ -262,6 +250,17 @@ function context(): FakeContext {
   };
   vm.createContext(context);
   return context;
+}
+
+// Minified, as the page ships it.
+function projectKit(lab: LabApi): ProjectKitApi {
+  const { createProjectKit } = runModuleEntry<{ createProjectKit(lab: LabApi): ProjectKitApi }>(
+    context(),
+    'project-kit-entry.js',
+    `export { createProjectKit } from './${KIT_ENTRY_SOURCE}';`,
+    { minify: true },
+  );
+  return createProjectKit(lab);
 }
 
 // Independent ZIP reader: central directory, inflateRaw from Node, and CRC-32.
@@ -399,16 +398,14 @@ function fixture(): {
 }
 const prepared: Prepared[] = [],
   sample = fixture(),
-  fx = context();
-fx.window.TallerLab = {
-  getExercises: () => sample.exercises,
-  exportState: () => ({ version: 1, records: sample.records }),
-};
-runSource(fx, ADAPTER, { minify: true });
+  fixtureKit = projectKit({
+    getExercises: () => sample.exercises,
+    exportState: () => ({ version: 1, records: sample.records }),
+  });
 
 check('Normal export preserves exact drafts, custom tests, UTF-8 and personal notes', () => {
   for (const language of ['rust', 'go'] as const) {
-    const kit = projectKit(fx).files(sample.workshop, language),
+    const kit = fixtureKit.files(sample.workshop, language),
       record = sample.records[sample.workshop.code[language]] as Required<Draft>;
     const executable = kit.files[language === 'rust' ? 'src/lib.rs' : 'exercise_test.go'];
     assert(executable.includes(record.draft));
@@ -418,14 +415,14 @@ check('Normal export preserves exact drafts, custom tests, UTF-8 and personal no
     const tests =
       executable.match(language === 'rust' ? /#\[test\]/g : /func TestCaso\d+\(/g) || [];
     assert.equal(tests.length, 4);
-    roundtrip(kit, projectKit(fx).archive(sample.workshop, language));
+    roundtrip(kit, fixtureKit.archive(sample.workshop, language));
     prepared.push({ kit, language, workshop: 'fixture', kind: 'draft-fixture', expectedTests: 4 });
   }
 });
 
 check('Reference export chooses the solution and omits the user custom case', () => {
   for (const language of ['rust', 'go'] as const) {
-    const kit = projectKit(fx).files(sample.workshop, language, { solution: true });
+    const kit = fixtureKit.files(sample.workshop, language, { solution: true });
     const file = kit.files[language === 'rust' ? 'src/lib.rs' : 'exercise_test.go'];
     assert(
       file.includes((sample.exercises.find((e) => e.language === language) as Exercise).solution),
@@ -436,7 +433,7 @@ check('Reference export chooses the solution and omits the user custom case', ()
       (file.match(language === 'rust' ? /#\[test\]/g : /func TestCaso\d+\(/g) || []).length,
       3,
     );
-    roundtrip(kit, projectKit(fx).archive(sample.workshop, language, { solution: true }));
+    roundtrip(kit, fixtureKit.archive(sample.workshop, language, { solution: true }));
   }
 });
 
@@ -444,12 +441,12 @@ check('A missing draft uses the starter; an intentionally empty draft stays empt
   const old = sample.records['rust-901'];
   sample.records['rust-901'] = {};
   assert(
-    projectKit(fx)
+    fixtureKit
       .files(sample.workshop, 'rust')
       .files['src/lib.rs'].startsWith(sample.exercises[0].starter),
   );
   sample.records['rust-901'] = { draft: '' };
-  const file = projectKit(fx).files(sample.workshop, 'rust').files['src/lib.rs'];
+  const file = fixtureKit.files(sample.workshop, 'rust').files['src/lib.rs'];
   assert(!file.includes(sample.exercises[0].starter));
   assert(!file.includes('fn doble('));
   sample.records['rust-901'] = old;
@@ -459,7 +456,7 @@ check(
   'Reference files are text-only and README explains command, limits and four project stages',
   () => {
     for (const language of ['rust', 'go'] as const) {
-      const kit = projectKit(fx).files(sample.workshop, language);
+      const kit = fixtureKit.files(sample.workshop, language);
       const referenceFiles = Object.keys(kit.files).filter((name) => name.startsWith('reference/'));
       assert.deepEqual(referenceFiles, [
         `reference/solution.${language === 'rust' ? 'rs' : 'go'}.txt`,
@@ -478,7 +475,7 @@ check(
 check(
   'Go imports cover custom fmt cases and all declarations live in the test package file',
   () => {
-    const kit = projectKit(fx).files(sample.workshop, 'go'),
+    const kit = fixtureKit.files(sample.workshop, 'go'),
       file = kit.files['exercise_test.go'];
     assert(/^package workshop\b/.test(file));
     assert(file.includes('"testing"'));
@@ -499,12 +496,12 @@ check('Go regression fixture preserves fmt only in learner comments and strings'
       customTest: 'Doble(5) == 10 && "fmt.Sprint no es una llamada" != ""',
     };
     const workshop = { ...sample.workshop, id: 'fixture-comment' };
-    const kit = projectKit(fx).files(workshop, 'go');
+    const kit = fixtureKit.files(workshop, 'go');
     const fixtureRecord = sample.records['go-901'] as Required<Draft>;
     assert(kit.files['exercise_test.go'].includes(fixtureRecord.draft));
     assert(kit.files['exercise_test.go'].includes(fixtureRecord.customTest));
     assert(kit.files['exercise_test.go'].includes('"fmt"'));
-    roundtrip(kit, projectKit(fx).archive(workshop, 'go'));
+    roundtrip(kit, fixtureKit.archive(workshop, 'go'));
     prepared.push({
       kit,
       language: 'go',
@@ -518,9 +515,9 @@ check('Go regression fixture preserves fmt only in learner comments and strings'
 });
 
 check('Unknown language/core is rejected rather than producing a misleading kit', () => {
-  assert.throws(() => projectKit(fx).files(sample.workshop, 'python'));
+  assert.throws(() => fixtureKit.files(sample.workshop, 'python'));
   assert.throws(() =>
-    projectKit(fx).files({ ...sample.workshop, code: { rust: 'rust-unknown' } }, 'rust'),
+    fixtureKit.files({ ...sample.workshop, code: { rust: 'rust-unknown' } }, 'rust'),
   );
 });
 
@@ -528,47 +525,44 @@ const { createExerciseCatalog } = await importModule<ExerciseModule>(
   'frontend/src/entities/exercise/index.ts',
 );
 
-function exerciseGroups(window: BrowserWindow): Record<string, Exercise[]> {
-  const globals = window as unknown as Record<string, Exercise[]>;
+function exerciseGroups({ lab, quests, cores }: Curriculum): Record<string, Exercise[]> {
   return {
-    rustLab: globals.RUST_LAB,
-    rustQuests: globals.RUST_QUESTS,
-    goLab: globals.GO_LAB,
-    goQuests: globals.GO_QUESTS,
-    systemsLowlevel: globals.SYSTEMS_LOWLEVEL_LABS,
-    systemsInfra: globals.SYSTEMS_INFRA_LABS,
-    systemsPlay: globals.SYSTEMS_PLAY_LABS,
-    systemsPc: globals.SYSTEMS_PC_LABS,
+    rustLab: lab.rust,
+    rustQuests: quests.rust,
+    goLab: lab.go,
+    goQuests: quests.go,
+    systemsLowlevel: cores.lowlevel,
+    systemsInfra: cores.infra,
+    systemsPlay: cores.play,
+    systemsPc: cores.pc,
   };
 }
 
 let real = undefined as RealCatalog | undefined;
 check('Load the actual workshop catalog and the production lab registry', () => {
-  const ctx = context();
-  loadLabExercises(ctx);
-  const domains: { workshops: Workshop[] }[] = [];
+  const content = curriculumDocument<Curriculum>();
+  const domains: Workshop[][] = [];
   for (const name of SYSTEMS_DOMAINS) {
-    const global = `SYSTEMS_${name.toUpperCase()}`;
-    if (!systemsDomainSources(name).every((file) => fs.existsSync(path.join(root, file)))) {
+    if (!Array.isArray(content.workshops[name]) || !Array.isArray(content.cores[name])) {
       assert(
         partial,
         `Missing final domain snapshot: ${name}. Use --partial only while authoring.`,
       );
       continue;
     }
-    loadSystemsDomain(ctx, name);
-    domains.push(ctx.window[global] as { workshops: Workshop[] });
+    domains.push(content.workshops[name]);
   }
-  const w = ctx.window;
-  const exercises = createExerciseCatalog(exerciseGroups(w)).exercises as Exercise[];
-  w.TallerLab = { getExercises: () => exercises, exportState: () => ({ version: 1, records: {} }) };
-  runSource(ctx, ADAPTER, { minify: true });
-  const workshops = domains.flatMap((d) => d.workshops);
+  const exercises = createExerciseCatalog(exerciseGroups(content)).exercises as Exercise[];
+  const kit = projectKit({
+    getExercises: () => exercises,
+    exportState: () => ({ version: 1, records: {} }),
+  });
+  const workshops = domains.flat();
   if (!partial) {
     assert.equal(workshops.length, 25);
     assert.equal(exercises.length, 274);
   }
-  real = { ctx, workshops, exercises };
+  real = { kit, workshops, exercises };
   report.workshops = workshops.length;
   report.exerciseRegistry = exercises.length;
 });
@@ -584,7 +578,7 @@ if (catalog) {
             (e) => e.id === workshop.code[language],
           );
           assert(item, workshop.code[language]);
-          const kit: Kit = projectKit(catalog.ctx).files(workshop, language, {
+          const kit: Kit = catalog.kit.files(workshop, language, {
             solution: true,
           });
           const executable: string =
@@ -597,7 +591,7 @@ if (catalog) {
           );
           const restored = roundtrip(
             kit,
-            projectKit(catalog.ctx).archive(workshop, language, { solution: true }),
+            catalog.kit.archive(workshop, language, { solution: true }),
           );
           assert.equal(restored.size, 5);
           prepared.push({
