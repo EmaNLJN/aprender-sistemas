@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import { sessionStore } from '../../../entities/session';
-import { ProgressSyncContext } from '../../../features/progress-sync';
-import { SignOutProgressContext, type SignOutProgress } from '../../../features/sign-in';
+import { ProgressSyncContext, type ProgressSyncState } from '../../../features/progress-sync';
+import {
+  OtherAccountExitContext,
+  SignOutProgressContext,
+  type SignOutProgress,
+} from '../../../features/sign-in';
 import { ApiClientContext, createApiClient } from '../../../shared/api/http';
 import { apiErrorBodyFactory } from '../../../shared/api/http/api-error.factory';
 import AccountMenu from './AccountMenu';
@@ -32,7 +36,11 @@ beforeEach(() => {
 });
 afterEach(() => entryHost.remove());
 
-function renderMenu(logoutStatus = 204, headers?: Record<string, string>) {
+function renderMenu(
+  logoutStatus = 204,
+  headers?: Record<string, string>,
+  state: Partial<ProgressSyncState> = {},
+) {
   const events: string[] = [];
   let finishFlush: (outcome: Flushed) => void = () => undefined;
   const progress: SignOutProgress = {
@@ -47,16 +55,22 @@ function renderMenu(logoutStatus = 204, headers?: Record<string, string>) {
     fetch: async () => {
       events.push('logout');
       if (logoutStatus === 204) return new Response(null, { status: 204 });
-      return Response.json(apiErrorBodyFactory.build(), { status: logoutStatus, headers });
+      const code = logoutStatus === 409 ? 'account_mismatch' : undefined;
+      const body = code === undefined ? {} : { code, message: 'No se puede.' };
+      return Response.json(apiErrorBodyFactory.build(body), { status: logoutStatus, headers });
     },
     readCookies: () => 'XSRF-TOKEN=abc',
   });
   const reloadDocument = vi.fn<() => void>();
+  const leaveForOtherAccount = vi.fn<() => void>();
+  const { sync, store } = fakeProgressSync(state);
   render(
     <ApiClientContext value={client}>
       <SignOutProgressContext value={progress}>
-        <ProgressSyncContext value={fakeProgressSync().sync}>
-          <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
+        <ProgressSyncContext value={sync}>
+          <OtherAccountExitContext value={leaveForOtherAccount}>
+            <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
+          </OtherAccountExitContext>
         </ProgressSyncContext>
       </SignOutProgressContext>
     </ApiClientContext>,
@@ -66,7 +80,9 @@ function renderMenu(logoutStatus = 204, headers?: Record<string, string>) {
   const click = (name: string) => user.click(screen.getByRole('button', { name }));
   return {
     events,
+    store,
     reloadDocument,
+    leaveForOtherAccount,
     entry,
     click,
     open: () => user.click(entry()),
@@ -212,6 +228,34 @@ describe('the question of «Salir» when it interrupts', () => {
     await act(async () => heading().closest('dialog')!.close());
 
     expect(field).toHaveFocus();
+  });
+});
+
+describe('a «Salir» that ends with another account', () => {
+  async function failWithMismatch(state: Partial<ProgressSyncState> = {}) {
+    const menu = renderMenu(409, undefined, state);
+    await leaveAndClose(menu);
+    return menu;
+  }
+
+  it('does not open «Tu cuenta» over the dialog of the other account', async () => {
+    const menu = await failWithMismatch();
+    act(() => menu.store.setState({ accountMismatch: { lostOnReload: 0 } }));
+
+    await menu.finishFlush({ kind: 'sent' });
+
+    expect(account()).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('reloads by the exit of the document when the close itself finds out', async () => {
+    const menu = await failWithMismatch();
+    await menu.finishFlush({ kind: 'sent' });
+
+    await menu.click('Recargar');
+
+    expect(menu.leaveForOtherAccount).toHaveBeenCalledOnce();
+    expect(menu.reloadDocument).not.toHaveBeenCalled();
   });
 });
 

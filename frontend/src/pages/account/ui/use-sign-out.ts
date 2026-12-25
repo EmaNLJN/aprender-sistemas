@@ -187,8 +187,10 @@ const useSignOut = ({
       focusAfterStaying();
       return;
     }
-    const description = describeFailure(outcome.failure, []);
     setPhase(null);
+    // The dialog of the other account is already on screen: «Tu cuenta» does not come back over it.
+    if (isWithAnotherAccount(sync)) return;
+    const description = describeFailure(outcome.failure, []);
     setFailure(description);
     onFailed();
     if (description.retryAfterSeconds !== null) countdown.start(description.retryAfterSeconds);

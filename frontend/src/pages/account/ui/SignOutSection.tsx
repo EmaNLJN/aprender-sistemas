@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { useProgressSync, type ProgressSync } from '../../../features/progress-sync';
-import { signOutFailureMessages, type SignOutPhase } from '../../../features/sign-in';
+import {
+  signOutFailureMessages,
+  useOtherAccountExit,
+  type SignOutPhase,
+} from '../../../features/sign-in';
 import { ServerError, type FailureDescription } from '../../../shared/ui/form';
 import { useSignOutContext } from '../model/sign-out-context';
 import { SENDING_CHANGES } from './account-texts';
@@ -25,8 +29,9 @@ function buttonLabel(phase: SignOutPhase | null, failure: FailureDescription | n
 
 const SignOutSection = () => {
   const sync = useProgressSync();
-  const { phase, failure, waiting, buttonRef, leave, forgetFailure, reloadDocument } =
-    useSignOutContext();
+  const { phase, failure, waiting, buttonRef, leave, forgetFailure } = useSignOutContext();
+  // «Salir» only offers to reload when the session is of another account.
+  const leaveForOtherAccount = useOtherAccountExit();
   // A failure is told once: it goes with «Tu cuenta», as it did when it lived in here.
   useEffect(() => forgetFailure, [forgetFailure]);
   const offerReload = failure?.offerReload === true;
@@ -36,7 +41,7 @@ const SignOutSection = () => {
       <p className="form-hint">{sync === null ? SAVED_NOTE : <SignOutNote sync={sync} />}</p>
       <ServerError messages={failure === null ? [] : signOutFailureMessages(failure)} takeFocus>
         {offerReload ? (
-          <button className="button secondary" type="button" onClick={reloadDocument}>
+          <button className="button secondary" type="button" onClick={leaveForOtherAccount}>
             Recargar
           </button>
         ) : null}
