@@ -182,3 +182,74 @@ describe('a key typed while the other tab settles what it had sent', () => {
     expect(typing.network.calls.sends.at(-1)?.operations).toMatchObject([{ text: 'hola' }]);
   });
 });
+
+describe('«Borrar todo» in another tab of the browser', () => {
+  async function twoTabs() {
+    const clock = fakeScheduler();
+    const server = createSyncServer(clock.scheduler.now);
+    const engines: ProgressSyncEngine[] = [];
+    const browser = replicatedStorage(
+      2,
+      (tab) => engines[tab]?.onSpaceChanged(),
+      (arrive) => clock.scheduler.setTimeout(arrive, 5),
+    );
+    const open = async (tab: number) => {
+      const link = connectTo(server, clock.scheduler);
+      const local = fakeStores();
+      const fill = countingFill();
+      const engine = createProgressSync({
+        transport: link.transport,
+        stores: local.stores,
+        scheduler: clock.scheduler,
+        randomFill: (bytes) => {
+          fill(bytes);
+          bytes[0] = tab + 1;
+          return bytes;
+        },
+      });
+      engines[tab] = engine;
+      await engine.boot(bootOptions({}, browser.view(tab)).options);
+      engine.start();
+      await clock.advance(100);
+      return { engine, link, local };
+    };
+    const here = await open(0);
+    const there = await open(1);
+    const eraseThere = async () => {
+      await there.engine.exclusive(
+        'reset',
+        async () => {
+          server.reset();
+          there.engine.beginOwnReset();
+          await there.engine.afterOwnReset();
+        },
+        () => undefined,
+      );
+      await clock.advance(1_000);
+    };
+    return { clock, here, there, eraseThere };
+  }
+
+  it('is told as a change of epoch, without anything set aside when nothing was waiting', async () => {
+    const { clock, here, there, eraseThere } = await twoTabs();
+    const erasedAt = new Date(clock.scheduler.now()).toISOString();
+    await eraseThere();
+    expect(here.engine.state.getState().epochChange).toEqual({
+      resetAt: erasedAt,
+      ownReset: false,
+      copy: null,
+    });
+    expect(there.engine.state.getState().epochChange).toBeNull();
+  });
+
+  it('is told too to a tab whose changes had not left', async () => {
+    const { clock, here, eraseThere } = await twoTabs();
+    here.link.network.online = false;
+    here.local.edit('route', (route) => {
+      route.completed.push('rust-1-1');
+    });
+    await clock.advance(3_000);
+    await eraseThere();
+    expect(here.engine.state.getState().epochChange).toMatchObject({ ownReset: false });
+  });
+});
