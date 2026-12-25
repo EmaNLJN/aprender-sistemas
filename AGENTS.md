@@ -3,12 +3,10 @@
 ## Proyecto
 
 Taller educativo en español con ejercicios de Rust/Go y simulaciones de Sistemas.
-La interfaz migra por funcionalidades a **React con TypeScript/TSX**; Vite construye
+La interfaz es una sola raíz de **React con TypeScript/TSX**, con un router propio; Vite construye
 el HTML y Nginx lo sirve; Nginx también pasa `/api/` a la API Laravel de `backend/api/` (ADR 0004), que
 da el contenido a quien tiene sesión. El código del alumno se compila y
 se ejecuta en el sandbox propio, por `/api/runs` (ADR 0005, A4).
-Todas las vistas ya están migradas, cada una con su adaptador legacy temporal; el shell
-(`frontend/app.js`) es lo que falta.
 
 ## Organización
 
@@ -28,8 +26,7 @@ Todas las vistas ya están migradas, cada una con su adaptador legacy temporal; 
 
 El repositorio se reparte en `frontend/` (la web), `backend/` (`api/` y `executor/`) y `docker/`
 (Compose y Nginx), según el ADR 0007; `content/`, `tools/`, `qa/`, `build/` y `dist/` quedan en
-la raíz. `frontend/` conserva sólo una fuente legacy que falta migrar a React: `app.js`, el shell.
-El resto vive en `frontend/src/` por capas FSD (`app`, `pages`, `features`, `entities`,
+la raíz. El front vive en `frontend/src/` por capas FSD (`app`, `pages`, `features`, `entities`,
 `shared`); el mapa está en `docs/architecture.md`. `qa/` reúne verificaciones e investigación; `docs/` contiene reglas
 específicas de desarrollo; `.agents/skills/` contiene las skills del proyecto.
 `specs/` guarda las hojas de ruta y las specs de Spec Kit, y `.specify/`, su constitución,
@@ -67,7 +64,7 @@ Para la verificación habitual, `npm run build` regenera todos los assets y
 `npm test` ejecuta la suite local completa. `npm run lint` ejecuta ESLint;
 `npm run format:check` comprueba formato sin editar. `npm run format` aplica
 Prettier a todo el código propio; `.prettierignore` excluye skills importadas,
-salidas generadas, Markdown y el shell `frontend/src/index.html`.
+salidas generadas, Markdown y el documento `frontend/src/index.html`.
 
 Las pruebas del front siguen el [ADR 0008](docs/adr/0008-pruebas-del-front.md): Vitest prueba la
 lógica y los componentes (`npm run test:unit`, que `npm test` también corre) y Playwright, la red de
@@ -75,7 +72,7 @@ punta a punta contra el `dist/index.html` construido (`npm run test:e2e` despué
 con el navegador que baja `npm run test:e2e:install`; no forma parte de `npm test`, porque la imagen
 web no tiene navegador).
 
-Vite empaqueta React, las fuentes legacy y los estilos en un solo módulo y una sola hoja de
+Vite empaqueta la aplicación y los estilos en un solo módulo y una sola hoja de
 `dist/assets/`, que enlaza `dist/index.html`. El HTML no lleva código en línea y no funciona con
 `file://`: lo sirve Nginx, que pone el nonce de la política (ADR 0009). El currículo
 no sale en el build: llega de la API, y el navegador guarda la última copia en IndexedDB.
@@ -157,9 +154,8 @@ real es `STACK_BASE_URL=<url> npx playwright test --config qa/e2e/stack.config.t
 - Escribí el código nuevo de la aplicación en **TypeScript como ES modules**: `.ts`
   para lógica y datos, `.tsx` para React, y siempre `export`/`import`. No agregues
   `module.exports` ni `require()` en fuentes nuevas.
-- Migrá JavaScript por funcionalidades; `allowJs` admite el legacy sin convertirlo
-  en bloque. No uses `.mjs` ni `.cjs` cuando el archivo pueda ser TypeScript: los
-  checks de `qa/` y las configuraciones ya son `.ts` ejecutados por Node 24.
+- No uses `.js`, `.mjs` ni `.cjs` cuando el archivo pueda ser TypeScript: los checks de `qa/`
+  y las configuraciones ya son `.ts` ejecutados por Node 24.
 - En archivos de componentes, hooks, contextos o providers con una única abstracción
   principal, declarala como `const` con nombre, hacé coincidir archivo e identificador
   y escribí `export default Nombre` al final. Conservá ese nombre en el import.
@@ -191,10 +187,10 @@ import {filterConcepts} from './filter-concepts';
   primitivas, tipos mapeados o condicionales. No conviertas declaraciones
   existentes sólo por estilo; la elección debe expresar una diferencia útil.
 
-- La interfaz nueva usa **React con TypeScript/TSX** y **Vite**. `frontend/src/app/` contiene
-  la entrada y los adaptadores `window.Taller*` (`frontend/src/app/legacy/`); cada vista migrada
-  es un slice de `frontend/src/pages/` (Atlas es el primero). Conservá un adaptador pequeño en
-  `frontend/src/app/legacy/` cuando una vista legacy todavía dependa de `window.Taller*`.
+- La interfaz usa **React con TypeScript/TSX** y **Vite**. `frontend/src/app/` contiene la entrada,
+  el arranque, la raíz, el shell y el router; cada vista es un slice de `frontend/src/pages/`, y
+  `frontend/src/app/routes/page-entries.tsx` le pasa por props el contenido y los motores. Nada se
+  comunica por `window`.
 - Aplicá Feature-Sliced Design de forma incremental: empezá por `app`, `pages` y
   `shared`, y creá slices en `features` o `entities` sólo cuando exista una
   responsabilidad de negocio estable y reutilizada. Cada slice expone una API

@@ -1,5 +1,7 @@
 # Contrato F10b · La raíz única, el shell y el router
 
+> **Implementado el 2026-12-25 con los ajustes de [`plan-f10b-al-dia.md`](../plan-f10b-al-dia.md):** las firmas de su §3 y los nombres de prueba de `f10a-check-correspondence.md` son los vigentes. `seams-guard` ya no mira `frontend/*.js`: ESLint y `tsc` tampoco admiten JavaScript en el front.
+
 Las interfaces públicas que F10b crea o cambia, con sus firmas exactas, y lo que reemplaza a cada `window.*`. El detalle de cada tarea está en [plan-f10b.md](../plan-f10b.md), y las decisiones, en [research-f10b.md](../research-f10b.md).
 
 **Contra qué se escribe.** Contra el router propio sobre `url-grammar`, la opción por omisión de FR-010. Si el spike de F10a eligió una librería, cambian sólo §3 y las piezas que nombra plan-f10b.md, «Si gana una librería».

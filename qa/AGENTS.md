@@ -5,18 +5,12 @@ del repositorio. Los checks son TypeScript (`qa/*-check.ts`) que Node 24 ejecuta
 directamente; usan `node:assert`, contextos VM y `qa/lib/`, sin framework de pruebas. Las pruebas
 nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del front».
 
-- `qa/lib/sources.ts` empaqueta en memoria con esbuild cualquier fuente del navegador
-  (JS o TS, con imports) y la ejecuta en un contexto VM con globals falsos
-  (`runSource`), o la importa como módulo (`importModule`). Cargá siempre las fuentes
-  por ahí: así los checks no dependen del formato ni de la ubicación del archivo.
-  `runModuleEntry` evalúa una entrada como módulo en el contexto VM y devuelve sus exportaciones, y
-  `bundleApp(path, { withoutStartCall: true })` empaqueta el arranque sin su `startApp(…);` (un plugin de
-  esbuild la saca donde esté) para probar que evaluar no arranca, y `expose` deja en
-  `globalThis.__QA_EXPOSED__` lo que exportan otros módulos del mismo paquete, como `appProgressBackup`. Con `withContent`, la fuente
-  arranca con el contenido ya publicado por `qa/lib/publish-content-fixture.ts`, como lo deja la
-  compuerta. `qa/lib/legacy-sources.ts` da `loadAppShell` (las exportaciones de `app.js`,
-  sin arrancar) y `loadLab` (evalúa `lab-api.ts`, la parte del laboratorio que no dibuja, lo publica como
-  `TallerLab` y llama `init()`).
+- `qa/lib/sources.ts` empaqueta en memoria con esbuild cualquier módulo del navegador y lo importa
+  (`importModule`), o evalúa una entrada en un contexto VM con globals falsos y devuelve sus
+  exportaciones (`runModuleEntry`). Cargá siempre las fuentes por ahí.
+- `qa/lib/app-modules.ts` da lo que varios checks piden de la aplicación: los dos motores, los modelos
+  de Sistemas y el laboratorio (`loadLab`, con el contenido que se le pase). Si se mueve un archivo,
+  cambiá su ruta ahí y no en cada check.
 - Los checks importan archivos de `qa/` con extensión `.ts` explícita y sólo usan
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
@@ -25,16 +19,11 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   `backend/` o `docker/`, revisan archivos de operación o necesitan la CLI de `openssl` o de `git`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
   `backend/` en su contexto, así que corre sólo los web, con `QA_CHECKS=web`. Un check nuevo que lea
   algo fuera del contexto de esa imagen, o use una CLI que `node:24-alpine` no trae, va al grupo de operación.
-- `qa/lib/legacy-sources.ts` concentra las rutas y el orden de carga de las fuentes
-  del navegador; al mover o portar un archivo, cambiá su ruta ahí y no en cada check.
-- Los catálogos se publican desde el contenido que carga la compuerta de arranque: `build/curriculum.json`,
-  que `tools/content/` genera a partir de `content/`. Los checks y la red E2E lo sirven con una API simulada
-  (`qa/lib/content-server.ts` y el doble de `qa/e2e/fixtures/api-double.ts`). `npm test` lo regenera por `pretypecheck`; antes de un check suelto, después
-  de editar `content/`, corré `npm run curriculum`.
-- `tools/content/dump-globals.ts` es el oráculo de equivalencia. Vuelca en JSON canónico lo que
-  publican los adaptadores, los modelos de Sistemas y el Atlas. `qa/dist-content-check.ts`
-  evalúa el `dist/` construido con la API simulada (la sesión y los 17 recursos) y exige que sus globals
-  sean los del oráculo y que cada porción tenga la huella del generador. Un refactor puro deja el oráculo idéntico.
+- Los checks leen el currículo de `build/curriculum.json` (`qa/lib/content-document.ts`), que
+  `tools/content/` genera a partir de `content/`; la red E2E lo sirve por porciones con el doble de
+  `qa/e2e/fixtures/api-double.ts`. `npm test` lo regenera por `pretypecheck`; antes de un check suelto,
+  después de editar `content/`, corré `npm run curriculum`. Un refactor puro del generador deja ese
+  archivo con los mismos bytes.
 
 ## TDD para cambios de comportamiento
 
@@ -71,19 +60,19 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 
 | Cambio | Comprobaciones locales |
 | --- | --- |
-| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`, `node qa/dist-content-check.ts`, `node qa/load-order-check.ts` (lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`) y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
-| Arranque, compuerta del contenido, adaptadores `window.Taller*` o navegación por vistas | `node qa/boot-check.ts`; los E2E de `qa/e2e/specs/content-gate.spec.ts`, `content-api.spec.ts` y `session-stage.spec.ts`; con `npm run test:unit`, las specs de las etapas en `frontend/src/app/boot/` y las de la fuente y la copia en `frontend/src/shared/api/content/`. Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
+| Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`; con `npm run test:unit`, `app/main-entry.spec.ts` (el orden de las hojas) y las specs de `app/boot`; y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
+| Arranque, compuerta del contenido, shell, router o navegación por vistas | Con `npm run test:unit`, las specs de `app/boot`, `app/root`, `app/router`, `app/routes`, `app/shell` y `shared/api/content`; los E2E `boot-order`, `content-gate`, `content-api`, `session-stage`, `shell-*`, `views`, `url-contract` y `reload` (`.spec.ts`). Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
 | Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `features/confirm-password`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password`, `access-hygiene`, `account-password`, `account-data` y `account-hygiene` (`.spec.ts`) |
 | Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-dialog.spec.tsx`; los E2E `admin-entry`, `admin-accounts`, `admin-invitations`, `admin-layout` y `admin-results-layout` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` |
-| Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `npm run curriculum && node tools/content/dump-globals.ts .` da los mismos bytes antes y después |
-| Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y el oráculo de la fila anterior |
+| Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `build/curriculum.json` tiene los mismos bytes antes y después |
+| Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y la comparación de la fila anterior |
 | Ejercicios o contratos de revisión | `node qa/content-check.ts` y `npm run test:unit -- features/run-exercise entities/exercise` |
-| Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts`, `node qa/app-shell-check.ts` y, con `npm run test:unit`, las specs de `features/progress-backup`, `app/progress-backup` y `pages/route`; los E2E `route-steps.spec.ts`, `route-lesson.spec.ts`, `route-timer.spec.ts`, `route-progress.spec.ts` y `route-kept-state.spec.ts`; para la Biblioteca, `qa/e2e/specs/library.spec.ts` y las specs de `pages/library` |
+| Recorrido, biblioteca o respaldo global | `node qa/guide-content-check.ts` y, con `npm run test:unit`, las specs de `features/progress-backup`, `app/progress-backup`, `entities/guide` y `pages/route`; los E2E `route-steps.spec.ts`, `route-lesson.spec.ts`, `route-timer.spec.ts`, `route-progress.spec.ts` y `route-kept-state.spec.ts`; para la Biblioteca, `qa/e2e/specs/library.spec.ts` y las specs de `pages/library` |
 | Lectura, respaldo o avisos de carga del progreso | `node qa/versioned-storage-check.ts` (incluida la regla de dos pestañas: el elemento que una quitó vuelve al guardar la otra, ADR 0003, decisión 9) y el check del almacén afectado |
-| Método, importar, exportar o «Borrar todo» (F8) | con `npm run test:unit`, las specs de `pages/method`, `app/progress-backup` y `features/progress-backup`; `node qa/boot-check.ts` (los tres pedidos van antes del borrado local) y los E2E `method-*.spec.ts` |
-| Sincronización del progreso, espacio de la cuenta, avisos o «Salir» (D1c, F11d y F13) | Con `npm run test:unit`, las specs de `features/progress-sync`, `app/progress-sync`, `app/progress-backup`, `app/account`, `features/sign-in` y `pages/account`; `node qa/boot-check.ts`, `node qa/merge-fixture-check.ts` y `node qa/import-cases-check.ts`; los E2E `progress-*`, `sync-*`, `shared-computer` y `account` (`.spec.ts`). Contra el stack, `npm run api:sync:check` y `npm run api:import:check` |
-| Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, entre las fuentes legacy y `app/`, ningún valor de los cuatro índices fuera de su dueño (R4; el armado de `app/progress-backup/` y el de `app/progress-sync/` también pueden) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
+| Método, importar, exportar o «Borrar todo» (F8) | con `npm run test:unit`, las specs de `pages/method`, `app/progress-backup` y `features/progress-backup`, y los E2E `method-*.spec.ts` (los tres pedidos van antes del borrado local) |
+| Sincronización del progreso, espacio de la cuenta, avisos o «Salir» (D1c, F11d y F13) | Con `npm run test:unit`, las specs de `features/progress-sync`, `app/progress-sync`, `app/progress-backup`, `app/account`, `features/sign-in` y `pages/account`; `node qa/merge-fixture-check.ts` y `node qa/import-cases-check.ts`; los E2E `progress-*`, `sync-*`, `shared-computer` y `account` (`.spec.ts`). Contra el stack, `npm run api:sync:check` y `npm run api:import:check` |
+| Almacenes, motores o quién importa sus singletons | `node qa/seams-guard-check.ts`: cada clave del progreso en un solo archivo, `openVersionedStore` sólo en los cuatro dueños, ninguna fábrica importada y, en `app/`, ningún valor de los cuatro índices fuera de sus dueños (R4: `shell/shell-state.ts`, `lab/lab-api.ts`, `routes/page-engines.ts` y los armados de `progress-backup/` y `progress-sync/`) y ningún import profundo de un slice, sino su índice o una entrada sin estado (R6). Por debajo de `app/`, nada importa el JSON del currículo ni `getContent()` (R5). Las specs de cada almacén y motor (`npm run test:unit`) prueban la suscripción |
 | Enlaces entre vistas: la gramática de URL y los puentes como datos | Con `npm run test:unit`, las specs de la gramática (`shared/config/url-grammar.spec.ts`) y de los puentes (`entities/campaign/model/mission-bridge.spec.ts` y `entities/systems-workshop/model/workshop-bridge.spec.ts`, con sus entradas `bridge.spec.ts`). |
 | Evidencia de aprobación | `node qa/exercise-evidence-check.ts` y, para el veredicto de una ejecución del servidor, `run-verdict.spec.ts` y `run-decisions.spec.ts` (`npm run test:unit -- features/run-exercise`) |
 | Atlas | `node qa/atlas-check.ts` |
@@ -144,8 +133,7 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
 - **La API la simula un doble** (`qa/e2e/fixtures/api-double.ts`), un fixture automático que por omisión
   responde con la sesión de un estudiante y las 17 porciones del contenido. `test.use({ sessionAccount })` cambia la cuenta (`null`: sin
   sesión), y `api.on` y `api.reply` fijan las respuestas de una ruta. Un pedido a `/api` sin respuesta en
-  el doble hace fallar el test. `boot-check` y `dist-content-check` responden la sesión y las
-  porciones desde `qa/lib/content-server.ts`, que separa `sessionRequests` de `requests`.
+  el doble hace fallar el test.
 - **Ninguna prueba toca un servicio público.** `/api/runs` se simula sobre el doble de la API
   (`qa/e2e/fixtures/compiler-double.ts`), y un pedido fuera del servidor de pruebas hace fallar el test. Una excepción de la
   página o un `console.error` también lo hacen fallar, salvo lo que figure en la lista blanca de
@@ -173,25 +161,15 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   cuatro claves de `localStorage` y dos exportaciones). Fijan la compatibilidad del
   formato v1: arrancar con ellas no escribe, no respalda ni avisa, y sus secciones se
   importan sin pérdida. Están congeladas: nunca las regeneres ni las edites.
-- Desde D1c, `StorageControl.seed` de los E2E y `bootApp` de `boot-check` siembran el progreso en el
-  espacio de la cuenta, y `writes()` y `snapshot()` devuelven sus claves con el nombre v1. Lo que se diga
+- Desde D1c, `StorageControl.seed` de los E2E siembra el progreso en el espacio de la cuenta, y `writes()` y `snapshot()` devuelven sus claves con el nombre v1. Lo que se diga
   de las claves v1 reales se prueba con `seedRaw`, `rawWrites` y `rawSnapshot`.
 - `qa/fixtures/explorer-kinds-a179d03.json` es la clasificación de los 274 ejercicios que daban
   las dos expresiones regulares de los exploradores en `a179d03`. El mapa explícito tiene que
   coincidir con ella; está congelada.
-- `app-shell-check` y las specs de `pages/lab` y `pages/route` caracterizan el comportamiento actual,
+- Las E2E de `shell-*` y `boot-order` y las specs de `pages/lab` y `pages/route` caracterizan el comportamiento actual,
   incluidos defectos conocidos con `KNOWN DEFECT` en el nombre de la prueba. Al corregir uno,
   cambiá su escenario en el mismo commit TDD: primero la prueba nueva que falla,
   después la corrección.
-- `qa/lib/app-adapters.ts` lista los métodos de cada `window.Taller*` que consume
-  `frontend/app.js` (desde F2, `TallerLab` incluye `init`; desde F6, `TallerCampaignEngine` también, y `TallerCampaign` no): los fakes de `app-shell-check` salen de esa lista y `boot-check`, que
-  empaqueta `frontend/src/app/main.tsx` sobre el DOM falso de `qa/lib/fake-dom.ts` y le sirve el
-  contenido con `qa/lib/content-server.ts`, exige que los adaptadores reales los publiquen, que todas
-  las vistas y «Borrar todo» funcionen, y que la compuerta espere el contenido, muestre la carga y
-  avise si falla (FR-020). Su arnés corre los temporizadores por vencimiento.
-- `load-order-check` lee la secuencia de etapas de `main.tsx` y la cadena de `legacy-views.ts`, y
-  declara qué fuente legacy debe evaluarse antes que otra y por qué. Al mover o portar un archivo, actualizá su ruta en la tabla sin relajar la
-  restricción.
 
 Los checks locales prueban estructura y comportamiento JavaScript. No prueban
 por sí solos que las soluciones Rust/Go compilen ni que la interfaz funcione

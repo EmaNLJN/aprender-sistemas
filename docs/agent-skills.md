@@ -167,9 +167,7 @@ Consultado el 2026-10-03 en la documentación oficial de Claude Code
 
 - Leé sólo el SKILL.md pertinente y las referencias necesarias; conservá las
   fuentes importadas y sus atribuciones al actualizarlas.
-- React con TypeScript/TSX y Vite es la arquitectura vigente. Atlas ya está
-  migrado; las reglas específicas de React aplican a módulos migrados o nuevos y
-  el JavaScript legacy se convierte incrementalmente.
+- React con TypeScript/TSX y Vite es la arquitectura vigente de todo el front.
 - Aplicá reglas de cliente pertinentes. Next.js, Server Components, SSR, SWR o
   TypeScript son decisiones separadas, no dependencias obligatorias de estas skills.
   Verificá la versión de React antes de aplicar reglas de React 19.
