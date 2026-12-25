@@ -12,6 +12,7 @@ import '../pages/systems/ui/systems.css';
 import '../shared/ui/form/form.css';
 import '../entities/privacy-notice/ui/privacy-notice.css';
 import '../features/sign-in/ui/access.css';
+import '../features/progress-sync/ui/sync.css';
 import '../pages/account/ui/account.css';
 import '../pages/admin/ui/admin.css';
 
