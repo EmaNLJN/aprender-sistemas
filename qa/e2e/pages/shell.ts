@@ -34,6 +34,9 @@ export class ShellPage {
   readonly contentAlert: Locator;
   readonly contentFailure: Locator;
   readonly retryButton: Locator;
+  readonly syncNotices: Locator;
+  readonly syncParagraphs: Locator;
+  readonly accountChangedDialog: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -44,6 +47,14 @@ export class ShellPage {
     this.contentFailure = page.locator('#main [data-content-gate="failed"]');
     this.contentAlert = page.getByRole('alert');
     this.retryButton = page.getByRole('button', { name: 'Reintentar' });
+    // No role, so that it is not one more status region: the id is its contract.
+    this.syncNotices = page.locator('#sync-notices');
+    this.syncParagraphs = this.syncNotices.locator('.sync-notice p');
+    this.accountChangedDialog = page.getByRole('alertdialog', { name: 'Cambiaste de cuenta' });
+  }
+
+  syncButton(name: string): Locator {
+    return this.syncNotices.getByRole('button', { name, exact: true });
   }
 
   async goto(url: string): Promise<void> {
