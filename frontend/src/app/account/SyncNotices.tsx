@@ -12,6 +12,7 @@ import { downloadJsonFile } from '../../shared/lib/download-file';
 import { useGuardedSubmit } from '../../shared/ui/form';
 import { browserEnvironment } from '../progress-sync/app-progress-sync';
 import { readRememberedAccount } from '../progress-sync/remembered-account';
+import useNoticeFocus from './use-notice-focus';
 
 interface SyncNoticesProps {
   readonly sync: ProgressSync;
@@ -42,6 +43,7 @@ const SyncNotices = ({
   reloadLeavingAccount,
 }: SyncNoticesProps) => {
   const [left, setLeft] = useState<Left | null>(null);
+  useNoticeFocus(noticeHost);
 
   const leaveForTheOtherAccount = (): void => {
     const { mode, lostOnUnload, accountMismatch } = sync.state.getState();

@@ -125,3 +125,53 @@ describe('the notices of the synchronization', () => {
     expect(leave).not.toHaveBeenCalled();
   });
 });
+
+describe('the focus when a notice leaves', () => {
+  async function renderTwoNotices(initial: Partial<ProgressSyncState> = {}) {
+    const main = document.body.appendChild(document.createElement('main'));
+    main.id = 'main';
+    main.tabIndex = -1;
+    const view = renderNotices({ status: 'synced', unsentCount: 0, ...initial });
+    const report = async (state: Partial<ProgressSyncState>) => {
+      await act(async () => {
+        view.sync.state.setState(state);
+      });
+    };
+    return { ...view, main, report };
+  }
+
+  it('goes to the first button of the notice that stays', async () => {
+    const { user } = await renderTwoNotices({ status: 'signed-out', rejectedCount: 1 });
+    await user.click(button('Entendido'));
+    expect(button('Ingresar')).toHaveFocus();
+  });
+
+  it('goes to the content when no notice stays', async () => {
+    const { main, user } = await renderTwoNotices({ rejectedCount: 1 });
+    await user.click(button('Entendido'));
+    expect(main).toHaveFocus();
+  });
+
+  it('follows a notice that leaves by itself while it is being used', async () => {
+    const { main, report } = await renderTwoNotices({ status: 'signed-out' });
+    button('Ingresar').focus();
+    await report({ status: 'synced' });
+    expect(main).toHaveFocus();
+  });
+
+  it('stays where the student took it', async () => {
+    const { report } = await renderTwoNotices({ status: 'signed-out', rejectedCount: 1 });
+    const elsewhere = document.body.appendChild(document.createElement('button'));
+    elsewhere.focus();
+    await report({ status: 'synced' });
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it('is not taken from the page after the student left the notice', async () => {
+    const { report } = await renderTwoNotices({ status: 'signed-out' });
+    button('Ingresar').focus();
+    await act(async () => button('Ingresar').blur());
+    await report({ status: 'synced' });
+    expect(document.body).toHaveFocus();
+  });
+});

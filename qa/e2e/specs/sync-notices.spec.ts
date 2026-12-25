@@ -321,6 +321,7 @@ test('refused changes add up in one notice until «Entendido», and stay in the 
   await expect(shell.syncParagraphs).toHaveText([refusedText(2)]);
   await shell.syncButton('Entendido').click();
   await expect(shell.syncNotices).toBeEmpty();
+  await expect(page.locator('#main')).toBeFocused();
   await expect(project.milestone(MILESTONES[0])).toBeChecked();
 });
 
@@ -421,9 +422,11 @@ for (const width of [320, 390]) {
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await expect(shell.syncParagraphs).toHaveCount(2);
+      await expect(shell.syncButton('Ingresar')).toBeFocused();
       await shell.syncButton('Entendido').focus();
       await page.keyboard.press('Space');
       await expect(shell.syncParagraphs).toHaveCount(1);
+      await expect(shell.syncButton('Ingresar')).toBeFocused();
 
       await page.emulateMedia({ media: 'print' });
       await expect(shell.syncNotices).toBeHidden();
