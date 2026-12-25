@@ -5,7 +5,12 @@ import {
   AccountStatusLine,
   ProgressSyncContext,
 } from '../../features/progress-sync';
-import { AccessGate, SignOutProgressContext, accessRequests } from '../../features/sign-in';
+import {
+  AccessGate,
+  SignOutProgressContext,
+  accessRequests,
+  requestSignIn,
+} from '../../features/sign-in';
 import { AccountMenu, ImportQuestionDialog, SharedComputerContext } from '../../pages/account';
 import { ApiClientContext, type ApiClient } from '../../shared/api/http';
 import { reloadDocument } from '../../shared/lib/reload-document';
@@ -15,16 +20,18 @@ import { createSignOutPort } from '../progress-sync/sign-out-port';
 import AdminDialog from './AdminDialog';
 import { appSharedComputer } from './shared-computer';
 import { setShellInert } from './shell-inertness';
+import SyncNotices from './SyncNotices';
 
 interface AccountRootProps {
   readonly client: ApiClient;
   readonly entryHost: HTMLElement;
   readonly statusHost: HTMLElement;
+  readonly noticeHost: HTMLElement;
 }
 
 const signOutPort = createSignOutPort();
 
-const AccountRoot = ({ client, entryHost, statusHost }: AccountRootProps) => {
+const AccountRoot = ({ client, entryHost, statusHost, noticeHost }: AccountRootProps) => {
   // The boot reads the token of a link only once: a link opened later needs a new document.
   useEffect(() => {
     const startAgainWithToken = (): void => {
@@ -54,6 +61,13 @@ const AccountRoot = ({ client, entryHost, statusHost }: AccountRootProps) => {
           <ImportQuestionDialog reloadDocument={reloadDocument} />
           {createPortal(<AccountStatusLine sync={progressSync} />, statusHost)}
           <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
+          <SyncNotices
+            sync={progressSync}
+            noticeHost={noticeHost}
+            requestSignIn={requestSignIn}
+            reloadDocument={reloadDocument}
+            reloadLeavingAccount={reloadLeavingAccount}
+          />
         </ApiClientContext>
       </ProgressSyncContext>
     </SignOutProgressContext>
