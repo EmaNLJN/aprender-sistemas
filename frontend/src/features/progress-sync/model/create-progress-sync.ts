@@ -1150,8 +1150,9 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     heal();
     const aside = setAside(madeBefore(copy.epoch, false), previous);
     if (moved || aside) {
+      // An erasure in another tab is told too, with or without something set aside.
       epochCopy = readEpochCopy(opened().space) ?? epochCopy;
-      if (epochCopy !== null) epochNotice(copy.resetAt);
+      epochNotice(copy.resetAt);
     }
     converge(moved);
     followQueue();

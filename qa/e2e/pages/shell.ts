@@ -36,6 +36,9 @@ export class ShellPage {
   readonly retryButton: Locator;
   readonly accountStatus: Locator;
   readonly mismatchDialog: Locator;
+  readonly syncNotices: Locator;
+  readonly syncParagraphs: Locator;
+  readonly accountChangedDialog: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -52,6 +55,14 @@ export class ShellPage {
       name: 'Esta pestaña quedó con otra cuenta',
       exact: true,
     });
+    // No role, so that it is not one more status region: the id is its contract.
+    this.syncNotices = page.locator('#sync-notices');
+    this.syncParagraphs = this.syncNotices.locator('.sync-notice p');
+    this.accountChangedDialog = page.getByRole('alertdialog', { name: 'Cambiaste de cuenta' });
+  }
+
+  syncButton(name: string): Locator {
+    return this.syncNotices.getByRole('button', { name, exact: true });
   }
 
   async goto(url: string): Promise<void> {

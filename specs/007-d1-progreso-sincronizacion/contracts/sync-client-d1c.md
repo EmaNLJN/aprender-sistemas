@@ -114,6 +114,8 @@ Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el es
 | `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En la memoria de la pestaña (`sessionStorage`) | `storageAvailable()` en `false`, sin aviso de carga |
 | `blocked` | Leer `localStorage` lanza, no entra un registro, o no hay sesión ni cuenta recordada | En la memoria de la pestaña | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
 
+**La época cambiada** (`epochChange`) se publica cuando lo que la cuenta tenía se borró desde otro lado: lo dice un 409 `epoch_mismatch`, una foto de una época más nueva o la copia que otra pestaña del mismo navegador dejó después de su «Borrar todo». `copy` es `null` si no se apartó nada sin enviar.
+
 **Lo aceptado** (`acceptedCount`) sólo crece, con las respuestas de `POST /api/sync` a este documento: cuenta los resultados `applied` y `duplicate`, no los `rejected`, `uuid_reused` ni `stale_content`. Con él F13 sabe que algo de lo que esperaba llegó: la cola vacía no alcanza, porque también la vacían un «Borrar todo» ajeno o un rechazo.
 
 **El desfase** (`clockSkewMs`) sale sólo de las respuestas de `POST /api/sync`: `sentAt − serverTime`, en milisegundos y con signo. Positivo es un reloj adelantado. `GET /api/progress` no lo mueve, así que el `serverTime` de la lectura no importa (research-d1c.md, R9).

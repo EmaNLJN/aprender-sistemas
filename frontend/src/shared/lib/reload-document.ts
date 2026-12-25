@@ -28,7 +28,7 @@ export function reloadDocument(): void {
 }
 
 // The next document of the workshop finds the changes of this one in the storage of the tab.
-function tabStorageAnswers(): boolean {
+export function tabStorageAnswers(): boolean {
   try {
     window.sessionStorage.getItem('');
     return true;

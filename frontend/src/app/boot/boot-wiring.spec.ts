@@ -82,7 +82,8 @@ async function loadBoot() {
   vi.resetModules();
   document.body.innerHTML =
     '<div id="account-entry"></div><div id="account-status"></div><div id="session-status"></div>' +
-    '<div id="content-copy-notice"></div><main id="main"></main><div id="account-root"></div>';
+    '<div id="content-copy-notice"></div><div id="sync-notices"></div><main id="main"></main>' +
+    '<div id="account-root"></div>';
   portionPaths = (await import('../../shared/api/content/portion-resources')).PORTION_RESOURCES;
   const account = await import('./account-stages');
   const { contentGate } = await import('./content-stage');

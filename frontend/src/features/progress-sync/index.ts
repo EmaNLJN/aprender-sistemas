@@ -40,6 +40,7 @@ export { default as AccountStatusLine } from './ui/AccountStatusLine';
 export { default as AccountChangedDialog } from './ui/AccountChangedDialog';
 export { default as AccountMismatchDialog } from './ui/AccountMismatchDialog';
 export { UNSENT_COPY_HINT } from './ui/unsent-copy-hint';
+export { default as SyncNoticeStrip } from './ui/SyncNoticeStrip';
 export type {
   AccountMismatch,
   EpochChange,
