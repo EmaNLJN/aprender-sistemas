@@ -1044,6 +1044,26 @@ describe('reloading to leave an account behind', () => {
   });
 });
 
+describe('what another account left in the memory of the tab', () => {
+  it.each(['browser', 'shared'])(
+    'goes when this one opens, unless it still waits to be sent (%s mode)',
+    async (mode) => {
+      const page = await newDocument();
+      const local = createMemoryStorage();
+      if (mode === 'shared') local.setItem('taller-v2-compartida:41', '1');
+      const tab = createMemoryStorage();
+      tab.setItem('taller-v2:7:copia', '{}');
+      tab.setItem('taller-v2:7:taller-learning-v1', 'a note of theirs');
+      tab.setItem('taller-v2:8:cola', QUEUED_NOTE);
+
+      await page.bootProgressSync(41, environmentWith(local, tab));
+
+      expect(keysWithPrefix(tab, 'taller-v2:7:')).toEqual([]);
+      expect(keysWithPrefix(tab, 'taller-v2:8:')).toEqual(['taller-v2:8:cola']);
+    },
+  );
+});
+
 describe('the remembered account of the browser', () => {
   it('is the one that booted in browser mode', async () => {
     const page = await newDocument();

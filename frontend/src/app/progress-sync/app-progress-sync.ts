@@ -271,6 +271,8 @@ function openAccountSpace(
   userId: number,
 ): { readonly mode: StorageMode; readonly tab: EnumerableStorage } {
   const tab = createTabStorage(environment.sessionStorage());
+  // The tab may have been of another account: a reload does not empty its memory.
+  sweepSpaces(tab, userId, environment.now());
   let mode = chooseMode(local, userId);
   if (mode === 'browser' && local !== null) {
     sweepSpaces(local, userId, environment.now());
