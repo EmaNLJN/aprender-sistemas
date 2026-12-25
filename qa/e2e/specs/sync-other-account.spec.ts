@@ -67,3 +67,25 @@ test.describe('another account signs in where a page asked to sign in, with chan
     await signInAsBetoAndLeave(page, shell);
   });
 });
+
+test('the same from «Ejecutar» in the lab, which is bundled apart', async ({
+  api,
+  shell,
+  lab,
+  storage,
+  page,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 401/, 'the session expired');
+  await storage.seedRaw({ [SHARED_MODE]: '1' });
+  await page.goto(urls.exercise('rust-01', 'code'));
+  await expect(lab.editor('rust')).toBeVisible();
+  api.account = null;
+  api.signInAccount = BETO;
+  api.on('POST /api/runs', () => EXPIRED);
+  await lab.writeDraft('rust', '// media hora de trabajo');
+  await expect(shell.syncParagraphs).toContainText('Tu sesión venció', { timeout: 10_000 });
+  await lab.runCode();
+
+  await signInAsBetoAndLeave(page, shell);
+});

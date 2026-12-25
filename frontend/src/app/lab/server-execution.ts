@@ -4,10 +4,10 @@ import { reauthenticate, requestSignIn } from '../../features/sign-in/requests';
 import { contentCopies, createHarnessHolder } from '../../shared/api/content';
 import { wait } from '../../shared/lib/wait';
 import { apiClient } from '../account/api-client';
-import { leaveForOtherAccount } from '../account/other-account-exit';
+import { takeOtherAccountExit } from '../account/other-account-exit-slot';
 
 function askToSignIn(accountId: number): void {
-  void reauthenticate(accountId, { requestSignIn, leaveForOtherAccount });
+  void reauthenticate(accountId, { requestSignIn, leaveForOtherAccount: takeOtherAccountExit });
 }
 
 export const labTransport = createApiRunsTransport({

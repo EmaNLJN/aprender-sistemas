@@ -11,8 +11,8 @@ vi.mock('../../features/sign-in/requests', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   requestSignIn: fakes.requestSignIn,
 }));
-vi.mock('../account/other-account-exit', () => ({
-  leaveForOtherAccount: fakes.leaveForOtherAccount,
+vi.mock('../account/other-account-exit-slot', () => ({
+  takeOtherAccountExit: fakes.leaveForOtherAccount,
 }));
 
 const { sessionStore } = await import('../../entities/session');

@@ -96,6 +96,11 @@ interface SyncNoticesProps {
 // Las páginas la reciben por `useOtherAccountExit()` (features/sign-in) y la pasan a `reauthenticate`.
 export function leaveForOtherAccount(): void;
 
+// app/account/other-account-exit-slot.ts: la misma salida para el laboratorio, que se empaqueta sin el
+// motor; la raíz de la cuenta la deja ahí al montarse.
+export function provideOtherAccountExit(leave: () => void): void;
+export function takeOtherAccountExit(): void;
+
 // app/legacy/watch-sync.ts, hasta que F10b lo mude a startTaller
 export function watchSync(shell: { notify(message: string): void; onModeChange(): void }): void;
 ```
