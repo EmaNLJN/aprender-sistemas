@@ -50,6 +50,7 @@ import {
   PHOTO_WAIT_WITHOUT_COPY_MS,
   PHOTO_WAIT_WITH_COPY_MS,
   REQUEST_TIMEOUT_MS,
+  SIGN_OUT_EXTRA_REQUESTS,
   SYNC_FORMAT,
 } from './sync-limits';
 import {
@@ -146,6 +147,7 @@ const INITIAL_STATE: ProgressSyncState = {
   lostOnUnload: 0,
   clockSkewMs: null,
   rejectedCount: 0,
+  acceptedCount: 0,
   accountMismatch: null,
   epochChange: null,
   importQuestion: null,
@@ -160,6 +162,11 @@ interface Projection {
   // Queued changes written over the stores before the rows, which win only where they are newer.
   readonly replayed?: readonly Operation[];
   readonly clocksOver?: (queued: PendingClocks) => PendingClocks;
+}
+
+// What the account holds now: a duplicate had arrived already.
+function countAccepted(results: SyncResponse['results']): number {
+  return results.filter(({ status }) => status === 'applied' || status === 'duplicate').length;
 }
 
 const asQueued = (queued: PendingClocks): PendingClocks => queued;
@@ -696,6 +703,8 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         return;
       case 'disabled':
         stop();
+        // A boot refused with it has nothing to correct: it reports no status at all.
+        if (state.getState().status !== null) patch({ status: 'signed-out' });
         return;
       default:
         patch({ status: 'error' });
@@ -783,10 +792,12 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
     });
     projectAnswer(response.changes, answered, refused);
     const rejectedCount = state.getState().rejectedCount + refused.length;
+    const acceptedCount = state.getState().acceptedCount + countAccepted(response.results);
     const status = unsentOperations().length === 0 ? 'synced' : 'pending';
     patch({
       clockSkewMs: sentAtMs - Date.parse(response.serverTime),
       rejectedCount,
+      acceptedCount,
       status,
     });
     if (status !== 'pending') return;
@@ -933,19 +944,36 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   // One request of «Salir», and whether it got anywhere: learning the epoch or the time of the
   // server sends nothing and is not giving up.
   async function flushOnce(): Promise<boolean> {
-    const before = unsentOperations().length;
+    const before = unsentOperations().map((operation) => operation.id);
     const knewEpoch = epochKnown;
     const askedTheTime = clock.jumped(currentOperations());
     await flush(false, true);
     const learnedEpoch = !knewEpoch && epochKnown;
-    return learnedEpoch || askedTheTime || unsentOperations().length < before;
+    return learnedEpoch || askedTheTime || anyLeft(before);
+  }
+
+  // By ids, not by how many: what is typed meanwhile joins the queue as the rest leaves it.
+  function anyLeft(ids: readonly string[]): boolean {
+    const waiting = new Set(unsentOperations().map((operation) => operation.id));
+    return ids.some((id) => !waiting.has(id));
+  }
+
+  function stillWaiting(ids: ReadonlySet<string>): boolean {
+    return unsentOperations().some((operation) => ids.has(operation.id));
   }
 
   async function flushNow(): Promise<FlushOutcome> {
     if (session === null) return { kind: 'sent' };
     if (await gaveUpOnItsWay()) return leftReason();
+    const asked = new Set(unsentOperations().map((operation) => operation.id));
+    let requestsAfterThem = 0;
     while (unsentOperations().length > 0) {
+      if (!stillWaiting(asked)) requestsAfterThem += 1;
       if (!canSend()) return leftReason();
+      // The server answers well: what is left is what went on being typed.
+      if (requestsAfterThem > SIGN_OUT_EXTRA_REQUESTS) {
+        return { kind: 'left', count: unsentOperations().length, reason: 'still-writing' };
+      }
       const progressed = await flushOnce();
       const { status } = state.getState();
       if ((status !== 'synced' && status !== 'pending') || !progressed) return leftReason();

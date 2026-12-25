@@ -1,12 +1,30 @@
-import type {
-  AreaName,
+import {
+  ImportRefusal,
+  type AreaName,
   ProgressBackup,
   ProgressImportPlan,
   ResetOutcome,
   ResetRefusal,
   ServerReset,
 } from '../../features/progress-backup';
-import { BUSY, IMPORTED, type ProgressSyncEngine } from '../../features/progress-sync';
+import {
+  BUSY,
+  IMPORTED,
+  UNSENT_FILE_FORMAT,
+  type ProgressSyncEngine,
+} from '../../features/progress-sync';
+import { isPlainObject } from '../../shared/lib/is-plain-object';
+
+const UNSENT_COPY =
+  'Ese archivo es una copia de cambios sin enviar: el taller no lo puede importar.';
+
+// It holds operations, not progress: the import would find nothing in it and say it went through.
+function refuseUnsentCopy(text: string): void {
+  const file: unknown = JSON.parse(text);
+  if (isPlainObject(file) && file.format === UNSENT_FILE_FORMAT) {
+    throw new ImportRefusal(UNSENT_COPY);
+  }
+}
 
 const BUSY_REFUSAL: ResetRefusal = {
   passwordMessages: [],
@@ -53,6 +71,7 @@ export function withProgressSync(backup: ProgressBackup, sync: SyncForBackup): P
   return {
     ...backup,
     planImport(text) {
+      refuseUnsentCopy(text);
       const plan = backup.planImport(text);
       texts.set(plan, text);
       return plan;

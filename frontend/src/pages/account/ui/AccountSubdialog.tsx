@@ -5,6 +5,8 @@ interface AccountSubdialogProps {
   readonly children: ReactNode;
   readonly busy?: boolean;
   readonly describedBy?: string;
+  // For a dialog that opens by itself: no key pressed on the way can then press one of its buttons.
+  readonly startOnTitle?: boolean;
   onClose(): void;
 }
 
@@ -13,14 +15,18 @@ const AccountSubdialog = ({
   children,
   busy = false,
   describedBy,
+  startOnTitle = false,
   onClose,
 }: AccountSubdialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
+  const startOnTitleRef = useRef(startOnTitle);
   useLayoutEffect(() => {
     const element = dialogRef.current;
     const opener = document.activeElement;
     if (element !== null && !element.open) element.showModal();
+    if (startOnTitleRef.current) titleRef.current?.focus();
     return () => {
       // A modal dialog keeps the rest inert: it closes before the opener can take the focus back.
       element?.close();
@@ -55,7 +61,9 @@ const AccountSubdialog = ({
     >
       <div className="dialog-content">
         <div className="dialog-top">
-          <h2 id={titleId}>{title}</h2>
+          <h2 ref={titleRef} id={titleId} tabIndex={startOnTitle ? -1 : undefined}>
+            {title}
+          </h2>
           <button
             type="button"
             className="close-dialog"

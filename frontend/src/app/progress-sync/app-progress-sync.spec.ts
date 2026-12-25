@@ -799,10 +799,73 @@ describe('«Salir», through the port of the account screens', () => {
     tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
     const { port } = await signingOut(local, tab);
 
-    await expect(port.flushNow()).resolves.toEqual({ kind: 'left', count: 1, reason: 'error' });
+    await expect(port.flushNow()).resolves.toEqual({
+      kind: 'left',
+      count: 1,
+      reason: 'error',
+      keepable: false,
+    });
     port.afterSignOut('keep');
 
     expect(keysWithPrefix(local, '')).toEqual(['taller-v2:41:cola']);
+  });
+
+  const IN_BROWSER = { 'taller-v2:41:cola': QUEUED_NOTE };
+  it.each([
+    ['the browser holds the queue', IN_BROWSER, false, true],
+    ['the shared computer is chosen', { 'taller-v2-compartida:41': '1' }, true, false],
+    ['the browser keeps nothing', null, true, false],
+    ['the tab has a queue of its own', IN_BROWSER, true, false],
+  ])('without the engine, when %s it says so', async (_name, stored, inTab, keepable) => {
+    const tab = createMemoryStorage();
+    if (inTab) tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const local = stored === null ? null : browserWith(stored);
+    const port = page.createSignOutPort(environmentWith(local, tab));
+
+    await expect(port.flushNow()).resolves.toMatchObject({ kind: 'left', keepable });
+  });
+
+  it.each([
+    ['in the browser', {}, true],
+    ['on a shared computer', { 'taller-v2-compartida:41': '1' }, false],
+  ])(
+    'with the engine %s, says whether what is left can be kept',
+    async (_name, stored, keepable) => {
+      Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+      const local = browserWith({ 'taller-v2:41:cola': QUEUED_NOTE, ...stored });
+      const tab = createMemoryStorage();
+      tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+      const { page, environment, port } = await signingOut(local, tab);
+      await page.bootProgressSync(41, environment);
+
+      await expect(port.flushNow()).resolves.toMatchObject({ kind: 'left', count: 1, keepable });
+    },
+  );
+
+  it.each([
+    ['refused', { rejectedCount: 1 }, { reason: 'rejected', count: 1 }],
+    [
+      'erased elsewhere',
+      { epochChange: { resetAt: null, ownReset: false, copy: { count: 2, persisted: true } } },
+      { reason: 'erased', count: 2 },
+    ],
+    ['all taken', { acceptedCount: 1 }, null],
+  ])('says what did not arrive when the engine sent and %s', async (_name, during, lost) => {
+    const local = browserWith({});
+    Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+    const { page, environment, port } = await signingOut(local);
+    await page.bootProgressSync(41, environment);
+    const sync = page.appProgressSync();
+    vi.spyOn(sync, 'flushNow').mockImplementation(async () => {
+      sync.state.setState(during);
+      return { kind: 'sent' };
+    });
+
+    await expect(port.flushNow()).resolves.toEqual(
+      lost === null ? { kind: 'sent' } : { kind: 'left', ...lost, keepable: false },
+    );
   });
 
   it('discards what the person discards, also without the engine', async () => {
@@ -835,6 +898,27 @@ describe('«Salir», through the port of the account screens', () => {
       port.forgetAccount();
 
       expect(keysWithPrefix(local, '')).toEqual(['taller-v2:7:cola']);
+    },
+  );
+
+  it.each(['with', 'without'])(
+    'discards its own and leaves the other account remembered, %s the engine running',
+    async (engine) => {
+      const local = browserWith({
+        'taller-v2:41:cola': QUEUED_NOTE,
+        'taller-v2:52:cola': QUEUED_NOTE,
+      });
+      Object.assign(window, { fetch: async () => Promise.reject(new TypeError('offline')) });
+      const { page, environment, port } = await signingOut(local);
+      if (engine === 'with') await page.bootProgressSync(41, environment);
+      // The other account signed in to this browser since.
+      local.setItem('taller-v2-cuenta', '52');
+
+      port.afterSignOut('discard');
+
+      expect(keysWithPrefix(local, 'taller-v2:41:')).toEqual([]);
+      expect(local.getItem('taller-v2:52:cola')).toBe(QUEUED_NOTE);
+      expect(local.getItem('taller-v2-cuenta')).toBe('52');
     },
   );
 

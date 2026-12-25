@@ -2,6 +2,7 @@ import { sessionStore } from '../../entities/session';
 import {
   createSpaceStorage,
   createTabStorage,
+  lostSince,
   queuedIds,
   type EnumerableStorage,
   type SpaceStorage,
@@ -11,6 +12,7 @@ import {
   appProgressSync,
   bootedProgressSync,
   browserEnvironment,
+  chooseMode,
   discardSpace,
   endRunningProgressSync,
   type ProgressEnvironment,
@@ -42,17 +44,34 @@ export function createSignOutPort(
 
   return {
     async flushNow() {
-      if (await bootedProgressSync()) return appProgressSync().flushNow();
+      if (await bootedProgressSync()) {
+        const sync = appProgressSync();
+        const before = sync.state.getState();
+        const outcome = await sync.flushNow();
+        if (outcome.kind === 'sent') {
+          const lost = lostSince(before, sync.state.getState());
+          return lost === null ? outcome : { kind: 'left', ...lost, keepable: false };
+        }
+        return { ...outcome, keepable: sync.state.getState().mode === 'browser' };
+      }
       const userId = account();
       const count = userId === null ? 0 : unsentOf(userId);
-      return count === 0 ? { kind: 'sent' } : { kind: 'left', count, reason: 'error' };
+      if (userId === null || count === 0) return { kind: 'sent' };
+      const tab = createTabStorage(environment.sessionStorage());
+      // A queue of the tab is one the browser did not take: it goes away with the tab.
+      const keepable =
+        chooseMode(environment.localStorage(), userId) === 'browser' &&
+        queuedIds(tab, userId).length === 0;
+      return { kind: 'left', count, reason: 'error', keepable };
     },
     afterSignOut(choice) {
       const userId = account();
       if (!endRunningProgressSync(choice) && userId !== null) {
         if (choice === 'discard' || unsentOf(userId) === 0) discardSpace(userId, places());
       }
-      forgetRememberedAccount(environment.localStorage());
+      // Another account may have signed in to this browser: its memory and its tabs are not ours.
+      const local = environment.localStorage();
+      if (readRememberedAccount(local) === userId) forgetRememberedAccount(local);
       if (userId !== null) tellTabs(userId, 'signed-out');
     },
     forgetAccount() {

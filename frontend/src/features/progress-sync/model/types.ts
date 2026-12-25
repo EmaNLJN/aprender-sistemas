@@ -2,7 +2,8 @@ import type { StoreApi } from 'zustand/vanilla';
 
 export type SyncStatus = 'synced' | 'pending' | 'offline' | 'error' | 'signed-out' | 'outdated';
 export type StorageMode = 'browser' | 'shared' | 'blocked';
-export type LeftReason = 'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed';
+export type LeftReason =
+  'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed' | 'still-writing';
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
@@ -59,6 +60,7 @@ export interface ProgressSyncState {
   readonly lostOnUnload: number;
   readonly clockSkewMs: number | null;
   readonly rejectedCount: number;
+  readonly acceptedCount: number;
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;

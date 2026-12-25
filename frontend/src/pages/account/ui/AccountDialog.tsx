@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { PrivacyNoticeDialog } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
 import { AccountContext } from '../model/account-context';
@@ -17,7 +17,8 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  useEffect(() => {
+  // Before the effects of its content: a failed sign-out reopens it and its error takes the focus.
+  useLayoutEffect(() => {
     const element = dialogRef.current;
     if (element !== null && !element.open) element.showModal();
   }, []);
@@ -47,7 +48,7 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
           <AccountContext value={{ account, reloadDocument }}>
             <AccountActions />
           </AccountContext>
-          <SignOutSection userId={account.id} reloadDocument={reloadDocument} />
+          <SignOutSection />
           <SharedComputerSection />
           <div className="dialog-actions">
             <button

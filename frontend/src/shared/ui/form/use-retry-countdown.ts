@@ -19,7 +19,11 @@ const useRetryCountdown = () => {
     };
     waitInStretches(seconds * 1000);
   }, []);
-  return { waiting, start };
+  const stop = useCallback(() => {
+    clearTimeout(timerRef.current);
+    setWaiting(false);
+  }, []);
+  return { waiting, start, stop };
 };
 
 export default useRetryCountdown;

@@ -1078,7 +1078,17 @@ describe('a disabled account (403)', () => {
     const { engine, network, local } = await booted();
     network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
     markStep(local, 'rust-1-1');
-    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'error' });
+    expect(await engine.flushNow()).toEqual({ kind: 'left', count: 1, reason: 'signed-out' });
+  });
+
+  it('stops being «pending»: there is no session to send with', async () => {
+    const { engine, network, clock, local } = await booted();
+    network.sends.push(() => ({ kind: 'failed', failure: { kind: 'disabled' } }));
+    markStep(local, 'rust-1-1');
+    await clock.advance(2_000);
+    expect(engine.state.getState().status).toBe('signed-out');
+    await clock.advance(600_000);
+    expect(network.calls.sends).toHaveLength(1);
   });
 
   it('does not report «synced» when the photo at boot is refused with it', async () => {
@@ -3015,5 +3025,59 @@ describe('Review Focus', () => {
       randomFill: countingFill(),
     }).boot(bootOptions({ context: newerContext }, backing).options);
     expect(second.snapshot.lab.records['rust-77'].reflection).toBe('Del contenido nuevo');
+  });
+});
+
+describe('«Salir» while something new is written', () => {
+  function writingDuringEachSend(
+    setup: Awaited<ReturnType<typeof booted>>,
+    times: number,
+    sent = 0,
+  ): void {
+    if (sent === times) return;
+    setup.network.sends.push((envelope) => {
+      markStep(setup.local, `rust-meanwhile-${sent}`);
+      writingDuringEachSend(setup, times, sent + 1);
+      return upToDate(envelope);
+    });
+  }
+
+  it('goes on sending while what was waiting keeps leaving', async () => {
+    const setup = await booted();
+    writingDuringEachSend(setup, 1);
+    markStep(setup.local, 'rust-1-1');
+    expect(await setup.engine.flushNow()).toEqual({ kind: 'sent' });
+    expect(setup.network.calls.sends).toHaveLength(2);
+  });
+
+  it('gives up after a few more requests when the writing does not stop', async () => {
+    const setup = await booted();
+    writingDuringEachSend(setup, 50);
+    markStep(setup.local, 'rust-1-1');
+    const outcome = await setup.engine.flushNow();
+    expect(outcome).toEqual({ kind: 'left', count: 1, reason: 'still-writing' });
+    expect(setup.network.calls.sends).toHaveLength(6);
+  });
+});
+
+describe('what the server accepted', () => {
+  it.each([
+    ['applied', 1],
+    ['duplicate', 1],
+    ['rejected', 0],
+    ['uuid_reused', 0],
+    ['stale_content', 0],
+  ] as const)('counts an operation answered «%s» as %i', async (status, counted) => {
+    const { engine, network, local } = await booted();
+    network.sends.push((envelope) => {
+      const outcome = upToDate(envelope);
+      if (outcome.kind !== 'answered') return outcome;
+      const results = envelope.operations.map(({ id }) => ({ id, status }));
+      return { ...outcome, response: { ...outcome.response, results } };
+    });
+    markStep(local, 'rust-1-1');
+    expect(engine.state.getState().acceptedCount).toBe(0);
+    await engine.flushNow();
+    expect(engine.state.getState().acceptedCount).toBe(counted);
   });
 });

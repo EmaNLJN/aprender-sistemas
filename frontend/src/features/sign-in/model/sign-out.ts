@@ -6,6 +6,8 @@ export type SignOutChoice = 'keep' | 'discard';
 export interface SignOutLeftover {
   readonly count: number;
   readonly reason: string;
+  // Whether what is left can wait in this browser for the account to come back.
+  readonly keepable: boolean;
 }
 
 export interface SignOutProgress {
@@ -35,6 +37,7 @@ export type SignOutOutcome =
 
 const UNAUTHENTICATED = 401;
 const ACCOUNT_DISABLED = 'account_disabled';
+const ACCOUNT_MISMATCH = 'account_mismatch';
 const SIGN_OUT_FAILED = 'No pudimos cerrar la sesión.';
 
 export function signOutFailureMessages(description: FailureDescription): readonly string[] {
@@ -50,6 +53,15 @@ function alreadySignedOut(failure: ApiFailure): boolean {
   return failure.status === UNAUTHENTICATED || failure.code === ACCOUNT_DISABLED;
 }
 
+// With another account in the session this one is signed out already: what the person chose to
+// lose goes now, though the logout fails and says so.
+function losesAnyway(failure: ApiFailure, choice: SignOutChoice): boolean {
+  if (choice !== 'discard') return false;
+  // `account-changed` is what renewing an expired token finds.
+  if (failure.kind === 'account-changed') return true;
+  return failure.kind === 'response' && failure.code === ACCOUNT_MISMATCH;
+}
+
 // FR-068 of D1: the queue goes before the sign-out. Only the person discards (F13): «keep» also
 // covers what is written while the logout travels.
 async function choiceAfterSending(
@@ -58,7 +70,8 @@ async function choiceAfterSending(
 ): Promise<SignOutChoice | 'stay'> {
   const flushed = await progress.flushNow();
   if (flushed.kind === 'sent' || choose === undefined) return 'keep';
-  return choose({ count: flushed.count, reason: flushed.reason });
+  const { count, reason, keepable } = flushed;
+  return choose({ count, reason, keepable });
 }
 
 export async function signOut({
@@ -79,6 +92,7 @@ export async function signOut({
   onPhase?.('leaving');
   const result = await client.send('POST', '/api/auth/logout', undefined, { asUser: userId });
   if (!result.ok && !alreadySignedOut(result.failure)) {
+    if (losesAnyway(result.failure, choice)) progress?.afterSignOut(choice);
     return { kind: 'failed', failure: result.failure };
   }
   progress?.afterSignOut(choice);

@@ -6,53 +6,20 @@
 
 ```ts
 // ui/account-line.ts
-export type AccountFamily = 'synced' | 'pending' | 'problem';
-export interface AccountLine {
-  readonly text: string;
-  readonly family: AccountFamily;
-}
-export function accountLine(status: SyncStatus | null): AccountLine | null;
-
-// ui/sync-copy.ts
-export function inMemory(mode: StorageMode): boolean;
-export function signOutNote(mode: StorageMode | null): string;
-export function questionText(count: number, reason: string): string;
-export const SIGN_OUT_TEXTS: {
-  readonly progressLabel: 'Tu progreso';
-  readonly sending: 'Enviando tus cambios…';
-  readonly title: 'Hay cambios que no llegaron a tu cuenta';
-  readonly keep: 'Conservarlos y salir';
-  readonly keepHint: string;
-  readonly discard: 'Descartarlos y salir';
-  readonly discardHint: string;
-  readonly downloadCopy: 'Descargar una copia';
-  readonly leaveUnsent: 'Salir sin enviarlos';
-  readonly leaveUnsentHint: string;
-  readonly back: 'Volver al taller';
-};
+export function accountLine(status: SyncStatus | null): string | null; // la familia del punto llega con el pie
 
 // ui/sync-toasts.ts
 export function watchSyncToasts(
   store: StoreApi<ProgressSyncState>,
   notify: (message: string) => void,
-): () => void;
+): void;
 
 // ui/unload-guard.ts
 export function watchUnloadGuard(
   store: StoreApi<ProgressSyncState>,
   target: EventTarget,
-  reloadWasChosen: () => boolean,
-): () => void;
-
-// ui/unsent-download.ts
-export function downloadUnsentFile(file: UnsentFile | null): void;
-
-// ui/useSyncSnapshot.ts (default, reexportado con nombre)
-export function useSyncSnapshot<T>(
-  sync: ProgressSync | null,
-  select: (state: ProgressSyncState) => T,
-  fallback: T,
-): T;
+  chosenExit: () => 'reload' | 'link' | null,
+): void;
 
 // ui/SyncNoticeStrip.tsx (default, reexportado con nombre)
 interface SyncNoticeStripProps {
@@ -77,11 +44,9 @@ interface AccountChangedDialogProps {
 
 | Pieza | Qué hace | Qué no hace |
 | --- | --- | --- |
-| `accountLine` | El texto y la familia de cada estado (data-model.md §2) | No dibuja |
-| `watchSyncToasts` | Llama a `notify` una vez por transición (data-model.md §3); devuelve con qué dejar de escuchar | No decide reintentos ni lee la red |
+| `accountLine` | El texto de cada estado (data-model.md §2) | No dibuja |
+| `watchSyncToasts` | Llama a `notify` una vez por transición (data-model.md §3), por lo que dura el documento | No decide reintentos ni lee la red |
 | `watchUnloadGuard` | Pone y saca el oyente de `beforeunload` con `lostOnUnload` (data-model.md §7) | No queda puesto siempre (FR-037) |
-| `downloadUnsentFile` | Baja el `UnsentFile` de D1c con su nombre; con `null`, nada | No vacía la cola ni borra la copia |
-| `useSyncSnapshot` | Lee un dato del estado y sigue sus cambios; sin motor, devuelve `fallback` | El selector tiene que devolver un primitivo o una referencia estable |
 | `SyncNoticeStrip` | La franja: `#sync-notices`, `aria-live="polite"`, sin `role`, montada siempre | No mueve el foco cuando aparece un aviso |
 | `AccountMismatchDialog` | Con `accountMismatch`, el diálogo modal sin Esc (FR-019 a FR-022); sin él, nada | No muestra nombres, emails ni ids |
 | `AccountChangedDialog` | «Cambiaste de cuenta», modal sin Esc (FR-016) | No recarga solo |
@@ -89,11 +54,13 @@ interface AccountChangedDialogProps {
 ## 2. `shared/lib/reload-document.ts`
 
 ```ts
-export function reloadDocument(): void; // de F11a; F13 le suma la marca
-export function reloadWasChosen(): boolean;
+export function reloadDocument(): void; // de F11a; marca la recarga como elegida
+export function chosenExit(): 'reload' | 'link' | null;
+export function noteDeparture(destination: string): void;
+export function watchFollowedLinks(page: Window): void;
 ```
 
-`reloadDocument()` anota que la recarga fue elegida antes de llamar a `window.location.reload()`. Lo usan todas las recargas que el alumno eligió (research, R4).
+`reloadDocument()` anota que la recarga fue elegida antes de llamar a `window.location.reload()`. Lo usan todas las recargas que el alumno eligió (research, R4). `watchFollowedLinks` y `noteDeparture` anotan un enlace a otro documento del taller. La marca vale para un solo `beforeunload` (data-model.md §7).
 
 ## 3. `app/`
 
@@ -111,17 +78,17 @@ interface SyncNoticesProps {
   reloadDocument(): void;
 }
 
-// app/shell/sync-watchers.ts
-export function startSyncWatchers(sync: ProgressSync, notify: (message: string) => void): () => void;
+// app/legacy/watch-sync.ts, hasta que F10b lo mude a startTaller
+export function watchSync(shell: { notify(message: string): void; onModeChange(): void }): void;
 ```
 
 - **`Shell`** dibuja `<SyncNotices>` entre `#session-status` y `<main>`, y pasa a `Sidebar` la línea de `appProgressSync()`.
 - **`AppRoot`** dibuja `<AccountMismatchDialog>` después de `#account-root`, y envuelve el árbol con `SignOutProgressContext` y `ProgressSyncContext` si la base no lo hace (plan, T001, D8).
-- **`startTaller`** llama a `startSyncWatchers(appProgressSync(), notify)` antes de `runBoot`.
+- **`app.js`** llama a `watchSync` una vez, al final del arranque, con su toast. F10b lo pasa a `startTaller`.
 
 ## 4. `pages/account`
 
-`SignOutSection` conserva sus props (`userId` y `reloadDocument`). Lee el puerto de D1c (`useSignOutProgress()`) y el motor (`useProgressSync()`), y pasa a `signOut` `choose` y `onPhase`. Suma, junto a «Salir», «Tu progreso» y la nota de su modo (data-model.md §6). `SignOutQuestion` y `useSignOutQuestion` son internos de la página.
+`SignOutFlow` envuelve el menú de la cuenta y vive aunque «Tu cuenta» se cierre: lee el puerto de D1c (`useSignOutProgress()`) y el motor (`useProgressSync()`), pasa a `signOut` `choose` y `onPhase`, y dibuja la pregunta como hermana del diálogo. `SignOutSection` no recibe props: lee `useSignOutContext()` y suma, junto a «Salir», «Tu progreso» y la nota de su modo (data-model.md §6). Todo es interno de la página.
 
 ## 5. El DOM que fijan los E2E
 
@@ -185,7 +152,7 @@ El método privado `upToDateSync(call)` del doble de D1c pasa a devolver `syncRe
 - `EpochNotice` confirma contra la referencia de `EpochChange` presentada al alumno. Si sigue siendo la vigente, llama a `discardEpochCopy()` y después a `dismissEpochChange()`: la primera acción de D1c sólo quita la copia. No se atribuye al motor la eliminación del aviso.
 - «Descargar una copia» en la pregunta al salir no resuelve `choose`. El alumno conserva la pregunta abierta; «Salir sin enviarlos» responde `discard`. Es la recomendación 3 de plan.md, que precisa la frase de §5 del contrato D1c sin cambiar su interfaz.
 - `SyncNotices` conserva el archivo descargable del motor anterior cuando intercepta la recarga por ingreso con otra cuenta. No busca después el archivo en el motor de la cuenta nueva.
-- La aparición de `accountMismatch` resuelve cualquier pregunta de salida pendiente con `stay`, sin cierre HTTP ni limpieza. La superficie bloqueante de cuenta distinta tiene prioridad sobre otros diálogos F13.
+- La aparición de `accountMismatch` resuelve con `keep` la pregunta de salida pendiente si lo que quedó está en el navegador. En memoria, la pregunta sigue y cambia su motivo (data-model.md §6). Cuando exista el diálogo de cuenta distinta, tiene prioridad.
 - `quietSync` observa todo el escenario, incluidos avisos transitorios y recargas. Los escenarios anteriores con errores deliberados se exceptúan en una lista de títulos exactos/motivos; el criterio de cero es para el doble al día. No se editan sus escenarios para instalar la observación.
 
 Puerto de pruebas adicional de T023, en `qa/e2e/lib/quiet-sync.ts`:

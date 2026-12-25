@@ -12,11 +12,18 @@ export class AccountPage {
   readonly entry: Locator;
   readonly dialog: Locator;
   readonly topbar: Locator;
+  readonly question: Locator;
+  readonly progress: Locator;
 
   constructor(readonly page: Page) {
     this.entry = page.getByRole('button', { name: 'Tu cuenta', exact: true });
     this.dialog = page.getByRole('dialog', { name: 'Tu cuenta', exact: true });
     this.topbar = page.locator('.topbar');
+    this.question = page.getByRole('dialog', {
+      name: 'Hay cambios que no llegaron a tu cuenta',
+      exact: true,
+    });
+    this.progress = this.dialog.getByRole('definition');
   }
 
   async open(): Promise<void> {
@@ -25,6 +32,10 @@ export class AccountPage {
 
   button(name: string): Locator {
     return this.dialog.getByRole('button', { name, exact: true });
+  }
+
+  questionButton(name: string): Locator {
+    return this.question.getByRole('button', { name, exact: true });
   }
 
   sharedComputer(): Locator {

@@ -12,6 +12,7 @@
 | `lostOnUnload` | La confirmación al cerrar, el aviso de la pestaña vieja en memoria y «Cambiaste de cuenta» |
 | `clockSkewMs` | El aviso del reloj |
 | `rejectedCount` | El aviso de los rechazos |
+| `acceptedCount` | Si de lo que esperaba llegó algo (el toast de la vuelta) |
 | `accountMismatch` | El diálogo de cuenta distinta y si la pregunta al salir se reemplaza |
 | `epochChange` | El aviso de la época, con su copia |
 
@@ -36,12 +37,12 @@ El punto lleva `aria-hidden="true"`; la línea no tiene `role` ni `aria-live` (F
 
 ## 3. Los toasts
 
-La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{null, false}`. Con cada cambio del almacén:
+La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptado al empezar y si desde entonces se perdió algo. Con cada cambio del almacén:
 
-1. `owed` pasa a `true` si el estado nuevo es `offline`, `error` o `signed-out` y `unsentCount` es mayor que 0; sigue en `true` mientras el estado no sea `synced`; con `synced`, vuelve a `false`.
+1. Sin episodio, empieza uno si el estado nuevo es `offline`, `error` o `signed-out` y `unsentCount` es mayor que 0. Con episodio, «se perdió algo» queda marcado si sube `rejectedCount` o aparece un `epochChange` con otro `resetAt`. Con `synced`, el episodio termina.
 2. Si el estado no cambió, no sale nada.
 3. Si el estado nuevo es `offline` o `error` y el anterior era `synced` o `pending`, sale el toast del problema.
-4. Si el estado nuevo es `synced` y la memoria tenía `owed`, sale «Listo: tus cambios llegaron a tu cuenta.».
+4. Si el estado nuevo es `synced`, hay episodio, `acceptedCount` subió desde que empezó y no se perdió nada, sale «Listo: tus cambios llegaron a tu cuenta.».
 
 | Toast | Navegador (`browser`) | En memoria (`shared` o `blocked`) |
 | --- | --- | --- |
@@ -84,9 +85,11 @@ La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{nul
 
 ## 6. «Salir»
 
+Las opciones salen de `SignOutLeftover.keepable`, que llena el puerto de «Salir»: `true` sólo si lo que quedó está guardado en el navegador. Coincide con el modo, salvo antes de que arranque el motor.
+
 | Modo | Nota junto a «Salir» | Opciones de la pregunta |
 | --- | --- | --- |
-| `status === null` (sin estado de D1c) | «Tu progreso se guarda en este navegador, no en tu cuenta: queda acá aunque salgas.» (FR-052 de F11) | Las de `browser`, si llegara a preguntar |
+| `status === null` (el motor no arrancó) | La de `browser` | Las que diga `keepable`. No hay copia para descargar |
 | `browser` | «Al salir, enviamos tus cambios a tu cuenta y borramos de este navegador lo que guardó.» | «Conservarlos y salir», «Descartarlos y salir» y «Volver al taller» |
 | `shared` o `blocked` | «Al salir, enviamos tus cambios a tu cuenta. En este navegador no queda nada guardado.» | «Descargar una copia» (no cierra la pregunta), «Salir sin enviarlos» y «Volver al taller» |
 
@@ -95,9 +98,17 @@ La memoria es `{status: SyncStatus | null, owed: boolean}`, que empieza en `{nul
 | `offline` | no hay conexión con el taller |
 | `signed-out` | tu sesión venció |
 | `error`, `outdated` | el taller no responde |
-| `account-changed`, con `accountMismatch` | Sin pregunta: `choose` responde `stay` |
-| `account-changed`, sin `accountMismatch` | el taller no responde |
+| `account-changed` | la sesión cambió de cuenta |
+| `still-writing` | seguiste escribiendo mientras salías |
+| `rejected` | el taller no los aceptó (con uno solo, «no lo aceptó») |
+| `erased` | tu progreso se borró desde otra pestaña o dispositivo |
+
+`rejected` y `erased` son cambios que ya no llegan a la cuenta: lo que se perdió desde un momento dado lo dice `lostSince` (features/progress-sync). El puerto lo mira antes y después del envío, y la pregunta, desde que se abrió. En los dos casos pregunta con `keepable: false`, ofrece la copia sólo si el motor tiene algo para bajar y la salida no sigue sola. Con `still-writing` y `keepable` no hay pregunta: `choose` responde `keep`.
+
+Con otra cuenta en la sesión y lo que quedó en el navegador, no hay pregunta: `choose` responde `keep` y el 409 del cierre ofrece «Recargar» sin descartar nada. En memoria sí la hay, y «Salir sin enviarlos» borra el espacio aunque el cierre reciba el 409.
+
+La pregunta sigue al motor: la cantidad, el motivo y las opciones cambian mientras está abierta, y si todo llegó, la salida sigue sola. «Descargar una copia» aclara que el taller no la puede volver a importar, y Método rechaza ese archivo.
 
 ## 7. La confirmación al cerrar
 
-El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. Ante una recarga elegida (`reloadWasChosen()` en `true`), no llama a `preventDefault()`.
+El oyente de `beforeunload` está puesto si y sólo si `lostOnUnload > 0`. No llama a `preventDefault()` ante una recarga elegida, ni ante un enlace a otro documento del taller (la memoria es el `sessionStorage` de la pestaña y sigue ahí), salvo que `status` sea `offline`, porque la página puede no llegar, o que `accountMismatch` no sea `null`, porque la página que llega es la de la otra cuenta y los cambios quedan abandonados en la pestaña. Sin `sessionStorage`, un enlace no cuenta como elegido. La elección (`chosenExit()`) vale para un solo `beforeunload` y no vuelve con una página restaurada por «Atrás».

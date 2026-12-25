@@ -29,7 +29,8 @@ import type { StoreApi } from 'zustand/vanilla';
 
 export type SyncStatus = 'synced' | 'pending' | 'offline' | 'error' | 'signed-out' | 'outdated';
 export type StorageMode = 'browser' | 'shared' | 'blocked';
-export type LeftReason = 'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed';
+export type LeftReason =
+  'offline' | 'error' | 'signed-out' | 'outdated' | 'account-changed' | 'still-writing';
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
@@ -81,6 +82,7 @@ export interface ProgressSyncState {
   readonly lostOnUnload: number; // cola más copia de la época, sólo si viven en memoria
   readonly clockSkewMs: number | null; // reloj del dispositivo menos el del servidor
   readonly rejectedCount: number; // rechazos acumulados hasta acknowledgeRejected()
+  readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
@@ -99,10 +101,10 @@ export interface ProgressSyncState {
 | `pending` | Hay operaciones en la cola o un lote en camino, y el último pedido respondió bien (o todavía no hubo ninguno) |
 | `offline` | El último envío falló por la red (`fetch` rechazó o se abortó por la espera), nunca por `navigator.onLine` |
 | `error` | Un 5xx, un 503 (`content_not_imported` u otro), un 429, un 422 del sobre o una respuesta que no es JSON |
-| `signed-out` | Un 401, o un 419 después del cual la sesión ya no tiene cuenta |
+| `signed-out` | Un 401, un 419 después del cual la sesión ya no tiene cuenta, o un 403 `account_disabled` después del arranque |
 | `outdated` | Un 409 `client_outdated` |
 
-Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la cola queda en el espacio, y la pantalla es la de F11 (FR-023). Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
+Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out`: esa sesión no sirve más. Si fue la foto del arranque, sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
 
 **Los modos** (`mode`):
 
@@ -111,6 +113,8 @@ Un 403 `account_disabled` no cambia `status`: el cliente deja de enviar y la col
 | `browser` | `localStorage` responde y la cuenta no eligió el modo compartido | En el espacio `taller-v2:<id>:…` | `storageAvailable()` como hoy |
 | `shared` | La cuenta eligió «computadora compartida» (FR-070 enmendado) | En la memoria de la pestaña (`sessionStorage`) | `storageAvailable()` en `false`, sin aviso de carga |
 | `blocked` | Leer `localStorage` lanza, no entra un registro, o no hay sesión ni cuenta recordada | En la memoria de la pestaña | `status: 'unavailable'`: el aviso y el pie de hoy, sin cambios (ADR 0003) |
+
+**Lo aceptado** (`acceptedCount`) sólo crece, con las respuestas de `POST /api/sync` a este documento: cuenta los resultados `applied` y `duplicate`, no los `rejected`, `uuid_reused` ni `stale_content`. Con él F13 sabe que algo de lo que esperaba llegó: la cola vacía no alcanza, porque también la vacían un «Borrar todo» ajeno o un rechazo.
 
 **El desfase** (`clockSkewMs`) sale sólo de las respuestas de `POST /api/sync`: `sentAt − serverTime`, en milisegundos y con signo. Positivo es un reloj adelantado. `GET /api/progress` no lo mueve, así que el `serverTime` de la lectura no importa (research-d1c.md, R9).
 
@@ -147,7 +151,7 @@ export interface ProgressSync {
 
 | Acción | Qué hace | Lo que no hace |
 | --- | --- | --- |
-| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo | No cierra la sesión ni toca el espacio |
+| `flushNow()` | Envía toda la cola en lotes, sin esperar el temporizador, y termina con `sent` o con lo que quedó y su motivo. Sigue mientras cada pedido saque algo de lo que esperaba, aunque entretanto se escriba; salido lo que había al llamarla, hace a lo sumo 5 pedidos más por lo nuevo y, si el servidor sigue contestando bien y todavía queda algo, termina con `still-writing` | No cierra la sesión ni toca el espacio |
 | `afterSignOut('keep')` | Con algo en la cola, la deja con la copia en el espacio, con `touchedAt` de ahora (FR-068: vence a los 30 días). Con la cola vacía no hay nada que conservar: limpia como `discard` | Se llama sólo después del 204 o del 401 del cierre. Lo que cambie después se sigue encolando, sin enviarse |
 | `afterSignOut('discard')` | Borra el espacio de la cuenta (la copia, la cola y las claves de los almacenes con sus respaldos), o la memoria en los modos `shared` y `blocked`. En `browser`, la copia de la época queda: tiene su propio descarte (F13 FR-026). Desde ahí el espacio vive en memoria: lo que los almacenes escriban no llega al navegador, y no se encola | No toca las claves v1, el archivo `taller-v1-importado:<id>` ni el espacio de otra cuenta |
 | `downloadUnsent()` | Devuelve el archivo con la cola y la copia de la época (sección 7), o `null` si no hay nada | No vacía la cola |
@@ -176,7 +180,7 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
 | La cantidad de operaciones rechazadas de cada lote | `rejectedCount`, acumulado hasta `acknowledgeRejected()` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
-| «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta |
+| «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta, y `still-writing`, cuando se siguió escribiendo más allá del tope |
 | Conservar o descartar lo no enviado después del cierre | `afterSignOut('keep' \| 'discard')` | Igual |
 | «Descargar lo que no se envió» con la cola en memoria | `downloadUnsent()`, en cualquier modo | Igual |
 | Respuestas por omisión de `POST /api/sync` y `GET /api/progress` en el doble, con una cuenta al día y un `serverTime` que sigue el reloj de la página | La sincronización responde `serverTime` igual al `sentAt` del lote; la lectura conserva el valor fijo que dejó F8 (o el que haya), porque no mueve el desfase | Igual en la sincronización; en la lectura, D1c lo decide así |
@@ -190,12 +194,12 @@ D1c suma un puerto a `features/sign-in` sin importar su slice (FR-068: la mecán
 ```ts
 // features/sign-in/model/sign-out.ts (D1c agrega `progress` y `choose`)
 export interface SignOutProgress {
-  flushNow(): Promise<{ readonly kind: 'sent' } | { readonly kind: 'left'; readonly count: number; readonly reason: string }>;
+  flushNow(): Promise<{ readonly kind: 'sent' } | ({ readonly kind: 'left' } & SignOutLeftover)>;
   afterSignOut(choice: 'keep' | 'discard'): void;
   forgetAccount(): void; // después de borrar la cuenta: no queda nada, tampoco la copia de la época
 }
 
-export type SignOutLeftover = { readonly count: number; readonly reason: string };
+export type SignOutLeftover = { readonly count: number; readonly reason: string; readonly keepable: boolean };
 export type ChooseAfterLeftover = (left: SignOutLeftover) => Promise<'keep' | 'discard' | 'stay'>;
 export type SignOutPhase = 'sending' | 'leaving';
 
@@ -225,7 +229,7 @@ export function useSignOutProgress(): SignOutProgress | null;
 3. `onPhase?.('leaving')` (F13: «Saliendo…») y `POST /api/auth/logout`; si falla, `{kind: 'failed'}` y nada se descartó;
 4. con el 204, el 401 o el 403 `account_disabled`: `progress.afterSignOut(choice)`, después `forgetContentCopy()`, y `{kind: 'signed-out'}`.
 
-`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` provee el de `app/progress-sync/sign-out-port.ts`: espera al motor si está arrancando y, si no arrancó, mira la cola guardada de la cuenta (`left`, con su cantidad) y limpia el espacio sólo si está vacía. D1c no pasa `choose` ni `onPhase`: los pasa F13 cuando dibuja la espera y la pregunta (F13 FR-030 a FR-033). La nota junto al botón ya es la de F13 (FR-034), porque la de F11a deja de ser cierta con D1c. En memoria, la opción «Descargar una copia» de F13 llama a `downloadUnsent()` del motor y después responde `discard` a `choose`.
+`SignOutSection` y `PrivacyReacceptance` leen el puerto con `useSignOutProgress()` y lo pasan. `AccountRoot` provee el de `app/progress-sync/sign-out-port.ts`: espera al motor si está arrancando y, si no arrancó, mira la cola guardada de la cuenta (`left`, con su cantidad) y limpia el espacio sólo si está vacía. «Tu cuenta» pasa `choose` y `onPhase` (F13 FR-030 a FR-033); `PrivacyReacceptance` no pregunta y conserva. `keepable` dice si lo que quedó está guardado en el navegador. «Descargar una copia» llama a `downloadUnsent()` y no responde a `choose`: sólo «Salir sin enviarlos» responde `discard`.
 
 ## 6. El armado de `app/progress-backup` con D1c
 
