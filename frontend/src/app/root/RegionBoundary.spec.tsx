@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RegionBoundary from './RegionBoundary';
 
@@ -40,6 +41,21 @@ describe('the boundary of a region', () => {
 
     expect(container.innerHTML).toBe('<nav>Menú</nav>');
     expect(console.error).toHaveBeenCalledWith('No se pudo mostrar el recorrido.', BROKEN);
+  });
+
+  it('tries again when it has something else to show', () => {
+    const region = (shown: string, page: ReactElement) => (
+      <RegionBoundary message="No se pudo mostrar la página." shown={shown}>
+        {page}
+      </RegionBoundary>
+    );
+    const { container, rerender } = render(region('atlas', <Broken />));
+    rerender(region('atlas', <h1>Atlas</h1>));
+    expect(container.innerHTML).toBe('');
+
+    rerender(region('metodo', <h1>Método</h1>));
+
+    expect(container.innerHTML).toBe('<h1>Método</h1>');
   });
 
   it('draws the fallback and tells whoever asked to know', () => {

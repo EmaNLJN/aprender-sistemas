@@ -11,11 +11,7 @@ import { notify } from '../shell/toast';
 import { linkedLanguage } from './linked-language';
 import { createNavigator } from './navigator';
 
-const focusMain = (): void => {
-  const main = document.getElementById('main');
-  // A page that took the focus as it opened keeps it.
-  if (main !== null && !main.contains(document.activeElement)) main.focus({ preventScroll: true });
-};
+const focusMain = (): void => document.getElementById('main')?.focus({ preventScroll: true });
 
 export const appNavigator = createNavigator(
   {

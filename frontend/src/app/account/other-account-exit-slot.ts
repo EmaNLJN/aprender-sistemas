@@ -1,7 +1,7 @@
 import { reloadDocument } from '../../shared/lib/reload-document';
 
-// The lab is bundled apart, without the engine (spec 021, FR-014): the account root, which is
-// there whenever the lab has an account to run as, puts the exit of the document in here.
+// The exit needs the synchronization, which needs the store of the lab: the lab takes it from here, and
+// startTaller puts it in, so that none of them imports the others in a circle.
 let exit: () => void = reloadDocument;
 
 export function provideOtherAccountExit(leave: () => void): void {

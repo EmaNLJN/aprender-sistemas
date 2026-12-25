@@ -1,13 +1,15 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { AccountStatusLine } from '../../features/progress-sync';
+import type { View } from '../../shared/config/url-grammar';
 import AccountRoot from '../account/AccountRoot';
 import { bootScreens } from '../boot/boot-screens';
 import { failBoot } from '../boot/fail-boot';
 import MainScreen from '../boot/MainScreen';
-import { getContent } from '../content/content';
+import { getContent, type Content } from '../content/content';
 import { appProgressSync } from '../progress-sync/app-progress-sync';
 import { appNavigator, chooseLanguage, exportProgress } from '../router/app-navigator';
+import type { NavigationState } from '../router/navigator';
 import { pageFailureMessage } from '../routes/page-entries';
 import LanguageSwitch from '../shell/LanguageSwitch';
 import { menuCounts, type MenuCounts } from '../shell/menu-counts';
@@ -30,19 +32,25 @@ const SessionStatus = () => {
   );
 };
 
-const CurrentPage = () => {
-  const view = useStore(appNavigator.state, (state) => state.view);
-  const page = useStore(appNavigator.state, (state) => state.page);
-  if (view === null || page === null) return <MainScreen />;
-  return <RegionBoundary message={pageFailureMessage(view)}>{page}</RegionBoundary>;
+const CurrentPage = ({ view, page }: NavigationState) => {
+  const bootFailed = useStore(bootScreens, (state) => state.main.kind === 'boot-failed');
+  if (view === null || bootFailed) return <MainScreen />;
+  return (
+    <RegionBoundary message={pageFailureMessage(view)} shown={page}>
+      {page}
+    </RegionBoundary>
+  );
 };
 
-const Workshop = () => {
+interface FrameProps {
+  readonly view: View | null;
+  readonly content: Content | null;
+  readonly children: ReactNode;
+}
+
+const Frame = ({ view, content, children }: FrameProps) => {
   const [entryHost, setEntryHost] = useState<HTMLElement | null>(null);
   const [noticeHost, setNoticeHost] = useState<HTMLElement | null>(null);
-  const view = useStore(appNavigator.state, (state) => state.view);
-  // The navigation starts once the content is published and the stores are open.
-  const content = view === null ? null : getContent();
   const summary = useRouteSummary(content?.guide ?? null, appProgressSync());
   const language = summary?.language ?? null;
 
@@ -67,7 +75,7 @@ const Workshop = () => {
           />
         }
       >
-        <CurrentPage />
+        {children}
       </Shell>
       <div id="account-root">
         <RegionBoundary message="No se pudo mostrar la cuenta.">
@@ -79,15 +87,42 @@ const Workshop = () => {
   );
 };
 
+// It follows the page and not only the view: every drawing may bring the language of a link, which no
+// write of the route announces.
+const Workshop = () => {
+  const view = useStore(appNavigator.state, (state) => state.view);
+  const page = useStore(appNavigator.state, (state) => state.page);
+  return (
+    // The navigation starts once the content is published and the stores are open.
+    <Frame view={view} content={view === null ? null : getContent()}>
+      <CurrentPage view={view} page={page} />
+    </Frame>
+  );
+};
+
+const SCREEN_ALONE = (
+  <main id="main" tabIndex={-1}>
+    <MainScreen />
+  </main>
+);
+
+// The frame of the boot, which reads no content: «Tu cuenta» and «Salir» stay at hand. It has its own
+// boundary because React draws a fallback that throws again and again.
+const FAILED_WORKSHOP = (
+  <RegionBoundary message="No se pudo mostrar el taller." fallback={SCREEN_ALONE}>
+    <AppProviders>
+      <Frame view={null} content={null}>
+        <MainScreen />
+      </Frame>
+    </AppProviders>
+  </RegionBoundary>
+);
+
 const AppRoot = () => (
   <RegionBoundary
     message="No se pudo mostrar el taller."
     onFailed={() => void failBoot()}
-    fallback={
-      <main id="main" tabIndex={-1}>
-        <MainScreen />
-      </main>
-    }
+    fallback={FAILED_WORKSHOP}
   >
     <AppProviders>
       <Workshop />
