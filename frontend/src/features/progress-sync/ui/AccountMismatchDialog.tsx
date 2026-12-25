@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { useStore } from 'zustand';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
 import type { ProgressSync } from '../model/types';
@@ -27,8 +26,6 @@ interface MismatchProps extends AccountMismatchDialogProps {
 
 const Mismatch = ({ sync, lost, reloadDocument }: MismatchProps) => {
   const inBrowser = useStore(sync.state, (state) => state.mode === 'browser');
-  const downloadRef = useRef<HTMLButtonElement>(null);
-  const reloadRef = useRef<HTMLButtonElement>(null);
   const offersCopy = !inBrowser && lost > 0;
   const download = (): void => {
     const file = sync.downloadUnsent();
@@ -44,16 +41,14 @@ const Mismatch = ({ sync, lost, reloadDocument }: MismatchProps) => {
           {offersCopy ? <p>{lossText(lost)}</p> : null}
         </>
       }
-      safeActionRef={offersCopy ? downloadRef : reloadRef}
       actions={
         <>
           {offersCopy ? (
-            <button ref={downloadRef} type="button" className="button dark" onClick={download}>
+            <button type="button" className="button dark" onClick={download}>
               Descargar lo que no se envió
             </button>
           ) : null}
           <button
-            ref={reloadRef}
             type="button"
             className={offersCopy ? 'button secondary' : 'button dark'}
             onClick={reloadDocument}

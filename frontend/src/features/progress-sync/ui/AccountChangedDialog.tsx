@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import BlockingDialog from './BlockingDialog';
 
 interface AccountChangedDialogProps {
@@ -15,15 +14,13 @@ function lossText(lost: number): string {
 }
 
 const AccountChangedDialog = ({ lost, onDownload, onContinue }: AccountChangedDialogProps) => {
-  const downloadRef = useRef<HTMLButtonElement>(null);
   return (
     <BlockingDialog
       title="Cambiaste de cuenta"
       description={<p>{lossText(lost)}</p>}
-      safeActionRef={downloadRef}
       actions={
         <>
-          <button ref={downloadRef} type="button" className="button dark" onClick={onDownload}>
+          <button type="button" className="button dark" onClick={onDownload}>
             Descargar lo que no se envió
           </button>
           <button type="button" className="button secondary" onClick={onContinue}>

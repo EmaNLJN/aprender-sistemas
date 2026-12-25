@@ -1,20 +1,14 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface BlockingDialogProps {
   readonly title: string;
   readonly description: ReactNode;
   readonly actions: ReactNode;
-  readonly safeActionRef: RefObject<HTMLButtonElement | null>;
 }
 
-function openOn(dialog: HTMLDialogElement | null, safeAction: HTMLButtonElement | null): void {
-  if (dialog === null || dialog.open) return;
-  dialog.showModal();
-  safeAction?.focus();
-}
-
-// A modal that only its own buttons end: neither Esc nor the browser closes it.
-const BlockingDialog = ({ title, description, actions, safeActionRef }: BlockingDialogProps) => {
+// A modal that only its own buttons end: neither Esc nor the browser closes it. `showModal` starts
+// on the first of them: the action that loses nothing goes first.
+const BlockingDialog = ({ title, description, actions }: BlockingDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const mountedRef = useRef(true);
   const titleId = useId();
@@ -22,12 +16,12 @@ const BlockingDialog = ({ title, description, actions, safeActionRef }: Blocking
   useEffect(() => {
     mountedRef.current = true;
     const element = dialogRef.current;
-    openOn(element, safeActionRef.current);
+    element?.showModal();
     return () => {
       mountedRef.current = false;
       element?.close();
     };
-  }, [safeActionRef]);
+  }, []);
   return (
     <dialog
       ref={dialogRef}
@@ -42,7 +36,7 @@ const BlockingDialog = ({ title, description, actions, safeActionRef }: Blocking
       // Chromium closes a dialog after a few Escapes even if its cancel is prevented.
       onClose={(event) => {
         event.stopPropagation();
-        if (mountedRef.current) openOn(dialogRef.current, safeActionRef.current);
+        if (mountedRef.current) event.currentTarget.showModal();
       }}
     >
       <div className="dialog-content">
