@@ -28,10 +28,11 @@ function outdatedText(lost: number): string {
   return `${OUTDATED} Al recargar se pierden ${lost} cambios que no se enviaron.`;
 }
 
-function rejectedText(count: number): string {
+function rejectedText(count: number, mode: StorageMode): string {
+  const place = mode === 'browser' ? 'este navegador' : 'esta pestaña';
   if (count === 1)
-    return '1 cambio no se pudo guardar en tu cuenta. Por ahora sigue en este navegador, pero puede perderse. Si se repite, avisale a quien administra el taller.';
-  return `${count} cambios no se pudieron guardar en tu cuenta. Por ahora siguen en este navegador, pero pueden perderse. Si se repite, avisale a quien administra el taller.`;
+    return `1 cambio no se pudo guardar en tu cuenta. Por ahora sigue en ${place}, pero puede perderse. Si se repite, avisale a quien administra el taller.`;
+  return `${count} cambios no se pudieron guardar en tu cuenta. Por ahora siguen en ${place}, pero pueden perderse. Si se repite, avisale a quien administra el taller.`;
 }
 
 function clockText(skewMs: number): string {
@@ -95,7 +96,7 @@ const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProp
         <EpochNotice sync={sync} change={epochChange} />
       ) : null}
       {notices.includes('rejected') ? (
-        <SyncNoticeItem text={rejectedText(rejectedCount)}>
+        <SyncNoticeItem text={rejectedText(rejectedCount, mode)}>
           <button
             type="button"
             className="button secondary small"

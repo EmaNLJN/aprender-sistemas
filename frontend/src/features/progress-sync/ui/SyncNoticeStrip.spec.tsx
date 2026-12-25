@@ -138,6 +138,22 @@ describe('the strip of notices', () => {
   });
 
   it.each([
+    [
+      'shared',
+      1,
+      '1 cambio no se pudo guardar en tu cuenta. Por ahora sigue en esta pestaña, pero puede perderse. Si se repite, avisale a quien administra el taller.',
+    ],
+    [
+      'blocked',
+      3,
+      '3 cambios no se pudieron guardar en tu cuenta. Por ahora siguen en esta pestaña, pero pueden perderse. Si se repite, avisale a quien administra el taller.',
+    ],
+  ] as const)('says where a %s document keeps what was refused', (mode, rejectedCount, text) => {
+    const { texts } = renderStrip({ mode, rejectedCount });
+    expect(texts()).toEqual([text]);
+  });
+
+  it.each([
     [150_000, '3 minutos adelantado'],
     [-300_000, '5 minutos atrasado'],
   ])('says how far off a clock of %s ms is', (clockSkewMs, how) => {
