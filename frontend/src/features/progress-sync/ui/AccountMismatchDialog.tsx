@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { useStore } from 'zustand';
 import { downloadJsonFile } from '../../../shared/lib/download-file';
 import type { ProgressSync } from '../model/types';
 import BlockingDialog from './BlockingDialog';
+import { UNSENT_COPY_HINT } from './unsent-copy-hint';
 
 interface AccountMismatchDialogProps {
   readonly sync: ProgressSync;
@@ -26,6 +28,7 @@ interface MismatchProps extends AccountMismatchDialogProps {
 
 const Mismatch = ({ sync, lost, reloadDocument }: MismatchProps) => {
   const inBrowser = useStore(sync.state, (state) => state.mode === 'browser');
+  const hintId = useId();
   const offersCopy = !inBrowser && lost > 0;
   const download = (): void => {
     const file = sync.downloadUnsent();
@@ -39,12 +42,18 @@ const Mismatch = ({ sync, lost, reloadDocument }: MismatchProps) => {
           <p>{INTRO}</p>
           {inBrowser ? <p>{KEPT_IN_BROWSER}</p> : null}
           {offersCopy ? <p>{lossText(lost)}</p> : null}
+          {offersCopy ? <p id={hintId}>{UNSENT_COPY_HINT}</p> : null}
         </>
       }
       actions={
         <>
           {offersCopy ? (
-            <button type="button" className="button dark" onClick={download}>
+            <button
+              type="button"
+              className="button dark"
+              aria-describedby={hintId}
+              onClick={download}
+            >
               Descargar lo que no se envió
             </button>
           ) : null}

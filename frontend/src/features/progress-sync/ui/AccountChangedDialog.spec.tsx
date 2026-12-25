@@ -5,6 +5,7 @@ import { stubDialogs } from '../../sign-in/ui/render-access';
 import AccountChangedDialog from './AccountChangedDialog';
 
 const DOWNLOAD = 'Descargar lo que no se envió';
+const HINT = 'Es un archivo para guardar aparte: el taller no lo puede volver a importar.';
 
 beforeAll(() => stubDialogs());
 
@@ -33,7 +34,7 @@ describe('«Cambiaste de cuenta»', () => {
   ])('says what %s unsent changes of the previous account lose', (lost, text) => {
     const { dialog } = renderDialog(lost);
 
-    expect(dialog).toHaveAccessibleDescription(text);
+    expect(dialog).toHaveAccessibleDescription(`${text} ${HINT}`);
   });
 
   it('offers first what loses nothing, and starts there', () => {
@@ -44,6 +45,12 @@ describe('«Cambiaste de cuenta»', () => {
       'Seguir',
     ]);
     expect(button(DOWNLOAD)).toHaveFocus();
+  });
+
+  it('says next to the download that the copy cannot be imported back', () => {
+    renderDialog();
+
+    expect(button(DOWNLOAD)).toHaveAccessibleDescription(HINT);
   });
 
   it('downloads without going on', async () => {

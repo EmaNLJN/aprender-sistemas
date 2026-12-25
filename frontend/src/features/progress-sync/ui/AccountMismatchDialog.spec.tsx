@@ -16,6 +16,7 @@ const INTRO =
 const KEPT =
   'Lo que esta pestaña no llegó a enviar queda en este navegador para la cuenta anterior: se envía cuando esa cuenta vuelva a ingresar acá, o vence en 30 días.';
 const DOWNLOAD = 'Descargar lo que no se envió';
+const HINT = 'Es un archivo para guardar aparte: el taller no lo puede volver a importar.';
 const FILE: UnsentFile = { fileName: 'taller-cambios-sin-enviar.json', text: '{}' };
 
 beforeAll(() => stubDialogs());
@@ -52,6 +53,7 @@ describe('the tab left with another account', () => {
     renderDialog({ accountMismatch: { lostOnReload: 0 } });
 
     expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${KEPT}`);
+    expect(screen.queryByText(HINT)).toBeNull();
     expect(buttons()).toEqual(['Recargar']);
     expect(button('Recargar')).toHaveFocus();
   });
@@ -68,7 +70,8 @@ describe('the tab left with another account', () => {
   ])('in memory with %s unsent offers the copy first', (lostOnReload, loss) => {
     renderDialog({ mode: 'blocked', accountMismatch: { lostOnReload } });
 
-    expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${loss}`);
+    expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${loss} ${HINT}`);
+    expect(button(DOWNLOAD)).toHaveAccessibleDescription(HINT);
     expect(buttons()).toEqual([DOWNLOAD, 'Recargar']);
     expect(button(DOWNLOAD)).toHaveFocus();
   });
@@ -77,6 +80,7 @@ describe('the tab left with another account', () => {
     renderDialog({ mode: 'shared', accountMismatch: { lostOnReload: 0 } });
 
     expect(dialog()).toHaveAccessibleDescription(INTRO);
+    expect(screen.queryByText(HINT)).toBeNull();
     expect(buttons()).toEqual(['Recargar']);
   });
 

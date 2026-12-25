@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef } from 'react';
+import { UNSENT_COPY_HINT } from '../../../features/progress-sync';
 import {
   BACK_TO_WORKSHOP,
   DISCARD_AND_LEAVE,
   DISCARD_AND_LEAVE_HINT,
   DOWNLOAD_COPY,
-  DOWNLOAD_COPY_HINT,
   KEEP_AND_LEAVE,
   KEEP_AND_LEAVE_HINT,
   LEAVE_UNSENT,
@@ -55,7 +55,7 @@ const SignOutQuestion = ({ question, onAnswer, onDownload }: SignOutQuestionProp
           {downloadable ? (
             <SignOutChoice
               label={DOWNLOAD_COPY}
-              hint={DOWNLOAD_COPY_HINT}
+              hint={UNSENT_COPY_HINT}
               emphasis="dark"
               onChoose={onDownload}
             />

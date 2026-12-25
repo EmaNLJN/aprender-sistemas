@@ -1,4 +1,6 @@
+import { useId } from 'react';
 import BlockingDialog from './BlockingDialog';
+import { UNSENT_COPY_HINT } from './unsent-copy-hint';
 
 interface AccountChangedDialogProps {
   readonly lost: number;
@@ -14,13 +16,24 @@ function lossText(lost: number): string {
 }
 
 const AccountChangedDialog = ({ lost, onDownload, onContinue }: AccountChangedDialogProps) => {
+  const hintId = useId();
   return (
     <BlockingDialog
       title="Cambiaste de cuenta"
-      description={<p>{lossText(lost)}</p>}
+      description={
+        <>
+          <p>{lossText(lost)}</p>
+          <p id={hintId}>{UNSENT_COPY_HINT}</p>
+        </>
+      }
       actions={
         <>
-          <button type="button" className="button dark" onClick={onDownload}>
+          <button
+            type="button"
+            className="button dark"
+            aria-describedby={hintId}
+            onClick={onDownload}
+          >
             Descargar lo que no se envió
           </button>
           <button type="button" className="button secondary" onClick={onContinue}>
