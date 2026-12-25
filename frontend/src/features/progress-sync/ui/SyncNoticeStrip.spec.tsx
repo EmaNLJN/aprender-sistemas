@@ -12,6 +12,7 @@ const EXPIRED =
   'Tu sesión venció. Tus cambios quedan en este navegador y llegan a tu cuenta cuando vuelvas a ingresar.';
 const EXPIRED_IN_MEMORY =
   'Tu sesión venció. Tus cambios viven sólo en esta pestaña: ingresá antes de cerrarla.';
+const EXPIRED_WITH_ALL_SENT = 'Tu sesión venció. Ingresá para que lo que hagas llegue a tu cuenta.';
 const OUTDATED = 'Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.';
 
 beforeEach(() => vi.mocked(downloadJsonFile).mockClear());
@@ -72,7 +73,17 @@ describe('the strip of notices', () => {
   it.each(['shared', 'blocked'] as const)(
     'says the changes of a %s document live only in the tab',
     (mode) => {
-      const { texts } = renderStrip({ status: 'signed-out', mode });
+      const { texts } = renderStrip({ status: 'signed-out', mode, unsentCount: 1 });
+      expect(texts()).toEqual([EXPIRED_IN_MEMORY]);
+    },
+  );
+
+  it.each(['shared', 'blocked'] as const)(
+    'speaks of no changes in a %s document that sent them all',
+    (mode) => {
+      const { texts, report } = renderStrip({ status: 'signed-out', mode });
+      expect(texts()).toEqual([EXPIRED_WITH_ALL_SENT]);
+      report({ unsentCount: 2 });
       expect(texts()).toEqual([EXPIRED_IN_MEMORY]);
     },
   );
