@@ -14,14 +14,13 @@ vi.mock('../account/AccountRoot', () => ({
 
 vi.mock('../shell/ToastRegion', async () => {
   const { useLayoutEffect, useState } = await import('react');
-  return {
-    default: () => {
-      const [mounted, setMounted] = useState(false);
-      useLayoutEffect(() => setMounted(true), []);
-      if (mounted && broken.toast) throw new Error('the frame broke once it was there');
-      return null;
-    },
+  const ToastRegion = () => {
+    const [mounted, setMounted] = useState(false);
+    useLayoutEffect(() => setMounted(true), []);
+    if (mounted && broken.toast) throw new Error('the frame broke once it was there');
+    return null;
   };
+  return { default: ToastRegion };
 });
 
 describe('the root', () => {
