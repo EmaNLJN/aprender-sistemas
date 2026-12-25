@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
-import { ProgressSyncContext } from '../../features/progress-sync';
+import { createPortal } from 'react-dom';
+import {
+  AccountMismatchDialog,
+  AccountStatusLine,
+  ProgressSyncContext,
+} from '../../features/progress-sync';
 import { AccessGate, SignOutProgressContext, accessRequests } from '../../features/sign-in';
 import { AccountMenu, ImportQuestionDialog, SharedComputerContext } from '../../pages/account';
 import { ApiClientContext, type ApiClient } from '../../shared/api/http';
 import { reloadDocument } from '../../shared/lib/reload-document';
 import { readAccessToken } from '../boot/access-tokens';
-import { appProgressSync } from '../progress-sync/app-progress-sync';
+import { appProgressSync, reloadLeavingAccount } from '../progress-sync/app-progress-sync';
 import { createSignOutPort } from '../progress-sync/sign-out-port';
 import AdminDialog from './AdminDialog';
 import { appSharedComputer } from './shared-computer';
@@ -14,11 +19,12 @@ import { setShellInert } from './shell-inertness';
 interface AccountRootProps {
   readonly client: ApiClient;
   readonly entryHost: HTMLElement;
+  readonly statusHost: HTMLElement;
 }
 
 const signOutPort = createSignOutPort();
 
-const AccountRoot = ({ client, entryHost }: AccountRootProps) => {
+const AccountRoot = ({ client, entryHost, statusHost }: AccountRootProps) => {
   // The boot reads the token of a link only once: a link opened later needs a new document.
   useEffect(() => {
     const startAgainWithToken = (): void => {
@@ -46,6 +52,8 @@ const AccountRoot = ({ client, entryHost }: AccountRootProps) => {
             />
           </SharedComputerContext>
           <ImportQuestionDialog reloadDocument={reloadDocument} />
+          {createPortal(<AccountStatusLine sync={progressSync} />, statusHost)}
+          <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
         </ApiClientContext>
       </ProgressSyncContext>
     </SignOutProgressContext>

@@ -1,0 +1,30 @@
+.sync-dialog {
+  width: min(520px, calc(100% - 32px));
+}
+.sync-dialog p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 590px) {
+  .sync-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+@media print {
+  .sync-dialog {
+    display: none;
+  }
+}
+.sidebar-bottom .account-status {
+  margin-top: 6px;
+}
+.status-dot.account-status-dot--pending {
+  background: var(--muted);
+}
+.status-dot.account-status-dot--problem {
+  background: #e69a70;
+}

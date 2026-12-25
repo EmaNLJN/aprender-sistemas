@@ -949,6 +949,60 @@ describe('«Salir», through the port of the account screens', () => {
   });
 });
 
+describe('reloading to leave an account behind', () => {
+  // A document of account 41 with something typed, while the browser already remembers another.
+  async function leaving(local: EnumerableStorage) {
+    stubWindow(local);
+    const page = await newDocument();
+    page.sessionStore.getState().applyUser(account(41));
+    const tab = createMemoryStorage();
+    // What a document that found the browser full left behind.
+    tab.setItem('taller-v2:41:cola', QUEUED_NOTE);
+    await page.bootProgressSync(41, environmentWith(local, tab));
+    page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'typed');
+    local.setItem('taller-v2-cuenta', '52');
+    local.setItem('taller-v2:52:cola', QUEUED_NOTE);
+    return { page, tab };
+  }
+
+  it.each(['the shared computer', 'a full browser'])(
+    'on %s clears what the tab holds of it and nothing of the other account',
+    async (memory) => {
+      const local = createMemoryStorage();
+      if (memory === 'the shared computer') local.setItem('taller-v2-compartida:41', '1');
+      else {
+        const { setItem } = local;
+        local.setItem = (key, value) => {
+          if (key.startsWith('taller-v2:41:')) throw new Error('QuotaExceededError');
+          setItem(key, value);
+        };
+      }
+      const { page, tab } = await leaving(local);
+      expect(page.appProgressSync().state.getState().mode).not.toBe('browser');
+
+      page.reloadLeavingAccount();
+      page.boundProgressStorage()?.storage.setItem('taller-learning-v1', 'on the way out');
+
+      expect(keysWithPrefix(tab, 'taller-v2:41:')).toEqual([]);
+      expect(local.getItem('taller-v2-cuenta')).toBe('52');
+      expect(local.getItem('taller-v2:52:cola')).toBe(QUEUED_NOTE);
+      expect(reload).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('keeps what waits in the browser for its account', async () => {
+    const local = createMemoryStorage();
+    const { page } = await leaving(local);
+    const before = keysWithPrefix(local, 'taller-v2:41:');
+
+    page.reloadLeavingAccount();
+
+    expect(before).not.toEqual([]);
+    expect(keysWithPrefix(local, 'taller-v2:41:')).toEqual(before);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
 describe('the remembered account of the browser', () => {
   it('is the one that booted in browser mode', async () => {
     const page = await newDocument();
