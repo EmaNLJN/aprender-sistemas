@@ -702,9 +702,14 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
         patch({ status: 'outdated' });
         return;
       case 'disabled':
-        stop();
         // A boot refused with it has nothing to correct: it reports no status at all.
-        if (state.getState().status !== null) patch({ status: 'signed-out' });
+        if (state.getState().status === null) {
+          stop();
+          return;
+        }
+        // The account may be enabled again: what waits leaves after the next sign-in.
+        waitingForSignIn = true;
+        patch({ status: 'signed-out' });
         return;
       default:
         patch({ status: 'error' });
