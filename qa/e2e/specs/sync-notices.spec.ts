@@ -77,6 +77,8 @@ test.describe('a progress erased from another device', () => {
     await shell.goto(urls.view('proyecto'));
     for (const milestone of MILESTONES) await project.milestone(milestone).click();
     await page.clock.runFor(2_500);
+    // A send has to fail before the erasure: with the machine busy it may not have left yet.
+    await expect.poll(() => api.callsTo(SYNC).length).toBeGreaterThan(0);
     api.progressOf(STUDENT.id).reset(1, ERASED_AT);
     api.on(SYNC, (call) => answer(api, call, {}));
     await comeBackOnline(page);
