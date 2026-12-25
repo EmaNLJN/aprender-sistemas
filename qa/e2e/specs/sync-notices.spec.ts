@@ -171,6 +171,69 @@ test('an expired session offers to sign in, and the same account goes on', async
   await expect(project.milestone(MILESTONES[1])).toBeChecked();
 });
 
+async function signInAgain(shell: ShellPage): Promise<void> {
+  await shell.syncButton('Ingresar').click();
+  const access = shell.page.getByRole('dialog');
+  await access.getByLabel('Email', { exact: true }).fill(STUDENT.email);
+  await access.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
+  await access.getByRole('button', { name: 'Ingresar', exact: true }).click();
+}
+
+for (const where of ['the browser', 'the memory of a shared computer'] as const) {
+  test(`signing in on one tab wakes the other one, with its changes in ${where}`, async ({
+    shell,
+    project,
+    api,
+    storage,
+    otherTab,
+    pageIssues,
+  }) => {
+    pageIssues.expectIssue(/status of 401/, 'the session expired');
+    otherTab.issues.expectIssue(/status of 401/, 'the session expired');
+    if (where !== 'the browser') {
+      await storage.seedRaw({ [`taller-v2-compartida:${STUDENT.id}`]: '1' });
+    }
+    await shell.goto(urls.view('proyecto'));
+    const other = new ShellPage(otherTab.page);
+    await other.goto(urls.view('proyecto'));
+    api.account = null;
+    await project.milestone(MILESTONES[0]).click();
+    await otherTab.page.getByRole('checkbox', { name: `Completar hito: ${MILESTONES[1]}` }).click();
+    await expect(shell.syncParagraphs).toContainText('Tu sesión venció', SENT);
+    await expect(other.syncParagraphs).toContainText('Tu sesión venció', SENT);
+
+    await signInAgain(shell);
+
+    await expect(other.syncNotices).toBeEmpty(SENT);
+    const account = api.progressOf(STUDENT.id);
+    await expect
+      .poll(() => account.row('route.marks', 'milestone', 'rust-commands')?.marked, SENT)
+      .toBe(true);
+  });
+}
+
+test('an account disabled and enabled again sends what waited after signing in', async ({
+  shell,
+  project,
+  api,
+  pageIssues,
+}) => {
+  pageIssues.expectIssue(/status of 403/, 'the account is disabled');
+  await shell.goto(urls.view('proyecto'));
+  api.on(SYNC, () => ({ status: 403, json: errorBody('account_disabled') }));
+  await project.milestone(MILESTONES[0]).click();
+  await expect(shell.syncParagraphs).toContainText('Tu sesión venció', SENT);
+  api.on(SYNC, (call) => answer(api, call, {}));
+
+  await signInAgain(shell);
+
+  await expect(shell.syncNotices).toBeEmpty(SENT);
+  const account = api.progressOf(STUDENT.id);
+  await expect
+    .poll(() => account.row('route.marks', 'milestone', 'rust-memory')?.marked, SENT)
+    .toBe(true);
+});
+
 async function signInAsSomeoneElse(api: ApiDouble, shell: ShellPage): Promise<void> {
   api.signInAccount = OTHER_STUDENT;
   await shell.syncButton('Ingresar').click();
