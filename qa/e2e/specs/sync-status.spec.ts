@@ -159,6 +159,8 @@ test('with everything up to date a change says nothing', async ({ shell, project
   await project.milestone(MILESTONES[0]).click();
   await page.clock.runFor(2_500);
   await expect.poll(() => api.callsTo(SYNC).length).toBe(1);
+  // The answer comes in real time: the clock would run past the limit of the request.
+  await expect(shell.accountStatus).toHaveText('Sincronizado con tu cuenta');
   await page.clock.runFor(120_000);
   expect(await toasts()).toEqual([]);
 });
