@@ -224,7 +224,11 @@ describe('the lesson', () => {
     const dialog = screen.getByRole('dialog', { name: 'Tu primer cambio comprobable' });
     expect(dialog.parentElement).toBe(document.body);
     expect(within(dialog).getByText('RUST · UNA SESIÓN ORIENTATIVA')).toBeInTheDocument();
-    expect(document.getElementById('quiz-feedback')).not.toBeVisible();
+    // Mounted before the answer: a live region that appears already written may not be announced.
+    const feedback = within(dialog).getByRole('status');
+    expect(feedback).toHaveAttribute('id', 'quiz-feedback');
+    expect(feedback).toHaveAttribute('aria-live', 'polite');
+    expect(feedback).toBeEmptyDOMElement();
 
     await user.click(
       within(dialog).getByRole('button', {
@@ -238,7 +242,8 @@ describe('the lesson', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
+    expect(within(dialog).getByRole('status')).toBe(feedback);
+    expect(feedback).toHaveTextContent(
       'Bien pensado. Un test verifica un caso y sus condiciones. Todavía pueden faltar entradas, propiedades y comportamientos por cubrir.',
     );
   });
