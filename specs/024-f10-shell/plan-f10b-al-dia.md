@@ -249,6 +249,8 @@ Las cuatro que se sumaron pasan contra la base y contra el prototipo, y fallan c
      - `admin-layout.spec.ts`, «disables an account with the keyboard only and the focus comes back to the row» y «keeps no name, email or link in the browser after inviting»;
      - y `AdminPage.open()` en `qa/e2e/pages/admin.ts`.
 
+   - Aprobado después de la revisión: las cuatro aserciones de `session-stage.spec.ts` que buscaban `window.TallerLab`, que ya no podían fallar. Miran si el shell tomó el idioma del recorrido, que llega con la primera página.
+
    `admin-entry.spec.ts:12` sigue pasando, pero busca un botón que ya no existe: `admin-route.spec.ts` tiene que comprobar que el alumno tampoco ve el enlace.
 5. **El lector de pantalla,** antes y después de S5 (X2), sigue siendo del usuario.
 
