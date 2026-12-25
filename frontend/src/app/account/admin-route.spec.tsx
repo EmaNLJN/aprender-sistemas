@@ -30,7 +30,7 @@ function renderRoute() {
   const client = createApiClient({ fetch: fake.fetch, readCookies: () => 'XSRF-TOKEN=abc' });
   render(
     <ApiClientContext value={client}>
-      <AdminRoute onClose={onClose} />
+      <AdminRoute onClose={onClose} withoutRole={<h1>Mi recorrido</h1>} />
     </ApiClientContext>,
   );
   return { onClose, user: userEvent.setup() };
@@ -46,11 +46,12 @@ describe('the administration on its route', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('takes the accounts away when the account on screen stops being an admin', () => {
+  it('shows the route instead when the account on screen stops being an admin', () => {
     renderRoute();
 
     act(() => sessionStore.setState({ user: { ...OLGA, role: 'student' } }));
 
     expect(screen.queryByRole('region', { name: 'Administración' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Mi recorrido' })).toBeVisible();
   });
 });

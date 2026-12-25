@@ -125,6 +125,18 @@ test.describe('the administration route for an admin', () => {
     await expect(page).toHaveURL(ADDRESS);
   });
 
+  test('keeps what was typed when the language of the route changes', async ({ admin, shell }) => {
+    await shell.goto(ADDRESS);
+    const search = admin.field('Buscar por nombre o email');
+    await search.fill('ana');
+
+    await shell.switchLanguage('go');
+
+    await expect(shell.languageButton('go')).toHaveAttribute('aria-pressed', 'true');
+    await expect(shell.sidebarText('GO')).toBeVisible();
+    await expect(search).toHaveValue('ana');
+  });
+
   test('takes the accounts away from an admin who loses the role', async ({
     access,
     admin,
@@ -147,6 +159,7 @@ test.describe('the administration route for an admin', () => {
     await expect(access.heading('Ingresá al taller')).toBeHidden();
     await expect(admin.region).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(shell.heading('recorrido')).toBeVisible();
 
     const callsBefore = api.calls.length;
     await page.reload();

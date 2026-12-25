@@ -1,5 +1,5 @@
 import type { GuideLanguage } from '../../entities/guide';
-import { withLanguageQuery } from '../../shared/config/url-grammar';
+import { ADMIN_VIEW, withLanguageQuery } from '../../shared/config/url-grammar';
 import { downloadJsonFile } from '../../shared/lib/download-file';
 import { getContent } from '../content/content';
 import { labApi } from '../lab/lab-api';
@@ -8,8 +8,8 @@ import { refreshCampaign } from '../routes/page-engines';
 import { enterPage, leavePages, resolveRoute } from '../routes/page-entries';
 import { currentLanguage, saveRoute, setLanguageInMemory } from '../shell/shell-state';
 import { notify } from '../shell/toast';
-import { linkedLanguage } from './linked-language';
 import { focusMain } from './focus-main';
+import { linkedLanguage } from './linked-language';
 import { createNavigator } from './navigator';
 
 export const appNavigator = createNavigator(
@@ -58,11 +58,13 @@ function closeAdministration(): void {
 const LANGUAGE_NAMES: Readonly<Record<GuideLanguage, string>> = { rust: 'Rust', go: 'Go' };
 
 export function chooseLanguage(language: GuideLanguage): void {
-  if (appNavigator.state.getState().view === null || currentLanguage() === language) return;
+  const { view } = appNavigator.state.getState();
+  if (view === null || currentLanguage() === language) return;
   setLanguageInMemory(language);
   syncLanguageQuery();
   saveRoute();
-  appNavigator.redraw();
+  // The administration is in no language, and drawing it again would drop what is being typed.
+  if (view !== ADMIN_VIEW) appNavigator.redraw();
   notify(`Recorrido de ${LANGUAGE_NAMES[language]}. Tu otro avance sigue guardado.`);
 }
 

@@ -121,11 +121,15 @@ const enterLaboratory: PageEntry = ({ language, notify }) => {
   );
 };
 
+const enterRoute: PageEntry = ({ language, notify }) => (
+  <RoutePage guide={getContent().guide} language={language} notify={notify} />
+);
+
 const ENTRIES: Readonly<Record<Route, PageEntry>> = {
-  administracion: ({ closeAdministration }) => <AdminRoute onClose={closeAdministration} />,
-  recorrido: ({ language, notify }) => (
-    <RoutePage guide={getContent().guide} language={language} notify={notify} />
+  administracion: (context) => (
+    <AdminRoute onClose={context.closeAdministration} withoutRole={enterRoute(context)} />
   ),
+  recorrido: enterRoute,
   campana: enterCampaign,
   sistemas: enterSystems,
   atlas: ({ language }) => (
