@@ -24,6 +24,14 @@ describe('activeNotices', () => {
     ]);
   });
 
+  it.each([
+    [2, 2, []],
+    [3, 2, ['rejected']],
+  ])('of %s refusals with %s acknowledged says %s', (rejectedCount, acknowledged, notices) => {
+    const state = syncStateFactory.build({ rejectedCount, acknowledgedRejections: acknowledged });
+    expect(activeNotices({ ...state, clockDismissed: false })).toEqual(notices);
+  });
+
   it('says nothing about an erasure of this tab, nor about a clock already understood', () => {
     const state = syncStateFactory.build({
       clockSkewMs: 150_000,

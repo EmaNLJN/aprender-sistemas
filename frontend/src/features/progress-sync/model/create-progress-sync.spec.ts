@@ -3,6 +3,7 @@ import type { LabRecord, LabResultV1 } from '../../../entities/exercise';
 import type { ImportOutcome, SendOutcome, SyncEnvelope, SyncFailure } from '../api/sync-transport';
 import { createMemoryStorage, keysWithPrefix, type EnumerableStorage } from './account-space';
 import { createProgressSync } from './create-progress-sync';
+import { lostSince } from './lost-since';
 import { CONTENT_VERSION } from './progress-context.fixture';
 import {
   START,
@@ -546,9 +547,9 @@ describe('what the server answers', () => {
     expect(network.calls.sends).toHaveLength(1);
   });
 
-  it('counts rejections until they are acknowledged', async () => {
+  it('keeps a total of rejections, and apart what was acknowledged of it', async () => {
     const { engine, network, clock, local } = await booted();
-    network.sends.push((envelope) => {
+    const refuse = (envelope: SyncEnvelope): SendOutcome => {
       const answer = upToDate(envelope);
       if (answer.kind !== 'answered') return answer;
       const results = envelope.operations.map((operation) => ({
@@ -557,16 +558,28 @@ describe('what the server answers', () => {
         reason: 'unknown_reference',
       }));
       return { ...answer, response: { ...answer.response, results } };
-    });
+    };
+    network.sends.push(refuse, refuse);
     markStep(local, 'rust-1-1');
     await clock.advance(2_000);
     expect(engine.state.getState()).toMatchObject({
       rejectedCount: 1,
+      acknowledgedRejections: 0,
       unsentCount: 0,
     });
     expect(local.snapshot.route.completed).toEqual(['rust-1-1']);
+    const before = engine.state.getState();
+
     engine.acknowledgeRejected();
-    expect(engine.state.getState().rejectedCount).toBe(0);
+    markStep(local, 'rust-1-2');
+    await clock.advance(2_000);
+
+    expect(engine.state.getState()).toMatchObject({
+      rejectedCount: 2,
+      acknowledgedRejections: 1,
+    });
+    // The refusal after «Entendido» is still a loss since before it: «Salir» asks about it.
+    expect(lostSince(before, engine.state.getState())).toEqual({ reason: 'rejected', count: 1 });
   });
 
   it('grades a stale answer again with the published content and sends it once more', async () => {

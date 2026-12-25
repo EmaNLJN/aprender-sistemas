@@ -147,6 +147,7 @@ const INITIAL_STATE: ProgressSyncState = {
   lostOnUnload: 0,
   clockSkewMs: null,
   rejectedCount: 0,
+  acknowledgedRejections: 0,
   acceptedCount: 0,
   accountMismatch: null,
   epochChange: null,
@@ -1270,7 +1271,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
       refreshCounts();
     },
     acknowledgeRejected() {
-      patch({ rejectedCount: 0 });
+      patch({ acknowledgedRejections: state.getState().rejectedCount });
     },
     answerImport: imports.answerImport,
     async enterSharedMode() {

@@ -60,6 +60,7 @@ export interface ProgressSyncState {
   readonly lostOnUnload: number;
   readonly clockSkewMs: number | null;
   readonly rejectedCount: number;
+  readonly acknowledgedRejections: number;
   readonly acceptedCount: number;
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;

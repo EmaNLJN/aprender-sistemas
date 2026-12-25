@@ -153,6 +153,11 @@ describe('the strip of notices', () => {
     expect(texts()).toEqual([text]);
   });
 
+  it('counts only the refusals not yet acknowledged', () => {
+    const { texts } = renderStrip({ rejectedCount: 4, acknowledgedRejections: 3 });
+    expect(texts()).toEqual([expect.stringMatching(/^1 cambio no se pudo guardar/)]);
+  });
+
   it.each([
     [150_000, '3 minutos adelantado'],
     [-300_000, '5 minutos atrasado'],

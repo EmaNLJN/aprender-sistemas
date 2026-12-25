@@ -71,12 +71,14 @@ const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProp
   const mode = useStore(sync.state, (state) => state.mode);
   const epochChange = useStore(sync.state, (state) => state.epochChange);
   const rejectedCount = useStore(sync.state, (state) => state.rejectedCount);
+  const acknowledged = useStore(sync.state, (state) => state.acknowledgedRejections);
   const clockSkewMs = useStore(sync.state, (state) => state.clockSkewMs);
   const [clockDismissed, setClockDismissed] = useState(false);
   const notices = activeNotices({
     status,
     epochChange,
     rejectedCount,
+    acknowledgedRejections: acknowledged,
     clockSkewMs,
     clockDismissed,
   });
@@ -96,7 +98,7 @@ const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProp
         <EpochNotice sync={sync} change={epochChange} />
       ) : null}
       {notices.includes('rejected') ? (
-        <SyncNoticeItem text={rejectedText(rejectedCount, mode)}>
+        <SyncNoticeItem text={rejectedText(rejectedCount - acknowledged, mode)}>
           <button
             type="button"
             className="button secondary small"

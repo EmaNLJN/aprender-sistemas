@@ -17,7 +17,9 @@ export function fakeSync(initial: Partial<ProgressSyncState> = {}) {
       if (epochChange !== null) store.setState({ epochChange: { ...epochChange, copy: null } });
     }),
     dismissEpochChange: vi.fn(() => store.setState({ epochChange: null })),
-    acknowledgeRejected: vi.fn(() => store.setState({ rejectedCount: 0 })),
+    acknowledgeRejected: vi.fn(() =>
+      store.setState({ acknowledgedRejections: store.getState().rejectedCount }),
+    ),
   };
   return { ...sync, asSync: sync as unknown as ProgressSync };
 }

@@ -81,7 +81,8 @@ export interface ProgressSyncState {
   readonly unsentCount: number; // operaciones en la cola
   readonly lostOnUnload: number; // cola más copia de la época, sólo si viven en memoria
   readonly clockSkewMs: number | null; // reloj del dispositivo menos el del servidor
-  readonly rejectedCount: number; // rechazos acumulados hasta acknowledgeRejected()
+  readonly rejectedCount: number; // rechazos en este documento: sólo crece, y con él se mide lo perdido
+  readonly acknowledgedRejections: number; // de esos, los que el alumno ya dio por entendidos
   readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
   readonly accountMismatch: AccountMismatch | null;
   readonly epochChange: EpochChange | null;
@@ -160,7 +161,7 @@ export interface ProgressSync {
 | `downloadEpochCopy()` | Devuelve el archivo con la copia de la época, o `null` | No la borra |
 | `discardEpochCopy()` | Borra la copia de la época y pasa `epochChange.copy` a `null`, sin cerrar el aviso | No pide confirmación: la pide la pantalla (F13 FR-026) |
 | `dismissEpochChange()` | Pasa `epochChange` a `null`, y con él la copia | — |
-| `acknowledgeRejected()` | Pasa `rejectedCount` a 0 | Los cambios rechazados siguen en los almacenes (F13 L4) |
+| `acknowledgeRejected()` | Iguala `acknowledgedRejections` a `rejectedCount`, que no baja | Los cambios rechazados siguen en los almacenes (F13 L4) |
 | `answerImport(true)` | Con `stage: 'offer'`, envía la importación sin `confirm`; con `stage: 'confirm'`, la reenvía con `confirm: true` y la misma `importId` | Sin pregunta abierta, no hace nada |
 | `answerImport(false)` | Cierra la pregunta. En una importación de archivo, la promesa de Método resuelve «No se importó la copia.» | No toca las claves v1: se vuelve a ofrecer en el próximo documento |
 | `enterSharedMode()` | Borra en ese momento el espacio de la cuenta, guarda la elección y pasa la cola a memoria (FR-070 enmendado) | No borra la copia del contenido: eso lo llama F11d con `forgetContentCopy()` de A3 (research-d1c.md, R15) |
@@ -181,7 +182,7 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | Un evento de época cambiada, con `resetAt`, si fue el «Borrar todo» de esta pestaña y la copia con su cantidad, «descargar» y «descartar» | `epochChange` con `resetAt`, `ownReset` y `copy.count`; `downloadEpochCopy()` y `discardEpochCopy()`. El «Borrar todo» propio no emite el evento (2026-12-23): `ownReset` es siempre `false` | Igual, con esa precisión |
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
-| La cantidad de operaciones rechazadas de cada lote | `rejectedCount`, acumulado hasta `acknowledgeRejected()` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
+| La cantidad de operaciones rechazadas de cada lote | `rejectedCount` menos `acknowledgedRejections` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
 | «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta, y `still-writing`, cuando se siguió escribiendo más allá del tope |
 | Conservar o descartar lo no enviado después del cierre | `afterSignOut('keep' \| 'discard')` | Igual |
 | «Descargar lo que no se envió» con la cola en memoria | `downloadUnsent()`, en cualquier modo | Igual |

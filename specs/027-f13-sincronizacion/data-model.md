@@ -11,7 +11,7 @@
 | `unsentCount` | Si un episodio con problema dejó algo para avisar a la vuelta (los toasts) |
 | `lostOnUnload` | La confirmación al cerrar, el aviso de la pestaña vieja en memoria y «Cambiaste de cuenta» |
 | `clockSkewMs` | El aviso del reloj |
-| `rejectedCount` | El aviso de los rechazos |
+| `rejectedCount` y `acknowledgedRejections` | El aviso de los rechazos, que cuenta la diferencia |
 | `acceptedCount` | Si de lo que esperaba llegó algo (el toast de la vuelta) |
 | `accountMismatch` | El diálogo de cuenta distinta y si la pregunta al salir se reemplaza |
 | `epochChange` | El aviso de la época, con su copia |
@@ -59,7 +59,7 @@ La memoria es el episodio en curso: `null`, o lo que el servidor llevaba aceptad
 | Pestaña vieja | `status === 'outdated'` | «Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.» y, con `lostOnUnload` mayor que 0 en una pestaña sin `sessionStorage`, «Al recargar se pierden {n} cambios que no se enviaron.» | «Descargar lo que no se envió» (sólo con pérdida) y «Recargar» | Recargando |
 | Sesión vencida | `status === 'signed-out'` | El de su modo (spec, «La franja») | «Ingresar» | Cuando D1c vuelve a enviar |
 | Época cambiada | `epochChange !== null` y `!epochChange.ownReset` | «Tu progreso se borró desde otra pestaña o dispositivo {cuándo}. Te mostramos tu cuenta como quedó.» y, con copia, «{n} cambios de esta pestaña no llegaron a enviarse antes del borrado, y guardamos una copia.» | Sin copia, «Entendido»; con copia, «Descargar la copia» y «Descartar la copia» | `dismissEpochChange()` sin copia, o `discardEpochCopy()` seguido de `dismissEpochChange()` tras confirmar; también termina si D1c lo quita |
-| Rechazos | `rejectedCount > 0` | «{n} cambios no se pudieron guardar en tu cuenta. Por ahora siguen en este navegador, pero pueden perderse. Si se repite, avisale a quien administra el taller.»; en memoria (`shared` o `blocked`), «siguen en esta pestaña» (y «sigue en esta pestaña») | «Entendido» | `acknowledgeRejected()` |
+| Rechazos | `rejectedCount > acknowledgedRejections`, y la diferencia es `{n}` | «{n} cambios no se pudieron guardar en tu cuenta. Por ahora siguen en este navegador, pero pueden perderse. Si se repite, avisale a quien administra el taller.»; en memoria (`shared` o `blocked`), «siguen en esta pestaña» (y «sigue en esta pestaña») | «Entendido» | `acknowledgeRejected()` |
 | Reloj | `clockSkewMs !== null`, `|clockSkewMs| > 120 000` y no se usó «Entendido» | «El reloj de este dispositivo está {n} minutos {adelantado \| atrasado}. Tus cambios se guardan igual, pero pueden perder contra los de otro dispositivo. Corregí la fecha y la hora del dispositivo.» | «Entendido» | El desfase baja a 120 000 ms o menos, o «Entendido» por lo que dura el documento |
 
 **Las formas singulares** (`{n}` igual a 1):
