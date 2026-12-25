@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { loadLabExercises, loadSystemsCatalogs } from './lib/legacy-sources.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 
 type Language = 'rust' | 'go';
 type TextField =
@@ -38,12 +37,11 @@ interface Exercise extends Record<TextField, string> {
   };
   sources: { title: string; url: string }[];
 }
-interface CheckWindow {
-  [name: string]: unknown;
-}
-
-const window: CheckWindow = {};
-const context = vm.createContext({ window });
+const content = curriculumDocument<{
+  lab: Record<Language, Exercise[]>;
+  quests: Record<Language, Exercise[]>;
+  cores: Record<string, Exercise[]>;
+}>();
 const partial = process.argv.includes('--partial');
 const validLevels = new Set(['beginner', 'medium', 'advanced', 'expert']);
 const extensionLevels: Record<number, string> = {
@@ -57,20 +55,16 @@ const extensionLevels: Record<number, string> = {
   23: 'advanced',
   24: 'expert',
 };
-loadSystemsCatalogs(context);
-loadLabExercises(context);
-const systems = ['LOWLEVEL', 'INFRA', 'PLAY', 'PC'].flatMap(
-  (name) => window['SYSTEMS_' + name + '_LABS'] as Exercise[],
-);
+const systems = ['lowlevel', 'infra', 'play', 'pc'].flatMap((domain) => content.cores[domain]);
 const ids = new Set<string>();
 let count = 0;
 let tests = 0;
 for (const language of ['rust', 'go'] as const) {
-  const core = window[language === 'rust' ? 'RUST_LAB' : 'GO_LAB'] as Exercise[];
+  const core = content.lab[language];
   assert.ok(Array.isArray(core) && core.length > 0, language + ' curriculum');
   assert.ok(core.length <= 100, language + ' has at most 100 core exercises');
   if (!partial) assert.equal(core.length, 100, language + ' should have 100 core exercises');
-  const quests = (window[language === 'rust' ? 'RUST_QUESTS' : 'GO_QUESTS'] || []) as Exercise[];
+  const quests = content.quests[language] || [];
   assert.ok(
     Array.isArray(quests) && quests.length <= 12,
     language + ' has at most 12 campaign challenges',

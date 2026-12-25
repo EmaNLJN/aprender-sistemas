@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { loadGuideContent } from './lib/legacy-sources.ts';
-import { plainJson } from './lib/plain-json.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 
 type Language = 'rust' | 'go';
 interface Quiz {
@@ -75,10 +73,9 @@ const EXPECTED_RESOURCE_IDS = [
 ];
 
 function loadGuide(): GuideData {
-  const fakeWindow: { GUIDE_DATA?: unknown } = {};
-  loadGuideContent(vm.createContext({ window: fakeWindow }));
-  assert.ok(fakeWindow.GUIDE_DATA, 'the catalog adapter must publish window.GUIDE_DATA');
-  return plainJson(fakeWindow.GUIDE_DATA) as GuideData;
+  const { guide } = curriculumDocument<{ guide?: GuideData }>();
+  assert.ok(guide, 'the curriculum document must carry the guide');
+  return guide;
 }
 
 function assertUnique(ids: string[], what: string): void {
