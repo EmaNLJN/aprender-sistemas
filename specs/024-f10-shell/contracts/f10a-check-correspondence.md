@@ -16,7 +16,7 @@ Cada cita dice de dónde sale la cobertura:
 - **Descartado:** el motivo vale después de F10b.
 - **Sin cobertura:** nada lo afirma hoy ni está planeado.
 
-Las pruebas de G1, G8 y G9 figuran como «E2E F10a» aunque plan.md no las nombra: las suma la red de E2E de esta feature.
+Las pruebas de G1, G8 y G9 no están en plan.md: las sumó la red de E2E de esta feature, y ya existen con esos nombres.
 
 Un nombre con «…» o con un valor expandido corresponde a una prueba parametrizada. La columna «Falta» remite a la lista de la sección 4: una fila con `G` no se puede dar por cubierta hasta que exista esa prueba.
 
@@ -150,7 +150,7 @@ No tiene escenarios con nombre: comprueba restricciones.
 
 ## 4. Lo que todavía no tiene cobertura
 
-En orden de riesgo. Ninguna prueba edita un E2E existente. G4, G5, G6, G7 y G10 ya están cubiertos por specs de Vitest, y sus filas las citan.
+En orden de riesgo. Ninguna prueba edita un E2E existente. G4, G5, G6, G7 y G10 ya están cubiertos por specs de Vitest, y G1, G8 y G9, por `boot-order.spec.ts`: pasan contra la base. Quedan G2 y G3, que van con el código de F10b, y el límite de error por página que G1 le pide a F10b.
 
 | Hueco | Qué se perdería | Prueba que falta | Dónde va | Quién |
 | --- | --- | --- | --- | --- |
