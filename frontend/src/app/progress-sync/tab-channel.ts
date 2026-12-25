@@ -1,6 +1,6 @@
 // What the tabs of an account tell each other. No data of the student travels in it, so it also
 // works on a shared computer, where each tab keeps its own memory.
-export type TabNews = 'news' | 'signed-out';
+export type TabNews = 'news' | 'signed-in' | 'signed-out';
 
 interface OwnChannel {
   readonly userId: number;

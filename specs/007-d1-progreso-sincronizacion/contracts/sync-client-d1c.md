@@ -261,6 +261,7 @@ En `shared` y `blocked` cada pestaña guarda en su `sessionStorage` y no hay eve
 | Mensaje | Cuándo sale | Qué hace la que lo oye |
 | --- | --- | --- |
 | `news` | Un envío movió la revisión de la cuenta | En `shared` y `blocked`, `onNews()`: pide novedades sin esperar, con los topes de siempre |
+| `signed-in` | La cuenta volvió a ingresar en una pestaña, o una pestaña abrió con su sesión | `resume()`: sólo hace algo si el motor esperaba un ingreso. Vale en los tres modos. Con otra cuenta no sale: sale `signed-out` |
 | `signed-out` | «Salir», borrar la cuenta o el ingreso de otra | Borra de su espacio lo que no espera envío y recarga. Vale en los tres modos, también mientras la pestaña está abriendo |
 
 Donde no hay canal queda como respaldo el evento de `taller-v2-cuenta`. Una página que vuelve con «Atrás» desde la caché del navegador se recarga en `shared` y `blocked`, y en `browser` si la cuenta recordada ya no es la suya. Volver a la ventana (`focus`) cuenta como volver a la pestaña.

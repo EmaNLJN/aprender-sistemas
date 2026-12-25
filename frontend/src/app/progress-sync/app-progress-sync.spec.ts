@@ -334,6 +334,47 @@ describe('what a tab tells the others of its account', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['on a shared computer', true],
+    ['in the browser mode', false],
+  ])('wakes the other tabs when its account signs in again, %s', async (_name, shared) => {
+    const local = createMemoryStorage();
+    if (shared) local.setItem('taller-v2-compartida:41', '1');
+    stubWindow(local);
+    const other = await openTab(local);
+    const expired = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    expired.page.sessionStore.getState().applyUser(account(41));
+
+    expect(resume).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('wakes them too when a tab opens with the session of the account', async () => {
+    const local = sharedComputer();
+    const other = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    await openTab(local);
+
+    expect(resume).toHaveBeenCalledOnce();
+  });
+
+  it('wakes nobody when a tab opens with the account that the browser remembers', async () => {
+    const local = sharedComputer();
+    const other = await openTab(local);
+    const resume = vi.spyOn(other.page.appProgressSync(), 'resume');
+
+    const unanswered = await newDocument();
+    await unanswered.bootProgressSync(41, {
+      ...unanswered.browserEnvironment,
+      sessionStorage: () => createMemoryStorage(),
+    });
+
+    expect(resume).not.toHaveBeenCalled();
+  });
+
   it('starts them again when another account comes into the browser', async () => {
     const local = createMemoryStorage();
     stubWindow(local);

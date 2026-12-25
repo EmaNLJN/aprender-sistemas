@@ -89,6 +89,8 @@ function hearTab(
 ): void {
   const { mode } = engine.state.getState();
   if (news === 'news' && mode !== 'browser') engine.onNews();
+  // Only an engine that waited for a sign-in does something with it.
+  if (news === 'signed-in') engine.resume();
   if (news === 'signed-out') leaveAccount(userId, tab, browserEnvironment.localStorage());
 }
 
@@ -384,10 +386,15 @@ async function prepareProgressSync(
   running = true;
   shareProgressSync(sync);
   environment.listen(sync, userId, tab);
+  const signedIn = (): void => tellTabs(userId, 'signed-in');
+  if (sessionStore.getState().user?.id === userId) signedIn();
   // A new user object of this account means it signed in again; other changes of the store do not.
   sessionStore.subscribe((state, previous) => {
     if (state.user === previous.user || state.user === null) return;
-    if (state.user.id === userId) sync.resume();
+    if (state.user.id === userId) {
+      sync.resume();
+      signedIn();
+    }
     // Another account signed in over this document: the tabs of this one start again.
     else tellTabs(userId, 'signed-out');
   });
