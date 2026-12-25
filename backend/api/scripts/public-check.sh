@@ -363,7 +363,7 @@ drain() { sleep 17; }
 
 portion_urls() {
   node --input-type=module -e \
-    "import { PORTION_URLS } from './qa/lib/content-server.ts'; console.log(PORTION_URLS.join('\n'));"
+    "import { PORTION_RESOURCES } from './frontend/src/shared/api/content/portion-resources.ts'; console.log(Object.values(PORTION_RESOURCES).join('\n'));"
 }
 
 # 40 starts at once from one IP over HTTP/2: the session and the 17 portions each (R26).
