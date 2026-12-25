@@ -66,6 +66,7 @@ Los valores esperados salen de la spec, de `frontend/src/index.html` de la base 
 
 **Scale/Scope**:
 - **Archivos nuevos en `frontend/src/app/`:** unos 30, en `router/`, `shell/`, `root/`, `routes/` y `boot/`.
+- **Lo que dejó F13 (2026-12-25, #131 y #132), y se muda sin rehacerlo:** `app/legacy/watch-sync.ts` pasa a `startTaller`; `app/account/SyncNotices.tsx`, a `Shell`, dentro del mismo `#sync-notices`; `AccountStatusLine`, a `Sidebar`, en lugar de `#account-status`; `AccountMismatchDialog`, a `AppRoot`. `updateSaveLabel` también sigue el modo de guardado.
 - **Archivos que se borran:** `app.js`, `legacy-views.ts`, todo `app/legacy/` (unos 18 `register-*` y adaptadores, más los que trae el inventario), `app/account/AccountRoot.tsx`, `mount-account-root.tsx` y `AdminDialog.tsx`, más tres checks y cinco arneses de `qa/`.
 - **Specs nuevas de Vitest:** unas 15.
 - **E2E nuevas:** 3 archivos. Se edita 1 escenario de F1 y se reescriben 5 de F12a.
