@@ -2,15 +2,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { buildHarness, exportedProgress } from './app-shell-harness.ts';
-import {
-  loadCampaignEngine,
-  loadLab,
-  loadLabCatalogs,
-  loadSystemsEngine,
-} from './legacy-sources.ts';
+import type { SystemsDomain } from '../../tools/content/catalogs.ts';
+import { loadCampaignEngine, loadSystemsEngine, loadSystemsModels } from './app-modules.ts';
+import { curriculumDocument } from './content-document.ts';
 import { plainJson } from './plain-json.ts';
-import { repoRoot } from './sources.ts';
+import { importModule, repoRoot } from './sources.ts';
 
 export const SECTIONS = ['route', 'lab', 'campaign', 'systems'] as const;
 export type SectionName = (typeof SECTIONS)[number];
@@ -104,79 +100,76 @@ function omitKeys(object: Record<string, unknown>, keys: string[]): Record<strin
   return Object.fromEntries(Object.entries(object).filter(([key]) => !keys.includes(key)));
 }
 
+const PACKAGE_ORDER: readonly SystemsDomain[] = ['pc', 'lowlevel', 'infra', 'play'];
+
+interface Curriculum {
+  guide: unknown;
+  lab: Record<'rust' | 'go', unknown[]>;
+  quests: Record<'rust' | 'go', unknown[]>;
+  cores: Record<SystemsDomain, unknown[]>;
+  campaign: unknown;
+  workshops: Record<SystemsDomain, unknown[]>;
+}
+
 export async function normalizeWithParsers(source: ImportSource, raw: string): Promise<Sections> {
   const sections = sectionsOfRaw(source, raw);
-  return { route: await parseRoute(sections.route), ...parseStores(sections) };
+  return { route: await parseRoute(sections.route), ...(await parseStores(sections)) };
 }
 
 async function parseRoute(section: unknown): Promise<unknown> {
-  const harness = buildHarness({ storedRaw: JSON.stringify(section) });
-  const exported = await exportedProgress(harness);
-  return omitKeys(exported, ['lab', 'campaign', 'systems', 'exportedAt']);
+  const { parseRouteProgress } = await importModule<{
+    parseRouteProgress: (raw: unknown, guide: unknown) => { state: unknown };
+  }>('frontend/src/entities/guide/index.ts');
+  const { guide } = curriculumDocument<Curriculum>();
+  return plainJson(parseRouteProgress(section, guide).state);
 }
 
 interface StoreEngine {
   init(config: unknown): unknown;
-  exportState(): unknown;
+  parseSaved(raw: unknown): { state: unknown };
 }
 
-interface StoreWindow {
-  TallerLab: StoreEngine & { getExercises(): unknown[] };
-  TallerCampaignEngine: StoreEngine;
-  TallerSystemsEngine: StoreEngine;
-  RUST_CAMPAIGN: unknown[];
-  GO_CAMPAIGN: unknown[];
-  SYSTEMS_PC: SystemsPackage;
-  SYSTEMS_LOWLEVEL: SystemsPackage;
-  SYSTEMS_INFRA: SystemsPackage;
-  SYSTEMS_PLAY: SystemsPackage;
+interface Catalog {
+  exercises: readonly unknown[];
+  byId: ReadonlyMap<string, unknown>;
 }
 
-interface SystemsPackage {
-  workshops: unknown[];
-  models: Record<string, unknown>;
-}
-
-function parseStores(sections: Sections): Pick<Sections, 'lab' | 'campaign' | 'systems'> {
-  const stored = new Map<string, string>([
-    [STORAGE_KEYS.lab, JSON.stringify(sections.lab)],
-    [STORAGE_KEYS.campaign, JSON.stringify(sections.campaign)],
-    [STORAGE_KEYS.systems, JSON.stringify(sections.systems)],
-  ]);
-  const window = {} as StoreWindow;
+async function parseStores(
+  sections: Sections,
+): Promise<Pick<Sections, 'lab' | 'campaign' | 'systems'>> {
+  const { createExerciseCatalog, parseSavedLab } = await importModule<{
+    createExerciseCatalog: (groups: Record<string, unknown[]>) => Catalog;
+    parseSavedLab: (raw: unknown, byId: Catalog['byId']) => { state: unknown };
+  }>('frontend/src/entities/exercise/index.ts');
+  const { lab, quests, cores, campaign, workshops } = curriculumDocument<Curriculum>();
+  const catalog = createExerciseCatalog({
+    rustLab: lab.rust,
+    rustQuests: quests.rust,
+    goLab: lab.go,
+    goQuests: quests.go,
+    systemsLowlevel: cores.lowlevel,
+    systemsInfra: cores.infra,
+    systemsPlay: cores.play,
+    systemsPc: cores.pc,
+  });
+  const exercises = [...catalog.exercises];
+  // Parsing never writes: the engines open over an empty storage.
   const context = vm.createContext({
-    window,
-    localStorage: {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => void stored.set(key, value),
-      removeItem: (key: string) => void stored.delete(key),
-    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   });
-  loadLabCatalogs(context);
-  loadLab(context);
-  loadCampaignEngine(context);
-  loadSystemsEngine(context);
-
-  const exercises = window.TallerLab.getExercises();
-  window.TallerCampaignEngine.init({
-    exercises,
-    worlds: { rust: window.RUST_CAMPAIGN, go: window.GO_CAMPAIGN },
-  });
-  const packages = [
-    window.SYSTEMS_PC,
-    window.SYSTEMS_LOWLEVEL,
-    window.SYSTEMS_INFRA,
-    window.SYSTEMS_PLAY,
-  ];
-  window.TallerSystemsEngine.init({
-    workshops: packages.flatMap((systemsPackage) => systemsPackage.workshops),
-    models: Object.assign({}, ...packages.map((systemsPackage) => systemsPackage.models)),
+  const campaignEngine = loadCampaignEngine(context) as StoreEngine;
+  campaignEngine.init({ exercises, worlds: campaign });
+  const systemsEngine = loadSystemsEngine(context) as StoreEngine;
+  const models = await loadSystemsModels();
+  systemsEngine.init({
+    workshops: PACKAGE_ORDER.flatMap((domain) => workshops[domain]),
+    models: Object.assign({}, ...PACKAGE_ORDER.map((domain) => models[domain])),
     exercises,
   });
   return {
-    lab: plainJson(window.TallerLab.exportState()),
-    campaign: plainJson(window.TallerCampaignEngine.exportState()),
-    systems: plainJson(window.TallerSystemsEngine.exportState()),
+    lab: plainJson(parseSavedLab(sections.lab, catalog.byId).state),
+    campaign: plainJson(campaignEngine.parseSaved(sections.campaign).state),
+    systems: plainJson(systemsEngine.parseSaved(sections.systems).state),
   };
 }
 

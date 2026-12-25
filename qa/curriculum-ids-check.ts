@@ -2,11 +2,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import { loadCampaignWorlds, loadGuideContent, loadLabCatalogs } from './lib/legacy-sources.ts';
 import { curriculumDocument } from './lib/content-document.ts';
 import { repoRoot } from './lib/sources.ts';
-import { plainJson } from './lib/plain-json.ts';
 
 type Language = 'rust' | 'go';
 type Table = Record<string, unknown>;
@@ -39,56 +36,40 @@ interface AtlasConcept {
   id: string;
   labId: string;
 }
-interface CatalogWindow {
-  [name: string]: unknown;
+interface Curriculum {
+  lab: Record<Language, ExerciseSource[]>;
+  quests: Record<Language, ExerciseSource[]>;
+  cores: Record<string, ExerciseSource[]>;
+  campaign: Record<Language, WorldSource[]>;
+  workshops: Record<string, WorkshopSource[]>;
 }
 
-const EXERCISE_CATALOGS = [
-  'RUST_LAB',
-  'GO_LAB',
-  'RUST_QUESTS',
-  'GO_QUESTS',
-  'SYSTEMS_LOWLEVEL_LABS',
-  'SYSTEMS_INFRA_LABS',
-  'SYSTEMS_PLAY_LABS',
-  'SYSTEMS_PC_LABS',
-];
-const CAMPAIGNS: [string, Language][] = [
-  ['RUST_CAMPAIGN', 'rust'],
-  ['GO_CAMPAIGN', 'go'],
-];
-const WORKSHOP_CATALOGS = ['SYSTEMS_LOWLEVEL', 'SYSTEMS_INFRA', 'SYSTEMS_PLAY', 'SYSTEMS_PC'];
+const DOMAINS = ['lowlevel', 'infra', 'play', 'pc'];
+const LANGUAGES: Language[] = ['rust', 'go'];
 
-function loadWindow(): CatalogWindow {
-  const fakeWindow: CatalogWindow = {};
-  const context = vm.createContext({ window: fakeWindow });
-  loadGuideContent(context);
-  loadLabCatalogs(context);
-  loadCampaignWorlds(context);
-  return fakeWindow;
+function list<T>(value: T[] | undefined, name: string): T[] {
+  assert.ok(Array.isArray(value), `${name} must be a list`);
+  return value;
 }
 
-function list<T>(win: CatalogWindow, name: string): T[] {
-  const value = win[name];
-  assert.ok(Array.isArray(value), `window.${name} must be a list`);
-  return plainJson(value) as T[];
-}
-
-function collectExercises(win: CatalogWindow): Table {
+function collectExercises({ lab, quests, cores }: Curriculum): Table {
+  const catalogs = [
+    ...LANGUAGES.map((language) => list(lab[language], `lab.${language}`)),
+    ...LANGUAGES.map((language) => list(quests[language], `quests.${language}`)),
+    ...DOMAINS.map((domain) => list(cores[domain], `cores.${domain}`)),
+  ];
   const result: Table = {};
-  for (const catalog of EXERCISE_CATALOGS) {
-    for (const exercise of list<ExerciseSource>(win, catalog)) {
-      assert.ok(!(exercise.id in result), `duplicate exercise ID: ${exercise.id}`);
-      result[exercise.id] = { language: exercise.language, title: exercise.title };
-    }
+  for (const exercise of catalogs.flat()) {
+    assert.ok(!(exercise.id in result), `duplicate exercise ID: ${exercise.id}`);
+    result[exercise.id] = { language: exercise.language, title: exercise.title };
   }
   return result;
 }
 
-function collectWorlds(win: CatalogWindow): Table {
+function collectWorlds({ campaign }: Curriculum): Table {
   const result: Table = {};
-  for (const [catalog, language] of CAMPAIGNS) {
-    for (const world of list<WorldSource>(win, catalog)) {
+  for (const language of LANGUAGES) {
+    for (const world of list(campaign[language], `campaign.${language}`)) {
       result[world.id] = {
         language,
         trainingIds: world.trainingIds,
@@ -100,11 +81,10 @@ function collectWorlds(win: CatalogWindow): Table {
   return result;
 }
 
-function collectWorkshops(win: CatalogWindow): Table {
+function collectWorkshops({ workshops }: Curriculum): Table {
   const result: Table = {};
-  for (const catalog of WORKSHOP_CATALOGS) {
-    const domain = plainJson(win[catalog]) as { workshops: WorkshopSource[] };
-    for (const workshop of domain.workshops) {
+  for (const domain of DOMAINS) {
+    for (const workshop of list(workshops[domain], `workshops.${domain}`)) {
       result[workshop.id] = {
         model: workshop.model,
         cores: { rust: workshop.code.rust, go: workshop.code.go },
@@ -206,11 +186,11 @@ function compareCurriculum(fixture: Fixture, actual: Fixture): string[] {
 
 const fixturePath = path.join(repoRoot, 'qa', 'fixtures', 'curriculum-ids.json');
 const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as Fixture;
-const win = loadWindow();
+const curriculum = curriculumDocument<Curriculum>();
 const actual: Fixture = {
-  exercises: collectExercises(win),
-  worlds: collectWorlds(win),
-  workshops: collectWorkshops(win),
+  exercises: collectExercises(curriculum),
+  worlds: collectWorlds(curriculum),
+  workshops: collectWorkshops(curriculum),
   atlas: collectAtlas(),
 };
 

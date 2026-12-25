@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {
-  loadCampaignWorlds,
-  loadLabExercises,
-  SYSTEMS_DOMAINS,
-  loadCampaignEngine,
-  loadSystemsDomain,
-} from './lib/legacy-sources.ts';
+import { SYSTEMS_DOMAINS } from '../tools/content/catalogs.ts';
+import { loadCampaignEngine } from './lib/app-modules.ts';
+import { curriculumDocument } from './lib/content-document.ts';
 
 interface Exercise {
   id: string;
@@ -33,23 +29,24 @@ interface CampaignEngine {
   getSummary(language: string): { maxScore: number; score: number };
   getWorlds(language: string): WorldView[];
 }
-type Registry = Record<string, unknown>;
 
 const context = vm.createContext({
-  window: {} as Registry,
   localStorage: { getItem: () => null, setItem: () => {} },
 });
 const languages = ['rust', 'go'] as const,
   levels = ['beginner', 'medium', 'advanced', 'expert'];
 const allExercises: Exercise[] = [],
   worlds: Record<string, Chapter[]> = {};
-loadLabExercises(context);
-loadCampaignWorlds(context);
+const content = curriculumDocument<{
+  lab: Record<string, Exercise[]>;
+  quests: Record<string, Exercise[]>;
+  cores: Record<string, Exercise[]>;
+  campaign: Record<string, Chapter[]>;
+}>();
 for (const language of languages) {
-  const name = language.toUpperCase(),
-    core = context.window[name + '_LAB'] as Exercise[],
-    quests = context.window[name + '_QUESTS'] as Exercise[];
-  const chapters = context.window[name + '_CAMPAIGN'] as Chapter[];
+  const core = content.lab[language],
+    quests = content.quests[language];
+  const chapters = content.campaign[language];
   assert.equal(core.length, 100, language + ': core curriculum');
   assert.equal(quests.length, 12, language + ': campaign curriculum');
   assert.ok(Array.isArray(chapters) && chapters.length === 4, language + ': four worlds');
@@ -114,13 +111,9 @@ for (const language of languages) {
   worlds[language] = chapters;
   allExercises.push(...core, ...quests);
 }
-for (const domain of SYSTEMS_DOMAINS) {
-  loadSystemsDomain(context, domain);
-  allExercises.push(...(context.window['SYSTEMS_' + domain.toUpperCase() + '_LABS'] as Exercise[]));
-}
+for (const domain of SYSTEMS_DOMAINS) allExercises.push(...content.cores[domain]);
 assert.equal(allExercises.length, 274);
-loadCampaignEngine(context);
-const engine = context.window.TallerCampaignEngine as CampaignEngine;
+const engine = loadCampaignEngine(context) as CampaignEngine;
 engine.init({ exercises: allExercises, worlds });
 for (const language of languages) {
   assert.equal(engine.getSummary(language).maxScore, 720);

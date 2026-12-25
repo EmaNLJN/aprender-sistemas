@@ -184,8 +184,14 @@ export async function importModule<T>(relativePath: string): Promise<T> {
   return (await import(url)) as T;
 }
 
-export function runModuleEntry<T>(context: vm.Context, name: string, contents: string): T {
-  const key = `entry:${name}|${contents}`;
+export function runModuleEntry<T>(
+  context: vm.Context,
+  name: string,
+  contents: string,
+  options: Pick<BundleOptions, 'minify'> = {},
+): T {
+  const minify = options.minify ?? false;
+  const key = `entry:${name}|minify=${minify}|${contents}`;
   let wrapped = moduleCache.get(key);
   if (wrapped === undefined) {
     const bundle = build(name, {
@@ -195,6 +201,7 @@ export function runModuleEntry<T>(context: vm.Context, name: string, contents: s
       platform: 'browser',
       target: 'es2020',
       legalComments: 'inline',
+      minify,
     });
     wrapped = `(function () {\n${bundle}\nreturn ${MODULE_GLOBAL_NAME};\n})()`;
     moduleCache.set(key, wrapped);

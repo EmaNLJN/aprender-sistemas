@@ -1,3 +1,4 @@
+import { campaignEngine } from '../../entities/campaign';
 import {
   exerciseCatalog,
   labStore,
@@ -5,6 +6,7 @@ import {
   type ExerciseCatalog,
   type LabImportPlan,
 } from '../../entities/exercise';
+import { systemsEngine } from '../../entities/systems-workshop';
 import { createExerciseRunner, type ApiRunProgress } from '../../features/run-exercise';
 import {
   campaignLock,
@@ -13,6 +15,7 @@ import {
   type LabSession,
 } from '../../pages/lab/composition';
 import { readLinkQuery } from '../../shared/config/url-grammar';
+import { getContent } from '../content/content';
 import { labTransport } from '../lab/server-execution';
 
 let session: LabSession = createLabSession();
@@ -21,7 +24,7 @@ let notifyShell: (message: string) => void = () => {};
 function isLinkedMissionLocked(exercise: Exercise): boolean {
   const link = readLinkQuery(location.search);
   const lock = campaignLock(
-    window.TallerCampaignEngine,
+    campaignEngine,
     { world: link.missionWorld, workshop: link.missionWorkshop },
     exercise,
   );
@@ -35,9 +38,9 @@ export const labRunner = createExerciseRunner<ApiRunProgress>({
   notify: (message) => notifyShell(message),
   isLocked: isLinkedMissionLocked,
   isCampaignMission: (exercise) =>
-    Boolean(window.TallerCampaignEngine.canAttempt(exercise.id, exercise.language).worldId),
-  syncSystems: () => window.TallerSystemsEngine.syncLab(labStore.exportState()),
-  syncCampaign: () => window.TallerCampaignEngine.syncLab(labStore.exportState()),
+    Boolean(campaignEngine.canAttempt(exercise.id, exercise.language).worldId),
+  syncSystems: () => systemsEngine.syncLab(labStore.exportState()),
+  syncCampaign: () => campaignEngine.syncLab(labStore.exportState()),
   logError: (error) => console.error(error),
 });
 
@@ -56,15 +59,16 @@ export function announceWith(notify: (message: string) => void): void {
 }
 
 function init(): void {
+  const { lab, quests, cores } = getContent();
   exerciseCatalog.init({
-    rustLab: window.RUST_LAB || [],
-    rustQuests: window.RUST_QUESTS || [],
-    goLab: window.GO_LAB || [],
-    goQuests: window.GO_QUESTS || [],
-    systemsLowlevel: window.SYSTEMS_LOWLEVEL_LABS || [],
-    systemsInfra: window.SYSTEMS_INFRA_LABS || [],
-    systemsPlay: window.SYSTEMS_PLAY_LABS || [],
-    systemsPc: window.SYSTEMS_PC_LABS || [],
+    rustLab: lab.rust,
+    rustQuests: quests.rust,
+    goLab: lab.go,
+    goQuests: quests.go,
+    systemsLowlevel: cores.lowlevel,
+    systemsInfra: cores.infra,
+    systemsPlay: cores.play,
+    systemsPc: cores.pc,
   });
   // Loading never writes: the first write is an action of the student.
   labStore.open(exerciseCatalog);
