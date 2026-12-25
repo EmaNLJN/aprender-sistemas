@@ -34,10 +34,6 @@ export type LeftReason =
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
-export interface AccountMismatch {
-  readonly lostOnReload: number; // cambios que se pierden al recargar: 0 en modo browser
-}
-
 export interface EpochCopyInfo {
   readonly count: number; // operaciones guardadas en la copia
   readonly persisted: boolean; // true: sobrevive a recargar (modo browser)
@@ -81,9 +77,10 @@ export interface ProgressSyncState {
   readonly unsentCount: number; // operaciones en la cola
   readonly lostOnUnload: number; // cola más copia de la época, sólo si viven en memoria
   readonly clockSkewMs: number | null; // reloj del dispositivo menos el del servidor
-  readonly rejectedCount: number; // rechazos acumulados hasta acknowledgeRejected()
+  readonly rejectedCount: number; // rechazos en este documento: sólo crece, y con él se mide lo perdido
+  readonly acknowledgedRejections: number; // de esos, los que el alumno ya dio por entendidos
   readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
-  readonly accountMismatch: AccountMismatch | null;
+  readonly accountMismatch: true | null; // otra cuenta en la sesión; lo que perdería recargar lo dice `lostOnUnload`
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
   readonly lastImport: ImportReport | null;
@@ -104,7 +101,7 @@ export interface ProgressSyncState {
 | `signed-out` | Un 401, un 419 después del cual la sesión ya no tiene cuenta, o un 403 `account_disabled` después del arranque |
 | `outdated` | Un 409 `client_outdated` |
 
-Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out`: esa sesión no sirve más. Si fue la foto del arranque, sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
+Con un 403 `account_disabled` el cliente deja de enviar y la cola queda en el espacio; la pantalla es la de F11 (FR-023). Si ya había un estado, pasa a `signed-out` y el cliente espera un ingreso, como con un 401: la cuenta puede volver a habilitarse. Si fue la foto del arranque, se detiene y el estado sigue en `null`. Con `accountMismatch` distinto de `null`, el cliente no envía nada más hasta recargar, y `status` queda como estaba.
 
 **Los modos** (`mode`):
 
@@ -160,7 +157,7 @@ export interface ProgressSync {
 | `downloadEpochCopy()` | Devuelve el archivo con la copia de la época, o `null` | No la borra |
 | `discardEpochCopy()` | Borra la copia de la época y pasa `epochChange.copy` a `null`, sin cerrar el aviso | No pide confirmación: la pide la pantalla (F13 FR-026) |
 | `dismissEpochChange()` | Pasa `epochChange` a `null`, y con él la copia | — |
-| `acknowledgeRejected()` | Pasa `rejectedCount` a 0 | Los cambios rechazados siguen en los almacenes (F13 L4) |
+| `acknowledgeRejected()` | Iguala `acknowledgedRejections` a `rejectedCount`, que no baja | Los cambios rechazados siguen en los almacenes (F13 L4) |
 | `answerImport(true)` | Con `stage: 'offer'`, envía la importación sin `confirm`; con `stage: 'confirm'`, la reenvía con `confirm: true` y la misma `importId` | Sin pregunta abierta, no hace nada |
 | `answerImport(false)` | Cierra la pregunta. En una importación de archivo, la promesa de Método resuelve «No se importó la copia.» | No toca las claves v1: se vuelve a ofrecer en el próximo documento |
 | `enterSharedMode()` | Borra en ese momento el espacio de la cuenta, guarda la elección y pasa la cola a memoria (FR-070 enmendado) | No borra la copia del contenido: eso lo llama F11d con `forgetContentCopy()` de A3 (research-d1c.md, R15) |
@@ -177,11 +174,11 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | «Sin conexión» por un envío fallido, no por `navigator.onLine` | `offline` sale de un `fetch` que rechaza. `online` sólo adelanta el reintento | Igual |
 | El modo de guardado y si el progreso se guarda en este navegador | `mode`: se guarda sólo con `browser` | Igual |
 | Cuántos cambios se perderían si el documento se descarga | `lostOnUnload`: la cola más la copia de la época, y sólo en `shared` o `blocked` | Igual |
-| Un evento de cuenta distinta, con los cambios que se perderían al recargar; desde ahí, D1c no envía nada | `accountMismatch.lostOnReload`; el motor se detiene | Igual |
+| Un evento de cuenta distinta, con los cambios que se perderían al recargar; desde ahí, D1c no envía nada | `accountMismatch` y `lostOnUnload`; el motor se detiene | Igual |
 | Un evento de época cambiada, con `resetAt`, si fue el «Borrar todo» de esta pestaña y la copia con su cantidad, «descargar» y «descartar» | `epochChange` con `resetAt`, `ownReset` y `copy.count`; `downloadEpochCopy()` y `discardEpochCopy()`. El «Borrar todo» propio no emite el evento (2026-12-23): `ownReset` es siempre `false` | Igual, con esa precisión |
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
-| La cantidad de operaciones rechazadas de cada lote | `rejectedCount`, acumulado hasta `acknowledgeRejected()` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
+| La cantidad de operaciones rechazadas de cada lote | `rejectedCount` menos `acknowledgedRejections` (F13 FR-027 suma rechazos al aviso abierto) | Igual |
 | «Enviar ahora» para «Salir», con «enviado» o lo que quedó y su motivo (sin conexión, el taller no responde o la sesión venció) | `flushNow()` con `reason` `offline`, `error` o `signed-out` | **Distinto:** suma `outdated` y `account-changed`, que F13 puede tratar como «el taller no responde» y como la cuenta distinta, y `still-writing`, cuando se siguió escribiendo más allá del tope |
 | Conservar o descartar lo no enviado después del cierre | `afterSignOut('keep' \| 'discard')` | Igual |
 | «Descargar lo que no se envió» con la cola en memoria | `downloadUnsent()`, en cualquier modo | Igual |
@@ -261,6 +258,7 @@ En `shared` y `blocked` cada pestaña guarda en su `sessionStorage` y no hay eve
 | Mensaje | Cuándo sale | Qué hace la que lo oye |
 | --- | --- | --- |
 | `news` | Un envío movió la revisión de la cuenta | En `shared` y `blocked`, `onNews()`: pide novedades sin esperar, con los topes de siempre |
+| `signed-in` | La cuenta volvió a ingresar en una pestaña, o una pestaña abrió con su sesión | `resume()`: sólo hace algo si el motor esperaba un ingreso. Vale en los tres modos. Con otra cuenta no sale: sale `signed-out` |
 | `signed-out` | «Salir», borrar la cuenta o el ingreso de otra | Borra de su espacio lo que no espera envío y recarga. Vale en los tres modos, también mientras la pestaña está abriendo |
 
 Donde no hay canal queda como respaldo el evento de `taller-v2-cuenta`. Una página que vuelve con «Atrás» desde la caché del navegador se recarga en `shared` y `blocked`, y en `browser` si la cuenta recordada ya no es la suya. Volver a la ventana (`focus`) cuenta como volver a la pestaña.

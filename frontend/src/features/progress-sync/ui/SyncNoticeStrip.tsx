@@ -16,9 +16,11 @@ interface SyncNoticeStripProps {
 const OUTDATED = 'Esta pestaña quedó vieja. Recargá la página para seguir sincronizando.';
 const MINUTE_MS = 60_000;
 
-function expiredText(mode: StorageMode): string {
+function expiredText(mode: StorageMode, unsentCount: number): string {
   if (mode === 'browser')
     return 'Tu sesión venció. Tus cambios quedan en este navegador y llegan a tu cuenta cuando vuelvas a ingresar.';
+  if (unsentCount === 0)
+    return 'Tu sesión venció. Ingresá para que lo que hagas llegue a tu cuenta.';
   return 'Tu sesión venció. Tus cambios viven sólo en esta pestaña: ingresá antes de cerrarla.';
 }
 
@@ -69,14 +71,17 @@ const OutdatedNotice = ({
 const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProps) => {
   const status = useStore(sync.state, (state) => state.status);
   const mode = useStore(sync.state, (state) => state.mode);
+  const unsentCount = useStore(sync.state, (state) => state.unsentCount);
   const epochChange = useStore(sync.state, (state) => state.epochChange);
   const rejectedCount = useStore(sync.state, (state) => state.rejectedCount);
+  const acknowledged = useStore(sync.state, (state) => state.acknowledgedRejections);
   const clockSkewMs = useStore(sync.state, (state) => state.clockSkewMs);
   const [clockDismissed, setClockDismissed] = useState(false);
   const notices = activeNotices({
     status,
     epochChange,
     rejectedCount,
+    acknowledgedRejections: acknowledged,
     clockSkewMs,
     clockDismissed,
   });
@@ -86,7 +91,7 @@ const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProp
         <OutdatedNotice sync={sync} reloadDocument={reloadDocument} />
       ) : null}
       {notices.includes('signed-out') ? (
-        <SyncNoticeItem text={expiredText(mode)}>
+        <SyncNoticeItem text={expiredText(mode, unsentCount)}>
           <button type="button" className="button dark small" onClick={onSignIn}>
             Ingresar
           </button>
@@ -96,7 +101,7 @@ const SyncNoticeStrip = ({ sync, onSignIn, reloadDocument }: SyncNoticeStripProp
         <EpochNotice sync={sync} change={epochChange} />
       ) : null}
       {notices.includes('rejected') ? (
-        <SyncNoticeItem text={rejectedText(rejectedCount, mode)}>
+        <SyncNoticeItem text={rejectedText(rejectedCount - acknowledged, mode)}>
           <button
             type="button"
             className="button secondary small"

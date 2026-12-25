@@ -35,6 +35,16 @@ const buttons = () => screen.getAllByRole('button').map((item) => item.textConte
 const button = (name: string) => screen.getByRole('button', { name });
 
 describe('the tab left with another account', () => {
+  // Another tab may move the progress to memory, or something more be typed, under the dialog.
+  it('says what a reload would lose now, not what it would have lost when it opened', () => {
+    const { store } = renderDialog({ accountMismatch: true });
+
+    act(() => store.setState({ mode: 'shared', lostOnUnload: 2 }));
+
+    expect(screen.getByText(/^Esta pestaña tiene 2 cambios/)).toBeVisible();
+    expect(buttons()).toEqual([DOWNLOAD, 'Recargar']);
+  });
+
   it('shows nothing while the session is of its account', () => {
     renderDialog({ accountMismatch: null });
 
@@ -44,13 +54,13 @@ describe('the tab left with another account', () => {
   it('opens as soon as the engine finds the other account', () => {
     const { store } = renderDialog({});
 
-    act(() => store.setState({ accountMismatch: { lostOnReload: 0 } }));
+    act(() => store.setState({ accountMismatch: true }));
 
     expect(dialog()).toBeInTheDocument();
   });
 
   it('in the browser says what waits for the previous account, and only reloads', () => {
-    renderDialog({ accountMismatch: { lostOnReload: 0 } });
+    renderDialog({ accountMismatch: true });
 
     expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${KEPT}`);
     expect(screen.queryByText(HINT)).toBeNull();
@@ -67,8 +77,8 @@ describe('the tab left with another account', () => {
       1,
       'Esta pestaña tiene 1 cambio que no llegó a enviarse, y se pierde al recargar. Si lo querés, descargá una copia antes.',
     ],
-  ])('in memory with %s unsent offers the copy first', (lostOnReload, loss) => {
-    renderDialog({ mode: 'blocked', accountMismatch: { lostOnReload } });
+  ])('in memory with %s unsent offers the copy first', (lostOnUnload, loss) => {
+    renderDialog({ mode: 'blocked', accountMismatch: true, lostOnUnload });
 
     expect(dialog()).toHaveAccessibleDescription(`${INTRO} ${loss} ${HINT}`);
     expect(button(DOWNLOAD)).toHaveAccessibleDescription(HINT);
@@ -77,7 +87,7 @@ describe('the tab left with another account', () => {
   });
 
   it('in memory with nothing unsent only reloads', () => {
-    renderDialog({ mode: 'shared', accountMismatch: { lostOnReload: 0 } });
+    renderDialog({ mode: 'shared', accountMismatch: true });
 
     expect(dialog()).toHaveAccessibleDescription(INTRO);
     expect(screen.queryByText(HINT)).toBeNull();
@@ -85,7 +95,7 @@ describe('the tab left with another account', () => {
   });
 
   it('downloads what was not sent without reloading', async () => {
-    const { reload } = renderDialog({ mode: 'shared', accountMismatch: { lostOnReload: 2 } });
+    const { reload } = renderDialog({ mode: 'shared', accountMismatch: true, lostOnUnload: 2 });
 
     await userEvent.setup().click(button(DOWNLOAD));
 
@@ -94,7 +104,7 @@ describe('the tab left with another account', () => {
   });
 
   it('reloads with its button', async () => {
-    const { reload } = renderDialog({ accountMismatch: { lostOnReload: 0 } });
+    const { reload } = renderDialog({ accountMismatch: true });
 
     await userEvent.setup().click(button('Recargar'));
 

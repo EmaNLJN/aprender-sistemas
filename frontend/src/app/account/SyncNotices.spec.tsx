@@ -118,7 +118,7 @@ describe('the notices of the synchronization', () => {
     const { sync, leave, user, signInAs } = renderNotices({ mode: 'shared', lostOnUnload: 2 });
     await user.click(button('Ingresar'));
     act(() => {
-      sync.state.setState({ accountMismatch: { lostOnReload: 2 } });
+      sync.state.setState({ accountMismatch: true });
     });
     await signInAs(BETO);
     expect(changed()).toBeNull();
