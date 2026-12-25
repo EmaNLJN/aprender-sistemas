@@ -8,15 +8,16 @@ description: "Tareas de F10a, el spike del router y la red de E2E: un registro l
 
 ## Phase 1: Setup
 
-- [ ] T001 Línea base sobre `master` con F3 a F9, F11a y F12a: la red, el tope, el `dist`, el margen, los escenarios de los tres checks y los nombres que usan las E2E, en `specs/024-f10-shell/research.md` (plan §0.1; quickstart §1)
+- [x] T001 Línea base sobre `master` con F3 a F9, F11a y F12a: la red, el tope, el `dist`, el margen, los escenarios de los tres checks y los nombres que usan las E2E, en `specs/024-f10-shell/research.md` (plan §0.1; quickstart §1)
 
 ## Phase 2: User Story 8 - El spike decide el router con datos (Priority: P1)
 
-- [ ] T002 [US8] Pedido de permiso de descarga de los candidatos, con el nombre, la versión, el origen, la licencia y el tamaño de cada paquete (acción del usuario; plan §1; research R3)
-- [ ] T003 [US8] La copia descartable, el seam de `startSpikeRouter` y la variante del router propio, con C1 a C8 y el peso (plan §2.1; quickstart §2)
-- [ ] T004 [US8] React Router con `createHashRouter` y, si falla, `HashRouter`, en la copia (plan §2.2)
-- [ ] T005 [US8] TanStack Router con `createHashHistory` y, si falla, una historia propia, en la copia (plan §2.3)
-- [ ] T006 [US8] La decisión con la regla de FR-010, en «Resultado del spike» de `specs/024-f10-shell/research.md` (plan §2.4; SC-002)
+- [x] T002 [US8] Pedido de permiso de descarga de los candidatos, con el nombre, la versión, el origen, la licencia y el tamaño de cada paquete (acción del usuario; plan §1; research R3)
+- [x] T003 [US8] La copia descartable, el seam de `startSpikeRouter` y la variante del router propio, con C1 a C8 y el peso (plan §2.1; quickstart §2)
+- [x] T004 [US8] React Router con `createHashRouter` y, si falla, `HashRouter`, en la copia (plan §2.2)
+- [x] T005 [US8] TanStack Router con `createHashHistory` y, si falla, una historia propia, en la copia (plan §2.3)
+- [x] T006 [US8] La decisión con la regla de FR-010, en «Resultado del spike» de `specs/024-f10-shell/research.md` (plan §2.4; SC-002)
+  - **Cómo se cerró:** el peso alcanzó para decidir. T003 a T005 quedaron en una medida por candidato (research.md, «Resultado del spike»).
 
 ## Phase 3: User Story 1, 2, 3 y 4 - La red del shell y del arranque, contra la base (Priority: P1)
 

@@ -159,15 +159,32 @@ Testing Library, Vitest, Zustand y jsdom no entran en F10a: F10a no suma specs d
 - **El tope:** `BOOT_SIZE_LIMIT = 1500000` en `qa/build-check.ts:11` (`4c2bdbdb`, #76).
 - **La red de `master`:** 141 E2E (`.coordinador/pr-impl-f4.md:68`). Son los 106 de F1, los 17 de A2 y los 18 de F4. La base de F10a suma los de F3, F5, F6, F7a, F7b, F8, F9, F11a y F12a, y T001 los cuenta.
 
+## Línea base de la implementación (2026-12-25)
+
+Sobre `15d9af6`, con F3 a F9, F11a, F11b, F11d, F12a, F13, A2 a A4, D1c y C4 en `master`:
+
+| Qué | Valor |
+| --- | --- |
+| El tope (`BOOT_SIZE_LIMIT`) | 1 500 000 caracteres |
+| Lo que pesa el arranque (`qa/build-check.ts`: el HTML, su módulo y su hoja) | 1 454 136 |
+| El margen y su cuarto | 45 864 y 11 466 |
+| E2E | 766 en 65 archivos |
+| Vitest | 3 208 |
+| Avisos de `npm run lint` | 30, sin errores |
+| Escenarios de los tres checks | `boot-check` 45, `app-shell-check` 20 y `load-order-check` 35 imports, 25 restricciones de orden y 4 de etapas |
+
 ## Resultado del spike
 
-T006 completa esta sección con las medidas de T003 a T005. Las columnas son fijas:
+**Entra el router propio.** Ninguna librería cumple la tercera condición de FR-010, y las tres hacen falta. Por eso el spike terminó en el peso: no se escribieron las variantes B1 a C2 ni se corrieron C1 a C8 con ellas, porque ningún resultado cambiaba la decisión. Es un ajuste a FR-007 a FR-009 y al plan (T003 a T005).
 
-| Candidato | Versión | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | `chars` del dist | Aumento sobre el propio | Licencia, dependencias y desempaquetado | Qué resuelve que el propio no |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+**Cómo se midió (2026-12-25).** En una carpeta descartable, fuera del repositorio, con los paquetes del registro de ese día: Vite 8.3.2 en modo librería, minificado, con React y ReactDOM afuera, y una entrada con lo mínimo de cada API. Es una cota inferior: no cuenta la unión con el taller.
 
-Debajo de la tabla van:
-- la línea base: el tope, `chars` de la base, el margen y el cuarto;
-- la regla aplicada paso a paso, con el resultado;
-- las corridas fallidas con su primer error;
-- la fecha y las versiones del registro de ese día.
+| Candidato | Versión | Lo mínimo que suma (caracteres) | Contra el máximo de 11 466 | Licencia y dependencias |
+| --- | --- | --- | --- | --- |
+| React Router, `HashRouter` | 8.5.5 | 49 258 | 4,3 veces | MIT; `@remix-run/route-pattern` y `cookie-es` |
+| React Router, `createHashRouter` con `RouterProvider` | 8.5.5 | 124 705 | 10,9 veces | Las mismas |
+| TanStack Router, `createHashHistory` | 1.172.1 | 99 988 | 8,7 veces | MIT; `@tanstack/history`, `@tanstack/react-store` y `@tanstack/router-core` |
+
+**Además, las tres superan el margen entero** (45 864): con cualquiera, el HTML pasaría el tope.
+
+**Ninguna descarga** entra al repositorio. C1 a C8 siguen siendo el contrato del router propio: los fijan las E2E de F10a y las de F1, contra la base y contra F10b.
