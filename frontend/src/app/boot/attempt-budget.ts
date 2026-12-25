@@ -10,8 +10,7 @@ export interface AttemptBudgetOptions {
   readonly now: () => number;
 }
 
-// One timer stands for the budget at a time. A timer that a later one replaced does nothing when it
-// fires: the harness of boot-check runs every queued timer on flush() and never cancels one.
+// One timer stands for the budget at a time: one that a later timer replaced does nothing.
 export function createAttemptBudget({ totalMs, now }: AttemptBudgetOptions): AttemptBudget {
   const listeners = new Set<() => void>();
   let runningSince: number | null = null;

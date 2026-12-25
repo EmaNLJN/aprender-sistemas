@@ -16,7 +16,7 @@ import {
 } from '../../pages/lab/composition';
 import { readLinkQuery } from '../../shared/config/url-grammar';
 import { getContent } from '../content/content';
-import { labTransport } from '../lab/server-execution';
+import { labTransport } from './server-execution';
 
 let session: LabSession = createLabSession();
 let notifyShell: (message: string) => void = () => {};

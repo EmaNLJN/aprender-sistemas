@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { repoRoot } from './sources.ts';
 
 export interface BuiltScript {
@@ -39,23 +38,4 @@ export function readBuiltPage(root: string = repoRoot): BuiltPage {
     html.length,
   );
   return { html, scripts, bootText, bootSize };
-}
-
-export async function evaluateBuiltPage(page: BuiltPage, context: vm.Context): Promise<void> {
-  for (const script of page.scripts) {
-    const module = new vm.SourceTextModule(script.source, {
-      context,
-      identifier: script.name,
-      initializeImportMeta(meta) {
-        meta.url = script.url;
-      },
-      importModuleDynamically() {
-        throw new Error('la salida usa import() dinámico real: la compuerta no lo espera');
-      },
-    });
-    await module.link(() => {
-      throw new Error(`${script.name} importa otro archivo: lo resuelve evaluateBuiltPage`);
-    });
-    await module.evaluate();
-  }
 }

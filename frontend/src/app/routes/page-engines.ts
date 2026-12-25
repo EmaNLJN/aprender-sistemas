@@ -9,7 +9,7 @@ import {
 import { systemsEngine, type SystemsWorkshop } from '../../entities/systems-workshop';
 import type { SystemsModelRegistry } from '../../pages/systems';
 import type { Content } from '../content/content';
-import { labApi } from '../legacy/lab-api';
+import { labApi } from '../lab/lab-api';
 
 export const systemsModels = mergeModelGroups([
   { pc: pcModel },

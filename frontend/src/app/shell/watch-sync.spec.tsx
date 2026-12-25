@@ -10,8 +10,7 @@ async function openDocument() {
   const { shareProgressSync } = await import('../../features/progress-sync');
   const { chosenExit, noteDeparture } = await import('../../shared/lib/reload-document');
   const { watchSync } = await import('./watch-sync');
-  const shell = { notify: vi.fn(), onModeChange: vi.fn() };
-  return { shareProgressSync, chosenExit, noteDeparture, watchSync, shell };
+  return { shareProgressSync, chosenExit, noteDeparture, watchSync, notify: vi.fn() };
 }
 
 function closingAsks(): boolean {
@@ -24,24 +23,22 @@ beforeEach(() => document.body.replaceChildren());
 
 describe('watchSync', () => {
   it('does nothing without a running engine', async () => {
-    const { watchSync, shell } = await openDocument();
-    watchSync(shell);
+    const { watchSync, notify } = await openDocument();
+    watchSync(notify);
     expect(closingAsks()).toBe(false);
-    expect(shell.notify).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 
-  it('gives the notices, the change of mode and the question on closing to the shell', async () => {
-    const { shareProgressSync, watchSync, noteDeparture, shell } = await openDocument();
+  it('gives the notices and the question on closing to the shell', async () => {
+    const { shareProgressSync, watchSync, noteDeparture, notify } = await openDocument();
     const { sync, store } = fakeProgressSync();
     shareProgressSync(sync);
-    watchSync(shell);
+    watchSync(notify);
 
     store.setState({ status: 'offline' });
-    expect(shell.notify.mock.calls).toEqual([[OFFLINE]]);
-    expect(shell.onModeChange).not.toHaveBeenCalled();
+    expect(notify.mock.calls).toEqual([[OFFLINE]]);
     store.setState({ mode: 'blocked', lostOnUnload: 2 });
     store.setState({ unsentCount: 2 });
-    expect(shell.onModeChange).toHaveBeenCalledTimes(1);
     expect(closingAsks()).toBe(true);
     store.setState({ status: 'pending' });
     noteDeparture('?#laboratorio');
@@ -49,9 +46,9 @@ describe('watchSync', () => {
   });
 
   it('counts the links of the workshop as chosen exits', async () => {
-    const { shareProgressSync, watchSync, chosenExit, shell } = await openDocument();
+    const { shareProgressSync, watchSync, chosenExit, notify } = await openDocument();
     shareProgressSync(fakeProgressSync().sync);
-    watchSync(shell);
+    watchSync(notify);
     const link = document.createElement('a');
     link.href = '?#laboratorio';
     document.body.append(link);

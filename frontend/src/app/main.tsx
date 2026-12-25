@@ -17,19 +17,8 @@ import '../features/progress-sync/ui/notices.css';
 import '../pages/account/ui/account.css';
 import '../pages/admin/ui/admin.css';
 
-import { forgetContentCopy } from '../shared/api/content';
-import { reloadDocument } from '../shared/lib/reload-document';
-import { sessionStage, tokenStage } from './boot/account-stages';
-import { showBootFailure } from './boot/boot-failure';
-import { contentGate } from './boot/content-stage';
-import { legacyViews } from './boot/legacy-views';
-import { runBoot } from './boot/run-boot';
-import { progressStage } from './progress-sync/progress-stage';
+import { startTaller } from './boot/start-taller';
 
-// qa/load-order-check.ts reads this call: a new stage goes here and in its table.
-runBoot([tokenStage, sessionStage, contentGate, progressStage, legacyViews]).catch(
-  (error: unknown) => {
-    console.error('No se pudo iniciar el taller.', error);
-    void showBootFailure({ forgetContentCopy, reloadDocument });
-  },
-);
+const container = document.getElementById('app-root');
+if (container === null) throw new Error('Falta #app-root en frontend/src/index.html.');
+void startTaller(container);

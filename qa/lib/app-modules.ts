@@ -1,4 +1,4 @@
-// The modules of the app that a check reads, without going through the window.* adapters.
+// The modules of the app that a check reads.
 import type vm from 'node:vm';
 import type { SystemsDomain } from '../../tools/content/catalogs.ts';
 import { importModule, runModuleEntry } from './sources.ts';
@@ -37,7 +37,7 @@ export interface LabModule {
 // The lab, its engines and the session of one document: they share their singletons, as in the
 // page. The lab sends nothing without a known account (A4 FR-012), hence the session.
 const LAB_ENTRY = [
-  "export * from './frontend/src/app/legacy/lab-api.ts';",
+  "export * from './frontend/src/app/lab/lab-api.ts';",
   "export { campaignEngine } from './frontend/src/entities/campaign';",
   "export { systemsEngine } from './frontend/src/entities/systems-workshop';",
   "export { sessionStore } from './frontend/src/entities/session';",

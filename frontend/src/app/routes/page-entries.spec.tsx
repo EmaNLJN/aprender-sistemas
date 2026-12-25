@@ -79,7 +79,7 @@ async function loadPages(options: PagesOptions = {}) {
   const stop = vi.fn();
   vi.doMock('../../shared/lib/celebration', () => ({ celebrate: vi.fn(), stop }));
   vi.doMock('../content/content', () => ({ getContent: () => CONTENT }));
-  const api = await import('../legacy/lab-api');
+  const api = await import('../lab/lab-api');
   api.labApi.init();
   const engines = await import('./page-engines');
   if (options.campaignWithoutEvidence) {

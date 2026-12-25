@@ -12,7 +12,6 @@ export interface SessionGateOptions {
   readonly takeAccessToken: () => AccessToken | null;
   readonly requestSignIn: RequestSignIn;
   readonly forgetContentCopy: () => Promise<void>;
-  readonly onReady: () => void;
   readonly view: SessionView;
   readonly budget: AttemptBudget;
   readonly loadingDelayMs: number;
@@ -23,8 +22,7 @@ export interface SessionStage extends BootStage {
   readAgain(request: { readonly signal: AbortSignal }): Promise<SessionRead>;
 }
 
-// The wait of the stage, shown when it lasts. A timer of a wait that already stopped does nothing
-// when it fires: the harness of boot-check runs every queued timer on flush() and never cancels one.
+// The wait of the stage, shown when it lasts. A timer of a wait that already stopped does nothing.
 function createLoadingWait({ view, loadingDelayMs }: SessionGateOptions) {
   let current = 0;
   return {
@@ -83,7 +81,6 @@ export function createSessionGate(options: SessionGateOptions): SessionStage {
         stopCap();
         loading.stop();
       }
-      if (read.kind === 'ready') options.onReady();
     },
     takeRead() {
       const taken = read;

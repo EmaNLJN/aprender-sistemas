@@ -30,7 +30,7 @@ import {
   labApi,
   labCatalog,
   labRunner,
-} from '../legacy/lab-api';
+} from '../lab/lab-api';
 import { labHarness } from '../lab/server-execution';
 import { appProgressBackup } from '../progress-backup/app-progress-backup';
 import { allWorkshops, refreshCampaign, refreshSystems, systemsModels } from './page-engines';

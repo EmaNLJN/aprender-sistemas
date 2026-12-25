@@ -91,7 +91,7 @@ function environment(stored?: string, blocked = false): Environment {
   return { lab, campaign, saved };
 }
 
-// Importa en dos fases, como app.js: planifica la copia y aplica el plan.
+// Importa en dos fases, como el respaldo del progreso: planifica la copia y aplica el plan.
 function importState(lab: TallerLabApi, raw: unknown): void {
   lab.applyImport(lab.planImport(raw));
 }
@@ -446,7 +446,7 @@ async function testAsync(name: string, run: () => Promise<void>): Promise<void> 
   }
 }
 
-// --- Tabs with the real catalog: the lab adapter without the page, as app.js and the runner use it ---
+// --- Tabs with the real catalog: the lab without the page, as the runner uses it ---
 
 const SLOT_KEYS = [LAB_BACKUP_KEY, ...[2, 3, 4, 5].map((number) => `${LAB_BACKUP_KEY}-${number}`)];
 
@@ -581,7 +581,7 @@ await testAsync(
   },
 );
 
-// «Borrar todo» while a run waits: TallerLab.reset aborts it, the late acceptance only asks to
+// «Borrar todo» while a run waits: labApi.reset aborts it, the late acceptance only asks to
 // cancel, and nothing is written (spec 021, FR-050; A4 FR-008).
 await testAsync('Reset during a run aborts it and the late answer writes nothing', async () => {
   const saved = new Map<string, string>();
@@ -668,7 +668,7 @@ test('A degraded load without a secured copy never touches the key', () => {
 // lab-api.ts imports the two engines: each progress store travels once, and the route store never
 // (spec 021, FR-014 and FR-015).
 test('lab-api.ts bundles the lab store and the two engines once each, and no route store', () => {
-  const bundle = bundleSource('frontend/src/app/legacy/lab-api.ts');
+  const bundle = bundleSource('frontend/src/app/lab/lab-api.ts');
   const occurrences = (key: string) => bundle.split(key).length - 1;
   assert.equal(occurrences('taller-laboratorio-v1'), 1);
   assert.equal(occurrences('taller-campaign-v1'), 1);

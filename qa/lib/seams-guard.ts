@@ -23,30 +23,17 @@ const PROGRESS_SYNC_ASSEMBLY: readonly string[] = [
   'frontend/src/app/progress-sync/app-progress-sync.ts',
 ];
 
-const PAGE_ENGINES: readonly string[] = [
-  'frontend/src/app/routes/page-engines.ts',
-  'frontend/src/app/legacy/lab-api.ts',
-];
+const SHELL_STATE = 'frontend/src/app/shell/shell-state.ts';
+const LAB_MODULE = 'frontend/src/app/lab/lab-api.ts';
+const PAGE_ENGINES = 'frontend/src/app/routes/page-engines.ts';
 
-// The assembly is evaluated only inside main.tsx's graph, after the gate and next to each owner;
-// no check bundles it alone (F8, L10).
 const INDEX_OWNERS: Readonly<Record<string, readonly string[]>> = {
-  guide: [
-    'frontend/app.js',
-    'frontend/src/app/shell/shell-state.ts',
-    PROGRESS_BACKUP_ASSEMBLY,
-    ...PROGRESS_SYNC_ASSEMBLY,
-  ],
-  exercise: ['frontend/src/app/legacy/lab-api.ts', ...PROGRESS_SYNC_ASSEMBLY],
-  campaign: [
-    'frontend/src/app/legacy/register-campaign-engine.ts',
-    ...PAGE_ENGINES,
-    PROGRESS_BACKUP_ASSEMBLY,
-    ...PROGRESS_SYNC_ASSEMBLY,
-  ],
+  guide: [SHELL_STATE, PROGRESS_BACKUP_ASSEMBLY, ...PROGRESS_SYNC_ASSEMBLY],
+  exercise: [LAB_MODULE, ...PROGRESS_SYNC_ASSEMBLY],
+  campaign: [LAB_MODULE, PAGE_ENGINES, PROGRESS_BACKUP_ASSEMBLY, ...PROGRESS_SYNC_ASSEMBLY],
   'systems-workshop': [
-    'frontend/src/app/legacy/register-systems-engine.ts',
-    ...PAGE_ENGINES,
+    LAB_MODULE,
+    PAGE_ENGINES,
     PROGRESS_BACKUP_ASSEMBLY,
     ...PROGRESS_SYNC_ASSEMBLY,
   ],
@@ -109,8 +96,8 @@ function importedNames(clause: string): string[] {
     .map((entry) => entry.split(/\s+as\s+/)[0]);
 }
 
-function isLegacyOrAppFile(file: string): boolean {
-  return /^frontend\/[^/]+\.js$/.test(file) || file.startsWith('frontend/src/app/');
+function isAppFile(file: string): boolean {
+  return file.startsWith('frontend/src/app/');
 }
 
 function isLowerLayerFile(file: string): boolean {
@@ -140,10 +127,10 @@ function factoryViolations(file: string, imports: ImportStatement[]): string[] {
     .map((name) => `R3 ${file}: imports the factory ${name}; import the singleton instead`);
 }
 
-// Pages and features consume the singletons from F3 on; the legacy sources and app/ (adapters and boot)
-// evaluate each slice index in their own bundle or static graph, so only the owner may import values there.
+// Pages and features consume the singletons; in app/ only the owner of each store may import its values,
+// so that the order in which the boot opens them is written in one place.
 function indexViolations(file: string, imports: ImportStatement[]): string[] {
-  if (!isLegacyOrAppFile(file)) return [];
+  if (!isAppFile(file)) return [];
   return imports
     .filter((statement) => statement.isValueImport)
     .flatMap((statement) => {
@@ -170,7 +157,7 @@ function isStatelessEntry(specifier: string): boolean {
 }
 
 function deepSliceImportViolations(file: string, imports: ImportStatement[]): string[] {
-  if (!isLegacyOrAppFile(file)) return [];
+  if (!isAppFile(file)) return [];
   return imports
     .filter((statement) => {
       const match = statement.specifier.match(SLICE_PATH_SPECIFIER);

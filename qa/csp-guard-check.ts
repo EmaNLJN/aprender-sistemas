@@ -65,7 +65,7 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
     ],
     [
       'a script written through innerHTML',
-      'frontend/app.js',
+      'frontend/src/app/a.ts',
       "host.innerHTML = '<script>start()</script>';",
       'inline <script>',
     ],
@@ -77,13 +77,13 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
     ],
     [
       'a style element in a template',
-      'frontend/app.js',
+      'frontend/src/app/a.ts',
       'return `<style>.a{}</style>`;',
       'inline <style>',
     ],
     [
       'a handler in a template',
-      'frontend/lab.js',
+      'frontend/src/pages/lab/a.ts',
       'return `<button type="button" onclick="run(${id})">`;',
       'inline event handler',
     ],
@@ -95,7 +95,7 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
     ],
     [
       'a handler with an interpolated value',
-      'frontend/lab.js',
+      'frontend/src/pages/lab/a.ts',
       'return `<img alt="" onerror=${fallback}>`;',
       'inline event handler',
     ],
@@ -106,7 +106,7 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
       'inline event handler',
     ],
     ['eval', 'frontend/src/shared/lib/a.ts', 'return eval(source);', 'eval'],
-    ['eval through window', 'frontend/app.js', 'window.eval(source);', 'eval'],
+    ['eval through window', 'frontend/src/app/a.ts', 'window.eval(source);', 'eval'],
     [
       'the Function constructor',
       'frontend/src/shared/lib/a.ts',
@@ -121,13 +121,13 @@ const FORBIDDEN: ReadonlyArray<readonly [name: string, file: string, line: strin
     ],
     [
       'a style element built by a script',
-      'frontend/app.js',
+      'frontend/src/app/a.ts',
       "document.head.append(document.createElement('style'));",
       '<style> built by a script',
     ],
     [
       'a javascript: URL in markup',
-      'frontend/app.js',
+      'frontend/src/app/a.ts',
       'return `<a href="javascript:run()">`;',
       'javascript: URL',
     ],
@@ -177,7 +177,7 @@ test('a clean page and clean sources give no violations', () => {
       '<a href="#recorrido" style="color: red">',
     ].join('\n'),
     'frontend/src/index.html': '<script type="module" src="./app/main.tsx"></script>',
-    'frontend/app.js': 'return `<div class="bar" style="width:${value}%">`;',
+    'frontend/src/app/a.ts': 'return `<div class="bar" style="width:${value}%">`;',
     'frontend/src/shared/lib/celebration.ts': "canvas.style.cssText = 'position:fixed';",
     'frontend/src/shared/lib/download-file.ts': 'anchor.href = URL.createObjectURL(blob);',
     'frontend/src/pages/a/ui/A.tsx': '<button onClick={() => run()} style={{ width }}>',
@@ -208,12 +208,8 @@ function ownSources(directory: string): string[] {
 }
 
 test('the built page and the own sources of the views respect the policy', () => {
-  const legacy = fs
-    .readdirSync(path.join(repoRoot, 'frontend'))
-    .filter((name) => name.endsWith('.js'))
-    .map((name) => `frontend/${name}`);
-  const files = ['dist/index.html', ...legacy, ...ownSources('frontend/src')];
-  assert(files.length > 100 && legacy.length > 0, `too few files scanned: ${files.length}`);
+  const files = ['dist/index.html', ...ownSources('frontend/src')];
+  assert(files.length > 100, `too few files scanned: ${files.length}`);
   const violations = files.flatMap((file) =>
     findCspViolations(file, fs.readFileSync(path.join(repoRoot, file), 'utf8')),
   );

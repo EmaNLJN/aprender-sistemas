@@ -8,40 +8,7 @@
   <title>Taller — Aprendé Rust y Go, haciendo</title>
 </head>
 <body>
-  <a class="skip-link" href="#main">Ir al contenido</a>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#recorrido" aria-label="Taller, inicio"><span class="brand-mark" aria-hidden="true">[t]</span> taller<span class="brand-dot">.</span></a>
-      <p class="sidebar-tagline">Un poco cada día.<br>Más profundo cada vez.</p>
-      <nav aria-label="Navegación principal" class="navigation">
-        <a href="#recorrido" data-view="recorrido"><span class="nav-symbol" aria-hidden="true">↗</span> Mi recorrido</a>
-        <a href="#campana" data-view="campana"><span class="nav-symbol" aria-hidden="true">✳</span> Campaña <span class="nav-count">4</span></a>
-        <a href="#sistemas" data-view="sistemas"><span class="nav-symbol" aria-hidden="true">▧</span> Sistemas <span class="nav-count">25</span></a>
-        <a href="#atlas" data-view="atlas"><span class="nav-symbol" aria-hidden="true">{ }</span> Atlas del lenguaje</a>
-        <a href="?#laboratorio" data-view="laboratorio"><span class="nav-symbol" aria-hidden="true">⌁</span> Laboratorio <span class="nav-count lab-nav-count">274</span></a>
-        <a href="#biblioteca" data-view="biblioteca"><span class="nav-symbol" aria-hidden="true">▤</span> Biblioteca <span class="nav-count" id="resource-count">15</span></a>
-        <a href="#proyecto" data-view="proyecto"><span class="nav-symbol" aria-hidden="true">⌘</span> Mi proyecto</a>
-        <a href="#metodo" data-view="metodo"><span class="nav-symbol" aria-hidden="true">✎</span> Método y notas</a>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sidebar-progress"><div class="small-label">RECORRIDO GUIADO · <span id="sidebar-language">RUST</span></div><div class="progress-caption"><strong id="sidebar-completed">0 de 12</strong><span id="sidebar-percent">0%</span></div><progress id="sidebar-progress" value="0" max="12" aria-label="Pasos completados"></progress></div>
-        <div class="save-status"><span class="status-dot" aria-hidden="true"></span><span id="save-label">Guardado en este navegador</span></div>
-        <div id="account-status"></div>
-        <button class="text-button export-button" id="export-progress">Exportar mi progreso <span aria-hidden="true">↗</span></button>
-        <p class="sidebar-footnote">A tu ritmo. Sin rachas que mantener.</p>
-      </div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar"><span class="topbar-label">APRENDER ES CONSTRUIR</span><div class="topbar-actions"><div class="language-switch" role="group" aria-label="Lenguaje del recorrido"><button data-language="rust" aria-pressed="true">Rust <span class="recommended-dot" aria-hidden="true"></span></button><button data-language="go" aria-pressed="false">Go</button></div><div class="account-entry" id="account-entry"></div></div></header>
-      <div class="session-status" id="session-status" tabindex="-1"></div>
-      <div class="content-copy-notice" id="content-copy-notice"></div>
-      <div class="sync-notices" id="sync-notices" aria-live="polite"></div>
-      <main id="main" tabindex="-1"></main>
-      <footer class="main-footer"><span>Hecho para la curiosidad, no para correr.</span><span>Recursos revisados · 02 OCT 2026</span></footer>
-    </div>
-  </div>
-  <div id="account-root"></div>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="app-root"><main><p>Cargando el taller…</p></main></div>
   <noscript><div class="noscript">Esta guía necesita JavaScript para mostrar el recorrido y guardar tu avance. Activá JavaScript en tu navegador.</div></noscript>
   <script type="module" src="./app/main.tsx"></script>
 </body>

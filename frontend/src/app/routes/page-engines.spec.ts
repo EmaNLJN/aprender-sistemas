@@ -21,7 +21,7 @@ describe('the engines of the pages', () => {
       removeItem: (key: string) => void items.delete(key),
     });
     vi.doMock('../content/content', () => ({ getContent: () => CONTENT }));
-    const { labApi } = await import('../legacy/lab-api');
+    const { labApi } = await import('../lab/lab-api');
     labApi.init();
     const { initCampaign } = await import('./page-engines');
     const { campaignEngine } = await import('../../entities/campaign');
