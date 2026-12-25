@@ -531,7 +531,7 @@ for (const { name, why, issue, lose } of LOSSES) {
   }
 }
 
-test('with another account in the session, «Salir sin enviarlos» leaves nothing of the first', async ({
+test('another account found while «Salir» sends on a shared computer: no question, and reloading leaves nothing of the first', async ({
   api,
   shell,
   project,
@@ -542,22 +542,21 @@ test('with another account in the session, «Salir sin enviarlos» leaves nothin
 }) => {
   pageIssues.expectIssue(/status of 409/, 'the session is of another account');
   await storage.seedRaw({ [SHARED_MODE]: '1' });
-  api.reply(LOGOUT, { status: 409, json: errorBody('account_mismatch') });
+  // The clock holds the send of the change back: «Salir» is the first to try it.
+  await page.clock.install();
   await shell.goto(urls.view('proyecto'));
   api.account = { ...STUDENT, id: 52, name: 'Beto', email: 'beto@x.com' };
   await project.milestone(FIRST).check();
   await account.open();
-  await expect(account.progress).toHaveText('La sesión cambió de cuenta');
-  await account.signOut();
-  await expect(account.question).toContainText('la sesión cambió de cuenta');
   expect(await tabKeys(page)).not.toEqual([]);
 
-  await account.questionButton('Salir sin enviarlos').click();
+  await account.signOut();
 
-  await expect(account.dialog.getByRole('alert')).toContainText(
-    'La sesión cambió de cuenta: recargá la página.',
-  );
-  await expect(account.button('Recargar')).toBeVisible();
+  await expect(shell.mismatchDialog).toBeVisible();
+  await expect(account.question).toHaveCount(0);
+  expect(api.callsTo(LOGOUT)).toHaveLength(0);
+  await Promise.all([page.waitForEvent('load'), shell.mismatchButton('Recargar').click()]);
+  await expect(shell.heading('proyecto')).toBeVisible();
   expect(keysOfTheAccount(await storage.rawSnapshot())).toEqual([]);
   expect(await tabKeys(page)).toEqual([]);
 });

@@ -77,12 +77,6 @@ const FAILURES: readonly Failure[] = [
     notice: 'Tu sesión venció: recargá la página para ingresar y volvé a importar la copia.',
   },
   {
-    name: 'a 409 account_mismatch',
-    status: 409,
-    reply: { status: 409, json: errorBody('account_mismatch') },
-    notice: 'La sesión cambió de cuenta: recargá la página.',
-  },
-  {
     name: 'a 429',
     status: 429,
     reply: {
@@ -268,6 +262,21 @@ test.describe('«¿Este progreso es tuyo?» with the v1 of the browser', () => {
       await expect(progressQuestion.dialog).toHaveCount(0);
     });
   }
+
+  test('leaves a 409 account_mismatch to the dialog of the other account, and keeps the v1 keys', async ({
+    shell,
+    progressQuestion,
+    storage,
+    api,
+    pageIssues,
+  }) => {
+    pageIssues.expectIssue(/status of 409/, 'a 409 account_mismatch');
+    api.reply('POST /api/progress/import', { status: 409, json: errorBody('account_mismatch') });
+    await shell.goto(urls.view('proyecto'));
+    await progressQuestion.button('Sí, es mío').click();
+    await expect(shell.mismatchDialog).toBeVisible();
+    expect(await storage.rawSnapshot()).toMatchObject(frozenProgress);
+  });
 
   test('renews the page token on a 419 and imports on the retry', async ({
     shell,
