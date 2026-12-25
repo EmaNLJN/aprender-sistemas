@@ -617,13 +617,7 @@ export function createProgressSync(dependencies: ProgressSyncDependencies): Prog
   function mismatch(): void {
     stop();
     refreshCounts();
-    const { mode, unsentCount } = state.getState();
-    const epochCount = epochCopy?.operations.length ?? 0;
-    patch({
-      accountMismatch: {
-        lostOnReload: mode === 'browser' ? 0 : unsentCount + epochCount,
-      },
-    });
+    patch({ accountMismatch: true });
   }
 
   // Each age is measured on one clock, so the skew of the device does not matter.

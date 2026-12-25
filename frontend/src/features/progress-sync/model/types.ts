@@ -7,10 +7,6 @@ export type LeftReason =
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
-export interface AccountMismatch {
-  readonly lostOnReload: number;
-}
-
 export interface EpochCopyInfo {
   readonly count: number;
   readonly persisted: boolean;
@@ -62,7 +58,8 @@ export interface ProgressSyncState {
   readonly rejectedCount: number;
   readonly acknowledgedRejections: number;
   readonly acceptedCount: number;
-  readonly accountMismatch: AccountMismatch | null;
+  // True once the engine found another account in the session: it sends nothing more.
+  readonly accountMismatch: true | null;
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
   readonly lastImport: ImportReport | null;

@@ -129,9 +129,7 @@ describe('booting', () => {
       randomFill: countingFill(),
     });
     await engine.boot(bootOptions().options);
-    expect(engine.state.getState().accountMismatch).toEqual({
-      lostOnReload: 0,
-    });
+    expect(engine.state.getState()).toMatchObject({ accountMismatch: true, lostOnUnload: 0 });
     expect(engine.state.getState().status).toBeNull();
   });
 });
@@ -497,9 +495,7 @@ describe('what the server answers', () => {
     markStep(local, 'rust-1-2');
     await clock.advance(70_000);
     expect(network.calls.sends).toHaveLength(1);
-    expect(engine.state.getState().accountMismatch).toEqual({
-      lostOnReload: 0,
-    });
+    expect(engine.state.getState()).toMatchObject({ accountMismatch: true, lostOnUnload: 0 });
   });
 
   it('keeps the queue and stops on client_outdated', async () => {

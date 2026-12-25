@@ -374,7 +374,7 @@ describe('«Salir» when the tab is left with another account', () => {
     ['in the browser', 'browser'],
     ['in memory', 'shared'],
   ] as const)('asks nothing and stays, %s', async (_name, mode) => {
-    const section = renderSignOut({ mode, accountMismatch: { lostOnReload: 2 } });
+    const section = renderSignOut({ mode, accountMismatch: true });
     await section.leave();
 
     await section.finishFlush(left({ keepable: mode === 'browser', reason: 'account-changed' }));
@@ -393,7 +393,7 @@ describe('«Salir» when the tab is left with another account', () => {
     await section.leave();
     await section.finishFlush(asked);
 
-    await act(async () => section.store.setState({ accountMismatch: { lostOnReload: 2 } }));
+    await act(async () => section.store.setState({ accountMismatch: true }));
 
     expect(question()).toBeNull();
     expect(button('Salir')).toBeEnabled();

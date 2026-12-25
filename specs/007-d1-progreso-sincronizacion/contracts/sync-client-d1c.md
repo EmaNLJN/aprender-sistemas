@@ -34,10 +34,6 @@ export type LeftReason =
 export type ImportSource = 'storage' | 'export';
 export type ProofState = 'current' | 'changed' | 'legacy';
 
-export interface AccountMismatch {
-  readonly lostOnReload: number; // cambios que se pierden al recargar: 0 en modo browser
-}
-
 export interface EpochCopyInfo {
   readonly count: number; // operaciones guardadas en la copia
   readonly persisted: boolean; // true: sobrevive a recargar (modo browser)
@@ -84,7 +80,7 @@ export interface ProgressSyncState {
   readonly rejectedCount: number; // rechazos en este documento: sólo crece, y con él se mide lo perdido
   readonly acknowledgedRejections: number; // de esos, los que el alumno ya dio por entendidos
   readonly acceptedCount: number; // operaciones que el servidor aceptó (`applied` o `duplicate`) en este documento
-  readonly accountMismatch: AccountMismatch | null;
+  readonly accountMismatch: true | null; // otra cuenta en la sesión; lo que perdería recargar lo dice `lostOnUnload`
   readonly epochChange: EpochChange | null;
   readonly importQuestion: ImportQuestion | null;
   readonly lastImport: ImportReport | null;
@@ -178,7 +174,7 @@ La tabla de F13 (`spec-f13` en `c0ac6672`, `specs/027-f13-sincronizacion/spec.md
 | «Sin conexión» por un envío fallido, no por `navigator.onLine` | `offline` sale de un `fetch` que rechaza. `online` sólo adelanta el reintento | Igual |
 | El modo de guardado y si el progreso se guarda en este navegador | `mode`: se guarda sólo con `browser` | Igual |
 | Cuántos cambios se perderían si el documento se descarga | `lostOnUnload`: la cola más la copia de la época, y sólo en `shared` o `blocked` | Igual |
-| Un evento de cuenta distinta, con los cambios que se perderían al recargar; desde ahí, D1c no envía nada | `accountMismatch.lostOnReload`; el motor se detiene | Igual |
+| Un evento de cuenta distinta, con los cambios que se perderían al recargar; desde ahí, D1c no envía nada | `accountMismatch` y `lostOnUnload`; el motor se detiene | Igual |
 | Un evento de época cambiada, con `resetAt`, si fue el «Borrar todo» de esta pestaña y la copia con su cantidad, «descargar» y «descartar» | `epochChange` con `resetAt`, `ownReset` y `copy.count`; `downloadEpochCopy()` y `discardEpochCopy()`. El «Borrar todo» propio no emite el evento (2026-12-23): `ownReset` es siempre `false` | Igual, con esa precisión |
 | Si la copia de la época sobrevive a recargar o vive en memoria | `epochChange.copy.persisted`. En `browser` el aviso vuelve después de recargar: el arranque lo reconstruye desde `taller-v2:<id>:copia-epoca` | Igual |
 | El desfase en milisegundos, con signo, del último `serverTime` | `clockSkewMs`, de la última respuesta de `POST /api/sync` | Igual. **Distinto en un punto:** la lectura `GET /api/progress` no lo mueve |
