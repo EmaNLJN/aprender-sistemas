@@ -307,6 +307,34 @@ describe('two consumers of the route store singleton', () => {
   });
 });
 
+describe('saving what was loaded', () => {
+  it('saving after a load with discards writes the pruned state and keeps the backup', () => {
+    const original = savedRoute({ favorites: ['go-tour', 'ghost-resource'] });
+    const storage = memoryStorage({ [KEY]: original });
+    const store = openStore(storage);
+
+    store.toggleMark('completed', 'rust-ownership');
+
+    expect(storedRoute(storage).favorites).toEqual(['go-tour']);
+    expect(storedRoute(storage).completed).toEqual(['rust-ownership']);
+    expect(storage.items.get(`${KEY}:respaldo`)).toBe(original);
+  });
+
+  it('an emptied note stays empty after saving and opening again', () => {
+    const storage = memoryStorage({
+      [KEY]: savedRoute({
+        notes: { rust: { learned: 'ownership', next: 'traits' }, go: { learned: '', next: '' } },
+      }),
+    });
+    const store = openStore(storage);
+    store.getProgress().notes.rust.learned = '';
+
+    store.save();
+
+    expect(openStore(storage).getProgress().notes.rust).toEqual({ learned: '', next: 'traits' });
+  });
+});
+
 describe('merging with another tab', () => {
   it('keeps the local language and minutes, adds what the other tab saved and notifies once', () => {
     const storage = memoryStorage({ [KEY]: savedRoute() });

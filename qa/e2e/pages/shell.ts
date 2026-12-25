@@ -39,6 +39,11 @@ export class ShellPage {
   readonly syncNotices: Locator;
   readonly syncParagraphs: Locator;
   readonly accountChangedDialog: Locator;
+  readonly main: Locator;
+  readonly skipLink: Locator;
+  readonly sidebar: Locator;
+  readonly progressBar: Locator;
+  readonly exportButton: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -59,6 +64,11 @@ export class ShellPage {
     this.syncNotices = page.locator('#sync-notices');
     this.syncParagraphs = this.syncNotices.locator('.sync-notice p');
     this.accountChangedDialog = page.getByRole('alertdialog', { name: 'Cambiaste de cuenta' });
+    this.main = page.locator('#main');
+    this.skipLink = page.getByRole('link', { name: 'Ir al contenido' });
+    this.sidebar = page.getByRole('complementary').filter({ has: this.menu });
+    this.progressBar = this.sidebar.getByRole('progressbar', { name: 'Pasos completados' });
+    this.exportButton = this.sidebar.getByRole('button', { name: 'Exportar mi progreso' });
   }
 
   syncButton(name: string): Locator {
@@ -96,5 +106,9 @@ export class ShellPage {
 
   saveStatus(text: 'Guardado en este navegador' | 'Exportá para conservar tu avance'): Locator {
     return this.page.getByText(text, { exact: true });
+  }
+
+  sidebarText(text: string): Locator {
+    return this.sidebar.getByText(text, { exact: true });
   }
 }

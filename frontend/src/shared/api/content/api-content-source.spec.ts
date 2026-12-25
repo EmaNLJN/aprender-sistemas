@@ -399,6 +399,18 @@ describe('the content source of the API', () => {
     expect(api.calls).toHaveLength(17);
   });
 
+  it('fails at once with status when a portion answers a 429 whose Retry-After does not fit', async () => {
+    const { api, read } = setup({
+      remainingMs: () => 12_000,
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1
+          ? { status: 429, body: '{}', headers: { 'Retry-After': '60' } }
+          : served(name),
+    });
+    expect((await failureOf(read())).kind).toBe('status');
+    expect(api.calls).toHaveLength(17);
+  });
+
   it('asks for the access once on a 401, then repeats the session and the round', async () => {
     const { api, readSession, requestAccess, read } = setup({
       answer: (name, _call, count) =>
