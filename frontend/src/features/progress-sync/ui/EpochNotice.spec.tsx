@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
@@ -90,7 +90,7 @@ describe('the notice of a progress erased elsewhere', () => {
   it('asks again when another erasure arrives during the question', async () => {
     const { sync, user } = renderNotice(change(2));
     await user.click(button('Descartar la copia'));
-    sync.asSync.state.setState({ epochChange: change(3) });
+    act(() => sync.state.setState({ epochChange: change(3) }));
     expect(await screen.findByRole('button', { name: 'Descartar la copia' })).toBeVisible();
     expect(sync.discardEpochCopy).not.toHaveBeenCalled();
   });

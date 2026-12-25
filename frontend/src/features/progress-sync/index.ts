@@ -39,6 +39,7 @@ export { accountLine } from './ui/account-line';
 export { default as AccountStatusLine } from './ui/AccountStatusLine';
 export { default as AccountChangedDialog } from './ui/AccountChangedDialog';
 export { default as AccountMismatchDialog } from './ui/AccountMismatchDialog';
+export { default as SyncNoticeStrip } from './ui/SyncNoticeStrip';
 export type {
   AccountMismatch,
   EpochChange,
