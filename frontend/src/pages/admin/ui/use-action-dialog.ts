@@ -1,5 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { useOtherAccountExit } from '../../../features/sign-in';
 import { signInAgain } from '../lib/recover-session';
 import { UNCHANGED } from '../model/react-to-failure';
 import type { ActionResult, DialogEnd, DialogStart } from '../model/types';
@@ -20,6 +21,7 @@ const useActionDialog = (
   announce: (message: string) => void,
 ) => {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const leaveForOtherAccount = useOtherAccountExit();
 
   const open = (request: DialogRequest, opener: HTMLElement | null): void => {
     announce('');
@@ -36,7 +38,7 @@ const useActionDialog = (
     const target = opener?.isConnected === true ? opener : fallback.current;
     target?.focus();
     if (end !== 'signed-out') return;
-    void signInAgain(ownId).then((outcome) => {
+    void signInAgain(ownId, leaveForOtherAccount).then((outcome) => {
       if (outcome === 'same-account') target?.focus();
     });
   };

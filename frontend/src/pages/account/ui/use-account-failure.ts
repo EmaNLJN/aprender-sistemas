@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FieldValues, Path, UseFormSetError, UseFormSetFocus } from 'react-hook-form';
-import { reauthenticate, requestSignIn } from '../../../features/sign-in';
+import { reauthenticate, requestSignIn, useOtherAccountExit } from '../../../features/sign-in';
 import { mayHaveHappened, type ApiFailure } from '../../../shared/api/http';
 import { useSubmitFailure } from '../../../shared/ui/form';
 import { useAccountContext } from '../model/account-context';
@@ -31,6 +31,7 @@ const useAccountFailure = <T extends FieldValues>(
   password: PasswordRule<T>,
 ): AccountFailureHandling => {
   const { account, reloadDocument } = useAccountContext();
+  const leaveForOtherAccount = useOtherAccountExit();
   const { waiting, show } = useSubmitFailure(setError, visibleFields);
   const [offerReload, setOfferReload] = useState(false);
   const [returns, setReturns] = useState(0);
@@ -39,7 +40,7 @@ const useAccountFailure = <T extends FieldValues>(
     if (returns > 0) setFocus(password.field);
   }, [returns, setFocus, password.field]);
   const signInAgain = async (): Promise<void> => {
-    const outcome = await reauthenticate(account.id, { requestSignIn, reloadDocument });
+    const outcome = await reauthenticate(account.id, { requestSignIn, leaveForOtherAccount });
     if (outcome !== 'same-account') return;
     onSignedInAgain?.();
     setError('root.serverError', { type: 'server', message: SIGNED_IN_AGAIN });
