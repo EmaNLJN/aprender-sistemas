@@ -32,7 +32,7 @@ review:
   pitfall: 'El orden importa: si el guion bajo estuviera primero, nunca se llegaría a los demás casos.'
 transfer: Corrieron varias personas y querés saber cuánto se paga en total. ¿Qué tendría que hacer el programa con cada puesto?
 prediction:
-  question: Con match n { 1 => 10, 2 => 20, _ => 5 }, ¿qué entrega si n vale 7?
+  question: Un match sobre n entrega 10 para el 1, 20 para el 2 y 5 para el guion bajo. ¿Qué entrega si n vale 7?
   options:
     - '5'
     - '7'

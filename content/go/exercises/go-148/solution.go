@@ -1,5 +1,5 @@
 package main
 
-func EsGratis(edad int) bool {
-    return edad < 6
+func DeMadrugada(hora int) bool {
+    return hora < 6
 }

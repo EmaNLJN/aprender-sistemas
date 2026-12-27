@@ -9,13 +9,13 @@ instructions:
 tests:
   - id: t1
     label: Hace frío
-    expression: abrigo(5) == "campera"
-    why: '5 es menor que 10: se toma el primer camino.'
-    failure: Con menos de 10 grados va "campera", en minúsculas.
+    expression: abrigo(5) == "campera" && abrigo(9) == "campera"
+    why: '5 y 9 son menores que 10: se toma el primer camino.'
+    failure: Hasta los 9 grados va "campera", en minúsculas. Revisá el límite y qué condición se prueba primero.
   - id: t2
     label: Los dos bordes del buzo
     expression: abrigo(10) == "buzo" && abrigo(19) == "buzo"
-    why: La prueba usa && para pedir los dos casos a la vez.
+    why: 10 y 19 son los dos bordes del buzo.
     failure: Los 10 grados ya son de buzo, y los 19 todavía. Revisá los límites de tus condiciones.
   - id: t3
     label: Hace calor

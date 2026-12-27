@@ -5,8 +5,8 @@ why: 'Un if necesita una pregunta de sí o no, es decir, un bool. unidades es un
 objective: Repará la función para que entregue "hay" si queda al menos una unidad y "agotado" si no queda ninguna.
 instructions:
   - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé el error: non-boolean condition in if statement, la condición del if no es un bool.'
-  - Buscá la línea que señala. ¿Qué pregunta le falta a ese número?
-  - Convertí la condición en una comparación. Los dos caminos están bien.
+  - El error señala la línea del if. ¿Qué pregunta le falta a ese número?
+  - Cambiá la condición por una comparación. Los dos caminos están bien.
 tests:
   - id: t1
     label: Quedan tres
@@ -30,7 +30,7 @@ hints:
 review:
   success: Leíste un error que hablaba de un tipo y lo resolviste con una pregunta.
   pitfall: 'Cambiar el tipo de unidades por bool no lo arregla: las pruebas pasan cantidades, no un sí o un no.'
-transfer: 'Agregá el aviso "últimas" para cuando quedan menos de 5. Con dos caminos no alcanza: ¿dónde pondrías el tercero?'
+transfer: Si quisieras avisar "últimas" cuando quedan menos de 5, dos caminos no alcanzarían. ¿Qué preguntarías primero y qué después?
 prediction:
   question: Si n es un int, ¿cuál de estas puede ser la condición de un if?
   options:

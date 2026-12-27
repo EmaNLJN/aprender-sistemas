@@ -3,7 +3,7 @@ intro: 'A veces una sola pregunta no alcanza. && quiere decir «y»: da true si 
 why: 'Un dato también puede ser un bool. feriado llega como true o false, así que ya es una respuesta: no hace falta compararlo con nada.'
 objective: El kiosco abre a las 9 y sigue abierto hasta la medianoche. Los feriados no abre. Entregá true si está abierto.
 instructions:
-  - 'Leé la firma: hora va de 0 a 23 y feriado es true o false.'
+  - 'Leé la firma: entran la hora, de 0 a 23, y feriado, que es true o false.'
   - 'Escribí las dos condiciones: que ya sean las 9 y que no sea feriado.'
   - Unilas con el signo que corresponde. ¿Tienen que cumplirse las dos, o alcanza con una?
 tests:
@@ -11,7 +11,7 @@ tests:
     label: Un día común
     expression: abierto(9, false) == true && abierto(20, false) == true
     why: A las 9 en punto ya está abierto, y a las 20 sigue abierto. El && de la prueba pide las dos cosas.
-    failure: En un día común tiene que dar true desde las 9, con las 9 incluidas.
+    failure: 'Un día común, con feriado en false, tiene que dar true desde las 9 en punto: revisá las dos condiciones.'
   - id: t2
     label: Todavía no
     expression: abierto(8, false) == false

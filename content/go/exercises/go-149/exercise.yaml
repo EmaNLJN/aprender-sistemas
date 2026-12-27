@@ -9,14 +9,14 @@ instructions:
 tests:
   - id: t1
     label: Llueve
-    expression: Suspendido(10, true) == true
-    why: Están todos, pero llueve.
-    failure: 'Si llueve se suspende, aunque estén todos: alcanza con una de las dos condiciones.'
+    expression: Suspendido(10, true) == true && Suspendido(6, true) == true
+    why: 'Llueve: da lo mismo que estén todos o que falte uno.'
+    failure: 'Si llueve se suspende, estén todos o no: alcanza con una de las dos condiciones.'
   - id: t2
     label: Falta uno
     expression: Suspendido(6, false) == true
     why: Hay sol, pero con 6 no se juega.
-    failure: 'Con 6 jugadores se suspende, aunque no llueva: usá jugadores en la respuesta.'
+    failure: 'Con 6 jugadores se suspende, aunque no llueva: son menos de 7.'
   - id: t3
     label: Siete y con sol
     expression: Suspendido(7, false) == false
