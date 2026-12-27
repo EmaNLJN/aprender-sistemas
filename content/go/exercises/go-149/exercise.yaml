@@ -1,0 +1,43 @@
+title: ¿Se suspende el partido?
+intro: 'Muchas decisiones miran más de una cosa. || quiere decir «o»: da true si se cumple al menos una. && quiere decir «y»: pide las dos. Y ! da vuelta una respuesta: !true es false.'
+why: 'llueve ya es un bool: llega como true o false, así que no hace falta compararlo. jugadores es un número, y para sacarle un sí o un no hay que preguntarle algo.'
+objective: El partido se suspende si hay menos de 7 jugadores o si llueve. Entregá true si se suspende.
+instructions:
+  - 'El código inicial sólo mira la lluvia: falta la condición de los jugadores.'
+  - Escribí esa condición como una comparación.
+  - Unila con llueve. ¿Hacen falta las dos cosas para suspender, o alcanza con una?
+tests:
+  - id: t1
+    label: Llueve
+    expression: Suspendido(10, true) == true
+    why: Están todos, pero llueve.
+    failure: 'Si llueve se suspende, aunque estén todos: alcanza con una de las dos condiciones.'
+  - id: t2
+    label: Falta uno
+    expression: Suspendido(6, false) == true
+    why: Hay sol, pero con 6 no se juega.
+    failure: 'Con 6 jugadores se suspende, aunque no llueva: usá jugadores en la respuesta.'
+  - id: t3
+    label: Siete y con sol
+    expression: Suspendido(7, false) == false
+    why: 'No se cumple ninguna de las dos: se juega.'
+    failure: 'Con 7 ya se puede jugar: revisá si tu comparación incluye al 7.'
+hints:
+  - Cualquiera de las dos cosas suspende el partido, sin esperar a la otra.
+  - Preguntá si los jugadores son menos de 7. Entre las dos condiciones va el signo de «o».
+  - La línea completa es return jugadores < 7 || llueve.
+review:
+  success: Uniste dos condiciones en una sola respuesta.
+  pitfall: 'Confundir || con && no da un error: el programa compila y contesta mal. Por eso cada prueba mira un caso distinto.'
+transfer: Escribí la función contraria, SeJuega, con los mismos datos. Podés llamar a Suspendido y dar vuelta su respuesta.
+prediction:
+  question: ¿Qué da false || true?
+  options:
+    - 'true'
+    - 'false'
+    - No compila
+  answer: 0
+  explanation: '|| pide que se cumpla al menos una de las dos partes, y la segunda es true. Con &&, habría dado false.'
+sources:
+  - title: Especificación de Go · Operadores lógicos
+    url: https://go.dev/ref/spec#Logical_operators

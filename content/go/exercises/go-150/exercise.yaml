@@ -1,0 +1,44 @@
+title: ¿Queda alguno en el depósito?
+kind: reparar
+intro: 'if elige según una condición: si da true, se ejecuta lo que está en sus llaves; si no, lo que está en las del else. Esta función avisa si quedan unidades, y no compila.'
+why: 'Un if necesita una pregunta de sí o no, es decir, un bool. unidades es un número: puede ser 3 u 80, pero no es verdadero ni falso.'
+objective: Repará la función para que entregue "hay" si queda al menos una unidad y "agotado" si no queda ninguna.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé el error: non-boolean condition in if statement, la condición del if no es un bool.'
+  - Buscá la línea que señala. ¿Qué pregunta le falta a ese número?
+  - Convertí la condición en una comparación. Los dos caminos están bien.
+tests:
+  - id: t1
+    label: Quedan tres
+    expression: Stock(3) == "hay"
+    why: Hay más que cero.
+    failure: Cuando quedan unidades, la condición tiene que dar true.
+  - id: t2
+    label: No queda nada
+    expression: Stock(0) == "agotado"
+    why: Con cero se toma el camino del else.
+    failure: Con cero unidades, la condición tiene que dar false.
+  - id: t3
+    label: El último
+    expression: Stock(1) == "hay"
+    why: Una sola unidad también cuenta.
+    failure: 'Con una unidad todavía hay: revisá el límite de tu comparación.'
+hints:
+  - ¿Qué tiene que pasar con la cantidad para que puedas decir «hay»?
+  - Compará unidades con el cero.
+  - La línea queda if unidades > 0 {
+review:
+  success: Leíste un error que hablaba de un tipo y lo resolviste con una pregunta.
+  pitfall: 'Cambiar el tipo de unidades por bool no lo arregla: las pruebas pasan cantidades, no un sí o un no.'
+transfer: 'Agregá el aviso "últimas" para cuando quedan menos de 5. Con dos caminos no alcanza: ¿dónde pondrías el tercero?'
+prediction:
+  question: Si n es un int, ¿cuál de estas puede ser la condición de un if?
+  options:
+    - n
+    - n > 10
+    - n + 1
+  answer: 1
+  explanation: 'n > 10 es una comparación y da un bool. n y n + 1 son números: no contestan sí ni no.'
+sources:
+  - title: A Tour of Go · if y else
+    url: https://go.dev/tour/flowcontrol/7

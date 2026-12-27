@@ -1,0 +1,43 @@
+title: Campera, buzo o remera
+intro: 'Con if y else hay dos caminos. Para tres o más se encadenan: if, después else if con otra condición, y al final else para todo lo demás.'
+why: 'Rust prueba las condiciones en orden y toma el primer camino que da true. Si llegó a un else if, ya sabe que la condición de arriba dio false: no hace falta volver a preguntarla.'
+objective: Entregá "campera" si hace menos de 10 grados, "buzo" de 10 a 19 y "remera" desde los 20.
+instructions:
+  - Escribí un camino por prenda, en el orden del objetivo.
+  - Cada camino entrega un texto entre comillas, sin punto y coma.
+  - Antes de ejecutar, seguí con el dedo el camino de 10 grados. ¿En cuál entra?
+tests:
+  - id: t1
+    label: Hace frío
+    expression: abrigo(5) == "campera"
+    why: '5 es menor que 10: se toma el primer camino.'
+    failure: Con menos de 10 grados va "campera", en minúsculas.
+  - id: t2
+    label: Los dos bordes del buzo
+    expression: abrigo(10) == "buzo" && abrigo(19) == "buzo"
+    why: La prueba usa && para pedir los dos casos a la vez.
+    failure: Los 10 grados ya son de buzo, y los 19 todavía. Revisá los límites de tus condiciones.
+  - id: t3
+    label: Hace calor
+    expression: abrigo(20) == "remera" && abrigo(32) == "remera"
+    why: No se cumple ninguna de las dos condiciones, así que responde el else.
+    failure: 'Desde los 20 va "remera", en minúsculas: es lo que queda cuando no se cumplió nada de lo anterior.'
+hints:
+  - 'Son tres prendas: hacen falta tres caminos, pero sólo dos condiciones.'
+  - La primera pregunta es si hace menos de 10. Si no, alcanza con preguntar si hace menos de 20.
+  - Los tres caminos son if grados < 10 { "campera" } else if grados < 20 { "buzo" } else { "remera" }.
+review:
+  success: Repartiste todas las temperaturas en tres grupos, sin dejar ninguna afuera.
+  pitfall: 'El orden importa: si la primera pregunta fuera por menos de 20, los días de 5 grados también entrarían ahí.'
+transfer: Agregá "bufanda" para cuando hace menos de 0. ¿En qué lugar de la cadena va?
+prediction:
+  question: Con if n < 5 { 1 } else if n < 8 { 2 } else { 3 }, ¿qué entrega si n vale 3?
+  options:
+    - '1'
+    - '2'
+    - 1 y 2, porque 3 también es menor que 8
+  answer: 0
+  explanation: Se toma el primer camino que da true, y los demás ya no se miran.
+sources:
+  - title: The Rust Book · Varias condiciones con else if
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html#handling-multiple-conditions-with-else-if

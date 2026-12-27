@@ -425,3 +425,15 @@ essentials:
       - go-145
       - go-146
       - go-147
+  - topicId: go-essentials-decisions
+    topic: Decidir
+    minutes: 6
+    sources:
+      - title: A Tour of Go · Control de flujo
+        url: https://go.dev/tour/flowcontrol/5
+    exercises:
+      - go-148
+      - go-149
+      - go-150
+      - go-151
+      - go-152

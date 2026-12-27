@@ -1,0 +1,43 @@
+title: El kiosco de la esquina
+intro: 'A veces una sola pregunta no alcanza. && quiere decir «y»: da true si las dos partes son true. || quiere decir «o»: alcanza con una. Y ! da vuelta una respuesta: !true es false.'
+why: 'Un dato también puede ser un bool. feriado llega como true o false, así que ya es una respuesta: no hace falta compararlo con nada.'
+objective: El kiosco abre a las 9 y sigue abierto hasta la medianoche. Los feriados no abre. Entregá true si está abierto.
+instructions:
+  - 'Leé la firma: hora va de 0 a 23 y feriado es true o false.'
+  - 'Escribí las dos condiciones: que ya sean las 9 y que no sea feriado.'
+  - Unilas con el signo que corresponde. ¿Tienen que cumplirse las dos, o alcanza con una?
+tests:
+  - id: t1
+    label: Un día común
+    expression: abierto(9, false) == true && abierto(20, false) == true
+    why: A las 9 en punto ya está abierto, y a las 20 sigue abierto. El && de la prueba pide las dos cosas.
+    failure: En un día común tiene que dar true desde las 9, con las 9 incluidas.
+  - id: t2
+    label: Todavía no
+    expression: abierto(8, false) == false
+    why: No es feriado, pero falta una hora.
+    failure: Tienen que cumplirse las dos condiciones, no una sola.
+  - id: t3
+    label: Feriado
+    expression: abierto(15, true) == false
+    why: La hora está bien, pero ese día no abre.
+    failure: Si feriado es true, el kiosco está cerrado a cualquier hora.
+hints:
+  - El kiosco está abierto sólo si se cumplen las dos cosas.
+  - La hora se compara con el 9. Para decir «no es feriado», usá el signo que da vuelta un bool.
+  - Escribí hora >= 9 && !feriado, sin punto y coma.
+review:
+  success: Uniste dos preguntas en una sola respuesta.
+  pitfall: 'Confundir && con || no da un error: el programa compila y responde mal. Por eso cada prueba mira un caso distinto.'
+transfer: Ahora el kiosco también cierra a las 22. ¿Qué condición agregás, y con qué signo?
+prediction:
+  question: ¿Qué da true && false?
+  options:
+    - 'true'
+    - 'false'
+    - No compila
+  answer: 1
+  explanation: '&& pide que las dos partes sean true, y una es false. Con ||, habría dado true.'
+sources:
+  - title: Referencia de Rust · Operadores lógicos
+    url: https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators

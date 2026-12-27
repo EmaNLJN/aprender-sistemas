@@ -1,0 +1,44 @@
+title: El premio de cada puesto
+kind: reparar
+intro: 'Para elegir según un valor exacto, match es más claro que muchos if: pone un caso por línea. 1 => 100 se lee «si es 1, entregá 100». Esta función no compila.'
+why: match tiene que cubrir todos los valores posibles, para que nunca falte una respuesta. Un i32 puede ser 4, 200 o -7, y acá hay sólo tres casos. El guion bajo, _, vale por «cualquier otro».
+objective: 'Repará la función: 100 para el primer puesto, 50 para el segundo, 25 para el tercero y 0 para todos los demás.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé la primera línea del error: non-exhaustive patterns quiere decir que quedaron casos sin cubrir.'
+  - Pensá en quien llegó cuarto. ¿Qué línea del match le toca?
+  - Agregá una sola línea que responda por todos los que faltan.
+tests:
+  - id: t1
+    label: Los dos primeros
+    expression: premio(1) == 100 && premio(2) == 50
+    why: Cada uno tiene su línea.
+    failure: 'Los casos se prueban de arriba hacia abajo: el que vale por cualquier otro va último.'
+  - id: t2
+    label: El tercero
+    expression: premio(3) == 25
+    why: El tercer puesto conserva su premio.
+    failure: Dejá la línea del 3 como estaba.
+  - id: t3
+    label: Fuera del podio
+    expression: premio(4) == 0 && premio(200) == 0
+    why: Un solo caso responde por el cuarto y por el doscientos.
+    failure: 'Los que no están en el podio no reciben nada: revisá qué entrega la línea nueva.'
+hints:
+  - ¿Qué premio recibe quien llegó cuarto? ¿Y quien llegó décimo? Es la misma respuesta.
+  - 'No hace falta una línea por número: el guion bajo vale por cualquier otro.'
+  - Debajo de la línea del 3, agregá _ => 0,
+review:
+  success: El compilador te mostró un caso que faltaba, y ahora la función responde por todos.
+  pitfall: 'El orden importa: si el guion bajo estuviera primero, nunca se llegaría a los demás casos.'
+transfer: Corrieron varias personas y querés saber cuánto se paga en total. ¿Qué tendría que hacer el programa con cada puesto?
+prediction:
+  question: Con match n { 1 => 10, 2 => 20, _ => 5 }, ¿qué entrega si n vale 7?
+  options:
+    - '5'
+    - '7'
+    - 'Nada: no hay un caso para el 7'
+  answer: 0
+  explanation: 7 no es 1 ni 2, así que le toca el guion bajo, que vale por cualquier otro.
+sources:
+  - title: The Rust Book · match
+    url: https://doc.rust-lang.org/book/ch06-02-match.html

@@ -1,0 +1,44 @@
+title: El menú del comedor
+kind: reparar
+intro: 'Para elegir según un valor exacto, switch es más claro que muchos if: pone un case por valor. El comedor cocina los días 1, 3 y 5, y esta función no compila.'
+why: Una función que promete un string tiene que entregar uno por cualquier camino. Si dia no coincide con ningún case, la función llega al final sin un return. default es el caso que vale para todos los demás.
+objective: 'Repará la función: "guiso" el día 1, "tarta" el 3, "pescado" el 5 y "cerrado" cualquier otro día.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé el error: missing return, falta un return. Señala el final de la función.'
+  - 'Probá a mano con el día 2: ¿en qué case entra?'
+  - Agregá un solo caso que responda por todos los días que faltan.
+tests:
+  - id: t1
+    label: Lunes y miércoles
+    expression: Plato(1) == "guiso" && Plato(3) == "tarta"
+    why: Cada uno tiene su case.
+    failure: Dejá como estaban los días que ya tenían plato.
+  - id: t2
+    label: Viernes
+    expression: Plato(5) == "pescado"
+    why: El último case también sigue igual.
+    failure: El día 5 sigue siendo de pescado.
+  - id: t3
+    label: Días sin cocina
+    expression: Plato(2) == "cerrado" && Plato(6) == "cerrado"
+    why: Un solo caso responde por los dos.
+    failure: Los días sin plato tienen que entregar "cerrado", en minúsculas.
+hints:
+  - ¿Qué tendría que contestar la función un día que no se cocina?
+  - 'No hace falta un case por día: default vale para todos los que no coinciden.'
+  - 'Debajo del case 5, agregá default: y, adentro, return "cerrado".'
+review:
+  success: El compilador te mostró un camino sin respuesta, y lo completaste.
+  pitfall: 'El caso nuevo también tiene que terminar en un return: si no, queda el mismo camino sin respuesta.'
+transfer: Para el menú de toda la semana habría que llamar a Plato siete veces. ¿Qué parte de esas siete llamadas se repite y cuál cambia?
+prediction:
+  question: Un switch n entrega 10 en case 1, 20 en case 2 y 5 en default. ¿Qué entrega si n vale 7?
+  options:
+    - '5'
+    - '7'
+    - 'Nada: no hay un case para el 7'
+  answer: 0
+  explanation: 7 no coincide con ningún case, así que le toca default.
+sources:
+  - title: A Tour of Go · switch
+    url: https://go.dev/tour/flowcontrol/9

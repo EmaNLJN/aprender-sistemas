@@ -1,0 +1,43 @@
+title: El museo y los más chicos
+intro: 'Hay preguntas que se contestan con sí o no: ¿está lloviendo?, ¿ya empezó? Para esas respuestas, Go tiene el tipo bool, con dos valores: true, verdadero, y false, falso.'
+why: 'Una comparación entrega un bool. < pregunta «¿es menor?» y >, «¿es mayor?»; <= y >= incluyen también el caso en que son iguales. El == de las pruebas es otra comparación: por eso cada una se aprueba o no.'
+objective: En el museo no pagan los menores de 6 años. Recibí una edad y entregá true si la entrada es gratis.
+instructions:
+  - 'Leé la firma: entra un int y sale un bool.'
+  - Cambiá false por una comparación que use edad.
+  - «Menores de 6», ¿incluye a quien ya cumplió 6? Mirá la segunda prueba.
+tests:
+  - id: t1
+    label: Tres años
+    expression: EsGratis(3) == true
+    why: 3 es menor que 6.
+    failure: 'Con 3 años no se paga: la comparación tiene que dar true.'
+  - id: t2
+    label: Seis recién cumplidos
+    expression: EsGratis(6) == false
+    why: '6 no es menor que 6: ya paga.'
+    failure: 'Quien cumplió 6 ya paga: revisá si tu comparación incluye al 6.'
+  - id: t3
+    label: Todavía cinco
+    expression: EsGratis(5) == true
+    why: 5 es la última edad que no paga.
+    failure: 'Hasta los 5 es gratis: el límite es 6.'
+hints:
+  - ¿Qué edad separa a los que pagan de los que no?
+  - Compará edad con ese número, preguntando si es menor.
+  - La línea completa es return edad < 6.
+review:
+  success: Escribiste una pregunta, y la función entrega la respuesta.
+  pitfall: '"true", con comillas, es un texto. El bool se escribe true, sin nada alrededor.'
+transfer: Los mayores de 65 tampoco pagan. Escribí una función que pregunte sólo eso. ¿Qué responde para alguien de 65?
+prediction:
+  question: Si n vale 8, ¿qué da n <= 8?
+  options:
+    - 'true'
+    - 'false'
+    - '8'
+  answer: 0
+  explanation: <= pregunta si es menor o igual, y 8 es igual a 8. Con <, habría dado false.
+sources:
+  - title: Especificación de Go · Comparaciones
+    url: https://go.dev/ref/spec#Comparison_operators
