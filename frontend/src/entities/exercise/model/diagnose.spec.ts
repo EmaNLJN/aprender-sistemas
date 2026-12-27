@@ -47,7 +47,30 @@ const GO: [stderr: string, explanationStart: string][] = [
   ['./prog.go:3:1: syntax error: unexpected }', 'El compilador no pudo interpretar'],
 ];
 
+const MIXED_NUMBERS: string[] = [
+  'error[E0277]: cannot add `i32` to `f64`',
+  'error[E0277]: cannot subtract `f64` from `u32`',
+  'error[E0277]: cannot multiply `{float}` by `i32`',
+  'error[E0277]: cannot divide `f64` by `{integer}`',
+  'error[E0277]: cannot divide `usize` by `u32`',
+];
+
 describe('diagnose', () => {
+  it.each(MIXED_NUMBERS)('Rust: %s talks about the two numbers, not about traits', (stderr) => {
+    expect(diagnose(stderr, 'rust')).toEqual({
+      explanation:
+        'Los dos números de esta cuenta son de tipos distintos, y Rust no los mezcla por su cuenta.',
+      action:
+        'Mirá en la primera línea del error qué tipo tiene cada uno. Convertí uno con as o, si lo escribiste a mano, ponele los decimales: 2.0 en lugar de 2.',
+    });
+  });
+
+  it('Rust: a sum with something that is not a number keeps the explanation of traits', () => {
+    expect(diagnose('error[E0277]: cannot add `&str` to `i32`', 'rust').explanation).toMatch(
+      /^La operación necesita un comportamiento/,
+    );
+  });
+
   it.each(RUST)('Rust: %s', (stderr, explanationStart) => {
     expect(diagnose(stderr, 'rust').explanation.startsWith(explanationStart)).toBe(true);
   });

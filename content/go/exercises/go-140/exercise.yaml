@@ -28,7 +28,7 @@ hints:
   - La línea completa es return edad + 1.
 review:
   success: 'Escribiste una regla, no una respuesta: sirve también para las edades que ninguna prueba mira.'
-  pitfall: 'edad + 1 no cambia el valor de edad: calcula un número nuevo.'
+  pitfall: 'Calcular no cambia el dato que llegó: la función entrega un número nuevo.'
 transfer: Escribí una función que reciba las velas de la torta y entregue la edad que se tenía el día anterior.
 prediction:
   question: Si Velas(5) entrega 6, ¿qué entrega Velas(Velas(5))?
