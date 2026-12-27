@@ -3,7 +3,7 @@ intro: 'Un programa está hecho de funciones: pedazos de código con nombre que 
 why: 'Esa línea se llama firma y es una promesa: quien use Luces() va a recibir un número entero. Entre las llaves va el cuerpo, que cumple la promesa. La palabra return entrega el resultado y termina la función.'
 objective: Hacé que Luces() entregue 3, las luces de un semáforo.
 instructions:
-  - 'Dejá como están la primera línea, package main, que va en todos los programas, y la firma.'
+  - 'Dejá la firma como está: ya dice todo lo que la función promete.'
   - 'Cambiá el número que está después de return. Lo que sigue a // es un comentario: una nota para quien lee, que Go no ejecuta.'
   - 'Tocá «Ejecutar y revisar» y mirá las tres pruebas. Cada una es una pregunta de sí o no: Luces() == 3 pregunta si el resultado es igual a 3.'
 tests:
