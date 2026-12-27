@@ -28,7 +28,7 @@ return [
         'granularity' => 'El intervalo tiene que ser day, week o month.',
         'catalog' => 'El catálogo no existe.',
         'language' => 'El lenguaje tiene que ser rust o go.',
-        'level' => 'El nivel tiene que ser beginner, medium, advanced o expert.',
+        'level' => 'El nivel tiene que ser beginner, medium, advanced, expert o essentials.',
         'inactive_since' => 'La fecha tiene que ser AAAA-MM-DD.',
         'sort' => 'El orden tiene que ser name, createdAt o lastActivity, con un guion adelante para invertirlo.',
         'status' => 'El estado tiene que ser uno de los de una ejecución.',
