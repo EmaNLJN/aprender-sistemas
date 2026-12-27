@@ -41,6 +41,11 @@ function dropForeignKeys(params: URLSearchParams): void {
 
 export const FREE_LAB_HREF = '?#laboratorio';
 
+export const ADMIN_VIEW = 'administracion';
+export const ADMIN_HREF = `#${ADMIN_VIEW}`;
+// What the hash can show: the views of the menu and the administration, which has no link there.
+export type Route = View | typeof ADMIN_VIEW;
+
 export interface LinkQuery {
   exercise: string | null;
   phase: string | null;
@@ -60,6 +65,10 @@ export interface WorkshopLocation {
 
 export function viewFromHash(hash: string): View {
   return VIEWS.find((view) => view === hash.slice(1)) ?? 'recorrido';
+}
+
+export function routeFromHash(hash: string): Route {
+  return hash === ADMIN_HREF ? ADMIN_VIEW : viewFromHash(hash);
 }
 
 export function readLinkQuery(search: string): LinkQuery {
@@ -132,7 +141,7 @@ export function withWorldQuery(current: URL, worldId: string): URL {
   return url;
 }
 
-export function withLanguageQuery(current: URL, view: View, language: string): URL {
+export function withLanguageQuery(current: URL, view: Route, language: string): URL {
   const url = new URL(current.href);
   if (view === 'sistemas') url.searchParams.set('lenguaje', language);
   else if (view === 'biblioteca') dropForeignKeys(url.searchParams);

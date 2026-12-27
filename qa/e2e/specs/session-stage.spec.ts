@@ -14,8 +14,9 @@ interface PushRecorder {
   __e2ePushes: string[];
 }
 
-function legacyEvaluated(page: Page): Promise<boolean> {
-  return page.evaluate(() => 'TallerLab' in window);
+// The shell takes the language of the route with the first page, and not before.
+function workshopOpened(page: Page): Promise<boolean> {
+  return page.evaluate(() => 'language' in document.body.dataset);
 }
 
 async function recordHistoryPushes(context: BrowserContext): Promise<void> {
@@ -57,7 +58,7 @@ test.describe('every start', () => {
 test.describe('without an account', () => {
   test.use({ sessionAccount: null });
 
-  test('shows the access with the shell inert, evaluates no legacy source and asks for no content', async ({
+  test('shows the access with the shell inert, draws no page and asks for no content', async ({
     access,
     api,
     page,
@@ -70,18 +71,21 @@ test.describe('without an account', () => {
     await expect(page.locator('.skip-link:focus, .app-shell :focus')).toHaveCount(0);
     expect(api.callsTo('GET /api/session')).toHaveLength(1);
     expect(contentRequests).toHaveLength(0);
-    expect(await legacyEvaluated(page)).toBe(false);
+    expect(await workshopOpened(page)).toBe(false);
   });
 });
 
 test.describe('a link with a token', () => {
-  test('leaves the address bar and the history before app.js runs', async ({ context, page }) => {
+  test('leaves the address bar and the history before the workshop opens', async ({
+    context,
+    page,
+  }) => {
     await recordHistoryPushes(context);
     await page.goto(`/${EXERCISE_QUERY}#invitacion=${INVITATION.token}`);
     await expect(page).toHaveURL(EXERCISE_ADDRESS);
     await expect(page.locator('.app-shell')).toHaveAttribute('inert', '');
     expect(await historyPushes(page)).toEqual([]);
-    expect(await legacyEvaluated(page)).toBe(false);
+    expect(await workshopOpened(page)).toBe(false);
   });
 
   test('of a reset leaves the address bar too', async ({ context, page }) => {
@@ -91,12 +95,12 @@ test.describe('a link with a token', () => {
     await expect(page).toHaveURL(EXERCISE_ADDRESS);
     await expect(page.locator('.app-shell')).toHaveAttribute('inert', '');
     expect(await historyPushes(page)).toEqual([]);
-    expect(await legacyEvaluated(page)).toBe(false);
+    expect(await workshopOpened(page)).toBe(false);
   });
 });
 
 test.describe('the session does not answer', () => {
-  test('shows the error of the content, evaluates no legacy source and retries without reloading', async ({
+  test('shows the error of the content, draws no page and retries without reloading', async ({
     api,
     lab,
     pageIssues,
@@ -118,12 +122,13 @@ test.describe('the session does not answer', () => {
       'Tu progreso sigue guardado en este navegador',
     );
     expect(contentRequests).toHaveLength(0);
-    expect(await legacyEvaluated(page)).toBe(false);
+    expect(await workshopOpened(page)).toBe(false);
     const retry = page.getByRole('button', { name: 'Reintentar' });
     await expect(retry).toBeFocused();
     await markDocument(page);
     await retry.click();
     await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
+    expect(await workshopOpened(page)).toBe(true);
     expect(await documentWasReloaded(page)).toBe(false);
     expect(api.callsTo('GET /api/session')).toHaveLength(2);
     expect(contentRequests).toHaveLength(17);

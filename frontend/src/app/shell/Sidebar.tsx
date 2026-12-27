@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import type { View } from '../../shared/config/url-grammar';
+import type { Route } from '../../shared/config/url-grammar';
 import type { MenuCounts } from './menu-counts';
 import NavigationMenu from './NavigationMenu';
 import type { RouteSummary } from './shell-state';
 
 interface SidebarProps {
-  readonly view: View | null;
+  readonly view: Route | null;
   readonly counts: MenuCounts;
   readonly summary: RouteSummary | null;
   readonly accountStatus: ReactNode;

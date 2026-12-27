@@ -35,6 +35,12 @@ describe('the navigation menu', () => {
     ]);
   });
 
+  it('marks no view on the administration route', () => {
+    render(<NavigationMenu current="administracion" counts={COUNTS} />);
+
+    expect(menuLinks().filter((link) => link.hasAttribute('aria-current'))).toEqual([]);
+  });
+
   it('draws the counted links with the markup of the page', () => {
     render(<NavigationMenu current={null} counts={COUNTS} />);
     const [, campaign, , , lab, library] = menuLinks();

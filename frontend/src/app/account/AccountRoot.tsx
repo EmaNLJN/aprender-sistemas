@@ -6,7 +6,6 @@ import { AccountMenu, ImportQuestionDialog } from '../../pages/account';
 import { reloadDocument } from '../../shared/lib/reload-document';
 import { appProgressSync, reloadLeavingAccount } from '../progress-sync/app-progress-sync';
 import AccountChangedNotice from './AccountChangedNotice';
-import AdminDialog from './AdminDialog';
 import { leaveForOtherAccount } from './other-account-exit';
 import { setShellInert } from './shell-inertness';
 import SyncNotices from './SyncNotices';
@@ -27,11 +26,7 @@ const AccountRoot = ({ entryHost, noticeHost }: AccountRootProps) => {
         setShellInert={setShellInert}
         reloadDocument={reloadDocument}
       />
-      <AccountMenu
-        entryHost={entryHost}
-        administration={AdminDialog}
-        reloadDocument={reloadDocument}
-      />
+      <AccountMenu entryHost={entryHost} reloadDocument={reloadDocument} />
       {hasAccount ? <ImportQuestionDialog reloadDocument={reloadDocument} /> : null}
       <AccountMismatchDialog sync={progressSync} reloadDocument={reloadLeavingAccount} />
       <SyncNotices

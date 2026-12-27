@@ -15,7 +15,8 @@ export class AdminPage {
 
   async open(): Promise<void> {
     await this.account.open();
-    await this.account.button('Administrar el taller').click();
+    await this.page.getByRole('link', { name: 'Administrar el taller' }).click();
+    await this.region.waitFor();
   }
 
   button(name: string): Locator {

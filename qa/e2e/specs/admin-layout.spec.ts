@@ -85,8 +85,10 @@ test('disables an account with the keyboard only and the focus comes back to the
   await tabTo(page, account.entry);
   await expect(account.entry).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(account.button('Administrar el taller')).toBeVisible();
-  await tabTo(page, account.button('Administrar el taller'));
+  const administer = page.getByRole('link', { name: 'Administrar el taller' });
+  await expect(administer).toBeVisible();
+  await tabTo(page, administer);
+  await expect(administer).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(admin.title).toBeFocused();
   const target = admin.button('Deshabilitar a Ana Pérez');
@@ -122,13 +124,16 @@ test('keeps no name, email or link in the browser after inviting', async ({
     },
   }));
   await shell.goto(urls.view('recorrido'));
-  const historyBefore = await page.evaluate(() => history.length);
   await admin.open();
+  await expect(page).toHaveURL('/#administracion');
   await admin.invite(CLASSROOM);
+  await expect(page).toHaveURL('/#administracion');
   const result = admin.dialog('Resultado');
   await result.getByRole('button', { name: 'Listo' }).click();
+  await expect(page).toHaveURL('/#administracion');
   await result.getByRole('button', { name: 'Cerrar igual' }).click();
   await expect(result).toBeHidden();
+  await expect(page).toHaveURL('/#administracion');
   await admin.button('Cerrar').click();
   await expect(admin.region).toBeHidden();
   const traces = await page.evaluate(() =>
@@ -146,5 +151,4 @@ test('keeps no name, email or link in the browser after inviting', async ({
   expect(logged.filter((text) => text.includes('invitacion=') || text.includes('@x.com'))).toEqual(
     [],
   );
-  expect(await page.evaluate(() => history.length)).toBe(historyBefore);
 });

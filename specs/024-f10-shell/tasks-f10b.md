@@ -12,7 +12,7 @@ description: "Tareas de F10b, la raíz única, el shell y el router: un registro
 
 ## Phase 2: Foundational (las piezas puras, sin montar)
 
-- [ ] T016 [P] [US5] `routeFromHash` y la ruta de la administración en `frontend/src/shared/config/url-grammar.ts`, con su spec primero (plan §1.1; FR-012)
+- [x] T016 [P] [US5] `routeFromHash` y la ruta de la administración en `frontend/src/shared/config/url-grammar.ts`, con su spec primero (plan §1.1; FR-012)
 - [x] T017 [P] [US2] `linkedLanguage` en `frontend/src/app/router/linked-language.ts`, con su spec primero (plan §1.2; FR-021)
 - [x] T018 [P] [US3] Los conteos del menú y el resumen del recorrido en `frontend/src/app/shell/menu-counts.ts` y `route-summary.ts`, con sus specs primero (plan §1.3; FR-025 y FR-032)
 - [x] T019 [P] [US3] El toast en `frontend/src/app/shell/toast.ts`, con su spec primero (plan §1.4; FR-028)
@@ -37,8 +37,8 @@ description: "Tareas de F10b, la raíz única, el shell y el router: un registro
 
 ## Phase 6: User Story 5 - La administración como ruta (Priority: P2)
 
-- [ ] T029 [US5] El rojo: `AdminPage.open()` en `qa/e2e/pages/admin.ts`, los cinco escenarios de F12a (decisión del usuario del 2026-10-28), `qa/e2e/specs/admin-route.spec.ts` y las specs de `pages/account` (plan §6.1; FR-043)
-- [ ] T030 [US5] `#administracion` en `frontend/src/app/routes/page-entries.tsx` y `router/app-navigator.ts`, el enlace en «Tu cuenta» y el retiro de `AdminDialog` y `.admin-dialog` (plan §6.2; FR-041 a FR-044; SC-011)
+- [x] T029 [US5] El rojo: `AdminPage.open()` en `qa/e2e/pages/admin.ts`, los cinco escenarios de F12a (decisión del usuario del 2026-10-28), `qa/e2e/specs/admin-route.spec.ts` y las specs de `pages/account` (plan §6.1; FR-043)
+- [x] T030 [US5] `#administracion` en `frontend/src/app/routes/page-entries.tsx` y `router/app-navigator.ts`, el enlace en «Tu cuenta» y el retiro de `AdminDialog` y `.admin-dialog` (plan §6.2; FR-041 a FR-044; SC-011)
 
 ## Phase 7: User Story 6 - La devolución de la lección queda montada (Priority: P3)
 
@@ -54,6 +54,6 @@ description: "Tareas de F10b, la raíz única, el shell y el router: un registro
 **Cómo se hizo (2026-12-25).** Con la partición de [`plan-f10b-al-dia.md`](plan-f10b-al-dia.md), §3: dos carriles y un corte.
 
 - T015 y T024 no hicieron falta; T025 no necesitó un paquete único para todos los checks, sólo para el laboratorio.
-- T016, T029 y T030, la administración como ruta, van en su propio PR.
+- T016, T029 y T030, la administración como ruta, fueron en su propio PR (#135). Sin el rol y con la página abierta se ve el Recorrido, y cambiar de lenguaje no la vuelve a dibujar.
 - T031: la prueba con lector de pantalla, antes y después, sigue pendiente del usuario. El cambio de T032 ya está.
 - T033: el DOM del shell se comparó en 48 estados. El barrido de estilo computado no se corrió, porque no se movió ninguna regla.

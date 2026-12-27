@@ -11,6 +11,7 @@ import {
   exercisePhaseOr,
   isLinkLanguage,
   readLinkQuery,
+  routeFromHash,
   viewFromHash,
   withLabQuery,
   withLanguageQuery,
@@ -270,5 +271,34 @@ describe('the library form', () => {
     withLanguageQuery(current, 'biblioteca', 'go');
 
     expect(current.href).toBe(`${ORIGIN}?buscar=go&basura=1#biblioteca`);
+  });
+});
+
+describe('routeFromHash', () => {
+  it('reads #administracion as the administration route', () => {
+    expect(routeFromHash('#administracion')).toBe('administracion');
+  });
+
+  it('reads each of the eight views like viewFromHash', () => {
+    expect(routeFromHash('#recorrido')).toBe('recorrido');
+    expect(routeFromHash('#campana')).toBe('campana');
+    expect(routeFromHash('#sistemas')).toBe('sistemas');
+    expect(routeFromHash('#atlas')).toBe('atlas');
+    expect(routeFromHash('#laboratorio')).toBe('laboratorio');
+    expect(routeFromHash('#biblioteca')).toBe('biblioteca');
+    expect(routeFromHash('#proyecto')).toBe('proyecto');
+    expect(routeFromHash('#metodo')).toBe('metodo');
+  });
+
+  it.each([
+    '',
+    '#',
+    '#loquesea',
+    '#administracion/',
+    '#Administracion',
+    '#/administracion',
+    'administracion',
+  ])('falls back to the route for %j', (hash) => {
+    expect(routeFromHash(hash)).toBe('recorrido');
   });
 });

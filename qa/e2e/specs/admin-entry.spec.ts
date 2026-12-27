@@ -29,59 +29,47 @@ test.describe('an admin', () => {
     api.on('GET /api/admin/users', () => ({ status: 200, json: pageOf([OWN_ROW, ANA_ROW]) }));
   });
 
-  test('opens the administration on «Cuentas» without changing the URL or the history', async ({
+  test('opens the administration on «Cuentas» at #administracion with one history entry', async ({
     account,
     admin,
-    context,
     shell,
     page,
   }) => {
-    await context.addInitScript(() => {
-      const pushes: string[] = [];
-      (window as unknown as { __e2ePushes: string[] }).__e2ePushes = pushes;
-      const pushState = history.pushState.bind(history);
-      history.pushState = (data, unused, url) => {
-        pushes.push(String(url));
-        pushState(data, unused, url);
-      };
-    });
     await shell.goto(urls.view('biblioteca'));
+    const historyBefore = await page.evaluate(() => history.length);
     await admin.open();
     await expect(account.dialog).toBeHidden();
     await expect(admin.title).toBeFocused();
     await expect(admin.button('Cuentas')).toHaveAttribute('aria-pressed', 'true');
     await expect(admin.row(/Ana Pérez/)).toBeVisible();
-    await expect(page).toHaveURL(urls.view('biblioteca'));
-    expect(
-      await page.evaluate(() => (window as unknown as { __e2ePushes: string[] }).__e2ePushes),
-    ).toEqual([]);
+    await expect(page).toHaveURL('/#administracion');
+    expect(await page.evaluate(() => history.length)).toBe(historyBefore + 1);
   });
 
-  test('closes with Esc, gives the focus back to «Tu cuenta» and leaves nothing behind', async ({
-    account,
+  test('«Cerrar» goes back to the view it came from and focuses #main', async ({
     admin,
     shell,
     page,
   }) => {
-    await shell.goto(urls.view('biblioteca'));
-    const alertsBefore = await page.getByRole('alert').count();
-    const statusesBefore = await page.getByRole('status').count();
-    await admin.open();
-    await expect(admin.title).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(admin.region).toBeHidden();
-    await expect(account.entry).toBeFocused();
-    await expect(shell.heading('biblioteca')).toBeVisible();
-    expect(await page.getByRole('alert').count()).toBe(alertsBefore);
-    expect(await page.getByRole('status').count()).toBe(statusesBefore);
-  });
-
-  test('closes with «Cerrar» too', async ({ account, admin, shell }) => {
-    await shell.goto(urls.view('recorrido'));
+    await shell.goto(urls.view('campana'));
     await admin.open();
     await admin.button('Cerrar').click();
+    await expect(page).toHaveURL(urls.view('campana'));
+    await expect(shell.heading('campana')).toBeVisible();
+    await expect(shell.main).toBeFocused();
     await expect(admin.region).toBeHidden();
-    await expect(account.entry).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('after entering by the link, «Cerrar» goes to #recorrido', async ({
+    admin,
+    shell,
+    page,
+  }) => {
+    await shell.goto('/#administracion');
+    await admin.button('Cerrar').click();
+    await expect(page).toHaveURL(urls.view('recorrido'));
+    await expect(shell.heading('recorrido')).toBeVisible();
   });
 
   test('explains a lost role, offers to reload and does not retry', async ({

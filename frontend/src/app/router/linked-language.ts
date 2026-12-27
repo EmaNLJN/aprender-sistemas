@@ -1,5 +1,5 @@
 import type { GuideLanguage } from '../../entities/guide';
-import { isLinkLanguage, readLinkQuery, type View } from '../../shared/config/url-grammar';
+import { isLinkLanguage, readLinkQuery, type Route } from '../../shared/config/url-grammar';
 
 export interface LinkedLanguageCatalog {
   readonly worlds: Readonly<Record<GuideLanguage, readonly { readonly id: string }[]>>;
@@ -10,7 +10,7 @@ export interface LinkedLanguageCatalog {
 const LANGUAGES: readonly GuideLanguage[] = ['go', 'rust'];
 
 export function linkedLanguage(
-  view: View,
+  view: Route,
   search: string,
   catalog: LinkedLanguageCatalog,
 ): GuideLanguage | null {

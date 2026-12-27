@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from 'zustand';
-import type { View } from '../../shared/config/url-grammar';
+import type { Route } from '../../shared/config/url-grammar';
 import { createNavigator, type Navigator, type NavigatorSteps } from './navigator';
 
 type NavigationEvent = 'hashchange' | 'popstate';
@@ -34,7 +34,7 @@ function fakeEnvironment(address: string) {
 }
 
 interface PageProbeProps {
-  readonly view: View;
+  readonly view: Route;
   readonly log: string[];
 }
 
@@ -50,6 +50,7 @@ const PageProbe = ({ view, log }: PageProbeProps) => {
 
 function recordingSteps(log: string[]): NavigatorSteps {
   return {
+    resolve: (route) => route,
     syncLinkedLanguage: (view, search) => log.push(`language ${view}|${search}`),
     leavePages: () => log.push('leave'),
     beforeEachPage: () => log.push('refresh'),
@@ -196,6 +197,46 @@ describe('the navigator', () => {
     navigator.redraw();
 
     expect(environment.log).toEqual([]);
+  });
+
+  it('draws the route that the address resolves to, and keeps the address', () => {
+    const environment = fakeEnvironment('http://taller.test/#administracion');
+    const navigator = createNavigator(environment, {
+      ...recordingSteps(environment.log),
+      resolve: (route) => (route === 'administracion' ? 'recorrido' : route),
+    });
+
+    navigator.start();
+
+    expect(navigator.state.getState().view).toBe('recorrido');
+    expect(environment.log).toContain('enter recorrido');
+    expect(environment.location.href).toBe('http://taller.test/#administracion');
+  });
+
+  it('has no previous view after entering by a link', () => {
+    const { navigator } = started('http://taller.test/#administracion');
+
+    expect(navigator.previous()).toBeNull();
+  });
+
+  it('remembers the view that was on screen before this one', () => {
+    const { environment, navigator } = started('http://taller.test/#campana');
+
+    environment.moveTo('http://taller.test/#administracion');
+    environment.fire('hashchange');
+
+    expect(navigator.previous()).toBe('campana');
+  });
+
+  it('keeps the previous view when only the query of the current one changes', () => {
+    const { environment, navigator } = started('http://taller.test/#campana');
+
+    environment.moveTo('http://taller.test/#administracion');
+    environment.fire('hashchange');
+    environment.moveTo('http://taller.test/?mundo=go-world-1#administracion');
+    environment.fire('popstate');
+
+    expect(navigator.previous()).toBe('campana');
   });
 
   it('compares the next navigation with the address it had before the first page', () => {

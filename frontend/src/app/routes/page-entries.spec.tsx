@@ -100,7 +100,12 @@ async function loadPages(options: PagesOptions = {}) {
   const root = createRoot(host);
   currentPage = { root, host, leave: pages.leavePages };
   const notify = vi.fn<(message: string) => void>();
-  const context = (language: GuideLanguage) => ({ language, notify, redraw: vi.fn() });
+  const context = (language: GuideLanguage) => ({
+    language,
+    notify,
+    redraw: vi.fn(),
+    closeAdministration: vi.fn(),
+  });
   // The order of the navigator: take the page away, leave the pages and enter the next one.
   const draw = (view: View, language: GuideLanguage = 'rust') => {
     act(() => root.render(null));
@@ -311,5 +316,44 @@ describe('the campaign entry', () => {
     draw('campana');
 
     expect(within(host).getByRole('region', { name: 'Puerto de señales' })).toBeInTheDocument();
+  });
+});
+
+describe('the administration route', () => {
+  const account = (role: 'admin' | 'student') => ({
+    id: 1,
+    name: 'Olga Ruiz',
+    email: 'olga@x.com',
+    role,
+    privacyAccepted: true,
+  });
+
+  async function resolveFor(role: 'admin' | 'student') {
+    const { pages } = await loadPages();
+    // The session of the freshly loaded modules, the one the pages read.
+    const { sessionStore } = await import('../../entities/session');
+    sessionStore.setState({ status: 'signed-in', user: account(role) });
+    return pages.resolveRoute;
+  }
+
+  it('is for an admin', async () => {
+    const resolveRoute = await resolveFor('admin');
+
+    expect(resolveRoute('administracion')).toBe('administracion');
+  });
+
+  it('shows the route to a student, and leaves the other views alone', async () => {
+    const resolveRoute = await resolveFor('student');
+
+    expect(resolveRoute('administracion')).toBe('recorrido');
+    expect(resolveRoute('atlas')).toBe('atlas');
+  });
+
+  it('is named in Spanish when its page cannot be drawn', async () => {
+    const { pages } = await loadPages();
+
+    expect(pages.pageFailureMessage('administracion')).toBe(
+      'No se pudo mostrar la administración.',
+    );
   });
 });

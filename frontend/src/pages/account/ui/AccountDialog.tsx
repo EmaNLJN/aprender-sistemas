@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { PrivacyNoticeDialog } from '../../../entities/privacy-notice';
 import type { PublishedUser } from '../../../entities/session';
+import { ADMIN_HREF } from '../../../shared/config/url-grammar';
 import { AccountContext } from '../model/account-context';
 import AccountActions from './AccountActions';
 import SharedComputerSection from './SharedComputerSection';
@@ -9,11 +10,11 @@ import SignOutSection from './SignOutSection';
 interface AccountDialogProps {
   readonly account: PublishedUser;
   onClose(): void;
-  onAdminister?(): void;
+  readonly administers: boolean;
   reloadDocument(): void;
 }
 
-const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: AccountDialogProps) => {
+const AccountDialog = ({ account, administers, onClose, reloadDocument }: AccountDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -39,11 +40,11 @@ const AccountDialog = ({ account, onClose, onAdminister, reloadDocument }: Accou
             <button type="button" className="text-button" onClick={() => setPrivacyOpen(true)}>
               Aviso de privacidad
             </button>
-            {onAdminister === undefined ? null : (
-              <button type="button" className="text-button" onClick={onAdminister}>
+            {administers ? (
+              <a className="text-button" href={ADMIN_HREF} onClick={onClose}>
                 Administrar el taller
-              </button>
-            )}
+              </a>
+            ) : null}
           </div>
           <AccountContext value={{ account, reloadDocument }}>
             <AccountActions />
