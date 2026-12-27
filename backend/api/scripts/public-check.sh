@@ -366,9 +366,9 @@ portion_urls() {
     "import { PORTION_RESOURCES } from './frontend/src/shared/api/content/portion-resources.ts'; console.log(Object.values(PORTION_RESOURCES).join('\n'));"
 }
 
-# 40 starts at once from one IP over HTTP/2: the session and the 17 portions each (R26).
+# 40 starts at once from one IP over HTTP/2: the session and the 19 portions each (R26).
 check_classroom_counts() {
-  say 'El aula por HTTP/2: 40 clientes desde una IP, cada uno con la sesión y las 17 porciones'
+  say 'El aula por HTTP/2: 40 clientes desde una IP, cada uno con la sesión y las 19 porciones'
   for path in /api/session $(portion_urls); do
     printf 'url = "https://%s%s"\noutput = "/dev/null"\n' "$domain" "$path"
   done >"$work/classroom.curl"
@@ -376,7 +376,7 @@ check_classroom_counts() {
   i=0
   pids=''
   while [ "$i" -lt 40 ]; do
-    curl -s --max-time 60 --http2 --parallel --parallel-max 18 -b "$work/jar" -w '%{http_code}\n' \
+    curl -s --max-time 60 --http2 --parallel --parallel-max 20 -b "$work/jar" -w '%{http_code}\n' \
       -K "$work/classroom.curl" >"$work/counts.$i" &
     pids="$pids $!"
     i=$((i + 1))
@@ -385,7 +385,7 @@ check_classroom_counts() {
   wait $pids || true
   cat "$work"/counts.* >"$work/counts"
   echo "      estados: $(sort "$work/counts" | uniq -c | awk '{ printf "%s×%s ", $2, $1 }')"
-  check "$(grep -c '^200$' "$work/counts" || true)" 720 'pedidos del aula con 200'
+  check "$(grep -c '^200$' "$work/counts" || true)" 800 'pedidos del aula con 200'
   check "$(grep -cE '^(429|503)$' "$work/counts" || true)" 0 'pedidos del aula con 429 o 503'
   rm -f "$work"/counts.*
 

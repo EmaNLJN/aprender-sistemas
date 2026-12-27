@@ -21,6 +21,7 @@ const curriculum = loadCurriculum(repoRoot);
 const goExercises: GoExerciseImports[] = [
   ...curriculum.lab.go,
   ...curriculum.quests.go,
+  ...curriculum.essentials.go,
   ...Object.values(curriculum.cores).flat(),
 ]
   .filter((exercise) => exercise.language === 'go')
@@ -43,6 +44,13 @@ test('every package that a Go exercise imports is in the warm cache today (SC-00
   console.log(
     `  ${packages.size} paquetes en ${withImports.length} ejercicios de Go, todos en el caché`,
   );
+});
+
+test('the sweep covers the Go exercises of Essentials', () => {
+  const swept = new Set(goExercises.map((exercise) => exercise.id));
+  for (const id of ['go-138', 'go-139', 'go-140', 'go-141', 'go-142']) {
+    assert.ok(swept.has(id), `${id} is not checked against the warm cache`);
+  }
 });
 
 test('a package missing from the list fails with the exercise and the package', () => {

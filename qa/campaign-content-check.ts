@@ -40,6 +40,7 @@ const allExercises: Exercise[] = [],
 const content = curriculumDocument<{
   lab: Record<string, Exercise[]>;
   quests: Record<string, Exercise[]>;
+  essentials: Record<string, Exercise[]>;
   cores: Record<string, Exercise[]>;
   campaign: Record<string, Chapter[]>;
 }>();
@@ -109,10 +110,10 @@ for (const language of languages) {
   assert.equal(usedTraining.size, 12);
   assert.equal(usedChallenges.size, 12);
   worlds[language] = chapters;
-  allExercises.push(...core, ...quests);
+  allExercises.push(...content.essentials[language], ...core, ...quests);
 }
 for (const domain of SYSTEMS_DOMAINS) allExercises.push(...content.cores[domain]);
-assert.equal(allExercises.length, 274);
+assert.equal(allExercises.length, 284);
 const engine = loadCampaignEngine(context) as CampaignEngine;
 engine.init({ exercises: allExercises, worlds });
 for (const language of languages) {
@@ -130,4 +131,4 @@ for (const language of languages) {
     language + ': four worlds / 24 missions / 12 new challenges / 720 available XP PASS.',
   );
 }
-console.log('Eight real worlds integrated with 274 exercises PASS; no compiler requests made.');
+console.log('Eight real worlds integrated with 284 exercises PASS; no compiler requests made.');

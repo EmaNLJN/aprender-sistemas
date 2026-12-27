@@ -56,7 +56,7 @@ function request(url: string, headers: Record<string, string> = {}, pauseMs = 0)
 function urlOf(base: string, portion: string): string {
   const [group, slice] = portion.split('.');
   const query = (resource: string, parameters: string) => `${base}/api/${resource}?${parameters}`;
-  if (group === 'lab' || group === 'quests') {
+  if (group === 'essentials' || group === 'lab' || group === 'quests') {
     return query('exercises', `catalog=${group}&language=${slice}`);
   }
   if (group === 'cores') return query('exercises', `catalog=cores&domain=${slice}`);

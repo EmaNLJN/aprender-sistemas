@@ -1095,6 +1095,46 @@
     "go-137": {
       "language": "go",
       "title": "Núcleo · Una instrucción llega hasta la RAM"
+    },
+    "rust-138": {
+      "language": "rust",
+      "title": "Las patas de la araña"
+    },
+    "rust-139": {
+      "language": "rust",
+      "title": "El eco repite lo que recibe"
+    },
+    "rust-140": {
+      "language": "rust",
+      "title": "El turno que sigue"
+    },
+    "rust-141": {
+      "language": "rust",
+      "title": "La cuenta entre comillas"
+    },
+    "rust-142": {
+      "language": "rust",
+      "title": "El vuelto justo"
+    },
+    "go-138": {
+      "language": "go",
+      "title": "Las luces del semáforo"
+    },
+    "go-139": {
+      "language": "go",
+      "title": "El espejo devuelve lo que ve"
+    },
+    "go-140": {
+      "language": "go",
+      "title": "Una vela más en la torta"
+    },
+    "go-141": {
+      "language": "go",
+      "title": "La cuenta que nadie usó"
+    },
+    "go-142": {
+      "language": "go",
+      "title": "Cuánto falta para la meta"
     }
   },
   "worlds": {

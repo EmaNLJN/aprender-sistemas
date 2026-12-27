@@ -183,11 +183,19 @@ interface ExerciseModule {
 interface Curriculum {
   lab: Record<Language, Exercise[]>;
   quests: Record<Language, Exercise[]>;
+  essentials: Record<Language, Exercise[]>;
   cores: Record<SystemsDomain, Lab[]>;
   workshops: Record<SystemsDomain, Workshop[]>;
 }
-function exerciseGroups({ lab, quests, cores }: Curriculum): Record<string, readonly unknown[]> {
+function exerciseGroups({
+  lab,
+  quests,
+  essentials,
+  cores,
+}: Curriculum): Record<string, readonly unknown[]> {
   return {
+    rustEssentials: essentials.rust,
+    goEssentials: essentials.go,
     rustLab: lab.rust,
     rustQuests: quests.rust,
     goLab: lab.go,
@@ -1017,19 +1025,19 @@ if (process.argv.includes('--engine-only')) {
   });
   if (real) {
     const catalog: Catalog = real;
-    test('Complete release catalog contains 25 workshops, 50 new cores and 274 unique exercises', () => {
+    test('Complete release catalog contains 25 workshops, 50 new cores and 284 unique exercises', () => {
       assert.equal(catalog.workshops.length, 25);
       assert.equal(catalog.labs.length, 50);
-      assert.equal(catalog.exercises.length, 274);
+      assert.equal(catalog.exercises.length, 284);
       assert.equal(new Set(catalog.workshops.map((w) => w.id)).size, 25);
-      assert.equal(new Set(catalog.exercises.map((e) => e.id)).size, 274);
+      assert.equal(new Set(catalog.exercises.map((e) => e.id)).size, 284);
       assert.equal(
         Object.keys(catalog.models).length,
         25,
         'Model names must not collide across domains.',
       );
       for (const lang of ['rust', 'go'] as const) {
-        assert.equal(catalog.exercises.filter((e) => e.language === lang).length, 137);
+        assert.equal(catalog.exercises.filter((e) => e.language === lang).length, 142);
         for (let id = 113; id <= 137; id++)
           assert(
             catalog.exercises.some((e) => e.id === `${lang}-${id}`),

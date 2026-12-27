@@ -35,6 +35,7 @@ export const FAMILIES = [
   'workshops',
   'atlas',
   'guide',
+  'essentials',
 ] as const;
 export type Family = (typeof FAMILIES)[number];
 

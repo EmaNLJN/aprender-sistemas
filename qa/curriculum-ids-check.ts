@@ -39,6 +39,7 @@ interface AtlasConcept {
 interface Curriculum {
   lab: Record<Language, ExerciseSource[]>;
   quests: Record<Language, ExerciseSource[]>;
+  essentials: Record<Language, ExerciseSource[]>;
   cores: Record<string, ExerciseSource[]>;
   campaign: Record<Language, WorldSource[]>;
   workshops: Record<string, WorkshopSource[]>;
@@ -52,11 +53,12 @@ function list<T>(value: T[] | undefined, name: string): T[] {
   return value;
 }
 
-function collectExercises({ lab, quests, cores }: Curriculum): Table {
+function collectExercises({ lab, quests, essentials, cores }: Curriculum): Table {
   const catalogs = [
     ...LANGUAGES.map((language) => list(lab[language], `lab.${language}`)),
     ...LANGUAGES.map((language) => list(quests[language], `quests.${language}`)),
     ...DOMAINS.map((domain) => list(cores[domain], `cores.${domain}`)),
+    ...LANGUAGES.map((language) => list(essentials[language], `essentials.${language}`)),
   ];
   const result: Table = {};
   for (const exercise of catalogs.flat()) {
