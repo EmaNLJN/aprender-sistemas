@@ -402,3 +402,15 @@ essentials:
       - rust-140
       - rust-141
       - rust-142
+  - topicId: rust-essentials-values
+    topic: Valores y tipos
+    minutes: 6
+    sources:
+      - title: The Rust Book · Tipos de datos
+        url: https://doc.rust-lang.org/book/ch03-02-data-types.html
+    exercises:
+      - rust-143
+      - rust-144
+      - rust-145
+      - rust-146
+      - rust-147

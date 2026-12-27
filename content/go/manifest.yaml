@@ -413,3 +413,15 @@ essentials:
       - go-140
       - go-141
       - go-142
+  - topicId: go-essentials-values
+    topic: Valores y tipos
+    minutes: 6
+    sources:
+      - title: A Tour of Go · Tipos básicos
+        url: https://go.dev/tour/basics/11
+    exercises:
+      - go-143
+      - go-144
+      - go-145
+      - go-146
+      - go-147

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../fixtures';
+import { exerciseCount } from '../lib/built-curriculum';
 import { frozenProgress } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls, type View } from '../lib/urls';
@@ -53,7 +54,8 @@ test.describe('the sidebar', () => {
 
     await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña 4');
     await expect(shell.menuLink('sistemas')).toHaveAccessibleName('Sistemas 25');
-    await expect(shell.menuLink('laboratorio')).toHaveAccessibleName('Laboratorio 284');
+    const exercises = exerciseCount('rust') + exerciseCount('go');
+    await expect(shell.menuLink('laboratorio')).toHaveAccessibleName(`Laboratorio ${exercises}`);
     await expect(shell.menuLink('biblioteca')).toHaveAccessibleName('Biblioteca 15');
 
     await shell.switchLanguage('go');

@@ -1,0 +1,40 @@
+title: La alfombra a medida
+intro: 'No todo se mide con enteros: una alfombra puede tener 2.5 metros de largo. Para los números con decimales, Go tiene el tipo float64. Se escriben con punto, no con coma.'
+why: 'Las cuentas se escriben igual que con enteros. Lo que cambia es el tipo: si multiplicás dos float64, el resultado también es un float64 y conserva los decimales.'
+objective: Recibí el largo y el ancho de una alfombra, en metros, y entregá cuántos metros cuadrados cubre.
+instructions:
+  - 'Mirá la firma: los dos datos y el resultado son float64.'
+  - Completá la cuenta después de return. Los metros cuadrados son el largo multiplicado por el ancho.
+  - 'Antes de ejecutar, pensá la segunda prueba: medio metro por medio metro, ¿es más o menos que medio metro cuadrado?'
+tests:
+  - id: t1
+    label: Para el living
+    expression: Alfombra(2.5, 2.0) == 5.0
+    why: '2.5 por 2 son 5: el resultado puede ser redondo aunque un lado no lo sea.'
+    failure: Multiplicá el largo por el ancho.
+  - id: t2
+    label: Un felpudo
+    expression: Alfombra(0.5, 0.5) == 0.25
+    why: La mitad de la mitad es un cuarto.
+    failure: Multiplicá los dos datos que llegaron, sin sumarlos ni usar un número fijo.
+  - id: t3
+    label: Para el pasillo
+    expression: Alfombra(1.5, 4.0) == 6.0
+    why: La misma cuenta sirve para cualquier medida.
+    failure: Usá los dos datos, no números fijos.
+hints:
+  - Imaginá el piso dividido en cuadrados de un metro de lado.
+  - Falta una multiplicación entre los dos datos.
+  - La línea completa es return largo * ancho.
+review:
+  success: 'Hiciste una cuenta con decimales. Ya conocés tres tipos: int, float64 y string.'
+  pitfall: 'Si escribís 2,5 con coma, Go no ve un número: ve dos datos separados, el 2 y el 5.'
+transfer: Agregá un tercer dato, el precio del metro cuadrado, y entregá cuánto cuesta la alfombra.
+prediction:
+  question: ¿De qué tipo es el resultado de sumar dos float64?
+  options:
+    - int, si da un número redondo
+    - float64, siempre
+    - string
+  answer: 1
+  explanation: El tipo no depende de cuánto dé la cuenta. Un float64 que vale 5 sigue siendo un float64.

@@ -1,0 +1,43 @@
+title: Medio kilo de pan
+intro: 'Los enteros no alcanzan para todo: un kilo de pan puede costar 4.5. Para los números con decimales, Rust tiene el tipo f64. Se escriben con punto, no con coma.'
+why: 'La barra / divide. Si un lado es decimal, el otro también tiene que serlo: 9.0 / 3.0 compila y 9.0 / 3, no. Para Rust, 3 es un entero y 3.0, un decimal, aunque valgan lo mismo.'
+objective: Recibí el precio de un kilo de pan y entregá cuánto cuesta medio kilo.
+instructions:
+  - 'Leé la firma: entra un f64 y sale otro f64.'
+  - Reemplazá la línea de todo!(…) por una división que use precio.
+  - Escribí el número por el que dividís con su punto y su cero, como en 3.0.
+tests:
+  - id: t1
+    label: Un kilo a 7
+    expression: medio_kilo(7.0) == 3.5
+    why: 'La mitad de 7 no es un entero: hace falta el decimal.'
+    failure: Dividí el precio por dos, y escribí ese dos como decimal.
+  - id: t2
+    label: Pan de regalo
+    expression: medio_kilo(0.0) == 0.0
+    why: La mitad de nada es nada.
+    failure: Si el precio es cero, la mitad también. Partí de precio y sólo dividí.
+  - id: t3
+    label: Un precio con decimales
+    expression: medio_kilo(4.5) == 2.25
+    why: La cuenta conserva todos los decimales.
+    failure: Medio kilo es la mitad del precio que llegó, sea cual sea.
+hints:
+  - Medio kilo cuesta la mitad que un kilo.
+  - La mitad es una división por dos, y acá ese dos tiene que ser un decimal.
+  - Escribí precio / 2.0, sin punto y coma.
+review:
+  success: 'Hiciste una cuenta con decimales. Ya conocés tres clases de valores: enteros, decimales y textos.'
+  pitfall: 'Dividir un decimal por un entero no compila: Rust no los mezcla en la misma cuenta.'
+transfer: ¿Cómo queda la función si entrega el precio de un cuarto kilo? ¿Y si los kilos también llegan como dato?
+prediction:
+  question: ¿Cuál de estas cuentas compila?
+  options:
+    - 8.0 / 5.0
+    - 8.0 / 5
+    - 8,0 / 5,0
+  answer: 0
+  explanation: 'Los dos lados son decimales y están escritos con punto. 8.0 / 5 mezcla un decimal con un entero, y la coma no sirve para los decimales: en Rust, separa datos.'
+sources:
+  - title: The Rust Book · Números con decimales
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html#floating-point-types

@@ -1,0 +1,43 @@
+title: La alcancía, paso a paso
+intro: 'Una cuenta larga se entiende mejor en partes. let guarda un valor y le pone un nombre: let docena = 6 + 6; quiere decir «calculá esto y llamalo docena».'
+why: 'Un let termina con punto y coma porque es un paso; el resultado de la función sigue siendo la última línea. En la firma, u32 es un entero que no puede ser negativo: va bien para contar monedas, porque nadie tiene -3.'
+objective: En la alcancía hay monedas de 5 y de 10 pesos. Entregá cuánta plata hay en total.
+instructions:
+  - 'La firma recibe dos cantidades: cuántas monedas de 5 hay y cuántas de 10.'
+  - 'En lugar de todo!(…), escribí dos pasos con let: la plata que suman las monedas de 5 y la que suman las de 10.'
+  - En la última línea, sumá los dos nombres, sin punto y coma.
+tests:
+  - id: t1
+    label: Tres de 5 y dos de 10
+    expression: alcancia(3, 2) == 35
+    why: 'Tres de 5 son 15 y dos de 10 son 20: en total, 35.'
+    failure: Multiplicá cada cantidad por lo que vale esa moneda y sumá los dos resultados.
+  - id: t2
+    label: La alcancía vacía
+    expression: alcancia(0, 0) == 0
+    why: Sin monedas no hay plata.
+    failure: No sumes un número fijo al resultado.
+  - id: t3
+    label: Casi todas de 10
+    expression: alcancia(1, 10) == 105
+    why: Una de 5 y diez de 10 son 5 más 100.
+    failure: El primer dato son las monedas de 5, y el segundo, las de 10.
+hints:
+  - ¿Cuánta plata son 3 monedas de 5? Esa misma cuenta sirve para cualquier cantidad.
+  - 'Cada paso tiene la misma forma: let, un nombre, un =, una cuenta y punto y coma.'
+  - Si los pasos son let cincos = de_cinco * 5; y let dieces = de_diez * 10; la última línea es cincos + dieces.
+review:
+  success: Partiste una cuenta en pasos con nombre. Quien lea la última línea entiende qué se está sumando.
+  pitfall: Cruzar los valores, 10 para las de 5 y 5 para las de 10, da bien sólo cuando hay la misma cantidad de cada una. Un nombre claro ayuda a no confundirse.
+transfer: Sumá monedas de 2 a la alcancía. ¿Qué cambia en la firma y qué cambia en el cuerpo?
+prediction:
+  question: Después de let sillas = 4 * 6;, ¿qué vale sillas?
+  options:
+    - '24'
+    - 4 * 6, sin calcular
+    - Nada, hasta que se usa
+  answer: 0
+  explanation: let hace la cuenta en el momento y guarda el resultado. El nombre queda para el 24, no para la cuenta escrita.
+sources:
+  - title: The Rust Book · Variables y mutabilidad
+    url: https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html

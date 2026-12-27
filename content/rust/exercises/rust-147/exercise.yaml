@@ -1,0 +1,44 @@
+title: Tres grados más que hoy
+kind: reparar
+intro: El termómetro marca 18.5 grados, con decimales. El pronóstico dice «mañana, 3 más», con un entero. Sumarlos parece obvio, pero esta función no compila.
+why: 'Rust no convierte un número de un tipo a otro por su cuenta: pide que lo escribas vos, para que se vea en el código. La palabra as convierte un valor: 5 as f64 es 5.0.'
+objective: Repará la función para que entregue la temperatura de mañana. Si va a bajar, el cambio llega como un número negativo.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y abrí la salida del compilador. El mensaje es largo, pero con la primera línea alcanza: cannot add `i32` to `f64`, no se puede sumar un i32 a un f64.'
+  - Mirá en la firma de qué tipo es cada dato y decidí cuál convertir.
+  - Convertilo adentro de la cuenta. La firma está bien.
+tests:
+  - id: t1
+    label: Sube tres
+    expression: pronostico(18.5, 3) == 21.5
+    why: '18.5 más 3 son 21.5: el medio grado sigue ahí.'
+    failure: Sumá los dos datos, con el entero convertido en decimal.
+  - id: t2
+    label: Sigue igual
+    expression: pronostico(20.25, 0) == 20.25
+    why: Con un cambio de cero, la temperatura es la misma.
+    failure: Usá cambio, no un número fijo, y dejá hoy con todos sus decimales.
+  - id: t3
+    label: Ola de frío
+    expression: pronostico(2.5, -4) == -1.5
+    why: Un entero negativo se convierte igual que uno positivo.
+    failure: 'Dejá la suma: el signo ya viene en el dato.'
+hints:
+  - Para sumar, los dos números tienen que ser del mismo tipo. ¿Cuál podés convertir sin perder nada?
+  - Si convirtieras hoy en un entero, perderías el medio grado. Convertí cambio.
+  - La línea queda hoy + cambio as f64, sin punto y coma.
+review:
+  success: De un mensaje largo te quedaste con lo importante, y convertiste un tipo en otro a propósito.
+  pitfall: 'Convertir el resultado llega tarde: en (hoy + cambio) as f64, la cuenta de adentro sigue mezclando dos tipos y no compila.'
+transfer: Si el programa tuviera que avisar «llevá abrigo» los días de menos de 10 grados, ¿qué tendría que preguntarse antes?
+prediction:
+  question: ¿Qué da 7 as f64 / 2.0?
+  options:
+    - '3'
+    - '3.5'
+    - No compila
+  answer: 1
+  explanation: 'La conversión se hace antes que la división: 7 pasa a ser 7.0, y 7.0 / 2.0 es 3.5.'
+sources:
+  - title: Rust by Example · Conversiones con as
+    url: https://doc.rust-lang.org/rust-by-example/types/cast.html
