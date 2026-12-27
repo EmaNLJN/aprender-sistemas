@@ -48,5 +48,5 @@ test('another account signs in from the administration and the changes in memory
   const reloaded = page.waitForEvent('load');
   await shell.accountChangedDialog.getByRole('button', { name: 'Seguir' }).click();
   await reloaded;
-  await expect(shell.heading('proyecto')).toBeVisible();
+  await expect(shell.heading('recorrido')).toBeVisible();
 });

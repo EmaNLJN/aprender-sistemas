@@ -250,6 +250,7 @@ Las cuatro que se sumaron pasan contra la base y contra el prototipo, y fallan c
      - y `AdminPage.open()` en `qa/e2e/pages/admin.ts`.
 
    - Aprobado después de la revisión: las cuatro aserciones de `session-stage.spec.ts` que buscaban `window.TallerLab`, que ya no podían fallar. Miran si el shell tomó el idioma del recorrido, que llega con la primera página.
+   - Aprobado el 2026-12-27: la última línea de `admin-other-account.spec.ts`. Quien ingresa en lugar de un admin y no tiene el rol ve «Mi recorrido», como en FR-042.
 
    `admin-entry.spec.ts:12` sigue pasando, pero busca un botón que ya no existe: `admin-route.spec.ts` tiene que comprobar que el alumno tampoco ve el enlace.
 5. **El lector de pantalla,** antes y después de S5 (X2), sigue siendo del usuario.
