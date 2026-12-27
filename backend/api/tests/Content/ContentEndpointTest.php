@@ -259,10 +259,10 @@ it('changes only the validator of the portion an import changed; the other 17 st
     $changed = collect($statuses)->filter(fn (int $status) => $status === 200);
     $notModified = collect($statuses)->filter(fn (int $status) => $status === 304);
 
-    expect($changed->keys()->all())->toBe(['lab.rust'])->and($notModified)->toHaveCount(17);
+    expect($changed->keys()->all())->toBe(['lab.rust'])->and($notModified)->toHaveCount(19);
 });
 
-it('gives 304 on all 18 portions, with the same version, after a new image with the same content (US3)', function () {
+it('gives 304 on all 20 portions, with the same version, after a new image with the same content (US3)', function () {
     importedMeta();
     $validators = [];
     $version = null;

@@ -51,8 +51,8 @@ it('imports the image content: the 22 tables, its record and one grading version
 
     $meta = imageMeta();
     expect(ContentDatabase::counts())->toBe([
-        'languages' => 2, 'catalogs' => 3, 'content_imports' => 1, 'topics' => 98, 'workshops' => 25, 'exercises' => 274,
-        'exercise_grading_versions' => 274, 'exercise_tests' => 822, 'exercise_hints' => 822, 'workshop_objectives' => 75,
+        'languages' => 2, 'catalogs' => 4, 'content_imports' => 1, 'topics' => 100, 'workshops' => 25, 'exercises' => 284,
+        'exercise_grading_versions' => 284, 'exercise_tests' => 852, 'exercise_hints' => 852, 'workshop_objectives' => 75,
         'workshop_steps' => 100, 'workshop_related_exercises' => 118, 'worlds' => 8, 'world_exercises' => 48,
         'atlas_concepts' => 32, 'guide_resources' => 15, 'guide_sources' => 9, 'guide_tracks' => 2, 'guide_modules' => 8,
         'guide_steps' => 24, 'guide_step_resources' => 56, 'harness_templates' => 2,
@@ -61,13 +61,12 @@ it('imports the image content: the 22 tables, its record and one grading version
     expect($import->document_hash)->toBe($meta['documentHash'])
         ->and($import->source_commit)->toBeNull()
         ->and(json_decode($import->portion_hashes, true))->toEqualCanonicalizing($meta['portions'])
-        ->and(json_decode($import->counts, true))->toMatchArray(['exercises' => 274, 'exercise_tests' => 822, 'workshops' => 25, 'atlas_concepts' => 32])
+        ->and(json_decode($import->counts, true))->toMatchArray(['exercises' => 284, 'exercise_tests' => 852, 'workshops' => 25, 'atlas_concepts' => 32])
         ->and(json_decode($import->changes, true)['new'])->toHaveCount(count($meta['exercises']))
         ->and(DB::table('exercises')->where('status', 'active')->count())->toBe(count($meta['exercises']))
         ->and(DB::table('harness_templates')->orderBy('language')->pluck('template', 'language')->all())
         ->toBe(['go' => json_decode(file_get_contents(ContentFixture::imagePath().'/harness.json'))->go, 'rust' => json_decode(file_get_contents(ContentFixture::imagePath().'/harness.json'))->rust])
-        // FR-032: lab, quests and cores have no position in the chain until Essentials arrives.
-        ->and(DB::table('catalogs')->pluck('chain_position', 'code')->all())->toBe(['cores' => null, 'lab' => null, 'quests' => null])
+        ->and(DB::table('catalogs')->pluck('chain_position', 'code')->all())->toBe(['cores' => null, 'essentials' => 1, 'lab' => null, 'quests' => null])
         ->and(importLockIsFree())->toBeTrue();
 });
 
@@ -76,17 +75,17 @@ it('with the same content it writes nothing: migrate runs it on every up', funct
     $checksums = ContentDatabase::checksums();
 
     $writes = ContentDatabase::contentWritesDuring(function () {
-        $this->artisan('content:import')->expectsOutputToContain('ya está importado (sha256 '.imageMeta()['documentHash'].'): se verificaron y precalentaron las 18 porciones')->assertExitCode(0);
+        $this->artisan('content:import')->expectsOutputToContain('ya está importado (sha256 '.imageMeta()['documentHash'].'): se verificaron y precalentaron las 20 porciones')->assertExitCode(0);
     });
 
     expect($writes)->toBe([])->and(ContentDatabase::checksums())->toBe($checksums);
 });
 
-it('warms the body cache with the 18 portions', function () {
+it('warms the body cache with the 20 portions', function () {
     importImageContent();
     $hashes = json_decode(DB::table('content_imports')->value('portion_hashes'), true);
 
-    expect($hashes)->toHaveCount(18);
+    expect($hashes)->toHaveCount(20);
     foreach (Portion::cases() as $portion) {
         $missing = ! app(BodyCache::class)->has($portion, $hashes[$portion->value]) ? $portion->value : null;
         expect($missing)->toBeNull();
@@ -178,7 +177,7 @@ it('the first import after the step ids are published rewrites only the 100 work
         ->and(DB::table('content_imports')->count())->toBe(2)
         ->and($changedPortions)->toBe(['workshops.infra', 'workshops.lowlevel', 'workshops.pc', 'workshops.play'])
         ->and(DB::table('exercises')->orderBy('id')->get(['id', 'content_hash', 'grading_hash', 'starter_hash'])->all())->toEqual($exercises)
-        ->and(DB::table('exercise_grading_versions')->count())->toBe(274);
+        ->and(DB::table('exercise_grading_versions')->count())->toBe(284);
 
     $writes = ContentDatabase::contentWritesDuring(fn () => importContent());
     expect($writes)->toBe([]);
@@ -463,7 +462,7 @@ it('the rules between rows are checked with queries, and each one breaks by hand
         'hay lenguajes sin plantilla del harness',
     ],
     'a catalog chain that does not start at 1' => [
-        "update catalogs set chain_position = 2 where code = 'lab'",
+        "update catalogs set chain_position = 2 where code = 'essentials'",
         'la cadena de catálogos no es única y contigua desde 1',
     ],
     // A challenge moves above the boss, with no position repeated: only the boss being last breaks.
@@ -473,12 +472,12 @@ it('the rules between rows are checked with queries, and each one breaks by hand
     ],
     // 1, 1 and 3: it starts at 1 and ends at the count, so only the repeated position breaks.
     'two catalogs at the same chain position' => [
-        "update catalogs set chain_position = if(code = 'quests', 3, 1)",
+        "update catalogs set chain_position = case code when 'quests' then 3 when 'cores' then null else 1 end",
         'la cadena de catálogos no es única y contigua desde 1',
     ],
-    // 1 and 3, the third catalog off the chain: it starts at 1 and repeats nothing, so only the gap breaks.
+    // 1 and 3, the other catalogs off the chain: it starts at 1 and repeats nothing, so only the gap breaks.
     'a catalog chain with a gap' => [
-        "update catalogs set chain_position = if(code = 'lab', 1, 3) where code in ('lab', 'quests')",
+        "update catalogs set chain_position = 3 where code = 'lab'",
         'la cadena de catálogos no es única y contigua desde 1',
     ],
 ]);

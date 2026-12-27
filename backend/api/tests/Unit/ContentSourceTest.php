@@ -15,8 +15,8 @@ it('reads the document and its meta from the image', function () {
     expect($source->document)->toBe(file_get_contents(ContentFixture::imagePath().'/curriculum.json'))
         ->and($source->documentHash())->toBe(hash('sha256', $source->document))
         ->and($source->languages())->toBe(['rust', 'go'])
-        ->and($source->meta->portionHashes)->toHaveCount(18)
-        ->and($source->meta->exerciseHashes)->toHaveCount(274)
+        ->and($source->meta->portionHashes)->toHaveCount(20)
+        ->and($source->meta->exerciseHashes)->toHaveCount(284)
         ->and($source->meta->workshopSteps)->toHaveCount(25)
         ->and($source->harness)->toEqual(json_decode(file_get_contents(ContentFixture::imagePath().'/harness.json')));
 });
@@ -145,7 +145,7 @@ it('validates the meta and names the field', function (Closure $break, string $m
 
             return $meta;
         },
-        'curriculum.meta.json: portions: se esperaban las 18 porciones',
+        'curriculum.meta.json: portions: se esperaban las 20 porciones',
     ],
     'invalid portion hash' => [
         function (array $meta) {

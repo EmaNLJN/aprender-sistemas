@@ -54,7 +54,7 @@ final class ContentFixture
 
     public function withoutExercise(string $id): self
     {
-        foreach (['lab', 'quests', 'cores'] as $catalog) {
+        foreach (['lab', 'quests', 'cores', 'essentials'] as $catalog) {
             foreach ($this->document->{$catalog} as $slice => $list) {
                 $this->document->{$catalog}->{$slice} = collect($list)->reject(fn (stdClass $exercise) => $exercise->id === $id)->values()->all();
             }
@@ -177,7 +177,7 @@ final class ContentFixture
     private function exerciseLists(): array
     {
         $lists = [];
-        foreach (['lab', 'quests', 'cores'] as $catalog) {
+        foreach (['lab', 'quests', 'cores', 'essentials'] as $catalog) {
             foreach ($this->document->{$catalog} as $list) {
                 $lists[] = $list;
             }

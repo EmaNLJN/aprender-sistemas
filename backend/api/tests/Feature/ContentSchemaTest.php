@@ -67,7 +67,7 @@ it('B: ENUM columns list their values in the ADR order', function () {
     $lifecycle = "enum('active','deprecated')";
     $expected = [
         'workshops.domain' => $domains, 'workshops.category' => "enum('machine','infra','play')", 'workshops.level' => $levels,
-        'exercises.domain' => $domains, 'exercises.level' => $levels, 'exercises.challenge_type' => "enum('repair','kata','boss')",
+        'exercises.domain' => $domains, 'exercises.level' => "enum('beginner','medium','advanced','expert','essentials')", 'exercises.challenge_type' => "enum('repair','kata','boss')",
         'exercises.kind' => "enum('completar','reparar')",
         'exercises.visual' => "enum('flow','memory','ownership','collections','pointers','generics','concurrency')",
         'worlds.level' => $levels, 'atlas_concepts.level' => $levels, 'world_exercises.role' => "enum('training','challenge','boss')",
