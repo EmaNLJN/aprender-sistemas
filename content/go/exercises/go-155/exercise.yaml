@@ -12,12 +12,12 @@ tests:
     label: Un día
     expression: Abdominales(1) == 20
     why: El primer día son 20.
-    failure: 'La cuenta de cada vuelta estaba bien: dejala como estaba.'
+    failure: Hace falta un solo total, creado antes del for y que empiece en 0.
   - id: t2
     label: Tres días
     expression: Abdominales(3) == 63
     why: 20 más 21 más 22 son 63.
-    failure: El total no tiene que volver a empezar en cada vuelta.
+    failure: 'Cada vuelta le suma al total que ya había: la cuenta de adentro estaba bien.'
   - id: t3
     label: Todavía no empezó
     expression: Abdominales(0) == 0

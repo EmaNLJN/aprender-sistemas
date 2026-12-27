@@ -11,7 +11,7 @@ tests:
     label: Dos equipos
     expression: Partidos(2) == 1
     why: El segundo juega contra el primero.
-    failure: Cada equipo juega contra los que ya estaban, sin contarse a sí mismo.
+    failure: Cada equipo juega sólo contra los que ya estaban, y el return va después del for.
   - id: t2
     label: Cuatro equipos
     expression: Partidos(4) == 6

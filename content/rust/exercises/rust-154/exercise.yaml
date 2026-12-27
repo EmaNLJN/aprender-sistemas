@@ -23,9 +23,9 @@ tests:
     why: No hay nadie a quien saludar.
     failure: Con un solo invitado, el total queda en cero.
 hints:
-  - 'Hacé la cuenta a mano para cuatro invitados: ¿qué cuatro números sumás?'
+  - 'Hacé la cuenta a mano para cuatro invitados: ¿qué número sumás por cada uno?'
   - El rango es 0..invitados, y su número es la cantidad de gente que ya estaba.
-  - Adentro del for va total = total + presentes; si a ese número lo llamaste presentes.
+  - Si a ese número lo llamaste presentes, adentro del for va total = total + presentes;
 review:
   success: Juntaste un total vuelta por vuelta. Con esa forma se suma cualquier serie de números.
   pitfall: Si la variable del total se crea adentro del for, vuelve a empezar en cada vuelta y no junta nada.

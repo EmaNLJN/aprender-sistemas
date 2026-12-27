@@ -11,7 +11,7 @@ tests:
     label: Sale de noche
     expression: HorasDeSol(5, 9) == 2
     why: Las 5 y las 6 son de noche; las 7 y las 8, de día.
-    failure: 'Hay sol desde las 7, con las 7 incluidas: revisá esa condición.'
+    failure: De 5 a 9 sólo cuentan las 7 y las 8. Cada hora tiene que cumplir las dos condiciones.
   - id: t2
     label: Llega de noche
     expression: HorasDeSol(16, 22) == 3
@@ -21,7 +21,7 @@ tests:
     label: Todo de noche
     expression: HorasDeSol(20, 23) == 0
     why: Ninguna hora cumple las dos condiciones.
-    failure: Tienen que cumplirse las dos condiciones a la vez, no una sola.
+    failure: 'De noche no se cuenta ninguna hora: el total queda en 0.'
 hints:
   - ¿Qué dos preguntas le harías a cada hora para saber si hay sol?
   - Que sea 7 o más, y que sea menor que 19. Las dos tienen que cumplirse.

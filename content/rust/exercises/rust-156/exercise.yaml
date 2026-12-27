@@ -11,7 +11,7 @@ tests:
     label: Justo tres meses
     expression: meses(90) == 3
     why: '30, 60, 90: al tercer mes se llega.'
-    failure: 'Al llegar justo a la meta ya no hace falta otro mes: revisá la condición.'
+    failure: Al llegar justo a la meta no hace falta otro mes. Y lo que se entrega son los meses, no la plata.
   - id: t2
     label: No es múltiplo de 30
     expression: meses(100) == 4

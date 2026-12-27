@@ -11,12 +11,12 @@ tests:
     label: Una hora
     expression: rumor(1) == 2
     why: De una persona se pasa a dos.
-    failure: En cada vuelta, personas tiene que pasar a valer el doble.
+    failure: 'Una hora es una vuelta, y esa vuelta duplica: revisá el rango y la cuenta.'
   - id: t2
     label: Cinco horas
     expression: rumor(5) == 32
     why: '1, 2, 4, 8, 16, 32: cinco vueltas.'
-    failure: 'Hace falta una vuelta por hora: revisá el rango del for.'
+    failure: En cada vuelta se duplica lo que había, y hace falta una vuelta por hora.
   - id: t3
     label: Recién empieza
     expression: rumor(0) == 1

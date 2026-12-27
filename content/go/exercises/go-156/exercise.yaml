@@ -11,7 +11,7 @@ tests:
     label: Con la carga completa
     expression: Horas(100) == 6
     why: '100, 85, 70, 55, 40, 25, 10: seis horas.'
-    failure: 'Hay que seguir mientras queden más de 20: con 25 todavía pasa otra hora.'
+    failure: Se repite mientras queden más de 20 puntos, y lo que se entrega son las horas.
   - id: t2
     label: Ya estaba en 20
     expression: Horas(20) == 0

@@ -12,12 +12,12 @@ tests:
     label: Un día
     expression: paginas(1) == 10
     why: El primer día son 10.
-    failure: 'La cuenta de cada vuelta estaba bien: dejala como estaba.'
+    failure: Hace falta una sola variable, creada antes del for y que empiece en 0.
   - id: t2
     label: Tres días
     expression: paginas(3) == 33
     why: 10 más 11 más 12 son 33.
-    failure: El total no tiene que volver a empezar en cada vuelta.
+    failure: 'Cada vuelta le suma al total que ya había: la cuenta de adentro estaba bien.'
   - id: t3
     label: Todavía no empezó
     expression: paginas(0) == 0

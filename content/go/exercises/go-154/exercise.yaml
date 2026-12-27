@@ -11,12 +11,12 @@ tests:
     label: Un doblez
     expression: Capas(1) == 2
     why: De una capa se pasa a dos.
-    failure: En cada vuelta, capas tiene que pasar a valer el doble.
+    failure: 'Un doblez es una vuelta, y esa vuelta duplica: revisá las tres partes del for y la cuenta.'
   - id: t2
     label: Seis dobleces
     expression: Capas(6) == 64
     why: '1, 2, 4, 8, 16, 32, 64: seis vueltas.'
-    failure: 'Hace falta una vuelta por doblez: revisá dónde empieza y hasta cuándo sigue el for.'
+    failure: En cada vuelta se duplica lo que había, y hace falta una vuelta por doblez.
   - id: t3
     label: Sin doblar
     expression: Capas(0) == 1

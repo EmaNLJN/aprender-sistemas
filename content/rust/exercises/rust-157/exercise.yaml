@@ -21,7 +21,7 @@ tests:
     label: Siete viajes
     expression: boletos(7) == 660
     why: Cinco de 100 son 500, y dos de 80, 160.
-    failure: 'El sexto y el séptimo cuestan 80 cada uno: los demás no cambian.'
+    failure: El sexto y el séptimo cuestan 80 cada uno, y los cinco primeros siguen en 100.
 hints:
   - ¿Qué viajes cuestan 100? ¿Qué números de vuelta les tocan?
   - Si contás desde 0, los primeros cinco son los menores que 5.
