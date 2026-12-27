@@ -12,6 +12,7 @@ const content: Source = {
   quests: { rust: several(1), go: [] },
   cores: { lowlevel: several(2), infra: [], play: [], pc: several(1) },
   guide: { resources: several(4) } as Source['guide'],
+  essentials: { rust: several(2), go: several(3) },
 };
 
 describe('menuCounts', () => {
@@ -24,16 +25,16 @@ describe('menuCounts', () => {
     expect(menuCounts(content, 'rust').sistemas).toBe(3);
   });
 
-  it('counts the lab, the quests and the cores of both languages for the lab', () => {
-    expect(menuCounts(content, 'rust').laboratorio).toBe(7);
-    expect(menuCounts(content, 'go').laboratorio).toBe(7);
+  it('counts Essentials, the lab, the quests and the cores of both languages for the lab', () => {
+    expect(menuCounts(content, 'rust').laboratorio).toBe(12);
+    expect(menuCounts(content, 'go').laboratorio).toBe(12);
   });
 
   it('counts the resources for the Biblioteca, and nothing for the other views', () => {
     expect(menuCounts(content, 'go')).toEqual({
       campana: 3,
       sistemas: 3,
-      laboratorio: 7,
+      laboratorio: 12,
       biblioteca: 4,
     });
   });

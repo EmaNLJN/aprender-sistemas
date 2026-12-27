@@ -15,7 +15,7 @@ function realPortion(name: PortionName): unknown {
 
 function storedRecord(): Record<string, unknown> {
   return {
-    format: 1,
+    format: 2,
     version: VERSION,
     confirmedAt: CONFIRMED_AT,
     portions: Object.fromEntries(
@@ -25,7 +25,7 @@ function storedRecord(): Record<string, unknown> {
 }
 
 describe('usableCopy', () => {
-  it('accepts a record of the current format with the 17 portions in their shape', () => {
+  it('accepts a record of the current format with the 19 portions in their shape', () => {
     const copy = usableCopy(storedRecord());
     expect(copy?.version).toBe(VERSION);
     expect(copy?.confirmedAt).toBe(CONFIRMED_AT);
@@ -36,11 +36,11 @@ describe('usableCopy', () => {
     const record = storedRecord();
     (record.portions as Record<string, unknown>)['harness'] = { etag: '"h"', data: {} };
     expect(usableCopy(record)).not.toBeNull();
-    expect(Object.keys(usableCopy(record)?.portions ?? {})).toHaveLength(17);
+    expect(Object.keys(usableCopy(record)?.portions ?? {})).toHaveLength(19);
   });
 
   it.each([
-    ['another format', { format: 2 }],
+    ['a later format', { format: 3 }],
     ['no version', { version: 7 }],
     ['no date', { confirmedAt: null }],
     ['a date that is not one', { confirmedAt: 'ayer' }],
@@ -60,6 +60,13 @@ describe('usableCopy', () => {
     expect(usableCopy(withoutEtag)).toBeNull();
     expect(usableCopy(malformed)).toBeNull();
     expect(usableCopy(null)).toBeNull();
+  });
+});
+
+describe('the format of the copy', () => {
+  it('a copy of the previous format is not usable', () => {
+    expect(COPY_FORMAT).toBe(2);
+    expect(usableCopy({ ...storedRecord(), format: 1 })).toBeNull();
   });
 });
 

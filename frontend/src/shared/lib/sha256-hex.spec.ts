@@ -36,6 +36,7 @@ describe('sha256Hex', () => {
       lab: catalogs.lab,
       quests: catalogs.quests,
       cores: catalogs.cores,
+      essentials: catalogs.essentials,
     });
     const hashes = meta.exercises as Record<string, { starterHash: string }>;
     expect(exercises).toHaveLength(Object.keys(hashes).length);

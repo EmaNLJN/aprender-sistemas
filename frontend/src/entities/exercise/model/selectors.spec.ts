@@ -27,6 +27,11 @@ const passing = (code: string, customTest = '') => ({
 });
 
 describe('levelOf', () => {
+  it('reads Essentials from the exercise, never from its stage', () => {
+    expect(levelOf({ level: 'essentials', stage: 50 })).toBe('essentials');
+    expect(levelOf({ level: undefined, stage: 50 })).toBe('expert');
+  });
+
   it('uses the level of the exercise when it has one', () => {
     expect(levelOf({ level: 'expert', stage: 1 })).toBe('expert');
   });

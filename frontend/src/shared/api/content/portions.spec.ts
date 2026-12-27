@@ -15,12 +15,21 @@ function realPortion(name: PortionName): unknown {
 }
 
 describe('PORTION_NAMES', () => {
+  it('ends with the two Essentials portions, after the guide', () => {
+    expect(PORTION_NAMES.slice(-3)).toEqual(['guide', 'essentials.rust', 'essentials.go']);
+  });
+
   it('lists the portions of the built document in the same order', () => {
     expect([...PORTION_NAMES]).toEqual(Object.keys(meta.portions).filter(inBuiltDocument));
   });
 });
 
 describe('findPortionProblem', () => {
+  it('asks an Essentials portion for a list of exercises with id', () => {
+    expect(findPortionProblem('essentials.rust', [])).toBe('shape');
+    expect(findPortionProblem('essentials.rust', [{ id: 'rust-138' }])).toBeNull();
+  });
+
   it.each([...PORTION_NAMES])('accepts the real portion %s', (name) => {
     expect(findPortionProblem(name, realPortion(name))).toBeNull();
   });
