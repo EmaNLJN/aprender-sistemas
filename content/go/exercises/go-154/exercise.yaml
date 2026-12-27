@@ -29,7 +29,7 @@ hints:
 review:
   success: 'Armaste una repetición con sus tres partes: el comienzo, la condición y el cambio.'
   pitfall: 'Con <= en lugar de <, el for da una vuelta de más: contar desde 0 hasta 3, con el 3 incluido, son cuatro vueltas.'
-transfer: Escribí la misma función con range. ¿Qué pasa con el contador, si no lo usás adentro?
+transfer: 'Escribí la misma función con range. Acá no usás el número de la vuelta, y Go no acepta un nombre sin usar: se escribe for range dobleces.'
 prediction:
   question: ¿Cuántas vueltas da for i := 2; i < 6; i++ { … }?
   options:

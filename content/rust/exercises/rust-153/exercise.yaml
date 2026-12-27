@@ -11,7 +11,7 @@ tests:
     label: Una hora
     expression: rumor(1) == 2
     why: De una persona se pasa a dos.
-    failure: 'Una hora es una vuelta, y esa vuelta duplica: revisá el rango y la cuenta.'
+    failure: 'Una hora es una vuelta, y esa vuelta duplica. Revisá el rango, y que adentro cambies la misma variable: otro let crea una distinta.'
   - id: t2
     label: Cinco horas
     expression: rumor(5) == 32

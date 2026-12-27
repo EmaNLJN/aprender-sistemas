@@ -4,19 +4,19 @@ why: 'El código inicial cobra lo mismo por todos los viajes. El número de la v
 objective: Los primeros 5 viajes del mes cuestan 100 pesos cada uno; desde el sexto, 80. Entregá cuánto se gastó en total.
 instructions:
   - El for y el total ya están. Falta decidir cuánto se suma en cada vuelta.
-  - Poné un if adentro del for, con un camino para cada precio.
+  - 'Poné un if adentro del for, con un camino para cada precio. Acá cada camino es un paso, sumar, y no un valor: termina con punto y coma.'
   - Antes de ejecutar, pensá qué número de vuelta le toca al sexto viaje.
 tests:
   - id: t1
     label: Tres viajes
     expression: boletos(3) == 300
     why: Ninguno llega al descuento.
-    failure: Los primeros viajes siguen costando 100.
+    failure: 'Cada uno de los primeros viajes suma 100 una sola vez: la línea que ya estaba va adentro del if.'
   - id: t2
     label: Justo cinco
     expression: boletos(5) == 500
     why: El quinto todavía cuesta 100.
-    failure: 'El quinto viaje es la vuelta número 4: revisá el límite de tu condición.'
+    failure: El quinto viaje es la vuelta número 4. Revisá el límite, y que compares viaje, no viajes.
   - id: t3
     label: Siete viajes
     expression: boletos(7) == 660

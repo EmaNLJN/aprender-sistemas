@@ -1,6 +1,6 @@
 title: Lo que dura la batería
 intro: A veces no sabés cuántas vueltas hacen falta. Un for que lleva sólo una condición repite mientras dé true, y la vuelve a preguntar antes de cada vuelta.
-why: Un for así necesita que algo cambie en cada vuelta. Si nada cambia, la condición da siempre lo mismo y el programa no termina nunca. En el taller, el servidor lo corta a los pocos segundos.
+why: Un for así necesita que en cada vuelta cambie lo que mira la condición. Si no cambia, da siempre lo mismo y el programa no termina nunca. En el taller, el servidor lo corta a los pocos segundos.
 objective: Un teléfono gasta 15 puntos de batería por hora. Entregá cuántas horas pasan hasta que le quedan 20 puntos o menos.
 instructions:
   - 'Agregá un for con una sola condición: que todavía queden más de 20 puntos.'
@@ -11,7 +11,7 @@ tests:
     label: Con la carga completa
     expression: Horas(100) == 6
     why: '100, 85, 70, 55, 40, 25, 10: seis horas.'
-    failure: Se repite mientras queden más de 20 puntos, y lo que se entrega son las horas.
+    failure: Se repite mientras queden más de 20 puntos, y cada vuelta suma una hora. Al final se entregan las horas.
   - id: t2
     label: Ya estaba en 20
     expression: Horas(20) == 0
@@ -28,7 +28,7 @@ hints:
   - Adentro del for van bateria = bateria - 15 y horas = horas + 1
 review:
   success: Repetiste sin saber de antemano cuántas vueltas iban a ser.
-  pitfall: Si adentro del for no baja la batería, la condición da siempre true y el programa se queda dando vueltas.
+  pitfall: Si la batería no baja adentro del for, o si la condición quedó al revés, el programa se queda dando vueltas.
 transfer: Con el brillo al máximo gasta 25 por hora. ¿Conviene cambiar el número en el programa, o que llegue como dato?
 prediction:
   question: n vale 1. ¿Cuánto vale al terminar for n < 10 { n = n * 3 }?

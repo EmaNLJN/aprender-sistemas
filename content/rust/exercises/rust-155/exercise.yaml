@@ -5,7 +5,7 @@ why: Lo que se crea entre unas llaves existe sólo ahí adentro. Cuando el for t
 objective: Repará la función para que entregue cuántas páginas leyó en total.
 instructions:
   - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé la primera línea del error: cannot find value `leidas` in this scope, acá no existe nada que se llame leidas.'
-  - El nombre está escrito dos veces igual, así que no es un error de tipeo. Fijate entre qué llaves se creó.
+  - El nombre está bien escrito, así que no es un error de tipeo. Fijate entre qué llaves se creó.
   - Mové una sola línea. Las cuentas están bien.
 tests:
   - id: t1

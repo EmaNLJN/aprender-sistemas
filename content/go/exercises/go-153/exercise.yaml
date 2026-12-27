@@ -16,7 +16,7 @@ tests:
     label: Cuatro equipos
     expression: Partidos(4) == 6
     why: 0 más 1 más 2 más 3 son 6.
-    failure: 'En cada vuelta se suma un número distinto: usá el del for.'
+    failure: 'En cada vuelta se le suma al total un número distinto: el del for.'
   - id: t3
     label: Un equipo solo
     expression: Partidos(1) == 0
@@ -28,16 +28,16 @@ hints:
   - Adentro del for va total = total + rivales
 review:
   success: Escribiste un paso una sola vez y lo repetiste para cada equipo.
-  pitfall: Si el return queda adentro del for, la función termina en la primera vuelta.
+  pitfall: El return va después de la llave que cierra el for. Adentro, el programa no compila o termina en la primera vuelta.
 transfer: ¿Cuántos partidos hay si cada par de equipos juega dos veces, ida y vuelta? ¿Dónde harías el cambio?
 prediction:
-  question: total empieza en 0. Después de for i := range 3 { total = total + i }, ¿cuánto vale?
+  question: ¿Cuánto da sumar los números que toma i en for i := range 5 { … }?
   options:
-    - '3'
-    - '6'
-    - '2'
-  answer: 0
-  explanation: Las vueltas usan 0, 1 y 2, y 0 + 1 + 2 son 3. El 3 no llega a usarse.
+    - '5'
+    - '10'
+    - '15'
+  answer: 1
+  explanation: i vale 0, 1, 2, 3 y 4, que suman 10. Al 5 no llega.
 sources:
   - title: Especificación de Go · for con range
     url: https://go.dev/ref/spec#For_range

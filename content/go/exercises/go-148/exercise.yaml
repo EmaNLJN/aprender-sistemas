@@ -29,7 +29,7 @@ hints:
 review:
   success: Escribiste una pregunta, y la función entrega la respuesta.
   pitfall: '"true", con comillas, es un texto. El bool se escribe true, sin nada alrededor.'
-transfer: La noche empieza a las 20. Escribí una función que pregunte si ya es de noche. ¿Qué responde a las 20 en punto?
+transfer: La noche empieza a las 19. Escribí una función que pregunte si ya es de noche. ¿Qué responde a las 19 en punto?
 prediction:
   question: Si n vale 8, ¿qué da n <= 8?
   options:

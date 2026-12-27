@@ -11,7 +11,7 @@ tests:
     label: Sale de noche
     expression: HorasDeSol(5, 9) == 2
     why: Las 5 y las 6 son de noche; las 7 y las 8, de día.
-    failure: De 5 a 9 sólo cuentan las 7 y las 8. Cada hora tiene que cumplir las dos condiciones.
+    failure: De 5 a 9 sólo cuentan las 7 y las 8. La línea que suma va adentro del if, y cada hora tiene que cumplir las dos condiciones.
   - id: t2
     label: Llega de noche
     expression: HorasDeSol(16, 22) == 3

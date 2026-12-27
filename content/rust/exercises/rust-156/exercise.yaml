@@ -1,6 +1,6 @@
 title: ¿Cuántos meses faltan?
 intro: 'for sirve cuando ya sabés cuántas vueltas hacen falta. Cuando no lo sabés, está while: repite mientras una condición dé true, y la vuelve a preguntar antes de cada vuelta.'
-why: Un while necesita que algo cambie en cada vuelta. Si nada cambia, la condición da siempre lo mismo y el programa no termina nunca. En el taller, el servidor lo corta a los pocos segundos.
+why: Un while necesita que en cada vuelta cambie lo que mira la condición. Si no cambia, da siempre true y el while nunca llega a su fin. En el taller lo vas a notar porque tarda unos segundos, y después fallan las pruebas o el servidor lo corta.
 objective: Se ahorran 30 pesos por mes. Entregá cuántos meses hacen falta para llegar a la meta o pasarla.
 instructions:
   - 'Las dos variables ya están: la plata juntada y los meses que pasaron.'
@@ -11,7 +11,7 @@ tests:
     label: Justo tres meses
     expression: meses(90) == 3
     why: '30, 60, 90: al tercer mes se llega.'
-    failure: Al llegar justo a la meta no hace falta otro mes. Y lo que se entrega son los meses, no la plata.
+    failure: Se repite mientras lo ahorrado sea menor que la meta. En cada vuelta suben las dos variables que ya están, y al final se entregan los meses.
   - id: t2
     label: No es múltiplo de 30
     expression: meses(100) == 4
@@ -28,7 +28,7 @@ hints:
   - Adentro van ahorrado = ahorrado + 30; y meses = meses + 1; y después de la llave, meses.
 review:
   success: Repetiste sin saber de antemano cuántas vueltas iban a ser.
-  pitfall: Si te olvidás de sumar la plata adentro del while, nunca se llega a la meta y el programa se queda dando vueltas.
+  pitfall: Si te olvidás de sumar la plata adentro del while, nunca se llega a la meta. Si tarda y después falla, revisá qué cambia en cada vuelta.
 transfer: ¿Qué cambia si ya había 50 pesos ahorrados al empezar? ¿Conviene que ese dato venga en la firma?
 prediction:
   question: n vale 1. ¿Cuánto vale al terminar while n < 10 { n = n * 3; }?
