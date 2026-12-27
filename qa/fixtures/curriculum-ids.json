@@ -1175,6 +1175,46 @@
     "go-147": {
       "language": "go",
       "title": "Los pasajes de todo el grupo"
+    },
+    "rust-148": {
+      "language": "rust",
+      "title": "¿Me alcanza la plata?"
+    },
+    "rust-149": {
+      "language": "rust",
+      "title": "El kiosco de la esquina"
+    },
+    "rust-150": {
+      "language": "rust",
+      "title": "La multa de la biblioteca"
+    },
+    "rust-151": {
+      "language": "rust",
+      "title": "Campera, buzo o remera"
+    },
+    "rust-152": {
+      "language": "rust",
+      "title": "El premio de cada puesto"
+    },
+    "go-148": {
+      "language": "go",
+      "title": "¿Todavía es de madrugada?"
+    },
+    "go-149": {
+      "language": "go",
+      "title": "¿Se suspende el partido?"
+    },
+    "go-150": {
+      "language": "go",
+      "title": "¿Queda alguno en el depósito?"
+    },
+    "go-151": {
+      "language": "go",
+      "title": "Tres precios para el cine"
+    },
+    "go-152": {
+      "language": "go",
+      "title": "El menú del comedor"
     }
   },
   "worlds": {
