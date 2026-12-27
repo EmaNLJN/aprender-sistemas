@@ -8,3 +8,14 @@ export const LEVEL_LABELS: Record<LevelId, string> = {
   advanced: 'Avanzado',
   expert: 'Experto',
 };
+
+export const ESSENTIALS_LEVEL = 'essentials' as const;
+
+export const EXERCISE_LEVEL_IDS = [ESSENTIALS_LEVEL, ...LEVEL_IDS] as const;
+
+export type ExerciseLevelId = (typeof EXERCISE_LEVEL_IDS)[number];
+
+export const EXERCISE_LEVEL_LABELS: Record<ExerciseLevelId, string> = {
+  essentials: 'Esenciales',
+  ...LEVEL_LABELS,
+};

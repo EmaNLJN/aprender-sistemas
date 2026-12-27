@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expectDistinctIds, interleaveCores, loadLanguage } from '../tools/content/exercises.ts';
+import {
+  expectDistinctIds,
+  expectEssentials,
+  interleaveCores,
+  loadLanguage,
+} from '../tools/content/exercises.ts';
+import { loadCurriculum } from '../tools/content/load-curriculum.ts';
 import { fixture, scenarios, throwsContent } from './lib/content-fixtures.ts';
 
 const EXERCISE = `title: Sumar
@@ -67,6 +73,32 @@ function rustLab(extra: Record<string, string> = {}): string {
     'content/rust/manifest.yaml': `${DEFAULTS}lab:\n${labStage('rust-a', ['rust-01', 'rust-02'])}`,
     ...exerciseFiles('rust', 'rust-01'),
     ...exerciseFiles('rust', 'rust-02', `level: medium\nkind: reparar\n${EXERCISE}`),
+    ...extra,
+  });
+}
+
+function essentialsStage(topicId: string, ids: string[], extra = ''): string {
+  return `  - topicId: ${topicId}
+    topic: Tema ${topicId}
+    minutes: 6
+    sources:
+      - title: Libro · ${topicId}
+        url: https://example.org/${topicId}
+${extra}    exercises:
+${ids.map((id) => `      - ${id}`).join('\n')}
+`;
+}
+
+function rustWithEssentials(
+  essentialsYaml = EXERCISE,
+  stageExtra = '',
+  extra: Record<string, string> = {},
+): string {
+  return fixture({
+    'content/rust/manifest.yaml': `${DEFAULTS}lab:\n${labStage('rust-a', ['rust-01'])}essentials:\n${essentialsStage('rust-e', ['rust-138', 'rust-139'], stageExtra)}`,
+    ...exerciseFiles('rust', 'rust-01'),
+    ...exerciseFiles('rust', 'rust-138', essentialsYaml),
+    ...exerciseFiles('rust', 'rust-139'),
     ...extra,
   });
 }
@@ -603,6 +635,102 @@ test('content/<language>/ rejects loose files and ignores hidden entries', () =>
   const hidden = rustLab();
   writeFileSync(join(hidden, 'content/rust/.DS_Store'), '');
   assert.doesNotThrow(() => loadLanguage(hidden, 'rust'));
+});
+
+test('essentials: after the last section, with the stage that follows and its level fixed', () => {
+  const { lab, essentials } = loadLanguage(rustWithEssentials(), 'rust');
+  assert.deepEqual(
+    lab.map(({ id, stage }) => ({ id, stage })),
+    [{ id: 'rust-01', stage: 1 }],
+  );
+  assert.deepEqual(
+    essentials.map(({ id, stage, level }) => ({ id, stage, level })),
+    [
+      { id: 'rust-138', stage: 2, level: 'essentials' },
+      { id: 'rust-139', stage: 2, level: 'essentials' },
+    ],
+  );
+  assert.deepEqual(Object.keys(essentials[0]), [
+    'id',
+    'language',
+    'topicId',
+    'topic',
+    'stage',
+    'kind',
+    'minutes',
+    'imports',
+    'visual',
+    'sources',
+    'level',
+    'title',
+    'intro',
+    'why',
+    'objective',
+    'instructions',
+    'starter',
+    'solution',
+    'tests',
+    'hints',
+    'review',
+    'transfer',
+    'prediction',
+  ]);
+});
+
+test('essentials: the level does not go in exercise.yaml', () => {
+  throwsContent(
+    () => loadLanguage(rustWithEssentials(`level: beginner\n${EXERCISE}`), 'rust'),
+    'content/rust/exercises/rust-138/exercise.yaml: level: no va en exercise.yaml: lo fija la sección essentials',
+  );
+});
+
+test('essentials: a stage of the section does not declare a level', () => {
+  throwsContent(
+    () => loadLanguage(rustWithEssentials(EXERCISE, '    level: medium\n'), 'rust'),
+    'content/rust/manifest.yaml: essentials[0].level: clave desconocida',
+  );
+});
+
+test('essentials: the level is not accepted outside its section', () => {
+  const root = fixture({
+    'content/rust/manifest.yaml': `${DEFAULTS}lab:\n${labStage('rust-a', ['rust-01'])}`,
+    ...exerciseFiles('rust', 'rust-01', `level: essentials\n${EXERCISE}`),
+  });
+  throwsContent(
+    () => loadLanguage(root, 'rust'),
+    'content/rust/exercises/rust-01/exercise.yaml: level: se esperaba uno de: beginner, medium, advanced, expert',
+  );
+});
+
+test('essentials: each language needs at least one exercise of the section', () => {
+  expectEssentials(loadLanguage(rustWithEssentials(), 'rust'), 'rust');
+  throwsContent(
+    () => expectEssentials(loadLanguage(rustLab(), 'rust'), 'rust'),
+    'content/rust/manifest.yaml: falta la sección essentials: Esenciales necesita al menos una etapa en cada lenguaje',
+  );
+});
+
+test('essentials: an ID of the section cannot repeat one of the other language', () => {
+  const rust = loadLanguage(rustWithEssentials(), 'rust');
+  const go = loadLanguage(
+    fixture({
+      'content/go/manifest.yaml': `${DEFAULTS}lab:\n${labStage('go-a', ['go-01'])}essentials:\n${essentialsStage('go-e', ['rust-138'])}`,
+      ...exerciseFiles('go', 'go-01'),
+      ...exerciseFiles('go', 'rust-138'),
+    }),
+    'go',
+  );
+  throwsContent(
+    () => expectDistinctIds(rust, go),
+    'content/go/manifest.yaml: el ID rust-138 también está en content/rust/',
+  );
+});
+
+test('essentials: the whole curriculum is rejected without the section', () => {
+  throwsContent(
+    () => loadCurriculum(coresFixture()),
+    'content/rust/manifest.yaml: falta la sección essentials: Esenciales necesita al menos una etapa en cada lenguaje',
+  );
 });
 
 done();

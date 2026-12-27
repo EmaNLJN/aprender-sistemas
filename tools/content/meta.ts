@@ -68,8 +68,8 @@ export function exerciseHashes(exercise: JsonRecord): ExerciseHashes {
   };
 }
 
-// The 17 portions of ADR 0006 D11 that come from curriculum.json, in the order of PHP's Portion
-// enum; the 18th, the harness, comes from content/harness/.
+// The 19 portions of ADR 0006 D11 that come from curriculum.json, in the order of PHP's Portion
+// enum; the 20th, the harness, comes from content/harness/.
 export function portionsOf(curriculum: Curriculum): Record<string, unknown> {
   const portions: Record<string, unknown> = {};
   for (const language of LANGUAGES) portions[`lab.${language}`] = curriculum.lab[language];
@@ -82,6 +82,9 @@ export function portionsOf(curriculum: Curriculum): Record<string, unknown> {
   }
   for (const language of LANGUAGES) portions[`atlas.${language}`] = curriculum.atlas[language];
   portions.guide = curriculum.guide;
+  for (const language of LANGUAGES) {
+    portions[`essentials.${language}`] = curriculum.essentials[language];
+  }
   return portions;
 }
 
@@ -109,6 +112,7 @@ export function curriculumMeta(
     ...Object.values(curriculum.lab),
     ...Object.values(curriculum.quests),
     ...Object.values(curriculum.cores),
+    ...Object.values(curriculum.essentials),
   ];
   for (const exercise of catalogs.flat())
     exercises[exercise.id as string] = exerciseHashes(exercise);

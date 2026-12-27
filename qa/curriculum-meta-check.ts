@@ -35,6 +35,7 @@ interface Curriculum {
   workshops: Record<string, { id: string; steps: unknown[] }[]>;
   guide: unknown;
   atlas: Record<string, Part>;
+  essentials: Record<string, Part>;
 }
 
 const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
@@ -57,15 +58,16 @@ const parts: [string, unknown][] = [
   ...domains.map((d): [string, unknown] => [`workshops.${d}`, curriculum.workshops[d]]),
   ...languages.map((l): [string, unknown] => [`atlas.${l}`, curriculum.atlas[l]]),
   ['guide', curriculum.guide],
+  ...languages.map((l): [string, unknown] => [`essentials.${l}`, curriculum.essentials[l]]),
 ];
-assert.equal(parts.length, 17);
-// The 18th portion, the harness, is not in curriculum.json: build/harness.json holds the exact
+assert.equal(parts.length, 19);
+// The 20th portion, the harness, is not in curriculum.json: build/harness.json holds the exact
 // bytes the API serves, and its hash is the last one of the meta (B2 FR-035).
 const harness = readFileSync(join(build, 'harness.json'));
 assert.deepEqual(
   Object.keys(meta.portions),
   [...parts.map(([name]) => name), 'harness'],
-  'the 17 portions and then the harness, in order',
+  'the 19 portions and then the harness, in order',
 );
 for (const [name, part] of parts) {
   assert.equal(meta.portions[name], sha256(JSON.stringify(part)), `portions.${name}`);
@@ -85,6 +87,7 @@ const exercises = [
   ...languages.flatMap((l) => curriculum.lab[l]),
   ...languages.flatMap((l) => curriculum.quests[l]),
   ...domains.flatMap((d) => curriculum.cores[d]),
+  ...languages.flatMap((l) => curriculum.essentials[l]),
 ];
 assert.deepEqual(
   Object.keys(meta.exercises).sort(),
@@ -98,6 +101,17 @@ for (const exercise of exercises) {
     assert.match(hashes[key], SHA256, `${exercise.id}.${key}`);
   }
 }
+
+assert.deepEqual(
+  meta.catalogs,
+  [
+    { code: 'essentials', sliceBy: 'language', chainPosition: 1 },
+    { code: 'lab', sliceBy: 'language', chainPosition: null },
+    { code: 'quests', sliceBy: 'language', chainPosition: null },
+    { code: 'cores', sliceBy: 'domain', chainPosition: null },
+  ],
+  'Esenciales is the only catalog in the chain, first (ADR 0006 D13)',
+);
 
 const workshops = domains.flatMap((d) => curriculum.workshops[d]);
 assert.deepEqual(
