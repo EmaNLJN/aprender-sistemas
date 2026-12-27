@@ -18,7 +18,7 @@ final class AuditCatalogReader
 {
     private const EXERCISES = 'select `id`, `language`, `catalog`, `domain`, `kind`, `grading_hash`, `starter_hash`, `imports_json`, `starter`, `solution`'
         ." from `exercises` where `status` = 'active' and `language` in ('rust', 'go')"
-        ." order by field(`language`, 'rust', 'go'), field(`catalog`, 'lab', 'quests', 'cores'), `domain`, `position`, `id`";
+        ." order by field(`language`, 'rust', 'go'), field(`catalog`, 'essentials', 'lab', 'quests', 'cores'), `domain`, `position`, `id`";
 
     private const TESTS = 'select t.`exercise_id`, t.`test_key`, t.`expression`, t.`position`, t.`label`'
         .' from `exercise_tests` t join `exercises` e on e.`id` = t.`exercise_id`'

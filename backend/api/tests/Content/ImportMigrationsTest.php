@@ -38,7 +38,10 @@ it('migrates, rolls back from the first migration of D1b and migrates again leav
         foreach (IMPORT_MIGRATION_TABLES as $table) {
             expect(Schema::hasTable($table))->toBeFalse();
         }
-        expect(importCreateStatements(IMPORT_UNTOUCHED_TABLES))->toBe(array_intersect_key($before, array_flip(IMPORT_UNTOUCHED_TABLES)));
+        // The rollback also undoes the later E1 migration, which only narrows exercises.level again.
+        $untouched = array_intersect_key($before, array_flip(IMPORT_UNTOUCHED_TABLES));
+        $untouched['exercises'] = str_replace(",'essentials'", '', $untouched['exercises']);
+        expect(importCreateStatements(IMPORT_UNTOUCHED_TABLES))->toBe($untouched);
     } finally {
         Artisan::call('migrate', ['--force' => true]);
     }

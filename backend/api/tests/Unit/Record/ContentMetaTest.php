@@ -21,14 +21,14 @@ it('reads the portion hashes of the meta file', function () {
     expect($meta->documentHash)->toBe($file['documentHash'])
         ->and($meta->portionHash(Portion::LabRust))->toBe($file['portions']['lab.rust'])
         ->and($meta->portionHashes)->toBe($file['portions'])
-        ->and($meta->portionHashes)->toHaveCount(18);
+        ->and($meta->portionHashes)->toHaveCount(20);
 });
 
-it('reads the 274 exercise hashes of the meta file', function () {
+it('reads the 284 exercise hashes of the meta file', function () {
     $file = ContentFixture::fromImage()->meta['exercises'];
     $exercises = typedImageMeta()->exerciseHashes;
 
-    expect($exercises)->toHaveCount(274);
+    expect($exercises)->toHaveCount(284);
     foreach ($file as $id => $hashes) {
         expect($exercises[$id])->toEqual(new ExerciseHashes($hashes['contentHash'], $hashes['gradingHash'], $hashes['starterHash']));
     }
@@ -48,11 +48,11 @@ it('reads the step keys of the 25 workshops of the meta file', function () {
     }
 });
 
-it('reads the catalogs without a chain position and the languages', function () {
+it('reads the catalogs with Essentials alone in the chain, and the languages', function () {
     $meta = typedImageMeta();
 
-    expect(array_map(fn (Catalog $catalog) => $catalog->code, $meta->catalogs))->toBe(['lab', 'quests', 'cores'])
-        ->and(array_map(fn (Catalog $catalog) => $catalog->chainPosition, $meta->catalogs))->toBe([null, null, null])
+    expect(array_map(fn (Catalog $catalog) => $catalog->code, $meta->catalogs))->toBe(['essentials', 'lab', 'quests', 'cores'])
+        ->and(array_map(fn (Catalog $catalog) => $catalog->chainPosition, $meta->catalogs))->toBe([1, null, null, null])
         ->and($meta->languages)->toBe(['rust', 'go'])
         ->and($meta->sourceCommit)->toBe(ContentFixture::fromImage()->meta['sourceCommit'] ?? null);
 });
@@ -61,7 +61,7 @@ it('turns a language and a catalog into the rows of C2', function () {
     $meta = typedImageMeta();
 
     expect((new Language('rust', 1))->toRow())->toBe(['code' => 'rust', 'position' => 1])
-        ->and($meta->catalogs[0]->toRow())->toBe(['code' => 'lab', 'slice_by' => 'language', 'chain_position' => null]);
+        ->and($meta->catalogs[0]->toRow())->toBe(['code' => 'essentials', 'slice_by' => 'language', 'chain_position' => 1]);
 });
 
 it('reads a language back from its row', function () {
@@ -119,11 +119,11 @@ it('rejects a meta that does not describe the content', function (Closure $break
 
             return $meta;
         },
-        'curriculum.meta.json: portions: se esperaban las 18 porciones, en el orden de la API',
+        'curriculum.meta.json: portions: se esperaban las 20 porciones, en el orden de la API',
     ],
     'portions in another order' => [
         fn (array $meta) => ['portions' => array_reverse($meta['portions'], true)] + $meta,
-        'curriculum.meta.json: portions: se esperaban las 18 porciones, en el orden de la API',
+        'curriculum.meta.json: portions: se esperaban las 20 porciones, en el orden de la API',
     ],
     'invalid portion hash' => [
         function (array $meta) {
