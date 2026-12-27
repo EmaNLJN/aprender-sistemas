@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { levelOf, type Exercise } from '../../../../entities/exercise';
-import { LEVEL_LABELS } from '../../../../shared/config/levels';
+import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import type { MissionContextView } from '../../model/mission-bridges';
 import MissionContext from './MissionContext';
@@ -65,7 +65,7 @@ const ExerciseView = ({
       <div className="eyebrow">
         {[
           exercise.language === 'rust' ? 'RUST' : 'GO',
-          LEVEL_LABELS[levelOf(exercise)],
+          EXERCISE_LEVEL_LABELS[levelOf(exercise)],
           exercise.topic,
           exercise.kind === 'reparar' ? 'REPARÁ EL CÓDIGO' : 'CONSTRUÍ UNA SOLUCIÓN',
         ].join(' / ')}
