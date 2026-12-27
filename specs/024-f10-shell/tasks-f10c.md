@@ -15,7 +15,7 @@ Cada línea remite a la tarea del plan con sus archivos, sus interfaces y sus co
 - [ ] T037 [US7] Los E2E del aspecto del shell, en verde contra la base: `qa/e2e/pages/shell.ts` y `qa/e2e/specs/shell-style.spec.ts` (FR-001, FR-002; SC-001; plan 1.1)
 - [ ] T038 [US7] La hoja del shell va segunda, en rojo: `BASE_SHEETS` de `frontend/src/app/main-entry.spec.ts`, la spec de F10b (FR-006, FR-054; plan 2.1)
 - [ ] T039 [US7] Las reglas del shell a `frontend/src/app/shell/shell.css`, cortadas de `frontend/styles.css`, y el import en `frontend/src/app/main.tsx` (K); el multiconjunto y el barrido en 0, y el control negativo del orden (FR-054; SC-005; plan 2.2; quickstart-f10c §3.5 b)
-- [ ] T040 [US7] Las reglas de una sola página a la hoja de su página, si T036 encontró alguna (FR-054; plan 2.3)
+- [ ] T040 [US7] Las reglas de una sola página a la hoja de su página, si T036 encontró alguna (FR-054; plan 2.3). Sin reglas de una sola página (T036): se cierra sin commit
 - [ ] T041 [US7] La evidencia de las huérfanas, la lista aprobada por K y su borrado de `frontend/styles.css` y de la hoja del shell, si la lista no está vacía; el control de borrado (FR-055; SC-005; plan 3.1; quickstart-f10c §3.4, §3.5 c)
 - [ ] T042 [US7] Los tokens con los nombres del `@theme` de Tailwind v4 en el `:root` y el bloque de Go de `frontend/styles.css`, con los alias de hoy, y su uso en `frontend/styles.css` y `frontend/src/app/shell/shell.css`; el multiconjunto resuelto igual, el barrido en 0 con 61 tokens nuevos y el control de los alias (decisión del usuario del 2026-10-28; FR-054; SC-005; plan 3.2; quickstart-f10c §3.5 d, §3.6, §3.7)
 

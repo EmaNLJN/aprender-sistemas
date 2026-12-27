@@ -28,7 +28,27 @@ Medida en `master` (`431c9d90`):
 
 ## Línea base de la implementación
 
-La escribe T036 con los valores de quickstart-f10c.md §1 y la evidencia de §3.4. Hasta entonces, valen la proyección de R3 y los supuestos de R11.
+La base es F10b entera más la administración como ruta. Lo que difiere de la proyección:
+
+- **El dist:** el CSS viaja en su propia hoja desde C4, así que la medida es el *boot size* de `qa/build-check.ts`: 1 428 612 en la base, 1 428 755 con la mudanza (+143) y 1 432 238 con los tokens (+3 626).
+- **Las pruebas de la base:** 3 296 de Vitest en 263 archivos y 29 avisos de lint (0 errores).
+- **Las hojas:** `main.tsx` importa 18; la del shell entra segunda en `SHEETS` de `main-entry.spec.ts`.
+- **Reglas nuevas del shell:** las de `.content-copy-notice` (7 selectores) se mudaron con las demás y usan el contenedor y los márgenes del armado: el codemod aplica 25 entradas, no 21.
+- **La grilla:** 102 estados por 15 capturas (1 530), con el doble de la API de los E2E. Suma las páginas con progreso en los dos idiomas, la cuenta y sus diálogos, la administración, el ingreso y los enlaces, los avisos de sincronización, los diálogos de otra cuenta, la compuerta, «Cargando el taller…», el aviso de la copia y los estados de puntero y foco. Además del estilo computado compara la captura de pantalla completa de cada estado.
+
+**La evidencia** (194 selectores de las dos hojas): 95 `shell`, 49 `base`, 48 `global`, 2 `token`, **0 `single:<página>`** y **0 `orphan`**. Ninguna regla se borró ni pasó a una hoja de página. La cobertura de Chromium marca sin uso `select:focus-visible`, `textarea:focus-visible` y `main:focus`, que la grilla sí encuentra en el DOM.
+
+**Las comparaciones:**
+
+| Comparación | Multiconjunto | Estilo computado |
+| --- | --- | --- |
+| La base contra sí misma | — | 0 diferencias |
+| La mudanza | 4 598 tuplas, 0 y 0 | 0 diferencias |
+| Los tokens | resuelto: 4 582 tuplas, 0 y 0 | 0 diferencias, 61 propiedades nuevas |
+
+Las capturas de pantalla de los diálogos con fondo desenfocado varían entre corridas de la base; cada captura de la rama coincide píxel por píxel con alguna corrida de la base.
+
+**Los controles:** el orden cambiado a propósito da 358 diferencias, sólo a 590 y 375 px; sin `#toast.visible`, 5, sólo en el estado del toast; sin los alias de Go, 3 216, sólo en la campaña en Go; y sin `styles.css`, las siete E2E de `shell-style.spec.ts` fallan.
 
 ## R1. Dónde viven los archivos de F10c y cómo se numeran sus tareas
 
