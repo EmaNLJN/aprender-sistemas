@@ -11,7 +11,7 @@ tests:
     label: Entra un siete
     expression: eco(7) == 7
     why: Lo que sale es igual a lo que entró.
-    failure: Si sale 0, la función todavía no usa lo que recibe.
+    failure: La función tiene que entregar el mismo número que recibió.
   - id: t2
     label: Entra un número bajo cero
     expression: eco(-3) == -3

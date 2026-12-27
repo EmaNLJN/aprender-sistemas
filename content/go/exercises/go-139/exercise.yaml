@@ -11,7 +11,7 @@ tests:
     label: Se mira un nueve
     expression: Espejo(9) == 9
     why: Lo que sale es igual a lo que entró.
-    failure: Si sale 0, la función todavía no usa lo que recibe.
+    failure: La función tiene que entregar el mismo número que recibió.
   - id: t2
     label: Se mira un número bajo cero
     expression: Espejo(-4) == -4

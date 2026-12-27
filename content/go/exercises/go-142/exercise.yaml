@@ -11,7 +11,7 @@ tests:
     label: Un maratón
     expression: Falta(42, 30) == 12
     why: De 42 a 30 hay 12 de diferencia.
-    failure: Si da -12, la resta está al revés.
+    failure: A la meta se le resta lo recorrido, en ese orden.
   - id: t2
     label: En la llegada
     expression: Falta(10, 10) == 0
@@ -28,7 +28,7 @@ hints:
   - La línea completa es return meta - recorrido.
 review:
   success: 'Ya leés una firma completa: el nombre, los datos que pide con sus tipos y lo que entrega.'
-  pitfall: Si el resultado tiene el número correcto pero negativo, los dos datos están invertidos.
+  pitfall: 'En una resta el orden importa: al revés, lo que falta sale negativo.'
 transfer: ¿Cuál de las tres pruebas no descubriría a alguien que escribió la resta al revés? Pensá por qué conviene tener varias.
 prediction:
   question: Con la función bien escrita, ¿qué entrega Falta(30, 42)?

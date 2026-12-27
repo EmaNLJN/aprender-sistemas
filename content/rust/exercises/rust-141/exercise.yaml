@@ -1,6 +1,6 @@
 title: La cuenta entre comillas
 kind: reparar
-intro: 'Esta función no compila. El compilador es el programa que revisa tu código antes de ejecutarlo: encontró algo que no cierra y se detuvo ahí. Su mensaje está en inglés, pero siempre dice dónde mirar y qué esperaba.'
+intro: 'Esta función no compila. El compilador es el programa que revisa tu código antes de ejecutarlo: encontró algo que no cierra y se detuvo ahí. Su mensaje está en inglés, pero siempre dice dónde mirar y qué pasó.'
 why: 'Acá dice expected `i32`, found `&str`: esperaba un número entero y encontró un texto. Todo lo que va entre comillas es texto, aunque parezca una cuenta. La firma promete un número, y un texto no cumple esa promesa.'
 objective: Cada micro tiene 40 asientos. Repará la función para que entregue cuántos asientos hay en total.
 instructions:
@@ -29,7 +29,7 @@ hints:
   - 'Sacá las dos comillas y dejá la cuenta: micros * 40.'
 review:
   success: Leíste un error del compilador y lo usaste para encontrar el problema. Rust te avisó antes de ejecutar nada.
-  pitfall: Cambiar la firma para que prometa un texto también haría callar ese error, pero la función ya no entregaría un número.
+  pitfall: 'Cambiar la firma no lo arregla: las pruebas comparan el resultado con un número, y un texto no se puede comparar con 40.'
 transfer: Rompé a propósito otra función de esta etapa, poniendo su resultado entre comillas. ¿El mensaje dice lo mismo?
 prediction:
   question: ¿Qué es "2 + 2", escrito así, con las comillas?
