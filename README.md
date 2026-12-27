@@ -1,8 +1,8 @@
 # Taller · Rust y Go
 
-Una guía y laboratorio en español para aprender construyendo: **284 ejercicios originales, 142 de Rust y 142 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
+Una guía y laboratorio en español para aprender construyendo: **294 ejercicios originales, 147 de Rust y 147 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
 
-Los 50 núcleos de Sistemas forman parte de los 284 ejercicios. Cada lenguaje tiene 5 ejercicios de Esenciales, para quien nunca programó, 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
+Los 50 núcleos de Sistemas forman parte de los 294 ejercicios. Cada lenguaje tiene 10 ejercicios de Esenciales, para quien nunca programó, 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
 
 ## Levantar con Docker
 
@@ -130,7 +130,7 @@ La selección, las fuentes de gráficos/juegos y los límites de las consultas e
 
 ## Campaña: aprender como una expedición
 
-Cada lenguaje tiene cuatro mundos y 24 misiones: 12 ejercicios existentes elegidos como entrenamiento y 12 desafíos nuevos. Son **48 misiones de campaña en total**, que forman parte de los 284 ejercicios; no se suman como otros 48 ejercicios distintos.
+Cada lenguaje tiene cuatro mundos y 24 misiones: 12 ejercicios existentes elegidos como entrenamiento y 12 desafíos nuevos. Son **48 misiones de campaña en total**, que forman parte de los 294 ejercicios; no se suman como otros 48 ejercicios distintos.
 
 | Nivel | Rust | Go |
 | --- | --- | --- |
@@ -169,7 +169,7 @@ El revisor combina diagnósticos del compilador, pruebas y explicaciones prepara
 
 | Nivel | Rust | Go |
 | --- | --- | --- |
-| Esenciales | Leer un ejercicio: la firma, un parámetro, la última expresión, un error de tipos y dos datos en orden | Leer un ejercicio: la firma, un parámetro, `return`, un error de variable sin usar y dos datos en orden |
+| Esenciales | Leer un ejercicio: la firma, un parámetro, la última expresión, un error de tipos y dos datos en orden. Valores y tipos: textos, `let`, `let mut`, decimales y la conversión con `as` | Leer un ejercicio: la firma, un parámetro, `return`, un error de variable sin usar y dos datos en orden. Valores y tipos: `string` y `len`, variables que cambian, decimales y las conversiones `int` y `float64` |
 | Inicial | Expresiones, tipos, control, funciones, ownership, préstamos, texto y slices | Tipos, conversiones, funciones, control, arrays, slices, maps, texto y Unicode |
 | Intermedio | Structs, enums, patrones, Option/Result, colecciones, iteradores y traits | Structs, punteros, errores, interfaces, method sets, defer, panic y recursos |
 | Avanzado | Genéricos, lifetimes, threads/canales/Arc/Mutex, KV, Box/Rc/RefCell/Weak, dispatch y tipos asociados | Goroutines/canales, KV, genéricos/restricciones, punteros, métodos y composición |
@@ -247,7 +247,7 @@ npm run build
 
 Prettier formatea todo el código propio (`npm run format`). Para que `git blame` omita los commits que sólo cambiaron formato, ejecutá una vez `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
-Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`. El currículo no va en el build: el arranque lo pide a la API, con la sesión, antes de evaluar las vistas. Los checks validan 142 ejercicios por lenguaje (5 de Esenciales, 100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
+Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`. El currículo no va en el build: el arranque lo pide a la API, con la sesión, antes de evaluar las vistas. Los checks validan 147 ejercicios por lenguaje (10 de Esenciales, 100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
 
 Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (la entrada, el arranque en `boot/`, la raíz en `root/`, el marco de la página en `shell/`, el router en `router/` y el armado de cada página en `routes/`), `frontend/src/shared/` (helpers comunes, el cliente de la API en `api/http`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/src/pages/lab/` (el laboratorio en React: mapa, editor, ejecución, revisión y exploradores) y `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`).
 
@@ -272,7 +272,7 @@ content/harness/                     rust.tpl y go.tpl, la plantilla del program
 
 Para agregar un ejercicio:
 
-1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (284 ejercicios, 142 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
+1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (294 ejercicios, 147 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
 2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)).
 3. Creá `content/<lenguaje>/exercises/<id>/` con tres archivos:
    - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios. En la sección `essentials`, el nivel lo fija la sección: ni la etapa ni el ejercicio lo declaran;

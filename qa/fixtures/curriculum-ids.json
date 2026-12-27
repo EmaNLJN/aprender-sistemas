@@ -1135,6 +1135,46 @@
     "go-142": {
       "language": "go",
       "title": "Cuánto falta para la meta"
+    },
+    "rust-143": {
+      "language": "rust",
+      "title": "Una patente no es un número"
+    },
+    "rust-144": {
+      "language": "rust",
+      "title": "La alcancía, paso a paso"
+    },
+    "rust-145": {
+      "language": "rust",
+      "title": "El colectivo sube y baja gente"
+    },
+    "rust-146": {
+      "language": "rust",
+      "title": "Medio kilo de pan"
+    },
+    "rust-147": {
+      "language": "rust",
+      "title": "Tres grados más que hoy"
+    },
+    "go-143": {
+      "language": "go",
+      "title": "Un cartel que se cobra por letra"
+    },
+    "go-144": {
+      "language": "go",
+      "title": "La caja de la feria"
+    },
+    "go-145": {
+      "language": "go",
+      "title": "La alfombra a medida"
+    },
+    "go-146": {
+      "language": "go",
+      "title": "Sólo las botellas llenas"
+    },
+    "go-147": {
+      "language": "go",
+      "title": "Los pasajes de todo el grupo"
     }
   },
   "worlds": {

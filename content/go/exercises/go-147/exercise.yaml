@@ -1,0 +1,44 @@
+title: Los pasajes de todo el grupo
+kind: reparar
+intro: Viajan cuatro personas y cada pasaje cuesta 2.5. La cantidad de personas es un int y el precio, un float64. Esta función los quiere multiplicar y no compila.
+why: 'Los dos son números, pero de tipos distintos, y Go no los mezcla en una cuenta: espera que decidas cuál convertir. El mensaje lo llama mismatched types, tipos que no coinciden.'
+objective: Repará la función para que entregue cuánto cuestan los pasajes de todo el grupo.
+instructions:
+  - Tocá «Ejecutar y revisar» sin cambiar nada y buscá en la salida del compilador los dos tipos que nombra. ¿Cuál es de personas y cuál de precio?
+  - Decidí cuál convertir. Pensá qué le pasaría a 2.5 si lo convirtieras a int.
+  - Convertí ese dato adentro de la cuenta. La firma y la última línea están bien.
+tests:
+  - id: t1
+    label: Cuatro personas
+    expression: Pasajes(4, 2.5) == 10.0
+    why: Cuatro veces 2.5 son 10.
+    failure: Convertí la cantidad de personas, no el precio.
+  - id: t2
+    label: No viaja nadie
+    expression: Pasajes(0, 2.5) == 0.0
+    why: Sin personas no hay nada que pagar.
+    failure: 'Sin personas no se paga nada: usá personas en la cuenta, no un número fijo.'
+  - id: t3
+    label: Un precio con más decimales
+    expression: Pasajes(3, 1.25) == 3.75
+    why: El precio conserva sus decimales.
+    failure: Usá precio tal como llegó. Si lo convertís a int, 1.25 pasa a ser 1.
+hints:
+  - 'Los dos números están bien: lo que no coincide es el tipo.'
+  - La cantidad de personas pasa a decimal sin perder nada. Al precio, en cambio, se le cortarían los decimales.
+  - La cuenta queda total := float64(personas) * precio.
+review:
+  success: Encontraste qué tipos chocaban y elegiste la conversión que no pierde nada.
+  pitfall: 'Convertir el resultado llega tarde: en float64(personas * precio), la cuenta de adentro sigue mezclando dos tipos y no compila.'
+transfer: Si los grupos de más de 10 personas pagaran menos, ¿qué tendría que preguntarse el programa antes de hacer la cuenta?
+prediction:
+  question: Si autos es un int, ¿qué hace float64(autos)?
+  options:
+    - Convierte a autos en un float64 para siempre
+    - Entrega un valor nuevo, de tipo float64
+    - Redondea la cantidad de autos
+  answer: 1
+  explanation: autos sigue siendo un int. La conversión entrega otro valor, que se usa en la cuenta.
+sources:
+  - title: A Tour of Go · Conversiones
+    url: https://go.dev/tour/basics/13

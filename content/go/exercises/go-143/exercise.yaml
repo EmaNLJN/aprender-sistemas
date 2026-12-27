@@ -1,0 +1,43 @@
+title: Un cartel que se cobra por letra
+intro: 'Quien pinta carteles cobra por letra, y también cobra los espacios. El dato que llega es un texto: en Go, los textos van entre comillas dobles y su tipo es string.'
+why: 'len es una función que ya viene con Go: recibe un texto y entrega cuánto mide, como un número entero. No hace falta escribirla, alcanza con llamarla.'
+objective: Recibí el texto de un cartel y entregá cuánto mide, con los espacios incluidos. Los carteles de las pruebas no llevan tildes ni eñes.
+instructions:
+  - 'Leé la firma: entra un string y sale un int.'
+  - Cambiá el 0 por una llamada a len con el dato que recibiste.
+  - Antes de ejecutar, contá a mano la segunda prueba. ¿Contaste el espacio?
+tests:
+  - id: t1
+    label: Una sola palabra
+    expression: Letras("PAN") == 3
+    why: Tres letras, tres lugares.
+    failure: Entregá lo que mide el texto que llegó, no un número fijo.
+  - id: t2
+    label: Dos palabras
+    expression: Letras("PAN CASERO") == 10
+    why: Nueve letras y un espacio son diez.
+    failure: 'Medí el texto que llegó, entero: el espacio también se cobra.'
+  - id: t3
+    label: Un cartel en blanco
+    expression: Letras("") == 0
+    why: Dos comillas sin nada adentro son un texto vacío, que mide cero.
+    failure: No sumes nada a lo que entrega len.
+hints:
+  - 'No hace falta contar letra por letra: Go ya trae una función que lo hace.'
+  - Una función se llama con su nombre y el dato entre paréntesis, como en Espejo(9).
+  - La línea completa es return len(cartel).
+review:
+  success: Usaste un tipo nuevo, string, y una función que no escribiste vos.
+  pitfall: 'Lo que va entre comillas se mide tal cual: len("hola") da siempre 4, sin importar qué cartel llegó.'
+transfer: 'En «Inventá tu propio caso», escribí Letras("CAFÉ") == 4 y ejecutá. ¿Pasa? Anotá qué viste: en Inicial está la explicación.'
+prediction:
+  question: ¿Qué entrega len("42")?
+  options:
+    - '42'
+    - '2'
+    - No compila, porque 42 es un número
+  answer: 1
+  explanation: Entre comillas, "42" es un texto de dos caracteres. len dice cuánto mide; no le importa qué dice.
+sources:
+  - title: Especificación de Go · Longitud
+    url: https://go.dev/ref/spec#Length_and_capacity

@@ -1,0 +1,40 @@
+title: Una patente no es un número
+intro: 'La patente de un auto tiene números, pero nadie suma dos patentes: es un texto. En Rust, los textos van entre comillas dobles.'
+why: "El tipo de un texto escrito en el programa es &'static str. Por ahora leelo entero, como si fuera una sola palabra que dice «texto»: más adelante vas a ver qué significa cada parte."
+objective: Hacé que patente() entregue el texto AB 123 CD, con sus dos espacios.
+instructions:
+  - 'Leé la firma: no recibe ningún dato y entrega un texto.'
+  - Reemplazá la línea de todo!(…) por el texto entre comillas dobles, sin punto y coma.
+  - 'Mirá la segunda prueba: .len() entrega cuánto mide un texto, contando los espacios.'
+tests:
+  - id: t1
+    label: Tal como en la chapa
+    expression: patente() == "AB 123 CD"
+    why: 'Dos textos son iguales si coinciden en todo: letras, mayúsculas, números y espacios.'
+    failure: Escribí AB 123 CD entre comillas, en mayúsculas y con un espacio entre cada parte.
+  - id: t2
+    label: Mide nueve
+    expression: patente().len() == 9
+    why: Cuatro letras, tres números y dos espacios son nueve.
+    failure: Revisá que no falte ni sobre un espacio.
+  - id: t3
+    label: Dos chapas
+    expression: patente().len() + patente().len() == 18
+    why: 'Cada auto lleva dos chapas. Lo que entrega .len() es un número: se puede sumar.'
+    failure: 'Cada chapa tiene que medir nueve: revisá los espacios.'
+hints:
+  - 'La función no calcula nada: siempre entrega el mismo texto.'
+  - Las comillas dobles le dicen a Rust dónde empieza y dónde termina el texto.
+  - Borrá la línea de todo!(…) y escribí "AB 123 CD" en su lugar.
+review:
+  success: Entregaste un texto. Igual que con los números, la firma dice de qué tipo es el resultado.
+  pitfall: 'Las comillas simples no sirven para esto: en Rust encierran un solo carácter.'
+transfer: ¿Qué usarías para un código postal como 1406, un número o un texto? ¿Y para la cantidad de autos de una cuadra? Pensá con cuál de los dos harías cuentas.
+prediction:
+  question: ¿Cuál de estos valores es un texto?
+  options:
+    - '42'
+    - '"42"'
+    - 4 + 2
+  answer: 1
+  explanation: Las comillas hacen la diferencia. 42 es un número y 4 + 2, una cuenta que da un número; "42" son dos caracteres, y no se puede sumar como si fuera un número.

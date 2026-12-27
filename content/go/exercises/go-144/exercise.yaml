@@ -1,0 +1,43 @@
+title: La caja de la feria
+intro: 'A veces un valor cambia mientras el programa avanza. var caja int = 100 crea una variable: un lugar con nombre, tipo y un primer valor. Es lo mismo que caja := 100, donde el tipo lo deduce Go.'
+why: 'Para darle otro valor se usa un solo =. puntos = puntos + 5 no es una igualdad de matemática: Go calcula lo de la derecha con el valor que había y guarda el resultado en el mismo lugar.'
+objective: Un puesto abre con 100 pesos en la caja. Sumá lo que entró por ventas, restá los gastos y entregá cuánto queda.
+instructions:
+  - Entre las dos líneas del cuerpo, agregá un paso que le sume las ventas a la caja.
+  - Agregá otro paso que le reste los gastos.
+  - 'Dejá return caja al final: return termina la función, y con los pasos debajo el programa no compila.'
+tests:
+  - id: t1
+    label: Un día común
+    expression: Caja(50, 30) == 120
+    why: 100 más 50 son 150, y menos 30, 120.
+    failure: Sumá las ventas y restá los gastos, sin perder los 100 del principio.
+  - id: t2
+    label: Un día de lluvia
+    expression: Caja(0, 0) == 100
+    why: Sin ventas ni gastos, queda lo mismo que al abrir.
+    failure: Partí de los 100 que ya tiene caja y usá los dos datos, no números fijos.
+  - id: t3
+    label: Se gastó todo
+    expression: Caja(200, 300) == 0
+    why: Había 300 y se gastaron 300.
+    failure: Usá los dos datos, no números fijos.
+hints:
+  - 'Son dos movimientos: primero entra plata y después sale.'
+  - 'Cada movimiento tiene la misma forma: caja = caja, un signo y el dato.'
+  - Las dos líneas son caja = caja + ventas y caja = caja - gastos.
+review:
+  success: Seguiste un valor que cambia paso a paso. Así se arma cualquier total.
+  pitfall: Para cambiar el valor de caja no sirve :=, que crea un nombre nuevo. Como caja ya existe, no compila.
+transfer: 'Agregá un tercer movimiento: al cerrar, se apartan 20 pesos para el otro día. ¿Tiene que cambiar la firma?'
+prediction:
+  question: n vale 4. Después de n = n + n, ¿cuánto vale n?
+  options:
+    - '4'
+    - '8'
+    - '16'
+  answer: 1
+  explanation: 'La derecha se calcula con el valor que había: 4 + 4. Ese 8 reemplaza al 4.'
+sources:
+  - title: A Tour of Go · Variables con un primer valor
+    url: https://go.dev/tour/basics/9

@@ -1,0 +1,43 @@
+title: Sólo las botellas llenas
+intro: Con 3.9 litros de jugo llenás 3 botellas de un litro, y la cuarta queda a medias. Las botellas se cuentan con un int, pero los litros llegan como float64.
+why: 'Go no cambia por su cuenta el tipo de un dato. Para convertirlo, se escribe el tipo y el dato entre paréntesis, como si fuera una función. Al pasar a int, los decimales se cortan: no se redondea.'
+objective: Recibí cuántos litros hay y entregá cuántas botellas de un litro se llenan del todo.
+instructions:
+  - 'Leé la firma: entra un float64 y sale un int.'
+  - Cambiá el 0 por la conversión de litros a int.
+  - 'Mirá la primera prueba. 3.9 está muy cerca de 4: ¿por qué el resultado es 3?'
+tests:
+  - id: t1
+    label: Casi cuatro
+    expression: Llenas(3.9) == 3
+    why: A la cuarta botella le falta un poco.
+    failure: Convertí los litros a int. No hace falta redondear.
+  - id: t2
+    label: Medio litro
+    expression: Llenas(0.5) == 0
+    why: No alcanza para llenar ninguna.
+    failure: 'Convertí los litros que llegaron: ni un número fijo ni una botella de más.'
+  - id: t3
+    label: Justo doce
+    expression: Llenas(12.0) == 12
+    why: Si no hay decimales, no se corta nada.
+    failure: Usá litros en la conversión, no un número fijo.
+hints:
+  - Lo que viene después del punto es la botella que quedó a medias.
+  - La conversión se escribe con el nombre del tipo y el dato entre paréntesis.
+  - La línea completa es return int(litros).
+review:
+  success: Convertiste un tipo en otro a propósito, sabiendo qué se pierde.
+  pitfall: 'return litros, sin convertir, no compila: la firma promete un int y litros es un float64.'
+transfer: Cada botella llena se vende a 4 pesos. Escribí la cuenta de cuánta plata entra y decidí si convertís antes o después de multiplicar.
+prediction:
+  question: Si metros vale 7.9, ¿qué entrega int(metros)?
+  options:
+    - '7'
+    - '7.9'
+    - '8'
+  answer: 0
+  explanation: Al convertir a int se cortan los decimales, aunque falte poco para el número siguiente.
+sources:
+  - title: A Tour of Go · Conversiones
+    url: https://go.dev/tour/basics/13

@@ -1,0 +1,44 @@
+title: El colectivo sube y baja gente
+kind: reparar
+intro: 'Esta función quiere que un valor cambie: abordo empieza en 10, crece con los que suben y se achica con los que bajan. No compila, porque un nombre creado con let queda fijo.'
+why: 'abordo = abordo + suben; no es una igualdad de matemática: calcula lo de la derecha y lo guarda en abordo. Rust lo permite sólo si avisaste, al crearlo, que ese valor iba a cambiar. El aviso es mut, de mutable.'
+objective: El colectivo sale de la terminal con 10 pasajeros. Repará la función para que entregue cuántos quedan después de una parada.
+instructions:
+  - Tocá «Ejecutar y revisar» sin cambiar nada y abrí la salida del compilador. Hay dos errores, uno por cada línea que le da otro valor a abordo.
+  - 'Leé el primero: cannot assign twice to immutable variable quiere decir que no se le puede dar un segundo valor a algo que no cambia. ¿Dónde dice que se creó abordo?'
+  - 'Los dos errores tienen la misma causa: alcanza con un solo arreglo, en la línea del let. Las cuentas están bien.'
+tests:
+  - id: t1
+    label: Una parada común
+    expression: pasajeros(5, 3) == 12
+    why: 10 más 5 son 15, y menos 3, 12.
+    failure: 'Dejá las dos cuentas como estaban: se suman los que suben y se restan los que bajan.'
+  - id: t2
+    label: No sube ni baja nadie
+    expression: pasajeros(0, 0) == 10
+    why: Siguen los 10 de la terminal.
+    failure: El primer valor de abordo tiene que seguir siendo 10.
+  - id: t3
+    label: Se vacía
+    expression: pasajeros(8, 18) == 0
+    why: Eran 18 y bajaron los 18.
+    failure: 'Usá los dos datos: primero la suma y después la resta.'
+hints:
+  - El problema no está en las cuentas, sino en cómo se creó abordo.
+  - El aviso de que un valor va a cambiar es una palabra corta que va después de let.
+  - La primera línea queda let mut abordo = 10;
+review:
+  success: Leíste dos errores que tenían una sola causa y los resolviste con un solo cambio.
+  pitfall: 'Poner mut en todos los let por las dudas también compila, pero el aviso pierde sentido: usalo sólo en lo que cambia.'
+transfer: Escribí la misma función sin mut, con un let y un nombre nuevo para cada paso. ¿Cuál te resulta más fácil de leer?
+prediction:
+  question: Si puntos es mut y vale 3, ¿cuánto vale después de puntos = puntos + 2;?
+  options:
+    - '3'
+    - '5'
+    - 'No tiene sentido: nada es igual a sí mismo más 2'
+  answer: 1
+  explanation: 'Primero se calcula la derecha con el valor que había: 3 + 2. Después, ese 5 reemplaza al 3. Un solo = guarda; para preguntar si dos cosas son iguales van dos.'
+sources:
+  - title: The Rust Book · Variables y mutabilidad
+    url: https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html
