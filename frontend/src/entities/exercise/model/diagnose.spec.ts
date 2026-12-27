@@ -65,6 +65,35 @@ describe('diagnose', () => {
     });
   });
 
+  it.each([
+    [
+      'rust',
+      'error[E0317]: `if` may be missing an `else` clause\n  |     ^ expected `i32`, found `()`',
+      'A este if le falta el otro camino: si la condición da false, no entrega ningún valor.',
+      'Agregá un else que entregue un valor del mismo tipo.',
+    ],
+    [
+      'rust',
+      'error[E0004]: non-exhaustive patterns: `4_i32..=i32::MAX` not covered',
+      'Este match no cubre todos los valores posibles.',
+      'Agregá un caso para los que faltan, o uno con guion bajo, que vale por cualquier otro.',
+    ],
+    [
+      'go',
+      './prog.go:8:8: non-boolean condition in if statement',
+      'La condición de un if tiene que ser un bool, una respuesta de sí o no.',
+      'Cambiala por una comparación que dé true o false.',
+    ],
+    [
+      'go',
+      './prog.go:16:1: missing return',
+      'Hay un camino por el que la función llega al final sin entregar nada.',
+      'Revisá cada camino, también el que se toma cuando no se cumple ninguna condición.',
+    ],
+  ] as const)('%s: a decision without an answer, %s', (language, stderr, explanation, action) => {
+    expect(diagnose(stderr, language)).toEqual({ explanation, action });
+  });
+
   it('Rust: a sum with something that is not a number keeps the explanation of traits', () => {
     expect(diagnose('error[E0277]: cannot add `&str` to `i32`', 'rust').explanation).toMatch(
       /^La operación necesita un comportamiento/,

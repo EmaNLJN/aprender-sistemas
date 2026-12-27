@@ -30,6 +30,16 @@ const RUST_RULES: readonly DiagnosisRule[] = [
     'Revisá si necesitás let mut, una referencia &mut o simplemente calcular un valor nuevo.',
   ],
   [
+    /E0317/,
+    'A este if le falta el otro camino: si la condición da false, no entrega ningún valor.',
+    'Agregá un else que entregue un valor del mismo tipo.',
+  ],
+  [
+    /E0004/,
+    'Este match no cubre todos los valores posibles.',
+    'Agregá un caso para los que faltan, o uno con guion bajo, que vale por cualquier otro.',
+  ],
+  [
     /E0308|mismatched types/,
     'La expresión devuelve un tipo distinto del que promete su contexto. Un punto y coma también puede convertir el resultado de un bloque en ().',
     'Compará los tipos “expected” y “found”. Revisá la última expresión, los brazos de match y los valores devueltos.',
@@ -71,6 +81,16 @@ const GO_RULES: readonly DiagnosisRule[] = [
     /cannot use|mismatched types|invalid operation/,
     'Los tipos de esta operación no son compatibles. Go no convierte automáticamente todos los tipos aunque sus representaciones se parezcan.',
     'Compará el tipo recibido con el que espera la función u operador. Convertí explícitamente solo si preserva el significado.',
+  ],
+  [
+    /non-boolean condition in if/,
+    'La condición de un if tiene que ser un bool, una respuesta de sí o no.',
+    'Cambiala por una comparación que dé true o false.',
+  ],
+  [
+    /missing return/,
+    'Hay un camino por el que la función llega al final sin entregar nada.',
+    'Revisá cada camino, también el que se toma cuando no se cumple ninguna condición.',
   ],
   [
     /undefined:/,
