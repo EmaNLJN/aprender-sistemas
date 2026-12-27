@@ -12,7 +12,9 @@ import { replicatedStorage } from './replicated-storage.fixture';
 import { areasWith, exerciseRowFactory, photoFactory } from './server-rows.factory';
 import { connectTo, createSyncServer } from './sync-server.fixture';
 
-const SEEDS = 200;
+// 200 sequences, in groups so that each one is far from its time limit.
+const FIRST_SEEDS = [1, 51, 101, 151] as const;
+const SEEDS_PER_GROUP = 50;
 const STEPS = 30;
 const EXERCISES = ['rust-01', 'rust-02'] as const;
 
@@ -112,13 +114,18 @@ async function run(seed: number): Promise<string[]> {
 }
 
 describe('tabs that write the queue at the same time', () => {
-  it(`lose nothing that was typed (${SEEDS} sequences)`, async () => {
-    const lost: string[] = [];
-    for (let seed = 1; seed <= SEEDS && lost.length < 3; seed += 1) {
-      for (const problem of await run(seed)) lost.push(`seed ${seed} ${problem}`);
-    }
-    expect(lost).toEqual([]);
-  }, 120_000);
+  it.each(FIRST_SEEDS)(
+    `lose nothing that was typed (${SEEDS_PER_GROUP} sequences from seed %i)`,
+    async (firstSeed) => {
+      const lost: string[] = [];
+      const end = firstSeed + SEEDS_PER_GROUP;
+      for (let seed = firstSeed; seed < end && lost.length < 3; seed += 1) {
+        for (const problem of await run(seed)) lost.push(`seed ${seed} ${problem}`);
+      }
+      expect(lost).toEqual([]);
+    },
+    120_000,
+  );
 });
 
 // The case the sequences above found in the browser: the other tab settles what it sent from a view
