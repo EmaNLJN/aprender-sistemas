@@ -89,6 +89,18 @@ it('orders every catalog by its chain and shows a new catalog without code', fun
         ]));
 });
 
+it('filters by the Essentials level, which only exercises have', function () {
+    DB::table('exercises')->where('id', 'ess-rust-01')->update(['level' => 'essentials']);
+
+    $data = $this->browser->get('/api/admin/stats/exercises?level=essentials')->assertOk()->json('data');
+
+    expect($data['catalogs'])->toBe([
+        ['catalog' => 'essentials', 'language' => 'rust', 'level' => 'essentials', 'activeExercises' => 1, 'studentsStarted' => 0, 'studentsSolved' => 0, 'solvedMedian' => null],
+    ])->and($data['exercises'])->toBe([exerciseStats('ess-rust-01', 'essentials', 'rust', 'essentials')])
+        ->and($data['worlds'])->toBe([])
+        ->and($data['workshops'])->toBe([]);
+});
+
 it('applies the period to the attempts and not to the current state', function () {
     $response = $this->browser->get('/api/admin/stats/exercises?catalog=lab&language=rust&from=2026-10-12&to=2026-10-20')->assertOk();
 
