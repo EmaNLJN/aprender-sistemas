@@ -7,6 +7,7 @@ import {
   interleaveCores,
   loadLanguage,
 } from '../tools/content/exercises.ts';
+import { loadCurriculum } from '../tools/content/load-curriculum.ts';
 import { fixture, scenarios, throwsContent } from './lib/content-fixtures.ts';
 
 const EXERCISE = `title: Sumar
@@ -80,6 +81,9 @@ function essentialsStage(topicId: string, ids: string[], extra = ''): string {
   return `  - topicId: ${topicId}
     topic: Tema ${topicId}
     minutes: 6
+    sources:
+      - title: Libro · ${topicId}
+        url: https://example.org/${topicId}
 ${extra}    exercises:
 ${ids.map((id) => `      - ${id}`).join('\n')}
 `;
@@ -719,6 +723,13 @@ test('essentials: an ID of the section cannot repeat one of the other language',
   throwsContent(
     () => expectDistinctIds(rust, go),
     'content/go/manifest.yaml: el ID rust-138 también está en content/rust/',
+  );
+});
+
+test('essentials: the whole curriculum is rejected without the section', () => {
+  throwsContent(
+    () => loadCurriculum(coresFixture()),
+    'content/rust/manifest.yaml: falta la sección essentials: Esenciales necesita al menos una etapa en cada lenguaje',
   );
 });
 

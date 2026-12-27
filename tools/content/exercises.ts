@@ -1,4 +1,4 @@
-import { LEVEL_IDS } from '../../frontend/src/shared/config/levels.ts';
+import { ESSENTIALS_LEVEL, LEVEL_IDS } from '../../frontend/src/shared/config/levels.ts';
 import { expectOnlyEntries, expectSameIds, listDirectories, listFiles } from './catalog-files.ts';
 import {
   EXERCISE_KEY_ORDER,
@@ -32,6 +32,7 @@ export interface LanguageExercises {
   lab: JsonRecord[];
   quests: JsonRecord[];
   cores: Record<SystemsDomain, JsonRecord[]>;
+  essentials: JsonRecord[];
 }
 
 const DEFAULT_KEYS = [
@@ -53,6 +54,9 @@ const DERIVED_KEYS: Record<string, string> = {
 };
 const QUEST_DERIVED_KEYS: Record<string, string> = {
   challengeType: 'lo fija la posición en el mundo de desafíos',
+};
+const ESSENTIALS_DERIVED_KEYS: Record<string, string> = {
+  level: 'lo fija la sección essentials',
 };
 const QUEST_ROLES = ['repair', 'kata', 'boss'];
 const VISUALS = [
@@ -150,6 +154,14 @@ const QUEST_STAGE_SPEC: Record<string, Check> = {
   bossMinutes: integer(1),
 };
 const QUEST_STAGE_OPTIONAL = ['imports', 'visual', 'sources'];
+const ESSENTIALS_STAGE_SPEC: Record<string, Check> = Object.fromEntries(
+  Object.entries(STAGE_SPEC).filter(([key]) => key !== 'level'),
+);
+const ESSENTIALS_STAGE_OPTIONAL = DEFAULT_KEYS.filter((key) => key !== 'level');
+const ESSENTIALS_CHECKS: Record<ExerciseKey, Check> = {
+  ...EXERCISE_CHECKS,
+  level: oneOf([ESSENTIALS_LEVEL]),
+};
 
 function stageList(spec: Record<string, Check>, optional: readonly string[]): Check {
   return listOf(recordOf(spec, optional), 1);
@@ -177,8 +189,9 @@ const MANIFEST_SPEC: Record<string, Check> = {
       SYSTEMS_DOMAINS.map((domain) => [domain, stageList(STAGE_SPEC, DEFAULT_KEYS)]),
     ),
   ),
+  essentials: stageList(ESSENTIALS_STAGE_SPEC, ESSENTIALS_STAGE_OPTIONAL),
 };
-const MANIFEST_OPTIONAL = ['quests', 'systems'];
+const MANIFEST_OPTIONAL = ['quests', 'systems', 'essentials'];
 
 interface Section {
   catalog: Catalog;
@@ -194,6 +207,7 @@ function sectionsOf(manifest: JsonRecord): Section[] {
       catalog: domain,
       stages: (systems[domain] ?? []) as JsonRecord[],
     })),
+    { catalog: 'essentials', stages: (manifest.essentials ?? []) as JsonRecord[] },
   ];
 }
 
@@ -249,9 +263,10 @@ function orderExercise(fields: JsonRecord, catalog: Catalog, place: Place): Json
       fail(child(place, key), `clave desconocida en ${catalog}`);
   }
   const exercise: JsonRecord = {};
+  const checks = catalog === 'essentials' ? ESSENTIALS_CHECKS : EXERCISE_CHECKS;
   for (const key of order) {
     if (Object.hasOwn(fields, key)) {
-      EXERCISE_CHECKS[key](fields[key], child(place, key));
+      checks[key](fields[key], child(place, key));
       exercise[key] = fields[key];
     } else if (!OPTIONAL_EXERCISE_KEYS[catalog].includes(key)) {
       fail(place, `falta la clave «${key}»`);
@@ -270,15 +285,19 @@ interface Slot {
   id: string;
 }
 
+function derivedKeysOf(catalog: Catalog): Record<string, string> {
+  if (catalog === 'quests') return { ...DERIVED_KEYS, ...QUEST_DERIVED_KEYS };
+  if (catalog === 'essentials') return { ...DERIVED_KEYS, ...ESSENTIALS_DERIVED_KEYS };
+  return DERIVED_KEYS;
+}
+
 function buildExercise(root: string, slot: Slot): JsonRecord {
   const folder = `content/${slot.language}/exercises/${slot.id}`;
   checkExerciseFiles(root, folder, slot.language);
   const file = `${folder}/exercise.yaml`;
   const place = filePlace(file);
   const own = expectRecord(readYamlFile(root, file), place);
-  const derived =
-    slot.catalog === 'quests' ? { ...DERIVED_KEYS, ...QUEST_DERIVED_KEYS } : DERIVED_KEYS;
-  for (const [key, reason] of Object.entries(derived)) {
+  for (const [key, reason] of Object.entries(derivedKeysOf(slot.catalog))) {
     if (Object.hasOwn(own, key)) fail(child(place, key), `no va en exercise.yaml: ${reason}`);
   }
   const fields: JsonRecord = {
@@ -286,6 +305,7 @@ function buildExercise(root: string, slot: Slot): JsonRecord {
     ...pickDefaults(slot.stage),
     ...(slot.catalog === 'quests' ? questDefaults(slot.stage, slot.position) : {}),
     ...own,
+    ...(slot.catalog === 'essentials' ? { level: ESSENTIALS_LEVEL } : {}),
     id: slot.id,
     language: slot.language,
     topicId: slot.stage.topicId,
@@ -323,11 +343,14 @@ export function loadLanguage(root: string, language: Language): LanguageExercise
     lab: [],
     quests: [],
     cores: { lowlevel: [], infra: [], play: [], pc: [] },
+    essentials: [],
   };
   let stageNumber = 0;
   for (const { catalog, stages } of sections) {
     const target =
-      catalog === 'lab' || catalog === 'quests' ? result[catalog] : result.cores[catalog];
+      catalog === 'lab' || catalog === 'quests' || catalog === 'essentials'
+        ? result[catalog]
+        : result.cores[catalog];
     for (const stage of stages) {
       stageNumber += 1;
       (stage.exercises as string[]).forEach((id, position) => {
@@ -346,6 +369,7 @@ function allExercises(exercises: LanguageExercises): JsonRecord[] {
     ...exercises.lab,
     ...exercises.quests,
     ...SYSTEMS_DOMAINS.flatMap((domain) => exercises.cores[domain]),
+    ...exercises.essentials,
   ];
 }
 
@@ -361,9 +385,14 @@ export function expectDistinctIds(rust: LanguageExercises, go: LanguageExercises
   }
 }
 
-export const expectEssentials: (exercises: LanguageExercises, language: Language) => void = () => {
-  throw new Error('not implemented');
-};
+export function expectEssentials(exercises: LanguageExercises, language: Language): void {
+  if (exercises.essentials.length === 0) {
+    fail(
+      filePlace(`content/${language}/manifest.yaml`),
+      'falta la sección essentials: Esenciales necesita al menos una etapa en cada lenguaje',
+    );
+  }
+}
 
 export function interleaveCores(
   rust: LanguageExercises,
