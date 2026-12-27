@@ -28,7 +28,7 @@ hints:
   - Escribí turno + 1, sin punto y coma.
 review:
   success: 'Escribiste una regla, no una respuesta: sirve también para los turnos que ninguna prueba mira.'
-  pitfall: 'turno + 1 no cambia el valor de turno: calcula un número nuevo.'
+  pitfall: 'Calcular no cambia el dato que llegó: la función entrega un número nuevo.'
 transfer: Escribí la función anterior, que entrega el turno previo. ¿Qué entrega para el turno 0? ¿Tiene sentido en una panadería?
 prediction:
   question: Si siguiente(5) entrega 6, ¿qué entrega siguiente(siguiente(5))?
