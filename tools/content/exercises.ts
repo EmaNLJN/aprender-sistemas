@@ -361,6 +361,10 @@ export function expectDistinctIds(rust: LanguageExercises, go: LanguageExercises
   }
 }
 
+export const expectEssentials: (exercises: LanguageExercises, language: Language) => void = () => {
+  throw new Error('not implemented');
+};
+
 export function interleaveCores(
   rust: LanguageExercises,
   go: LanguageExercises,
