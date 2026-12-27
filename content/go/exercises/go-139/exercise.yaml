@@ -1,0 +1,40 @@
+title: El espejo devuelve lo que ve
+intro: 'Casi todas las funciones necesitan un dato para trabajar. Va entre los paréntesis, con un nombre y un tipo. En func Espejo(numero int) int, numero es el nombre que usás adentro para hablar del dato que llegó.'
+why: 'Ese nombre se llama parámetro. Cuando alguien escribe Espejo(9), numero vale 9; cuando escribe Espejo(250), vale 250. La función se escribe una sola vez y sirve para los dos.'
+objective: Entregá exactamente el mismo número que recibís.
+instructions:
+  - 'Mirá el código inicial: compila, pero siempre entrega 0, sin importar qué recibió.'
+  - Cambiá ese 0 por el nombre del parámetro.
+  - Leé la primera prueba. En Espejo(9) == 9, el 9 de los paréntesis es lo que entra, y el otro, lo que tiene que salir.
+tests:
+  - id: t1
+    label: Se mira un nueve
+    expression: Espejo(9) == 9
+    why: Lo que sale es igual a lo que entró.
+    failure: Si sale 0, la función todavía no usa lo que recibe.
+  - id: t2
+    label: Se mira un número bajo cero
+    expression: Espejo(-4) == -4
+    why: Un int también puede ser negativo.
+    failure: Entregá el dato tal como llegó, con su signo.
+  - id: t3
+    label: Se mira un número más grande
+    expression: Espejo(250) == 250
+    why: La misma función sirve para cualquier número.
+    failure: Un número fijo acierta una sola prueba. Usá el parámetro.
+hints:
+  - 'El dato que llega ya tiene nombre: está entre los paréntesis de la firma.'
+  - Adentro de la función, escribir ese nombre es usar el valor que llegó.
+  - 'La línea completa es return numero.'
+review:
+  success: 'Separaste dos ideas: el nombre que la función usa por dentro y el valor que le pasa quien la llama.'
+  pitfall: Escribir return 9 hace pasar la primera prueba y ninguna otra. Por eso hay más de una.
+transfer: Cambiale el nombre al parámetro en los dos lugares donde aparece. ¿Tiene que cambiar algo quien escribe Espejo(9)?
+prediction:
+  question: Alguien escribe Espejo(25). ¿Cuánto vale numero adentro de la función?
+  options:
+    - '0'
+    - '25'
+    - Nada, hasta que la función termina
+  answer: 1
+  explanation: El valor que va entre los paréntesis al llamar se conoce adentro con el nombre del parámetro, mientras la función trabaja.

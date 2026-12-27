@@ -1,0 +1,44 @@
+title: La cuenta que nadie usó
+kind: reparar
+intro: 'Esta función no compila. El compilador es el programa que revisa tu código antes de ejecutarlo: encontró algo que no cierra y se detuvo ahí. Su mensaje está en inglés, pero siempre dice dónde mirar y qué pasó.'
+why: 'Acá dice declared and not used: total. La línea total := docenas * 12 hace una cuenta y le pone el nombre total, pero después nadie usa ese nombre. Go lo rechaza a propósito, porque casi siempre es un descuido.'
+objective: Cada docena tiene 12 huevos. Repará la función para que entregue cuántos huevos hay en total.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y, en la revisión, abrí «Ver la salida del compilador y del programa».'
+  - 'Buscá declared and not used, que quiere decir declarado y sin usar. Lo que sigue es el nombre que quedó suelto.'
+  - Hacé que la función entregue ese total. La cuenta y la firma están bien.
+tests:
+  - id: t1
+    label: Una docena
+    expression: Huevos(1) == 12
+    why: Una docena son 12.
+    failure: Entregá el resultado de la cuenta, no la cantidad de docenas.
+  - id: t2
+    label: La huevera vacía
+    expression: Huevos(0) == 0
+    why: Sin docenas no hay huevos.
+    failure: No sumes un número fijo al resultado.
+  - id: t3
+    label: Tres docenas
+    expression: Huevos(3) == 36
+    why: Tres veces 12 es 36.
+    failure: Dejá la multiplicación por 12 y entregá su resultado.
+hints:
+  - 'La cuenta está bien hecha: el problema es qué se entrega después.'
+  - Mirá qué nombre aparece en el mensaje y qué nombre aparece después de return.
+  - Cambiá return docenas por return total.
+review:
+  success: Leíste un error del compilador y lo usaste para encontrar el problema. Go te avisó antes de ejecutar nada.
+  pitfall: Borrar la línea de total también haría callar ese error, pero la función entregaría las docenas y no los huevos.
+transfer: Escribí la misma función en una sola línea, sin el nombre total. ¿Cuál de las dos te resulta más fácil de leer?
+prediction:
+  question: ¿Qué hace la línea total := docenas * 12?
+  options:
+    - Calcula el resultado y le pone el nombre total
+    - Pregunta si total es igual a docenas * 12
+    - Entrega el resultado a quien llamó a la función
+  answer: 0
+  explanation: ':= guarda un valor con un nombre nuevo. Para preguntar si dos cosas son iguales se usa ==, y para entregar el resultado, return.'
+sources:
+  - title: Preguntas frecuentes de Go · Variables e imports sin usar
+    url: https://go.dev/doc/faq#unused_variables_and_imports

@@ -1,0 +1,44 @@
+title: La cuenta entre comillas
+kind: reparar
+intro: 'Esta función no compila. El compilador es el programa que revisa tu código antes de ejecutarlo: encontró algo que no cierra y se detuvo ahí. Su mensaje está en inglés, pero siempre dice dónde mirar y qué esperaba.'
+why: 'Acá dice expected `i32`, found `&str`: esperaba un número entero y encontró un texto. Todo lo que va entre comillas es texto, aunque parezca una cuenta. La firma promete un número, y un texto no cumple esa promesa.'
+objective: Cada micro tiene 40 asientos. Repará la función para que entregue cuántos asientos hay en total.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y, en la revisión, abrí «Ver la salida del compilador y del programa».'
+  - 'Buscá la fila de ^^^^: señala el pedazo de código que no cierra. Al lado, expected es lo que esperaba, y found, lo que encontró.'
+  - Cambiá el cuerpo para que haga la cuenta en lugar de mostrarla escrita. La firma está bien.
+tests:
+  - id: t1
+    label: Un micro
+    expression: asientos(1) == 40
+    why: Un solo micro tiene 40 asientos.
+    failure: La cuenta tiene que multiplicar por 40.
+  - id: t2
+    label: Ningún micro
+    expression: asientos(0) == 0
+    why: Sin micros no hay asientos.
+    failure: No sumes un número fijo al resultado.
+  - id: t3
+    label: Tres micros
+    expression: asientos(3) == 120
+    why: Tres veces 40 es 120.
+    failure: Usá micros en la cuenta, no un número escrito a mano.
+hints:
+  - Las comillas convierten en texto todo lo que encierran.
+  - 'La cuenta ya está escrita: no hace falta inventar otra.'
+  - 'Sacá las dos comillas y dejá la cuenta: micros * 40.'
+review:
+  success: Leíste un error del compilador y lo usaste para encontrar el problema. Rust te avisó antes de ejecutar nada.
+  pitfall: Cambiar la firma para que prometa un texto también haría callar ese error, pero la función ya no entregaría un número.
+transfer: Rompé a propósito otra función de esta etapa, poniendo su resultado entre comillas. ¿El mensaje dice lo mismo?
+prediction:
+  question: ¿Qué es "2 + 2", escrito así, con las comillas?
+  options:
+    - El número 4
+    - Un texto de cinco caracteres
+    - Un error, porque una cuenta no lleva comillas
+  answer: 1
+  explanation: 'Las comillas guardan el texto tal como está, con sus espacios. Rust no hace la cuenta: para eso hay que escribirla sin comillas.'
+sources:
+  - title: Códigos de error de Rust · E0308
+    url: https://doc.rust-lang.org/error_codes/E0308.html

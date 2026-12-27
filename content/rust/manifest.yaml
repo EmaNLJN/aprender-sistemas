@@ -1,5 +1,5 @@
 # Etapas de Rust en orden. La etapa de un ejercicio es la posición de su etapa en este
-# archivo, contando las secciones en orden: lab, quests y systems. Los IDs son inmutables:
+# archivo, contando las secciones en orden: lab, quests, systems y, al final, essentials. Los IDs son inmutables:
 # indexan el progreso guardado. El orden sale de acá, nunca del número del ID.
 # Cada ejercicio toma `defaults`, después los valores de su etapa y encima su exercise.yaml.
 defaults:
@@ -389,3 +389,16 @@ systems:
       topic: Construí una PC de bolsillo
       exercises:
         - rust-137
+essentials:
+  - topicId: rust-essentials-reading
+    topic: Leer un ejercicio
+    minutes: 6
+    sources:
+      - title: The Rust Book · Funciones
+        url: https://doc.rust-lang.org/book/ch03-03-how-functions-work.html
+    exercises:
+      - rust-138
+      - rust-139
+      - rust-140
+      - rust-141
+      - rust-142
