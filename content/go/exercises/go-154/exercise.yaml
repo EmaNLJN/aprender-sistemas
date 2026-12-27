@@ -1,0 +1,43 @@
+title: El papel doblado
+intro: 'for tiene una forma más larga, con tres partes separadas por punto y coma: cómo empieza, hasta cuándo sigue y qué cambia en cada vuelta. for i := 0; i < 3; i++ da tres vueltas.'
+why: 'i := 0 crea el contador. i < 3 se pregunta antes de cada vuelta: si da false, el for termina. i++ le suma uno al contador después de cada vuelta; es lo mismo que i = i + 1.'
+objective: Una hoja sin doblar tiene una capa. Cada doblez duplica las capas. Entregá cuántas hay después de esos dobleces.
+instructions:
+  - Agregá un for de tres partes que dé una vuelta por doblez.
+  - 'Adentro, dale a capas un valor nuevo: el doble del que tenía.'
+  - 'Antes de ejecutar, seguí a mano tres dobleces: 1, 2, 4…'
+tests:
+  - id: t1
+    label: Un doblez
+    expression: Capas(1) == 2
+    why: De una capa se pasa a dos.
+    failure: En cada vuelta, capas tiene que pasar a valer el doble.
+  - id: t2
+    label: Seis dobleces
+    expression: Capas(6) == 64
+    why: '1, 2, 4, 8, 16, 32, 64: seis vueltas.'
+    failure: 'Hace falta una vuelta por doblez: revisá dónde empieza y hasta cuándo sigue el for.'
+  - id: t3
+    label: Sin doblar
+    expression: Capas(0) == 1
+    why: 'La condición da false desde el principio: no hay ninguna vuelta.'
+    failure: Sin dobleces queda la única capa del principio.
+hints:
+  - ¿Qué paso repetirías a mano para pasar de 1 a 2, de 2 a 4 y de 4 a 8?
+  - El contador empieza en 0 y sigue mientras sea menor que dobleces.
+  - La primera línea es for i := 0; i < dobleces; i++ { y adentro va capas = capas * 2
+review:
+  success: 'Armaste una repetición con sus tres partes: el comienzo, la condición y el cambio.'
+  pitfall: 'Con <= en lugar de <, el for da una vuelta de más: contar desde 0 hasta 3, con el 3 incluido, son cuatro vueltas.'
+transfer: Escribí la misma función con range. ¿Qué pasa con el contador, si no lo usás adentro?
+prediction:
+  question: ¿Cuántas vueltas da for i := 2; i < 6; i++ { … }?
+  options:
+    - '3'
+    - '4'
+    - '6'
+  answer: 1
+  explanation: 'i vale 2, 3, 4 y 5: cuatro vueltas. Con 6, la condición da false.'
+sources:
+  - title: A Tour of Go · for
+    url: https://go.dev/tour/flowcontrol/1

@@ -1,0 +1,43 @@
+title: Todos contra todos
+intro: 'Hay cuentas que repiten el mismo paso muchas veces. for repite lo que está entre sus llaves. for i := range 3 da tres vueltas, y en cada una i vale un número distinto: 0, 1 y 2.'
+why: Para juntar un total, se crea una variable en cero antes del for, y en cada vuelta se le suma algo. Como se creó afuera, conserva su valor de una vuelta a la otra.
+objective: En un torneo, los equipos se anotan de a uno, y cada uno juega un partido contra los que ya estaban. Entregá cuántos partidos hay en total.
+instructions:
+  - 'Pensá en los primeros: el que se anota primero juega 0 partidos, el segundo 1 y el tercero 2.'
+  - Agregá un for con range equipos, entre las dos líneas del cuerpo. Su número es la cantidad de equipos que ya estaban.
+  - En cada vuelta, sumale ese número al total.
+tests:
+  - id: t1
+    label: Dos equipos
+    expression: Partidos(2) == 1
+    why: El segundo juega contra el primero.
+    failure: Cada equipo juega contra los que ya estaban, sin contarse a sí mismo.
+  - id: t2
+    label: Cuatro equipos
+    expression: Partidos(4) == 6
+    why: 0 más 1 más 2 más 3 son 6.
+    failure: 'En cada vuelta se suma un número distinto: usá el del for.'
+  - id: t3
+    label: Un equipo solo
+    expression: Partidos(1) == 0
+    why: No hay contra quién jugar.
+    failure: Con un solo equipo, el total queda en cero.
+hints:
+  - 'Hacé la cuenta a mano para cuatro equipos: ¿qué números sumás?'
+  - El for empieza for rivales := range equipos {, y rivales vale 0, 1, 2…
+  - Adentro del for va total = total + rivales
+review:
+  success: Escribiste un paso una sola vez y lo repetiste para cada equipo.
+  pitfall: Si el return queda adentro del for, la función termina en la primera vuelta.
+transfer: ¿Cuántos partidos hay si cada par de equipos juega dos veces, ida y vuelta? ¿Dónde harías el cambio?
+prediction:
+  question: total empieza en 0. Después de for i := range 3 { total = total + i }, ¿cuánto vale?
+  options:
+    - '3'
+    - '6'
+    - '2'
+  answer: 0
+  explanation: Las vueltas usan 0, 1 y 2, y 0 + 1 + 2 son 3. El 3 no llega a usarse.
+sources:
+  - title: Especificación de Go · for con range
+    url: https://go.dev/ref/spec#For_range

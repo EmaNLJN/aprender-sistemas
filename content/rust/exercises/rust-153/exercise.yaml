@@ -1,0 +1,43 @@
+title: El rumor que se duplica
+intro: 'Hay cuentas que son el mismo paso muchas veces. for repite lo que está entre sus llaves, una vuelta por cada número de un rango. 0..3 son el 0, el 1 y el 2: tres vueltas.'
+why: 'for hora in 0..3 { … } le pone el nombre hora al número de cada vuelta. Si ese número no te hace falta, va un guion bajo en su lugar: for _ in 0..3 { … }. Es el mismo que en match quería decir «cualquiera».'
+objective: Una persona sabe un rumor. Cada hora se duplica la cantidad de gente que lo sabe. Entregá cuántas personas lo saben después de esas horas.
+instructions:
+  - Reemplazá la línea de todo!(…) por un for que dé una vuelta por hora.
+  - 'Adentro, dale a personas un valor nuevo: el doble del que tenía.'
+  - Después de la llave que cierra el for, entregá personas en la última línea, sin punto y coma.
+tests:
+  - id: t1
+    label: Una hora
+    expression: rumor(1) == 2
+    why: De una persona se pasa a dos.
+    failure: En cada vuelta, personas tiene que pasar a valer el doble.
+  - id: t2
+    label: Cinco horas
+    expression: rumor(5) == 32
+    why: '1, 2, 4, 8, 16, 32: cinco vueltas.'
+    failure: 'Hace falta una vuelta por hora: revisá el rango del for.'
+  - id: t3
+    label: Recién empieza
+    expression: rumor(0) == 1
+    why: '0..0 no tiene ningún número: el for no da ninguna vuelta.'
+    failure: 'Sin horas queda el valor del principio: una sola persona.'
+hints:
+  - ¿Qué paso repetirías a mano para pasar de 1 a 2, de 2 a 4 y de 4 a 8?
+  - La primera línea es for _ in 0..horas {, y adentro va ese paso.
+  - Adentro del for va personas = personas * 2; y, después de su llave, personas.
+review:
+  success: Escribiste un paso una sola vez y lo repetiste las veces que hizo falta.
+  pitfall: 'El resultado va después de la llave que cierra el for, no adentro: adentro se repite, y todavía falta terminar.'
+transfer: ¿Y si cada persona se lo contara a otras dos, y la cantidad se triplicara cada hora? ¿Qué parte cambia y cuál queda igual?
+prediction:
+  question: ¿Cuántas vueltas da for _ in 0..4 { … }?
+  options:
+    - '3'
+    - '4'
+    - '5'
+  answer: 1
+  explanation: 'El rango empieza en 0 y no llega al 4: son 0, 1, 2 y 3, cuatro vueltas.'
+sources:
+  - title: The Rust Book · Recorrer con for
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

@@ -1,0 +1,43 @@
+title: ¿Cuántos meses faltan?
+intro: 'for sirve cuando ya sabés cuántas vueltas hacen falta. Cuando no lo sabés, está while: repite mientras una condición dé true, y la vuelve a preguntar antes de cada vuelta.'
+why: Un while necesita que algo cambie en cada vuelta. Si nada cambia, la condición da siempre lo mismo y el programa no termina nunca. En el taller, el servidor lo corta a los pocos segundos.
+objective: Se ahorran 30 pesos por mes. Entregá cuántos meses hacen falta para llegar a la meta o pasarla.
+instructions:
+  - 'Las dos variables ya están: la plata juntada y los meses que pasaron.'
+  - Reemplazá la línea de todo!(…) por un while que siga mientras no se haya llegado a la meta.
+  - 'En cada vuelta cambian las dos: entra la plata de un mes y se cuenta ese mes. Al final, entregá los meses.'
+tests:
+  - id: t1
+    label: Justo tres meses
+    expression: meses(90) == 3
+    why: '30, 60, 90: al tercer mes se llega.'
+    failure: 'Al llegar justo a la meta ya no hace falta otro mes: revisá la condición.'
+  - id: t2
+    label: No es múltiplo de 30
+    expression: meses(100) == 4
+    why: Con tres meses hay 90, y todavía faltan 10.
+    failure: 'Hay que seguir hasta llegar o pasarse: 90 todavía no alcanza para 100.'
+  - id: t3
+    label: Sin meta
+    expression: meses(0) == 0
+    why: 'La condición da false desde el principio: no hay ninguna vuelta.'
+    failure: Si ya se llegó antes de empezar, no pasa ningún mes.
+hints:
+  - ¿Qué pregunta te harías cada fin de mes para saber si tenés que seguir?
+  - Se sigue mientras lo ahorrado sea menor que la meta.
+  - Adentro van ahorrado = ahorrado + 30; y meses = meses + 1; y después de la llave, meses.
+review:
+  success: Repetiste sin saber de antemano cuántas vueltas iban a ser.
+  pitfall: Si te olvidás de sumar la plata adentro del while, nunca se llega a la meta y el programa se queda dando vueltas.
+transfer: ¿Qué cambia si ya había 50 pesos ahorrados al empezar? ¿Conviene que ese dato venga en la firma?
+prediction:
+  question: n vale 1. ¿Cuánto vale al terminar while n < 10 { n = n * 3; }?
+  options:
+    - '9'
+    - '10'
+    - '27'
+  answer: 2
+  explanation: Pasa por 1, 3 y 9. Con 9 la condición todavía da true, así que da otra vuelta y llega a 27.
+sources:
+  - title: The Rust Book · Repetir con while
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

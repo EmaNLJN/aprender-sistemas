@@ -1,0 +1,44 @@
+title: Las páginas que no se juntaban
+kind: reparar
+intro: Alguien lee 10 páginas el primer día, 11 el segundo, 12 el tercero, y así. Esta función quiere sumarlas todas, y no compila.
+why: Lo que se crea entre unas llaves existe sólo ahí adentro. Cuando el for termina una vuelta, sus variables desaparecen, y afuera nadie las conoce.
+objective: Repará la función para que entregue cuántas páginas leyó en total.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé la primera línea del error: cannot find value `leidas` in this scope, acá no existe nada que se llame leidas.'
+  - El nombre está escrito dos veces igual, así que no es un error de tipeo. Fijate entre qué llaves se creó.
+  - Mové una sola línea. Las cuentas están bien.
+tests:
+  - id: t1
+    label: Un día
+    expression: paginas(1) == 10
+    why: El primer día son 10.
+    failure: 'La cuenta de cada vuelta estaba bien: dejala como estaba.'
+  - id: t2
+    label: Tres días
+    expression: paginas(3) == 33
+    why: 10 más 11 más 12 son 33.
+    failure: El total no tiene que volver a empezar en cada vuelta.
+  - id: t3
+    label: Todavía no empezó
+    expression: paginas(0) == 0
+    why: Sin días no hay ninguna vuelta, y el total queda como al principio.
+    failure: El total tiene que empezar en 0.
+hints:
+  - ¿Dónde tiene que estar creada una variable para que la vea la última línea?
+  - La línea que la crea va antes del for, no adentro.
+  - La primera línea de la función queda let mut leidas = 0;
+review:
+  success: Encontraste dónde vive una variable y la pusiste donde la necesitaban las dos partes.
+  pitfall: 'Crear otra variable con el mismo nombre afuera, y dejar la de adentro, compila pero entrega 0: son dos variables distintas.'
+transfer: La variable dia también se crea en el for. ¿Podrías usarla en la última línea? Probalo y leé el mensaje.
+prediction:
+  question: Si creás una variable adentro de las llaves de un for, ¿dónde la podés usar?
+  options:
+    - En toda la función
+    - Sólo adentro de esas llaves
+    - Desde ahí hasta el final del programa
+  answer: 1
+  explanation: Vive entre las llaves donde se creó. Para usarla también después del for, hay que crearla antes.
+sources:
+  - title: Rust by Example · Dónde vive una variable
+    url: https://doc.rust-lang.org/rust-by-example/variable_bindings/scope.html
