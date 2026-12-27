@@ -107,7 +107,7 @@ final class ContentImporter
         foreach (Portion::cases() as $portion) {
             $hash = $source->meta->portionHash($portion);
             $this->cache->put($portion, $hash, $bodies[$portion->value]);
-            $replaced = $before?->portionHashes[$portion->value];
+            $replaced = $before?->portionHashes[$portion->value] ?? null;
             if ($replaced !== null && $replaced !== $hash) {
                 $this->cache->forget($portion, $replaced);
             }

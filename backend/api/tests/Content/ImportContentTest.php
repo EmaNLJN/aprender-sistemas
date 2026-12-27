@@ -92,6 +92,17 @@ it('warms the body cache with the 20 portions', function () {
     }
 });
 
+it('imports over a record that does not have all the portions of today, as the one from before Essentials', function () {
+    importImageContent();
+    $older = collect(imageMeta()['portions'])->except(['essentials.rust', 'essentials.go'])->all();
+    DB::table('content_imports')->update(['document_hash' => str_repeat('0', 64), 'portion_hashes' => json_encode($older)]);
+
+    $this->artisan('content:import')->expectsOutputToContain('Importado el contenido sha256')->assertExitCode(0);
+
+    expect(app(BodyCache::class)->has(Portion::EssentialsRust, imageMeta()['portions']['essentials.rust']))->toBeTrue()
+        ->and(DB::table('content_imports')->count())->toBe(2);
+});
+
 it('retires what leaves the document without deleting anything, and reactivates it if it comes back (US4)', function () {
     importImageContent();
     $fixture = ContentFixture::fromImage();
