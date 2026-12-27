@@ -44,6 +44,9 @@ export class ShellPage {
   readonly sidebar: Locator;
   readonly progressBar: Locator;
   readonly exportButton: Locator;
+  readonly topBar: Locator;
+  readonly footer: Locator;
+  readonly brandMark: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -69,6 +72,10 @@ export class ShellPage {
     this.sidebar = page.getByRole('complementary').filter({ has: this.menu });
     this.progressBar = this.sidebar.getByRole('progressbar', { name: 'Pasos completados' });
     this.exportButton = this.sidebar.getByRole('button', { name: 'Exportar mi progreso' });
+    this.topBar = page.getByRole('banner');
+    this.footer = page.getByRole('contentinfo');
+    // The mark is aria-hidden: it has no accessible name.
+    this.brandMark = page.getByRole('link', { name: 'Taller, inicio' }).locator('.brand-mark');
   }
 
   syncButton(name: string): Locator {
