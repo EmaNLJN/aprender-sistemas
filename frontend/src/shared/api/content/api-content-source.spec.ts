@@ -284,7 +284,7 @@ describe('the content source of the API', () => {
     });
     const reading = await read();
     expect(readSession).toHaveBeenCalledTimes(2);
-    expect(api.calls).toHaveLength(34);
+    expect(api.calls).toHaveLength(38);
     expect(
       api.calls
         .slice(19)
@@ -303,7 +303,7 @@ describe('the content source of the API', () => {
     const withoutCopy = setup(moving);
     expect((await failureOf(withoutCopy.read())).kind).toBe('version');
     expect(withoutCopy.readSession).toHaveBeenCalledTimes(3);
-    expect(withoutCopy.api.calls).toHaveLength(51);
+    expect(withoutCopy.api.calls).toHaveLength(57);
     const withCopy = setup({ ...moving, copies: createFakeCopyStore(storedCopy(OLD)) });
     expect((await withCopy.read()).origin).toBe('offline-copy');
   });
@@ -421,7 +421,7 @@ describe('the content source of the API', () => {
     expect((await read()).origin).toBe('server');
     expect(requestAccess).toHaveBeenCalledOnce();
     expect(readSession).toHaveBeenCalledTimes(2);
-    expect(api.calls).toHaveLength(34);
+    expect(api.calls).toHaveLength(38);
   });
 
   it('fails with status on a second 401 in the same attempt', async () => {
