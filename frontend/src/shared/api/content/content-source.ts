@@ -18,6 +18,8 @@ export interface ContentReading {
   readonly confirmedAt: string;
   readonly portions: readonly ServedPortion[];
   readonly copyMark: string | null;
+  // This browser kept the copy of another version of the page, which may still be open in a tab.
+  readonly replacedOtherFormat: boolean;
 }
 
 export interface ContentRequest {

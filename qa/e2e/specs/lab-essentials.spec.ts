@@ -14,7 +14,7 @@ const firstOf = (language: Language): ExerciseUnderTest => ({
 const lastOf = (language: Language) => essentialsIds(language).at(-1) as string;
 
 test.describe('Essentials in the lab', () => {
-  test('Essentials is a level of its own, with every Essentials exercise, and its first topic is numbered 01', async ({
+  test('Essentials is a level of its own, with every Essentials exercise, and its topics and exercises count from 01', async ({
     shell,
     lab,
     page,
@@ -28,6 +28,8 @@ test.describe('Essentials in the lab', () => {
     await expect(lab.filterStatus()).toHaveText(`${count} desafíos visibles.`);
     await expect(lab.exerciseNodes()).toHaveCount(count);
     await expect(page.locator('.topic-index').first()).toHaveText('01');
+    await expect(lab.exerciseNodes().first()).toHaveText('01');
+    await expect(lab.exerciseNodes().last()).toHaveText(String(count).padStart(2, '0'));
   });
 
   test('the start opens the first Essentials exercise, which is solved and shows ✓ after a reload', async ({

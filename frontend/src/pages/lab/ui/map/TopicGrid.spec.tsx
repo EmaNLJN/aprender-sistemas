@@ -35,6 +35,6 @@ describe('TopicGrid', () => {
     expect(cards[0]?.querySelector('.topic-level')).toHaveTextContent('Esenciales');
     expect(cards[1]?.querySelector('.topic-index')).toHaveTextContent('01');
     expect(cards[1]?.querySelector('.topic-level')).toHaveTextContent('Inicial');
-    expect(screen.getByRole('button', { name: 'Uno' })).toHaveTextContent('138');
+    expect(screen.getByRole('button', { name: 'Uno' })).toHaveTextContent('01');
   });
 });

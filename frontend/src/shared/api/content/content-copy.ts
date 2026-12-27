@@ -36,6 +36,10 @@ function copiedPortion(name: PortionName, value: unknown): CopiedPortion | null 
     : null;
 }
 
+export function isOfOtherFormat(record: unknown): boolean {
+  return isPlainObject(record) && record.format !== COPY_FORMAT;
+}
+
 export function usableCopy(record: unknown): ContentCopy | null {
   if (!isPlainObject(record) || record.format !== COPY_FORMAT) return null;
   const { version, confirmedAt, portions } = record;
@@ -79,6 +83,7 @@ export function readingOf(
     origin,
     confirmedAt,
     copyMark,
+    replacedOtherFormat: false,
     portions: PORTION_NAMES.map((name) => ({
       name,
       version: copy.version,

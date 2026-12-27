@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise } from '../../../entities/exercise';
 import {
+  exerciseNumber,
   isExtraChallenge,
   matchesMapFilters,
   surprisePool,
@@ -140,6 +141,18 @@ describe('topicNumber', () => {
     const second = { ...ESSENTIAL_NEXT, id: 'r-01', topicId: 'otro' } as Exercise;
     const list = [ESSENTIAL, second, FIRST, DUE];
     expect(list.map((item) => topicNumber(item, list))).toEqual([1, 2, 1, 9]);
+  });
+});
+
+describe('exerciseNumber', () => {
+  it('counts the Essentials exercises from 01 and keeps the number of the ID in the others', () => {
+    const list = [
+      exercise('rust-138', 50, 'Uno', 'essentials'),
+      exercise('rust-139', 50, 'Dos', 'essentials'),
+      exercise('rust-01', 1),
+      exercise('rust-137', 27),
+    ];
+    expect(list.map((item) => exerciseNumber(item, list))).toEqual(['01', '02', '01', '137']);
   });
 });
 

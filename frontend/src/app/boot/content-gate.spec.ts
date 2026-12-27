@@ -49,6 +49,7 @@ function readingOf(portions: readonly ServedPortion[]): ContentReading {
     confirmedAt: CONFIRMED_AT,
     portions,
     copyMark: null,
+    replacedOtherFormat: false,
   };
 }
 

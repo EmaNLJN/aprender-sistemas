@@ -77,6 +77,7 @@ describe('copyOf and readingOf', () => {
       origin: 'server',
       confirmedAt: CONFIRMED_AT,
       copyMark: null,
+      replacedOtherFormat: false,
       portions: PORTION_NAMES.map((name) => ({
         name,
         version: VERSION,

@@ -84,6 +84,13 @@ export function topicNumber(first: Exercise, exercises: readonly Exercise[]): nu
   return topics.indexOf(first.topicId) + 1;
 }
 
+// Essentials counts from one: its IDs follow the last ones published, and mean nothing to a beginner.
+export function exerciseNumber(exercise: Exercise, exercises: readonly Exercise[]): string {
+  if (!isEssential(exercise)) return exercise.id.split('-').pop() ?? '';
+  const position = exercises.filter(isEssential).findIndex(({ id }) => id === exercise.id);
+  return String(position + 1).padStart(2, '0');
+}
+
 export function surprisePool(
   exercises: readonly Exercise[],
   records: LabRecords,

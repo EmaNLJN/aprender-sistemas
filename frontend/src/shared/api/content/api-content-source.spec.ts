@@ -413,6 +413,25 @@ describe('the content source of the API', () => {
     expect(api.calls).toHaveLength(19);
   });
 
+  it('says that the stored copy was of another format, also when the first attempt fails', async () => {
+    const copies = createFakeCopyStore({ format: 1 });
+    const { read } = setup({
+      copies,
+      answer: (name, _call, count) =>
+        name === 'guide' && count === 1 ? { status: 500, body: '{}' } : served(name),
+    });
+
+    await failureOf(read());
+
+    expect((await read()).replacedOtherFormat).toBe(true);
+  });
+
+  it('says nothing of the format when there was no copy, or when it was damaged', async () => {
+    expect((await setup().read()).replacedOtherFormat).toBe(false);
+    const copies = createFakeCopyStore({ format: COPY_FORMAT });
+    expect((await setup({ copies }).read()).replacedOtherFormat).toBe(false);
+  });
+
   it('asks for the access once on a 401, then repeats the session and the round', async () => {
     const { api, readSession, requestAccess, read } = setup({
       answer: (name, _call, count) =>

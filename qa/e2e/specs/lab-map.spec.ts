@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { exerciseCount, topicCount } from '../lib/built-curriculum';
+import { essentialsIds, exerciseCount, topicCount } from '../lib/built-curriculum';
 import { frozenProgress } from '../lib/curriculum';
 import { urls } from '../lib/urls';
 
@@ -157,12 +157,13 @@ test.describe('the lab map', () => {
     await page.addInitScript(() => {
       Math.random = () => 0;
     });
-    await shell.goto(urls.exercise('rust-01', 'learn'));
+    const [first] = essentialsIds('rust');
+    await shell.goto(urls.exercise(first, 'learn'));
     await lab.backButton().click();
 
     await lab.surpriseButton().click();
 
-    await expect(page).toHaveURL(/\?ejercicio=rust-01&paso=learn#laboratorio$/);
+    await expect(page).toHaveURL(new RegExp(`\\?ejercicio=${first}&paso=learn#laboratorio$`));
     await expect(shell.toast).toHaveText('Un desafío elegido para tu próxima idea.');
   });
 
