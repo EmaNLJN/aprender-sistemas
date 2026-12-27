@@ -31,6 +31,8 @@ export async function twoTabWorld() {
     const { progressStores } = await import('./store-adapters');
     const { createProgressContext } = await import('./progress-context');
     exerciseCatalog.init({
+      rustEssentials: content.essentials.rust,
+      goEssentials: content.essentials.go,
       rustLab: content.lab.rust,
       rustQuests: content.quests.rust,
       goLab: content.lab.go,

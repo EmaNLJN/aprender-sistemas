@@ -1,4 +1,4 @@
-import type { LevelId } from '../../../shared/config/levels';
+import type { ExerciseLevelId } from '../../../shared/config/levels';
 
 export type ExerciseLanguage = 'rust' | 'go';
 
@@ -40,7 +40,7 @@ export interface Exercise {
   topicId: string;
   topic: string;
   stage: number;
-  level?: LevelId;
+  level?: ExerciseLevelId;
   challengeType?: ChallengeType;
   kind: ExerciseKind;
   minutes: number;

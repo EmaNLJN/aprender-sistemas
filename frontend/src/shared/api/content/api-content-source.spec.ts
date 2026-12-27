@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../../build/curriculum.json';
 import meta from '../../../../../build/curriculum.meta.json';
 import { createApiContentSource, type SessionRead } from './api-content-source';
-import { copyOf, type ContentCopy } from './content-copy';
+import { COPY_FORMAT, copyOf, type ContentCopy } from './content-copy';
 import { ContentLoadError, type ContentFailureKind, type ContentReading } from './content-source';
 import { createFakeContentApi, type FakeAnswer, type FetchCall } from './fake-content-api';
 import { createFakeCopyStore, type FakeCopyStore } from './fake-copy-store';
 import { PORTION_NAMES, type PortionName } from './portions';
 
-// The 17 resources of C2 (spec 016, «Key Entities»).
+// The 17 resources of C2 (spec 016, «Key Entities») and the two of Essentials.
 const C2_RESOURCES: Readonly<Record<string, PortionName>> = {
   '/api/exercises?catalog=lab&language=rust': 'lab.rust',
   '/api/exercises?catalog=lab&language=go': 'lab.go',
@@ -68,7 +68,7 @@ function notModified(name: PortionName, version = VERSION): FakeAnswer {
 
 function storedCopy(version = OLD): Record<string, unknown> {
   return {
-    format: 1,
+    format: COPY_FORMAT,
     version,
     confirmedAt: COPY_DATE,
     portions: Object.fromEntries(
@@ -138,7 +138,7 @@ describe('the content source of the API', () => {
     vi.useRealTimers();
   });
 
-  it('asks the 17 resources of C2 once, same origin and without the headers of a change', async () => {
+  it('asks every content resource once, same origin and without the headers of a change', async () => {
     const { api, read } = setup();
     await read();
     expect(api.calls.map((call) => call.path).sort()).toEqual(Object.keys(C2_RESOURCES).sort());
@@ -260,7 +260,7 @@ describe('the content source of the API', () => {
       `W/${etagOf('guide')}`,
     );
     const copies = createFakeCopyStore({
-      format: 1,
+      format: COPY_FORMAT,
       version: OLD,
       confirmedAt: COPY_DATE,
       portions: Object.fromEntries(

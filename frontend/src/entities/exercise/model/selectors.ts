@@ -1,4 +1,4 @@
-import { LEVEL_IDS, type LevelId } from '../../../shared/config/levels';
+import { EXERCISE_LEVEL_IDS, type ExerciseLevelId } from '../../../shared/config/levels';
 import type { LabResultV1, LabTestOutcome } from './lab-result';
 import type { LabRecord } from './merge-record';
 import type { Exercise } from './types';
@@ -12,8 +12,10 @@ interface ExpectedTests {
   tests: readonly { id: string }[];
 }
 
-export function levelOf(exercise: Pick<Exercise, 'level' | 'stage'>): LevelId {
-  if (exercise.level !== undefined && LEVEL_IDS.includes(exercise.level)) return exercise.level;
+export function levelOf(exercise: Pick<Exercise, 'level' | 'stage'>): ExerciseLevelId {
+  if (exercise.level !== undefined && EXERCISE_LEVEL_IDS.includes(exercise.level)) {
+    return exercise.level;
+  }
   if (exercise.stage <= 4) return 'beginner';
   if (exercise.stage <= 8) return 'medium';
   if (exercise.stage <= 12) return 'advanced';

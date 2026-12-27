@@ -59,8 +59,10 @@ export function announceWith(notify: (message: string) => void): void {
 }
 
 function init(): void {
-  const { lab, quests, cores } = getContent();
+  const { essentials, lab, quests, cores } = getContent();
   exerciseCatalog.init({
+    rustEssentials: essentials.rust,
+    goEssentials: essentials.go,
     rustLab: lab.rust,
     rustQuests: quests.rust,
     goLab: lab.go,
