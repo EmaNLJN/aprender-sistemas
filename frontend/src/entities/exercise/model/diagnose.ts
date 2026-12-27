@@ -8,6 +8,11 @@ export interface Diagnosis {
 
 type DiagnosisRule = readonly [pattern: RegExp, explanation: string, action: string];
 
+const RUST_NUMBER = String.raw`\`(?:[iu](?:8|16|32|64|128|size)|f(?:32|64)|\{(?:integer|float)\})\``;
+const MIXED_RUST_NUMBERS = new RegExp(
+  `cannot (?:add|subtract|multiply|divide) ${RUST_NUMBER} (?:to|from|by) ${RUST_NUMBER}`,
+);
+
 const RUST_RULES: readonly DiagnosisRule[] = [
   [
     /E0382|use of moved value|borrow of moved value/,
@@ -33,6 +38,11 @@ const RUST_RULES: readonly DiagnosisRule[] = [
     /E0106|E0597|does not live long enough|missing lifetime/,
     'Una referencia necesita apuntar a un valor que siga vivo durante su uso. Una anotación de lifetime describe relaciones; no alarga la vida de los datos.',
     'Comprobá quién posee el valor referenciado y si devolvés una referencia a un dato local. Considerá devolver datos propios o relacionar la salida con una entrada.',
+  ],
+  [
+    MIXED_RUST_NUMBERS,
+    'Los dos números de esta cuenta son de tipos distintos, y Rust no los mezcla por su cuenta.',
+    'Mirá en la primera línea del error qué tipo tiene cada uno. Convertí uno con as o, si lo escribiste a mano, ponele los decimales: 2.0 en lugar de 2.',
   ],
   [
     /E0277|trait bound/,
