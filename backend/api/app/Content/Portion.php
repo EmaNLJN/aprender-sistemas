@@ -6,8 +6,8 @@ use Illuminate\Support\Arr;
 use InvalidArgumentException;
 
 /**
- * The content portions the API serves (ADR 0006 D11): the 17 of curriculum.json and, last, the harness
- * template. The value is the path inside curriculum.json (`harness` lives in harness.json) and the key of
+ * The content portions the API serves (ADR 0006 D11): the 17 of curriculum.json, the 2 of Essentials and,
+ * last, the harness template. The value is the path inside curriculum.json (`harness` lives in harness.json) and the key of
  * `portions` in curriculum.meta.json, which the generator fixes.
  */
 enum Portion: string
@@ -29,13 +29,15 @@ enum Portion: string
     case AtlasRust = 'atlas.rust';
     case AtlasGo = 'atlas.go';
     case Guide = 'guide';
+    case EssentialsRust = 'essentials.rust';
+    case EssentialsGo = 'essentials.go';
     case Harness = 'harness';
 
     public const LANGUAGES = ['rust', 'go'];
 
     public const DOMAINS = ['lowlevel', 'infra', 'play', 'pc'];
 
-    public const CATALOGS = ['lab', 'quests', 'cores'];
+    public const CATALOGS = ['lab', 'quests', 'cores', 'essentials'];
 
     public function group(): string
     {
@@ -50,7 +52,7 @@ enum Portion: string
     public static function sliceBy(string $group): ?string
     {
         return match ($group) {
-            'lab', 'quests', 'campaign', 'atlas' => 'language',
+            'lab', 'quests', 'essentials', 'campaign', 'atlas' => 'language',
             'cores', 'workshops' => 'domain',
             default => null,
         };

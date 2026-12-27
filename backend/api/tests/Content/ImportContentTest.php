@@ -486,7 +486,8 @@ it('each rule between rows detects its own violation', function () {
     importImageContent();
     $invariants = new ContentInvariants;
     $retire = fn (string $table, string $where = '1 = 1') => "update `{$table}` set `status` = 'deprecated', `retired_at` = now(3), `updated_at` = now(3)"
-        .(Schema::hasColumn($table, 'position') ? ', `position` = null' : '')." where {$where}";
+        .(Schema::hasColumn($table, 'position') ? ', `position` = null' : '')
+        .(Schema::hasColumn($table, 'chain_position') ? ', `chain_position` = null' : '')." where {$where}";
 
     $cases = [];
     foreach (['exercises', 'exercise_tests', 'workshops', 'workshop_objectives', 'workshop_steps', 'worlds', 'atlas_concepts', 'guide_resources', 'guide_modules', 'guide_steps', 'guide_step_resources'] as $table) {

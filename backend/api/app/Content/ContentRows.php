@@ -259,7 +259,7 @@ final class ContentRows
     }
 
     /**
-     * The exercise lists (lab, quests and cores by slice) in document order: [catalog, slice, list, path].
+     * The exercise lists (lab, quests, cores and essentials by slice) in document order: [catalog, slice, list, path].
      *
      * @return list<array{0: string, 1: string, 2: list<stdClass>, 3: string}>
      */

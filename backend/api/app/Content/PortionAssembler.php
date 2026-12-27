@@ -41,7 +41,7 @@ final class PortionAssembler
     public function assemble(Portion $portion, array $rows, array $languages): string
     {
         return PublishedJson::encode(match ($portion->group()) {
-            'lab', 'quests', 'cores' => $this->exerciseList($portion, $rows),
+            'lab', 'quests', 'cores', 'essentials' => $this->exerciseList($portion, $rows),
             'workshops' => $this->workshopList($portion, $rows, $languages),
             'campaign' => $this->worldList($portion, $rows),
             'atlas' => $this->atlasList($portion, $rows),
