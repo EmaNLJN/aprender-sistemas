@@ -1,8 +1,8 @@
 # Taller · Rust y Go
 
-Una guía y laboratorio en español para aprender construyendo: **274 ejercicios originales, 137 de Rust y 137 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
+Una guía y laboratorio en español para aprender construyendo: **284 ejercicios originales, 142 de Rust y 142 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
 
-Los 50 núcleos de Sistemas forman parte de los 274 ejercicios. Cada lenguaje tiene 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
+Los 50 núcleos de Sistemas forman parte de los 284 ejercicios. Cada lenguaje tiene 5 ejercicios de Esenciales, para quien nunca programó, 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
 
 ## Levantar con Docker
 
@@ -58,7 +58,7 @@ El taller se puede publicar desde un equipo propio, con tu dominio, HTTPS autom�
 
 ## Aprender en el taller
 
-1. Elegí Rust o Go. En **Campaña** seguís mundos con requisitos; en **Laboratorio** podés explorar Inicial, Intermedio, Avanzado y Experto libremente.
+1. Elegí Rust o Go. En **Campaña** seguís mundos con requisitos; en **Laboratorio** podés explorar Esenciales, Inicial, Intermedio, Avanzado y Experto libremente. Si nunca programaste, empezá por Esenciales.
 2. En **Descubrí**, explorá el concepto, el porqué, la predicción y los modelos interactivos disponibles.
 3. En **Experimentá**, editá código real y ejecutá los tres casos. Abrí cada resultado para ver por qué se prueba. Podés inventar un caso adicional.
 4. Pedí pistas progresivas cuando te hagan falta. Ver una solución queda identificado como práctica asistida.
@@ -130,7 +130,7 @@ La selección, las fuentes de gráficos/juegos y los límites de las consultas e
 
 ## Campaña: aprender como una expedición
 
-Cada lenguaje tiene cuatro mundos y 24 misiones: 12 ejercicios existentes elegidos como entrenamiento y 12 desafíos nuevos. Son **48 misiones de campaña en total**, que forman parte de los 274 ejercicios; no se suman como otros 48 ejercicios distintos.
+Cada lenguaje tiene cuatro mundos y 24 misiones: 12 ejercicios existentes elegidos como entrenamiento y 12 desafíos nuevos. Son **48 misiones de campaña en total**, que forman parte de los 284 ejercicios; no se suman como otros 48 ejercicios distintos.
 
 | Nivel | Rust | Go |
 | --- | --- | --- |
@@ -169,6 +169,7 @@ El revisor combina diagnósticos del compilador, pruebas y explicaciones prepara
 
 | Nivel | Rust | Go |
 | --- | --- | --- |
+| Esenciales | Leer un ejercicio: la firma, un parámetro, la última expresión, un error de tipos y dos datos en orden | Leer un ejercicio: la firma, un parámetro, `return`, un error de variable sin usar y dos datos en orden |
 | Inicial | Expresiones, tipos, control, funciones, ownership, préstamos, texto y slices | Tipos, conversiones, funciones, control, arrays, slices, maps, texto y Unicode |
 | Intermedio | Structs, enums, patrones, Option/Result, colecciones, iteradores y traits | Structs, punteros, errores, interfaces, method sets, defer, panic y recursos |
 | Avanzado | Genéricos, lifetimes, threads/canales/Arc/Mutex, KV, Box/Rc/RefCell/Weak, dispatch y tipos asociados | Goroutines/canales, KV, genéricos/restricciones, punteros, métodos y composición |
@@ -246,7 +247,7 @@ npm run build
 
 Prettier formatea todo el código propio (`npm run format`). Para que `git blame` omita los commits que sólo cambiaron formato, ejecutá una vez `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
-Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`. El currículo no va en el build: el arranque lo pide a la API, con la sesión, antes de evaluar las vistas. Los checks validan 137 ejercicios por lenguaje (100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
+Vite, como build único, empaqueta estilos, editor y aplicación en `dist/index.html`, desde `frontend/src/index.html` y `frontend/src/app/main.tsx`. El currículo no va en el build: el arranque lo pide a la API, con la sesión, antes de evaluar las vistas. Los checks validan 142 ejercicios por lenguaje (5 de Esenciales, 100 del recorrido, 12 nuevos de campaña y 25 de Sistemas), más 16 temas del Atlas por lenguaje. Docker reconstruye desde las fuentes y el lockfile.
 
 Archivos principales: `content/` (el currículo en YAML: ejercicios del recorrido, 24 desafíos nuevos y núcleos de Sistemas con su código Rust y Go real, mundos, talleres, Atlas y guía), `tools/content/` (valida `content/` y genera `build/curriculum.json`), `frontend/src/pages/atlas/` (Atlas React: componentes y modelo), `frontend/src/app/` (la entrada, el arranque en `boot/`, la raíz en `root/`, el marco de la página en `shell/`, el router en `router/` y el armado de cada página en `routes/`), `frontend/src/shared/` (helpers comunes, el cliente de la API en `api/http`, editor CodeMirror en `ui/code-editor`), `frontend/src/entities/exercise/` (evidencia y ejecución), `frontend/src/features/download-project-kit/` (kits ZIP), `frontend/src/entities/guide/` (tipos y progreso de la guía), `frontend/src/entities/campaign/` (reglas de la campaña), `frontend/src/pages/lab/` (el laboratorio en React: mapa, editor, ejecución, revisión y exploradores) y `frontend/src/pages/campaign/` (la página de la campaña en React, con su hoja `campaign-page.css`).
 
@@ -256,12 +257,12 @@ Sistemas separa los datos y modelos puros: `frontend/src/entities/systems-simula
 
 El currículo se edita en `content/`; `build/curriculum.json` es una salida generada que no se versiona.
 
-El generador también escribe `build/curriculum.meta.json`, que acompaña al documento: la huella de cada una de las 18 porciones que sirve la API (las 17 del contenido y la plantilla del harness, en `GET /api/harness`) y de cada ejercicio, las claves de las etapas de taller y el commit de origen. Es lo único que `content:import` y la API toman como verdad de esas huellas; no se edita ni se versiona.
+El generador también escribe `build/curriculum.meta.json`, que acompaña al documento: la huella de cada una de las 20 porciones que sirve la API (las 19 del contenido y la plantilla del harness, en `GET /api/harness`) y de cada ejercicio, las claves de las etapas de taller y el commit de origen. Es lo único que `content:import` y la API toman como verdad de esas huellas; no se edita ni se versiona.
 
 Cada etapa de `content/workshops/<id>.yaml` lleva una clave estable `id: e<N>` y, si ya existía en la versión 1, su `v1Index`. Las claves no se renumeran ni se reutilizan, y se publican como el `id` de cada etapa (el `v1Index` no se publica): el progreso del servidor apunta a ellas. `qa/fixtures/workshop-steps-v1.json` es el contrato de las 100 etapas actuales. Una etapa nueva lleva la clave siguiente y no lleva `v1Index`.
 
 ```
-content/<rust|go>/manifest.yaml      etapas en orden (recorrido, desafíos y núcleos) y sus valores por defecto
+content/<rust|go>/manifest.yaml      etapas en orden (recorrido, desafíos, núcleos y Esenciales) y sus valores por defecto
 content/<rust|go>/exercises/<id>/    exercise.yaml, starter.<rs|go> y solution.<rs|go>
 content/campaign/  content/workshops/  content/atlas/
                                      manifest.yaml con el orden y un <id>.yaml por registro
@@ -271,10 +272,10 @@ content/harness/                     rust.tpl y go.tpl, la plantilla del program
 
 Para agregar un ejercicio:
 
-1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` todavía ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y `qa/systems-check.ts` fija el total (274 ejercicios, 137 por lenguaje, con los núcleos en los IDs 113 a 137): el primer ejercicio nuevo cambia esos asserts en el mismo commit.
-2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`.
+1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (284 ejercicios, 142 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
+2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)).
 3. Creá `content/<lenguaje>/exercises/<id>/` con tres archivos:
-   - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios;
+   - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios. En la sección `essentials`, el nivel lo fija la sección: ni la etapa ni el ejercicio lo declaran;
    - `starter.<rs|go>` y `solution.<rs|go>`, con el código tal cual. Los `.go` empiezan con `package main` y una línea en blanco.
 4. Corré `npm run curriculum`, que valida todo `content/` y nombra el archivo y el campo de cada error. Después, `npm test`.
 5. Para verlo en el taller, `docker compose up --build -d --wait`: el servicio `migrate` importa el contenido nuevo a MySQL, de donde lo lee la API. `npm run dev` y la vista previa muestran el contenido del stack, no el de `content/`.
@@ -285,7 +286,7 @@ La clave de una prueba tiene de 1 a 64 letras ASCII, dígitos o guiones bajos, e
 
 En los YAML, un `#` después de un espacio empieza un comentario: un texto con `#` (como `#[test]` o `#2`) va entre comillas, y los comentarios van en su propia línea, sin más sangría que la clave: con más sangría, YAML la pega al valor sin comillas de arriba. `npm run curriculum` rechaza los dos casos.
 
-Un ejercicio nuevo cambia a propósito contratos que se actualizan a mano: `qa/fixtures/curriculum-ids.json`, los asserts de `content-check` (cantidades, ID por posición y etapa) y de `systems-check` (totales), y las cantidades de este README. `npm run format` también formatea los YAML.
+`qa/fixtures/content-baseline-e1.json` congela las etapas y las huellas de los 274 ejercicios anteriores a Esenciales: no se regenera. Un ejercicio nuevo cambia a propósito contratos que se actualizan a mano: `qa/fixtures/curriculum-ids.json`, los asserts de `content-check` (cantidades, ID por posición y etapa) y de `systems-check` (totales), y las cantidades de este README. `npm run format` también formatea los YAML.
 
 ## Verificación
 
@@ -323,7 +324,7 @@ npm run api:test:down     # apaga esa base de prueba y borra su red
 npm run api:format:check  # formato PHP con Pint
 npm run api:analyse       # análisis estático de PHP con PHPStan (Larastan, nivel 9)
 npm run api:smoke         # con el stack levantado: Nginx, PHP-FPM y Laravel
-npm run api:content:check # con el stack levantado: las 18 porciones a través de Nginx
+npm run api:content:check # con el stack levantado: las 20 porciones a través de Nginx
 npm run api:runs:check    # con el stack levantado: ejecuciones reales en el sandbox, cuotas y cola
 npm run api:sync:check    # con el stack levantado: dos clientes que convergen, reintentos, poda y las cifras de SC-010
 npm run api:import:check  # con el stack levantado: las copias v1, «Borrar todo», el tope de 24 MiB y la medición de la importación

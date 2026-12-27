@@ -109,8 +109,8 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   catálogo sale de su manifiesto, nunca del número del ID. El orden de claves de los
   ejercicios lo fija `tools/content/catalogs.ts`. Si un cambio no debe alterar los catálogos,
   `npm run curriculum` deja `build/curriculum.json` con los mismos bytes que antes.
-- El currículo actual tiene 100 ejercicios base, 12 desafíos nuevos de campaña y
-  25 núcleos de Sistemas por lenguaje: 274 ejercicios en total. Hay 4 mundos y
+- El currículo actual tiene 5 ejercicios de Esenciales, 100 base, 12 desafíos nuevos de
+  campaña y 25 núcleos de Sistemas por lenguaje: 284 ejercicios en total. Hay 4 mundos y
   16 conceptos del Atlas por lenguaje, y 25 talleres de Sistemas compartidos.
   Una ampliación debe actualizar las expectativas del build, QA, interfaz y README.
 - Separá resultados reales de compilación, simulaciones y etapas manuales. Un
