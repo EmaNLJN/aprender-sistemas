@@ -15,6 +15,7 @@ const webChecks = [
   'content-atlas-check.ts',
   'curriculum-meta-check.ts',
   'curriculum-ids-check.ts',
+  'content-baseline-check.ts',
   'atlas-check.ts',
   'guide-content-check.ts',
   'content-check.ts',
