@@ -51,7 +51,7 @@ test.describe('every start', () => {
     await expect(lab.tab('code')).toHaveAttribute('aria-selected', 'true');
     expect(seen.filter((path) => path === '/api/session')).toHaveLength(1);
     expect(seen[0]).toBe('/api/session');
-    expect(seen).toHaveLength(18);
+    expect(seen).toHaveLength(20);
   });
 });
 
@@ -131,7 +131,7 @@ test.describe('the session does not answer', () => {
     expect(await workshopOpened(page)).toBe(true);
     expect(await documentWasReloaded(page)).toBe(false);
     expect(api.callsTo('GET /api/session')).toHaveLength(2);
-    expect(contentRequests).toHaveLength(17);
+    expect(contentRequests).toHaveLength(19);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(retry).toHaveCount(0);
     await expect(page.getByText(CONNECTING)).toHaveCount(0);

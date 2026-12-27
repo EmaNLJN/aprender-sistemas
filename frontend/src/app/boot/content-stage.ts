@@ -6,7 +6,9 @@ import {
 } from '../../shared/api/content';
 import { keepsNoContentCopy } from '../account/shared-computer';
 import { CONTENT_COPY_SAVED_EVENT } from '../content/content';
+import { browserEnvironment } from '../progress-sync/app-progress-sync';
 import { rememberPublishedVersion } from '../progress-sync/content-version';
+import { reloadOtherTabs } from '../progress-sync/remembered-account';
 import { requestSignIn } from '../../features/sign-in';
 import { attemptBudget, sessionStage, tokenStage } from './account-stages';
 import { gateView } from './boot-screens';
@@ -29,6 +31,8 @@ function afterPublish(reading: ContentReading): void {
     announceCopySaved(false);
     return;
   }
+  // A tab of the version before drops from the browser the records of the exercises it does not know.
+  if (reading.replacedOtherFormat) reloadOtherTabs(browserEnvironment.localStorage());
   void contentCopies.write(copyOf(reading), reading.copyMark).then(announceCopySaved);
 }
 

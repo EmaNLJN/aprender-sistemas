@@ -130,7 +130,7 @@ qa/
 ├── run-checks.ts                    (K) suma content-baseline-check
 ├── e2e/lib/built-curriculum.ts      (E) nuevo: los conteos y los IDs de Esenciales leídos del documento construido
 └── e2e/specs/views.spec.ts, reload.spec.ts, lab-essentials.spec.ts, lab-map.spec.ts   (E)
-README.md, backend/api/AGENTS.md, docs/adr/0009-esenciales-ids-y-etapas.md   (K)
+README.md, backend/api/AGENTS.md, docs/adr/0010-esenciales-ids-y-etapas.md   (K)
 ```
 
 **Structure Decision:** ningún slice nuevo. El nivel vive en `shared/config` junto a los de hoy; las reglas del mapa, en `pages/lab/model`, donde F7a las dejó; el catálogo, en `entities/exercise`.
@@ -168,7 +168,7 @@ Lo que el revisor mira primero:
 
 | Dueño | Archivos que posee | Consume | Entrega |
 | --- | --- | --- | --- |
-| K | `qa/fixtures/content-baseline-e1.json`, `qa/run-checks.ts`, `README.md`, `backend/api/AGENTS.md`, `docs/adr/0009-*.md` y `specs/**` | todo | la base, las compuertas, la documentación y el PR |
+| K | `qa/fixtures/content-baseline-e1.json`, `qa/run-checks.ts`, `README.md`, `backend/api/AGENTS.md`, `docs/adr/0010-*.md` y `specs/**` | todo | la base, las compuertas, la documentación y el PR |
 | G | `tools/content/**`, `frontend/src/shared/config/levels.ts`, `qa/content-baseline-check.ts`, `qa/content-exercises-check.ts` y `qa/curriculum-meta-check.ts` | la base de T001 | `loadLanguage(...).essentials`, `expectEssentials`, `Curriculum.essentials`, `ESSENTIALS_LEVEL` y `EXERCISE_LEVEL_IDS` |
 | C | `content/rust/manifest.yaml`, `content/go/manifest.yaml` y `content/{rust,go}/exercises/{lenguaje}-138…142/` | el generador de T003 | la etapa piloto |
 | A | `backend/api/app/**`, `backend/api/database/migrations/**` y `backend/api/tests/**` | el `build/` con la etapa piloto | las porciones, la sesión y la migración |
@@ -1361,7 +1361,7 @@ S1: `e1/base` con T001 a T004 integradas. `npm run curriculum` en verde.
      - las 20 porciones del meta;
      - que `qa/fixtures/content-baseline-e1.json` congela lo anterior a E1.
 2. **`backend/api/AGENTS.md`:** «arma las 18 porciones» pasa a «arma las 20 porciones (las 17 del contenido, las 2 de Esenciales y la plantilla)».
-3. **`docs/adr/0009-esenciales-ids-y-etapas.md`** (FR-010), con la estructura de los ADR del repositorio (contexto, decisión, alternativas y consecuencias). Las decisiones que registra:
+3. **`docs/adr/0010-esenciales-ids-y-etapas.md`** (FR-010), con la estructura de los ADR del repositorio (contexto, decisión, alternativas y consecuencias). Las decisiones que registra:
    - el código `essentials`, para el catálogo y para el nivel, sólo de los ejercicios;
    - la etapa al final (desde la 50) y el número de la tarjeta dentro de Esenciales;
    - los IDs correlativos (`rust-138`…), con su costo: el ID no dice el catálogo;
@@ -1380,7 +1380,7 @@ S1: `e1/base` con T001 a T004 integradas. `npm run curriculum` en verde.
 
    El usuario lo aprueba (spec, «Acciones del usuario»).
 4. **Correr:** `npx prettier --check` sobre los archivos que formatea, `git diff --check` y los enlaces relativos.
-5. **El commit:** `docs: document Essentials, its IDs and its stages (ADR 0009)`.
+5. **El commit:** `docs: document Essentials, its IDs and its stages (ADR 0010)`.
 
 ### Tarea 4.3 · El cierre y el PR (T019, K)
 
@@ -1393,7 +1393,7 @@ S1: `e1/base` con T001 a T004 integradas. `npm run curriculum` en verde.
      - las decisiones del clarify;
      - qué cambia en cada capa;
      - la verificación (quickstart y T017, con el resumen de B3);
-     - lo pendiente (E2 y la aprobación del ADR 0009);
+     - lo pendiente (E2 y la aprobación del ADR 0010);
    - termina con la línea de atribución de Claude Code.
 4. **`tasks.md`:** cada tarea con su commit.
 
@@ -1412,7 +1412,7 @@ S1: `e1/base` con T001 a T004 integradas. `npm run curriculum` en verde.
 | FR-007 | T002 (el orden de claves), T003 |
 | FR-008 | T002 y T003 (`curriculum-meta-check`) |
 | FR-009 | T001 (la base), T002 (`content-baseline-check`) |
-| FR-010 | T018 (ADR 0009) |
+| FR-010 | T018 (ADR 0010) |
 | FR-011 | T006 (`ImportContentTest`), T007 |
 | FR-012 | T006 (`EssentialsLevelTest`), T007 (la migración), T002 (`essentials` fuera de su sección) |
 | FR-013 | T006 (`EssentialsContentTest`), T007, T016 (`api:content:check`) |

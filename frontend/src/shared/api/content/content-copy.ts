@@ -3,7 +3,7 @@ import type { ContentReading, ReadingOrigin } from './content-source';
 import { PORTION_NAMES, findPortionProblem, type PortionName } from './portions';
 
 // Raise it whenever the shape of a portion changes, so stored copies are dropped (FR-018).
-export const COPY_FORMAT = 1;
+export const COPY_FORMAT = 2;
 
 export interface CopiedPortion {
   readonly etag: string;
@@ -34,6 +34,10 @@ function copiedPortion(name: PortionName, value: unknown): CopiedPortion | null 
   return findPortionProblem(name, value.data) === null
     ? { etag: value.etag, data: value.data }
     : null;
+}
+
+export function isOfOtherFormat(record: unknown): boolean {
+  return isPlainObject(record) && record.format !== COPY_FORMAT;
 }
 
 export function usableCopy(record: unknown): ContentCopy | null {
@@ -79,6 +83,7 @@ export function readingOf(
     origin,
     confirmedAt,
     copyMark,
+    replacedOtherFormat: false,
     portions: PORTION_NAMES.map((name) => ({
       name,
       version: copy.version,

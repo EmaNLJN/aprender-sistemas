@@ -1,0 +1,40 @@
+title: Las luces del semáforo
+intro: 'Un programa está hecho de funciones: pedazos de código con nombre que entregan un resultado. func Luces() int se lee así: la función se llama Luces, no necesita ningún dato (los paréntesis están vacíos) y entrega un int, que es un número entero.'
+why: 'Esa línea se llama firma y es una promesa: quien use Luces() va a recibir un número entero. Entre las llaves va el cuerpo, que cumple la promesa. La palabra return entrega el resultado y termina la función.'
+objective: Hacé que Luces() entregue 3, las luces de un semáforo.
+instructions:
+  - 'Dejá la firma como está: ya dice todo lo que la función promete.'
+  - 'Cambiá el número que está después de return. Lo que sigue a // es un comentario: una nota para quien lee, que Go no ejecuta.'
+  - 'Tocá «Ejecutar y revisar» y mirá las tres pruebas. Cada una es una pregunta de sí o no: Luces() == 3 pregunta si el resultado es igual a 3.'
+tests:
+  - id: t1
+    label: Un semáforo
+    expression: Luces() == 3
+    why: 'Dos signos igual comparan: la prueba pasa si los dos lados valen lo mismo.'
+    failure: Después de return va sólo el número 3, sin comillas.
+  - id: t2
+    label: Dos semáforos
+    expression: Luces() + Luces() == 6
+    why: 'Lo que entrega la función es un número: se puede sumar.'
+    failure: La función tiene que entregar 3 cada vez que la llaman.
+  - id: t3
+    label: Ni una luz de más
+    expression: Luces() - 3 == 0
+    why: Si al resultado le sacás 3, no tiene que quedar nada.
+    failure: Revisá que el número sea exactamente 3.
+hints:
+  - 'La función no tiene que calcular nada: siempre entrega el mismo número.'
+  - Lo que está después de return es lo que la función entrega.
+  - Cambiá el 0 por un 3.
+review:
+  success: 'Leíste una firma, escribiste un cuerpo y entendiste una prueba. Todos los ejercicios del taller se leen así.'
+  pitfall: 'Escribir "3" entre comillas no es lo mismo: eso es un texto, y la firma promete un número.'
+transfer: ¿Cómo sería la firma de una función que entregue cuántos días tiene una semana? Escribila completa, con su cuerpo.
+prediction:
+  question: ¿Qué hace return?
+  options:
+    - Muestra el resultado en la pantalla
+    - Entrega el resultado y termina la función
+    - Vuelve al principio de la función
+  answer: 1
+  explanation: return le da el resultado a quien llamó a la función, que decide qué hacer con él. No muestra nada en la pantalla.

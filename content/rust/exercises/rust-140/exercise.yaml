@@ -1,0 +1,40 @@
+title: El turno que sigue
+intro: 'En la panadería, después del turno 41 viene el 42. Una función puede hacer una cuenta con el dato que recibe: + suma, - resta y * multiplica, como en una calculadora.'
+why: 'turno + 1 es una expresión: algo que Rust calcula hasta que queda un valor. Como es la última línea del cuerpo y no lleva punto y coma, ese valor es lo que la función entrega.'
+objective: Recibí el número de un turno y entregá el que le sigue.
+instructions:
+  - 'La firma recibe un número entero y promete otro: no la cambies.'
+  - Reemplazá la línea de todo!(…) por una cuenta que use turno.
+  - Antes de ejecutar, elegí una prueba y hacé la cuenta a mano. ¿Qué tiene que entregar siguiente(41)?
+tests:
+  - id: t1
+    label: En la panadería
+    expression: siguiente(41) == 42
+    why: Después del 41 viene el 42.
+    failure: Sumá uno al turno que recibiste.
+  - id: t2
+    label: El primero del día
+    expression: siguiente(0) == 1
+    why: La cuenta vale también para el cero.
+    failure: No escribas un resultado fijo; partí de turno.
+  - id: t3
+    label: Cambia la cantidad de cifras
+    expression: siguiente(999) == 1000
+    why: 'Es un número, no un texto: al sumar, cambia de tres cifras a cuatro.'
+    failure: Dejá que Rust haga la cuenta con turno.
+hints:
+  - Pensá qué cuenta hacés para pasar de 41 a 42.
+  - En la cuenta aparecen el nombre del parámetro y un número.
+  - Escribí turno + 1, sin punto y coma.
+review:
+  success: 'Escribiste una regla, no una respuesta: sirve también para los turnos que ninguna prueba mira.'
+  pitfall: 'turno + 1 no cambia el valor de turno: calcula un número nuevo.'
+transfer: Escribí la función anterior, que entrega el turno previo. ¿Qué entrega para el turno 0? ¿Tiene sentido en una panadería?
+prediction:
+  question: Si siguiente(5) entrega 6, ¿qué entrega siguiente(siguiente(5))?
+  options:
+    - '6'
+    - '7'
+    - '10'
+  answer: 1
+  explanation: Primero se calcula lo de adentro, que da 6. Ese 6 entra otra vez en la función, y 6 + 1 es 7.

@@ -91,6 +91,8 @@ describe('a lab store that is not open', () => {
 describe('opening with the master fixture', () => {
   const fixtureText = fixture[KEY as keyof typeof fixture] as string;
   const catalog = createExerciseCatalog({
+    rustEssentials: curriculum.essentials.rust as Exercise[],
+    goEssentials: curriculum.essentials.go as Exercise[],
     rustLab: curriculum.lab.rust as Exercise[],
     rustQuests: curriculum.quests.rust as Exercise[],
     goLab: curriculum.lab.go as Exercise[],
@@ -124,6 +126,18 @@ describe('opening with the master fixture', () => {
     expect(store.backups()).toEqual([]);
     expect(BACKUP_KEYS.some((slot) => storage.getItem(slot) !== null)).toBe(false);
     expect(store.storageAvailable()).toBe(true);
+  });
+
+  it('keeps the record of an Essentials exercise on import', () => {
+    const { store } = openFixture();
+    const plan = store.planImport({
+      version: 1,
+      records: { 'rust-138': { draft: 'mío', solvedAt: 7 } },
+    });
+
+    store.applyImport(plan);
+
+    expect(store.getProgress().records['rust-138']).toMatchObject({ draft: 'mío', solvedAt: 7 });
   });
 
   it('starts at revision 0', () => {

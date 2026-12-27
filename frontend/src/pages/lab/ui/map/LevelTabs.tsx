@@ -1,8 +1,9 @@
 import { levelOf, type Exercise } from '../../../../entities/exercise';
-import type { LevelId } from '../../../../shared/config/levels';
+import type { ExerciseLevelId } from '../../../../shared/config/levels';
 import type { LevelFilter } from '../../model/map-selectors';
 
-const LEVELS: readonly (readonly [LevelId, string, string])[] = [
+const LEVELS: readonly (readonly [ExerciseLevelId, string, string])[] = [
+  ['essentials', 'Esenciales', 'Tus primeros pasos'],
   ['beginner', 'Inicial', 'Entendé las piezas'],
   ['medium', 'Intermedio', 'Conectá las ideas'],
   ['advanced', 'Avanzado', 'Elegí con criterio'],

@@ -17,6 +17,14 @@ export function rememberAccount(local: StorageLike, userId: number): void {
   }
 }
 
+// The tabs of this account follow the key of `followOtherTab`, and start again when it goes away.
+export function reloadOtherTabs(local: StorageLike | null): void {
+  const userId = readRememberedAccount(local);
+  if (local === null || userId === null) return;
+  forgetRememberedAccount(local);
+  rememberAccount(local, userId);
+}
+
 export function forgetRememberedAccount(local: StorageLike | null): void {
   try {
     local?.removeItem(REMEMBERED_ACCOUNT_KEY);

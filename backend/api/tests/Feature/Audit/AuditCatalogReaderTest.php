@@ -95,6 +95,17 @@ it('orders the exercises by language, catalog, domain, position and id', functio
     expect(array_map(fn (AuditedExercise $exercise) => $exercise->id(), $catalog->exercises))->toBe(['rust-02', 'rust-01', 'rust-05', 'rust-04', 'go-01', 'go-02']);
 });
 
+it('reads Essentials first in each language, as in the chain', function () {
+    AuditWorld::curriculum();
+    DB::table('catalogs')->insertOrIgnore(['code' => 'essentials', 'slice_by' => 'language', 'chain_position' => 1, 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+    RunWorld::exercise('rust-138', 'rust');
+    DB::table('exercises')->where('id', 'rust-138')->update(['catalog' => 'essentials', 'level' => 'essentials', 'position' => 0]);
+
+    $catalog = app(AuditCatalogReader::class)->read();
+
+    expect(array_map(fn (AuditedExercise $exercise) => $exercise->id(), $catalog->exercises))->toBe(['rust-138', 'rust-01', 'rust-02', 'go-01', 'go-02']);
+});
+
 it('reads tests in position order, leaves out the retired ones and keeps the starter hash apart from the grading hash', function () {
     AuditWorld::curriculum([['key' => 'b', 'expression' => 'x == 1'], ['key' => 'a', 'expression' => 'y == 2'], ['key' => 'c', 'expression' => 'z == 3']]);
     DB::table('exercise_tests')->where('test_key', 'c')->update(['status' => 'deprecated', 'retired_at' => now(), 'position' => null]);

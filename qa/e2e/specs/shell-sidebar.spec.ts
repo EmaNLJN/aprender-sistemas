@@ -53,7 +53,7 @@ test.describe('the sidebar', () => {
 
     await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña 4');
     await expect(shell.menuLink('sistemas')).toHaveAccessibleName('Sistemas 25');
-    await expect(shell.menuLink('laboratorio')).toHaveAccessibleName('Laboratorio 274');
+    await expect(shell.menuLink('laboratorio')).toHaveAccessibleName('Laboratorio 284');
     await expect(shell.menuLink('biblioteca')).toHaveAccessibleName('Biblioteca 15');
 
     await shell.switchLanguage('go');

@@ -75,7 +75,7 @@ function workshopFromDocument(ContentFixture $fixture, string $domain, int $posi
 function exerciseLanguages(stdClass $document): array
 {
     $languages = [];
-    foreach (['lab', 'quests', 'cores'] as $catalog) {
+    foreach (['lab', 'quests', 'cores', 'essentials'] as $catalog) {
         foreach ($document->{$catalog} as $list) {
             foreach ($list as $exercise) {
                 $languages[$exercise->id] = $exercise->language;

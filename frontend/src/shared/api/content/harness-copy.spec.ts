@@ -50,7 +50,7 @@ describe('the template as an optional portion of the copy (A4 FR-029, A4-13)', (
     expect(harnessOf(record)).toBeNull();
   });
 
-  it('adds the template without touching the 17 portions, and A3 keeps reading the copy', () => {
+  it('adds the template without touching the content portions, and A3 keeps reading the copy', () => {
     const copy = usableCopy(usableRecord());
     if (copy === null) throw new Error('the record of the spec is not a usable copy');
 
@@ -60,7 +60,7 @@ describe('the template as an optional portion of the copy (A4 FR-029, A4-13)', (
     expect(usableCopy(withTemplate)).toEqual(copy);
   });
 
-  it('carries the template of the previous record without validating its 17 portions again', () => {
+  it('carries the template of the previous record without validating its content portions again', () => {
     const light = { format: COPY_FORMAT, version: 'a'.repeat(32), portions: { harness: HARNESS } };
 
     expect(harnessToCarry(light)).toEqual(HARNESS);

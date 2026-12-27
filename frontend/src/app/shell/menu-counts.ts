@@ -9,13 +9,20 @@ function countAll(groups: Readonly<Record<string, readonly unknown[]>>): number 
 }
 
 export function menuCounts(
-  content: Pick<Content, 'campaign' | 'workshops' | 'lab' | 'quests' | 'cores' | 'guide'>,
+  content: Pick<
+    Content,
+    'campaign' | 'workshops' | 'essentials' | 'lab' | 'quests' | 'cores' | 'guide'
+  >,
   language: GuideLanguage,
 ): MenuCounts {
   return {
     campana: content.campaign[language].length,
     sistemas: countAll(content.workshops),
-    laboratorio: countAll(content.lab) + countAll(content.quests) + countAll(content.cores),
+    laboratorio:
+      countAll(content.essentials) +
+      countAll(content.lab) +
+      countAll(content.quests) +
+      countAll(content.cores),
     biblioteca: content.guide.resources.length,
   };
 }

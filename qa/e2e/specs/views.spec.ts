@@ -79,7 +79,7 @@ test.describe('history', () => {
 
     await lab.startButton().click();
 
-    await expect(page).toHaveURL(/\?ejercicio=rust-01&paso=learn#laboratorio$/);
+    await expect(page).toHaveURL(/\?ejercicio=rust-138&paso=learn#laboratorio$/);
     expect(await page.evaluate(() => history.length)).toBe(entries);
   });
 });

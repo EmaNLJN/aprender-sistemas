@@ -66,7 +66,7 @@ final class ContentDatabase
     public static function url(Portion $portion): string
     {
         return match ($portion->group()) {
-            'lab', 'quests' => "/api/exercises?catalog={$portion->group()}&language={$portion->slice()}",
+            'lab', 'quests', 'essentials' => "/api/exercises?catalog={$portion->group()}&language={$portion->slice()}",
             'cores' => "/api/exercises?catalog=cores&domain={$portion->slice()}",
             'campaign' => "/api/worlds?language={$portion->slice()}",
             'workshops' => "/api/workshops?domain={$portion->slice()}",

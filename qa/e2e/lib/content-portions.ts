@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// The 17 resources of C2 (spec 016, «Key Entities»).
+// The 17 resources of C2 (spec 016, «Key Entities») and the two of Essentials.
 export const PORTION_PATHS = {
   'lab.rust': '/api/exercises?catalog=lab&language=rust',
   'lab.go': '/api/exercises?catalog=lab&language=go',
@@ -20,6 +20,8 @@ export const PORTION_PATHS = {
   'atlas.rust': '/api/atlas?language=rust',
   'atlas.go': '/api/atlas?language=go',
   guide: '/api/guide',
+  'essentials.rust': '/api/exercises?catalog=essentials&language=rust',
+  'essentials.go': '/api/exercises?catalog=essentials&language=go',
 } as const;
 
 export type PortionName = keyof typeof PORTION_PATHS;

@@ -23,7 +23,7 @@ interface Pages {
 const STORAGE_KEYS = Object.keys(frozenProgress) as StorageKey[];
 const PROGRESS_SAVED = 'Tu progreso sigue guardado';
 const ABORTED = /net::ERR_FAILED/;
-const PORTIONS_PER_START = 17;
+const PORTIONS_PER_START = 19;
 
 async function failFirstSessionThenFallBack(page: Page, fail: (route: Route) => Promise<void>) {
   let requests = 0;
@@ -81,7 +81,7 @@ test.describe('the five deep links and the full reload', () => {
   ];
 
   for (const link of links) {
-    test(`${link.name} opens with the 17 portions and reloads with the session alone`, async ({
+    test(`${link.name} opens with the 19 portions and reloads with the session alone`, async ({
       shell,
       lab,
       campaign,

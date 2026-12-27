@@ -61,7 +61,7 @@ function trackPortionStatuses(page: Page): number[] {
 }
 
 test.describe('the copy of the content', () => {
-  test('is saved with the version, the date and the 17 portions with their ETag, without touching the progress', async ({
+  test('is saved with the version, the date and the 19 portions with their ETag, without touching the progress', async ({
     shell,
     storage,
     context,
@@ -72,7 +72,7 @@ test.describe('the copy of the content', () => {
     await shell.goto(urls.view('recorrido'));
     expect(await copySaved(page)).toBe(true);
     const copy = (await readStoredCopy(page)) as StoredCopy;
-    expect(copy.format).toBe(1);
+    expect(copy.format).toBe(2);
     expect(copy.version).toBe(CONTENT_VERSION);
     expect(Number.isNaN(Date.parse(copy.confirmedAt))).toBe(false);
     expect(Object.keys(copy.portions).sort()).toEqual([...PORTION_NAMES].sort());
@@ -83,7 +83,7 @@ test.describe('the copy of the content', () => {
     await expectProgressUntouched(storage);
   });
 
-  test('a new import brings only what changed: 16 answers 304 and one 200', async ({
+  test('a new import brings only what changed: 18 answers 304 and one 200', async ({
     shell,
     api,
     context,
@@ -106,7 +106,7 @@ test.describe('the copy of the content', () => {
     await expect(shell.heading('recorrido')).toBeVisible();
 
     expect(sessionRequests).toHaveLength(1);
-    expect(statuses.filter((status) => status === 304)).toHaveLength(16);
+    expect(statuses.filter((status) => status === 304)).toHaveLength(18);
     expect(statuses.filter((status) => status === 200)).toHaveLength(1);
   });
 
@@ -123,7 +123,7 @@ test.describe('the copy of the content', () => {
     expect(await copySaved(page)).toBe(false);
     await page.reload();
     await expect(shell.heading('recorrido')).toBeVisible();
-    expect(portionRequests).toHaveLength(34);
+    expect(portionRequests).toHaveLength(38);
     await expect(shell.contentFailure).toHaveCount(0);
   });
 
@@ -150,7 +150,7 @@ test.describe('the copy of the content', () => {
     const portionRequests = trackContentRequests(page);
     await reload.click();
     await expect(shell.heading('recorrido')).toBeVisible();
-    expect(portionRequests).toHaveLength(17);
+    expect(portionRequests).toHaveLength(19);
   });
 });
 
@@ -183,7 +183,7 @@ test.describe('two tabs', () => {
     });
     const portionRequests = trackContentRequests(other);
     await other.goto(urls.view('recorrido'));
-    await expect.poll(() => portionRequests.length).toBe(17);
+    await expect.poll(() => portionRequests.length).toBe(19);
 
     await account.open();
     await account.signOut();
@@ -340,7 +340,7 @@ test.describe('the session decides', () => {
       await markDocument(page);
       await access.signIn(STUDENT.email, 'una contraseña larga de prueba');
       await expect(lab.exerciseTitle()).toHaveText(curriculumIds.exercises['rust-02'].title);
-      expect(portionRequests).toHaveLength(17);
+      expect(portionRequests).toHaveLength(19);
       expect(await documentWasReloaded(page)).toBe(false);
     });
   });
@@ -362,7 +362,7 @@ test.describe('the session decides', () => {
     await access.signIn(STUDENT.email, 'una contraseña larga de prueba');
     await expect(lab.exerciseTitle()).toHaveText(curriculumIds.exercises['rust-02'].title);
     expect(sessionRequests).toHaveLength(2);
-    expect(portionRequests).toHaveLength(34);
+    expect(portionRequests).toHaveLength(38);
     expect(await documentWasReloaded(page)).toBe(false);
   });
 
@@ -499,7 +499,7 @@ test.describe('the rounds and the limits', () => {
     await shell.goto(urls.view('recorrido'));
     expect(await copySaved(page)).toBe(true);
     expect(sessionRequests).toHaveLength(2);
-    expect(portionRequests).toHaveLength(34);
+    expect(portionRequests).toHaveLength(38);
     expect(((await readStoredCopy(page)) as StoredCopy).version).toBe(CONTENT_VERSION);
   });
 
@@ -518,7 +518,7 @@ test.describe('the rounds and the limits', () => {
     const portionRequests = trackContentRequests(page);
     await shell.goto(urls.view('recorrido'));
     await expect(shell.heading('recorrido')).toBeVisible();
-    expect(portionRequests).toHaveLength(18);
+    expect(portionRequests).toHaveLength(20);
     await expect(shell.contentFailure).toHaveCount(0);
   });
 
@@ -526,7 +526,7 @@ test.describe('the rounds and the limits', () => {
     await shell.goto(urls.view('recorrido'));
     const otherThanContent = ['/api/session', '/api/progress'];
     const portions = api.calls.filter((call) => !otherThanContent.includes(call.path));
-    expect(portions).toHaveLength(17);
+    expect(portions).toHaveLength(19);
     for (const call of portions) {
       expect(call.xsrf).toBeUndefined();
       expect(call.user).toBeUndefined();

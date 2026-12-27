@@ -149,7 +149,7 @@ test.describe('the links that only change the hash keep the document', () => {
     const reloaded = await observeReload(page, () => lab.startButton().click());
 
     expect(reloaded).toBe(false);
-    await expect(page).toHaveURL(/\?ejercicio=rust-01&paso=learn#laboratorio$/);
+    await expect(page).toHaveURL(/\?ejercicio=rust-138&paso=learn#laboratorio$/);
   });
 });
 

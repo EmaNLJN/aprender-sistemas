@@ -2,6 +2,7 @@ import { isPlainObject } from '../../lib/is-plain-object';
 import { retryDelayMs, wait } from '../../lib/wait';
 import {
   readingOf,
+  isOfOtherFormat,
   usableCopy,
   type ContentCopy,
   type ContentCopyStore,
@@ -205,9 +206,12 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
     return { kind: 'complete', portions };
   }
 
+  let replacedOtherFormat = false;
+
   async function readStoredCopy(): Promise<StoredState> {
     const { record, mark } = await options.copies.read();
     if (record === null) return { copy: null, mark };
+    if (isOfOtherFormat(record)) replacedOtherFormat = true;
     const copy = usableCopy(record);
     if (copy === null) return { copy, mark: await options.copies.clear() };
     return { copy, mark };
@@ -241,7 +245,8 @@ export function createApiContentSource(options: ApiContentSourceOptions): Conten
       case 'complete': {
         const copyMark = await replaceStoredCopy(version, stored.mark);
         const { portions } = round;
-        return { version, origin: 'server', confirmedAt: stamp(), portions, copyMark };
+        const confirmedAt = stamp();
+        return { version, origin: 'server', confirmedAt, portions, copyMark, replacedOtherFormat };
       }
       case 'unauthorized':
         if (state.signedInAgain) throw new ContentLoadError('status', '401');

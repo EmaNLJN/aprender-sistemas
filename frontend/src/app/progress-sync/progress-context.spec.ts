@@ -39,6 +39,10 @@ const content = {
     sources: [],
   },
   atlas: { rust: [], go: [] },
+  essentials: {
+    rust: [{ id: 'rust-138', starter: 'fn main() {}', prediction: { answer: 1 } }],
+    go: [],
+  },
 } as unknown as Content;
 
 describe('createProgressContext', () => {
@@ -66,6 +70,12 @@ describe('createProgressContext', () => {
       true,
       false,
     ]);
+  });
+
+  it('knows the Essentials exercises and grades them like any other', () => {
+    expect(context.knowsExercise('rust-138')).toBe(true);
+    expect(context.predictionAnswerOf('rust-138')).toBe(1);
+    expect(context.starterHashOf('rust-138')).toBe(context.starterHashOf('rust-01'));
   });
 
   it('says which workshops take an exercise as their code', () => {

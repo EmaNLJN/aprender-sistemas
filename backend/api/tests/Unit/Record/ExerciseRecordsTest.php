@@ -14,7 +14,7 @@ function documentExercises(?stdClass $document = null): array
 {
     $document ??= ContentFixture::fromImage()->document;
     $exercises = [];
-    foreach (['lab', 'quests', 'cores'] as $catalog) {
+    foreach (['lab', 'quests', 'cores', 'essentials'] as $catalog) {
         foreach ($document->{$catalog} as $slice => $list) {
             foreach ($list as $position => $exercise) {
                 $exercises[] = [
@@ -85,10 +85,10 @@ function exerciseFromRows(Exercise $exercise, bool $integersAsText): Exercise
     return Exercise::fromRow($convert($rows['exercises'][0]), $tests, $hints, Topic::fromRow($convert($rows['topics'][0])));
 }
 
-it('publishes each of the 274 exercises of the document byte for byte after a trip through its rows', function (bool $integersAsText) {
+it('publishes each of the 284 exercises of the document byte for byte after a trip through its rows', function (bool $integersAsText) {
     $fixture = ContentFixture::fromImage();
     $entries = documentExercises($fixture->document);
-    expect($entries)->toHaveCount(274);
+    expect($entries)->toHaveCount(284);
 
     foreach ($entries as $entry) {
         $record = exerciseFromDocument($entry, $fixture->meta, $fixture->document);

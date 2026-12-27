@@ -106,6 +106,7 @@ interface Curriculum {
   guide: unknown;
   lab: Record<'rust' | 'go', unknown[]>;
   quests: Record<'rust' | 'go', unknown[]>;
+  essentials: Record<'rust' | 'go', unknown[]>;
   cores: Record<SystemsDomain, unknown[]>;
   campaign: unknown;
   workshops: Record<SystemsDomain, unknown[]>;
@@ -141,8 +142,10 @@ async function parseStores(
     createExerciseCatalog: (groups: Record<string, unknown[]>) => Catalog;
     parseSavedLab: (raw: unknown, byId: Catalog['byId']) => { state: unknown };
   }>('frontend/src/entities/exercise/index.ts');
-  const { lab, quests, cores, campaign, workshops } = curriculumDocument<Curriculum>();
+  const { essentials, lab, quests, cores, campaign, workshops } = curriculumDocument<Curriculum>();
   const catalog = createExerciseCatalog({
+    rustEssentials: essentials.rust,
+    goEssentials: essentials.go,
     rustLab: lab.rust,
     rustQuests: quests.rust,
     goLab: lab.go,

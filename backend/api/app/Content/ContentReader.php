@@ -36,7 +36,7 @@ final class ContentReader
     public function rows(Portion $portion): array
     {
         return match ($portion->group()) {
-            'lab', 'quests', 'cores' => $this->exerciseRows($portion),
+            'lab', 'quests', 'cores', 'essentials' => $this->exerciseRows($portion),
             'workshops' => $this->workshopRows($portion),
             'campaign' => $this->worldRows($portion),
             'atlas' => ['atlas_concepts' => $this->get($this->active('atlas_concepts')->where('language', $portion->slice()))],

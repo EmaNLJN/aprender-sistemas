@@ -1,0 +1,40 @@
+title: Una vela más en la torta
+intro: 'Quien tiene 7 años va a soplar 8 velas en su próximo cumpleaños. Una función puede hacer una cuenta con el dato que recibe: + suma, - resta y * multiplica, como en una calculadora.'
+why: 'edad + 1 es una expresión: algo que Go calcula hasta que queda un valor. Primero hace la cuenta y después return entrega el resultado.'
+objective: Recibí una edad y entregá cuántas velas lleva la torta del próximo cumpleaños.
+instructions:
+  - 'La firma recibe un número entero y promete otro: no la cambies.'
+  - 'El código inicial entrega la edad tal como llegó. Completá la cuenta después de return.'
+  - Antes de ejecutar, elegí una prueba y hacé la cuenta a mano. ¿Qué tiene que entregar Velas(41)?
+tests:
+  - id: t1
+    label: Siete años
+    expression: Velas(7) == 8
+    why: Después de los 7 vienen los 8.
+    failure: Sumá uno a la edad que recibiste.
+  - id: t2
+    label: Un recién nacido
+    expression: Velas(0) == 1
+    why: La cuenta vale también para el cero.
+    failure: No escribas un resultado fijo; partí de edad.
+  - id: t3
+    label: Cuarenta y un años
+    expression: Velas(41) == 42
+    why: La misma regla sirve para cualquier edad.
+    failure: Dejá que Go haga la cuenta con edad.
+hints:
+  - Pensá qué cuenta hacés para pasar de 7 a 8.
+  - En la cuenta aparecen el nombre del parámetro y un número.
+  - La línea completa es return edad + 1.
+review:
+  success: 'Escribiste una regla, no una respuesta: sirve también para las edades que ninguna prueba mira.'
+  pitfall: 'edad + 1 no cambia el valor de edad: calcula un número nuevo.'
+transfer: Escribí una función que reciba las velas de la torta y entregue la edad que se tenía el día anterior.
+prediction:
+  question: Si Velas(5) entrega 6, ¿qué entrega Velas(Velas(5))?
+  options:
+    - '6'
+    - '7'
+    - '10'
+  answer: 1
+  explanation: Primero se calcula lo de adentro, que da 6. Ese 6 entra otra vez en la función, y 6 + 1 es 7.

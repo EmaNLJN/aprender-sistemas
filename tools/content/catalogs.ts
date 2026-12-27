@@ -1,9 +1,8 @@
 export type Language = 'rust' | 'go';
 export const LANGUAGES: readonly Language[] = ['rust', 'go'];
 
-// FR-032 (ADR 0006 D13): the C2 catalogs sit outside the chain (chainPosition null); E1 adds
-// essentials at position 1.
 export const CATALOGS = [
+  { code: 'essentials', sliceBy: 'language', chainPosition: 1 },
   { code: 'lab', sliceBy: 'language', chainPosition: null },
   { code: 'quests', sliceBy: 'language', chainPosition: null },
   { code: 'cores', sliceBy: 'domain', chainPosition: null },
@@ -12,11 +11,36 @@ export const CATALOGS = [
 export type SystemsDomain = 'lowlevel' | 'infra' | 'play' | 'pc';
 export const SYSTEMS_DOMAINS: readonly SystemsDomain[] = ['lowlevel', 'infra', 'play', 'pc'];
 
-export type Catalog = 'lab' | 'quests' | SystemsDomain;
+export type Catalog = 'lab' | 'quests' | 'essentials' | SystemsDomain;
 
 // Key order the legacy catalogs published; the oracle observes it (Object.keys, JSON.stringify).
 export const EXERCISE_KEY_ORDER = {
   lab: [
+    'id',
+    'language',
+    'topicId',
+    'topic',
+    'stage',
+    'kind',
+    'minutes',
+    'imports',
+    'visual',
+    'sources',
+    'level',
+    'title',
+    'intro',
+    'why',
+    'objective',
+    'instructions',
+    'starter',
+    'solution',
+    'tests',
+    'hints',
+    'review',
+    'transfer',
+    'prediction',
+  ],
+  essentials: [
     'id',
     'language',
     'topicId',
@@ -176,6 +200,7 @@ export type ExerciseKey = (typeof EXERCISE_KEY_ORDER)[Catalog][number];
 export const OPTIONAL_EXERCISE_KEYS: Record<Catalog, readonly string[]> = {
   lab: ['level'],
   quests: [],
+  essentials: [],
   lowlevel: [],
   infra: [],
   play: [],

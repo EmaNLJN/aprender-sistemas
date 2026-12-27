@@ -1,5 +1,5 @@
 # Etapas de Go en orden. La etapa de un ejercicio es la posición de su etapa en este
-# archivo, contando las secciones en orden: lab, quests y systems. Los IDs son inmutables:
+# archivo, contando las secciones en orden: lab, quests, systems y, al final, essentials. Los IDs son inmutables:
 # indexan el progreso guardado. El orden sale de acá, nunca del número del ID.
 # Cada ejercicio toma `defaults`, después los valores de su etapa y encima su exercise.yaml.
 defaults:
@@ -400,3 +400,16 @@ systems:
       topic: Construí una PC de bolsillo
       exercises:
         - go-137
+essentials:
+  - topicId: go-essentials-reading
+    topic: Leer un ejercicio
+    minutes: 6
+    sources:
+      - title: A Tour of Go · Funciones
+        url: https://go.dev/tour/basics/4
+    exercises:
+      - go-138
+      - go-139
+      - go-140
+      - go-141
+      - go-142

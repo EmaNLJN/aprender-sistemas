@@ -116,7 +116,7 @@ El primer intervalo empieza en `from` y el último termina en `to` inclusive. `s
 | --- | --- | --- |
 | `catalog` | un código de `catalogs` | `catalogs` y `exercises` |
 | `language` | `rust` o `go` | todo, salvo `route` |
-| `level` | `beginner`, `medium`, `advanced` o `expert` | `catalogs`, `exercises`, `worlds` y `workshops` |
+| `level` | `beginner`, `medium`, `advanced`, `expert` o, desde E1, `essentials` | `catalogs`, `exercises`, `worlds` y `workshops` |
 
 `meta` suma `filters: {catalog, language, level}`, con `null` en los que no vinieron.
 

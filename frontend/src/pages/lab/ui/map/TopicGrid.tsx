@@ -1,6 +1,6 @@
 import { isDueForReview, isSolved, levelOf, type Exercise } from '../../../../entities/exercise';
-import { LEVEL_LABELS } from '../../../../shared/config/levels';
-import type { LabRecords } from '../../model/map-selectors';
+import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
+import { exerciseNumber, topicNumber, type LabRecords } from '../../model/map-selectors';
 
 interface TopicGridProps {
   exercises: readonly Exercise[];
@@ -15,20 +15,21 @@ interface TopicGridProps {
 
 interface TopicNodeProps {
   exercise: Exercise;
+  number: string;
   solved: boolean;
   due: boolean;
   current: boolean;
   onOpen: (id: string) => void;
 }
 
-const TopicNode = ({ exercise, solved, due, current, onOpen }: TopicNodeProps) => (
+const TopicNode = ({ exercise, number, solved, due, current, onOpen }: TopicNodeProps) => (
   <button
     className={`challenge-node ${solved ? 'is-complete' : ''} ${due ? 'is-due' : ''} ${current ? 'is-current' : ''}`}
     title={exercise.title}
     aria-label={`${solved ? 'Resuelto. ' : ''}${exercise.title}`}
     onClick={() => onOpen(exercise.id)}
   >
-    {solved ? '✓' : exercise.id.split('-').pop()}
+    {solved ? '✓' : number}
   </button>
 );
 
@@ -65,9 +66,11 @@ const TopicGrid = ({
     const solvedTotal = total.filter((exercise) => isSolved(records[exercise.id])).length;
     return (
       <article className="topic-card" key={topic}>
-        <span className="topic-level">{LEVEL_LABELS[levelOf(first)]}</span>
+        <span className="topic-level">{EXERCISE_LEVEL_LABELS[levelOf(first)]}</span>
         <div className="topic-head">
-          <span className="topic-index">{String(first.stage).padStart(2, '0')}</span>
+          <span className="topic-index">
+            {String(topicNumber(first, exercises)).padStart(2, '0')}
+          </span>
           <h2>{first.topic}</h2>
           <span className="topic-fraction">{`${solvedTotal}/${total.length}`}</span>
         </div>
@@ -76,6 +79,7 @@ const TopicGrid = ({
             <TopicNode
               key={exercise.id}
               exercise={exercise}
+              number={exerciseNumber(exercise, exercises)}
               solved={isSolved(records[exercise.id])}
               due={isDueForReview(records[exercise.id], now)}
               current={exercise.id === selectedId}

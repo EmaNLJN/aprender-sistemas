@@ -1,0 +1,40 @@
+title: Cuánto falta para la meta
+intro: 'Una función puede pedir más de un dato, separados por comas. func Falta(meta int, recorrido int) int necesita dos: a cuántos kilómetros está la meta y cuántos ya recorriste.'
+why: 'Al llamar, los datos se reconocen por el lugar que ocupan: en Falta(42, 30), el primero va a meta y el segundo, a recorrido. En una resta el orden importa, porque 42 - 30 no es lo mismo que 30 - 42.'
+objective: Entregá los kilómetros que faltan. Nunca se recorre más que la meta.
+instructions:
+  - 'Leé la firma en voz alta: el nombre, los dos datos con su tipo y lo que entrega.'
+  - Completá la cuenta después de return con una resta que use los dos parámetros.
+  - En cada prueba, señalá qué número es la meta y cuál lo recorrido antes de ejecutar.
+tests:
+  - id: t1
+    label: Un maratón
+    expression: Falta(42, 30) == 12
+    why: De 42 a 30 hay 12 de diferencia.
+    failure: A la meta se le resta lo recorrido, en ese orden.
+  - id: t2
+    label: En la llegada
+    expression: Falta(10, 10) == 0
+    why: Quien llegó a la meta no tiene nada más que correr.
+    failure: Restá los dos datos, sin sumar nada más.
+  - id: t3
+    label: Recién largando
+    expression: Falta(100, 1) == 99
+    why: La regla vale para otras distancias.
+    failure: Usá los dos parámetros, no números fijos.
+hints:
+  - 'Son dos nombres y una resta: falta decidir cuál va primero.'
+  - Se parte de la meta y se le saca lo que ya se recorrió.
+  - La línea completa es return meta - recorrido.
+review:
+  success: 'Ya leés una firma completa: el nombre, los datos que pide con sus tipos y lo que entrega.'
+  pitfall: 'En una resta el orden importa: al revés, lo que falta sale negativo.'
+transfer: ¿Cuál de las tres pruebas no descubriría a alguien que escribió la resta al revés? Pensá por qué conviene tener varias.
+prediction:
+  question: Con la función bien escrita, ¿qué entrega Falta(30, 42)?
+  options:
+    - '12'
+    - '-12'
+    - No compila
+  answer: 1
+  explanation: El 30 va a meta y el 42, a recorrido, así que la cuenta es 30 - 42. Go respeta el orden; no adivina qué quisiste decir.

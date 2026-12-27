@@ -65,7 +65,7 @@ en contenedores y `vendor/` sólo existe dentro de las imágenes.
   - Los IDs de contenido van en `ascii_bin`, por columna, en cada migración.
   - Sin SQLite, ni en pruebas.
 - **Contenido (C2):**
-  - `app/Content/` arma las 18 porciones (las 17 del contenido y, desde B2, `harness`, la plantilla de `content/harness/`) desde las tablas con los bytes que fija el generador (`PublishedJson`): la respuesta es ese texto, nunca `response()->json()` ni un `JsonResource`. Las huellas las calcula sólo `tools/content`; PHP las guarda y las compara.
+  - `app/Content/` arma las 20 porciones (las 19 del contenido, con las dos de Esenciales, y `harness`, la plantilla de `content/harness/`) desde las tablas con los bytes que fija el generador (`PublishedJson`): la respuesta es ese texto, nunca `response()->json()` ni un `JsonResource`. Las huellas las calcula sólo `tools/content`; PHP las guarda y las compara.
   - `content:import` corre en el servicio `migrate` (`docker/migrate.sh`, el único backoff), toma el candado `GET_LOCK` y se auto-chequea en cada corrida.
   - Para desplegar, desde la raíz, `sh backend/api/scripts/deploy.sh`: corre `migrate` con la imagen nueva antes de reemplazar `php`, así un fallo deja sirviendo al anterior (FR-034). `docker compose up --build` no lo garantiza, y `sh backend/api/scripts/deploy-check.sh` lo prueba contra el stack.
   - Las tablas se escriben a mano en un único `CREATE TABLE` por migración, con el DDL de `specs/001-c2-contenido-mysql/data-model.md`.

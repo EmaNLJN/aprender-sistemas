@@ -1,6 +1,8 @@
 import type { Exercise } from './types';
 
 export interface ExerciseGroups {
+  rustEssentials: readonly Exercise[];
+  goEssentials: readonly Exercise[];
   rustLab: readonly Exercise[];
   rustQuests: readonly Exercise[];
   goLab: readonly Exercise[];
@@ -22,6 +24,8 @@ export interface ExerciseCatalogHolder extends ExerciseCatalog {
 
 export function createExerciseCatalog(groups: ExerciseGroups): ExerciseCatalog {
   const exercises = [
+    ...groups.rustEssentials,
+    ...groups.goEssentials,
     ...groups.rustLab,
     ...groups.rustQuests,
     ...groups.goLab,

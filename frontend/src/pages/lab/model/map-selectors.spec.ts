@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise } from '../../../entities/exercise';
 import {
+  exerciseNumber,
   isExtraChallenge,
   matchesMapFilters,
   surprisePool,
   todayChallenge,
+  topicNumber,
   type MapFilters,
 } from './map-selectors';
 
@@ -103,5 +105,59 @@ describe('surprisePool', () => {
 
   it('is empty when the filters leave nothing', () => {
     expect(surprisePool(EXERCISES, RECORDS, { ...NO_FILTERS, query: 'zzz' }, NOW)).toEqual([]);
+  });
+});
+
+const ESSENTIAL = exercise('r-0', 50, 'Leer un ejercicio', 'essentials');
+const ESSENTIAL_NEXT = exercise('r-00', 50, 'Devolver un valor', 'essentials');
+const WITH_ESSENTIALS = [ESSENTIAL, ESSENTIAL_NEXT, ...EXERCISES];
+
+describe('todayChallenge with Essentials', () => {
+  it('suggests the first Essentials exercise to whoever solved nothing', () => {
+    expect(todayChallenge(WITH_ESSENTIALS, {}, NO_FILTERS, NOW)?.id).toBe('r-0');
+  });
+
+  it('the suggestion leaves Essentials out for whoever solved something else', () => {
+    const before = todayChallenge(EXERCISES, RECORDS, NO_FILTERS, NOW)?.id;
+    expect(todayChallenge(WITH_ESSENTIALS, RECORDS, NO_FILTERS, NOW)?.id).toBe(before);
+    expect(before).toBe('r-4');
+  });
+
+  it('goes on with Essentials for whoever only solved Essentials', () => {
+    const records = { 'r-0': { solvedAt: 10 } };
+    expect(todayChallenge(WITH_ESSENTIALS, records, NO_FILTERS, NOW)?.id).toBe('r-00');
+  });
+
+  it('with the Essentials level chosen, suggests within Essentials', () => {
+    const records = { 'r-0': { solvedAt: 10 }, 'r-1': { solvedAt: 10 } };
+    expect(
+      todayChallenge(WITH_ESSENTIALS, records, { ...NO_FILTERS, level: 'essentials' }, NOW)?.id,
+    ).toBe('r-00');
+  });
+});
+
+describe('topicNumber', () => {
+  it('numbers the Essentials topics from one and keeps the stage of the others', () => {
+    const second = { ...ESSENTIAL_NEXT, id: 'r-01', topicId: 'otro' } as Exercise;
+    const list = [ESSENTIAL, second, FIRST, DUE];
+    expect(list.map((item) => topicNumber(item, list))).toEqual([1, 2, 1, 9]);
+  });
+});
+
+describe('exerciseNumber', () => {
+  it('counts the Essentials exercises from 01 and keeps the number of the ID in the others', () => {
+    const list = [
+      exercise('rust-138', 50, 'Uno', 'essentials'),
+      exercise('rust-139', 50, 'Dos', 'essentials'),
+      exercise('rust-01', 1),
+      exercise('rust-137', 27),
+    ];
+    expect(list.map((item) => exerciseNumber(item, list))).toEqual(['01', '02', '01', '137']);
+  });
+});
+
+describe('isExtraChallenge with Essentials', () => {
+  it('leaves Essentials out of «Clásicos y sistemas»', () => {
+    expect(isExtraChallenge(ESSENTIAL)).toBe(false);
   });
 });

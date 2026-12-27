@@ -21,6 +21,8 @@ export const PORTION_NAMES = [
   'atlas.rust',
   'atlas.go',
   'guide',
+  'essentials.rust',
+  'essentials.go',
 ] as const;
 export type PortionName = (typeof PORTION_NAMES)[number];
 

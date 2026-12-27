@@ -1,0 +1,40 @@
+title: Las patas de la araña
+intro: 'Un programa está hecho de funciones: pedazos de código con nombre que entregan un resultado. fn patas() -> i32 se lee así: la función se llama patas, no necesita ningún dato (los paréntesis están vacíos) y entrega un i32, que es un número entero.'
+why: 'Esa primera línea se llama firma y es una promesa: quien use patas() va a recibir un número entero. Entre las llaves va el cuerpo, que cumple la promesa. En Rust, el resultado es la última línea del cuerpo, escrita sin punto y coma.'
+objective: Hacé que patas() entregue 8, las patas de una araña.
+instructions:
+  - 'Dejá la firma como está: ya dice todo lo que la función promete.'
+  - 'Reemplazá la línea de todo!(…) por el número. todo!() es un cartel de «falta hacer»: el programa se corta si llega hasta ahí.'
+  - 'Tocá «Ejecutar y revisar» y mirá las tres pruebas. Cada una es una pregunta de sí o no: patas() == 8 pregunta si el resultado es igual a 8.'
+tests:
+  - id: t1
+    label: Una araña
+    expression: patas() == 8
+    why: 'Dos signos igual comparan: la prueba pasa si los dos lados valen lo mismo.'
+    failure: Entre las llaves va sólo el número 8, sin comillas ni punto y coma.
+  - id: t2
+    label: Dos arañas
+    expression: patas() + patas() == 16
+    why: 'Lo que entrega la función es un número: se puede sumar.'
+    failure: La función tiene que entregar 8 cada vez que la llaman.
+  - id: t3
+    label: Ni una pata de más
+    expression: patas() - 8 == 0
+    why: Si al resultado le sacás 8, no tiene que quedar nada.
+    failure: Revisá que el número sea exactamente 8.
+hints:
+  - 'La función no tiene que calcular nada: siempre entrega el mismo número.'
+  - Una última línea con un valor, sin punto y coma, es el resultado.
+  - Borrá la línea de todo!(…) y escribí 8 en su lugar.
+review:
+  success: 'Leíste una firma, escribiste un cuerpo y entendiste una prueba. Todos los ejercicios del taller se leen así.'
+  pitfall: 'Escribir "8" entre comillas no es lo mismo: eso es un texto, y la firma promete un número.'
+transfer: ¿Cómo sería la firma de una función que entregue cuántos días tiene una semana? Escribila completa, con su cuerpo.
+prediction:
+  question: ¿Qué promete fn ruedas() -> i32?
+  options:
+    - Que entrega un número entero
+    - Que muestra la palabra ruedas
+    - Que necesita un número para funcionar
+  answer: 0
+  explanation: Después de la flecha -> va lo que la función entrega, y un i32 es un número entero. Los paréntesis vacíos dicen que no pide ningún dato.

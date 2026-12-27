@@ -1,0 +1,40 @@
+title: El vuelto justo
+intro: 'Una función puede pedir más de un dato, separados por comas. fn vuelto(pagado: i32, precio: i32) -> i32 necesita dos: cuánto pagaste y cuánto costaba.'
+why: 'Al llamar, los datos se reconocen por el lugar que ocupan: en vuelto(100, 80), el primero va a pagado y el segundo, a precio. En una resta el orden importa, porque 100 - 80 no es lo mismo que 80 - 100.'
+objective: Entregá la diferencia entre lo que se pagó y el precio. Siempre se paga el precio exacto o más.
+instructions:
+  - 'Leé la firma en voz alta: el nombre, los dos datos con su tipo y lo que entrega.'
+  - Reemplazá la línea de todo!(…) por una resta que use los dos parámetros.
+  - En cada prueba, señalá qué número es el pago y cuál el precio antes de ejecutar.
+tests:
+  - id: t1
+    label: Un billete de cien
+    expression: vuelto(100, 80) == 20
+    why: De 100 a 80 hay 20 de diferencia.
+    failure: A lo que se pagó se le resta el precio, en ese orden.
+  - id: t2
+    label: Pago exacto
+    expression: vuelto(50, 50) == 0
+    why: Con el pago exacto no hay vuelto.
+    failure: Restá los dos datos, sin sumar nada más.
+  - id: t3
+    label: Un billete grande
+    expression: vuelto(1000, 250) == 750
+    why: La regla vale para otros importes.
+    failure: Usá los dos parámetros, no números fijos.
+hints:
+  - 'Son dos nombres y una resta: falta decidir cuál va primero.'
+  - Se parte de lo que se pagó y se le saca lo que costaba.
+  - Escribí pagado - precio, sin punto y coma.
+review:
+  success: 'Ya leés una firma completa: el nombre, los datos que pide con sus tipos y lo que entrega.'
+  pitfall: 'En una resta el orden importa: al revés, el vuelto sale negativo.'
+transfer: ¿Cuál de las tres pruebas no descubriría a alguien que escribió la resta al revés? Pensá por qué conviene tener varias.
+prediction:
+  question: Con la función bien escrita, ¿qué entrega vuelto(80, 100)?
+  options:
+    - '20'
+    - '-20'
+    - No compila
+  answer: 1
+  explanation: El 80 va a pagado y el 100, a precio, así que la cuenta es 80 - 100. Rust respeta el orden; no adivina qué quisiste decir.
