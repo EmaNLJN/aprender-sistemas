@@ -3,6 +3,7 @@ import source from './main.tsx?raw';
 
 const SHEETS = [
   '../../styles.css',
+  './shell/shell.css',
   '../pages/route/ui/route.css',
   '../pages/library/ui/library.css',
   '../pages/project/ui/project.css',
@@ -23,7 +24,7 @@ const SHEETS = [
 ];
 
 describe('main.tsx', () => {
-  it('main.tsx imports styles.css first and the sheets in the order of the base', () => {
+  it('main.tsx imports styles.css first, the shell sheet second and the page sheets in the order of the base', () => {
     const imports = [...source.matchAll(/^import '([^']+)';$/gm)].map(([, specifier]) => specifier);
     expect(imports).toEqual(SHEETS);
   });
