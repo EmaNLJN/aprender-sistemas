@@ -1243,9 +1243,14 @@
 /* Levels, custom experiments and conceptual mini-labs. */
 .lab-levels {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin: 30px 0 12px;
+}
+@media (max-width: 1100px) {
+  .lab-levels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .lab-levels button {
   padding: 15px 13px;
@@ -1563,9 +1568,6 @@
 @media (max-width: 700px) {
   .lab-levels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .lab-levels button:first-child {
-    grid-column: 1/-1;
   }
   .mission-grid {
     grid-template-columns: 1fr;

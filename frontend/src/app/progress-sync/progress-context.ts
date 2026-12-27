@@ -19,6 +19,7 @@ export function createProgressContext(
 ): ProgressContext {
   const exercises = new Map(
     [
+      ...Object.values(content.essentials),
       ...Object.values(content.lab),
       ...Object.values(content.quests),
       ...Object.values(content.cores),

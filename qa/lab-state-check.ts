@@ -84,6 +84,7 @@ function environment(stored?: string, blocked = false): Environment {
     lab: { rust: [exercise], go: [] },
     quests: { rust: [], go: [] },
     cores: { lowlevel: [], infra: [], play: [], pc: [] },
+    essentials: { rust: [], go: [] },
   });
   const lab = module.labApi as TallerLabApi,
     campaign = module.campaignEngine as CampaignApi;

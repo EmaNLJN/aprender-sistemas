@@ -15,6 +15,7 @@ export interface Content {
   workshops: Record<SystemsDomain, SystemsWorkshop[]>;
   atlas: AtlasByLanguage;
   guide: GuideData;
+  essentials: Record<Language, Exercise[]>;
 }
 
 export const CONTENT_PUBLISHED_EVENT = 'taller:content-published';

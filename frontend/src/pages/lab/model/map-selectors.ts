@@ -5,10 +5,10 @@ import {
   type Exercise,
   type LabRecord,
 } from '../../../entities/exercise';
-import type { LevelId } from '../../../shared/config/levels';
+import { ESSENTIALS_LEVEL, type ExerciseLevelId } from '../../../shared/config/levels';
 import { normalizeSearchText } from '../../../shared/lib/normalize-search-text';
 
-export type LevelFilter = LevelId | 'all';
+export type LevelFilter = ExerciseLevelId | 'all';
 
 export interface MapFilters {
   query: string;
@@ -24,6 +24,14 @@ const EXTRA_LAST_STAGE = 20;
 
 export function isExtraChallenge(exercise: Pick<Exercise, 'stage'>): boolean {
   return exercise.stage >= EXTRA_FIRST_STAGE && exercise.stage <= EXTRA_LAST_STAGE;
+}
+
+function isEssential(exercise: Exercise): boolean {
+  return levelOf(exercise) === ESSENTIALS_LEVEL;
+}
+
+function hasSolvedBeyondEssentials(exercises: readonly Exercise[], records: LabRecords): boolean {
+  return exercises.some((exercise) => !isEssential(exercise) && isSolved(records[exercise.id]));
 }
 
 function matchesLevelAndExtras(
@@ -56,13 +64,24 @@ export function todayChallenge(
   filters: Pick<MapFilters, 'level' | 'extraOnly'>,
   now: number,
 ): Exercise | undefined {
-  const candidates = exercises.filter((exercise) => matchesLevelAndExtras(exercise, filters));
+  const matching = exercises.filter((exercise) => matchesLevelAndExtras(exercise, filters));
+  const leaveEssentialsOut =
+    filters.level === 'all' && hasSolvedBeyondEssentials(exercises, records);
+  const candidates = leaveEssentialsOut
+    ? matching.filter((exercise) => !isEssential(exercise))
+    : matching;
   return (
     candidates.find((exercise) => !isSolved(records[exercise.id])) ||
     candidates.find((exercise) => isDueForReview(records[exercise.id], now)) ||
     candidates[0] ||
     exercises[0]
   );
+}
+
+export function topicNumber(first: Exercise, exercises: readonly Exercise[]): number {
+  if (!isEssential(first)) return first.stage;
+  const topics = [...new Set(exercises.filter(isEssential).map((exercise) => exercise.topicId))];
+  return topics.indexOf(first.topicId) + 1;
 }
 
 export function surprisePool(

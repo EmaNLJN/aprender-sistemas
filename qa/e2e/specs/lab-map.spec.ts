@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures';
+import { exerciseCount, topicCount } from '../lib/built-curriculum';
 import { frozenProgress } from '../lib/curriculum';
 import { urls } from '../lib/urls';
 
@@ -20,9 +21,9 @@ test.describe('the lab map', () => {
     await shell.goto(urls.view('laboratorio'));
 
     await expect(lab.mapEyebrow()).toHaveText('LABORATORIO · RUST');
-    await expect(lab.mapStamp()).toContainText('137');
-    await expect(lab.mapMetrics()).toContainText('8/137 resueltos');
-    await expect(lab.mapMetrics()).toContainText('49 temas');
+    await expect(lab.mapStamp()).toContainText(String(exerciseCount('rust')));
+    await expect(lab.mapMetrics()).toContainText(`8/${exerciseCount('rust')} resueltos`);
+    await expect(lab.mapMetrics()).toContainText(`${topicCount('rust')} temas`);
     await expect(lab.mapMetrics()).toContainText('205 puntos de práctica');
     await expect(lab.mapMetrics()).toContainText('7 para repasar');
     await expect(lab.exerciseNode('Resuelto. Repará el contador inmutable')).toHaveText('✓');
@@ -80,7 +81,7 @@ test.describe('the lab map', () => {
     await lab.showAllButton().click();
 
     await expect(lab.searchBox()).toHaveValue('');
-    await expect(lab.filterStatus()).toHaveText('137 desafíos visibles.');
+    await expect(lab.filterStatus()).toHaveText(`${exerciseCount('rust')} desafíos visibles.`);
     await expect(lab.levelButton('Todos los niveles')).toHaveAttribute('aria-pressed', 'true');
     await expect(lab.extrasButton()).toHaveAttribute('aria-pressed', 'false');
     await expect(lab.dueButton()).toHaveAttribute('aria-pressed', 'false');

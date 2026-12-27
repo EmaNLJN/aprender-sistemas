@@ -18,4 +18,6 @@ export const PORTION_RESOURCES: Readonly<Record<PortionName, string>> = {
   'atlas.rust': '/api/atlas?language=rust',
   'atlas.go': '/api/atlas?language=go',
   guide: '/api/guide',
+  'essentials.rust': '/api/exercises?catalog=essentials&language=rust',
+  'essentials.go': '/api/exercises?catalog=essentials&language=go',
 };

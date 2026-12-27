@@ -67,6 +67,7 @@ interface ExerciseModule {
   createExerciseCatalog(groups: Record<string, Exercise[]>): { exercises: readonly Exercise[] };
 }
 interface Curriculum {
+  essentials: Record<Language, Exercise[]>;
   lab: Record<Language, Exercise[]>;
   quests: Record<Language, Exercise[]>;
   cores: Record<SystemsDomain, Exercise[]>;
@@ -525,8 +526,15 @@ const { createExerciseCatalog } = await importModule<ExerciseModule>(
   'frontend/src/entities/exercise/index.ts',
 );
 
-function exerciseGroups({ lab, quests, cores }: Curriculum): Record<string, Exercise[]> {
+function exerciseGroups({
+  essentials,
+  lab,
+  quests,
+  cores,
+}: Curriculum): Record<string, Exercise[]> {
   return {
+    rustEssentials: essentials.rust,
+    goEssentials: essentials.go,
     rustLab: lab.rust,
     rustQuests: quests.rust,
     goLab: lab.go,
@@ -560,7 +568,7 @@ check('Load the actual workshop catalog and the production lab registry', () => 
   const workshops = domains.flat();
   if (!partial) {
     assert.equal(workshops.length, 25);
-    assert.equal(exercises.length, 274);
+    assert.equal(exercises.length, 284);
   }
   real = { kit, workshops, exercises };
   report.workshops = workshops.length;

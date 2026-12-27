@@ -16,6 +16,7 @@ vi.mock('../content/content', () => ({
       lab: {},
       quests: {},
       cores: {},
+      essentials: {},
       campaign: {},
       workshops: {},
       guide: { resources: [], tracks: {} },

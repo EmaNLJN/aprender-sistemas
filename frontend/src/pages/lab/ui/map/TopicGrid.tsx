@@ -1,6 +1,6 @@
 import { isDueForReview, isSolved, levelOf, type Exercise } from '../../../../entities/exercise';
-import { LEVEL_LABELS } from '../../../../shared/config/levels';
-import type { LabRecords } from '../../model/map-selectors';
+import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
+import { topicNumber, type LabRecords } from '../../model/map-selectors';
 
 interface TopicGridProps {
   exercises: readonly Exercise[];
@@ -65,9 +65,11 @@ const TopicGrid = ({
     const solvedTotal = total.filter((exercise) => isSolved(records[exercise.id])).length;
     return (
       <article className="topic-card" key={topic}>
-        <span className="topic-level">{LEVEL_LABELS[levelOf(first)]}</span>
+        <span className="topic-level">{EXERCISE_LEVEL_LABELS[levelOf(first)]}</span>
         <div className="topic-head">
-          <span className="topic-index">{String(first.stage).padStart(2, '0')}</span>
+          <span className="topic-index">
+            {String(topicNumber(first, exercises)).padStart(2, '0')}
+          </span>
           <h2>{first.topic}</h2>
           <span className="topic-fraction">{`${solvedTotal}/${total.length}`}</span>
         </div>

@@ -24,5 +24,6 @@ export function assembleContent(portions: readonly SourcePortion[]): Content {
     },
     atlas: { rust: get('atlas.rust'), go: get('atlas.go') },
     guide: get('guide'),
+    essentials: { rust: get('essentials.rust'), go: get('essentials.go') },
   };
 }

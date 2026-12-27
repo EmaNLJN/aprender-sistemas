@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ContentCopy } from './content-copy';
+import { COPY_FORMAT, type ContentCopy } from './content-copy';
 import { createFakeIndexedDb } from './fake-indexed-db';
 import { createIndexedDbCopyStore } from './indexeddb-copy-store';
 
 const LIMIT_MS = 3_000;
 const COPY = {
-  format: 1,
+  format: COPY_FORMAT,
   version: 'a'.repeat(32),
   confirmedAt: '2026-10-07T18:00:00.000Z',
   portions: {},

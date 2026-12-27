@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import curriculum from '../../../../../build/curriculum.json';
 import meta from '../../../../../build/curriculum.meta.json';
 import { createApiContentSource, type SessionRead } from './api-content-source';
-import { copyOf, type ContentCopy } from './content-copy';
+import { COPY_FORMAT, copyOf, type ContentCopy } from './content-copy';
 import { ContentLoadError, type ContentFailureKind, type ContentReading } from './content-source';
 import { createFakeContentApi, type FakeAnswer, type FetchCall } from './fake-content-api';
 import { createFakeCopyStore, type FakeCopyStore } from './fake-copy-store';
 import { PORTION_NAMES, type PortionName } from './portions';
 
-// The 17 resources of C2 (spec 016, «Key Entities»).
+// The 17 resources of C2 (spec 016, «Key Entities») and the two of Essentials.
 const C2_RESOURCES: Readonly<Record<string, PortionName>> = {
   '/api/exercises?catalog=lab&language=rust': 'lab.rust',
   '/api/exercises?catalog=lab&language=go': 'lab.go',
@@ -27,6 +27,8 @@ const C2_RESOURCES: Readonly<Record<string, PortionName>> = {
   '/api/atlas?language=rust': 'atlas.rust',
   '/api/atlas?language=go': 'atlas.go',
   '/api/guide': 'guide',
+  '/api/exercises?catalog=essentials&language=rust': 'essentials.rust',
+  '/api/exercises?catalog=essentials&language=go': 'essentials.go',
 };
 
 const VERSION = meta.documentHash.slice(0, 32);
@@ -66,7 +68,7 @@ function notModified(name: PortionName, version = VERSION): FakeAnswer {
 
 function storedCopy(version = OLD): Record<string, unknown> {
   return {
-    format: 1,
+    format: COPY_FORMAT,
     version,
     confirmedAt: COPY_DATE,
     portions: Object.fromEntries(
@@ -136,7 +138,7 @@ describe('the content source of the API', () => {
     vi.useRealTimers();
   });
 
-  it('asks the 17 resources of C2 once, same origin and without the headers of a change', async () => {
+  it('asks every content resource once, same origin and without the headers of a change', async () => {
     const { api, read } = setup();
     await read();
     expect(api.calls.map((call) => call.path).sort()).toEqual(Object.keys(C2_RESOURCES).sort());
@@ -156,7 +158,7 @@ describe('the content source of the API', () => {
     expect(reading.origin).toBe('server');
     expect(reading.version).toBe(VERSION);
     expect(reading.confirmedAt).toBe(NOW.toISOString());
-    expect(reading.portions).toHaveLength(17);
+    expect(reading.portions).toHaveLength(19);
     expect(dataOf(reading, 'guide')).toEqual(realPortion('guide'));
     expect(reading.portions.find((portion) => portion.name === 'atlas.go')?.etag).toBe(
       etagOf('atlas.go'),
@@ -258,7 +260,7 @@ describe('the content source of the API', () => {
       `W/${etagOf('guide')}`,
     );
     const copies = createFakeCopyStore({
-      format: 1,
+      format: COPY_FORMAT,
       version: OLD,
       confirmedAt: COPY_DATE,
       portions: Object.fromEntries(
@@ -282,10 +284,10 @@ describe('the content source of the API', () => {
     });
     const reading = await read();
     expect(readSession).toHaveBeenCalledTimes(2);
-    expect(api.calls).toHaveLength(34);
+    expect(api.calls).toHaveLength(38);
     expect(
       api.calls
-        .slice(17)
+        .slice(19)
         .map((call) => call.headers['If-None-Match'])
         .sort(),
     ).toEqual(PORTION_NAMES.map(etagOf).sort());
@@ -301,7 +303,7 @@ describe('the content source of the API', () => {
     const withoutCopy = setup(moving);
     expect((await failureOf(withoutCopy.read())).kind).toBe('version');
     expect(withoutCopy.readSession).toHaveBeenCalledTimes(3);
-    expect(withoutCopy.api.calls).toHaveLength(51);
+    expect(withoutCopy.api.calls).toHaveLength(57);
     const withCopy = setup({ ...moving, copies: createFakeCopyStore(storedCopy(OLD)) });
     expect((await withCopy.read()).origin).toBe('offline-copy');
   });
@@ -321,7 +323,7 @@ describe('the content source of the API', () => {
     expect(reading).toBeUndefined();
     await vi.advanceTimersByTimeAsync(1);
     expect(reading?.origin).toBe('server');
-    expect(api.calls).toHaveLength(18);
+    expect(api.calls).toHaveLength(20);
   });
 
   it('waits a second at least, even when the server says Retry-After: 0', async () => {
@@ -333,10 +335,10 @@ describe('the content source of the API', () => {
     });
     const reading = read();
     await vi.advanceTimersByTimeAsync(999);
-    expect(api.calls).toHaveLength(17);
+    expect(api.calls).toHaveLength(19);
     await vi.advanceTimersByTimeAsync(1);
     expect((await reading).origin).toBe('server');
-    expect(api.calls).toHaveLength(18);
+    expect(api.calls).toHaveLength(20);
   });
 
   it('does not use a copy that was forgotten while the session was read again (FR-021)', async () => {
@@ -355,8 +357,8 @@ describe('the content source of the API', () => {
       await copies.clear();
     });
     expect((await failureOf(read())).kind).toBe('network');
-    const validators = api.calls.slice(17).map((call) => call.headers['If-None-Match']);
-    expect(validators).toHaveLength(17);
+    const validators = api.calls.slice(19).map((call) => call.headers['If-None-Match']);
+    expect(validators).toHaveLength(19);
     expect(validators.filter((etag) => etag?.startsWith('"copy-'))).toEqual([]);
   });
 
@@ -371,11 +373,11 @@ describe('the content source of the API', () => {
     const reading = await read();
     expect(reading.origin).toBe('server');
     expect(dataOf(reading, 'lab.go')).toEqual(realPortion('lab.go'));
-    const second = api.calls.slice(17);
+    const second = api.calls.slice(19);
     expect(second.find((call) => call.path === '/api/guide')?.headers['If-None-Match']).toBe(
       undefined,
     );
-    expect(second.filter((call) => call.headers['If-None-Match'] !== undefined)).toHaveLength(16);
+    expect(second.filter((call) => call.headers['If-None-Match'] !== undefined)).toHaveLength(18);
   });
 
   it('never publishes what it keeps in memory unless the server confirms it', async () => {
@@ -396,7 +398,7 @@ describe('the content source of the API', () => {
           : served(name),
     });
     expect((await failureOf(read())).kind).toBe('status');
-    expect(api.calls).toHaveLength(17);
+    expect(api.calls).toHaveLength(19);
   });
 
   it('fails at once with status when a portion answers a 429 whose Retry-After does not fit', async () => {
@@ -408,7 +410,7 @@ describe('the content source of the API', () => {
           : served(name),
     });
     expect((await failureOf(read())).kind).toBe('status');
-    expect(api.calls).toHaveLength(17);
+    expect(api.calls).toHaveLength(19);
   });
 
   it('asks for the access once on a 401, then repeats the session and the round', async () => {
@@ -419,7 +421,7 @@ describe('the content source of the API', () => {
     expect((await read()).origin).toBe('server');
     expect(requestAccess).toHaveBeenCalledOnce();
     expect(readSession).toHaveBeenCalledTimes(2);
-    expect(api.calls).toHaveLength(34);
+    expect(api.calls).toHaveLength(38);
   });
 
   it('fails with status on a second 401 in the same attempt', async () => {
@@ -546,7 +548,7 @@ describe('the content source of the API', () => {
     const reading = read();
     await vi.advanceTimersByTimeAsync(5_000);
     expect((await reading).origin).toBe('server');
-    expect(api.calls).toHaveLength(18);
+    expect(api.calls).toHaveLength(20);
   });
 
   const unauthorized: FakeAnswer = { status: 401, body: '{}' };

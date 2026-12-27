@@ -19,6 +19,8 @@ function stubs(...ids: string[]): Exercise[] {
 
 function smallGroups(): ExerciseGroups {
   return {
+    rustEssentials: stubs('z1'),
+    goEssentials: stubs('y1'),
     rustLab: stubs('a1', 'a2'),
     rustQuests: stubs('b1'),
     goLab: stubs('c1'),
@@ -32,6 +34,8 @@ function smallGroups(): ExerciseGroups {
 
 function realGroups(): ExerciseGroups {
   return {
+    rustEssentials: curriculum.essentials.rust as Exercise[],
+    goEssentials: curriculum.essentials.go as Exercise[],
     rustLab: curriculum.lab.rust as Exercise[],
     rustQuests: curriculum.quests.rust as Exercise[],
     goLab: curriculum.lab.go as Exercise[],
@@ -44,10 +48,12 @@ function realGroups(): ExerciseGroups {
 }
 
 describe('createExerciseCatalog', () => {
-  it('joins the eight groups in the order of the Rust lab, quests, Go lab, quests and the four Systems cores', () => {
+  it('joins the ten groups: the Essentials of Rust and Go, then the order of today', () => {
     const catalog = createExerciseCatalog(smallGroups());
 
     expect(catalog.exercises.map((exercise) => exercise.id)).toEqual([
+      'z1',
+      'y1',
       'a1',
       'a2',
       'b1',
@@ -76,16 +82,20 @@ describe('createExerciseCatalog', () => {
       ids = catalog.exercises.map((exercise) => exercise.id);
     });
 
-    it('has the 274 ids of the frozen fixture, without repeats', () => {
-      expect(ids).toHaveLength(274);
-      expect(new Set(ids).size).toBe(274);
+    it('has the 284 ids of the frozen fixture, without repeats', () => {
+      expect(ids).toHaveLength(284);
+      expect(new Set(ids).size).toBe(284);
       expect([...ids].sort()).toEqual(Object.keys(fixture.exercises).sort());
     });
 
     it('puts each group where it starts, in order', () => {
-      const firstOfEachGroup = [0, 100, 112, 212, 224, 240, 256, 272].map((index) => ids[index]);
+      const firstOfEachGroup = [0, 5, 10, 110, 122, 222, 234, 250, 266, 282].map(
+        (index) => ids[index],
+      );
 
       expect(firstOfEachGroup).toEqual([
+        'rust-138',
+        'go-138',
         'rust-01',
         'rust-101',
         'go-01',
@@ -95,11 +105,13 @@ describe('createExerciseCatalog', () => {
         'rust-129',
         'rust-137',
       ]);
-      expect(ids[273]).toBe('go-137');
+      expect(ids[283]).toBe('go-137');
     });
 
     it('finds one exercise of each group by id', () => {
       for (const id of [
+        'rust-138',
+        'go-138',
         'rust-01',
         'rust-101',
         'go-01',
@@ -128,7 +140,7 @@ describe('createExerciseCatalogHolder', () => {
 
     holder.init(smallGroups());
 
-    expect(holder.exercises).toHaveLength(9);
+    expect(holder.exercises).toHaveLength(11);
     expect(holder.byId.get('d1')?.id).toBe('d1');
   });
 

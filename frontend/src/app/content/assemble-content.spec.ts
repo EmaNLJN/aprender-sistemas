@@ -33,6 +33,11 @@ describe('assembleContent', () => {
     expect(content.workshops.play).toBe(realPortion('workshops.play'));
   });
 
+  it('keeps the Essentials of each language as the very same arrays', () => {
+    expect(content.essentials.rust).toBe(realPortion('essentials.rust'));
+    expect(content.essentials.go).toBe(realPortion('essentials.go'));
+  });
+
   it('keeps the guide as the very same object', () => {
     expect(content.guide).toBe(realPortion('guide'));
   });
@@ -46,6 +51,7 @@ describe('assembleContent', () => {
       'workshops',
       'atlas',
       'guide',
+      'essentials',
     ]);
   });
 });
