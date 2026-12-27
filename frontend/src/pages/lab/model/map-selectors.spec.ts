@@ -128,10 +128,10 @@ describe('todayChallenge with Essentials', () => {
   });
 
   it('with the Essentials level chosen, suggests within Essentials', () => {
-    const records = { 'r-1': { solvedAt: 10 } };
+    const records = { 'r-0': { solvedAt: 10 }, 'r-1': { solvedAt: 10 } };
     expect(
       todayChallenge(WITH_ESSENTIALS, records, { ...NO_FILTERS, level: 'essentials' }, NOW)?.id,
-    ).toBe('r-0');
+    ).toBe('r-00');
   });
 });
 
