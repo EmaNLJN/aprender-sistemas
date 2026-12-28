@@ -179,38 +179,31 @@ test.describe('R5 · .sr-only (lab.css)', () => {
   });
 });
 
-test.describe('R6 · .quest-banner (campaign.css)', () => {
-  const rows: [number, string, string][] = [
-    [981, 'flex', '0px'],
-    [650, 'block', '14px'],
-  ];
-  for (const [width, display, buttonMargin] of rows) {
+test.describe('R6 · .lab-map-campaign (lab-map.css)', () => {
+  for (const width of [981, 650]) {
     test(`in the lab map at ${width} px`, async ({ shell, page }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await shell.goto(urls.view('laboratorio'));
 
       expect(
-        await computedStyle(page.locator('.quest-banner'), [
+        await computedStyle(page.locator('.lab-map-campaign'), [
           'display',
+          'flex-wrap',
           'justify-content',
           'align-items',
-          'gap',
           'padding',
           'border-radius',
-          'margin',
+          'background-color',
         ]),
       ).toEqual({
-        display,
+        display: 'flex',
+        'flex-wrap': 'wrap',
         'justify-content': 'space-between',
         'align-items': 'center',
-        gap: '20px',
-        padding: '20px 24px',
-        'border-radius': '6px',
-        margin: '25px 0px',
+        padding: '24px 30px',
+        'border-radius': '26px',
+        'background-color': 'rgb(255, 241, 196)',
       });
-      expect(
-        await computedStyle(page.locator('.quest-banner .button'), ['flex-shrink', 'margin-top']),
-      ).toEqual({ 'flex-shrink': '0', 'margin-top': buttonMargin });
     });
   }
 });
@@ -314,41 +307,24 @@ test.describe('R9 · .lab-empty (lab.css, used by Systems)', () => {
   });
 });
 
-test.describe('R10 · .quest-direct-lock (campaign.css, drawn inside the lab)', () => {
-  // legacy-map.md §7 leaves this rule out: campaign.css styles it and the lab draws it. Deleting
-  // campaign.css (F6) before the lab drops the lock bridge (F7) would unstyle it without any notice.
+test.describe('R10 · .lab-map-lock (lab-map.css)', () => {
   test('the lock of a mission that is not open yet', async ({ shell, lab, page }) => {
     await shell.goto(urls.campaignMission('rust-world-1', 'rust-103'));
     await expect(lab.campaignLockHeading()).toBeVisible();
 
+    expect(await computedStyle(page.locator('.lab-map-lock h1'), ['font-weight'])).toEqual({
+      'font-weight': '800',
+    });
     expect(
-      await computedStyle(page.locator('.quest-direct-lock h1'), [
-        'font-size',
-        'letter-spacing',
-        'line-height',
-      ]),
-    ).toEqual({ 'font-size': '40px', 'letter-spacing': '-1.4px', 'line-height': '44px' });
-    expect(
-      await computedStyle(page.locator('.quest-direct-lock h1 em'), [
-        'font-family',
-        'font-weight',
-        'color',
+      await computedStyle(page.locator('.lab-map-lock ul'), [
+        'margin',
+        'border-radius',
+        'background-color',
       ]),
     ).toEqual({
-      'font-family': 'Georgia, "Times New Roman", serif',
-      'font-weight': '400',
-      color: 'rgb(172, 72, 41)',
-    });
-    for (const text of ['p', 'li']) {
-      expect(
-        await computedStyle(page.locator(`.quest-direct-lock ${text}`), [
-          'font-size',
-          'line-height',
-        ]),
-      ).toEqual({ 'font-size': '13px', 'line-height': '24.7px' });
-    }
-    expect(await computedStyle(page.locator('.quest-direct-lock ul'), ['margin'])).toEqual({
-      margin: '25px 0px',
+      margin: '24px 0px',
+      'border-radius': '26px',
+      'background-color': 'rgb(231, 221, 251)',
     });
   });
 });
