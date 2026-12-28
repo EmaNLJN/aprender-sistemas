@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useApiClient } from '../../../shared/api/http';
 import { getOverview } from '../api/usage-endpoints';
+import useListFocus from '../lib/use-list-focus';
 import useStatsRequest from '../lib/use-stats-request';
 import OverviewReport from './OverviewReport';
 import PeriodForm from './PeriodForm';
@@ -19,9 +20,13 @@ const OverviewView = ({ ownId }: OverviewViewProps) => {
     [client, period],
   );
   const request = useStatsRequest(load, ownId);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focus = useListFocus(titleRef, request.returns);
   return (
-    <div className="usage-view">
-      <h3>Resumen</h3>
+    <div className="usage-view" {...focus}>
+      <h3 ref={titleRef} tabIndex={-1}>
+        Resumen
+      </h3>
       <PeriodForm shown={request.data?.period ?? null} withGranularity failure={request.failure} />
       <RequestState
         request={request}

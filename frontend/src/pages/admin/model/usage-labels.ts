@@ -103,11 +103,12 @@ export const SOURCES_HELP =
 export const RECALCULATION =
   'Las cifras se recalculan cada 10 minutos: una cuenta borrada o un «Borrar todo» pueden tardar ese tiempo en verse.';
 export const WHO_COUNTS =
-  'Cuentan los alumnos con la cuenta activa o deshabilitada. No cuentan las cuentas de admin ni las que se están borrando.';
+  'En las cifras de uso cuentan los alumnos con la cuenta activa o deshabilitada, no las cuentas de admin ni las que se están borrando.';
 export const EMPTY_PERIOD =
   'Todavía no hay intentos en este período. Se registran cuando el laboratorio ejecuta en el servidor y el progreso se sincroniza con la cuenta.';
 export const SERIES_NOTE =
-  'La serie cuenta sólo a quien ejecutó código: leer, la campaña y el recorrido no dejan intentos.';
+  'La serie cuenta sólo a quien ejecutó código: leer, predecir o marcar el recorrido no deja intentos.';
+export const EMPTY_FILTERED = 'No hay intentos en este período con esos filtros.';
 export const FEW_ANSWERS = 'Menos de 5 respuestas: no mostramos cómo se reparten.';
 export const REJECTIONS_NOTE =
   'No cuenta los pedidos rechazados por la cuota o por la cola llena: no quedan registrados.';
@@ -115,6 +116,7 @@ export const SMALL_SAMPLE_MARK = 'Muestra chica';
 export const NO_DATA_NAME = 'sin datos';
 export const NOTHING_TO_SHOW = 'No hay datos para mostrar.';
 export const RETIRED_MARK = 'Retirado';
+export const WITHOUT_LEVEL = 'sin nivel';
 export const UPDATING = 'Actualizando…';
 
 const REASON_LABELS = new Map<string, string>([
@@ -126,7 +128,7 @@ const REASON_LABELS = new Map<string, string>([
   ['executor_busy', 'Sandbox ocupado'],
   ['executor_error', 'Falla del ejecutor'],
   ['job_failed', 'Falló el trabajo'],
-  ['expired', 'Venció en la cola'],
+  ['expired', 'Venció sin terminar'],
   ['account_disabled', 'Cuenta deshabilitada'],
 ]);
 const PHASE_LABELS = new Map<string, string>([

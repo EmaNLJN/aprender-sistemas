@@ -1,17 +1,16 @@
 import type { ApiFailure } from '../../../shared/api/http';
-import { formatWait } from '../../../shared/lib/format-wait';
-import type { FailureDescription } from '../../../shared/ui/form';
+import { retryAfterMessage, type FailureDescription } from '../../../shared/ui/form';
 import { reactionTo } from './react-to-failure';
 
 export const PERIOD_FIELDS = ['from', 'to', 'granularity'] as const;
+export const RUN_FIELDS = ['exercise', 'since'] as const;
 
-const PERIOD_FIELD_NAMES: readonly string[] = PERIOD_FIELDS;
 const UNPROCESSABLE = 422;
 const STATS_TIMEOUT = 'stats_timeout';
 
-export function isPeriodRejection(failure: ApiFailure): boolean {
+export function isRejectionOf(failure: ApiFailure, fields: readonly string[]): boolean {
   if (failure.kind !== 'response' || failure.status !== UNPROCESSABLE) return false;
-  return Object.keys(failure.fieldErrors).some((field) => PERIOD_FIELD_NAMES.includes(field));
+  return Object.keys(failure.fieldErrors).some((field) => fields.includes(field));
 }
 
 export function describeStatsFailure(
@@ -25,7 +24,7 @@ export function describeStatsFailure(
   if (seconds === null) return reaction.description;
   return {
     ...reaction.description,
-    generalMessages: [failure.message, `Podés volver a intentar en ${formatWait(seconds)}.`],
+    generalMessages: [failure.message, retryAfterMessage(seconds)],
     retryAfterSeconds: seconds,
   };
 }

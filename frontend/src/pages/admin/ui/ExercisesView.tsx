@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useApiClient } from '../../../shared/api/http';
 import { getCurriculumStats } from '../api/usage-endpoints';
+import useListFocus from '../lib/use-list-focus';
 import useStatsRequest from '../lib/use-stats-request';
 import { catalogOptions, withCatalogsOf } from '../model/curriculum-filters';
 import type { ExerciseOrder } from '../model/exercise-order';
@@ -35,14 +36,17 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
   const load = useCallback(
     async (signal: AbortSignal) => {
       const outcome = await getCurriculumStats(client, period, filters, signal);
+      if (!outcome.ok) return outcome;
       // A filtered answer only brings the chosen catalog.
-      if (outcome.ok) setCatalogs((known) => withCatalogsOf(known, outcome.value.data.catalogs));
-      return outcome;
+      setCatalogs((known) => withCatalogsOf(known, outcome.value.data.catalogs));
+      return { ok: true as const, value: { stats: outcome.value, filters } };
     },
     [client, period, filters],
   );
   const request = useStatsRequest(load, ownId);
-  const stats = request.data;
+  const stats = request.data?.stats ?? null;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focus = useListFocus(titleRef, request.returns);
 
   const back = (): void => {
     const opener = opened?.opener;
@@ -52,9 +56,11 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
   };
 
   return (
-    <div className="usage-view">
+    <div className="usage-view" {...focus}>
       <div className="usage-view" hidden={opened !== null}>
-        <h3>Ejercicios</h3>
+        <h3 ref={titleRef} tabIndex={-1}>
+          Ejercicios
+        </h3>
         <PeriodForm
           shown={stats?.period ?? null}
           withGranularity={false}
@@ -85,10 +91,10 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
           lead="No pudimos cargar los ejercicios."
           loadingText="Cargando los ejercicios…"
         />
-        {stats === null ? null : (
+        {request.data === null ? null : (
           <CurriculumReport
-            stats={stats}
-            filters={filters}
+            stats={request.data.stats}
+            filters={request.data.filters}
             order={order}
             busy={request.loading}
             onOrder={setOrder}
@@ -96,7 +102,14 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
           />
         )}
       </div>
-      {opened === null ? null : <ExerciseDetail exercise={opened.exercise} onBack={back} />}
+      {opened === null || stats === null ? null : (
+        <ExerciseDetail
+          exercise={opened.exercise}
+          period={stats.period}
+          generatedAt={stats.generatedAt}
+          onBack={back}
+        />
+      )}
     </div>
   );
 };

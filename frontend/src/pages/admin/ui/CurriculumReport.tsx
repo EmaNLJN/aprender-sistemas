@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { filterNote, type CurriculumTable } from '../model/curriculum-filters';
+import { filterNote, hasFilters, type CurriculumTable } from '../model/curriculum-filters';
 import { ORDER_OPTIONS, sortExercises, type ExerciseOrder } from '../model/exercise-order';
 import {
+  EMPTY_FILTERED,
   EMPTY_PERIOD,
   OUTCOME_KEYS,
   SOURCE_CURRENT,
@@ -18,8 +19,8 @@ import AggregateNotes from './AggregateNotes';
 import { useContentTitles } from './content-titles-context';
 import {
   CATALOG_COLUMNS,
-  CATALOG_HEADER,
   MARK_COLUMNS,
+  catalogHeader,
   catalogKey,
   exerciseColumns,
   exerciseHeader,
@@ -45,7 +46,7 @@ interface CurriculumReportProps {
 }
 
 const CURRENT = `Fuente: ${SOURCE_CURRENT}.`;
-const EXERCISES_SOURCE = `Fuente: ${SOURCE_CURRENT} (empezaron, resueltos, ayuda y predicción) e ${SOURCE_HISTORY} (intentos).`;
+const EXERCISES_SOURCE = `Fuente: ${SOURCE_CURRENT} (empezaron, resueltos, mediana de intentos, ayuda y predicción) e ${SOURCE_HISTORY} (intentos). El período sólo cambia los intentos.`;
 
 function attemptedSomething(exercises: readonly ExerciseStats[]): boolean {
   return exercises.some(({ attempts, operations, importedAttempts }) => {
@@ -73,14 +74,16 @@ const CurriculumReport = ({
   return (
     <div className="usage-report" aria-busy={busy}>
       <AggregateNotes period={period} generatedAt={generatedAt} withGranularity={false} />
-      {attemptedSomething(data.exercises) ? null : <p>{EMPTY_PERIOD}</p>}
+      {attemptedSomething(data.exercises) ? null : (
+        <p>{hasFilters(filters) ? EMPTY_FILTERED : EMPTY_PERIOD}</p>
+      )}
       <p className="usage-help">{SOURCES_HELP}</p>
       <StatsTable
         title="Catálogos"
         note={noteOf('catalogs', filters, CURRENT)}
         rows={data.catalogs}
         rowKey={catalogKey}
-        rowHeader={CATALOG_HEADER}
+        rowHeader={catalogHeader(data.catalogs)}
         columns={CATALOG_COLUMNS}
         busy={busy}
       />
@@ -98,7 +101,7 @@ const CurriculumReport = ({
         rows={exercises}
         rowKey={(exercise) => exercise.exerciseId}
         rowHeader={exerciseHeader(titles)}
-        columns={exerciseColumns(titles, onOpen)}
+        columns={exerciseColumns(titles, busy, onOpen)}
         busy={busy}
       />
       <StatsTable

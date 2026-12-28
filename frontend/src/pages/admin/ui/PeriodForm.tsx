@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import type { ApiFailure } from '../../../shared/api/http';
 import { ServerError, describeFailure, messagesOf, showFailure } from '../../../shared/ui/form';
 import { checkPeriod } from '../model/period';
-import { PERIOD_FIELDS, isPeriodRejection } from '../model/stats-failure';
+import { PERIOD_FIELDS, isRejectionOf } from '../model/stats-failure';
 import { GRANULARITY_OPTIONS } from '../model/usage-labels';
 import type { Granularity, PeriodMeta } from '../model/usage-types';
 import DateField from './DateField';
@@ -37,13 +37,13 @@ const PeriodForm = ({ shown, withGranularity, failure }: PeriodFormProps) => {
     setError,
     formState: { errors },
   } = useForm<PeriodValues>({
-    defaultValues: { from: '', to: '', granularity: period?.granularity ?? 'day' },
+    defaultValues: period ?? { from: '', to: '', granularity: 'day' },
     values: valuesOf(shown),
     resetOptions: { keepDirtyValues: true },
   });
 
   useEffect(() => {
-    if (failure === null || !isPeriodRejection(failure)) return;
+    if (failure === null || !isRejectionOf(failure, PERIOD_FIELDS)) return;
     const fields = withGranularity ? PERIOD_FIELDS : DATE_FIELDS;
     showFailure(setError, describeFailure(failure, fields), fields);
   }, [failure, setError, withGranularity]);

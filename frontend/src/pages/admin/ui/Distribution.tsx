@@ -13,32 +13,29 @@ interface DistributionProps {
 
 const Distribution = ({ owner, ownerId, spread, label }: DistributionProps) => {
   const titles = useContentTitles();
-  if (spread.answered === 0) {
+  // C5 also counts as answered a right answer whose option it does not have.
+  const known = spread.options.reduce((sum, { students }) => sum + students, 0);
+  if (known === 0) {
     return (
       <span role="img" aria-label={NO_DATA_NAME}>
         {NO_DATA}
       </span>
     );
   }
-  if (!showsDistribution(spread.answered)) {
+  if (!showsDistribution(known)) {
     return (
-      <p className="usage-note">{`${countNoun(spread.answered, 'respuesta', 'respuestas')}. ${FEW_ANSWERS}`}</p>
+      <p className="usage-note">{`${countNoun(known, 'respuesta', 'respuestas')}. ${FEW_ANSWERS}`}</p>
     );
   }
   return (
     <ul className="usage-distribution" aria-label={label}>
       {spread.options.map(({ option, students }) => {
         const text = titles.option(owner, ownerId, option);
-        const share = `${formatCount(students)} de ${formatCount(spread.answered)}`;
+        const share = `${formatCount(students)} de ${formatCount(known)}`;
         return (
           <li key={option}>
             <span>{text}</span>{' '}
-            <meter
-              min={0}
-              max={spread.answered}
-              value={students}
-              aria-label={`${text}: ${share}`}
-            />{' '}
+            <meter min={0} max={known} value={students} aria-label={`${text}: ${share}`} />{' '}
             <span>{share}</span>
           </li>
         );

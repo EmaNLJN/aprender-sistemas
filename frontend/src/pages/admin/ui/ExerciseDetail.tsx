@@ -7,18 +7,22 @@ import {
   SOURCE_CURRENT,
   SOURCE_HISTORY,
 } from '../model/usage-labels';
-import type { ExerciseStats } from '../model/usage-types';
+import type { ExerciseStats, PeriodMeta } from '../model/usage-types';
+import AggregateNotes from './AggregateNotes';
 import { useContentTitles } from './content-titles-context';
 import Distribution from './Distribution';
+import { named } from './named';
 import RateCell from './RateCell';
 import StatsTable from './StatsTable';
 
 interface ExerciseDetailProps {
   readonly exercise: ExerciseStats;
+  readonly period: PeriodMeta;
+  readonly generatedAt: string;
   onBack(): void;
 }
 
-const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
+const ExerciseDetail = ({ exercise, period, generatedAt, onBack }: ExerciseDetailProps) => {
   const titles = useContentTitles();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const name = titles.exercise(exercise.exerciseId);
@@ -35,8 +39,9 @@ const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
         Volver a Ejercicios
       </button>
       <h3 ref={titleRef} tabIndex={-1}>
-        {name}
+        {named(name, exercise.exerciseId, exercise.retired)}
       </h3>
+      <AggregateNotes period={period} generatedAt={generatedAt} withGranularity={false} />
       <StatsTable
         title="Pruebas"
         note={`Fuente: ${SOURCE_HISTORY}.`}
@@ -59,11 +64,14 @@ const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
           <p className="usage-note">{NOTHING_TO_SHOW}</p>
         ) : (
           <>
-            <RateCell
-              numerator={prediction.correct}
-              n={prediction.answered}
-              label={`Acierto de la predicción de ${name}`}
-            />
+            <p>
+              Acertaron:{' '}
+              <RateCell
+                numerator={prediction.correct}
+                n={prediction.answered}
+                label={`Acierto de la predicción de ${name}`}
+              />
+            </p>
             <Distribution
               owner="exercise"
               ownerId={exercise.exerciseId}

@@ -92,7 +92,7 @@ describe('«Resumen»', () => {
   it('asks once without a period and fills the form with the period of the answer', async () => {
     const { routed } = renderOverview([{ status: 200, json: DAY }]);
     await screen.findByRole('heading', { name: 'En el período' });
-    expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01');
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01'));
     expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-07');
     expect(routed.callsTo(OVERVIEW)).toHaveLength(1);
     expect(routed.calls[0]?.query).toEqual({});
@@ -137,7 +137,7 @@ describe('«Resumen»', () => {
       expect.stringMatching(/^Intentos por resultado/),
       expect.stringMatching(/^Alumnos que ejecutaron/),
     ]);
-    // 1 + 1 = 2 el 1/10 y 3 + 1 = 4 el 2/10
+    // 1 + 1 = 2 on 1/10 and 3 + 1 = 4 on 2/10
     expect(
       screen.getByText('En el período hubo 6 intentos; el día con más fue el 2/10, con 4.'),
     ).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('«Resumen»', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'La serie cuenta sólo a quien ejecutó código: leer, la campaña y el recorrido no dejan intentos.',
+        'La serie cuenta sólo a quien ejecutó código: leer, predecir o marcar el recorrido no deja intentos.',
       ),
     ).toBeInTheDocument();
   });
@@ -172,11 +172,11 @@ describe('«Resumen»', () => {
         .getAllByRole('rowheader')
         .map((cell) => cell.textContent),
     ).toEqual([
-      'Semana del 1/10/2026',
-      'Semana del 5/10/2026',
-      'Semana del 12/10/2026',
-      'Semana del 19/10/2026',
-      'Semana del 26/10/2026',
+      'Semana del 1/10 al 4/10/2026',
+      'Semana del 5/10 al 11/10/2026',
+      'Semana del 12/10 al 18/10/2026',
+      'Semana del 19/10 al 25/10/2026',
+      'Semana del 26/10 al 31/10/2026',
     ]);
   });
 
@@ -201,6 +201,29 @@ describe('«Resumen»', () => {
     next.resolve({ status: 200, json: WEEK });
     expect(await screen.findByRole('table', { name: 'La serie, por semana' })).toBeInTheDocument();
     expect(screen.queryByText('Actualizando…')).toBeNull();
+  });
+
+  it('keeps the table of a period that has other figures but no attempts', async () => {
+    const totals = intervalFactory.build({ newStudents: 20 });
+    const point = pointFactory.build({ start: '2026-10-01', newStudents: 20 });
+    renderOverview([
+      { status: 200, json: statsBody(overviewFactory.build({ totals, series: [point] })) },
+    ]);
+    const table = await screen.findByRole('table', { name: 'La serie, por día' });
+    expect(within(table).getByRole('row', { name: /^1\/10\/2026/ })).toHaveTextContent('20');
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(screen.getByText(/^Todavía no hay intentos en este período/)).toBeInTheDocument();
+  });
+
+  it('asks again on «Reintentar» and draws the answer', async () => {
+    const { user, routed } = renderOverview([
+      { status: 500, json: { message: 'Algo salió mal.', code: 'server_error' } },
+      { status: 200, json: DAY },
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('heading', { name: 'En el período' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(routed.callsTo(OVERVIEW)).toHaveLength(2);
   });
 
   it('keeps a date that was changed while an answer was on its way', async () => {

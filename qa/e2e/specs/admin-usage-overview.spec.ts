@@ -134,11 +134,11 @@ test('applies a weekly period once and draws one row per week', async ({
   await usage.open();
   await usage.applyPeriod('2026-10-01', '2026-10-31', 'Semana');
   await expect(usage.table('La serie, por semana').getByRole('rowheader')).toHaveText([
-    'Semana del 1/10/2026',
-    'Semana del 5/10/2026',
-    'Semana del 12/10/2026',
-    'Semana del 19/10/2026',
-    'Semana del 26/10/2026',
+    'Semana del 1/10 al 4/10/2026',
+    'Semana del 5/10 al 11/10/2026',
+    'Semana del 12/10 al 18/10/2026',
+    'Semana del 19/10 al 25/10/2026',
+    'Semana del 26/10 al 31/10/2026',
   ]);
   expect(api.callsTo(OVERVIEW)).toHaveLength(2);
   expect(queryOf(api.callsTo(OVERVIEW)[1]?.search)).toEqual({

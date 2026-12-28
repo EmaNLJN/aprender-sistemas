@@ -43,27 +43,46 @@ describe('the series of the overview', () => {
   });
 
   it('sums the attempts and names the busiest interval', () => {
-    // 1 + 2 = 3 el primero; 20 + 5 + 3 + 1 + 1 = 30 el segundo; 33 en total
-    expect(attemptsSummary(TWO_DAYS, 'day')).toBe(
+    // 1 + 2 = 3 the first one; 20 + 5 + 3 + 1 + 1 = 30 the second; 33 in all
+    expect(attemptsSummary(TWO_DAYS, { granularity: 'day', to: '2026-10-02' })).toBe(
       'En el período hubo 33 intentos; el día con más fue el 2/10, con 30.',
     );
-    expect(attemptsSummary(TWO_DAYS, 'week')).toBe(
+    expect(attemptsSummary(TWO_DAYS, { granularity: 'week', to: '2026-10-02' })).toBe(
       'En el período hubo 33 intentos; la semana con más fue la del 2/10, con 30.',
     );
-    expect(attemptsSummary(seriesOf([pointFactory.build()]), 'day')).toBe(
-      'En el período no hubo intentos.',
+    expect(
+      attemptsSummary(seriesOf([pointFactory.build()]), { granularity: 'day', to: '2026-10-01' }),
+    ).toBe('En el período no hubo intentos.');
+  });
+
+  it('names no interval as the busiest when several share the maximum', () => {
+    const passed = (start: string, count: number) =>
+      pointFactory.build({
+        start,
+        attempts: { passed: count, failed: 0, compileError: 0, runtimeError: 0, timeout: 0 },
+      });
+    const tied = seriesOf([
+      passed('2026-10-01', 4),
+      passed('2026-10-02', 1),
+      passed('2026-10-03', 4),
+    ]);
+    expect(attemptsSummary(tied, { granularity: 'day', to: '2026-10-03' })).toBe(
+      'En el período hubo 9 intentos; el máximo, 4, se repitió en 2 días.',
     );
   });
 
   it('takes the students of the whole period from the totals, not from the sum', () => {
-    expect(studentsSummary(TWO_DAYS, 3, 'day')).toBe(
+    expect(studentsSummary(TWO_DAYS, 3, { granularity: 'day', to: '2026-10-02' })).toBe(
       'En el período ejecutaron 3 alumnos; el día con más fue el 2/10, con 3.',
     );
-    expect(studentsSummary(TWO_DAYS, 1, 'month')).toBe(
-      'En el período ejecutó 1 alumno; el mes con más fue octubre de 2026, con 3.',
+    expect(studentsSummary(TWO_DAYS, 1, { granularity: 'month', to: '2026-10-02' })).toBe(
+      'En el período ejecutó 1 alumno; el mes con más fue octubre de 2026, del 2/10 al 2/10, con 3.',
     );
-    expect(studentsSummary(seriesOf([pointFactory.build()]), 0, 'day')).toBe(
-      'En el período nadie ejecutó código.',
-    );
+    expect(
+      studentsSummary(seriesOf([pointFactory.build()]), 0, {
+        granularity: 'day',
+        to: '2026-10-01',
+      }),
+    ).toBe('En el período nadie ejecutó código.');
   });
 });

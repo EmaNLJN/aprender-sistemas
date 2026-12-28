@@ -127,9 +127,14 @@ function hasAttempts({ attempts, operations, importedAttempts }: IntervalTotals)
   return outcomes + operations.infraError + operations.canceled + importedAttempts > 0;
 }
 
+function hasOtherFigures({ firstSolves, newStudents, imports }: IntervalTotals): boolean {
+  return firstSolves.server + firstSolves.imported + newStudents + imports > 0;
+}
+
 const OverviewReport = ({ stats, busy }: OverviewReportProps) => {
   const { data, period, generatedAt } = stats;
   const { granularity } = period;
+  const attempted = hasAttempts(data.totals);
   const attempts = useMemo(
     () => attemptsChart(data.series, granularity),
     [data.series, granularity],
@@ -146,30 +151,32 @@ const OverviewReport = ({ stats, busy }: OverviewReportProps) => {
       <Figures title="Invitaciones" items={invitationItems(data)} />
       <Figures title="En el período" items={totalItems(data.totals)} />
       <p className="usage-help">{SOURCES_HELP}</p>
-      {hasAttempts(data.totals) ? (
+      {attempted ? (
         <>
-          <SeriesChart chart={attempts} summary={attemptsSummary(data.series, granularity)} />
+          <SeriesChart chart={attempts} summary={attemptsSummary(data.series, period)} />
           <SeriesChart
             chart={students}
-            summary={studentsSummary(data.series, data.totals.studentsWhoRan, granularity)}
+            summary={studentsSummary(data.series, data.totals.studentsWhoRan, period)}
           />
           <p className="usage-note">{SERIES_NOTE}</p>
-          <StatsTable
-            title={`La serie, por ${GRANULARITY_NOUNS[granularity]}`}
-            note={SERIES_SOURCE}
-            rows={data.series}
-            rowKey={(point) => point.start}
-            rowHeader={{
-              header: 'Intervalo',
-              cell: (point) => intervalHeading(point.start, granularity),
-            }}
-            columns={SERIES_COLUMNS}
-            busy={busy}
-          />
         </>
       ) : (
         <p>{EMPTY_PERIOD}</p>
       )}
+      {attempted || hasOtherFigures(data.totals) ? (
+        <StatsTable
+          title={`La serie, por ${GRANULARITY_NOUNS[granularity]}`}
+          note={SERIES_SOURCE}
+          rows={data.series}
+          rowKey={(point) => point.start}
+          rowHeader={{
+            header: 'Intervalo',
+            cell: (point) => intervalHeading(point.start, granularity, period.to),
+          }}
+          columns={SERIES_COLUMNS}
+          busy={busy}
+        />
+      ) : null}
     </div>
   );
 };

@@ -141,6 +141,21 @@ describe('a distribution of options', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
+  it('counts only the answers whose option is known', () => {
+    render(
+      <Distribution
+        owner="exercise"
+        ownerId="rust-01"
+        spread={{ answered: 5, options: [{ option: 1, students: 1 }] }}
+        label="Opciones"
+      />,
+    );
+    expect(
+      screen.getByText('1 respuesta. Menos de 5 respuestas: no mostramos cómo se reparten.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
   it('shows each option with the text of the content and its share', () => {
     render(
       <ContentTitlesProvider source={() => SOURCE}>
@@ -217,7 +232,7 @@ describe('a failure of a view', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Cuentan los alumnos con la cuenta activa o deshabilitada. No cuentan las cuentas de admin ni las que se están borrando.',
+        'En las cifras de uso cuentan los alumnos con la cuenta activa o deshabilitada, no las cuentas de admin ni las que se están borrando.',
       ),
     ).toBeInTheDocument();
   });

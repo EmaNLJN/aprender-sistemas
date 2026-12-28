@@ -22,6 +22,10 @@ function joined(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} y ${names.at(-1) ?? ''}`;
 }
 
+export function hasFilters(filters: CurriculumFilters): boolean {
+  return FILTER_KEYS.some((key) => filters[key] !== '');
+}
+
 export function filterNote(table: CurriculumTable, filters: CurriculumFilters): string | undefined {
   const active = FILTER_KEYS.filter((key) => filters[key] !== '');
   if (active.length === 0) return undefined;

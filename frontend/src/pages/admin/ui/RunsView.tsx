@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useApiClient } from '../../../shared/api/http';
 import { getQueue, listRuns } from '../api/usage-endpoints';
+import useListFocus from '../lib/use-list-focus';
 import useRunsPages from '../lib/use-runs-pages';
 import useStatsRequest from '../lib/use-stats-request';
 import type { RunFilters } from '../model/usage-types';
@@ -24,15 +25,23 @@ const RunsView = ({ ownId }: RunsViewProps) => {
     [client, filters],
   );
   const runs = useRunsPages(loadRuns, ownId);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focus = useListFocus(titleRef, queue.returns + runs.returns);
+  const filtered = Object.values(filters).some((value) => value !== '');
   return (
-    <div className="usage-view">
-      <h3>Ejecuciones</h3>
+    <div className="usage-view" {...focus}>
+      <h3 ref={titleRef} tabIndex={-1}>
+        Ejecuciones
+      </h3>
       <QueuePanel queue={queue} />
-      <RunFiltersForm filters={filters} onChange={setFilters} />
+      <RunFiltersForm filters={filters} failure={runs.failure} onChange={setFilters} />
       <RunsList
         runs={runs}
         title="Ejecuciones, de la más nueva a la más vieja"
         lead="No pudimos cargar las ejecuciones."
+        emptyText={
+          filtered ? 'No hay ejecuciones con esos filtros.' : 'Todavía no hay ejecuciones.'
+        }
       />
     </div>
   );

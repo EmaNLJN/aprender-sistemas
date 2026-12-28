@@ -12,6 +12,7 @@ export interface StatsRequest<T> {
   readonly failure: ApiFailure | null;
   readonly loading: boolean;
   readonly waiting: boolean;
+  readonly returns: number;
   reload(): void;
 }
 
@@ -28,22 +29,28 @@ function retryAfterOf(failure: ApiFailure): number | null {
 const useStatsRequest = <T>(load: StatsLoader<T>, ownId: number): StatsRequest<T> => {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
-  const { waiting, start } = useRetryCountdown();
+  const [returns, setReturns] = useState(0);
+  const { waiting, start, stop } = useRetryCountdown();
   const leaveForOtherAccount = useOtherAccountExit();
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
+  const onSignedInAgain = useCallback(() => {
+    reload();
+    setReturns((count) => count + 1);
+  }, [reload]);
 
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal).then((outcome) => {
       if (controller.signal.aborted) return;
       setSettled({ load, attempt, outcome });
-      if (outcome.ok || recoverSession(outcome.failure, ownId, reload, leaveForOtherAccount))
-        return;
+      stop();
+      if (outcome.ok) return;
+      if (recoverSession(outcome.failure, ownId, onSignedInAgain, leaveForOtherAccount)) return;
       const seconds = retryAfterOf(outcome.failure);
       if (seconds !== null) start(seconds);
     });
     return () => controller.abort();
-  }, [load, attempt, ownId, start, reload, leaveForOtherAccount]);
+  }, [load, attempt, ownId, start, stop, onSignedInAgain, leaveForOtherAccount]);
 
   const current = settled !== null && settled.load === load && settled.attempt === attempt;
   const outcome = settled?.outcome ?? null;
@@ -52,6 +59,7 @@ const useStatsRequest = <T>(load: StatsLoader<T>, ownId: number): StatsRequest<T
     failure: current && outcome !== null && !outcome.ok ? outcome.failure : null,
     loading: !current,
     waiting,
+    returns,
     reload,
   };
 };

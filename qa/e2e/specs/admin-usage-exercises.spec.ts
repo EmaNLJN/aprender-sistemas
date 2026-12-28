@@ -63,7 +63,7 @@ test('orders the exercises in the client and leaves the ones nobody started last
   usage,
 }) => {
   await usage.field('Ordenar por').selectOption({ label: 'Menos resueltos primero' });
-  // rust-01 3/6; rust-02 1/3; rust-999 1/4; rust-03 nadie
+  // rust-01 3/6; rust-02 1/3; rust-999 1/4; rust-03 nobody
   await expect(usage.table('Ejercicios').getByRole('rowheader')).toHaveText([
     'rust-999 Retirado',
     `${titleOf('rust-02')} (rust-02)`,
@@ -77,9 +77,9 @@ test('opens the detail of an exercise in place and gives the focus back', async 
   api,
   usage,
 }) => {
-  const open = usage.button(`Ver ${titleOf('rust-01')}`);
+  const open = usage.button(`Ver ${titleOf('rust-01')} (rust-01)`);
   await open.click();
-  await expect(usage.heading(titleOf('rust-01'))).toBeFocused();
+  await expect(usage.heading(`${titleOf('rust-01')} (rust-01)`)).toBeFocused();
   await expect(usage.table('Ejercicios')).toBeHidden();
   await expect(usage.table('Pruebas').getByRole('row').nth(1).getByRole('cell')).toHaveText([
     '8',
@@ -100,7 +100,7 @@ test('hides a spread under five answers and marks a small sample', async ({ usag
   const row = usage.row('Ejercicios', new RegExp(titleOf('rust-02')));
   await expect(row).toContainText('2 de 3');
   await expect(row).toContainText('Muestra chica');
-  await usage.button(`Ver ${titleOf('rust-02')}`).click();
+  await usage.button(`Ver ${titleOf('rust-02')} (rust-02)`).click();
   await expect(
     usage.page.getByText('3 respuestas. Menos de 5 respuestas: no mostramos cómo se reparten.'),
   ).toBeVisible();

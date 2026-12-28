@@ -73,20 +73,53 @@ export function formatPeriodDate(date: string): string {
   return `${day}/${month}/${year}`;
 }
 
-export function intervalLabel(start: string, granularity: Granularity): string {
-  if (granularity === 'month') return monthOf(start);
-  const { month, day } = partsOf(start);
+function dayAndMonth(date: string): string {
+  const { month, day } = partsOf(date);
   return `${day}/${month}`;
 }
 
-export function intervalHeading(start: string, granularity: Granularity): string {
-  if (granularity === 'month') return monthOf(start);
-  const date = formatPeriodDate(start);
-  return granularity === 'week' ? `Semana del ${date}` : date;
+export function intervalLabel(start: string, granularity: Granularity): string {
+  if (granularity !== 'month') return dayAndMonth(start);
+  const { year, month } = partsOf(start);
+  return `${(MONTHS[month - 1] ?? '').slice(0, 3)} ${year}`;
+}
+
+// In UTC, so that no time zone moves the day.
+function isoDate(year: number, month: number, day: number): string {
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+
+function naturalEnd(start: string, granularity: 'week' | 'month'): string {
+  const { year, month, day } = partsOf(start);
+  if (granularity === 'month') return isoDate(year, month + 1, 0);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return isoDate(year, month, day + ((7 - weekday) % 7));
+}
+
+export function intervalHeading(start: string, granularity: Granularity, to: string): string {
+  if (granularity === 'day') return formatPeriodDate(start);
+  const last = naturalEnd(start, granularity);
+  const end = to < last ? to : last;
+  if (granularity === 'week') return `Semana del ${dayAndMonth(start)} al ${formatPeriodDate(end)}`;
+  const whole = partsOf(start).day === 1 && end === last;
+  const days = whole ? '' : `, del ${dayAndMonth(start)} al ${dayAndMonth(end)}`;
+  return `${monthOf(start)}${days}`;
 }
 
 export function formatSeconds(ms: number | null): string {
-  return ms === null ? NO_DATA : `${formatCount(ms / 1000)} s`;
+  if (ms === null) return NO_DATA;
+  if (ms > 0 && ms < 50) return 'menos de 0,1 s';
+  return `${formatCount(ms / 1000)} s`;
+}
+
+export function formatElapsed(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  const parts =
+    minutes < 60
+      ? [`${minutes} min`, `${seconds % 60} s`]
+      : [`${Math.floor(minutes / 60)} h`, `${minutes % 60} min`];
+  return parts.filter((part) => !part.startsWith('0 ')).join(' ');
 }
 
 export function formatClock(iso: string): string {

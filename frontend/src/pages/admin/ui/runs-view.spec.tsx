@@ -1,16 +1,10 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BarChart } from '../model/bar-chart';
 import { queueFactory, runFactory, runsBody } from '../model/usage.factory';
 import { PeriodProvider } from './period-context';
 import { OLGA, renderWithFetch, signInAs } from './render-admin';
 import RunsView from './RunsView';
 import { routeFetch, type RoutedReply } from './usage-fetch';
-
-const plot = vi.hoisted(() => ({
-  drawBarChart: vi.fn<(host: HTMLElement, frame: HTMLElement, chart: BarChart) => () => void>(),
-}));
-vi.mock('../lib/plot', () => ({ drawBarChart: plot.drawBarChart }));
 
 const QUEUE = '/api/admin/queue';
 const RUNS = '/api/admin/runs';
@@ -69,7 +63,7 @@ describe('«Ejecuciones»', () => {
     expect(routed.callsTo(RUNS)).toHaveLength(1);
     expect(routed.callsTo(RUNS)[0]?.query).toEqual({});
     expect(figure('En cola')).toHaveTextContent('2');
-    expect(figure('Espera más vieja')).toHaveTextContent('2 minutos');
+    expect(figure('Espera más vieja')).toHaveTextContent('2 min');
     expect(figure('Espera hasta empezar (mediana · p95)')).toHaveTextContent('1,5 s · —');
     expect(figure('Duración (mediana · p95)')).toHaveTextContent('0,5 s · 0,9 s');
     const reasons = screen.getByRole('table', { name: 'Fallas del sandbox, por motivo' });
@@ -149,7 +143,10 @@ describe('«Ejecuciones»', () => {
     await user.selectOptions(screen.getByLabelText('Estado'), 'infra_error');
     await vi.waitFor(() => expect(routed.callsTo(RUNS)).toHaveLength(2));
     await vi.waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Más viejas' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Más viejas' })).toHaveAttribute(
+        'aria-disabled',
+        'false',
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Más viejas' }));
     await vi.waitFor(() => expect(routed.callsTo(RUNS)).toHaveLength(3));
@@ -165,6 +162,84 @@ describe('«Ejecuciones»', () => {
       { status: 'infra_error', cursor: NEXT },
       { status: 'infra_error' },
     ]);
+  });
+
+  it('goes back to the first page when a filter changes on an older one', async () => {
+    const { user, routed } = renderRuns(
+      [{ status: 200, json: BUSY_QUEUE }],
+      [
+        { status: 200, json: FIRST_PAGE },
+        { status: 200, json: LAST_PAGE },
+        { status: 200, json: FIRST_PAGE },
+      ],
+    );
+    await user.click(await screen.findByRole('button', { name: 'Más viejas' }));
+    await vi.waitFor(() => expect(routed.callsTo(RUNS)).toHaveLength(2));
+    await user.selectOptions(screen.getByLabelText('Estado'), 'failed');
+    await vi.waitFor(() => expect(routed.callsTo(RUNS)).toHaveLength(3));
+    expect(routed.callsTo(RUNS)[2]?.query).toEqual({ status: 'failed' });
+  });
+
+  it('moves the focus to the title when its button goes away with the page', async () => {
+    const { user } = renderRuns(
+      [{ status: 200, json: BUSY_QUEUE }],
+      [
+        { status: 200, json: FIRST_PAGE },
+        { status: 200, json: LAST_PAGE },
+      ],
+    );
+    (await screen.findByRole('button', { name: 'Más viejas' })).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('button', { name: 'Volver a las más nuevas' });
+    await vi.waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Ejecuciones', level: 3 })).toHaveFocus(),
+    );
+  });
+
+  it('takes a rejected exercise to its field, and sends what is written with the state', async () => {
+    const rejected = {
+      status: 422,
+      json: {
+        message: 'Hay datos que corregir.',
+        code: 'validation_failed',
+        errors: { exercise: ['El ejercicio tiene que ser un identificador válido.'] },
+      },
+    };
+    const { user, routed } = renderRuns(
+      [{ status: 200, json: BUSY_QUEUE }],
+      [{ status: 200, json: FIRST_PAGE }, rejected, { status: 200, json: FIRST_PAGE }],
+    );
+    await screen.findByRole('table', { name: 'Ejecuciones, de la más nueva a la más vieja' });
+    const field = screen.getByLabelText('Ejercicio');
+    expect(field).toHaveAccessibleDescription('El código del ejercicio, por ejemplo rust-01.');
+    await user.type(field, 'La energía');
+    await user.click(screen.getByRole('button', { name: 'Filtrar' }));
+    await screen.findByText('El ejercicio tiene que ser un identificador válido.');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.clear(field);
+    await user.type(field, ' rust-01 ');
+    await user.selectOptions(screen.getByLabelText('Estado'), 'failed');
+    await vi.waitFor(() => expect(routed.callsTo(RUNS)).toHaveLength(3));
+    expect(routed.callsTo(RUNS)[2]?.query).toEqual({ status: 'failed', exercise: 'rust-01' });
+  });
+
+  it('shows the code of each exercise, which the filter asks for', async () => {
+    renderRuns(
+      [{ status: 200, json: BUSY_QUEUE }],
+      [{ status: 200, json: runsBody([runFactory.build({ exerciseId: 'rust-01' })]) }],
+    );
+    const table = await screen.findByRole('table', {
+      name: 'Ejecuciones, de la más nueva a la más vieja',
+    });
+    expect(within(table).getByRole('cell', { name: 'rust-01' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('does not blame the filters when there are none', async () => {
+    renderRuns([{ status: 200, json: BUSY_QUEUE }], [{ status: 200, json: runsBody([]) }]);
+    expect(await screen.findByText('Todavía no hay ejecuciones.')).toBeInTheDocument();
+    expect(screen.queryByText('No hay ejecuciones con esos filtros.')).toBeNull();
   });
 
   it('filters by exercise and date when the filter is sent', async () => {

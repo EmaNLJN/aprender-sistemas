@@ -1,7 +1,7 @@
 import type { BarChart, BarTone } from './bar-chart';
-import { countNoun, formatCount, intervalLabel } from './usage-format';
+import { countNoun, formatCount, intervalHeading, intervalLabel } from './usage-format';
 import { OUTCOME_KEYS, OUTCOME_LABELS, type OutcomeKey } from './usage-labels';
-import type { Granularity, OutcomeCounts, SeriesPoint } from './usage-types';
+import type { Granularity, OutcomeCounts, PeriodMeta, SeriesPoint } from './usage-types';
 
 export const ATTEMPTS_TITLE = 'Intentos por resultado';
 export const STUDENTS_TITLE = 'Alumnos que ejecutaron';
@@ -14,11 +14,24 @@ export const OUTCOME_TONES: Readonly<Record<OutcomeKey, BarTone>> = {
   timeout: 'timeout',
 };
 
-const PEAK: Readonly<Record<Granularity, (label: string) => string>> = {
-  day: (label) => `el día con más fue el ${label}`,
-  week: (label) => `la semana con más fue la del ${label}`,
-  month: (label) => `el mes con más fue ${label}`,
+export type ShownIntervals = Pick<PeriodMeta, 'granularity' | 'to'>;
+
+const TIED: Readonly<Record<Granularity, string>> = {
+  day: 'días',
+  week: 'semanas',
+  month: 'meses',
 };
+
+function busiest(start: string, { granularity, to }: ShownIntervals): string {
+  switch (granularity) {
+    case 'day':
+      return `el día con más fue el ${intervalLabel(start, granularity)}`;
+    case 'week':
+      return `la semana con más fue la del ${intervalLabel(start, granularity)}`;
+    case 'month':
+      return `el mes con más fue ${intervalHeading(start, granularity, to)}`;
+  }
+}
 
 function attemptsOf(counts: OutcomeCounts): number {
   return OUTCOME_KEYS.reduce((sum, key) => sum + counts[key], 0);
@@ -57,18 +70,22 @@ export function studentsChart(series: readonly SeriesPoint[], granularity: Granu
 export function peakSentence(
   starts: readonly string[],
   values: readonly number[],
-  granularity: Granularity,
+  shown: ShownIntervals,
 ): string | null {
   const peak = Math.max(0, ...values);
   if (peak === 0) return null;
-  const start = starts[values.indexOf(peak)] ?? '';
-  return `${PEAK[granularity](intervalLabel(start, granularity))}, con ${formatCount(peak)}`;
+  const [first = '', ...others] = starts.filter((_, index) => values[index] === peak);
+  if (others.length > 0) {
+    const times = `${others.length + 1} ${TIED[shown.granularity]}`;
+    return `el máximo, ${formatCount(peak)}, se repitió en ${times}`;
+  }
+  return `${busiest(first, shown)}, con ${formatCount(peak)}`;
 }
 
-export function attemptsSummary(series: readonly SeriesPoint[], granularity: Granularity): string {
+export function attemptsSummary(series: readonly SeriesPoint[], shown: ShownIntervals): string {
   const values = series.map((point) => attemptsOf(point.attempts));
   const starts = series.map((point) => point.start);
-  const peak = peakSentence(starts, values, granularity);
+  const peak = peakSentence(starts, values, shown);
   if (peak === null) return 'En el período no hubo intentos.';
   const total = values.reduce((sum, value) => sum + value, 0);
   return `En el período hubo ${countNoun(total, 'intento', 'intentos')}; ${peak}.`;
@@ -77,11 +94,11 @@ export function attemptsSummary(series: readonly SeriesPoint[], granularity: Gra
 export function studentsSummary(
   series: readonly SeriesPoint[],
   total: number,
-  granularity: Granularity,
+  shown: ShownIntervals,
 ): string {
   const values = series.map((point) => point.studentsWhoRan);
   const starts = series.map((point) => point.start);
-  const peak = peakSentence(starts, values, granularity);
+  const peak = peakSentence(starts, values, shown);
   if (peak === null || total === 0) return 'En el período nadie ejecutó código.';
   const verb = total === 1 ? 'ejecutó' : 'ejecutaron';
   return `En el período ${verb} ${countNoun(total, 'alumno', 'alumnos')}; ${peak}.`;

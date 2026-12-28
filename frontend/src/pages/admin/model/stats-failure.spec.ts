@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ApiFailure } from '../../../shared/api/http';
 import { NETWORK_MESSAGE, UNEXPECTED_MESSAGE } from '../../../shared/ui/form';
 import { FORBIDDEN_HINT } from './react-to-failure';
-import { describeStatsFailure, isPeriodRejection } from './stats-failure';
+import { PERIOD_FIELDS, describeStatsFailure, isRejectionOf } from './stats-failure';
 
 const TIMEOUT_MESSAGE = 'Las estadísticas tardaron demasiado. Probá de nuevo en un rato.';
 
@@ -81,8 +81,10 @@ describe('a failure of the statistics', () => {
     const catalog = response(422, 'validation_failed', 'Hay datos que corregir.', null, {
       catalog: ['El catálogo no existe.'],
     });
-    expect(isPeriodRejection(period)).toBe(true);
-    expect(isPeriodRejection(catalog)).toBe(false);
-    expect(isPeriodRejection(response(503, 'stats_timeout', TIMEOUT_MESSAGE, 30))).toBe(false);
+    expect(isRejectionOf(period, PERIOD_FIELDS)).toBe(true);
+    expect(isRejectionOf(catalog, PERIOD_FIELDS)).toBe(false);
+    expect(isRejectionOf(response(503, 'stats_timeout', TIMEOUT_MESSAGE, 30), PERIOD_FIELDS)).toBe(
+      false,
+    );
   });
 });

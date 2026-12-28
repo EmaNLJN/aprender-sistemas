@@ -101,3 +101,23 @@ test('filters by «Falla del sandbox» and pages with the cursor, keeping the fi
     { status: 'infra_error', cursor: NEXT_RUNS },
   ]);
 });
+
+test('keeps the focus in the view when a button waits or goes away', async ({
+  api,
+  page,
+  shell,
+  usage,
+}) => {
+  api.on(QUEUE_ROUTE, () => ({ status: 200, json: QUEUE }));
+  await shell.goto(urls.view('recorrido'));
+  await usage.open();
+  await usage.openView('Ejecuciones');
+  await usage.button('Actualizar').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => api.callsTo(QUEUE_ROUTE).length).toBe(2);
+  await expect(usage.button('Actualizar')).toBeFocused();
+  await usage.button('Más viejas').focus();
+  await page.keyboard.press('Enter');
+  await expect(usage.button('Más viejas')).toHaveCount(0);
+  await expect(usage.heading('Ejecuciones')).toBeFocused();
+});

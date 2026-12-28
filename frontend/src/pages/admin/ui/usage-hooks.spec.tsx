@@ -80,6 +80,23 @@ describe('a request of the statistics', () => {
   });
 });
 
+describe('the wait of a failure', () => {
+  it('ends with the next answer, also when that one brings no wait', async () => {
+    const lost: ApiFailure = { kind: 'network' };
+    const first = vi.fn<StatsLoader<string>>(() =>
+      Promise.resolve({ ok: false, failure: TIMEOUT }),
+    );
+    const second = vi.fn<StatsLoader<string>>(() => Promise.resolve({ ok: false, failure: lost }));
+    const { result, rerender } = renderHook(({ load }) => useStatsRequest(load, 1), {
+      initialProps: { load: first },
+    });
+    await waitFor(() => expect(result.current.waiting).toBe(true));
+    rerender({ load: second });
+    await waitFor(() => expect(result.current.failure).toEqual(lost));
+    expect(result.current.waiting).toBe(false);
+  });
+});
+
 describe('the pages of runs', () => {
   it('goes to older pages with the cursor and back to the newest, and a new loader starts over', async () => {
     const asked: string[] = [];

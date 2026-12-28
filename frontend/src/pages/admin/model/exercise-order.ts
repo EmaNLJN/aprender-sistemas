@@ -16,7 +16,16 @@ function solvedShare(exercise: ExerciseStats): number | null {
 
 function helpShare(exercise: ExerciseStats): number | null {
   if (exercise.studentsStarted === 0) return null;
-  return (exercise.help.assisted + exercise.help.solutionSeen) / exercise.studentsStarted;
+  return exercise.help.assisted / exercise.studentsStarted;
+}
+
+function hintShare({ help, studentsStarted }: ExerciseStats): number | null {
+  if (studentsStarted === 0) return null;
+  const asked = help.hintsRevealed.reduce(
+    (sum, { hints, students }) => (hints > 0 ? sum + students : sum),
+    0,
+  );
+  return asked / studentsStarted;
 }
 
 function failedAttempts({ attempts }: ExerciseStats): number {
@@ -35,7 +44,8 @@ const COMPARE: Readonly<
 > = {
   'least-solved': (a, b) => byShare(solvedShare(a), solvedShare(b), 1),
   'most-failed': (a, b) => failedAttempts(b) - failedAttempts(a),
-  'most-help': (a, b) => byShare(helpShare(a), helpShare(b), -1),
+  'most-help': (a, b) =>
+    byShare(helpShare(a), helpShare(b), -1) || byShare(hintShare(a), hintShare(b), -1),
 };
 
 export function sortExercises(

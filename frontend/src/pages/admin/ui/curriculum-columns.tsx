@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { ContentTitles } from '../model/content-titles';
 import { formatCount, formatMaybe } from '../model/usage-format';
 import {
@@ -7,7 +6,7 @@ import {
   OPERATION_LABELS,
   OUTCOME_KEYS,
   OUTCOME_LABELS,
-  RETIRED_MARK,
+  WITHOUT_LEVEL,
   catalogLabel,
   languageLabel,
   levelLabel,
@@ -21,36 +20,35 @@ import type {
   WorldStats,
 } from '../model/usage-types';
 import Distribution from './Distribution';
+import { named } from './named';
 import RateCell from './RateCell';
 import type { StatsColumn } from './StatsTable';
 
 export type OpenExercise = (exercise: ExerciseStats, opener: HTMLButtonElement) => void;
 
-function named(title: string, id: string, retired: boolean): ReactNode {
-  return (
-    <>
-      {title}
-      {title === id ? null : <span className="usage-id">{` (${id})`}</span>}
-      {retired ? <span className="admin-mark">{` ${RETIRED_MARK}`}</span> : null}
-    </>
-  );
-}
-
 export function catalogKey(catalog: CatalogStats): string {
   return `${catalog.catalog}-${catalog.language}-${catalog.level ?? ''}`;
 }
 
-export const CATALOG_HEADER: StatsColumn<CatalogStats> = {
-  header: 'Catálogo',
-  cell: (catalog) =>
-    [
-      catalogLabel(catalog.catalog),
-      languageLabel(catalog.language),
-      catalog.level === null ? '' : levelLabel(catalog.level),
-    ]
-      .filter((part) => part !== '')
-      .join(' · '),
-};
+// C5 splits a catalog by level, and its exercises without one are only a part of it.
+export function catalogHeader(rows: readonly CatalogStats[]): StatsColumn<CatalogStats> {
+  const split = new Set(
+    rows.flatMap(({ catalog, language, level }) =>
+      level === null ? [] : [`${catalog}-${language}`],
+    ),
+  );
+  const levelOf = ({ catalog, language, level }: CatalogStats): string => {
+    if (level !== null) return levelLabel(level);
+    return split.has(`${catalog}-${language}`) ? WITHOUT_LEVEL : '';
+  };
+  return {
+    header: 'Catálogo',
+    cell: (row) =>
+      [catalogLabel(row.catalog), languageLabel(row.language), levelOf(row)]
+        .filter((part) => part !== '')
+        .join(' · '),
+  };
+}
 
 export const CATALOG_COLUMNS: readonly StatsColumn<CatalogStats>[] = [
   { header: 'Ejercicios activos', cell: (catalog) => formatCount(catalog.activeExercises) },
@@ -89,6 +87,7 @@ export function exerciseHeader(titles: ContentTitles): StatsColumn<ExerciseStats
 
 export function exerciseColumns(
   titles: ContentTitles,
+  busy: boolean,
   onOpen: OpenExercise,
 ): readonly StatsColumn<ExerciseStats>[] {
   const title = (exercise: ExerciseStats): string => titles.exercise(exercise.exerciseId);
@@ -150,9 +149,12 @@ export function exerciseColumns(
         <button
           type="button"
           className="button secondary small"
-          onClick={(event) => onOpen(exercise, event.currentTarget)}
+          aria-disabled={busy}
+          onClick={(event) => {
+            if (!busy) onOpen(exercise, event.currentTarget);
+          }}
         >
-          {`Ver ${title(exercise)}`}
+          Ver {named(title(exercise), exercise.exerciseId)}
         </button>
       ),
     },
@@ -251,7 +253,10 @@ export function workshopColumns(titles: ContentTitles): readonly StatsColumn<Wor
 }
 
 export function markHeader(titles: ContentTitles): StatsColumn<RouteMark> {
-  return { header: 'Marca', cell: (mark) => titles.routeItem(mark.kind, mark.itemKey) };
+  return {
+    header: 'Marca',
+    cell: (mark) => named(titles.routeItem(mark.kind, mark.itemKey), mark.itemKey),
+  };
 }
 
 export const MARK_COLUMNS: readonly StatsColumn<RouteMark>[] = [
@@ -260,7 +265,10 @@ export const MARK_COLUMNS: readonly StatsColumn<RouteMark>[] = [
 ];
 
 export function quizHeader(titles: ContentTitles): StatsColumn<RouteQuiz> {
-  return { header: 'Pregunta', cell: (quiz) => titles.routeItem('step', quiz.stepId) };
+  return {
+    header: 'Pregunta',
+    cell: (quiz) => named(titles.routeItem('step', quiz.stepId), quiz.stepId),
+  };
 }
 
 export function quizColumns(titles: ContentTitles): readonly StatsColumn<RouteQuiz>[] {

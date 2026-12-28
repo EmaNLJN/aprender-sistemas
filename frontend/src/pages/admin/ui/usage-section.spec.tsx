@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { pageBody } from '../model/admin.factory';
@@ -40,11 +40,15 @@ const SOURCE: TitleSource = {
   guide: { resources: [], tracks: {} },
 };
 
-function renderPage(overview: readonly RoutedReply[], withTitles = false) {
+function renderPage(
+  overview: readonly RoutedReply[],
+  withTitles = false,
+  exercises: RoutedReply = { status: 200, json: CURRICULUM_BODY },
+) {
   const routed = routeFetch({
     [USERS]: [{ status: 200, json: pageBody([]) }],
     [OVERVIEW]: overview,
-    [EXERCISES]: [{ status: 200, json: CURRICULUM_BODY }],
+    [EXERCISES]: [exercises],
   });
   const page = <AdminPage initialSection="accounts" onClose={vi.fn()} />;
   const user = renderWithFetch(
@@ -125,6 +129,21 @@ describe('«Uso del taller» in the administration', () => {
     await user.click(within(sections()).getByRole('button', { name: 'Uso del taller' }));
     await vi.waitFor(() => expect(routed.callsTo(OVERVIEW)).toHaveLength(3));
     expect(routed.callsTo(OVERVIEW)[2]?.query).toEqual(chosen);
+  });
+
+  it('keeps the chosen dates in the form of a view that could not load', async () => {
+    const failed = { status: 500, json: { message: 'Algo salió mal.', code: 'server_error' } };
+    const { user, routed } = renderPage([{ status: 200, json: OVERVIEW_BODY }], false, failed);
+    await user.click(within(sections()).getByRole('button', { name: 'Uso del taller' }));
+    await screen.findByRole('heading', { name: 'En el período' });
+    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01'));
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-05' } });
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await vi.waitFor(() => expect(routed.callsTo(OVERVIEW)).toHaveLength(2));
+    await user.click(within(views()).getByRole('button', { name: 'Ejercicios' }));
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01');
+    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-05');
   });
 
   it('names the exercises with the titles that the container provides', async () => {

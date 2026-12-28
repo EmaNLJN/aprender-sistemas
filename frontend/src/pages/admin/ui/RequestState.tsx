@@ -1,5 +1,5 @@
 import type { StatsRequest } from '../lib/use-stats-request';
-import { isPeriodRejection } from '../model/stats-failure';
+import { PERIOD_FIELDS, isRejectionOf } from '../model/stats-failure';
 import { UPDATING } from '../model/usage-labels';
 import StatsFailure from './StatsFailure';
 
@@ -8,6 +8,7 @@ interface RequestStateProps<T> {
   readonly lead: string;
   readonly loadingText: string;
   readonly notFoundMessage?: string;
+  readonly fields?: readonly string[];
 }
 
 const RequestState = <T,>({
@@ -15,9 +16,10 @@ const RequestState = <T,>({
   lead,
   loadingText,
   notFoundMessage,
+  fields = PERIOD_FIELDS,
 }: RequestStateProps<T>) => {
   if (request.failure !== null) {
-    if (isPeriodRejection(request.failure)) return null;
+    if (isRejectionOf(request.failure, fields)) return null;
     return (
       <StatsFailure
         failure={request.failure}
