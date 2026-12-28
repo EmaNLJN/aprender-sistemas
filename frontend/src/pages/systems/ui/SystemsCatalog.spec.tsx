@@ -61,7 +61,7 @@ describe('SystemsCatalog', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('offers from the top the first workshop that still lacks a seal', async () => {
+  it('suggests from the top a workshop that still lacks a seal', async () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
     const workshops = seedCatalog();
@@ -74,9 +74,26 @@ describe('SystemsCatalog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Seguir con «Un registro previo»' }));
+    await user.click(screen.getByRole('button', { name: 'Empezá por «Un registro previo»' }));
 
     expect(onOpen).toHaveBeenCalledWith('wal');
+  });
+
+  it('suggests the cache workshop first, the gentlest way in', () => {
+    initProbeEngine([
+      workshopFactory.build({ id: 'pc', title: 'Una máquina entera' }),
+      workshopFactory.build({ id: 'cache', title: 'Una caché' }),
+    ]);
+    render(
+      <SystemsCatalog
+        language="rust"
+        workshops={workshopViews('rust')}
+        returnFocusTo={null}
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Empezá por «Una caché»' })).toBeInTheDocument();
   });
 
   it('writes each summary pill as a single text node', () => {

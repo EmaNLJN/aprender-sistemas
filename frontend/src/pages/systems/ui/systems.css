@@ -159,7 +159,7 @@
   font-size: var(--text-label);
   line-height: 1.4;
 }
-.sys-row-progress {
+.sys-row p.sys-row-progress {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -794,12 +794,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 590px) {
+@media (max-width: 800px) {
   .sys-tabs button {
     flex-direction: column;
     padding: 8px 4px;
     font-size: var(--text-label);
   }
+}
+@media (max-width: 590px) {
   .sys-overview-progress [role='status'] {
     margin-left: 0;
   }

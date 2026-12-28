@@ -24,6 +24,7 @@ interface SystemsCatalogProps {
 }
 
 const FAMILIES = Object.entries(FAMILY_LABELS) as [WorkshopFamily, string][];
+const FEATURED_WORKSHOP = 'cache';
 const FAMILY_ORDER: readonly WorkshopCategory[] = ['machine', 'infra', 'play'];
 
 const SystemsCatalog = ({ language, workshops, returnFocusTo, onOpen }: SystemsCatalogProps) => {
@@ -36,7 +37,8 @@ const SystemsCatalog = ({ language, workshops, returnFocusTo, onOpen }: SystemsC
   const families = [...new Set(visible.map((workshop) => workshop.category))].sort(
     (first, second) => FAMILY_ORDER.indexOf(first) - FAMILY_ORDER.indexOf(second),
   );
-  const next = workshops.find((workshop) => !workshop.completed) ?? workshops.at(0);
+  const pending = workshops.filter((workshop) => !workshop.completed);
+  const suggested = pending.find((workshop) => workshop.id === FEATURED_WORKSHOP) ?? pending.at(0);
 
   useLayoutEffect(() => {
     if (returnFocusTo === null) return;
@@ -77,9 +79,9 @@ const SystemsCatalog = ({ language, workshops, returnFocusTo, onOpen }: SystemsC
           />
         }
       >
-        {next && (
-          <button className="button" onClick={() => onOpen(next.id)}>
-            {`Seguir con «${next.title}»`}
+        {suggested && (
+          <button className="button" onClick={() => onOpen(suggested.id)}>
+            {`Empezá por «${suggested.title}»`}
           </button>
         )}
       </PageHero>

@@ -52,7 +52,7 @@ describe('AtlasPage', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('groups the index by area, numbered by the order of the course', () => {
+  it('groups the index by area, each concept numbered by the order of the course', () => {
     renderAtlas();
 
     const area = screen.getByRole('list', { name: 'Fundamentos' });

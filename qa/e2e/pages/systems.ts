@@ -148,7 +148,7 @@ export class SystemsPage {
   }
 
   async forceStateTableOverflow(): Promise<void> {
-    await this.page.addStyleTag({ content: '.sys-table-scroll table { min-width: 800px; }' });
+    await this.page.addStyleTag({ content: '.sys-table-scroll table { min-width: 1400px; }' });
   }
 
   scene(): Locator {
