@@ -1,0 +1,43 @@
+title: 'Los carteles de la biblioteca'
+intro: 'En una biblioteca enorme, cada libro tiene un número. En la entrada hay un cartel con el 50 y dos flechas: a la izquierda, los libros con número menor; a la derecha, con número mayor. Seguís la flecha, y te espera otro cartel igual, con otro número. Si dibujás todos los carteles, te queda un árbol.'
+why: 'La regla es una sola: a la izquierda de cada número van los menores, y a la derecha, los mayores. Se llama árbol de búsqueda. Lo guardamos en una lista, como las carpetas: del lugar i se baja al 2*i+1, a la izquierda, o al 2*i+2, a la derecha. Un 0 quiere decir que ahí no hay nada, así que los números empiezan en 1.'
+objective: 'Entregá los números de los carteles en el orden en que los leés, hasta encontrar el de tu libro. Si tu libro no está, entregá los que leíste hasta quedarte sin camino.'
+instructions:
+  - 'lugar empieza en 0, en la entrada. El for sigue mientras ese lugar exista y tenga un cartel, y ya anota cada cartel que leés.'
+  - 'El código inicial se va después del primero. Reemplazá la línea del comentario: si el cartel es el de tu libro, entregá leidos ahí mismo. return termina la función, aunque el for no haya terminado.'
+  - 'Si no es, compará y bajá a la izquierda o a la derecha. Fijate que lugar cambie en los dos caminos: si en uno no cambia, el for no termina nunca.'
+tests:
+  - id: t1
+    label: 'Tres carteles'
+    expression: 'fmt.Sprint(Carteles([]int{50, 30, 70, 20, 40, 60, 80}, 60)) == "[50 70 60]"'
+    why: 'El 60 es mayor que 50 y menor que 70: derecha, y después izquierda.'
+    failure: 'Dibujá el árbol con el 50 arriba, y marcá el camino hasta el 60. ¿A qué lugar de la lista corresponde cada paso?'
+  - id: t2
+    label: 'Está en la entrada'
+    expression: 'fmt.Sprint(Carteles([]int{50, 30, 70, 20, 40, 60, 80}, 50)) == "[50]"'
+    why: 'El primer cartel ya es el de tu libro.'
+    failure: 'Cuando encontrás tu número, no hay que seguir caminando.'
+  - id: t3
+    label: 'Un libro que no está'
+    expression: 'fmt.Sprint(Carteles([]int{50, 30, 70, 20}, 45)) == "[50 30]"'
+    why: 'El 45 es menor que 50 y mayor que 30. A la derecha del 30 ya no hay carteles.'
+    failure: 'El 45 va a la derecha del 30. ¿Qué cuenta te lleva del lugar 1 al de su derecha?'
+hints:
+  - 'Hacé el camino del 60 con el dedo. En cada cartel, ¿qué comparás para elegir la flecha?'
+  - 'Son dos if. El primero entrega si es tu número. El segundo tiene else, y en los dos caminos cambia lugar.'
+  - 'Primero if arbol[lugar] == libro { return leidos }. Después if libro < arbol[lugar] { lugar = 2*lugar + 1 } else { lugar = 2*lugar + 2 }, con cada parte en su línea.'
+review:
+  success: 'En este árbol de 7 libros leés 3 carteles, como mucho. En cada uno se descarta todo lo que cuelga del otro lado, sin mirarlo.'
+  pitfall: 'Lo que se compara es el número que hay en el lugar, no el lugar. libro < lugar también compila, y no quiere decir nada.'
+transfer: '¿Dónde está siempre el libro con el número más chico? ¿Y el más grande? Pensá qué flechas hay que seguir, sin comparar nada.'
+prediction:
+  question: 'El árbol es [50, 30, 70] y buscás el 60. Después de leer el 50, ¿a qué lugar vas?'
+  options:
+    - 'Al 1'
+    - 'Al 2'
+    - 'Al 5'
+  answer: 1
+  explanation: '60 es mayor que 50, así que va a la derecha: 2*0+2 es 2. Ahí está el 70.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

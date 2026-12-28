@@ -509,3 +509,15 @@ essentials:
       - go-180
       - go-181
       - go-182
+  - topicId: go-essentials-diy-search-tree
+    topic: DIY · Árbol de búsqueda
+    minutes: 8
+    sources:
+      - title: Paquete sort de Go · Search
+        url: https://pkg.go.dev/sort#Search
+    exercises:
+      - go-183
+      - go-184
+      - go-185
+      - go-186
+      - go-187

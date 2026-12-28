@@ -1,0 +1,43 @@
+title: 'Uno más en el árbol'
+intro: 'Ya sabés en qué lugar va un número nuevo. Falta ponerlo. En una lista ordenada habría que correr a todos los que siguen para hacerle espacio. En el árbol no se mueve nadie: el número baja hasta un lugar vacío, y se queda ahí.'
+why: 'A veces ese lugar todavía no existe, porque la lista es más corta. Entonces hay que alargarla con ceros, que son los lugares vacíos, hasta que el lugar exista. Recién ahí se puede escribir en él.'
+objective: 'Entregá el árbol después de agregar el número. Los que ya estaban no se mueven.'
+instructions:
+  - 'nuevo empieza como una copia del árbol, y el primer while es el de «¿Dónde va?»: cuando termina, lugar es donde va el número.'
+  - 'Reemplazá la línea de todo!(…): primero, un while que agregue ceros al final hasta que el lugar exista.'
+  - 'Después de la llave que cierra ese while, guardá el número en su lugar.'
+tests:
+  - id: t1
+    label: 'El primero de todos'
+    expression: 'agregar(&[], 50) == [50]'
+    why: 'El árbol estaba vacío: el 50 queda arriba de todo.'
+    failure: 'En una lista vacía, el lugar 0 no existe hasta que agregás algo. ¿Cuántos ceros hacen falta?'
+  - id: t2
+    label: 'Faltan lugares'
+    expression: 'agregar(&[50, 30, 70], 60) == [50, 30, 70, 0, 0, 60]'
+    why: 'El 60 va en el lugar 5. Los lugares 3 y 4 quedan vacíos.'
+    failure: 'La lista tenía 3 lugares y ahora necesita 6. Contá cuántas veces hay que agregar un cero, y después dónde se guarda el 60.'
+  - id: t3
+    label: 'Ya había un hueco'
+    expression: 'agregar(&[50, 30, 70, 0, 0, 60], 20) == [50, 30, 70, 20, 0, 60]'
+    why: 'El 20 va en el lugar 3, que existe y está vacío.'
+    failure: 'El lugar 3 ya existe: no hay que alargar la lista, y el 20 no va al final.'
+hints:
+  - '¿Cuánto tiene que medir la lista para que exista el lugar 5?'
+  - 'El while sigue mientras la lista sea demasiado corta. Con el largo igual a lugar, todavía falta uno.'
+  - 'Va while nuevo.len() <= lugar { nuevo.push(0); } y después nuevo[lugar] = numero;'
+review:
+  success: 'Agregaste sin mover a nadie, y el árbol sigue cumpliendo la regla. Si el número ya estaba, tampoco pasa nada: la bajada termina en ese mismo lugar, y se escribe lo que ya había.'
+  pitfall: 'push agrega siempre al final de la lista, y el final de la lista casi nunca es el lugar que le toca al número. Por eso son dos pasos.'
+transfer: 'Empezá con un árbol vacío y agregá 50, 30, 70, 20, 40, 60 y 80, en ese orden. Después hacelo con los mismos números, pero empezando por el 20. ¿Queda igual?'
+prediction:
+  question: 'Una lista tiene 3 lugares. ¿Cuál es el último lugar que existe?'
+  options:
+    - 'El 2'
+    - 'El 3'
+    - 'El 4'
+  answer: 0
+  explanation: 'Se cuenta desde 0: existen el 0, el 1 y el 2. Para que exista el 3, hay que agregar uno más.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html
