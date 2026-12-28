@@ -1,6 +1,6 @@
 # ADR 0011 · La administración viaja en su propio módulo
 
-- **Estado:** el usuario eligió separarla el 2026-12-28, al cerrar F14a. Los detalles de las decisiones 2 a 5 esperan su aprobación.
+- **Estado:** aceptada por el usuario el 2026-12-28, después de cerrar F14a.
 - **Relacionado:** cambia la decisión R25 de [C4](../../specs/008-c4-exposicion/research.md), que dejó todo el JavaScript en un módulo, y sigue la política del [ADR 0009](0009-exposicion-publica.md).
 
 ## Contexto

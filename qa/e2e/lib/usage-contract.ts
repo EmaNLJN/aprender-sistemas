@@ -1,3 +1,4 @@
+import { ANA_ROW, adminUser } from './admin-contract';
 import { curriculumIds } from './curriculum';
 
 export interface PeriodJson {
@@ -527,5 +528,163 @@ export const RUNS_FIRST: RunsJson = {
 
 export const RUNS_OLDER: RunsJson = {
   data: [run(NEXT_RUNS)],
+  meta: { nextCursor: null, retentionDays: 14 },
+};
+
+export interface StudentJson {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  lastActivityAt: string | null;
+  solved: { server: number; imported: number };
+  attempts: { lastWeek: number; lastMonth: number };
+  lastAttemptAt: string | null;
+}
+
+export const STUDENT_ANA: StudentJson = {
+  id: ANA_ROW.id,
+  name: ANA_ROW.name,
+  email: ANA_ROW.email,
+  role: 'student',
+  status: 'active',
+  lastActivityAt: '2026-10-06T13:00:00.000Z',
+  solved: { server: 3, imported: 1 },
+  attempts: { lastWeek: 2, lastMonth: 7 },
+  lastAttemptAt: '2026-10-06T13:00:00.000Z',
+};
+
+export const STUDENT_NEVER: StudentJson = {
+  id: 16,
+  name: 'Dani Paz',
+  email: 'dani@x.com',
+  role: 'student',
+  status: 'active',
+  lastActivityAt: null,
+  solved: { server: 0, imported: 0 },
+  attempts: { lastWeek: 0, lastMonth: 0 },
+  lastAttemptAt: null,
+};
+
+function exerciseRow(exerciseId: string, fields: Record<string, unknown> = {}) {
+  return {
+    exerciseId,
+    state: 'started',
+    solvedAt: null,
+    serverSolvedAt: null,
+    attemptCount: 0,
+    lastAttemptAt: null,
+    lastOutcome: null,
+    assisted: false,
+    solutionSeen: false,
+    hintsRevealed: null,
+    predictionAnswered: false,
+    predictionCorrect: false,
+    confidence: null,
+    reviewDueAt: null,
+    ...fields,
+  };
+}
+
+const DETAIL_EXERCISES = [
+  exerciseRow('rust-01', {
+    state: 'solved',
+    solvedAt: '2026-10-03T15:00:00.000Z',
+    serverSolvedAt: '2026-10-03T15:00:00.000Z',
+    attemptCount: 2,
+    predictionAnswered: true,
+    predictionCorrect: true,
+  }),
+  exerciseRow('rust-02', {
+    state: 'attempted',
+    attemptCount: 3,
+    lastAttemptAt: '2026-10-06T13:00:00.000Z',
+    lastOutcome: 'compile_error',
+    predictionAnswered: true,
+    predictionCorrect: false,
+    hintsRevealed: 2,
+  }),
+  exerciseRow('rust-03'),
+];
+
+function detailData(exercises: unknown[]) {
+  return {
+    account: adminUser({ id: ANA_ROW.id, name: ANA_ROW.name, email: ANA_ROW.email }),
+    progress: {
+      epoch: 3,
+      resetAt: '2026-10-03T15:00:00.000Z',
+      lastActivityAt: '2026-10-06T13:00:00.000Z',
+    },
+    imports: [{ importedAt: '2026-10-02T12:00:00.000Z', source: 'storage', epoch: 1 }],
+    solvedByCatalog: [{ catalog: 'lab', language: 'rust', server: 3, imported: 1 }],
+    attempts: {
+      inPeriod: {
+        attempts: { ...ZERO, passed: 1, failed: 2, compileError: 1 },
+        operations: { infraError: 0, canceled: 0 },
+        importedAttempts: 0,
+      },
+      total: {
+        attempts: { ...ZERO, passed: 4, failed: 3, compileError: 1 },
+        operations: { infraError: 1, canceled: 0 },
+        importedAttempts: 2,
+      },
+    },
+    activity: DAY_DATA.series.map((entry, index) => ({
+      start: entry.start,
+      attempts: [0, 2, 0, 1, 0, 1, 0][index] ?? 0,
+    })),
+    quota: {
+      active: 0,
+      lastMinute: 1,
+      lastDay: 4,
+      sandboxMs: 90000,
+      limits: { active: 1, perMinute: 10, perDay: 300, sandboxMinutes: 30 },
+    },
+    exercises,
+    campaign: {
+      checkpoints: [
+        {
+          worldId: 'rust-world-1',
+          answered: true,
+          passed: true,
+          passedAt: '2026-10-04T12:00:00.000Z',
+        },
+      ],
+      sealedExercises: 2,
+    },
+    workshops: [
+      {
+        workshopId: 'cache',
+        language: 'rust',
+        codeSealed: true,
+        predictionAnswered: true,
+        predictionCorrect: false,
+        stepsMarked: 2,
+        objectivesObserved: 1,
+      },
+    ],
+    route: { steps: 3, milestones: 1, favorites: 2, quizAnswered: 4 },
+  };
+}
+
+export const STUDENT_DETAIL = {
+  data: detailData(DETAIL_EXERCISES),
+  meta: { generatedAt: GENERATED_AT, period: OCTOBER_WEEK },
+};
+
+export function detailOfAll() {
+  const exercises = Object.keys(curriculumIds.exercises).map((id, index) =>
+    exerciseRow(id, { state: index % 3 === 0 ? 'solved' : 'attempted', attemptCount: index % 5 }),
+  );
+  return { data: detailData(exercises), meta: { generatedAt: GENERATED_AT, period: OCTOBER_WEEK } };
+}
+
+export const ACCOUNT_RUNS: RunsJson = {
+  data: [
+    run('019a0000-0000-7000-8000-000000000009', {
+      account: { id: ANA_ROW.id, name: ANA_ROW.name },
+    }),
+  ],
   meta: { nextCursor: null, retentionDays: 14 },
 };

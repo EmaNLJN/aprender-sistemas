@@ -1,9 +1,9 @@
 import type { AccountRole } from '../../../entities/session';
 import type { ExerciseLevelId } from '../../../shared/config/levels';
-import type { AccountStatus } from './types';
+import type { AccountStatus, AdminUser } from './types';
 
 export type Granularity = 'day' | 'week' | 'month';
-export type UsageView = 'overview' | 'exercises' | 'runs';
+export type UsageView = 'overview' | 'exercises' | 'students' | 'runs';
 export type ExerciseLanguage = 'rust' | 'go';
 export type RunStatus =
   | 'queued'
@@ -250,4 +250,142 @@ export interface RunFilters {
   readonly status: '' | RunStatus;
   readonly exercise: string;
   readonly since: string;
+}
+
+export type StudentSort = 'name' | 'lastActivity' | '-lastActivity' | '-createdAt';
+export type ExerciseState = 'solved' | 'attempted' | 'started';
+export type Confidence = keyof ConfidenceCounts;
+
+export interface StudentQuery {
+  readonly page: number;
+  readonly q: string;
+  readonly inactiveSince: string;
+  readonly sort: StudentSort;
+}
+
+export interface StudentAttempts {
+  readonly lastWeek: number;
+  readonly lastMonth: number;
+}
+
+export interface StudentRow {
+  readonly id: number;
+  readonly name: string;
+  readonly email: string;
+  readonly role: AccountRole;
+  readonly status: AccountStatus;
+  readonly lastActivityAt: string | null;
+  readonly solved: SolvedSplit;
+  readonly attempts: StudentAttempts;
+  readonly lastAttemptAt: string | null;
+}
+
+export interface StudentProgress {
+  readonly epoch: number;
+  readonly resetAt: string | null;
+  readonly lastActivityAt: string | null;
+}
+
+export interface ImportRecord {
+  readonly importedAt: string;
+  readonly source: string;
+  readonly epoch: number;
+}
+
+export interface SolvedByCatalog {
+  readonly catalog: string;
+  readonly language: string;
+  readonly server: number;
+  readonly imported: number;
+}
+
+export interface AttemptBreakdown {
+  readonly attempts: OutcomeCounts;
+  readonly operations: OperationCounts;
+  readonly importedAttempts: number;
+}
+
+export interface ActivityPoint {
+  readonly start: string;
+  readonly attempts: number;
+}
+
+export interface QuotaLimits {
+  readonly active: number;
+  readonly perMinute: number;
+  readonly perDay: number;
+  readonly sandboxMinutes: number;
+}
+
+export interface QuotaUse {
+  readonly active: number;
+  readonly lastMinute: number;
+  readonly lastDay: number;
+  readonly sandboxMs: number;
+  readonly limits: QuotaLimits;
+}
+
+export interface ExerciseProgressRow {
+  readonly exerciseId: string;
+  readonly state: ExerciseState;
+  readonly solvedAt: string | null;
+  readonly serverSolvedAt: string | null;
+  readonly attemptCount: number;
+  readonly lastAttemptAt: string | null;
+  readonly lastOutcome: string | null;
+  readonly assisted: boolean;
+  readonly solutionSeen: boolean;
+  readonly hintsRevealed: number | null;
+  readonly predictionAnswered: boolean;
+  readonly predictionCorrect: boolean;
+  readonly confidence: Confidence | null;
+  readonly reviewDueAt: string | null;
+}
+
+export interface CheckpointProgress {
+  readonly worldId: string;
+  readonly answered: boolean;
+  readonly passed: boolean;
+  readonly passedAt: string | null;
+}
+
+export interface WorkshopProgress {
+  readonly workshopId: string;
+  readonly language: string;
+  readonly codeSealed: boolean;
+  readonly predictionAnswered: boolean;
+  readonly predictionCorrect: boolean;
+  readonly stepsMarked: number;
+  readonly objectivesObserved: number;
+}
+
+export interface RouteProgress {
+  readonly steps: number;
+  readonly milestones: number;
+  readonly favorites: number;
+  readonly quizAnswered: number;
+}
+
+export interface CampaignProgress {
+  readonly checkpoints: readonly CheckpointProgress[];
+  readonly sealedExercises: number;
+}
+
+export interface StudentAttemptTotals {
+  readonly inPeriod: AttemptBreakdown;
+  readonly total: AttemptBreakdown;
+}
+
+export interface StudentDetail {
+  readonly account: AdminUser;
+  readonly progress: StudentProgress;
+  readonly imports: readonly ImportRecord[];
+  readonly solvedByCatalog: readonly SolvedByCatalog[];
+  readonly attempts: StudentAttemptTotals;
+  readonly activity: readonly ActivityPoint[];
+  readonly quota: QuotaUse;
+  readonly exercises: readonly ExerciseProgressRow[];
+  readonly campaign: CampaignProgress;
+  readonly workshops: readonly WorkshopProgress[];
+  readonly route: RouteProgress;
 }

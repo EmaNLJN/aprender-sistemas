@@ -1,11 +1,14 @@
 import type { ApiClient } from '../../../shared/api/http';
+import { parsePage } from '../model/parse-admin';
 import {
   parseCurriculumStats,
   parseOverview,
   parseQueue,
   parseRunsPage,
+  parseStudentDetail,
+  parseStudentRow,
 } from '../model/parse-usage';
-import type { AdminOutcome } from '../model/types';
+import type { AdminOutcome, ListPage } from '../model/types';
 import type {
   CurriculumFilters,
   CurriculumStats,
@@ -15,6 +18,9 @@ import type {
   RunFilters,
   RunsPage,
   Stats,
+  StudentDetail,
+  StudentQuery,
+  StudentRow,
 } from '../model/usage-types';
 import { decode } from './admin-endpoints';
 
@@ -73,5 +79,42 @@ export async function listRuns(
     since: filters.since,
     cursor: cursor ?? '',
   });
+  return decode(await client.get(path, { signal }), parseRunsPage);
+}
+
+const STUDENTS_PER_PAGE = '25';
+
+export async function listStudents(
+  client: ApiClient,
+  query: StudentQuery,
+  signal: AbortSignal,
+): Promise<AdminOutcome<ListPage<StudentRow>>> {
+  const path = withQuery('/api/admin/stats/students', {
+    page: String(query.page),
+    perPage: STUDENTS_PER_PAGE,
+    q: query.q.trim(),
+    inactiveSince: query.inactiveSince,
+    sort: query.sort === 'name' ? '' : query.sort,
+  });
+  return decode(await client.get(path, { signal }), (body) => parsePage(body, parseStudentRow));
+}
+
+export async function getStudentDetail(
+  client: ApiClient,
+  userId: number,
+  period: PeriodRequest | null,
+  signal: AbortSignal,
+): Promise<AdminOutcome<Stats<StudentDetail>>> {
+  const path = withQuery(`/api/admin/stats/students/${userId}`, periodParams(period));
+  return decode(await client.get(path, { signal }), parseStudentDetail);
+}
+
+export async function listAccountRuns(
+  client: ApiClient,
+  userId: number,
+  cursor: string | null,
+  signal: AbortSignal,
+): Promise<AdminOutcome<RunsPage>> {
+  const path = withQuery('/api/admin/runs', { user: String(userId), cursor: cursor ?? '' });
   return decode(await client.get(path, { signal }), parseRunsPage);
 }

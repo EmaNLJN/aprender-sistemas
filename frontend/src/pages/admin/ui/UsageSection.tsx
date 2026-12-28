@@ -4,12 +4,13 @@ import type { UsageView } from '../model/usage-types';
 import ExercisesView from './ExercisesView';
 import OverviewView from './OverviewView';
 import RunsView from './RunsView';
+import StudentsView from './StudentsView';
 
 interface UsageSectionProps {
   readonly ownId: number;
 }
 
-const VIEWS: readonly UsageView[] = ['overview', 'exercises', 'runs'];
+const VIEWS: readonly UsageView[] = ['overview', 'exercises', 'students', 'runs'];
 
 function viewContent(view: UsageView, ownId: number): ReactNode {
   switch (view) {
@@ -17,6 +18,8 @@ function viewContent(view: UsageView, ownId: number): ReactNode {
       return <OverviewView ownId={ownId} />;
     case 'exercises':
       return <ExercisesView ownId={ownId} />;
+    case 'students':
+      return <StudentsView ownId={ownId} />;
     case 'runs':
       return <RunsView ownId={ownId} />;
   }

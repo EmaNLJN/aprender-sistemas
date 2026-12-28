@@ -1,13 +1,16 @@
 import { EXERCISE_LEVEL_IDS, EXERCISE_LEVEL_LABELS } from '../../../shared/config/levels';
+import type { GridFilter } from './account-usage';
 import { RUN_STATUSES } from './parse-usage';
 import type {
   ConfidenceCounts,
   CurriculumFilters,
+  ExerciseState,
   Granularity,
   OperationCounts,
   OutcomeCounts,
   RouteMarkKind,
   RunStatus,
+  StudentSort,
   UsageView,
 } from './usage-types';
 
@@ -42,6 +45,7 @@ export const CONFIDENCE_LABELS: Readonly<Record<ConfidenceKey, string>> = {
 export const VIEW_LABELS: Readonly<Record<UsageView, string>> = {
   overview: 'Resumen',
   exercises: 'Ejercicios',
+  students: 'Alumnos',
   runs: 'Ejecuciones',
 };
 export const GRANULARITY_NOUNS: Readonly<Record<Granularity, string>> = {
@@ -167,4 +171,46 @@ export function levelLabel(level: string | null): string {
   if (level === null) return '—';
   const id = EXERCISE_LEVEL_IDS.find((candidate) => candidate === level);
   return id === undefined ? level : EXERCISE_LEVEL_LABELS[id];
+}
+
+export const STUDENT_SORT_OPTIONS: readonly {
+  readonly value: StudentSort;
+  readonly label: string;
+}[] = [
+  { value: 'name', label: 'Nombre' },
+  { value: 'lastActivity', label: 'Última actividad, la más vieja primero' },
+  { value: '-lastActivity', label: 'Última actividad, la más reciente primero' },
+  { value: '-createdAt', label: 'Alta, la más nueva primero' },
+];
+export const EXERCISE_STATE_LABELS: Readonly<Record<ExerciseState, string>> = {
+  solved: 'Resuelto',
+  attempted: 'Intentado',
+  started: 'Empezado',
+};
+export const GRID_FILTERS: readonly { readonly value: GridFilter; readonly label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'unsolved', label: 'Sin resolver' },
+];
+export const REGISTERED_NOTICE =
+  'Esta consulta queda registrada: el taller anota qué admin miró el uso de cada cuenta.';
+export const ACCOUNT_USAGE_GONE = 'Esa cuenta ya no existe o se está borrando.';
+export const NEVER = 'Nunca';
+
+const IMPORT_SOURCE_LABELS = new Map<string, string>([
+  ['storage', 'El navegador'],
+  ['export', 'Una copia exportada'],
+]);
+
+const OUTCOME_CODE_LABELS = new Map<string, string>([
+  ...Object.entries(RUN_STATUS_LABELS),
+  // An imported attempt that never reached the compiler.
+  ['legacy_error', 'No se pudo ejecutar'],
+]);
+
+export function importSourceLabel(source: string): string {
+  return IMPORT_SOURCE_LABELS.get(source) ?? source;
+}
+
+export function outcomeLabel(outcome: string): string {
+  return OUTCOME_CODE_LABELS.get(outcome) ?? outcome;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { AdminOutcome } from '../model/types';
 import type { RunsPage } from '../model/usage-types';
-import useStatsRequest, { type StatsRequest } from './use-stats-request';
+import useStatsRequest, { type StatsRequest, type StatsRequestOptions } from './use-stats-request';
 
 export type RunsLoader = (
   cursor: string | null,
@@ -19,11 +19,15 @@ interface Position {
   readonly cursor: string | null;
 }
 
-const useRunsPages = (load: RunsLoader, ownId: number): RunsPages => {
+const useRunsPages = (
+  load: RunsLoader,
+  ownId: number,
+  options?: StatsRequestOptions,
+): RunsPages => {
   const [position, setPosition] = useState<Position>({ load, cursor: null });
   const cursor = position.load === load ? position.cursor : null;
   const pageLoad = useCallback((signal: AbortSignal) => load(cursor, signal), [load, cursor]);
-  const request = useStatsRequest(pageLoad, ownId);
+  const request = useStatsRequest(pageLoad, ownId, options);
   const nextCursor = request.data?.nextCursor ?? null;
   return {
     ...request,

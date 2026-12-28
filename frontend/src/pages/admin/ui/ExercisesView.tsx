@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useApiClient } from '../../../shared/api/http';
 import { getCurriculumStats } from '../api/usage-endpoints';
+import useDetail from '../lib/use-detail';
 import useListFocus from '../lib/use-list-focus';
 import useStatsRequest from '../lib/use-stats-request';
 import { catalogOptions, withCatalogsOf } from '../model/curriculum-filters';
@@ -19,11 +19,6 @@ interface ExercisesViewProps {
   readonly ownId: number;
 }
 
-interface OpenedExercise {
-  readonly exercise: ExerciseStats;
-  readonly opener: HTMLButtonElement;
-}
-
 const EVERY_EXERCISE: CurriculumFilters = { catalog: '', language: '', level: '' };
 
 const ExercisesView = ({ ownId }: ExercisesViewProps) => {
@@ -31,7 +26,6 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
   const { period } = usePeriod();
   const [filters, setFilters] = useState(EVERY_EXERCISE);
   const [order, setOrder] = useState<ExerciseOrder>('catalog');
-  const [opened, setOpened] = useState<OpenedExercise | null>(null);
   const [catalogs, setCatalogs] = useState<readonly string[]>([]);
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -46,18 +40,12 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
   const request = useStatsRequest(load, ownId);
   const stats = request.data?.stats ?? null;
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const detail = useDetail<ExerciseStats>(titleRef);
   const focus = useListFocus(titleRef, request.returns);
-
-  const back = (): void => {
-    const opener = opened?.opener;
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the list has to be shown before its button takes the focus
-    flushSync(() => setOpened(null));
-    opener?.focus();
-  };
 
   return (
     <div className="usage-view" {...focus}>
-      <div className="usage-view" hidden={opened !== null}>
+      <div className="usage-view" hidden={detail.opened !== null}>
         <h3 ref={titleRef} tabIndex={-1}>
           Ejercicios
         </h3>
@@ -98,16 +86,16 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
             order={order}
             busy={request.loading}
             onOrder={setOrder}
-            onOpen={(exercise, opener) => setOpened({ exercise, opener })}
+            onOpen={detail.open}
           />
         )}
       </div>
-      {opened === null || stats === null ? null : (
+      {detail.opened === null || stats === null ? null : (
         <ExerciseDetail
-          exercise={opened.exercise}
+          exercise={detail.opened}
           period={stats.period}
           generatedAt={stats.generatedAt}
-          onBack={back}
+          onBack={detail.close}
         />
       )}
     </div>

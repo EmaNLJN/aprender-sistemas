@@ -247,7 +247,7 @@ export interface StatsRequest<T> {
   readonly returns: number;         // cuántas veces se volvió a ingresar, para devolver el foco
   reload(): void;
 }
-const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number) => StatsRequest<T>;
+const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number, options?: { readonly repeatsAfterSignIn?: boolean }) => StatsRequest<T>;
 
 // lib/use-runs-pages.ts (export default)
 export type RunsLoader = (cursor: string | null, signal: AbortSignal) => Promise<AdminOutcome<RunsPage>>;
@@ -257,7 +257,7 @@ const useRunsPages: (load: RunsLoader, ownId: number) => RunsPages;
 
 **El foco.** Las tres vistas usan `useListFocus` de F12a con su `h3`: si lo que tenía el foco desaparece, va ahí. «Actualizar», «Más viejas» y «Ver …» esperan con `aria-disabled`, sin soltar el foco. Con un pedido en curso no se abre el detalle de un ejercicio.
 
-**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a.
+**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a. El uso de una cuenta y sus ejecuciones no se repiten solos (`repeatsAfterSignIn: false`): cada respuesta deja registrado qué admin miró, así que lo pide el admin con «Reintentar» (F14b).
 
 **`SeriesChart`** dibuja `plotBars(chart)` en dos `<svg aria-hidden="true">`: la escala, fija, y las barras, dentro de una región con nombre que se desplaza. No mide nada: el SVG de las barras se estira con `viewBox` y `preserveAspectRatio="none"`, y su ancho mínimo sale de `minWidth`. Con una sola serie no hay leyenda.
 
@@ -274,7 +274,7 @@ export const ContentTitlesProvider: ({ source, children }: { readonly source: ()
 export function useContentTitles(): ContentTitles; // ID_TITLES sin provider
 
 // componentes (export default cada uno)
-StatsTable<R>({ title, note?, rows, rowKey, rowHeader, columns, busy? })   // StatsColumn<R> = { header; cell(row) }
+StatsTable<R>({ title, headingId?, note?, rows, rowKey, rowHeader, columns, busy? })   // StatsColumn<R> = { header; cell(row) }; con headingId, el título ya está afuera
 Figures({ title, items })                                                  // FigureItem = { label; value; source? }
 RateCell({ numerator, n, sample?, label })
 Distribution({ owner, ownerId, spread, label })
@@ -284,7 +284,7 @@ AggregateNotes({ period, generatedAt, withGranularity })
 DateField({ label, registration, messages })
 PeriodForm({ shown, withGranularity, failure })
 SeriesChart({ chart, summary })
-RunsList({ runs, title, lead, emptyText })
+RunsList({ runs, title, headingId?, lead, emptyText })
 ```
 
 ## `pages/admin`, lo que suma F14b
@@ -294,7 +294,7 @@ RunsList({ runs, title, lead, emptyText })
 export type UsageView = 'overview' | 'exercises' | 'students' | 'runs';
 export type StudentSort = 'name' | 'lastActivity' | '-lastActivity' | '-createdAt';
 export type ExerciseState = 'solved' | 'attempted' | 'started';
-export type Confidence = 'again' | 'practice' | 'confident';
+export type Confidence = keyof ConfidenceCounts;
 export interface StudentQuery { readonly page: number; readonly q: string; readonly inactiveSince: string; readonly sort: StudentSort }
 export interface StudentAttempts { readonly lastWeek: number; readonly lastMonth: number }
 export interface StudentRow { readonly id: number; readonly name: string; readonly email: string; readonly role: AccountRole; readonly status: AccountStatus; readonly lastActivityAt: string | null; readonly solved: SolvedSplit; readonly attempts: StudentAttempts; readonly lastAttemptAt: string | null }
@@ -322,13 +322,13 @@ export function isNotFound(failure: ApiFailure): boolean;
 
 // model/account-usage.ts
 export type GridFilter = 'all' | 'unsolved';
-export interface QuotaRow { readonly label: string; readonly used: number; readonly limit: number }
+export interface QuotaRow { readonly label: string; readonly used: number; readonly limit: number; readonly text: string }
 export function resetSentence(progress: StudentProgress): string;
 export function predictionText(answered: boolean, correct: boolean): string;
 export function visibleRows(rows: readonly ExerciseProgressRow[], filter: GridFilter): ExerciseProgressRow[];
 export function quotaRows(quota: QuotaUse): QuotaRow[];
 export function activityChart(activity: readonly ActivityPoint[], granularity: Granularity): BarChart;
-export function activitySummary(activity: readonly ActivityPoint[], granularity: Granularity): string;
+export function activitySummary(activity: readonly ActivityPoint[], shown: ShownIntervals): string;
 export function helpText(row: ExerciseProgressRow): string;
 export function solvedText(row: ExerciseProgressRow): string;
 
@@ -340,6 +340,9 @@ export function parseStudentDetail(body: unknown): Stats<StudentDetail> | null;
 export function listStudents(client: ApiClient, query: StudentQuery, signal: AbortSignal): Promise<AdminOutcome<ListPage<StudentRow>>>;
 export function getStudentDetail(client: ApiClient, userId: number, period: PeriodRequest | null, signal: AbortSignal): Promise<AdminOutcome<Stats<StudentDetail>>>;
 export function listAccountRuns(client: ApiClient, userId: number, cursor: string | null, signal: AbortSignal): Promise<AdminOutcome<RunsPage>>;
+
+// lib/use-detail.ts: un detalle en lugar de su lista, que queda montada y oculta
+const useDetail: <T>(titleRef: RefObject<HTMLElement | null>) => { readonly opened: T | null; open(item: T, opener: HTMLButtonElement): void; close(): void };
 
 // ui
 AccountUsage({ ownId, userId, name, backLabel, onBack })  // onBack(stale: boolean): stale con un 404
@@ -353,7 +356,7 @@ interface AccountsTableProps {
   readonly users: readonly AdminUser[];
   readonly ownId: number;
   readonly busy: boolean;
-  readonly mailAvailable: boolean; // sólo si F12b está en la base
+  readonly mailAvailable: boolean;
   onAction(action: UserAction, user: AdminUser, opener: HTMLButtonElement): void;
   onUsage(user: AdminUser, opener: HTMLButtonElement): void;
 }

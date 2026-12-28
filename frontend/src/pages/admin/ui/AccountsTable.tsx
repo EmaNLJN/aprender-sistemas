@@ -10,6 +10,7 @@ interface AccountsTableProps {
   readonly busy: boolean;
   readonly mailAvailable: boolean;
   onAction(action: UserAction, user: AdminUser, opener: HTMLButtonElement): void;
+  onUsage(user: AdminUser, opener: HTMLButtonElement): void;
 }
 
 const AccountsTable = ({
@@ -19,6 +20,7 @@ const AccountsTable = ({
   busy,
   mailAvailable,
   onAction,
+  onUsage,
 }: AccountsTableProps) => (
   <div
     className="admin-table-scroll"
@@ -35,6 +37,7 @@ const AccountsTable = ({
           <th scope="col">Rol</th>
           <th scope="col">Estado</th>
           <th scope="col">Alta</th>
+          <th scope="col">Uso</th>
           <th scope="col">Acciones</th>
         </tr>
       </thead>
@@ -54,6 +57,20 @@ const AccountsTable = ({
               <td>{ROLE_LABELS[user.role]}</td>
               <td>{STATUS_LABELS[user.status]}</td>
               <td>{formatLocalDateTime(user.createdAt)}</td>
+              <td>
+                {user.status === 'deleting' ? null : (
+                  <button
+                    type="button"
+                    className="button secondary small"
+                    aria-disabled={busy}
+                    onClick={(event) => {
+                      if (!busy) onUsage(user, event.currentTarget);
+                    }}
+                  >
+                    Ver el uso de {user.name}
+                  </button>
+                )}
+              </td>
               <td>
                 {actions.length === 0 ? null : (
                   <div

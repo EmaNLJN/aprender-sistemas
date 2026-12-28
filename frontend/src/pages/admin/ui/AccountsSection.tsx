@@ -5,8 +5,9 @@ import { sessionStore } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { TextField, messagesOf } from '../../../shared/ui/form';
 import { changeUser, deleteUser, listUsers, sendPasswordReset } from '../api/admin-endpoints';
+import useDetail from '../lib/use-detail';
 import usePagedList from '../lib/use-paged-list';
-import { ROLE_FILTER, STATUS_FILTER } from '../model/labels';
+import { ROLE_FILTER, SEARCH_TOO_LONG, STATUS_FILTER } from '../model/labels';
 import { RECOVERY_BY_CONSOLE, selectMailAvailable } from '../model/mail';
 import { ACCOUNT_GONE, staleList } from '../model/react-to-failure';
 import type { ActionResult, AdminUser, UserQuery } from '../model/types';
@@ -17,6 +18,7 @@ import {
   type UserAction,
 } from '../model/user-actions';
 import AccountsTable from './AccountsTable';
+import AccountUsage from './AccountUsage';
 import ActionDialog from './ActionDialog';
 import FilterSelect from './FilterSelect';
 import ListView, { type ListTexts } from './ListView';
@@ -31,7 +33,6 @@ interface SearchValues {
 }
 
 const EVERY_ACCOUNT: UserQuery = { page: 1, q: '', role: '', status: '' };
-const SEARCH_TOO_LONG = 'La búsqueda puede tener hasta 80 caracteres.';
 const DONE: ActionResult = { kind: 'done' };
 const TEXTS: ListTexts = {
   loading: 'Cargando las cuentas…',
@@ -46,6 +47,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
+  const usage = useDetail<AdminUser>(titleRef);
   const load = useCallback(
     (query: UserQuery, signal: AbortSignal) => listUsers(client, query, signal),
     [client],
@@ -109,6 +111,11 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
     );
   };
 
+  const back = (stale: boolean): void => {
+    usage.close();
+    if (stale) list.reload();
+  };
+
   const clear = (): void => {
     reset();
     list.search(EVERY_ACCOUNT);
@@ -116,56 +123,68 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
 
   return (
     <div className="admin-section">
-      <form
-        className="admin-filters"
-        role="search"
-        noValidate
-        onSubmit={(event) =>
-          void handleSubmit(({ q }) => list.search({ ...list.query, q, page: 1 }))(event)
-        }
-      >
-        <TextField
-          label="Buscar por nombre o email"
-          autoComplete="off"
-          registration={register('q', { maxLength: { value: 80, message: SEARCH_TOO_LONG } })}
-          messages={messagesOf(errors.q)}
-        />
-        <button type="submit" className="button secondary">
-          Buscar
-        </button>
-      </form>
-      <div className="admin-filters">
-        <FilterSelect
-          label="Rol"
-          value={list.query.role}
-          options={ROLE_FILTER}
-          onChange={(role) => list.search({ ...list.query, role, page: 1 })}
-        />
-        <FilterSelect
-          label="Estado"
-          value={list.query.status}
-          options={STATUS_FILTER}
-          onChange={(status) => list.search({ ...list.query, status, page: 1 })}
-        />
-      </div>
-      <p className="admin-notice" role="status">
-        {notice}
-      </p>
-      <h3 id={titleId} ref={titleRef} tabIndex={-1}>
-        Cuentas del taller, por nombre
-      </h3>
-      <ListView list={list} texts={TEXTS} titleRef={titleRef} onClear={clear}>
-        {(users) => (
-          <AccountsTable
-            titleId={titleId}
-            users={users}
-            ownId={ownId}
-            busy={list.loading}
-            mailAvailable={mailAvailable}
-            onAction={confirm}
+      <div className="admin-section" hidden={usage.opened !== null}>
+        <form
+          className="admin-filters"
+          role="search"
+          noValidate
+          onSubmit={(event) =>
+            void handleSubmit(({ q }) => list.search({ ...list.query, q, page: 1 }))(event)
+          }
+        >
+          <TextField
+            label="Buscar por nombre o email"
+            autoComplete="off"
+            registration={register('q', { maxLength: { value: 80, message: SEARCH_TOO_LONG } })}
+            messages={messagesOf(errors.q)}
           />
-        )}
-      </ListView>
+          <button type="submit" className="button secondary">
+            Buscar
+          </button>
+        </form>
+        <div className="admin-filters">
+          <FilterSelect
+            label="Rol"
+            value={list.query.role}
+            options={ROLE_FILTER}
+            onChange={(role) => list.search({ ...list.query, role, page: 1 })}
+          />
+          <FilterSelect
+            label="Estado"
+            value={list.query.status}
+            options={STATUS_FILTER}
+            onChange={(status) => list.search({ ...list.query, status, page: 1 })}
+          />
+        </div>
+        <p className="admin-notice" role="status">
+          {notice}
+        </p>
+        <h3 id={titleId} ref={titleRef} tabIndex={-1}>
+          Cuentas del taller, por nombre
+        </h3>
+        <ListView list={list} texts={TEXTS} titleRef={titleRef} onClear={clear}>
+          {(users) => (
+            <AccountsTable
+              titleId={titleId}
+              users={users}
+              ownId={ownId}
+              busy={list.loading}
+              mailAvailable={mailAvailable}
+              onAction={confirm}
+              onUsage={usage.open}
+            />
+          )}
+        </ListView>
+      </div>
+      {usage.opened === null ? null : (
+        <AccountUsage
+          ownId={ownId}
+          userId={usage.opened.id}
+          name={usage.opened.name}
+          backLabel="Volver a Cuentas"
+          onBack={back}
+        />
+      )}
       {actions.dialog === null ? null : (
         <ActionDialog
           adminId={ownId}

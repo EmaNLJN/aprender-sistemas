@@ -1,3 +1,4 @@
+import { formatLocalDateTime } from '../../../shared/lib/format-local-date-time';
 import type { Granularity } from './usage-types';
 
 export const SMALL_SAMPLE = 5;
@@ -51,6 +52,15 @@ export function formatCount(value: number): string {
 
 export function formatMaybe(value: number | null): string {
   return value === null ? NO_DATA : formatCount(value);
+}
+
+export function formatInstant(value: string | null, missing: string = NO_DATA): string {
+  return value === null ? missing : formatLocalDateTime(value);
+}
+
+export function yesNo(value: boolean | null): string {
+  if (value === null) return NO_DATA;
+  return value ? 'Sí' : 'No';
 }
 
 export function countNoun(count: number, singular: string, plural: string): string {

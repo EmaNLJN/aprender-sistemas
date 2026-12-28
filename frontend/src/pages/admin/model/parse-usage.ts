@@ -11,16 +11,25 @@ import {
   readOrNull,
   recordAt,
   stringAt,
+  UnexpectedShape,
   type JsonRecord,
 } from './json-reader';
+import { parseAdminUser } from './parse-admin';
 import type { AccountStatus } from './types';
 import type {
   AccountCount,
+  ActivityPoint,
+  AttemptBreakdown,
   CatalogStats,
+  CheckpointProgress,
+  Confidence,
   CurriculumStats,
+  ExerciseProgressRow,
+  ExerciseState,
   ExerciseStats,
   Granularity,
   HintCount,
+  ImportRecord,
   InfraErrorCount,
   IntervalTotals,
   OperationCounts,
@@ -28,8 +37,8 @@ import type {
   OptionSpread,
   OutcomeCounts,
   Overview,
-  PeriodMeta,
   Percentiles,
+  PeriodMeta,
   PredictionStats,
   QueueStats,
   RouteMark,
@@ -39,9 +48,13 @@ import type {
   RunsPage,
   RunStatus,
   SeriesPoint,
+  SolvedByCatalog,
   SolvedSplit,
   Stats,
+  StudentDetail,
+  StudentRow,
   TestStats,
+  WorkshopProgress,
   WorkshopStats,
   WorldStats,
 } from './usage-types';
@@ -357,4 +370,163 @@ export function parseQueue(body: unknown): QueueStats | null {
 
 export function parseRunsPage(body: unknown): RunsPage | null {
   return readOrNull(() => runsPageOf(body));
+}
+
+const STATES: readonly ExerciseState[] = ['solved', 'attempted', 'started'];
+const CONFIDENCES: readonly Confidence[] = ['again', 'practice', 'confident'];
+
+function studentRowOf(value: unknown): StudentRow {
+  const record = recordAt(value, 'data');
+  const attempts = childAt(record, 'attempts');
+  return {
+    id: numberAt(record, 'id'),
+    name: stringAt(record, 'name'),
+    email: stringAt(record, 'email'),
+    role: oneOfAt(record, 'role', ROLES),
+    status: oneOfAt(record, 'status', STATUSES),
+    lastActivityAt: nullableStringAt(record, 'lastActivityAt'),
+    solved: splitOf(childAt(record, 'solved')),
+    attempts: {
+      lastWeek: numberAt(attempts, 'lastWeek'),
+      lastMonth: numberAt(attempts, 'lastMonth'),
+    },
+    lastAttemptAt: nullableStringAt(record, 'lastAttemptAt'),
+  };
+}
+
+function breakdownOf(record: JsonRecord): AttemptBreakdown {
+  return {
+    attempts: outcomesOf(childAt(record, 'attempts')),
+    operations: operationsOf(childAt(record, 'operations')),
+    importedAttempts: numberAt(record, 'importedAttempts'),
+  };
+}
+
+function importOf(value: unknown): ImportRecord {
+  const record = recordAt(value, 'imports');
+  return {
+    importedAt: stringAt(record, 'importedAt'),
+    source: stringAt(record, 'source'),
+    epoch: numberAt(record, 'epoch'),
+  };
+}
+
+function solvedByCatalogOf(value: unknown): SolvedByCatalog {
+  const record = recordAt(value, 'solvedByCatalog');
+  return {
+    catalog: stringAt(record, 'catalog'),
+    language: stringAt(record, 'language'),
+    server: numberAt(record, 'server'),
+    imported: numberAt(record, 'imported'),
+  };
+}
+
+function activityOf(value: unknown): ActivityPoint {
+  const record = recordAt(value, 'activity');
+  return { start: stringAt(record, 'start'), attempts: numberAt(record, 'attempts') };
+}
+
+function confidenceOf(record: JsonRecord): Confidence | null {
+  return record.confidence === null ? null : oneOfAt(record, 'confidence', CONFIDENCES);
+}
+
+function exerciseRowOf(value: unknown): ExerciseProgressRow {
+  const record = recordAt(value, 'exercises');
+  return {
+    exerciseId: stringAt(record, 'exerciseId'),
+    state: oneOfAt(record, 'state', STATES),
+    solvedAt: nullableStringAt(record, 'solvedAt'),
+    serverSolvedAt: nullableStringAt(record, 'serverSolvedAt'),
+    attemptCount: numberAt(record, 'attemptCount'),
+    lastAttemptAt: nullableStringAt(record, 'lastAttemptAt'),
+    lastOutcome: nullableStringAt(record, 'lastOutcome'),
+    assisted: booleanAt(record, 'assisted'),
+    solutionSeen: booleanAt(record, 'solutionSeen'),
+    hintsRevealed: nullableNumberAt(record, 'hintsRevealed'),
+    predictionAnswered: booleanAt(record, 'predictionAnswered'),
+    predictionCorrect: booleanAt(record, 'predictionCorrect'),
+    confidence: confidenceOf(record),
+    reviewDueAt: nullableStringAt(record, 'reviewDueAt'),
+  };
+}
+
+function checkpointOf(value: unknown): CheckpointProgress {
+  const record = recordAt(value, 'checkpoints');
+  return {
+    worldId: stringAt(record, 'worldId'),
+    answered: booleanAt(record, 'answered'),
+    passed: booleanAt(record, 'passed'),
+    passedAt: nullableStringAt(record, 'passedAt'),
+  };
+}
+
+function workshopProgressOf(value: unknown): WorkshopProgress {
+  const record = recordAt(value, 'workshops');
+  return {
+    workshopId: stringAt(record, 'workshopId'),
+    language: stringAt(record, 'language'),
+    codeSealed: booleanAt(record, 'codeSealed'),
+    predictionAnswered: booleanAt(record, 'predictionAnswered'),
+    predictionCorrect: booleanAt(record, 'predictionCorrect'),
+    stepsMarked: numberAt(record, 'stepsMarked'),
+    objectivesObserved: numberAt(record, 'objectivesObserved'),
+  };
+}
+
+function studentDetailOf(data: JsonRecord): StudentDetail {
+  const account = parseAdminUser(data.account);
+  if (account === null) throw new UnexpectedShape('account');
+  const progress = childAt(data, 'progress');
+  const attempts = childAt(data, 'attempts');
+  const quota = childAt(data, 'quota');
+  const limits = childAt(quota, 'limits');
+  const campaign = childAt(data, 'campaign');
+  const route = childAt(data, 'route');
+  return {
+    account,
+    progress: {
+      epoch: numberAt(progress, 'epoch'),
+      resetAt: nullableStringAt(progress, 'resetAt'),
+      lastActivityAt: nullableStringAt(progress, 'lastActivityAt'),
+    },
+    imports: listAt(data, 'imports', importOf),
+    solvedByCatalog: listAt(data, 'solvedByCatalog', solvedByCatalogOf),
+    attempts: {
+      inPeriod: breakdownOf(childAt(attempts, 'inPeriod')),
+      total: breakdownOf(childAt(attempts, 'total')),
+    },
+    activity: listAt(data, 'activity', activityOf),
+    quota: {
+      active: numberAt(quota, 'active'),
+      lastMinute: numberAt(quota, 'lastMinute'),
+      lastDay: numberAt(quota, 'lastDay'),
+      sandboxMs: numberAt(quota, 'sandboxMs'),
+      limits: {
+        active: numberAt(limits, 'active'),
+        perMinute: numberAt(limits, 'perMinute'),
+        perDay: numberAt(limits, 'perDay'),
+        sandboxMinutes: numberAt(limits, 'sandboxMinutes'),
+      },
+    },
+    exercises: listAt(data, 'exercises', exerciseRowOf),
+    campaign: {
+      checkpoints: listAt(campaign, 'checkpoints', checkpointOf),
+      sealedExercises: numberAt(campaign, 'sealedExercises'),
+    },
+    workshops: listAt(data, 'workshops', workshopProgressOf),
+    route: {
+      steps: numberAt(route, 'steps'),
+      milestones: numberAt(route, 'milestones'),
+      favorites: numberAt(route, 'favorites'),
+      quizAnswered: numberAt(route, 'quizAnswered'),
+    },
+  };
+}
+
+export function parseStudentRow(value: unknown): StudentRow | null {
+  return readOrNull(() => studentRowOf(value));
+}
+
+export function parseStudentDetail(body: unknown): Stats<StudentDetail> | null {
+  return readOrNull(() => statsOf(body, studentDetailOf));
 }

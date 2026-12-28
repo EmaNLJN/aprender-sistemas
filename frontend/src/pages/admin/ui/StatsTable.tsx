@@ -8,6 +8,8 @@ export interface StatsColumn<R> {
 
 interface StatsTableProps<R> {
   readonly title: string;
+  // The heading outside that already says the title.
+  readonly headingId?: string;
   readonly note?: string;
   readonly rows: readonly R[];
   readonly rowKey: (row: R) => string;
@@ -18,6 +20,7 @@ interface StatsTableProps<R> {
 
 const StatsTable = <R,>({
   title,
+  headingId,
   note,
   rows,
   rowKey,
@@ -25,10 +28,11 @@ const StatsTable = <R,>({
   columns,
   busy = false,
 }: StatsTableProps<R>) => {
-  const titleId = useId();
+  const ownHeadingId = useId();
+  const titleId = headingId ?? ownHeadingId;
   return (
     <div className="usage-block">
-      <h4 id={titleId}>{title}</h4>
+      {headingId === undefined ? <h4 id={titleId}>{title}</h4> : null}
       {note === undefined ? null : <p className="usage-note">{note}</p>}
       {rows.length === 0 ? (
         <p className="usage-note">{NOTHING_TO_SHOW}</p>
