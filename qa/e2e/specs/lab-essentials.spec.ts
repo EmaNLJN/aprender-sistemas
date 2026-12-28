@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { essentialsIds } from '../lib/built-curriculum';
+import { diyIds, essentialsIds } from '../lib/built-curriculum';
 import type { ExerciseUnderTest } from '../lib/compiler-results';
 import { curriculumIds, type Language } from '../lib/curriculum';
 import { LAB_KEY } from '../lib/lab-storage';
@@ -14,12 +14,12 @@ const firstOf = (language: Language): ExerciseUnderTest => ({
 const lastOf = (language: Language) => essentialsIds(language).at(-1) as string;
 
 test.describe('Essentials in the lab', () => {
-  test('Essentials is a level of its own, with every Essentials exercise, and its topics and exercises count from 01', async ({
+  test('Essentials is a level of its own, with every Essentials exercise but the DIY ones, and its topics and exercises count from 01', async ({
     shell,
     lab,
     page,
   }) => {
-    const count = essentialsIds('rust').length;
+    const count = essentialsIds('rust').length - diyIds('rust').length;
     await shell.goto(urls.view('laboratorio'));
 
     await lab.levelButton('Esenciales').click();

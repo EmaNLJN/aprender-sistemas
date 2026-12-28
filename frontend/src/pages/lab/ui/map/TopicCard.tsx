@@ -1,5 +1,10 @@
-import { isDueForReview, isSolved, levelOf, type Exercise } from '../../../../entities/exercise';
-import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
+import {
+  SECTION_LABELS,
+  isDueForReview,
+  isSolved,
+  sectionOf,
+  type Exercise,
+} from '../../../../entities/exercise';
 import { Miniature } from '../../../../shared/ui/miniature';
 import { exerciseNumber, topicNumber, type LabRecords } from '../../model/map-selectors';
 import { TOPIC_WINDOW, topicPicture } from '../scenes/topic-picture';
@@ -54,7 +59,7 @@ const TopicCard = ({
           {String(topicNumber(first, exercises)).padStart(2, '0')}
         </span>
         {' · '}
-        <span className="lab-map-topic-level">{EXERCISE_LEVEL_LABELS[levelOf(first)]}</span>
+        <span className="lab-map-topic-level">{SECTION_LABELS[sectionOf(first)]}</span>
       </p>
       <div className="lab-map-nodes">
         {shown.map((exercise) => {

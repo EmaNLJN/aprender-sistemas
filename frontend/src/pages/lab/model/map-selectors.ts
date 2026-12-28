@@ -2,13 +2,15 @@ import {
   isDueForReview,
   isSolved,
   levelOf,
+  sectionOf,
   type Exercise,
   type LabRecord,
+  type SectionId,
 } from '../../../entities/exercise';
-import { ESSENTIALS_LEVEL, type ExerciseLevelId } from '../../../shared/config/levels';
+import { ESSENTIALS_LEVEL } from '../../../shared/config/levels';
 import { normalizeSearchText } from '../../../shared/lib/normalize-search-text';
 
-export type LevelFilter = ExerciseLevelId | 'all';
+export type LevelFilter = SectionId | 'all';
 
 export interface MapFilters {
   query: string;
@@ -26,12 +28,15 @@ export function isExtraChallenge(exercise: Pick<Exercise, 'stage'>): boolean {
   return exercise.stage >= EXTRA_FIRST_STAGE && exercise.stage <= EXTRA_LAST_STAGE;
 }
 
-function isEssential(exercise: Exercise): boolean {
+// Essentials and DIY: both come before «Inicial» and count from one.
+function isBeforeBeginner(exercise: Exercise): boolean {
   return levelOf(exercise) === ESSENTIALS_LEVEL;
 }
 
 function hasSolvedBeyondEssentials(exercises: readonly Exercise[], records: LabRecords): boolean {
-  return exercises.some((exercise) => !isEssential(exercise) && isSolved(records[exercise.id]));
+  return exercises.some(
+    (exercise) => !isBeforeBeginner(exercise) && isSolved(records[exercise.id]),
+  );
 }
 
 function matchesLevelAndExtras(
@@ -39,7 +44,7 @@ function matchesLevelAndExtras(
   filters: Pick<MapFilters, 'level' | 'extraOnly'>,
 ): boolean {
   if (filters.extraOnly && !isExtraChallenge(exercise)) return false;
-  return filters.level === 'all' || levelOf(exercise) === filters.level;
+  return filters.level === 'all' || sectionOf(exercise) === filters.level;
 }
 
 function matchesQuery(exercise: Exercise, query: string): boolean {
@@ -68,7 +73,7 @@ export function todayChallenge(
   const leaveEssentialsOut =
     filters.level === 'all' && hasSolvedBeyondEssentials(exercises, records);
   const candidates = leaveEssentialsOut
-    ? matching.filter((exercise) => !isEssential(exercise))
+    ? matching.filter((exercise) => !isBeforeBeginner(exercise))
     : matching;
   return (
     candidates.find((exercise) => !isSolved(records[exercise.id])) ||
@@ -78,16 +83,20 @@ export function todayChallenge(
   );
 }
 
+function sameSection(exercise: Exercise, exercises: readonly Exercise[]): Exercise[] {
+  return exercises.filter((candidate) => sectionOf(candidate) === sectionOf(exercise));
+}
+
 export function topicNumber(first: Exercise, exercises: readonly Exercise[]): number {
-  if (!isEssential(first)) return first.stage;
-  const topics = [...new Set(exercises.filter(isEssential).map((exercise) => exercise.topicId))];
+  if (!isBeforeBeginner(first)) return first.stage;
+  const topics = [...new Set(sameSection(first, exercises).map((exercise) => exercise.topicId))];
   return topics.indexOf(first.topicId) + 1;
 }
 
-// Essentials counts from one: its IDs follow the last ones published, and mean nothing to a beginner.
+// They count from one: their IDs follow the last ones published, and mean nothing to a beginner.
 export function exerciseNumber(exercise: Exercise, exercises: readonly Exercise[]): string {
-  if (!isEssential(exercise)) return exercise.id.split('-').pop() ?? '';
-  const position = exercises.filter(isEssential).findIndex(({ id }) => id === exercise.id);
+  if (!isBeforeBeginner(exercise)) return exercise.id.split('-').pop() ?? '';
+  const position = sameSection(exercise, exercises).findIndex(({ id }) => id === exercise.id);
   return String(position + 1).padStart(2, '0');
 }
 

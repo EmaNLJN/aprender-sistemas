@@ -33,6 +33,12 @@ export function essentialsIds(language: Language): string[] {
   return built.essentials[language].map((exercise) => exercise.id);
 }
 
+export function diyIds(language: Language): string[] {
+  return built.essentials[language]
+    .filter((exercise) => exercise.topicId.includes('-essentials-diy-'))
+    .map((exercise) => exercise.id);
+}
+
 export function exerciseCount(language: Language): number {
   return exercisesOf(language).length;
 }

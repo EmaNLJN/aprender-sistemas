@@ -25,7 +25,7 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 
 ## Caminos considerados
 
-- **Temas propios en Esenciales (elegido).** Cada tema tiene su nombre en el mapa, y agregarlo al final no corre ninguna etapa ([ADR 0010](../../docs/adr/0010-esenciales-ids-y-etapas.md)). A cambio, los ejercicios difíciles llevan el nivel Esenciales, y «Un desafío para hoy» los ofrece antes que los de Inicial a quien recién empieza.
+- **Temas propios en Esenciales (elegido).** Cada tema tiene su nombre en el mapa, y agregarlo al final no corre ninguna etapa ([ADR 0010](../../docs/adr/0010-esenciales-ids-y-etapas.md)). A cambio, los ejercicios difíciles llevan el nivel Esenciales, y «Un desafío para hoy» los ofrece antes que los de Inicial a quien recién empieza. Desde el 2026-12-28 el Laboratorio los muestra en su propia pestaña, DIY: lo decidió el usuario al aprobar los temas de árboles, y es sólo una forma de agrupar en la pantalla.
 - **Los fáciles en Esenciales y los difíciles en los temas avanzados que ya existen.** Cada ejercicio lleva su nivel, pero la historia de cada estructura queda cortada.
 - **Una sección nueva.** Pide código en el generador, la API y el front. El usuario pidió sólo ejercicios categorizados.
 
@@ -39,9 +39,9 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 
 ## Queda fuera
 
-- Código del generador, la API, el front, el ejecutor o la plantilla del harness.
+- Código del generador, la API, el ejecutor o la plantilla del harness. En el front, sólo la pestaña DIY.
 - Los ejercicios ya publicados.
-- Los árboles, los tries y el kernel, que son ítems propios.
+- El kernel y los ejercicios de sintaxis y biblioteca estándar, que son ítems propios. Los árboles y los tries siguen este recorrido y suman su tabla acá, tema por tema.
 
 ## Cómo se comprueba
 

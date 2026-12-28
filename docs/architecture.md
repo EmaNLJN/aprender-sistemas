@@ -110,6 +110,9 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   campaña y 25 núcleos de Sistemas por lenguaje: 354 ejercicios en total. Hay 4 mundos y
   16 conceptos del Atlas por lenguaje, y 25 talleres de Sistemas compartidos.
   Una ampliación debe actualizar las expectativas del build, QA, interfaz y README.
+- DIY es una pestaña del Laboratorio, no un nivel ni un catálogo: `sectionOf`
+  (`frontend/src/entities/exercise/model/section.ts`) separa de Esenciales los temas con
+  `-essentials-diy-` en su `topicId`. Para la API, la administración y el progreso siguen en Esenciales.
 - Separá resultados reales de compilación, simulaciones y etapas manuales. Un
   fallo de transporte o compilación nunca equivale a aprobar una prueba. La regla
   única de aprobación es `hasPassingEvidence` de `frontend/src/entities/exercise`; las

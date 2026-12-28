@@ -16,10 +16,13 @@ const essential = {
 } as unknown as Exercise;
 
 describe('ExerciseView', () => {
-  it('names the Essentials level above the title', () => {
+  it.each([
+    ['rust-essentials-loops', 'RUST / Esenciales / Tema esencial / CONSTRUÍ UNA SOLUCIÓN'],
+    ['rust-essentials-diy-lists', 'RUST / Construilo vos / Tema esencial / CONSTRUÍ UNA SOLUCIÓN'],
+  ])('names the section of %s above the title', (topicId, eyebrow) => {
     const { container } = render(
       <ExerciseView
-        exercise={essential}
+        exercise={{ ...essential, topicId }}
         context={null}
         typeLabel=""
         backLabel="Volver al mapa"
@@ -36,8 +39,6 @@ describe('ExerciseView', () => {
       </ExerciseView>,
     );
 
-    expect(container.querySelector('.lab-exercise-heading .eyebrow')).toHaveTextContent(
-      'RUST / Esenciales / Tema esencial / CONSTRUÍ UNA SOLUCIÓN',
-    );
+    expect(container.querySelector('.lab-exercise-heading .eyebrow')).toHaveTextContent(eyebrow);
   });
 });

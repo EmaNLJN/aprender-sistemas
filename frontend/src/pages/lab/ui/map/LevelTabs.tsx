@@ -1,4 +1,4 @@
-import { levelOf, type Exercise } from '../../../../entities/exercise';
+import { sectionOf, type Exercise } from '../../../../entities/exercise';
 import type { LevelFilter } from '../../model/map-selectors';
 import { LEVELS } from './level-options';
 
@@ -19,7 +19,7 @@ const LevelTabs = ({ exercises, level, onLevel }: LevelTabsProps) => (
         <button key={id} aria-pressed={level === id} onClick={() => onLevel(id)}>
           <strong>
             {title}
-            <small>{exercises.filter((exercise) => levelOf(exercise) === id).length}</small>
+            <small>{exercises.filter((exercise) => sectionOf(exercise) === id).length}</small>
           </strong>
           <span className="sr-only">{subtitle}</span>
         </button>
