@@ -34,10 +34,14 @@ export interface ApiReply {
   abort?: boolean;
 }
 
+export interface SessionFeatures {
+  passwordReset: boolean;
+  registration: boolean;
+}
+
 export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 
 const MODIFYING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const FEATURES = { passwordReset: false, registration: false };
 const SERVER_TIME = '2026-03-04T05:06:07.000Z';
 const BUILD = resolve(import.meta.dirname, '../../../build');
 const HARNESS_BODY = readFileSync(resolve(BUILD, 'harness.json'), 'utf8');
@@ -70,6 +74,7 @@ function nameOf(body: unknown): string {
 export class ApiDouble {
   account: PublishedAccount | null;
   signInAccount: PublishedAccount = STUDENT;
+  features: SessionFeatures = { passwordReset: false, registration: false };
   contentVersion: string = CONTENT_VERSION;
   readonly calls: ApiCall[] = [];
   private readonly unhandled: string[] = [];
@@ -229,7 +234,7 @@ export class ApiDouble {
       headers: { 'Cache-Control': 'no-store' },
       json: {
         user: this.account,
-        features: FEATURES,
+        features: this.features,
         contentVersion: this.contentVersion,
         catalogs: [],
       },
