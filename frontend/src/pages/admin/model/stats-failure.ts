@@ -5,8 +5,13 @@ import { reactionTo } from './react-to-failure';
 export const PERIOD_FIELDS = ['from', 'to', 'granularity'] as const;
 export const RUN_FIELDS = ['exercise', 'since'] as const;
 
+const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
 const STATS_TIMEOUT = 'stats_timeout';
+
+export function isNotFound(failure: ApiFailure): boolean {
+  return failure.kind === 'response' && failure.status === NOT_FOUND;
+}
 
 export function isRejectionOf(failure: ApiFailure, fields: readonly string[]): boolean {
   if (failure.kind !== 'response' || failure.status !== UNPROCESSABLE) return false;

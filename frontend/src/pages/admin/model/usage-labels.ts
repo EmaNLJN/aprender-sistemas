@@ -45,6 +45,7 @@ export const CONFIDENCE_LABELS: Readonly<Record<ConfidenceKey, string>> = {
 export const VIEW_LABELS: Readonly<Record<UsageView, string>> = {
   overview: 'Resumen',
   exercises: 'Ejercicios',
+  students: 'Alumnos',
   runs: 'Ejecuciones',
 };
 export const GRANULARITY_NOUNS: Readonly<Record<Granularity, string>> = {
@@ -195,7 +196,16 @@ export const REGISTERED_NOTICE =
 export const ACCOUNT_USAGE_GONE = 'Esa cuenta ya no existe o se está borrando.';
 export const NEVER = 'Nunca';
 
+const IMPORT_SOURCE_LABELS = new Map<string, string>([
+  ['storage', 'El navegador'],
+  ['export', 'Una copia exportada'],
+]);
+
 const OUTCOME_CODE_LABELS = new Map<string, string>(Object.entries(RUN_STATUS_LABELS));
+
+export function importSourceLabel(source: string): string {
+  return IMPORT_SOURCE_LABELS.get(source) ?? source;
+}
 
 export function outcomeLabel(outcome: string): string {
   return OUTCOME_CODE_LABELS.get(outcome) ?? outcome;

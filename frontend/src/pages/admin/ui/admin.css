@@ -120,7 +120,8 @@
 .usage-view > .button {
   justify-self: start;
 }
-.usage-view[hidden] {
+.usage-view[hidden],
+.admin-section[hidden] {
   display: none;
 }
 .usage-notes {

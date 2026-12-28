@@ -3,7 +3,7 @@ import type { ExerciseLevelId } from '../../../shared/config/levels';
 import type { AccountStatus, AdminUser } from './types';
 
 export type Granularity = 'day' | 'week' | 'month';
-export type UsageView = 'overview' | 'exercises' | 'runs';
+export type UsageView = 'overview' | 'exercises' | 'students' | 'runs';
 export type ExerciseLanguage = 'rust' | 'go';
 export type RunStatus =
   | 'queued'

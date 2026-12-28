@@ -16,17 +16,29 @@ export interface StatsRequest<T> {
   reload(): void;
 }
 
+interface StatsRequestOptions {
+  readonly repeatsAfterSignIn?: boolean;
+}
+
 interface Settled<T> {
   readonly load: StatsLoader<T>;
   readonly attempt: number;
   readonly outcome: AdminOutcome<T>;
 }
 
+function failureOf(outcome: AdminOutcome<unknown>): ApiFailure | null {
+  return outcome.ok ? null : outcome.failure;
+}
+
 function retryAfterOf(failure: ApiFailure): number | null {
   return failure.kind === 'response' ? failure.retryAfterSeconds : null;
 }
 
-const useStatsRequest = <T>(load: StatsLoader<T>, ownId: number): StatsRequest<T> => {
+const useStatsRequest = <T>(
+  load: StatsLoader<T>,
+  ownId: number,
+  { repeatsAfterSignIn = true }: StatsRequestOptions = {},
+): StatsRequest<T> => {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
   const [returns, setReturns] = useState(0);
@@ -34,9 +46,9 @@ const useStatsRequest = <T>(load: StatsLoader<T>, ownId: number): StatsRequest<T
   const leaveForOtherAccount = useOtherAccountExit();
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
   const onSignedInAgain = useCallback(() => {
-    reload();
+    if (repeatsAfterSignIn) reload();
     setReturns((count) => count + 1);
-  }, [reload]);
+  }, [reload, repeatsAfterSignIn]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,12 +64,11 @@ const useStatsRequest = <T>(load: StatsLoader<T>, ownId: number): StatsRequest<T
     return () => controller.abort();
   }, [load, attempt, ownId, start, stop, onSignedInAgain, leaveForOtherAccount]);
 
-  const current = settled !== null && settled.load === load && settled.attempt === attempt;
-  const outcome = settled?.outcome ?? null;
+  const answered = settled !== null && settled.load === load && settled.attempt === attempt;
   return {
-    data: outcome !== null && outcome.ok ? outcome.value : null,
-    failure: current && outcome !== null && !outcome.ok ? outcome.failure : null,
-    loading: !current,
+    data: settled?.outcome.ok ? settled.outcome.value : null,
+    failure: answered ? failureOf(settled.outcome) : null,
+    loading: !answered,
     waiting,
     returns,
     reload,

@@ -1,7 +1,6 @@
-import { formatLocalDateTime } from '../../../shared/lib/format-local-date-time';
 import type { RunsPages } from '../lib/use-runs-pages';
 import type { ContentTitles } from '../model/content-titles';
-import { NO_DATA, formatMaybe, formatSeconds } from '../model/usage-format';
+import { NO_DATA, formatInstant, formatMaybe, formatSeconds, yesNo } from '../model/usage-format';
 import { RUN_FIELDS } from '../model/stats-failure';
 import { RUN_STATUS_LABELS, languageLabel, phaseLabel, reasonLabel } from '../model/usage-labels';
 import type { RunRow } from '../model/usage-types';
@@ -13,22 +12,14 @@ import StatsTable, { type StatsColumn } from './StatsTable';
 interface RunsListProps {
   readonly runs: RunsPages;
   readonly title: string;
+  readonly headingId?: string;
   readonly lead: string;
   readonly emptyText: string;
 }
 
-function yesNo(value: boolean | null): string {
-  if (value === null) return NO_DATA;
-  return value ? 'Sí' : 'No';
-}
-
-function instant(value: string | null): string {
-  return value === null ? NO_DATA : formatLocalDateTime(value);
-}
-
 const ACCEPTED: StatsColumn<RunRow> = {
   header: 'Aceptada',
-  cell: (run) => formatLocalDateTime(run.createdAt),
+  cell: (run) => formatInstant(run.createdAt),
 };
 
 function runColumns(titles: ContentTitles): readonly StatsColumn<RunRow>[] {
@@ -46,13 +37,13 @@ function runColumns(titles: ContentTitles): readonly StatsColumn<RunRow>[] {
     { header: 'Salida cortada', cell: (run) => yesNo(run.truncated) },
     { header: 'Compilación', cell: (run) => formatSeconds(run.compileMs) },
     { header: 'Ejecución', cell: (run) => formatSeconds(run.runMs) },
-    { header: 'Empezó', cell: (run) => instant(run.startedAt) },
-    { header: 'Terminó', cell: (run) => instant(run.finishedAt) },
+    { header: 'Empezó', cell: (run) => formatInstant(run.startedAt) },
+    { header: 'Terminó', cell: (run) => formatInstant(run.finishedAt) },
     { header: 'Cancelación pedida', cell: (run) => yesNo(run.cancelRequested) },
   ];
 }
 
-const RunsList = ({ runs, title, lead, emptyText }: RunsListProps) => {
+const RunsList = ({ runs, title, headingId, lead, emptyText }: RunsListProps) => {
   const titles = useContentTitles();
   const page = runs.data;
   return (
@@ -73,6 +64,7 @@ const RunsList = ({ runs, title, lead, emptyText }: RunsListProps) => {
           ) : (
             <StatsTable
               title={title}
+              headingId={headingId}
               rows={page.runs}
               rowKey={(run) => run.id}
               rowHeader={ACCEPTED}

@@ -1,4 +1,5 @@
 import { useCallback, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { useStore } from 'zustand';
 import { sessionStore } from '../../../entities/session';
@@ -17,6 +18,7 @@ import {
   type UserAction,
 } from '../model/user-actions';
 import AccountsTable from './AccountsTable';
+import AccountUsage from './AccountUsage';
 import ActionDialog from './ActionDialog';
 import FilterSelect from './FilterSelect';
 import ListView, { type ListTexts } from './ListView';
@@ -28,6 +30,11 @@ interface AccountsSectionProps {
 
 interface SearchValues {
   q: string;
+}
+
+interface OpenedUsage {
+  readonly user: AdminUser;
+  readonly opener: HTMLButtonElement;
 }
 
 const EVERY_ACCOUNT: UserQuery = { page: 1, q: '', role: '', status: '' };
@@ -46,6 +53,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
+  const [usage, setUsage] = useState<OpenedUsage | null>(null);
   const load = useCallback(
     (query: UserQuery, signal: AbortSignal) => listUsers(client, query, signal),
     [client],
@@ -109,6 +117,14 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
     );
   };
 
+  const back = (stale: boolean): void => {
+    const opener = usage?.opener;
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the list has to be shown before its button takes the focus
+    flushSync(() => setUsage(null));
+    if (stale) list.reload();
+    opener?.focus();
+  };
+
   const clear = (): void => {
     reset();
     list.search(EVERY_ACCOUNT);
@@ -116,56 +132,68 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
 
   return (
     <div className="admin-section">
-      <form
-        className="admin-filters"
-        role="search"
-        noValidate
-        onSubmit={(event) =>
-          void handleSubmit(({ q }) => list.search({ ...list.query, q, page: 1 }))(event)
-        }
-      >
-        <TextField
-          label="Buscar por nombre o email"
-          autoComplete="off"
-          registration={register('q', { maxLength: { value: 80, message: SEARCH_TOO_LONG } })}
-          messages={messagesOf(errors.q)}
-        />
-        <button type="submit" className="button secondary">
-          Buscar
-        </button>
-      </form>
-      <div className="admin-filters">
-        <FilterSelect
-          label="Rol"
-          value={list.query.role}
-          options={ROLE_FILTER}
-          onChange={(role) => list.search({ ...list.query, role, page: 1 })}
-        />
-        <FilterSelect
-          label="Estado"
-          value={list.query.status}
-          options={STATUS_FILTER}
-          onChange={(status) => list.search({ ...list.query, status, page: 1 })}
-        />
-      </div>
-      <p className="admin-notice" role="status">
-        {notice}
-      </p>
-      <h3 id={titleId} ref={titleRef} tabIndex={-1}>
-        Cuentas del taller, por nombre
-      </h3>
-      <ListView list={list} texts={TEXTS} titleRef={titleRef} onClear={clear}>
-        {(users) => (
-          <AccountsTable
-            titleId={titleId}
-            users={users}
-            ownId={ownId}
-            busy={list.loading}
-            mailAvailable={mailAvailable}
-            onAction={confirm}
+      <div className="admin-section" hidden={usage !== null}>
+        <form
+          className="admin-filters"
+          role="search"
+          noValidate
+          onSubmit={(event) =>
+            void handleSubmit(({ q }) => list.search({ ...list.query, q, page: 1 }))(event)
+          }
+        >
+          <TextField
+            label="Buscar por nombre o email"
+            autoComplete="off"
+            registration={register('q', { maxLength: { value: 80, message: SEARCH_TOO_LONG } })}
+            messages={messagesOf(errors.q)}
           />
-        )}
-      </ListView>
+          <button type="submit" className="button secondary">
+            Buscar
+          </button>
+        </form>
+        <div className="admin-filters">
+          <FilterSelect
+            label="Rol"
+            value={list.query.role}
+            options={ROLE_FILTER}
+            onChange={(role) => list.search({ ...list.query, role, page: 1 })}
+          />
+          <FilterSelect
+            label="Estado"
+            value={list.query.status}
+            options={STATUS_FILTER}
+            onChange={(status) => list.search({ ...list.query, status, page: 1 })}
+          />
+        </div>
+        <p className="admin-notice" role="status">
+          {notice}
+        </p>
+        <h3 id={titleId} ref={titleRef} tabIndex={-1}>
+          Cuentas del taller, por nombre
+        </h3>
+        <ListView list={list} texts={TEXTS} titleRef={titleRef} onClear={clear}>
+          {(users) => (
+            <AccountsTable
+              titleId={titleId}
+              users={users}
+              ownId={ownId}
+              busy={list.loading}
+              mailAvailable={mailAvailable}
+              onAction={confirm}
+              onUsage={(user, opener) => setUsage({ user, opener })}
+            />
+          )}
+        </ListView>
+      </div>
+      {usage === null ? null : (
+        <AccountUsage
+          ownId={ownId}
+          userId={usage.user.id}
+          name={usage.user.name}
+          backLabel="Volver a Cuentas"
+          onBack={back}
+        />
+      )}
       {actions.dialog === null ? null : (
         <ActionDialog
           adminId={ownId}
