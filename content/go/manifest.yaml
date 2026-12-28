@@ -533,3 +533,15 @@ essentials:
       - go-190
       - go-191
       - go-192
+  - topicId: go-essentials-diy-skip-list
+    topic: DIY · Skip list
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Skip list
+        url: https://xlinux.nist.gov/dads/HTML/skiplist.html
+    exercises:
+      - go-193
+      - go-194
+      - go-195
+      - go-196
+      - go-197

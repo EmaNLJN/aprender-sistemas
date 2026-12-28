@@ -1,0 +1,43 @@
+title: 'Cara o ceca'
+intro: '¿Quién decide en qué estaciones se detiene el expreso? Si hubiera que elegirlas con cuidado, cada estación nueva obligaría a rehacer el recorrido. Las skip lists lo resuelven de una manera inesperada: tirando una moneda.'
+why: 'Toda estación tiene la línea 1, la del tren común. Después se tira una moneda: si sale cara, también se detiene ahí la línea 2, y se vuelve a tirar. Si sale otra cara, se suma la línea 3. Cuando sale ceca, se termina, y se pasa a la estación siguiente. Así, más o menos la mitad de las estaciones llega a la línea 2, y la mitad de esas, a la 3.'
+objective: 'Te llegan las tiradas de la moneda, una atrás de la otra: true es cara y false es ceca. Entregá cuántas líneas tiene cada estación, en orden. La última tirada siempre es ceca.'
+instructions:
+  - 'lineas empieza en 1, porque toda estación tiene la línea del tren común.'
+  - 'Reemplazá la línea de todo!(…): si salió cara, esa estación suma una línea.'
+  - 'Si salió ceca, la estación está lista: guardala en estaciones, y empezá la siguiente otra vez con 1 línea.'
+tests:
+  - id: t1
+    label: 'Todas cecas'
+    expression: 'lineas_por_estacion(&[false, false, false]) == [1, 1, 1]'
+    why: 'Son tres estaciones, y ninguna pasa de la línea 1.'
+    failure: 'Cada ceca cierra una estación. Con tres cecas tiene que haber tres.'
+  - id: t2
+    label: 'Alguna cara'
+    expression: 'lineas_por_estacion(&[true, false, false, true, true, false]) == [2, 1, 3]'
+    why: 'La primera sacó una cara, la segunda, ninguna, y la tercera, dos.'
+    failure: 'Separá las tiradas en grupos que terminan en ceca. ¿Cuántas caras hay en cada uno? ¿Cada estación nueva empieza otra vez en 1?'
+  - id: t3
+    label: 'Una con mucha suerte'
+    expression: 'lineas_por_estacion(&[true, true, true, false, true, false]) == [4, 2]'
+    why: 'La primera sacó tres caras seguidas.'
+    failure: 'La cantidad de líneas es la de caras, más la línea 1, que está siempre.'
+hints:
+  - 'Marcá con una barra cada ceca. ¿Cuántas estaciones quedan?'
+  - 'Es un if con else. En el camino de la ceca pasan dos cosas: guardar y volver a empezar.'
+  - 'Va if tiradas[i] { lineas = lineas + 1; } else { estaciones.push(lineas); lineas = 1; }'
+review:
+  success: 'Nadie eligió nada, y las líneas quedaron repartidas. Agregar una estación no cambia cuántas líneas tienen las demás: se tira la moneda para ella, y listo. Por eso una skip list no necesita girar como los árboles de «Balancear». La inventó William Pugh en 1989.'
+  pitfall: 'La moneda no promete nada. Podría salir ceca siempre, y quedaría una lista común. Con muchas estaciones, eso es tan raro que no preocupa.'
+transfer: 'De 1000 estaciones, ¿cuántas esperás que lleguen a la línea 2? ¿Y a la 3? ¿Hasta qué línea te parece que va a llegar la más alta?'
+prediction:
+  question: 'Las tiradas son cara, cara y ceca. ¿Cuántas líneas tiene esa estación?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'La línea 1 está siempre, y cada cara suma una más.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Skip list'
+    url: https://xlinux.nist.gov/dads/HTML/skiplist.html

@@ -522,3 +522,15 @@ essentials:
       - rust-190
       - rust-191
       - rust-192
+  - topicId: rust-essentials-diy-skip-list
+    topic: DIY · Skip list
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Skip list
+        url: https://xlinux.nist.gov/dads/HTML/skiplist.html
+    exercises:
+      - rust-193
+      - rust-194
+      - rust-195
+      - rust-196
+      - rust-197

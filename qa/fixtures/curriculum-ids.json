@@ -1535,6 +1535,46 @@
     "go-192": {
       "language": "go",
       "title": "Carteles rojos y negros"
+    },
+    "rust-193": {
+      "language": "rust",
+      "title": "El tren expreso"
+    },
+    "rust-194": {
+      "language": "rust",
+      "title": "No te pases de estación"
+    },
+    "rust-195": {
+      "language": "rust",
+      "title": "Cara o ceca"
+    },
+    "rust-196": {
+      "language": "rust",
+      "title": "Cambiar de línea"
+    },
+    "rust-197": {
+      "language": "rust",
+      "title": "¿Cuánto se ahorra?"
+    },
+    "go-193": {
+      "language": "go",
+      "title": "El ascensor y la escalera"
+    },
+    "go-194": {
+      "language": "go",
+      "title": "Las pestañas de la agenda"
+    },
+    "go-195": {
+      "language": "go",
+      "title": "¿Cuántos caminos llegan acá?"
+    },
+    "go-196": {
+      "language": "go",
+      "title": "Varios ascensores"
+    },
+    "go-197": {
+      "language": "go",
+      "title": "El peor viaje"
     }
   },
   "worlds": {

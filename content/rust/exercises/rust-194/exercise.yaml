@@ -1,0 +1,44 @@
+title: 'No te pases de estación'
+kind: reparar
+intro: 'Ahora las estaciones no van de 1 en 1: cada una tiene un número, siempre de menor a mayor, y el expreso se detiene sólo en algunas. Esta función tiene que decir en qué estación bajarse del expreso para seguir con el tren común. Compila, y a veces te deja más allá de tu destino.'
+why: 'numeros son las estaciones, en orden. expreso guarda en qué lugares de esa lista se detiene, también en orden, y siempre empieza en el lugar 0. Si expreso es [0, 3, 6], se detiene en numeros[0], numeros[3] y numeros[6].'
+objective: 'Repará la función para que entregue el lugar de la última parada del expreso que no se pasa del número buscado. Si el expreso para justo ahí, es esa. El número buscado nunca es menor que el de la primera estación.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano el viaje al 60 de la segunda prueba. ¿Qué estación mira el while antes de avanzar?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Justo una parada del expreso'
+    expression: 'bajar_en(&[10, 20, 30, 40, 50, 60, 70], &[0, 3, 6], 40) == 3 && bajar_en(&[10, 20, 30, 40, 50, 60, 70], &[0, 3, 6], 70) == 6'
+    why: 'El expreso para en el 40, que está en el lugar 3, y en el 70, que está en el 6.'
+    failure: 'Si el expreso para justo en tu destino, te bajás ahí.'
+  - id: t2
+    label: 'Entre dos paradas'
+    expression: 'bajar_en(&[10, 20, 30, 40, 50, 60, 70], &[0, 2, 6], 60) == 2'
+    why: 'Acá el expreso se detiene en el 10, el 30 y el 70. Para ir al 60 hay que bajarse en el 30.'
+    failure: 'Desde el 70 no se puede volver al 60. ¿En qué momento había que dejar de avanzar?'
+  - id: t3
+    label: 'Antes de la segunda parada'
+    expression: 'bajar_en(&[10, 20, 30, 40, 50, 60, 70], &[0, 3, 6], 20) == 0'
+    why: 'La próxima parada es el 40, que ya se pasa: no conviene moverse del lugar 0.'
+    failure: 'Estás en el 10 y vas al 20. ¿Qué pasa si el expreso arranca?'
+hints:
+  - 'Es la misma idea que en «El tren expreso»: ¿qué había que mirar antes de avanzar?'
+  - 'La condición mira la parada donde estás, expreso[i]. Tendría que mirar la próxima parada del expreso, expreso[i + 1].'
+  - 'La línea queda while i + 1 < expreso.len() && numeros[expreso[i + 1]] <= buscado {'
+review:
+  success: 'Ahora el expreso mira la próxima parada antes de moverse. Es la regla de toda skip list: avanzar mientras no te pases, y si te vas a pasar, bajar a una línea más lenta.'
+  pitfall: 'numeros[expreso[i]] se lee de adentro hacia afuera: primero, en qué lugar se detiene el expreso, y después, qué número tiene esa estación.'
+transfer: '¿Qué pasaría si el expreso no parara en la primera estación? Pensá qué tendría que entregar la función si buscás el 20.'
+prediction:
+  question: 'expreso es [0, 3, 6]. ¿Qué es expreso[1]?'
+  options:
+    - 'La estación número 1'
+    - 'El lugar 3 de la lista de estaciones'
+    - 'La tercera parada del expreso'
+  answer: 1
+  explanation: 'expreso[1] vale 3: es el lugar donde está esa parada en numeros.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

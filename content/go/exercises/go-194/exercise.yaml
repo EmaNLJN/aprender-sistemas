@@ -1,0 +1,44 @@
+title: 'Las pestañas de la agenda'
+kind: reparar
+intro: 'Una agenda de papel tiene los nombres por orden alfabético, y unas pestañas al costado que marcan algunas páginas. Para buscar a alguien, abrís en la última pestaña que no se pasa, y de ahí seguís hoja por hoja. Esta función tiene que elegir la pestaña. Compila, y a veces te deja más adelante que la persona.'
+why: 'nombres es la agenda, en orden. pestanas guarda en qué lugares de esa lista hay una pestaña, también en orden, y siempre empieza en el lugar 0. Si pestanas es [0, 3, 6], hay pestañas en nombres[0], nombres[3] y nombres[6].'
+objective: 'Repará la función para que entregue el lugar de la última pestaña que no se pasa del nombre buscado. Si hay una pestaña justo en ese nombre, es esa. El nombre buscado nunca va antes que el primero de la agenda.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la búsqueda de pia en la segunda prueba. ¿Qué nombre mira el for antes de avanzar?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Justo una pestaña'
+    expression: 'Pestana([]string{"ana", "beto", "eva", "luz", "nora", "pia", "raul"}, []int{0, 3, 6}, "luz") == 3 && Pestana([]string{"ana", "beto", "eva", "luz", "nora", "pia", "raul"}, []int{0, 3, 6}, "raul") == 6'
+    why: 'Hay una pestaña en luz, que está en el lugar 3, y otra en raul, que está en el 6.'
+    failure: 'Si hay una pestaña justo en el nombre que buscás, abrís ahí.'
+  - id: t2
+    label: 'Entre dos pestañas'
+    expression: 'Pestana([]string{"ana", "beto", "eva", "luz", "nora", "pia", "raul"}, []int{0, 2, 6}, "pia") == 2'
+    why: 'Acá hay pestañas en ana, en eva y en raul. Para llegar a pia hay que abrir en eva.'
+    failure: 'Desde raul no se puede volver a pia. ¿En qué momento había que dejar de avanzar?'
+  - id: t3
+    label: 'Antes de la segunda pestaña'
+    expression: 'Pestana([]string{"ana", "beto", "eva", "luz", "nora", "pia", "raul"}, []int{0, 3, 6}, "beto") == 0'
+    why: 'La próxima pestaña es luz, que ya se pasa: hay que quedarse en el lugar 0.'
+    failure: 'Estás en ana y buscás a beto. ¿Qué pasa si saltás a la próxima pestaña?'
+hints:
+  - 'Es la misma idea que en «El ascensor y la escalera»: ¿qué había que mirar antes de avanzar?'
+  - 'La condición mira la pestaña donde estás, pestanas[i]. Tendría que mirar la próxima pestaña, pestanas[i+1].'
+  - 'La línea queda for i+1 < len(pestanas) && nombres[pestanas[i+1]] <= buscado {'
+review:
+  success: 'Ahora se mira la próxima pestaña antes de saltar. Es la regla de toda skip list: avanzar mientras no te pases, y si te vas a pasar, seguir por un camino más lento.'
+  pitfall: 'nombres[pestanas[i]] se lee de adentro hacia afuera: primero, en qué lugar está la pestaña, y después, qué nombre hay ahí.'
+transfer: '¿Qué pasaría si la primera pestaña no estuviera en el primer nombre? Pensá qué tendría que entregar la función si buscás a beto.'
+prediction:
+  question: 'pestanas es [0, 3, 6]. ¿Qué es pestanas[1]?'
+  options:
+    - 'El nombre que está en el lugar 1'
+    - 'El lugar 3 de la agenda'
+    - 'La tercera pestaña'
+  answer: 1
+  explanation: 'pestanas[1] vale 3: es el lugar donde está esa pestaña en nombres.'
+sources:
+  - title: 'Especificación de Go · Comparaciones'
+    url: https://go.dev/ref/spec#Comparison_operators

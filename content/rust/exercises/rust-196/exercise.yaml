@@ -1,0 +1,43 @@
+title: 'Cambiar de línea'
+intro: 'Ahora sí: una red con tres líneas. La 3 para en muy pocas estaciones, la 2, en algunas más, y la 1, en todas. Salís en la más rápida y, cuando la próxima parada se pasa, cambiás a la que sigue.'
+why: 'lineas[i] dice cuántas líneas se detienen en la estación i. Se cuentan desde la 1, que se detiene en todas. La estación 0 es la de salida, y tiene las tres.'
+objective: 'Entregá en cuántas estaciones te detenés hasta llegar al número buscado. Si no hay una estación con ese número, contá las paradas hasta la última que no se pasa.'
+instructions:
+  - 'El primer while recorre las líneas, de la 3 a la 1. El segundo mira las estaciones que vienen, de a una, hasta que alguna se pase del número buscado.'
+  - 'nivel es la línea en la que viajás. proxima es la estación que estás mirando, y lugar, la última donde te detuviste. Mirar no es detenerse.'
+  - 'Reemplazá la línea de todo!(…): si la línea nivel se detiene en proxima, pasaste a estar ahí, y sumás una parada.'
+tests:
+  - id: t1
+    label: 'Con las tres líneas'
+    expression: 'paradas_con_lineas(&[0, 10, 20, 30, 40, 50, 60, 70], &[3, 1, 2, 1, 3, 1, 2, 1], 70) == 3 && paradas_con_lineas(&[0, 10, 20, 30], &[3, 3, 2, 3], 30) == 2'
+    why: 'Hasta el 70, la línea 3 se detiene en el 40, la 2, en el 60, y la 1, en el 70. En la segunda red alcanza con la 3, que se detiene en el 10 y en el 30.'
+    failure: 'Seguí el viaje al 70 con el dedo, una línea por vez. ¿Cada línea arranca donde te dejó la anterior?'
+  - id: t2
+    label: 'La más rápida no sirve'
+    expression: 'paradas_con_lineas(&[0, 10, 20, 30, 40, 50, 60, 70], &[3, 1, 2, 1, 3, 1, 2, 1], 30) == 2'
+    why: 'La 3 se pasaría. La 2 para en el 20, y la 1, en el 30.'
+    failure: 'Si la línea no para en una estación, no se cuenta. ¿Estás preguntando cuántas líneas tiene proxima?'
+  - id: t3
+    label: 'Todas con una sola línea'
+    expression: 'paradas_con_lineas(&[0, 10, 20, 30], &[3, 1, 1, 1], 30) == 3'
+    why: 'Sin atajos hay que parar en todas.'
+    failure: 'Con la línea 1 se para en cada estación. Las otras dos no paran en ninguna.'
+hints:
+  - 'Hacé el viaje al 30 en un papel, y anotá dónde estás al cambiar de línea.'
+  - 'Es un if sin else. Cuando la línea para, cambian dos cosas: lugar y paradas.'
+  - 'Va if lineas[proxima] >= nivel { lugar = proxima; paradas = paradas + 1; }'
+review:
+  success: 'Llegaste al 70 con 3 paradas en lugar de 7. Con un millón de estaciones harían falta unas 20 líneas, y alcanzaría con unas pocas decenas de paradas. La base de datos Redis usa una para sus conjuntos ordenados.'
+  pitfall: 'Acá el programa mira todas las estaciones del camino, aunque sólo cuente las paradas. Una skip list de verdad anota en cada estación cuál es la siguiente de cada línea, y ni siquiera mira las del medio.'
+transfer: '¿Qué pasaría si todas las estaciones tuvieran las tres líneas? Contá las paradas hasta el 70. ¿Sirve de algo una línea rápida que para en todos lados?'
+prediction:
+  question: 'lineas[i] vale 2. ¿Qué líneas paran en esa estación?'
+  options:
+    - 'Sólo la 2'
+    - 'La 1 y la 2'
+    - 'La 2 y la 3'
+  answer: 1
+  explanation: 'El número dice cuántas líneas paran, contando desde la 1.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Skip list'
+    url: https://xlinux.nist.gov/dads/HTML/skiplist.html

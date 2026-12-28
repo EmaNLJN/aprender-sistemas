@@ -159,3 +159,39 @@ export const balance: Scene = (stage) => {
   stage.person([3.5, 1, 2.9], 0.9, RED);
   house(5.6, PAINT.sky, PAINT.sun);
 };
+
+// Each station has as many floors as lines stop at it, and a bridge joins those of the same line.
+export const skipList: Scene = (stage) => {
+  const lines = [3, 1, 2, 1, 3];
+  const paints = [PAINT.sun, PAINT.mint, PAINT.lilac];
+  const gap = 1.75;
+  const floor = 1.35;
+  const station = (index: number) => {
+    for (let line = 0; line < lines[index]!; line += 1) {
+      stage.box([index * gap, 0, line * floor], [1.15, 1.3, floor - 0.12], paints[line]!);
+      stage.box(
+        [index * gap - 0.06, -0.06, (line + 1) * floor - 0.12],
+        [1.27, 1.42, 0.12],
+        paints[line]!,
+      );
+      stage.door('left', [index * gap + 0.32, 1.3, line * floor], [0.5, 0.8], paints[line]!.top);
+    }
+  };
+  const bridge = (from: number, to: number, line: number) =>
+    stage.box(
+      [from * gap + 1.21, 0.4, line * floor],
+      [(to - from) * gap - 1.27, 0.5, 0.16],
+      paints[line]!,
+    );
+  stage.island([-0.7, -0.7], [9.6, 3.4], PAINT.cream, 2);
+  station(0);
+  station(1);
+  bridge(0, 2, 1);
+  station(2);
+  station(3);
+  bridge(2, 4, 1);
+  bridge(0, 4, 2);
+  station(4);
+  stage.person([4.1, 0.65, 2.86], 0.75, RED);
+  stage.flag([7.55, 0.6, 4.05], 1.2, FLAG_RED);
+};

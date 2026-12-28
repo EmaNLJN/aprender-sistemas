@@ -1,0 +1,43 @@
+title: 'Varios ascensores'
+intro: 'Ahora sí: una torre con tres caminos. El ascensor 3 para en muy pocos pisos, el 2, en algunos más, y el camino 1 es la escalera, que pasa por todos. Salís en el más rápido y, cuando la próxima parada se pasa, cambiás al que sigue.'
+why: 'caminos[i] dice cuántos caminos llegan al piso i. Se cuentan desde el 1, que es la escalera y llega a todos. El piso 0 es el de salida, y tiene los tres.'
+objective: 'Entregá en cuántos pisos parás hasta llegar al piso destino.'
+instructions:
+  - 'El primer for recorre los caminos, del 3 al 1. El segundo mira los pisos que vienen, de a uno, hasta el destino.'
+  - 'nivel es el camino por el que vas. piso es el que estás mirando, y lugar, el último donde te detuviste. Mirar no es detenerse.'
+  - 'El código inicial se detiene en todos. Cambialo: sólo si el camino nivel llega a ese piso, pasaste a estar ahí y sumás una parada.'
+tests:
+  - id: t1
+    label: 'Con los tres'
+    expression: 'Paradas([]int{3, 1, 2, 1, 3, 1, 2, 1}, 7) == 3 && Paradas([]int{3, 3, 2, 3}, 3) == 2'
+    why: 'Hasta el piso 7, el ascensor 3 se detiene en el piso 4, el 2, en el 6, y por la escalera llegás. En la segunda torre alcanza con el ascensor 3, que se detiene en los pisos 1 y 3.'
+    failure: 'Seguí el viaje al 7 con el dedo, un camino por vez. ¿Cada uno arranca donde te dejó el anterior?'
+  - id: t2
+    label: 'El más rápido no sirve'
+    expression: 'Paradas([]int{3, 1, 2, 1, 3, 1, 2, 1}, 3) == 2'
+    why: 'El ascensor 3 se pasaría. El ascensor 2 se detiene en el piso 2, y por la escalera llegás al piso 3.'
+    failure: 'Si el ascensor no para en un piso, no se cuenta. ¿Estás preguntando cuántos caminos llegan a ese piso?'
+  - id: t3
+    label: 'Sólo la escalera'
+    expression: 'Paradas([]int{3, 1, 1, 1, 2}, 3) == 3'
+    why: 'Hasta el 3 no para ningún ascensor. El 2 recién para en el 4, que ya se pasa.'
+    failure: 'Por la escalera se para en cada piso. Los ascensores no paran en ninguno de esos tres.'
+hints:
+  - 'Hacé el viaje al 3 en un papel, y anotá dónde estás al cambiar de camino.'
+  - 'Es un if sin else. Cuando el camino para, cambian dos cosas: lugar y paradas.'
+  - 'Va if caminos[piso] >= nivel { lugar = piso y paradas = paradas + 1 }, con cada parte en su línea.'
+review:
+  success: 'Llegaste al 7 con 3 paradas en lugar de 7. Con un millón de pisos harían falta unos 20 caminos, y alcanzaría con unas pocas decenas de paradas. La base de datos Redis usa una para sus conjuntos ordenados.'
+  pitfall: 'Acá el programa mira todos los pisos del camino, aunque sólo cuente las paradas. Una skip list de verdad anota en cada piso cuál es el siguiente de cada camino, y ni siquiera mira los del medio.'
+transfer: '¿Qué pasaría si los tres caminos pararan en todos los pisos? Contá las paradas hasta el 7. ¿Sirve de algo un ascensor que para en todos lados?'
+prediction:
+  question: 'caminos[i] vale 2. ¿Qué para en ese piso?'
+  options:
+    - 'Sólo el ascensor 2'
+    - 'La escalera y el ascensor 2'
+    - 'Los ascensores 2 y 3'
+  answer: 1
+  explanation: 'El número dice cuántos caminos llegan, contando desde la escalera.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Skip list'
+    url: https://xlinux.nist.gov/dads/HTML/skiplist.html
