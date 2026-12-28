@@ -14,8 +14,6 @@ export interface Scheduler {
   clearTimeout(handle: unknown): void;
 }
 
-export type SendSchedule = ReturnType<typeof createSendSchedule>;
-
 // When the next request goes out (research-d1c.md, R7). There is one timer: the earliest asker wins,
 // except that each change moves the timer of the changes before it. `asks` says the request is worth
 // making with an empty queue, to hear from the server.

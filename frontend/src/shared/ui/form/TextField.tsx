@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import FieldMessages from './FieldMessages';
 
 interface TextFieldProps {
   readonly label: string;
@@ -55,13 +56,7 @@ const TextField = ({
           {hint}
         </p>
       )}
-      {invalid ? (
-        <ul id={errorsId} className="form-errors">
-          {messages.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldMessages id={errorsId} messages={messages} />
     </div>
   );
 };

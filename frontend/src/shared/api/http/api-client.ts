@@ -1,6 +1,7 @@
 import { isPlainObject } from '../../lib/is-plain-object';
-import type { ApiDownload, ApiFailure, ApiResult, FieldErrors } from './api-failure';
+import type { ApiDownload, ApiFailure, ApiResult } from './api-failure';
 import { readAttachmentName } from './attachment-name';
+import { readFailure } from './read-failure';
 import { readXsrfToken } from './read-xsrf-token';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -42,36 +43,6 @@ function parseBody(text: string): unknown {
   } catch {
     return NOT_JSON;
   }
-}
-
-function fieldErrorsOf(value: unknown): FieldErrors {
-  if (!isPlainObject(value)) return {};
-  const errors: Record<string, string[]> = {};
-  for (const [field, messages] of Object.entries(value)) {
-    if (!Array.isArray(messages)) continue;
-    errors[field] = messages.filter((message): message is string => typeof message === 'string');
-  }
-  return errors;
-}
-
-function retryAfterOf(headers: Headers): number | null {
-  const value = headers.get('Retry-After')?.trim() ?? '';
-  return /^\d+$/.test(value) ? Number(value) : null;
-}
-
-function failureOf(response: Response, body: unknown): ApiFailure {
-  if (!isPlainObject(body) || typeof body.message !== 'string' || typeof body.code !== 'string') {
-    return { kind: 'unexpected', status: response.status };
-  }
-  return {
-    kind: 'response',
-    status: response.status,
-    code: body.code,
-    message: body.message,
-    fieldErrors: fieldErrorsOf(body.errors),
-    retryAfterSeconds: retryAfterOf(response.headers),
-    ...(typeof body.quota === 'string' ? { quota: body.quota } : {}),
-  };
 }
 
 function csrfExpiredMessage(result: Outcome): string | null {
@@ -129,7 +100,7 @@ export function createApiClient({ fetch, readCookies }: ApiClientOptions): ApiCl
       return NETWORK;
     }
     const parsed = parseBody(text);
-    if (!response.ok) return { ok: false, failure: failureOf(response, parsed) };
+    if (!response.ok) return { ok: false, failure: readFailure(response, parsed) };
     if (parsed === NOT_JSON) {
       return { ok: false, failure: { kind: 'unexpected', status: response.status } };
     }
@@ -145,7 +116,7 @@ export function createApiClient({ fetch, readCookies }: ApiClientOptions): ApiCl
     try {
       const response = await fetch(path, init);
       if (!response.ok) {
-        return { ok: false, failure: failureOf(response, parseBody(await response.text())) };
+        return { ok: false, failure: readFailure(response, parseBody(await response.text())) };
       }
       const blob = await response.blob();
       const filename = readAttachmentName(response.headers.get('Content-Disposition'));

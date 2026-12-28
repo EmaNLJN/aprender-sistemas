@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { FieldMessages } from '../../../shared/ui/form';
 
 interface DateFieldProps {
   readonly label: string;
@@ -24,13 +25,7 @@ const DateField = ({ label, registration, messages }: DateFieldProps) => {
         aria-describedby={invalid ? errorsId : undefined}
         {...registration}
       />
-      {invalid ? (
-        <ul id={errorsId} className="form-errors">
-          {messages.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldMessages id={errorsId} messages={messages} />
     </div>
   );
 };
