@@ -44,11 +44,12 @@ interface AdminPageProps {
 ```ts
 // pages/admin/model/react-to-failure.ts
 export const MAYBE_DONE: string; // «Puede que se haya hecho igual: volvimos a pedir la lista…»
-export function unconfirmedIfLost(failure: ApiFailure): ApiFailure;
+export const MAYBE_SENT: string; // «Puede que el enlace haya salido igual…»
+export function unconfirmedIfLost(failure: ApiFailure, doubt?: string): ApiFailure;
 export function staleList(failure: ApiFailure): boolean; // también red, respuesta ilegible y 5xx
 ```
 
-- **Una respuesta perdida.** `changeUser`, `deleteUser`, `resendInvitation` y `revokeInvitation` marcan con `unconfirmedIfLost` una falla de red, ilegible o 5xx, y `reactionTo` le suma `MAYBE_DONE`. Las listas y `invite` no la marcan.
+- **Una respuesta perdida.** `changeUser`, `deleteUser`, `resendInvitation`, `resendByEmail`, `revokeInvitation` y `sendPasswordReset` marcan con `unconfirmedIfLost` una falla de red, ilegible o 5xx, y `reactionTo` le suma `MAYBE_DONE` o, para el enlace de recuperación, `MAYBE_SENT`. Las listas y `invite` no la marcan.
 - **La confirmación de una cuenta** empieza con «{nombre} · {email}» (`userActionTexts`).
 - **El foco de una lista.** Si lo que tenía el foco desaparece o queda deshabilitado, `ListView` lo lleva al `h3` de su `.admin-section`.
 - **Mientras carga** una lista que ya tiene filas, `ListView` lo dice y las acciones de las filas quedan con `aria-disabled`.
@@ -151,7 +152,7 @@ export class AdminPage {
   notice(text: string): Locator;
   dialog(name: string): Locator;
   openSection(name: 'Cuentas' | 'Invitaciones'): Promise<void>;
-  invite(emails: readonly string[], role?: 'Alumno' | 'Admin'): Promise<void>;
+  invite(emails: readonly string[], role?: 'Alumno' | 'Admin', delivery?: 'Por correo' | 'Enlace para copiar'): Promise<void>;
   confirmPassword(password: string): Promise<void>;
 }
 
@@ -161,7 +162,8 @@ interface Fixtures { /* los de F1 y F11a */ admin: AdminPage }
 // qa/e2e/lib/admin-contract.ts
 export interface AdminUserJson { /* la forma AdminUser de C3b */ }
 export interface AdminInvitationJson { /* la forma AdminInvitation de C3b */ }
-export const ADMIN_MESSAGES: { forbidden; last_admin; password_confirmation_required; too_many_requests; unauthenticated; not_found };
+export const ADMIN_MESSAGES: { forbidden; last_admin; password_confirmation_required; too_many_requests; unauthenticated; not_found; mail_unavailable };
+export const WITH_MAIL: { passwordReset: true; registration: false }; // api.features, antes de navegar
 export const DELETION_MESSAGE: string; // account.deletion.other
 export function adminError(code: keyof typeof ADMIN_MESSAGES): { message: string; code: string };
 export function adminUser(fields: Pick<AdminUserJson, 'id' | 'name' | 'email'> & Partial<AdminUserJson>): AdminUserJson;
@@ -190,13 +192,15 @@ Las rutas de `/api/admin` se suman en cada escenario con `api.on('GET /api/admin
 
 **F12b (el correo):**
 
+- **La bandera:** `selectMailAvailable` (`model/mail.ts`) lee `features.passwordReset`. La leen `InviteForm`, `InvitationsSection`, `AccountsSection` y `LinksStep`. Sin correo, la página es la de F12a.
 - **Lo que suma:**
-  - la entrega por correo en `InviteForm`, con `features.passwordReset`;
-  - `rate_limited` y un resultado sin enlace en `EntryResult` y `RESULT_TEXTS`;
-  - `sentAt` y `sendFailedAt` en `AdminInvitation`;
-  - «Reenviar por correo» y «Pasar a enlace» en la confirmación del reenvío;
-  - «Mandarle un enlace para elegir contraseña» como una cuarta acción de `actionsFor`, con su lugar en `ACTION_SLOTS`;
-  - el 503 `mail_unavailable` en `reactionTo`.
+  - la entrega en `InviteForm` (`DeliveryField`), «Por correo» por omisión;
+  - `rate_limited` en `InviteResult`, y `mailed?: MailedInvitation` en `InviteEntry`, el resultado de invitar por correo;
+  - `delivery`, `sentAt` y `sendFailedAt` en `AdminInvitation`, con su marca debajo del email (`mailStatusText`);
+  - «Reenviar por correo» y «Pasar a enlace», dos botones de la fila, cada uno con su confirmación (`invitationActionsFor`);
+  - «Mandarle un enlace para elegir contraseña», la cuarta acción de `actionsFor`, en el último lugar de `ACTION_SLOTS`, sólo para un alumno activo;
+  - el 503 `mail_unavailable` en `reactionTo`, con el camino sin correo: el enlace para copiar o, con la prop opcional `withoutMail` de `ActionDialog`, la consola. `mayHaveHappened` no lo cuenta como un pedido que pudo hacerse, porque el servidor lo rechaza antes de empezar;
+  - los textos que nombran «Reenviar» nombran, con correo, los botones que existen (`linksWarning` y `entryText`).
 - **Lo que reutiliza:** `ActionDialog`, `reactionTo` y las listas, sin cambios de forma.
 
 **F11b (el pedido de la contraseña, compartido):**

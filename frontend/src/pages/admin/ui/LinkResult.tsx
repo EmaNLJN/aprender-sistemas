@@ -1,16 +1,16 @@
 import { useRef } from 'react';
 import { copyText } from '../lib/copy-text';
-import { entryText } from '../model/link-texts';
 import type { InviteEntry } from '../model/types';
 import CopyStatus, { type CopyNotice } from './CopyStatus';
 
 interface LinkResultProps {
   readonly entry: InviteEntry;
+  readonly text: string;
   readonly notice: CopyNotice | null;
   onCopied(copied: boolean): void;
 }
 
-const LinkResult = ({ entry, notice, onCopied }: LinkResultProps) => {
+const LinkResult = ({ entry, text, notice, onCopied }: LinkResultProps) => {
   const fieldRef = useRef<HTMLInputElement>(null);
   const { email, link } = entry;
   const copy = async (url: string): Promise<void> => {
@@ -24,7 +24,7 @@ const LinkResult = ({ entry, notice, onCopied }: LinkResultProps) => {
   return (
     <li>
       <p>
-        <strong>{email}</strong> · {entryText(entry)}
+        <strong>{email}</strong> · {text}
       </p>
       {link === null ? null : (
         <div className="form-control">

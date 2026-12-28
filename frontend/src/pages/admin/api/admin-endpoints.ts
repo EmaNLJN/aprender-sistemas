@@ -7,18 +7,21 @@ import {
   parseDeletion,
   parseInviteEntries,
   parseIssuedLink,
+  parseMailedInvitation,
   parsePage,
 } from '../model/parse-admin';
-import { unconfirmedIfLost } from '../model/react-to-failure';
+import { MAYBE_SENT, unconfirmedIfLost } from '../model/react-to-failure';
 import type {
   AdminInvitation,
   AdminOutcome,
   AdminUser,
   Deletion,
+  Delivery,
   InvitationQuery,
   InviteEntry,
   IssuedLink,
   ListPage,
+  MailedInvitation,
   UserChange,
   UserQuery,
 } from '../model/types';
@@ -36,9 +39,13 @@ function dataOf<T>(parse: (value: unknown) => T | null): (body: unknown) => T | 
   return (body) => (isPlainObject(body) ? parse(body.data) : null);
 }
 
-function decodeChange<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
+function decodeChange<T>(
+  result: ApiResult,
+  parse: (body: unknown) => T | null,
+  doubt?: string,
+): AdminOutcome<T> {
   const outcome = decode(result, parse);
-  return outcome.ok ? outcome : { ok: false, failure: unconfirmedIfLost(outcome.failure) };
+  return outcome.ok ? outcome : { ok: false, failure: unconfirmedIfLost(outcome.failure, doubt) };
 }
 
 function accepted(): true {
@@ -112,8 +119,9 @@ export async function invite(
   adminId: number,
   emails: readonly string[],
   role: AccountRole,
+  delivery: Delivery = 'link',
 ): Promise<AdminOutcome<readonly InviteEntry[]>> {
-  const body = { emails, role, delivery: 'link' };
+  const body = { emails, role, delivery };
   const result = await client.send('POST', '/api/admin/invitations', body, { asUser: adminId });
   return decode(result, parseInviteEntries);
 }
@@ -126,6 +134,26 @@ export async function resendInvitation(
   const path = `/api/admin/invitations/${invitationId}/resend`;
   const result = await client.send('POST', path, { delivery: 'link' }, { asUser: adminId });
   return decodeChange(result, dataOf(parseIssuedLink));
+}
+
+export async function resendByEmail(
+  client: ApiClient,
+  adminId: number,
+  invitationId: number,
+): Promise<AdminOutcome<MailedInvitation>> {
+  const path = `/api/admin/invitations/${invitationId}/resend`;
+  const result = await client.send('POST', path, { delivery: 'email' }, { asUser: adminId });
+  return decodeChange(result, dataOf(parseMailedInvitation));
+}
+
+export async function sendPasswordReset(
+  client: ApiClient,
+  adminId: number,
+  userId: number,
+): Promise<AdminOutcome<true>> {
+  const path = `/api/admin/users/${userId}/password-reset`;
+  const result = await client.send('POST', path, undefined, { asUser: adminId });
+  return decodeChange(result, accepted, MAYBE_SENT);
 }
 
 export async function revokeInvitation(

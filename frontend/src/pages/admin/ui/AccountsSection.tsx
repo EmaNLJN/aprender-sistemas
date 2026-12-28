@@ -1,10 +1,13 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useStore } from 'zustand';
+import { sessionStore } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { TextField, messagesOf } from '../../../shared/ui/form';
-import { changeUser, deleteUser, listUsers } from '../api/admin-endpoints';
+import { changeUser, deleteUser, listUsers, sendPasswordReset } from '../api/admin-endpoints';
 import usePagedList from '../lib/use-paged-list';
 import { ROLE_FILTER, STATUS_FILTER } from '../model/labels';
+import { RECOVERY_BY_CONSOLE, selectMailAvailable } from '../model/mail';
 import { ACCOUNT_GONE, staleList } from '../model/react-to-failure';
 import type { ActionResult, AdminUser, UserQuery } from '../model/types';
 import {
@@ -39,6 +42,7 @@ const TEXTS: ListTexts = {
 
 const AccountsSection = ({ ownId }: AccountsSectionProps) => {
   const client = useApiClient();
+  const mailAvailable = useStore(sessionStore, selectMailAvailable);
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
@@ -72,6 +76,12 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
       setNotice(outcome.value.message);
       return DONE;
     }
+    if (action === 'reset-password') {
+      const outcome = await sendPasswordReset(client, ownId, user.id);
+      if (!outcome.ok) return failed(outcome.failure);
+      setNotice(done);
+      return DONE;
+    }
     const outcome = await changeUser(client, ownId, user.id, changeFor(action));
     if (!outcome.ok) return failed(outcome.failure);
     list.replace(outcome.value);
@@ -92,6 +102,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
       {
         start: { kind: 'confirm', title: texts.title, confirmation },
         notFoundMessage: ACCOUNT_GONE,
+        withoutMail: RECOVERY_BY_CONSOLE,
         send: () => perform(action, user, texts.done),
       },
       opener,
@@ -150,6 +161,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
             users={users}
             ownId={ownId}
             busy={list.loading}
+            mailAvailable={mailAvailable}
             onAction={confirm}
           />
         )}
@@ -159,6 +171,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
           adminId={ownId}
           start={actions.dialog.start}
           notFoundMessage={actions.dialog.notFoundMessage}
+          withoutMail={actions.dialog.withoutMail}
           send={actions.dialog.send}
           onFinish={actions.finish}
         />

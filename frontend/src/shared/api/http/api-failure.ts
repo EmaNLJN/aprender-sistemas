@@ -29,9 +29,11 @@ export type ApiDownload =
   | { readonly ok: false; readonly failure: ApiFailure };
 
 const SERVER_ERROR = 500;
+const REFUSED_BEFORE_ACTING = 'mail_unavailable';
 
 /** Whether the server may have done it even though the answer did not say so. */
 export function mayHaveHappened(failure: ApiFailure): boolean {
-  if (failure.kind === 'response') return failure.status >= SERVER_ERROR;
+  if (failure.kind === 'response')
+    return failure.status >= SERVER_ERROR && failure.code !== REFUSED_BEFORE_ACTING;
   return failure.kind === 'network' || failure.kind === 'unexpected';
 }

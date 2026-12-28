@@ -8,10 +8,18 @@ interface AccountsTableProps {
   readonly users: readonly AdminUser[];
   readonly ownId: number;
   readonly busy: boolean;
+  readonly mailAvailable: boolean;
   onAction(action: UserAction, user: AdminUser, opener: HTMLButtonElement): void;
 }
 
-const AccountsTable = ({ titleId, users, ownId, busy, onAction }: AccountsTableProps) => (
+const AccountsTable = ({
+  titleId,
+  users,
+  ownId,
+  busy,
+  mailAvailable,
+  onAction,
+}: AccountsTableProps) => (
   <div
     className="admin-table-scroll"
     role="region"
@@ -32,7 +40,7 @@ const AccountsTable = ({ titleId, users, ownId, busy, onAction }: AccountsTableP
       </thead>
       <tbody>
         {users.map((user) => {
-          const actions = actionsFor(user, ownId);
+          const actions = actionsFor(user, ownId, mailAvailable);
           return (
             <tr key={user.id}>
               <th scope="row">

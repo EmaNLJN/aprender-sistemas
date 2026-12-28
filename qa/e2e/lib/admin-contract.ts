@@ -37,7 +37,10 @@ export const ADMIN_MESSAGES = {
   too_many_requests: 'Demasiados intentos. Esperá un momento antes de volver a probar.',
   unauthenticated: 'Iniciá sesión para continuar.',
   not_found: 'No existe lo que pedís.',
+  mail_unavailable: 'El taller no puede mandar correos por ahora.',
 } as const;
+
+export const WITH_MAIL = { passwordReset: true, registration: false };
 
 export const DELETION_MESSAGE =
   'Se está borrando la cuenta con todo lo que guardó: el progreso, los intentos, el código y las importaciones. No se puede deshacer.';
