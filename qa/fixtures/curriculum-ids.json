@@ -1215,6 +1215,46 @@
     "go-152": {
       "language": "go",
       "title": "El menú del comedor"
+    },
+    "rust-153": {
+      "language": "rust",
+      "title": "El rumor que se duplica"
+    },
+    "rust-154": {
+      "language": "rust",
+      "title": "Todos se saludan"
+    },
+    "rust-155": {
+      "language": "rust",
+      "title": "Las páginas que no se juntaban"
+    },
+    "rust-156": {
+      "language": "rust",
+      "title": "¿Cuántos meses faltan?"
+    },
+    "rust-157": {
+      "language": "rust",
+      "title": "El boleto con descuento"
+    },
+    "go-153": {
+      "language": "go",
+      "title": "Todos contra todos"
+    },
+    "go-154": {
+      "language": "go",
+      "title": "El papel doblado"
+    },
+    "go-155": {
+      "language": "go",
+      "title": "El total que desaparecía"
+    },
+    "go-156": {
+      "language": "go",
+      "title": "Lo que dura la batería"
+    },
+    "go-157": {
+      "language": "go",
+      "title": "Un viaje con sol"
     }
   },
   "worlds": {

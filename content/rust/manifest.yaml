@@ -426,3 +426,15 @@ essentials:
       - rust-150
       - rust-151
       - rust-152
+  - topicId: rust-essentials-loops
+    topic: Repetir
+    minutes: 6
+    sources:
+      - title: The Rust Book · Repetir
+        url: https://doc.rust-lang.org/book/ch03-05-control-flow.html
+    exercises:
+      - rust-153
+      - rust-154
+      - rust-155
+      - rust-156
+      - rust-157

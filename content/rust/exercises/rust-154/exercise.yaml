@@ -1,0 +1,43 @@
+title: Todos se saludan
+intro: 'En cada vuelta de un for, el número del rango se puede usar en la cuenta. Con una variable mut que empieza en cero, vas juntando un total: en cada vuelta le sumás algo.'
+why: La variable del total se crea antes del for. Así conserva su valor de una vuelta a la otra, y sigue estando cuando el for termina.
+objective: A una fiesta llegan los invitados de a uno, y cada uno saluda a los que ya están. Entregá cuántos saludos hubo en total.
+instructions:
+  - 'Pensá qué pasa con los primeros: el que llega primero saluda a 0, el segundo a 1 y el tercero a 2. ¿Qué rango es ése?'
+  - Creá una variable mut para el total, en cero, antes del for.
+  - En cada vuelta sumale los que ya estaban, y al final entregá el total.
+tests:
+  - id: t1
+    label: Dos invitados
+    expression: saludos(2) == 1
+    why: El primero no saluda a nadie; el segundo, a uno.
+    failure: En cada vuelta se le suma al mismo total cuánta gente ya estaba, sin contar a quien llega.
+  - id: t2
+    label: Cuatro invitados
+    expression: saludos(4) == 6
+    why: 0 más 1 más 2 más 3 son 6.
+    failure: 'En cada vuelta se le suma al total un número distinto: el del rango.'
+  - id: t3
+    label: Uno solo
+    expression: saludos(1) == 0
+    why: No hay nadie a quien saludar.
+    failure: Con un solo invitado, el total queda en cero.
+hints:
+  - 'Hacé la cuenta a mano para cuatro invitados: ¿qué número sumás por cada uno?'
+  - El rango es 0..invitados, y su número es la cantidad de gente que ya estaba.
+  - Si a ese número lo llamaste presentes, adentro del for va total = total + presentes;
+review:
+  success: Juntaste un total vuelta por vuelta. Con esa forma se suma cualquier serie de números.
+  pitfall: 'El cero del total va una sola vez, antes del for: si volvés a ponerlo en cada vuelta, no junta nada.'
+transfer: ¿Cuántos saludos hay si además cada invitado saluda a quien organiza la fiesta? Probá con cuatro invitados antes de cambiar el programa.
+prediction:
+  question: ¿Cuánto da sumar los números del rango 0..5?
+  options:
+    - '5'
+    - '10'
+    - '15'
+  answer: 1
+  explanation: Son 0, 1, 2, 3 y 4, que suman 10. El 5 no entra en el rango.
+sources:
+  - title: The Rust Book · Recorrer con for
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

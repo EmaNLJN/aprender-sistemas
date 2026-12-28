@@ -1,0 +1,44 @@
+title: El total que desaparecía
+kind: reparar
+intro: Alguien hace 20 abdominales el primer día, 21 el segundo, 22 el tercero, y así. Esta función quiere sumarlos todos, y no compila.
+why: Lo que se crea entre unas llaves existe sólo ahí adentro. Cuando termina una vuelta del for, sus variables desaparecen, y afuera nadie las conoce.
+objective: Repará la función para que entregue cuántos abdominales hizo en total.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé el error: undefined: total, acá no existe nada que se llame total.'
+  - El nombre está bien escrito. Fijate entre qué llaves se creó y dónde se usa.
+  - Mové una sola línea. Las cuentas están bien.
+tests:
+  - id: t1
+    label: Un día
+    expression: Abdominales(1) == 20
+    why: El primer día son 20.
+    failure: Hace falta un solo total, creado antes del for y que empiece en 0.
+  - id: t2
+    label: Tres días
+    expression: Abdominales(3) == 63
+    why: 20 más 21 más 22 son 63.
+    failure: 'Cada vuelta le suma al total que ya había: la cuenta de adentro estaba bien.'
+  - id: t3
+    label: Todavía no empezó
+    expression: Abdominales(0) == 0
+    why: Sin días no hay ninguna vuelta, y el total queda como al principio.
+    failure: El total tiene que empezar en 0.
+hints:
+  - ¿Dónde tiene que estar creada una variable para que la vea el return?
+  - La línea que la crea va antes del for, no adentro.
+  - La primera línea de la función queda total := 0
+review:
+  success: Encontraste dónde vive una variable y la pusiste donde la necesitaban las dos partes.
+  pitfall: 'Crear otro total afuera, y dejar el de adentro, compila pero entrega 0: son dos variables distintas con el mismo nombre.'
+transfer: La variable dia también se crea en el for. ¿Podrías usarla en el return? Probalo y leé el mensaje.
+prediction:
+  question: Si creás una variable adentro de las llaves de un for, ¿dónde la podés usar?
+  options:
+    - En toda la función
+    - Sólo adentro de esas llaves
+    - Desde ahí hasta el final del programa
+  answer: 1
+  explanation: Vive entre las llaves donde se creó. Para usarla también después del for, hay que crearla antes.
+sources:
+  - title: Especificación de Go · Dónde vale un nombre
+    url: https://go.dev/ref/spec#Declarations_and_scope

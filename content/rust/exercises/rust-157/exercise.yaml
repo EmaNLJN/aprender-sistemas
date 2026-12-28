@@ -1,0 +1,43 @@
+title: El boleto con descuento
+intro: 'Ya tenés todas las piezas: una variable que junta un total, un for que repite y un if que decide. Una puede ir adentro de otra: en cada vuelta, el programa puede tomar un camino distinto.'
+why: 'El código inicial cobra lo mismo por todos los viajes. El número de la vuelta te dice cuántos viajes hubo antes: vale 0 en el primero, 1 en el segundo y 4 en el quinto.'
+objective: Los primeros 5 viajes del mes cuestan 100 pesos cada uno; desde el sexto, 80. Entregá cuánto se gastó en total.
+instructions:
+  - El for y el total ya están. Falta decidir cuánto se suma en cada vuelta.
+  - 'Poné un if adentro del for, con un camino para cada precio. Acá cada camino es un paso, sumar, y no un valor: termina con punto y coma.'
+  - Antes de ejecutar, pensá qué número de vuelta le toca al sexto viaje.
+tests:
+  - id: t1
+    label: Tres viajes
+    expression: boletos(3) == 300
+    why: Ninguno llega al descuento.
+    failure: 'Cada uno de los primeros viajes suma 100 una sola vez: la línea que ya estaba va adentro del if.'
+  - id: t2
+    label: Justo cinco
+    expression: boletos(5) == 500
+    why: El quinto todavía cuesta 100.
+    failure: El quinto viaje es la vuelta número 4. Revisá el límite, y que compares viaje, no viajes.
+  - id: t3
+    label: Siete viajes
+    expression: boletos(7) == 660
+    why: Cinco de 100 son 500, y dos de 80, 160.
+    failure: El sexto y el séptimo cuestan 80 cada uno, y los cinco primeros siguen en 100.
+hints:
+  - ¿Qué viajes cuestan 100? ¿Qué números de vuelta les tocan?
+  - Si contás desde 0, los primeros cinco son los menores que 5.
+  - Adentro del for va if viaje < 5 { total = total + 100; } else { total = total + 80; }
+review:
+  success: Combinaste una variable, una repetición y una decisión. Con esas tres piezas se arma la mayoría de los programas.
+  pitfall: 'El descuento vale desde el sexto viaje, no para todos: con siete viajes, los primeros cinco se siguen pagando 100.'
+transfer: Desde el viaje 11 el boleto cuesta 50. ¿Dónde agregás ese precio? Escribí también una prueba que lo compruebe.
+prediction:
+  question: En for v in 0..8 { … }, ¿cuántas vueltas cumplen v < 3?
+  options:
+    - '2'
+    - '3'
+    - '4'
+  answer: 1
+  explanation: Son las vueltas con v en 0, 1 y 2. Empezar en 0 hace que «menores que 3» sean tres.
+sources:
+  - title: The Rust Book · Control de flujo
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

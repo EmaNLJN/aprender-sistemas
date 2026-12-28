@@ -437,3 +437,15 @@ essentials:
       - go-150
       - go-151
       - go-152
+  - topicId: go-essentials-loops
+    topic: Repetir
+    minutes: 6
+    sources:
+      - title: A Tour of Go · for
+        url: https://go.dev/tour/flowcontrol/1
+    exercises:
+      - go-153
+      - go-154
+      - go-155
+      - go-156
+      - go-157

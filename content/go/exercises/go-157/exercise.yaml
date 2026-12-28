@@ -1,0 +1,43 @@
+title: Un viaje con sol
+intro: 'Ya tenés todas las piezas: una variable que cuenta, un for que repite y un if que decide. Una puede ir adentro de otra: en cada vuelta, el programa decide si esa hora cuenta o no.'
+why: 'El código inicial cuenta todas las horas del viaje. hora empieza en la de salida y avanza de a una hasta la de llegada, sin incluirla: un viaje de 5 a 9 pasa por las 5, las 6, las 7 y las 8.'
+objective: Hay sol en las horas que van de las 7 a las 18, las dos incluidas. Entregá cuántas horas de un viaje son con sol.
+instructions:
+  - El for y la cuenta ya están. Falta decidir qué horas se cuentan.
+  - Poné un if adentro del for, con las dos condiciones que tiene que cumplir hora.
+  - 'Si no hay sol, no pasa nada: ese if no necesita else.'
+tests:
+  - id: t1
+    label: Sale de noche
+    expression: HorasDeSol(5, 9) == 2
+    why: Las 5 y las 6 son de noche; las 7 y las 8, de día.
+    failure: De 5 a 9 sólo cuentan las 7 y las 8. La línea que suma va adentro del if, y cada hora tiene que cumplir las dos condiciones.
+  - id: t2
+    label: Llega de noche
+    expression: HorasDeSol(16, 22) == 3
+    why: Cuentan las 16, las 17 y las 18.
+    failure: 'La última hora con sol es la de las 18: revisá esa condición.'
+  - id: t3
+    label: Todo de noche
+    expression: HorasDeSol(20, 23) == 0
+    why: Ninguna hora cumple las dos condiciones.
+    failure: 'De noche no se cuenta ninguna hora: el total queda en 0.'
+hints:
+  - ¿Qué dos preguntas le harías a cada hora para saber si hay sol?
+  - Que sea 7 o más, y que sea menor que 19. Las dos tienen que cumplirse.
+  - Adentro del for va if hora >= 7 && hora < 19 { y, en sus llaves, cuenta = cuenta + 1
+review:
+  success: Combinaste una variable, una repetición y una decisión. Con esas tres piezas se arma la mayoría de los programas.
+  pitfall: En un if sin else, cuando la condición da false no pasa nada y el programa sigue con la vuelta siguiente.
+transfer: ¿Cómo contarías las horas de noche? Podés dar vuelta la condición, o usar el total de horas del viaje. ¿Cuál te parece más clara?
+prediction:
+  question: En for i := range 8 { … }, ¿cuántas vueltas cumplen i < 3?
+  options:
+    - '2'
+    - '3'
+    - '4'
+  answer: 1
+  explanation: Son las vueltas con i en 0, 1 y 2. Empezar en 0 hace que «menores que 3» sean tres.
+sources:
+  - title: A Tour of Go · Control de flujo
+    url: https://go.dev/tour/flowcontrol/1
