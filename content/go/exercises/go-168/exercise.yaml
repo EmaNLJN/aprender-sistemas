@@ -1,0 +1,43 @@
+title: 'La cinta de la caja'
+intro: 'En una cola, lo que llega primero sale primero: es la cinta del supermercado, y lo contrario de una pila. Empezamos por la versión más obvia. La caja cobra un producto, y todos los demás avanzan un lugar.'
+why: 'Acá el lugar 0 es el de adelante: ahí está lo que sigue. Cuando se cobra, lo que estaba en el lugar 1 pasa al 0, lo que estaba en el 2 pasa al 1, y así. El for de tres partes puede empezar donde quieras: for i := 3; i < 6; i++ pasa por el 3, el 4 y el 5.'
+objective: 'La lista guarda los productos de la cinta, de adelante hacia atrás. Entregá cómo queda la cinta después de cobrar el primero. Siempre hay al menos uno.'
+instructions:
+  - 'nueva ya está creada, y vacía.'
+  - 'Agregá, entre las dos líneas, un for que agregue a nueva, en orden, todos los productos que quedan.'
+  - 'Contá cuántos productos tuvieron que moverse para cobrar uno solo.'
+tests:
+  - id: t1
+    label: 'Tres productos'
+    expression: 'fmt.Sprint(AvanzarCinta([]string{"pan", "leche", "queso"})) == "[leche queso]"'
+    why: 'Se cobra el pan, y los otros dos avanzan.'
+    failure: 'Se va lo de adelante, y lo demás queda en el orden que tenía.'
+  - id: t2
+    label: 'Uno solo'
+    expression: 'fmt.Sprint(AvanzarCinta([]string{"arroz"})) == "[]"'
+    why: 'Se cobra el único que había, y la cinta queda vacía.'
+    failure: 'Con un solo producto no queda nada: el for no da ninguna vuelta.'
+  - id: t3
+    label: 'Productos repetidos'
+    expression: 'fmt.Sprint(AvanzarCinta([]string{"yerba", "yerba", "azúcar", "yerba"})) == "[yerba azúcar yerba]"'
+    why: 'Se cobra una sola yerba, aunque haya más.'
+    failure: 'Cuál se va depende del lugar, no del nombre.'
+hints:
+  - 'Dibujá la cinta con pan, leche y queso. ¿Qué lugares siguen ocupados cuando se va el pan?'
+  - 'El for recorre los lugares, pero no empieza en el 0.'
+  - 'El for empieza for i := 1; i < len(cinta); i++ {, y adentro va nueva = append(nueva, cinta[i])'
+review:
+  success: 'Eso es una cola: sale lo que llegó primero. En los libros se llama FIFO, por first in, first out: lo primero en entrar es lo primero en salir. Y mirá lo que costó: para cobrar un solo producto se movió toda la cinta.'
+  pitfall: 'cinta sigue entera: sólo la mirás. La que sale con un producto menos es nueva.'
+transfer: 'En una cinta de 1000 productos, cobrar el primero mueve 999, y el segundo, 998. ¿Cuántos movimientos hay hasta cobrar todo? ¿Está más cerca de 1000 o de 500000?'
+prediction:
+  question: 'En una cinta con 500 productos se cobra el primero. ¿Cuántos avanzan un lugar?'
+  options:
+    - '1'
+    - '499'
+    - '500'
+  answer: 1
+  explanation: 'Se mueven todos menos el que se fue.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

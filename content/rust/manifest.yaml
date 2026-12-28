@@ -462,3 +462,15 @@ essentials:
       - rust-165
       - rust-166
       - rust-167
+  - topicId: rust-essentials-diy-queues
+    topic: DIY · Colas
+    minutes: 8
+    sources:
+      - title: Documentación de Rust · VecDeque, la cola de Rust
+        url: https://doc.rust-lang.org/std/collections/struct.VecDeque.html
+    exercises:
+      - rust-168
+      - rust-169
+      - rust-170
+      - rust-171
+      - rust-172

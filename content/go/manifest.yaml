@@ -473,3 +473,15 @@ essentials:
       - go-165
       - go-166
       - go-167
+  - topicId: go-essentials-diy-queues
+    topic: DIY · Colas
+    minutes: 8
+    sources:
+      - title: Especificación de Go · Quedarse con una parte
+        url: https://go.dev/ref/spec#Slice_expressions
+    exercises:
+      - go-168
+      - go-169
+      - go-170
+      - go-171
+      - go-172

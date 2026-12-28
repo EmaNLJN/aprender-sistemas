@@ -1,0 +1,43 @@
+title: 'El cartel del banco'
+intro: 'En un banco nadie da un paso cuando llaman a alguien: todos siguen sentados, y lo que cambia es un cartel. Vas a hacer lo mismo. En vez de correr la lista entera, movés un solo número.'
+why: 'proximo guarda el lugar de quien sigue. Atender es mirar ese lugar y sumarle 1 a proximo. Quienes ya pasaron siguen en la lista, pero el cartel los dejó atrás.'
+objective: 'Cada turno es un número. Un 0 quiere decir que llaman a quien sigue; cualquier otro, que llegó una persona con ese ticket. Entregá los tickets de quienes pasaron, en orden. Nunca llaman si no hay nadie esperando.'
+instructions:
+  - 'fila guarda a quienes van llegando. proximo empieza en 0, el lugar de la primera persona. atendidos es lo que vas a entregar.'
+  - 'Reemplazá la línea de todo!(…) por un for que mire cada turno. Con un 0, agregá a atendidos a quien sigue, y avanzá el cartel. Si no, agregá a esa persona a fila.'
+  - 'Después de la llave que cierra el for, entregá atendidos.'
+tests:
+  - id: t1
+    label: 'Dos llamadas'
+    expression: 'pasan(&[31, 8, 0, 45, 0]) == [31, 8]'
+    why: 'El 31 llegó primero, y el 8, segundo. El 45 sigue esperando.'
+    failure: 'Quien sigue está en fila[proximo], y el cartel avanza uno en cada llamada.'
+  - id: t2
+    label: 'De a una'
+    expression: 'pasan(&[5, 0, 6, 0, 7, 0]) == [5, 6, 7]'
+    why: 'Cada persona llega y la llaman enseguida.'
+    failure: 'Un 0 no es una persona: es una llamada, y no va a la fila.'
+  - id: t3
+    label: 'Queda gente'
+    expression: 'pasan(&[1, 2, 3, 4, 0, 0, 0]) == [1, 2, 3]'
+    why: 'Tres llamadas para cuatro personas: el 4 se queda esperando.'
+    failure: 'Sólo se entrega a quienes llamaron, no a todos los que llegaron.'
+hints:
+  - 'Seguí a mano 31, 8 y 0: ¿qué hay en fila, y a qué lugar apunta el cartel antes y después de la llamada?'
+  - 'Adentro del for va un if con else. En un camino hay dos pasos; en el otro, uno.'
+  - 'Con un 0 van atendidos.push(fila[proximo]); y proximo = proximo + 1; y si no, fila.push(turnos[i]);'
+review:
+  success: 'Llamar a alguien cuesta ahora lo mismo con 3 personas que con 3 millones: mirar un lugar y mover el cartel. Nadie dio un paso.'
+  pitfall: 'El cartel guarda un lugar de la lista, no un ticket: dice dónde mirar, no qué hay ahí.'
+transfer: 'Los lugares de quienes ya pasaron quedan ocupados para siempre. ¿Cómo harías para volver a usarlos?'
+prediction:
+  question: 'Llegaron cuatro personas y llamaron dos veces. ¿Cuánto vale proximo?'
+  options:
+    - '1'
+    - '2'
+    - '4'
+  answer: 1
+  explanation: 'Empezó en 0 y avanzó una vez por cada llamada. En el lugar 2 está quien sigue: la tercera persona.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

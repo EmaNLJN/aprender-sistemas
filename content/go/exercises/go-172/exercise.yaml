@@ -1,0 +1,43 @@
+title: 'Dos canastos hacen una cola'
+intro: 'Un desafío clásico: armar una cola usando sólo pilas. Parece imposible, porque una pila da vuelta el orden. El truco es darlo vuelta dos veces. Vas a probarlo con dos canastos de ropa, donde sólo se puede poner y sacar por arriba.'
+why: 'La ropa sucia va al canasto entrada. Para lavar, se saca del canasto salida. Si salida está vacío, primero se muda todo: se saca de a una prenda de entrada y se pone en salida. Lo que estaba abajo de todo queda arriba, y abajo de todo estaba lo que llegó primero.'
+objective: 'Cada aviso es una prenda que llega, o la palabra lavar, que lava la que sigue. Entregá las prendas lavadas en el orden en que llegaron, usando los dos canastos. Nunca hay un lavar sin ropa esperando.'
+instructions:
+  - 'Llegar y lavar ya están resueltos. Falta la mudanza, donde está el comentario.'
+  - 'Si salida está vacío, y sólo en ese caso, mudá todo lo que hay en entrada, hasta que quede vacío.'
+  - 'Mudar una prenda son dos pasos: agregar a salida la que está arriba de entrada, y después sacarla de entrada.'
+tests:
+  - id: t1
+    label: 'Llega todo y después se lava'
+    expression: 'fmt.Sprint(Lavadas([]string{"remera", "toalla", "medias", "lavar", "lavar", "lavar"})) == "[remera toalla medias]"'
+    why: 'El primer lavar muda las tres, y la remera queda arriba.'
+    failure: 'La mudanza va de a una prenda, desde arriba de entrada y hasta vaciarlo: así, la que llegó primero queda arriba de salida.'
+  - id: t2
+    label: 'Llega algo en el medio'
+    expression: 'fmt.Sprint(Lavadas([]string{"camisa", "jean", "lavar", "buzo", "lavar", "lavar"})) == "[camisa jean buzo]"'
+    why: 'Cuando llega el buzo, el jean todavía espera en salida, y se lava antes.'
+    failure: 'Se muda sólo cuando salida está vacío, y después entrada tiene que quedar vacío. Si no, una prenda se lava antes de tiempo, o se lava dos veces.'
+  - id: t3
+    label: 'Varias mudanzas'
+    expression: 'fmt.Sprint(Lavadas([]string{"sábana", "lavar", "gorra", "short", "lavar", "pijama", "lavar"})) == "[sábana gorra short]"'
+    why: 'Hay dos mudanzas: una para la sábana, y otra para la gorra y el short.'
+    failure: 'Cada vez que salida se vacía, el próximo lavar tiene que volver a mudar.'
+hints:
+  - 'Poné tres cartas en una pila y pasalas de a una a otra pila. ¿Cuál quedó arriba?'
+  - 'Va un for adentro de un if: el if pregunta por salida, y el for, por entrada.'
+  - 'Adentro de if len(salida) == 0 { va for len(entrada) > 0 { con salida = append(salida, entrada[len(entrada)-1]) y entrada = entrada[:len(entrada)-1]'
+review:
+  success: 'Cada prenda llega una vez, se muda una vez y se lava una vez. Un lavar puede costar mucho y los siguientes, casi nada: es otra vez el costo amortizado, el de la caja de las figuritas.'
+  pitfall: 'Mudar en cada lavar, sin mirar si salida está vacío, pasa la primera prueba y mezcla el orden en la segunda.'
+transfer: '¿Se puede armar una pila usando dos colas? Uno de los dos pasos, poner o sacar, queda caro: ¿cuál elegirías?'
+prediction:
+  question: 'Llegan 1000 prendas, y después se lavan todas. ¿Cuántas veces, en total, pasa una prenda de un canasto al otro?'
+  options:
+    - '1000'
+    - '2000'
+    - '500000'
+  answer: 0
+  explanation: 'Cada prenda se muda una sola vez, aunque en el primer lavar se muden todas juntas.'
+sources:
+  - title: 'Especificación de Go · Quedarse con una parte'
+    url: https://go.dev/ref/spec#Slice_expressions

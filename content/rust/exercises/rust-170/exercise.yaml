@@ -1,0 +1,44 @@
+title: 'A alguien nunca lo llaman'
+kind: reparar
+intro: 'A veces llaman y no hay nadie esperando. No tendría que pasar nada. Pero después de una de esas llamadas, con esta función, a alguien no lo llaman nunca. Compila sin una sola queja.'
+why: 'proximo < fila.len() pregunta si queda alguien esperando. Cuando los dos son iguales, ya pasaron todos. Y acordate: lo que está adentro de un if se hace sólo si la condición da true; lo que está después de su llave, siempre.'
+objective: 'Un 0 es una llamada, y cualquier otro número, una persona que llega. Repará la función para que una llamada sin nadie esperando no cambie nada, y para que entregue a los atendidos en orden.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Seguí a mano los turnos 0, 5 y 0. ¿Cuánto vale proximo cuando llega el 5? ¿En qué lugar de fila queda el 5?'
+  - 'Mové una sola línea. No hace falta agregar ninguna.'
+tests:
+  - id: t1
+    label: 'Llaman antes de que llegue nadie'
+    expression: 'sin_saltear(&[0, 5, 0]) == [5]'
+    why: 'La primera llamada no encuentra a nadie. La segunda, al 5.'
+    failure: 'Anotá cuánto vale proximo después de cada turno, y en qué lugar quedó el 5.'
+  - id: t2
+    label: 'Una llamada de más en el medio'
+    expression: 'sin_saltear(&[3, 0, 0, 8, 0]) == [3, 8]'
+    why: 'La segunda llamada no encuentra a nadie, y el 8 pasa en la tercera.'
+    failure: 'La segunda llamada no tenía a quién atender. ¿Qué cambió igual?'
+  - id: t3
+    label: 'Llegan dos después'
+    expression: 'sin_saltear(&[4, 6, 0, 0, 0, 7, 9, 0]) == [4, 6, 7]'
+    why: 'El 7 llegó antes que el 9, así que pasa primero.'
+    failure: 'Si pasa el 9 en vez del 7, el cartel ya había dejado atrás el lugar del 7.'
+hints:
+  - 'Cuando no hay nadie esperando, ¿qué líneas se hacen igual?'
+  - 'Avanzar el cartel es parte de atender a alguien.'
+  - 'La línea proximo = proximo + 1; va adentro del if de más adentro, después de la que agrega a atendidos.'
+review:
+  success: 'Encontraste un error que aparece recién cuando la cola se vacía. Vacía y llena son los dos momentos en los que más se rompe una cola: probalos siempre.'
+  pitfall: 'Sacar el if de más adentro no lo arregla: sin nadie esperando, se pide un lugar que no existe y el programa se corta.'
+transfer: '¿Cómo entregarías cuántas llamadas no encontraron a nadie?'
+prediction:
+  question: 'La lista fila tiene 3 valores, y proximo vale 3. ¿Cuántas personas están esperando?'
+  options:
+    - 'Ninguna'
+    - '1'
+    - '3'
+  answer: 0
+  explanation: 'Los lugares son 0, 1 y 2, y el cartel ya pasó por los tres.'
+sources:
+  - title: 'The Rust Book · if y sus llaves'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

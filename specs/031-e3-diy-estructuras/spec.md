@@ -20,7 +20,7 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 | --- | --- | --- | --- |
 | DIY · Listas (`158` a `162`) | Un valor por su lugar, desde 0 | Recorrerla; un error que el compilador no ve; el mejor hasta ahora | Buscar uno por uno y contar cuánto costó |
 | DIY · Pilas (`163` a `167`) | Meter cada plato abajo y volver a poner todos | Apilar arriba; un error por reparar; cerrar en el orden contrario al de abrir | Agrandar la caja al doble, contando las copias |
-| DIY · Colas | Todos dan un paso cuando sale uno | Un cartel que dice quién sigue | Una cola con dos pilas, y su costo por persona |
+| DIY · Colas (`168` a `172`) | Todos dan un paso cuando sale uno | Un cartel que dice quién sigue; un error por reparar; la ronda | Una cola con dos pilas, y su costo por persona |
 | DIY · Hashing | El guardarropas sin números | Un cajón según el último dígito, y qué pasa si dos caen en el mismo | Mudarse a una tabla más grande y medir si el hash reparte bien |
 
 ## Caminos considerados
@@ -31,7 +31,7 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 
 ## En qué se aparta de E2
 
-- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
+- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Colas suma `to_vec` y el rango que no empieza en 0 en Rust, y `[n:]` en Go. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
 - **Rust presenta el `if` sin `else` como paso.** Hasta «Repetir» sólo lo usaba Go. «DIY · Listas» lo explica donde aparece.
 - **Un `reparar` puede compilar.** Si el error típico de la estructura no lo ve el compilador (pasarse por uno, o sumar el lugar en vez del valor), el inicial compila y falla sus pruebas, y la consigna enseña a seguir los valores a mano.
 - **El `pitfall` no cuenta la solución,** porque el laboratorio lo muestra antes de la primera ejecución.

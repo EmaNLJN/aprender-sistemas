@@ -1,0 +1,43 @@
+title: 'Los pedidos de la pizzería'
+intro: 'En la cocina de una pizzería los pedidos cuelgan de una soga, en orden. Cuando sale uno, nadie corre los demás: se mira el que sigue. Vas a hacer lo mismo. En vez de correr la lista entera, movés un solo número.'
+why: 'proximo guarda el lugar del pedido que sigue. Despacharlo es mirar ese lugar y sumarle 1 a proximo. Los que ya salieron siguen en la lista, pero proximo los dejó atrás.'
+objective: 'Cada aviso es el nombre de un pedido que entra, o la palabra sale, que despacha el que sigue. Entregá los pedidos despachados, en orden. Nunca hay un sale sin pedidos esperando.'
+instructions:
+  - 'pedidos guarda los que van entrando, y listos, los que ya salieron. El for ya está, pero despacha siempre el mismo pedido: el del lugar 0.'
+  - 'Creá proximo antes del for. Empieza en 0, que es el lugar del primer pedido.'
+  - 'Cuando sale uno, usá proximo para saber cuál, y después avanzalo.'
+tests:
+  - id: t1
+    label: 'Salen dos'
+    expression: 'fmt.Sprint(Despachar([]string{"muzza", "napo", "sale", "fugazza", "sale"})) == "[muzza napo]"'
+    why: 'La muzza entró primero, y la napo, segunda. La fugazza sigue esperando.'
+    failure: 'El que sigue está en pedidos[proximo]. proximo se crea una sola vez, antes del for, y avanza uno cada vez que sale un pedido.'
+  - id: t2
+    label: 'De a uno'
+    expression: 'fmt.Sprint(Despachar([]string{"jamón", "sale", "rúcula", "sale", "calabresa", "sale"})) == "[jamón rúcula calabresa]"'
+    why: 'Cada pedido entra y sale enseguida.'
+    failure: '"sale" no es un pedido: es la orden de despachar, y no va a la soga.'
+  - id: t3
+    label: 'Quedan pedidos'
+    expression: 'fmt.Sprint(Despachar([]string{"uno", "dos", "tres", "cuatro", "sale", "sale", "sale"})) == "[uno dos tres]"'
+    why: 'Tres salidas para cuatro pedidos: el cuarto se queda esperando.'
+    failure: 'Sólo se entregan los que salieron, no todos los que entraron.'
+hints:
+  - 'Seguí a mano muzza, napo y sale. ¿Qué lugar hay que mirar en la próxima salida?'
+  - 'Si proximo se crea adentro del for, empieza en 0 en cada vuelta. Tiene que estar afuera.'
+  - 'Con "sale" van listos = append(listos, pedidos[proximo]) y proximo = proximo + 1'
+review:
+  success: 'Despachar cuesta ahora lo mismo con 3 pedidos que con 3 millones: mirar un lugar y mover un número. Nada cambió de lugar.'
+  pitfall: 'proximo guarda un lugar de la lista, no un pedido: dice dónde mirar, no qué hay ahí.'
+transfer: 'Los lugares de los pedidos que ya salieron quedan ocupados para siempre. ¿Cómo harías para volver a usarlos?'
+prediction:
+  question: 'Entraron cuatro pedidos y salieron dos. ¿Cuánto vale proximo?'
+  options:
+    - '1'
+    - '2'
+    - '4'
+  answer: 1
+  explanation: 'Empezó en 0 y avanzó una vez por cada salida. En el lugar 2 está el que sigue: el tercero.'
+sources:
+  - title: 'Especificación de Go · Pedir un valor por su lugar'
+    url: https://go.dev/ref/spec#Index_expressions

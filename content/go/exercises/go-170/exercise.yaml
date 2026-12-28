@@ -1,0 +1,44 @@
+title: 'La impresora que repetía'
+kind: reparar
+intro: 'Mandás a imprimir la tapa y el índice, y salen dos tapas. Los trabajos entran bien en la cola, y algo pasa cuando salen. Compila sin una sola queja.'
+why: 'cola[:2] entrega los primeros 2 valores. Con el número del otro lado es al revés: cola[2:] entrega desde el lugar 2 hasta el final, y deja afuera los 2 primeros.'
+objective: 'Cada aviso es el nombre de un trabajo que entra, o la palabra imprimir, que saca el que sigue. Repará la función para que entregue los trabajos impresos en el orden en que llegaron. Nunca se imprime con la cola vacía.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Seguí a mano tapa, índice, imprimir e imprimir. Después de la primera impresión, ¿qué trabajo se fue de la cola? ¿Cuál tendría que haberse ido?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Dos trabajos'
+    expression: 'fmt.Sprint(Imprimir([]string{"tapa", "índice", "imprimir", "imprimir"})) == "[tapa índice]"'
+    why: 'Primero la tapa, que llegó antes, y después el índice.'
+    failure: 'Compará el trabajo que se imprime con el que se va de la cola.'
+  - id: t2
+    label: 'Queda uno esperando'
+    expression: 'fmt.Sprint(Imprimir([]string{"foto", "carta", "plano", "imprimir", "imprimir"})) == "[foto carta]"'
+    why: 'El plano llegó último, y sigue en la cola.'
+    failure: 'Después de imprimir la foto, ¿quedan en la cola todos los que esperaban, y en el mismo orden?'
+  - id: t3
+    label: 'Entran y salen'
+    expression: 'fmt.Sprint(Imprimir([]string{"acta", "imprimir", "mapa", "nota", "imprimir", "imprimir"})) == "[acta mapa nota]"'
+    why: 'Cada uno sale en el orden en que llegó.'
+    failure: 'Después de cada impresión, adelante tiene que quedar el que llegó después del que salió.'
+hints:
+  - '¿De qué lado de la cola está el próximo en salir? ¿Y de qué lado está sacando la función?'
+  - 'Hay que quedarse con todos menos el primero: desde un lugar, hasta el final.'
+  - 'La línea queda cola = cola[1:]'
+review:
+  success: 'Reparaste una cola que entraba por un lado y salía por el mismo. Y sin mover a nadie: con cola[1:], Go sólo cambia dónde empieza la lista. Es el número proximo de la pizzería, ya hecho.'
+  pitfall: 'Imprimir el último en vez del primero también evita la copia repetida, pero sale antes lo que llegó después: eso es una pila.'
+transfer: '¿Cómo harías para que un trabajo urgente pase adelante de todos? ¿Cuánto costaría?'
+prediction:
+  question: 'letras tiene a, b, c, d y e. ¿Qué entrega letras[3:]?'
+  options:
+    - 'a, b y c'
+    - 'd y e'
+    - 'c, d y e'
+  answer: 1
+  explanation: 'Empieza en el lugar 3, que es d, y sigue hasta el final.'
+sources:
+  - title: 'Especificación de Go · Quedarse con una parte'
+    url: https://go.dev/ref/spec#Slice_expressions

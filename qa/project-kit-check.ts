@@ -568,7 +568,7 @@ check('Load the actual workshop catalog and the production lab registry', () => 
   const workshops = domains.flat();
   if (!partial) {
     assert.equal(workshops.length, 25);
-    assert.equal(exercises.length, 334);
+    assert.equal(exercises.length, 344);
   }
   real = { kit, workshops, exercises };
   report.workshops = workshops.length;
