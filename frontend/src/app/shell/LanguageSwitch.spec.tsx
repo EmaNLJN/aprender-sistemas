@@ -7,7 +7,7 @@ describe('the language switch', () => {
     const { container } = render(<LanguageSwitch active="rust" onChoose={() => undefined} />);
 
     expect(container.innerHTML).toBe(
-      '<div class="language-switch" role="group" aria-label="Lenguaje del recorrido"><button data-language="rust" aria-pressed="true">Rust <span class="recommended-dot" aria-hidden="true"></span></button><button data-language="go" aria-pressed="false">Go</button></div>',
+      '<div class="language-switch" role="group" aria-label="Lenguaje del recorrido"><button data-language="rust" aria-pressed="true">Rust</button><button data-language="go" aria-pressed="false">Go</button></div>',
     );
   });
 

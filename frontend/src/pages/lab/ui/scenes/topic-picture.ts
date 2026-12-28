@@ -1,0 +1,174 @@
+import { worldSceneFor } from '../../../../entities/campaign';
+import type { Point, Scene } from '../../../../shared/ui/miniature';
+import * as blocks from './building-blocks';
+import * as steps from './first-steps';
+import * as machines from './machines';
+import * as structures from './structures';
+
+export type Sky = 'rose' | 'blue' | 'sun' | 'lilac' | 'mint' | 'night';
+
+// Every picture is drawn for the same window: 600 by 450.
+export interface TopicPicture {
+  readonly scene: Scene;
+  readonly origin: Point;
+  readonly unit: number;
+  readonly sky: Sky;
+}
+
+export const TOPIC_WINDOW = '0 0 600 450';
+
+const picture = (scene: Scene, sky: Sky, origin: Point = [285, 215], unit = 40): TopicPicture => ({
+  scene,
+  origin,
+  unit,
+  sky,
+});
+
+const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
+const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
+const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
+const HASHING = picture(structures.hashing, 'lilac', [255, 255], 38);
+const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
+
+const BOOK = picture(steps.openBook, 'sun', [290, 170], 42);
+const PEDESTALS = picture(steps.pedestals, 'blue');
+const DOORS = picture(steps.twoDoors, 'rose');
+const CAROUSEL = picture(steps.carousel, 'lilac', [285, 225], 38);
+const CHESTS = picture(steps.chests, 'mint');
+const FACTORY = picture(steps.factory, 'rose', [285, 225], 38);
+const LETTERS = picture(steps.letterBlocks, 'sun', [285, 210], 40);
+
+const HOUSE = picture(blocks.houseAndKey, 'blue');
+const ROOMS = picture(blocks.dollHouse, 'lilac', [285, 215], 38);
+const BRIDGE = picture(blocks.brokenBridge, 'blue', [215, 180], 36);
+const WAREHOUSE = picture(blocks.warehouse, 'mint', [285, 240], 36);
+const CONVEYOR = picture(blocks.conveyor, 'rose', [205, 165], 36);
+const MOULD = picture(blocks.sameMould, 'sun', [285, 215], 38);
+const LANES = picture(blocks.lanes, 'mint', [240, 180], 34);
+const LINKED = picture(blocks.linkedTowers, 'sun', [220, 200], 36);
+const VILLAGE = picture(blocks.village, 'rose', [295, 160], 36);
+const CLOCK = picture(blocks.clockTower, 'blue', [300, 295], 38);
+const VAULT = picture(blocks.vault, 'night', [285, 215], 38);
+
+const ABACUS = picture(machines.abacus, 'mint', [285, 225], 38);
+const COLUMNS = picture(machines.growingColumns, 'blue', [225, 200], 36);
+const GATE = picture(machines.sortingGate, 'lilac', [250, 170], 34);
+const LEDGER = picture(machines.ledger, 'sun', [285, 195], 40);
+const ANTENNA = picture(machines.antenna, 'lilac', [300, 255], 40);
+const ISLETS = picture(machines.archipelago, 'blue', [300, 165], 38);
+const BOARD = picture(machines.board, 'rose', [300, 140], 42);
+const BEACON = picture(machines.beacon, 'night', [240, 225], 38);
+const PARKING = picture(machines.parkingLot, 'mint', [260, 140], 38);
+const COMPUTER = picture(machines.computer, 'lilac');
+
+// The missions of the campaign happen in its worlds.
+const world = (index: number, sky: Sky): TopicPicture => {
+  const { scene, origin, unit } = worldSceneFor(index);
+  return picture(scene, sky, origin, unit);
+};
+const STATION = world(0, 'rose');
+const HARBOUR = world(1, 'lilac');
+const ARCHIVE = world(2, 'mint');
+const CORE = world(3, 'night');
+
+const PLAY = {
+  'play-transforms': MOULD,
+  'play-raster': BOARD,
+  'play-raycast': BEACON,
+  'play-pathfinding': ISLETS,
+  'play-physics': BEACON,
+  'play-life': BOARD,
+  'play-algebra': ABACUS,
+  'play-minimax': BOARD,
+};
+
+// The same idea has the same building in both languages: these ids follow the name of the language.
+const SHARED = {
+  'essentials-reading': BOOK,
+  'essentials-values': PEDESTALS,
+  'essentials-decisions': DOORS,
+  'essentials-loops': CAROUSEL,
+  'essentials-diy-lists': LISTS,
+  'essentials-diy-stacks': STACKS,
+  'essentials-diy-queues': QUEUES,
+  'essentials-diy-hashing': HASHING,
+  'essentials-diy-binary-tree': TREE,
+  'systems-cache': HASHING,
+  'systems-heap': PARKING,
+  'systems-mmu': VILLAGE,
+  'systems-tlb': HOUSE,
+  'systems-vm': COMPUTER,
+  'systems-stack': STACKS,
+  'systems-scheduler': LANES,
+  'systems-interrupts': CLOCK,
+  'systems-wal': LEDGER,
+  'systems-lsm': WAREHOUSE,
+  'systems-quorum': ISLETS,
+  'systems-clocks': CLOCK,
+  'systems-network': ANTENNA,
+  'systems-backpressure': CONVEYOR,
+  'systems-balancing': GATE,
+  'systems-sharding': CAROUSEL,
+  'systems-pc': COMPUTER,
+};
+
+const RUST = {
+  'rust-basics': CHESTS,
+  'rust-control': FACTORY,
+  'rust-ownership': HOUSE,
+  'rust-text': LETTERS,
+  'rust-models': ROOMS,
+  'rust-errors': BRIDGE,
+  'rust-collections': WAREHOUSE,
+  'rust-iterators': CONVEYOR,
+  'rust-generics': MOULD,
+  'rust-systems': LANES,
+  'rust-pointers': LINKED,
+  'rust-advanced-traits': GATE,
+  'rust-modules': VILLAGE,
+  'rust-async': CLOCK,
+  'rust-contracts': VAULT,
+  'rust-rule-puzzles': ABACUS,
+  'rust-text-puzzles': LETTERS,
+  'rust-sequence-puzzles': COLUMNS,
+  'rust-parsing-puzzles': GATE,
+  'rust-system-puzzles': LEDGER,
+  'rust-quest-robot': STATION,
+  'rust-quest-signal': HARBOUR,
+  'rust-quest-routes': ARCHIVE,
+  'rust-quest-machine': CORE,
+};
+
+const GO = {
+  'go-basics': CHESTS,
+  'go-flow': FACTORY,
+  'go-slices': PARKING,
+  'go-collections': WAREHOUSE,
+  'go-structs': ROOMS,
+  'go-errors': BRIDGE,
+  'go-interfaces': GATE,
+  'go-defer': HOUSE,
+  'go-concurrency': LANES,
+  'go-project': LEDGER,
+  'go-generics': MOULD,
+  'go-pointers': LINKED,
+  'go-coordination': CLOCK,
+  'go-io': ANTENNA,
+  'go-tooling': VILLAGE,
+  'go-numeric-puzzles': ABACUS,
+  'go-text-puzzles': LETTERS,
+  'go-data-puzzles': COLUMNS,
+  'go-state-machines': GATE,
+  'go-streaming': CONVEYOR,
+  'go-rover-quests': STATION,
+  'go-packet-quests': HARBOUR,
+  'go-graph-quests': ARCHIVE,
+  'go-resilience-quests': CORE,
+};
+
+const PICTURES: Readonly<Record<string, TopicPicture>> = { ...PLAY, ...SHARED, ...RUST, ...GO };
+
+// A topic without a building of its own gets the vault: it is closed until someone draws it.
+export function topicPicture(topicId: string): TopicPicture {
+  return PICTURES[topicId] ?? PICTURES[topicId.replace(/^(rust|go)-/, '')] ?? VAULT;
+}

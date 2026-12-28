@@ -79,13 +79,13 @@ test.describe('the lab explorers', () => {
   }) => {
     await shell.goto(urls.exercise('rust-46', 'learn'));
 
-    await lab.explorerButton('Paso del productor →').click();
+    await lab.explorerButton('Paso del productor').click();
 
     await expect(lab.labExplorerStatus()).toHaveText(
       'El productor espera: sin buffer no puede completar el envío hasta que aparezca una recepción.0 mensajes entregados.',
     );
-    await expect(lab.explorerButton('Paso del productor →')).toBeDisabled();
-    await expect(lab.explorerButton('Paso del consumidor →')).toBeFocused();
+    await expect(lab.explorerButton('Paso del productor')).toBeDisabled();
+    await expect(lab.explorerButton('Paso del consumidor')).toBeFocused();
   });
 
   test('generic (rust-36): a struct without derives does not meet the contract', async ({
@@ -165,18 +165,18 @@ test.describe('the lab explorers', () => {
   }) => {
     await shell.goto(urls.exercise('rust-01', 'learn'));
 
-    await lab.explorerButton('Siguiente paso →').click();
-    await expect(lab.labExplorer().locator('.flow-step.active')).toHaveText(
+    await lab.explorerButton('Siguiente paso').click();
+    await expect(lab.labExplorer().locator('.exercise-flow-step.active')).toHaveText(
       '02DecisiónRust distingue las expresiones, que producen un valor, de las sentencias. El compilador comprueba que el valor final coincida con el tipo de retorno: esa verificación detecta muchos olvidos antes de ejecutar.',
     );
-    await expect(lab.explorerButton('Siguiente paso →')).toBeFocused();
+    await expect(lab.explorerButton('Siguiente paso')).toBeFocused();
 
-    await lab.explorerButton('Siguiente paso →').click();
+    await lab.explorerButton('Siguiente paso').click();
 
-    await expect(lab.labExplorer().locator('.flow-step.active')).toHaveText(
+    await expect(lab.labExplorer().locator('.exercise-flow-step.active')).toHaveText(
       '03ResultadoLa salida depende del argumento.',
     );
-    await expect(lab.explorerButton('Volver al inicio ↺')).toBeFocused();
+    await expect(lab.explorerButton('Volver al inicio')).toBeFocused();
   });
 
   test('opening another exercise restarts the explorer; changing the phase keeps it', async ({
@@ -184,7 +184,7 @@ test.describe('the lab explorers', () => {
     lab,
   }) => {
     await shell.goto(urls.exercise('rust-46', 'learn'));
-    await lab.explorerButton('Paso del productor →').click();
+    await lab.explorerButton('Paso del productor').click();
 
     await lab.tab('code').click();
     await lab.tab('learn').click();
@@ -208,7 +208,7 @@ test.describe('the lab explorers', () => {
     await shell.goto(urls.view('laboratorio'));
     await lab.searchBox().fill('Un trabajo que viaja a otro thread');
     await lab.exerciseNode('Un trabajo que viaja a otro thread').click();
-    await lab.explorerButton('Paso del productor →').click();
+    await lab.explorerButton('Paso del productor').click();
 
     await shell.openFromMenu('atlas');
     await page.goBack();

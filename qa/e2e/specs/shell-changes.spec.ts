@@ -36,20 +36,16 @@ test('the page says it is opening until its script arrives', async ({ shell, pag
   await expect(page.getByText(OPENING)).toHaveCount(0);
 });
 
-test('the menu shows no counts while the content loads and shows them with it', async ({
-  shell,
-  page,
-}) => {
+test('the menu is complete while the content loads', async ({ shell, page }) => {
   const release = await holdContent(page);
   await page.goto(urls.view('recorrido'));
   await expect(shell.main.getByText(CONTENT_LOADING)).toBeVisible();
-  await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña');
-  await expect(shell.menuLink('biblioteca')).toHaveAccessibleName('Biblioteca');
+
+  await expect(shell.menuLink('campana')).toBeVisible();
+  await expect(shell.menuLink('biblioteca')).toBeVisible();
 
   release();
-
-  await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña 4');
-  await expect(shell.menuLink('biblioteca')).toHaveAccessibleName('Biblioteca 15');
+  await expect(shell.heading('recorrido')).toBeVisible();
 });
 
 test('the skip link works while the content loads and keeps the address', async ({

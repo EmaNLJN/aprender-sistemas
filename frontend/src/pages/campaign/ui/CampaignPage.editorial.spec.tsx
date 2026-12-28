@@ -16,6 +16,12 @@ interface EditorialPhrase {
 
 const EDITORIAL_PHRASES: EditorialPhrase[] = [
   {
+    phrase: 'Cuatro mundos',
+    pattern: /^Cuatro mundos$/,
+    word: 'cuatro',
+    file: 'ui/CampaignOverview.tsx',
+  },
+  {
     phrase: 'Seis misiones para conectar las piezas.',
     pattern: /Seis misiones para conectar las piezas\./,
     word: 'seis',
@@ -92,7 +98,7 @@ describe('CampaignPage editorial numbers', () => {
     );
     expect(announced, `La frase «${FINAL_NOTICE.phrase}» ya no está en la página`).toBe(true);
 
-    for (const { phrase, word, file } of EDITORIAL_PHRASES)
+    for (const { phrase, word, file } of EDITORIAL_PHRASES.filter((item) => item.word === 'seis'))
       for (const language of ['rust', 'go'] as const)
         for (const world of curriculum.campaign[language])
           expect(

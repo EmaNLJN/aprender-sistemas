@@ -125,7 +125,11 @@ test.describe('the administration route for an admin', () => {
     await expect(page).toHaveURL(ADDRESS);
   });
 
-  test('keeps what was typed when the language of the route changes', async ({ admin, shell }) => {
+  test('keeps what was typed when the language of the route changes', async ({
+    admin,
+    shell,
+    page,
+  }) => {
     await shell.goto(ADDRESS);
     const search = admin.field('Buscar por nombre o email');
     await search.fill('ana');
@@ -133,7 +137,7 @@ test.describe('the administration route for an admin', () => {
     await shell.switchLanguage('go');
 
     await expect(shell.languageButton('go')).toHaveAttribute('aria-pressed', 'true');
-    await expect(shell.sidebarText('GO')).toBeVisible();
+    await expect(page.locator('#progress-language')).toHaveText('Tu recorrido de Go');
     await expect(search).toHaveValue('ana');
   });
 

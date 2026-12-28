@@ -9,130 +9,7 @@ import { urls } from '../lib/urls';
 // stops matching.
 const HEIGHT = 900;
 
-test.describe('R1 · .lab-nav-count (lab.css)', () => {
-  test('the counter of the menu entry', async ({ shell, page }) => {
-    await shell.goto(urls.view('recorrido'));
-    expect(
-      await computedStyle(page.locator('.lab-nav-count'), [
-        'background-color',
-        'color',
-        'border-radius',
-        'padding',
-        'opacity',
-      ]),
-    ).toEqual({
-      'background-color': 'rgb(172, 72, 41)',
-      color: 'rgb(255, 249, 239)',
-      'border-radius': '9px',
-      padding: '1px 6px',
-      opacity: '1',
-    });
-  });
-
-  test('the counter of the current entry', async ({ shell, page }) => {
-    await shell.goto(urls.view('laboratorio'));
-    expect(
-      await computedStyle(page.locator('.lab-nav-count'), ['background-color', 'color']),
-    ).toEqual({
-      'background-color': 'rgb(212, 162, 128)',
-      color: 'rgb(34, 43, 35)',
-    });
-  });
-});
-
-test.describe('R2 · .navigation (lab.css, at 850 px and at 590 px)', () => {
-  const rows: {
-    width: number;
-    navigation: Record<string, string>;
-    link: Record<string, string>;
-    count: string;
-    symbol: string;
-  }[] = [
-    {
-      width: 981,
-      navigation: { display: 'flex', 'flex-direction': 'column', gap: '8px' },
-      link: { 'font-size': '13px', padding: '11px 10px', gap: '12px', 'min-height': 'auto' },
-      count: 'block',
-      symbol: '20px',
-    },
-    {
-      width: 850,
-      navigation: { display: 'flex', 'flex-direction': 'row', gap: '3px' },
-      link: { 'font-size': '10px', padding: '8px', gap: '6px', 'min-height': 'auto' },
-      count: 'none',
-      symbol: '16px',
-    },
-    {
-      width: 650,
-      navigation: { display: 'flex', 'flex-direction': 'row', gap: '3px' },
-      link: { 'font-size': '10px', padding: '8px', gap: '6px', 'min-height': 'auto' },
-      count: 'none',
-      symbol: '16px',
-    },
-    {
-      width: 590,
-      navigation: { display: 'grid', 'flex-direction': 'row', gap: '3px' },
-      link: { 'font-size': '10px', padding: '8px 5px', gap: '5px', 'min-height': '40px' },
-      count: 'none',
-      symbol: '14px',
-    },
-  ];
-  for (const row of rows) {
-    test(`at ${row.width} px`, async ({ shell, page }) => {
-      await page.setViewportSize({ width: row.width, height: HEIGHT });
-      await shell.goto(urls.view('laboratorio'));
-
-      expect(await computedStyle(page.locator('.navigation'), Object.keys(row.navigation))).toEqual(
-        row.navigation,
-      );
-      expect(await computedStyle(page.locator('.navigation a'), Object.keys(row.link))).toEqual(
-        row.link,
-      );
-      expect(await computedStyle(page.locator('.navigation .nav-count'), ['display'])).toEqual({
-        display: row.count,
-      });
-      expect(await computedStyle(page.locator('.navigation .nav-symbol'), ['font-size'])).toEqual({
-        'font-size': row.symbol,
-      });
-      if (row.width === 590) {
-        const columns = await computedStyle(page.locator('.navigation'), ['grid-template-columns']);
-        expect(columns['grid-template-columns'].split(' ')).toHaveLength(3);
-      }
-    });
-  }
-});
-
-test.describe('R3 · .sidebar and .sidebar-bottom (lab.css, from 981 px)', () => {
-  test('at 981 px', async ({ shell, page }) => {
-    await page.setViewportSize({ width: 981, height: HEIGHT });
-    await shell.goto(urls.view('recorrido'));
-
-    expect(await computedStyle(page.locator('.sidebar'), ['overflow-y', 'min-height'])).toEqual({
-      'overflow-y': 'auto',
-      'min-height': '0px',
-    });
-    expect(await computedStyle(page.locator('.navigation'), ['flex-shrink'])).toEqual({
-      'flex-shrink': '0',
-    });
-    expect(
-      await computedStyle(page.locator('.sidebar-bottom'), ['padding-top', 'display']),
-    ).toEqual({ 'padding-top': '30px', display: 'block' });
-  });
-
-  test('at 850 px the rules no longer apply', async ({ shell, page }) => {
-    await page.setViewportSize({ width: 850, height: HEIGHT });
-    await shell.goto(urls.view('recorrido'));
-
-    expect(await computedStyle(page.locator('.sidebar'), ['overflow-y'])).toEqual({
-      'overflow-y': 'visible',
-    });
-    expect(
-      await computedStyle(page.locator('.sidebar-bottom'), ['padding-top', 'display']),
-    ).toEqual({ 'padding-top': '42px', display: 'none' });
-  });
-});
-
-test.describe('R4 · touch-action (lab.css, global)', () => {
+test.describe('R4 · touch-action (styles.css, global)', () => {
   test('buttons, links, inputs, selects and summaries', async ({ shell, page }) => {
     await shell.goto(urls.view('biblioteca'));
     const touch = ['touch-action'];
@@ -149,7 +26,7 @@ test.describe('R4 · touch-action (lab.css, global)', () => {
   });
 });
 
-test.describe('R5 · .sr-only (lab.css)', () => {
+test.describe('R5 · .sr-only (styles.css)', () => {
   test('hides its text from the eye and keeps it for the reader', async ({ shell, page }) => {
     await shell.goto(urls.view('biblioteca'));
 
@@ -179,48 +56,37 @@ test.describe('R5 · .sr-only (lab.css)', () => {
   });
 });
 
-test.describe('R6 · .quest-banner (campaign.css)', () => {
-  const rows: [number, string, string][] = [
-    [981, 'flex', '0px'],
-    [650, 'block', '14px'],
-  ];
-  for (const [width, display, buttonMargin] of rows) {
+test.describe('R6 · .lab-map-campaign (lab-map.css)', () => {
+  for (const width of [981, 650]) {
     test(`in the lab map at ${width} px`, async ({ shell, page }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await shell.goto(urls.view('laboratorio'));
 
       expect(
-        await computedStyle(page.locator('.quest-banner'), [
+        await computedStyle(page.locator('.lab-map-campaign'), [
           'display',
+          'flex-wrap',
           'justify-content',
           'align-items',
-          'gap',
           'padding',
           'border-radius',
-          'margin',
+          'background-color',
         ]),
       ).toEqual({
-        display,
+        display: 'flex',
+        'flex-wrap': 'wrap',
         'justify-content': 'space-between',
         'align-items': 'center',
-        gap: '20px',
-        padding: '20px 24px',
-        'border-radius': '6px',
-        margin: '25px 0px',
+        padding: '24px 30px',
+        'border-radius': '26px',
+        'background-color': 'rgb(255, 241, 196)',
       });
-      expect(
-        await computedStyle(page.locator('.quest-banner .button'), ['flex-shrink', 'margin-top']),
-      ).toEqual({ 'flex-shrink': '0', 'margin-top': buttonMargin });
     });
   }
 });
 
-test.describe('R7 · .quest-lab-context (campaign.css)', () => {
-  const rows: [number, string, string, string][] = [
-    [981, '13px', '10px', '18px'],
-    [650, '8px', '9px', '16.2px'],
-  ];
-  for (const [width, gap, fontSize, lineHeight] of rows) {
+test.describe('R7 · .quest-lab-context (exercise.css)', () => {
+  for (const width of [981, 650]) {
     test(`in a campaign mission at ${width} px`, async ({ shell, page }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await shell.goto(urls.campaignMission('rust-world-1', 'rust-02'));
@@ -241,114 +107,68 @@ test.describe('R7 · .quest-lab-context (campaign.css)', () => {
       ).toEqual({
         display: 'flex',
         'flex-wrap': 'wrap',
-        gap,
+        gap: '8px 16px',
         'justify-content': 'space-between',
-        padding: '14px 17px',
-        'border-radius': '5px',
-        margin: '0px 0px 20px',
-        'font-size': fontSize,
-        'line-height': lineHeight,
-        'background-color': 'rgb(232, 236, 223)',
+        padding: '10px 20px',
+        'border-radius': '20px',
+        margin: '0px 0px 18px',
+        'font-size': '15px',
+        'line-height': '22.5px',
+        'background-color': 'rgb(243, 240, 250)',
       });
       expect(
         await computedStyle(page.locator('.quest-lab-context a'), ['color', 'font-weight']),
-      ).toEqual({ color: 'rgb(172, 72, 41)', 'font-weight': '600' });
+      ).toEqual({ color: 'rgb(43, 37, 80)', 'font-weight': '700' });
     });
   }
 });
 
-test.describe('R8 · .navigation a:last-child (campaign.css, at 650 px; lab.css, at 590 px)', () => {
-  // Dead CSS, found by F1: both copies of the rule say `grid-column: auto`, the initial value, and no
-  // rule gives the menu links another column. Deleting them changes nothing the student sees, and
-  // this test cannot notice it. It fails only if the winning copy (campaign.css, which loads after
-  // lab.css) gets another value.
-  for (const width of [650, 590]) {
-    test(`at ${width} px the last link keeps its automatic column`, async ({ shell, page }) => {
-      await page.setViewportSize({ width, height: HEIGHT });
-      await shell.goto(urls.view('recorrido'));
-
-      expect(
-        await computedStyle(page.locator('.navigation a:last-child'), [
-          'grid-column-start',
-          'grid-column-end',
-        ]),
-      ).toEqual({
-        'grid-column-start': 'auto',
-        'grid-column-end': 'auto',
-      });
-    });
-  }
-});
-
-test.describe('R9 · .lab-empty (lab.css, used by Systems)', () => {
+test.describe('R9 · .sys-empty (systems.css)', () => {
   test('the empty state of the catalog', async ({ shell, systems, page }) => {
     await shell.goto(urls.workshop('rust'));
     await systems.search().fill('zzzz');
     await expect(systems.emptyCatalog()).toBeVisible();
 
     expect(
-      await computedStyle(page.locator('.lab-empty'), [
-        'grid-column-start',
-        'grid-column-end',
+      await computedStyle(page.locator('.sys-empty'), [
         'text-align',
         'padding',
         'border-top-style',
-        'border-top-width',
         'border-top-left-radius',
       ]),
     ).toEqual({
-      'grid-column-start': '1',
-      'grid-column-end': '-1',
       'text-align': 'center',
-      padding: '40px',
-      'border-top-style': 'dashed',
-      'border-top-width': '1px',
-      'border-top-left-radius': '5px',
+      padding: '40px 24px',
+      'border-top-style': 'none',
+      'border-top-left-radius': '26px',
     });
-    expect(await computedStyle(page.locator('.lab-empty h2'), ['font-size'])).toEqual({
-      'font-size': '23px',
+    expect(await computedStyle(page.locator('.sys-empty h2'), ['font-size'])).toEqual({
+      'font-size': '22px',
     });
-    expect(await computedStyle(page.locator('.lab-empty p'), ['font-size'])).toEqual({
-      'font-size': '12px',
+    expect(await computedStyle(page.locator('.sys-empty p'), ['font-size'])).toEqual({
+      'font-size': '17px',
     });
   });
 });
 
-test.describe('R10 · .quest-direct-lock (campaign.css, drawn inside the lab)', () => {
-  // legacy-map.md §7 leaves this rule out: campaign.css styles it and the lab draws it. Deleting
-  // campaign.css (F6) before the lab drops the lock bridge (F7) would unstyle it without any notice.
+test.describe('R10 · .lab-map-lock (lab-map.css)', () => {
   test('the lock of a mission that is not open yet', async ({ shell, lab, page }) => {
     await shell.goto(urls.campaignMission('rust-world-1', 'rust-103'));
     await expect(lab.campaignLockHeading()).toBeVisible();
 
+    expect(await computedStyle(page.locator('.lab-map-lock h1'), ['font-weight'])).toEqual({
+      'font-weight': '800',
+    });
     expect(
-      await computedStyle(page.locator('.quest-direct-lock h1'), [
-        'font-size',
-        'letter-spacing',
-        'line-height',
-      ]),
-    ).toEqual({ 'font-size': '40px', 'letter-spacing': '-1.4px', 'line-height': '44px' });
-    expect(
-      await computedStyle(page.locator('.quest-direct-lock h1 em'), [
-        'font-family',
-        'font-weight',
-        'color',
+      await computedStyle(page.locator('.lab-map-lock ul'), [
+        'margin',
+        'border-radius',
+        'background-color',
       ]),
     ).toEqual({
-      'font-family': 'Georgia, "Times New Roman", serif',
-      'font-weight': '400',
-      color: 'rgb(172, 72, 41)',
-    });
-    for (const text of ['p', 'li']) {
-      expect(
-        await computedStyle(page.locator(`.quest-direct-lock ${text}`), [
-          'font-size',
-          'line-height',
-        ]),
-      ).toEqual({ 'font-size': '13px', 'line-height': '24.7px' });
-    }
-    expect(await computedStyle(page.locator('.quest-direct-lock ul'), ['margin'])).toEqual({
-      margin: '25px 0px',
+      margin: '24px 0px',
+      'border-radius': '26px',
+      'background-color': 'rgb(231, 221, 251)',
     });
   });
 });
@@ -397,7 +217,7 @@ test.describe('reduced motion (styles.css)', () => {
   });
 });
 
-test.describe('reduced motion and the run indicator (lab.css)', () => {
+test.describe('reduced motion and the run indicator (exercise.css)', () => {
   const rows: ['reduce' | 'no-preference', string][] = [
     ['reduce', 'none'],
     ['no-preference', 'lab-spin'],

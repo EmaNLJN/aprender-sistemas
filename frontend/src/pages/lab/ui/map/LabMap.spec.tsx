@@ -42,7 +42,7 @@ const catalog = [
   },
 ] as unknown as Exercise[];
 
-const Harness = () => {
+const Harness = ({ onOpen = vi.fn() }: { onOpen?: (id: string) => void }) => {
   const [session, setSession] = useState<LabSession>(() => createLabSession());
   return (
     <LabMap
@@ -52,7 +52,7 @@ const Harness = () => {
       selectedId={null}
       notify={vi.fn()}
       onSessionChange={(change) => setSession(change)}
-      onOpen={vi.fn()}
+      onOpen={onOpen}
     />
   );
 };
@@ -77,7 +77,7 @@ describe('LabMap', () => {
 
     expect(
       screen.getByText(
-        'El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de cerrar.',
+        'El guardado local no está disponible. Exportá tu progreso desde Método antes de cerrar.',
       ),
     ).toBeInTheDocument();
   });
@@ -89,8 +89,28 @@ describe('LabMap', () => {
 
     expect(
       screen.getByText(
-        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método y notas para conservar lo que sigue.',
+        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método para conservar lo que sigue.',
       ),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a stable title and opens the challenge of today from the hero', async () => {
+    const onOpen = vi.fn();
+    render(<Harness onOpen={onOpen} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Aprendé tocando');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar al laboratorio' }));
+
+    expect(onOpen).toHaveBeenCalledWith('rust-01');
+  });
+
+  it('titles the topics with what the chosen level offers', async () => {
+    render(<Harness />);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Inicial/ }));
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Entendé las piezas' }),
     ).toBeInTheDocument();
   });
 });

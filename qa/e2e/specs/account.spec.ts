@@ -25,13 +25,13 @@ test.describe('«Tu cuenta»', () => {
     page,
   }) => {
     await shell.goto(urls.view('biblioteca'));
-    const entryAfterSidebar = await page.evaluate(() => {
-      const sidebar = document.querySelector('.sidebar');
+    const entryAfterMenu = await page.evaluate(() => {
+      const menu = document.querySelector('.navigation');
       const entry = document.getElementById('account-entry');
-      if (sidebar === null || entry === null) return false;
-      return (sidebar.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      if (menu === null || entry === null) return false;
+      return (menu.compareDocumentPosition(entry) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     });
-    expect(entryAfterSidebar).toBe(true);
+    expect(entryAfterMenu).toBe(true);
     await account.open();
     await expect(account.dialog).toContainText(`${STUDENT.name} · ${STUDENT.email}`);
     await expect(account.dialog).toContainText(NOTE);

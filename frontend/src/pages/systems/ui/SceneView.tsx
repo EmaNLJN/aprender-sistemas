@@ -3,6 +3,7 @@ import {
   type SafeSceneShape,
   type Scene,
 } from '../../../entities/systems-simulation';
+import { paintFor } from './scene-paints';
 
 interface SceneViewProps {
   scene: Scene;
@@ -18,8 +19,8 @@ function renderShape(shape: SafeSceneShape, key: number) {
           y={shape.y}
           width={shape.width}
           height={shape.height}
-          fill={shape.fill}
-          stroke={shape.stroke}
+          fill={paintFor(shape.fill)}
+          stroke={paintFor(shape.stroke)}
           strokeWidth={shape.strokeWidth}
         />
       );
@@ -30,8 +31,8 @@ function renderShape(shape: SafeSceneShape, key: number) {
           cx={shape.cx}
           cy={shape.cy}
           r={shape.r}
-          fill={shape.fill}
-          stroke={shape.stroke}
+          fill={paintFor(shape.fill)}
+          stroke={paintFor(shape.stroke)}
           strokeWidth={shape.strokeWidth}
         />
       );
@@ -43,8 +44,8 @@ function renderShape(shape: SafeSceneShape, key: number) {
           y1={shape.y1}
           x2={shape.x2}
           y2={shape.y2}
-          fill={shape.fill}
-          stroke={shape.stroke}
+          fill={paintFor(shape.fill)}
+          stroke={paintFor(shape.stroke)}
           strokeWidth={shape.strokeWidth}
         />
       );
@@ -53,8 +54,8 @@ function renderShape(shape: SafeSceneShape, key: number) {
         <polygon
           key={key}
           points={shape.points}
-          fill={shape.fill}
-          stroke={shape.stroke}
+          fill={paintFor(shape.fill)}
+          stroke={paintFor(shape.stroke)}
           strokeWidth={shape.strokeWidth}
         />
       );
@@ -64,7 +65,7 @@ function renderShape(shape: SafeSceneShape, key: number) {
           key={key}
           x={shape.x}
           y={shape.y}
-          fill={shape.fill}
+          fill={paintFor(shape.fill)}
           fontSize={shape.fontSize}
           fontFamily="monospace"
         >
@@ -82,7 +83,7 @@ const SceneView = ({ scene }: SceneViewProps) => {
       viewBox={safe.viewBox}
       role="img"
       aria-label={safe.alt}
-      style={{ background: safe.background }}
+      style={{ backgroundColor: paintFor(safe.background) }}
     >
       {safe.shapes.map(renderShape)}
     </svg>

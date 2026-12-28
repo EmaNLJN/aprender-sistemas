@@ -12,15 +12,13 @@ import { appNavigator, chooseLanguage, exportProgress } from '../router/app-navi
 import type { NavigationState } from '../router/navigator';
 import { pageFailureMessage } from '../routes/page-entries';
 import LanguageSwitch from '../shell/LanguageSwitch';
-import { menuCounts, type MenuCounts } from '../shell/menu-counts';
+import ProgressSummary from '../shell/ProgressSummary';
 import Shell from '../shell/Shell';
 import { useRouteSummary } from '../shell/shell-state';
-import Sidebar from '../shell/Sidebar';
 import ToastRegion from '../shell/ToastRegion';
+import TopBar from '../shell/TopBar';
 import AppProviders from './AppProviders';
 import RegionBoundary from './RegionBoundary';
-
-const NO_COUNTS: MenuCounts = {};
 
 const SessionStatus = () => {
   const connecting = useStore(bootScreens, (state) => state.connecting);
@@ -61,14 +59,18 @@ const Frame = ({ view, content, children }: FrameProps) => {
   return (
     <>
       <Shell
-        accountEntryRef={setEntryHost}
+        view={view}
         noticesRef={setNoticeHost}
         sessionStatus={<SessionStatus />}
-        languageSwitch={<LanguageSwitch active={language} onChoose={chooseLanguage} />}
-        sidebar={
-          <Sidebar
+        topBar={
+          <TopBar
             view={view}
-            counts={content && language ? menuCounts(content, language) : NO_COUNTS}
+            languageSwitch={<LanguageSwitch active={language} onChoose={chooseLanguage} />}
+            accountEntryRef={setEntryHost}
+          />
+        }
+        progressSummary={
+          <ProgressSummary
             summary={summary}
             accountStatus={<AccountStatusLine sync={appProgressSync()} />}
             onExport={exportProgress}

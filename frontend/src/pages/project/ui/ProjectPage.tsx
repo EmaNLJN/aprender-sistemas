@@ -1,7 +1,16 @@
 import { useStore } from 'zustand';
 import { routeStore, type GuideLanguage } from '../../../entities/guide';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
+import { PageHero } from '../../../shared/ui/page-hero';
 import { projectProgress } from '../model/project-progress';
-import MilestoneCard from './MilestoneCard';
+import { BUILDING_SCENES } from './building-scene';
+import { builtLabel } from './built-label';
+import { FLOOR_PAINTS } from './floor-paints';
+import MilestoneFloor from './MilestoneFloor';
+import ProjectExample from './ProjectExample';
+
+// Outside the component: a new array would draw the picture again on every key.
+const ORIGIN: Point = [330, 330];
 
 interface ProjectPageProps {
   language: GuideLanguage;
@@ -16,69 +25,52 @@ const ProjectPage = ({ language }: ProjectPageProps) => {
     language,
   );
   const languageName = language === 'go' ? 'Go' : 'Rust';
+  const built = builtLabel(completedCount, milestones.length);
 
   return (
-    <>
-      <div className="page-heading">
-        <div className="eyebrow">
-          <span className="eyebrow-line"></span>
-          {' UNA IDEA QUE CRECE CON VOS'}
-        </div>
-        <h1>
-          {'De una función'}
-          <br />
-          {'a '}
-          <em>tu propio sistema.</em>
-        </h1>
-        <p>
-          {`Un pequeño almacén clave-valor en ${languageName}. Cada capacidad te da una razón para aprender el siguiente concepto. El proyecto tiene su propio avance: los ejercicios del recorrido lo preparan.`}
-        </p>
-      </div>
-      <div className="project-hero">
-        <div>
-          <span className="small-label">
-            {`PROYECTO PERSONAL · ${completedCount} / ${milestones.length} HITOS`}
-          </span>
-          <h2>Tu primer taller de datos.</h2>
+    <div className="project-page">
+      <PageHero
+        title="Tu edificio, piso por piso"
+        lead={`Un pequeño almacén clave-valor en ${languageName}. Cada capacidad te da una razón para aprender el siguiente concepto. El proyecto tiene su propio avance: los ejercicios del recorrido lo preparan.`}
+        picture={
+          <Miniature
+            scene={BUILDING_SCENES[completedCount]!}
+            origin={ORIGIN}
+            unit={46}
+            viewBox="60 -90 560 660"
+            label={`Un edificio en obra: ${built}`}
+          />
+        }
+      >
+        <strong className="project-built">{built}</strong>
+      </PageHero>
+      <div className="page-body">
+        <ProjectExample />
+        <h2 className="section-title">Los cinco pisos</h2>
+        <ol className="project-floors">
+          {milestones.map((milestone, level) => (
+            <li key={milestone.id}>
+              <MilestoneFloor
+                milestone={milestone}
+                paint={FLOOR_PAINTS[level]!}
+                onToggle={() => routeStore.toggleMark('milestones', milestone.id)}
+              />
+            </li>
+          ))}
+        </ol>
+        <div className="project-recommendation">
           <p>
+            <strong>¿Preferís un reto con tests externos?</strong>
+            <br />
             {
-              'Empezá en memoria. Sumá comandos, archivos, mediciones y, cuando estés listo, una conexión por red.'
+              'CodeCrafters propone construir una shell o un servidor HTTP. Protohackers prueba tus servidores de protocolos. '
             }
+            <a href="#biblioteca">Encontralos en la biblioteca</a>
+            {'.'}
           </p>
         </div>
-        <pre className="terminal">
-          <span className="prompt">&gt;</span>
-          {' SET curiosidad encendida\nOK\n'}
-          <span className="prompt">&gt;</span>
-          {' GET curiosidad\nencendida\n'}
-          <span className="prompt">&gt;</span>
-          {' _'}
-        </pre>
       </div>
-      <div className="milestones">
-        {milestones.map((milestone) => (
-          <MilestoneCard
-            key={milestone.id}
-            milestone={milestone}
-            onToggle={() => routeStore.toggleMark('milestones', milestone.id)}
-          />
-        ))}
-      </div>
-      <div className="recommendation-strip">
-        <span className="strip-icon" aria-hidden="true">
-          ↗
-        </span>
-        <p>
-          <strong>¿Preferís un reto con tests externos?</strong>
-          <br />
-          {
-            'CodeCrafters propone construir una shell o un servidor HTTP. Protohackers prueba tus servidores de protocolos. '
-          }
-          <a href="#biblioteca">Encontralos en la biblioteca</a>
-          {'.'}
-        </p>
-      </div>
-    </>
+    </div>
   );
 };
 

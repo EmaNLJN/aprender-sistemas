@@ -112,7 +112,7 @@ test.describe('the catalog', () => {
 });
 
 test.describe('open and go back', () => {
-  test('«Explorar →» opens the workshop, focuses its title, scrolls #main to the top and replaces the query', async ({
+  test('the title of a workshop opens it, focuses its title, scrolls #main to the top and replaces the query', async ({
     shell,
     systems,
     page,
@@ -128,7 +128,7 @@ test.describe('open and go back', () => {
     await expect.poll(() => systems.mainTop()).toBe(0);
   });
 
-  test('«← Todos los talleres» goes back to the catalog URL', async ({ shell, systems, page }) => {
+  test('«Todos los talleres» goes back to the catalog URL', async ({ shell, systems, page }) => {
     await shell.goto(urls.workshop('rust', 'cache', 'explore'));
 
     await systems.backToCatalog().click();
@@ -191,11 +191,11 @@ test.describe('the three parts', () => {
   test('the footer buttons move to the next part and focus its tab', async ({ shell, systems }) => {
     await shell.goto(urls.workshop('rust', 'cache', 'explore'));
 
-    await systems.nextPart('Programar el núcleo →').click();
+    await systems.nextPart('Programar el núcleo').click();
     await expect(systems.part('build')).toBeFocused();
     await expect.poll(() => systems.partTabsTop()).toBe(25);
 
-    await systems.nextPart('Armar mi proyecto →').click();
+    await systems.nextPart('Armar mi proyecto').click();
     await expect(systems.part('ship')).toBeFocused();
     await expect.poll(() => systems.partTabsTop()).toBe(25);
   });
@@ -253,7 +253,7 @@ test.describe('Explorar', () => {
     await expect(systems.seal('Modelo explorado')).toHaveClass(/earned/);
   });
 
-  test('«Reiniciar modelo ↺» empties the trace and keeps the objectives and the seals', async ({
+  test('«Reiniciar modelo» empties the trace and keeps the objectives and the seals', async ({
     shell,
     systems,
     storage,
@@ -470,7 +470,7 @@ test.describe('Entregar', () => {
   });
 });
 
-test('a workshop with a scene draws a labelled svg image with the #14271f background', async ({
+test('a workshop with a scene draws a labelled svg image on the night paint', async ({
   shell,
   systems,
 }) => {
@@ -478,7 +478,7 @@ test('a workshop with a scene draws a labelled svg image with the #14271f backgr
 
   await expect(systems.scene()).toHaveAttribute('aria-label', /.+/);
   expect(await computedStyle(systems.scene(), ['background-color'])).toEqual({
-    'background-color': 'rgb(20, 39, 31)',
+    'background-color': 'rgb(52, 50, 107)',
   });
 });
 

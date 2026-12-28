@@ -41,11 +41,11 @@ const LessonDialog = ({
     <dialog ref={dialogRef} id="lesson-dialog" aria-labelledby="lesson-title" onClose={onClose}>
       <div className="dialog-content" id="lesson-content">
         <div className="dialog-top">
-          <span className="small-label">
-            {`${languageName(language).toUpperCase()} · UNA SESIÓN ORIENTATIVA`}
+          <span className="route-lesson-label">
+            {`${languageName(language)} · una sesión orientativa`}
           </span>
-          <button className="close-dialog" aria-label="Cerrar sesión" onClick={close}>
-            ×
+          <button className="close-dialog" onClick={close}>
+            Cerrar
           </button>
         </div>
         <h2 id="lesson-title">{step.title}</h2>
@@ -55,13 +55,13 @@ const LessonDialog = ({
           <p>{step.task}</p>
         </div>
         <div className="done-criteria">
-          <span className="small-label">LO LOGRASTE CUANDO</span>
+          <span className="route-lesson-label">Lo lograste cuando</span>
           <p>{step.doneWhen}</p>
         </div>
         <div className="lesson-resources">
           {lessonResources(step, resources).map((resource) => (
             <a key={resource.id} href={resource.url} target="_blank" rel="noopener noreferrer">
-              {`${resource.title} ↗`}
+              {resource.title}
             </a>
           ))}
         </div>
@@ -94,8 +94,7 @@ const LessonDialog = ({
             Seguir después
           </button>
           <button className="button" onClick={complete}>
-            {`${completed ? 'Volver a practicar' : 'Marcar como hecho'} `}
-            <span aria-hidden="true">✓</span>
+            {completed ? 'Volver a practicar' : 'Marcar como hecho'}
           </button>
         </div>
       </div>

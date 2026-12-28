@@ -5,17 +5,17 @@ interface SourcesPanelProps {
 }
 
 const SourcesPanel = ({ sources }: SourcesPanelProps) => (
-  <section className="method-panel notes-panel">
-    <h2>Las fuentes, a mano.</h2>
+  <section className="method-section">
+    <h2 className="section-title">Las fuentes, a mano</h2>
     <p>
       La selección combina sitios originales y experiencias de comunidad. Los hilos son opiniones,
       no un consenso. Las duraciones del recorrido son propuestas de esta guía.
     </p>
-    <ul className="source-list">
+    <ul className="method-list">
       {sources.map((source) => (
         <li key={source.url}>
           <a href={source.url} target="_blank" rel="noopener noreferrer">
-            {`${source.title} ↗`}
+            {source.title}
           </a>
           <p>{source.note}</p>
         </li>

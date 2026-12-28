@@ -185,9 +185,10 @@ assert.deepEqual(cleared.answers, { 'rust-types': 1 });
 assert.deepEqual(cleared.compared, { 'rust-types': true });
 assert.deepEqual(cleared.pitfalls, { 'rust-flow': true });
 
-const html = renderAtlasPage('rust', atlasByLanguage.rust);
-assert(html.includes('Entender el'), 'AtlasPage: title');
-assert(html.includes('16 conceptos'), 'AtlasPage: concept count');
+// React marks the seams between texts with empty comments.
+const html = renderAtlasPage('rust', atlasByLanguage.rust).replaceAll('<!-- -->', '');
+assert(html.includes('Un cuarto por idea'), 'AtlasPage: title');
+assert(html.includes('16 de 16 conceptos'), 'AtlasPage: concept count');
 assert(html.includes(rust[0].title), 'AtlasPage: title of the first concept');
 assert(html.includes('Qué lenguaje estás aprendiendo'), 'AtlasPage: first concept literal');
 assert(html.includes('Inicial'), 'AtlasPage: beginner level label');

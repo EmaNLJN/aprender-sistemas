@@ -89,9 +89,9 @@ describe('the project page', () => {
 
     const headings = screen
       .getAllByRole('article')
-      .map((article) => within(article).getByRole('heading', { level: 2 }).textContent);
+      .map((article) => within(article).getByRole('heading', { level: 3 }).textContent);
     expect(headings).toEqual(HEADINGS);
-    expect(screen.getByText('PROYECTO PERSONAL · 0 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('0 pisos construidos, 5 por hacer')).toBeInTheDocument();
     expect(screen.getByText(RUST_INTRO)).toBeInTheDocument();
   });
 
@@ -100,7 +100,7 @@ describe('the project page', () => {
 
     render(<ProjectPage language="go" />);
 
-    expect(screen.getByText('PROYECTO PERSONAL · 1 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('1 piso construido, 4 por hacer')).toBeInTheDocument();
     expect(milestone('Los datos sobreviven al reinicio')).toBeChecked();
     expect(milestone('Un lugar para guardar cosas')).not.toBeChecked();
     expect(screen.getByText(/^Un pequeño almacén clave-valor en Go\. /)).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('the project page', () => {
     await user.click(milestone('Un lugar para guardar cosas'));
 
     expect(milestone('Un lugar para guardar cosas')).toBeChecked();
-    expect(screen.getByText('PROYECTO PERSONAL · 1 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('1 piso construido, 4 por hacer')).toBeInTheDocument();
     expect(storage.writes).toEqual([KEY]);
     expect(storedMilestones()).toEqual(['go-memory']);
   });
@@ -126,7 +126,7 @@ describe('the project page', () => {
     await user.click(milestone('Un lugar para guardar cosas'));
 
     expect(milestone('Un lugar para guardar cosas')).not.toBeChecked();
-    expect(screen.getByText('PROYECTO PERSONAL · 1 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('1 piso construido, 4 por hacer')).toBeInTheDocument();
     expect(storedMilestones()).toEqual(['rust-files']);
   });
 
@@ -167,13 +167,13 @@ describe('the project page', () => {
         lossy: false,
       });
     });
-    expect(screen.getByText('PROYECTO PERSONAL · 2 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('2 pisos construidos, 3 por hacer')).toBeInTheDocument();
     expect(milestone('Los datos sobreviven al reinicio')).toBeChecked();
 
     act(() => {
       routeStore.reset();
     });
-    expect(screen.getByText('PROYECTO PERSONAL · 0 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('0 pisos construidos, 5 por hacer')).toBeInTheDocument();
     expect(milestone('Los datos sobreviven al reinicio')).not.toBeChecked();
   });
 
@@ -185,7 +185,7 @@ describe('the project page', () => {
     await user.click(milestone('Medir antes de optimizar'));
 
     expect(milestone('Medir antes de optimizar')).toBeChecked();
-    expect(screen.getByText('PROYECTO PERSONAL · 1 / 5 HITOS')).toBeInTheDocument();
+    expect(screen.getByText('1 piso construido, 4 por hacer')).toBeInTheDocument();
     expect(storage.items.has(KEY)).toBe(false);
   });
 
@@ -206,6 +206,22 @@ describe('the project page', () => {
 
     unmount();
     expect(active).toBe(0);
+  });
+
+  it('draws as many finished floors as marked milestones and outlines the others', () => {
+    seed({ milestones: ['rust-memory', 'rust-files'] });
+    const { container } = render(<ProjectPage language="rust" />);
+    const outlinedFaces = () => container.querySelectorAll('svg path[stroke-dasharray]');
+
+    expect(
+      screen.getByRole('img', { name: 'Un edificio en obra: 2 pisos construidos, 3 por hacer' }),
+    ).toBeInTheDocument();
+    expect(outlinedFaces()).toHaveLength(9);
+
+    act(() => {
+      routeStore.reset();
+    });
+    expect(outlinedFaces()).toHaveLength(15);
   });
 
   it('writes the example terminal with its line breaks and spaces', () => {

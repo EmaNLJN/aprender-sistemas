@@ -6,25 +6,25 @@ import { urls } from '../lib/urls';
 const [FIRST, SECOND, THIRD] = RUST_STEPS;
 
 test.describe('the steps of the route', () => {
-  test('an empty browser shows the first step, the counters and only the first module open', async ({
+  test('an empty browser shows the first step, the counters and the four modules open', async ({
     shell,
     route,
   }) => {
     await shell.goto(urls.view('recorrido'));
 
     await expect(shell.heading('recorrido')).toBeVisible();
-    await expect(route.nextStepLabel()).toHaveText('TU PRÓXIMO PASO · 01 / 12');
+    await expect(route.nextStepLabel()).toHaveText(`Vas por el escalón 1 de 12: ${FIRST.title}.`);
     await expect(route.nextStepTitle()).toHaveText(FIRST.title);
-    await expect(route.completedCounter()).toHaveText('0 DE 12 COMPLETADOS');
+    await expect(route.completedCounter()).toHaveText('0 de 12 completados');
     await expect(route.module(RUST_MODULES[0])).toHaveAttribute('open', '');
     await expect(route.moduleCount(RUST_MODULES[0])).toHaveText('0/3');
     for (const title of RUST_MODULES.slice(1)) {
-      await expect(route.module(title)).not.toHaveAttribute('open');
+      await expect(route.module(title)).toHaveAttribute('open', '');
     }
-    await expect(route.sidebarCompleted()).toHaveText('0 de 12');
+    await expect(route.footerCompleted()).toHaveText('0 de 12');
   });
 
-  test('checking the first step updates the counters, the card and the sidebar with one write', async ({
+  test('checking the first step updates the counters, the card and the footer with one write', async ({
     shell,
     route,
     storage,
@@ -35,12 +35,12 @@ test.describe('the steps of the route', () => {
 
     await route.stepCheckbox(FIRST.title).check();
 
-    await expect(route.completedCounter()).toHaveText('1 DE 12 COMPLETADOS');
+    await expect(route.completedCounter()).toHaveText('1 de 12 completados');
     await expect(route.moduleCount(RUST_MODULES[0])).toHaveText('1/3');
-    await expect(route.nextStepLabel()).toHaveText('TU PRÓXIMO PASO · 02 / 12');
+    await expect(route.nextStepLabel()).toContainText('Vas por el escalón 2 de 12:');
     await expect(route.nextStepTitle()).toHaveText(SECOND.title);
-    await expect(route.sidebarCompleted()).toHaveText('1 de 12');
-    await expect(route.sidebarPercent()).toHaveText('8%');
+    await expect(route.footerCompleted()).toHaveText('1 de 12');
+    await expect(shell.progressBar).toHaveJSProperty('value', 1);
     await expect(route.stepCheckbox(FIRST.title)).toBeFocused();
     expect(await storage.writes()).toEqual(['set taller-learning-v1']);
     const stored = JSON.parse((await storage.snapshot())['taller-learning-v1'] ?? '{}');
@@ -59,20 +59,20 @@ test.describe('the steps of the route', () => {
     await storage.watchWrites();
     await shell.goto(urls.view('recorrido'));
 
-    await expect(route.nextStepLabel()).toHaveText('TU PRÓXIMO PASO · 01 / 12');
+    await expect(route.nextStepLabel()).toContainText('Vas por el escalón 1 de 12:');
     await expect(route.nextStepTitle()).toHaveText('Modificá tu primer ejemplo');
     expect(await storage.writes()).toEqual([]);
     await expect(shell.toast).toHaveText('');
 
     await shell.switchLanguage('rust');
 
-    await expect(route.completedCounter()).toHaveText('2 DE 12 COMPLETADOS');
-    await expect(route.nextStepLabel()).toHaveText('TU PRÓXIMO PASO · 03 / 12');
+    await expect(route.completedCounter()).toHaveText('2 de 12 completados');
+    await expect(route.nextStepLabel()).toContainText('Vas por el escalón 3 de 12:');
     await expect(route.nextStepTitle()).toHaveText(THIRD.title);
     await expect(shell.toast).toHaveText('Recorrido de Rust. Tu otro avance sigue guardado.');
   });
 
-  test('with every step done the banner appears, the last module opens and the card leads to the project', async ({
+  test('with every step done the banner appears, the person reaches the tower and the card leads to the project', async ({
     shell,
     route,
     storage,
@@ -84,8 +84,8 @@ test.describe('the steps of the route', () => {
     await shell.goto(urls.view('recorrido'));
 
     await expect(route.completionBanner()).toBeVisible();
-    await expect(route.nextStepLabel()).toHaveText('TU SIGUIENTE EXPERIMENTO');
-    await expect(route.module(RUST_MODULES[3])).toHaveAttribute('open', '');
+    await expect(route.nextStepLabel()).toContainText('Subiste los 12 escalones.');
+    await expect(route.staircase()).toHaveAccessibleName(/en la puerta de la torre\.$/);
     await route.continueProject().click();
 
     await expect(page).toHaveURL(urls.view('proyecto'));
@@ -103,7 +103,7 @@ test.describe('the steps of the route', () => {
     await shell.openFromMenu('biblioteca');
     await shell.openFromMenu('recorrido');
 
-    await expect(route.completedCounter()).toHaveText('1 DE 12 COMPLETADOS');
+    await expect(route.completedCounter()).toHaveText('1 de 12 completados');
     await expect(route.stepCheckbox(FIRST.title)).toBeChecked();
     await expect(shell.menuLink('recorrido')).toHaveAttribute('aria-current', 'page');
   });
@@ -117,9 +117,9 @@ test.describe('the steps of the route', () => {
 
     await route.moduleSummary(RUST_MODULES[1]).focus();
     await page.keyboard.press('Enter');
-    await expect(route.module(RUST_MODULES[1])).toHaveAttribute('open', '');
-    await page.keyboard.press('Space');
     await expect(route.module(RUST_MODULES[1])).not.toHaveAttribute('open');
+    await page.keyboard.press('Space');
+    await expect(route.module(RUST_MODULES[1])).toHaveAttribute('open', '');
 
     await route.stepCheckbox(FIRST.title).focus();
     await page.keyboard.press('Space');
@@ -145,15 +145,14 @@ test.describe('the steps of the route', () => {
       route.duration(45),
       route.timerButton('Iniciar foco'),
       route.resetTimer(),
-      route.moduleSummary(RUST_MODULES[0]),
-      ...[FIRST, SECOND, THIRD].flatMap((step) => [
-        route.stepCheckbox(step.title),
-        route.stepTitle(step.title),
-        route.stepOpen(step.title),
+      ...RUST_MODULES.flatMap((title, index) => [
+        route.moduleSummary(title),
+        ...RUST_STEPS.slice(index * 3, index * 3 + 3).flatMap((step) => [
+          route.stepCheckbox(step.title),
+          route.stepTitle(step.title),
+          route.stepOpen(step.title),
+        ]),
       ]),
-      route.moduleSummary(RUST_MODULES[1]),
-      route.moduleSummary(RUST_MODULES[2]),
-      route.moduleSummary(RUST_MODULES[3]),
       route.libraryLink(),
     ];
 
@@ -173,13 +172,12 @@ test.describe('the steps of the route', () => {
     await expect(route.nextStepTitle()).toBeVisible();
   });
 
-  test('KNOWN DEFECT the code illustration has an aria-label without a role (spec F9, FR-040)', async ({
+  test('the staircase of the hero is an image that says where the student is', async ({
     shell,
     route,
   }) => {
     await shell.goto(urls.view('recorrido'));
 
-    await expect(route.codeArt()).toBeVisible();
-    await expect(route.codeArt()).not.toHaveAttribute('role');
+    await expect(route.staircase()).toHaveAccessibleName(/La persona está en el escalón 1\.$/);
   });
 });

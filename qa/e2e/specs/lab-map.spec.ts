@@ -20,8 +20,7 @@ test.describe('the lab map', () => {
 
     await shell.goto(urls.view('laboratorio'));
 
-    await expect(lab.mapEyebrow()).toHaveText('LABORATORIO · RUST');
-    await expect(lab.mapStamp()).toContainText(String(exerciseCount('rust')));
+    await expect(lab.mapMetrics()).toContainText(`${exerciseCount('rust')} desafíos en Rust`);
     await expect(lab.mapMetrics()).toContainText(`8/${exerciseCount('rust')} resueltos`);
     await expect(lab.mapMetrics()).toContainText(`${topicCount('rust')} temas`);
     await expect(lab.mapMetrics()).toContainText('205 puntos de práctica');
@@ -30,7 +29,7 @@ test.describe('the lab map', () => {
     await expect(lab.exerciseNode('Resuelto. Salir de loop con una respuesta')).toHaveText('✓');
     await expect(lab.exerciseNode('La energía del reactor')).toHaveText('01');
     await expect(lab.todayChallenge()).toContainText('La energía del reactor');
-    await expect(lab.startButton()).toHaveText('Seguir aprendiendo ↗');
+    await expect(lab.startButton()).toHaveText('Seguir aprendiendo');
     await expect(lab.dueButton()).toHaveText('Repasar pendientes · 7');
   });
 
@@ -179,7 +178,7 @@ test.describe('the lab map', () => {
 
     await shell.switchLanguage('go');
 
-    await expect(lab.mapEyebrow()).toHaveText('LABORATORIO · GO');
+    await expect(lab.mapMetrics()).toContainText(`${exerciseCount('go')} desafíos en Go`);
     await expect(lab.searchBox()).toHaveValue('');
     await expect(lab.levelButton('Avanzado')).toHaveAttribute('aria-pressed', 'true');
     await expect(lab.extrasButton()).toHaveAttribute('aria-pressed', 'true');

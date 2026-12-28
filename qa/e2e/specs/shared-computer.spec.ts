@@ -177,6 +177,8 @@ test.describe('the shared computer', () => {
       page,
     }) => {
       await shell.goto(urls.view('proyecto'));
+      await shell.menuButton.focus();
+      await page.keyboard.press('Enter');
       await account.entry.focus();
       await page.keyboard.press('Enter');
       await tabTo(page, account.sharedComputer());

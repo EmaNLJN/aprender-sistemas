@@ -10,13 +10,9 @@ interface RouteRecommendationProps {
 }
 
 const RouteRecommendation = ({ language }: RouteRecommendationProps) => (
-  <div className="recommendation-strip">
-    <span className="strip-icon" aria-hidden="true">
-      i
-    </span>
+  <div className="route-recommendation">
     <p>
       <strong>Un recurso principal. Un proyecto propio.</strong>
-      <br />
       {`${RECOMMENDATION[language]} `}
       <a href="#biblioteca">Explorá la biblioteca</a>.
     </p>

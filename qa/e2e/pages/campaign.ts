@@ -45,10 +45,6 @@ export class CampaignPage {
     return this.page.locator('#main .quest-rank');
   }
 
-  rankSymbol(): Locator {
-    return this.page.locator('#main .rank-symbol');
-  }
-
   campaignProgress(): Locator {
     return this.page.getByRole('progressbar', { name: 'Experiencia de campaña' });
   }
@@ -72,15 +68,15 @@ export class CampaignPage {
   }
 
   backToWorld(title: string): Locator {
-    return this.page.getByRole('button', { name: `Volver a ${title} →`, exact: true });
+    return this.page.getByRole('button', { name: `Volver a ${title}`, exact: true });
   }
 
   nextWorldButton(): Locator {
-    return this.page.getByRole('button', { name: 'Siguiente mundo →', exact: true });
+    return this.page.getByRole('button', { name: 'Siguiente mundo', exact: true });
   }
 
   projectLink(): Locator {
-    return this.page.getByRole('link', { name: 'Llevarlo a mi proyecto ↗', exact: true });
+    return this.page.getByRole('link', { name: 'Llevarlo a mi proyecto', exact: true });
   }
 
   nextMove(): Locator {

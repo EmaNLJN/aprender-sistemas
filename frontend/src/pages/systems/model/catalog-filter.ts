@@ -17,12 +17,6 @@ export const FAMILY_LABELS: Readonly<Record<WorkshopFamily, string>> = {
   play: 'Gráficos, álgebra y juegos',
 };
 
-export const FAMILY_SYMBOLS: Readonly<Record<WorkshopCategory, string>> = {
-  machine: '▧',
-  infra: '⌘',
-  play: '◈',
-};
-
 export const EMPTY_CATALOG_FILTER: CatalogFilter = { family: 'all', query: '' };
 
 export function filterWorkshops<Workshop extends SearchableWorkshop>(

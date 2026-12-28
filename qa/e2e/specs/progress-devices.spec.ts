@@ -269,7 +269,7 @@ test.describe('two devices of the same account', () => {
     ).toBeVisible();
     await expect(
       campaign.missionLink(curriculumIds.exercises[world.bossId]!.title),
-    ).toHaveAccessibleName('Enfrentar el desafío final ↗');
+    ).toHaveAccessibleName('Enfrentar el desafío final');
   });
 });
 

@@ -10,12 +10,12 @@ test.describe('the lab inside a campaign mission', () => {
 
     await expect(lab.contextBlock()).toContainText('0/30 XP · Entrenamiento');
     await expect(lab.contextBlock()).toContainText('○ Pruebas ○ Predicción');
-    await expect(lab.contextBackLink()).toHaveText('← Estación del robot');
+    await expect(lab.contextBackLink()).toHaveText('Estación del robot');
     await expect(lab.contextBackLink()).toHaveAttribute(
       'href',
       urls.world('rust-world-1').slice(1),
     );
-    await expect(lab.backButton()).toHaveText('← Volver al mapa');
+    await expect(lab.backButton()).toHaveText('Volver al mapa');
   });
 
   test('walks the six missions of the world, not the 137 exercises', async ({ shell, lab }) => {
@@ -59,7 +59,7 @@ test.describe('the lab inside a campaign mission', () => {
     await shell.goto(urls.campaignMission('rust-world-2', 'rust-18'));
 
     await expect(lab.exerciseTitle()).toHaveText(title('rust-18'));
-    await expect(lab.contextBackLink()).toHaveText('← Puerto de señales');
+    await expect(lab.contextBackLink()).toHaveText('Puerto de señales');
     await expect(lab.campaignLockHeading()).toHaveCount(0);
   });
 });
@@ -73,12 +73,12 @@ test.describe('the lab inside a Systems workshop', () => {
 
     await expect(lab.contextBlock()).toContainText('Núcleo del taller');
     await expect(lab.contextBlock()).toContainText('Tres pruebas para verificar el núcleo');
-    await expect(lab.contextBackLink()).toHaveText('← Una caché que aprende tus visitas');
+    await expect(lab.contextBackLink()).toHaveText('Una caché que aprende tus visitas');
     await expect(lab.contextBackLink()).toHaveAttribute(
       'href',
       '?taller=cache&parte=build&lenguaje=rust#sistemas',
     );
-    await expect(lab.backButton()).toHaveText('← Volver al taller');
+    await expect(lab.backButton()).toHaveText('Volver al taller');
   });
 
   test('walks the tools of the workshop and its core', async ({ shell, lab }) => {
@@ -102,9 +102,9 @@ test.describe('campaign and Systems together', () => {
     );
 
     await expect(lab.contextBlock()).toContainText('Herramienta previa');
-    await expect(lab.contextBackLink()).toHaveText('← Coreografía de matrices');
+    await expect(lab.contextBackLink()).toHaveText('Coreografía de matrices');
     await expect(lab.position()).toHaveText('2 / 4');
-    await expect(lab.backButton()).toHaveText('← Volver al taller');
+    await expect(lab.backButton()).toHaveText('Volver al taller');
   });
 
   test('KNOWN DEFECT (legacy-map §3.2): the campaign lock comes first when the exercise is not a mission of that world', async ({

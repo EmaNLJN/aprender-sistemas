@@ -116,10 +116,9 @@ test.describe('(a) opening the library', () => {
     await shell.goto(urls.view('biblioteca'));
 
     await expect(shell.heading('biblioteca')).toBeVisible();
-    await expect(page.getByText('RECURSOS CON INTENCIÓN')).toBeVisible();
     await expect(
       page.getByText(
-        'Todo lo que revisamos, en un lugar. Elegí según lo que necesitás hoy; guardá tus favoritos para volver sin buscar de nuevo.',
+        'Cursos, libros y proyectos que valen la pena. Guardá los que quieras tener a mano.',
       ),
     ).toBeVisible();
     await expect(

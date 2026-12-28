@@ -39,7 +39,7 @@ describe('the root', () => {
 
     render(<AppRoot />);
 
-    expect(screen.getByRole('link', { name: 'Mi recorrido' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Recorrido' })).toBeVisible();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(console.error).toHaveBeenCalledWith('No se pudo mostrar la cuenta.', expect.any(Error));
   });

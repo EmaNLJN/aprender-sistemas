@@ -82,25 +82,25 @@ const ProgressPanel = ({
   };
 
   return (
-    <section className="method-panel notes-panel">
-      <h2>Tu progreso te pertenece.</h2>
+    <section className="method-progress">
+      <h2>Tu progreso te pertenece</h2>
       <p>
         Pasos, favoritos, respuestas y notas se guardan en tu cuenta: los encontrás en cualquier
         dispositivo donde entres. Incluyen también XP, sellos e insignias de campaña, más los
         talleres, notas y etapas de Sistemas. Si querés tener tu propia copia, exportala.
       </p>
-      <div className="data-actions">
-        <button className="button secondary" onClick={exportProgress}>
+      <div className="method-actions">
+        <button className="button" onClick={exportProgress}>
           Exportar progreso
         </button>
         <button className="button secondary" onClick={() => fileInputRef.current?.click()}>
           Importar una copia
         </button>
-        <button className="text-button" ref={resetButtonRef} onClick={openConfirmation}>
+        <button className="method-reset" ref={resetButtonRef} onClick={openConfirmation}>
           Borrar mi progreso
         </button>
       </div>
-      <p className="data-explainer">
+      <p className="method-explainer">
         Importar suma la copia a tu cuenta. Si ya escribiste algo más nuevo en una nota o una
         respuesta, queda lo tuyo. El temporizador no forma parte del respaldo.
       </p>

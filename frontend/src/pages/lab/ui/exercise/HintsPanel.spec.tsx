@@ -15,6 +15,7 @@ vi.mock('../../../../entities/exercise', async (importOriginal) => ({
 }));
 
 const { default: HintsPanel } = await import('./HintsPanel');
+const { default: SolutionPanel } = await import('./SolutionPanel');
 
 const exercise = {
   id: 'rust-01',
@@ -27,7 +28,10 @@ const exercise = {
 function renderPanel(record: LabRecord) {
   fakes.records['rust-01'] = record;
   const panel = () => (
-    <HintsPanel exercise={exercise} record={fakes.records['rust-01']} onLoadSolution={vi.fn()} />
+    <>
+      <HintsPanel exercise={exercise} record={fakes.records['rust-01']} />
+      <SolutionPanel exercise={exercise} onLoadSolution={vi.fn()} />
+    </>
   );
   const view = render(panel());
   return { rerender: () => view.rerender(panel()) };
@@ -35,7 +39,7 @@ function renderPanel(record: LabRecord) {
 
 const solutionSummary = () => screen.getByText('Ver una solución razonada');
 
-describe('HintsPanel', () => {
+describe('the hints and the solution', () => {
   beforeEach(() => {
     fakes.records = {};
     vi.clearAllMocks();

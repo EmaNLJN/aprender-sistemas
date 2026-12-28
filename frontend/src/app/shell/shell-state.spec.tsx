@@ -62,7 +62,6 @@ describe('useRouteSummary', () => {
       language: 'rust',
       done: 1,
       total: 3,
-      percent: 33,
       keptInBrowser: true,
     });
   });
@@ -76,7 +75,7 @@ describe('useRouteSummary', () => {
       store.toggleMark('completed', 'g2');
     });
 
-    expect(result.current).toMatchObject({ language: 'go', done: 1, total: 4, percent: 25 });
+    expect(result.current).toMatchObject({ language: 'go', done: 1, total: 4 });
   });
 
   it('follows the storage mode, which changes without a write of the route', () => {

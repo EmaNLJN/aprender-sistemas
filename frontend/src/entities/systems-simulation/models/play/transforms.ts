@@ -158,7 +158,7 @@ function sceneShapes(s: TransformsState): SceneShape[] {
   return [
     ...gridShapes(),
     ...shipShapes(s),
-    text(20, 24, 'Nave original · gris'),
+    text(20, 24, 'Nave original · lila'),
     text(20, 43, 'Nave transformada · dorado', gold),
   ];
 }

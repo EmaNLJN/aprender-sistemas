@@ -45,7 +45,7 @@ const AccountSubdialog = ({
   return (
     <dialog
       ref={dialogRef}
-      className="account-subdialog"
+      className="account-subdialog form-dialog"
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onCancel={(event) => {

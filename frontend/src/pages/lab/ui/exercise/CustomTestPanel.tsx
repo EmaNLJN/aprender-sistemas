@@ -20,8 +20,8 @@ const CustomTestPanel = ({
 }: CustomTestPanelProps) => {
   const [initiallyOpen] = useState(Boolean(value));
   return (
-    <details className="custom-test-panel" open={initiallyOpen} ref={panelRef}>
-      <summary>＋ Inventá tu propio caso</summary>
+    <details className="exercise-fold exercise-custom" open={initiallyOpen} ref={panelRef}>
+      <summary>Inventá tu propio caso</summary>
       <p>
         Elegí un límite, un valor vacío o una hipótesis distinta. Escribí una expresión que devuelva
         true si tu expectativa se cumple; se ejecuta junto a las pruebas.

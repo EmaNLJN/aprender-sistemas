@@ -48,7 +48,7 @@ describe('CampaignPage', () => {
   it('shows the hero, the rank and the map of an empty browser', () => {
     renderCampaignPage(rustSetup());
 
-    expect(screen.getByText('CAMPAÑA · RUST')).toBeInTheDocument();
+    expect(screen.getByText('Campaña de Rust')).toBeInTheDocument();
     expect(screen.getByText('4 mundos')).toBeInTheDocument();
     expect(screen.getByText('24 misiones')).toBeInTheDocument();
     expect(screen.getByText('12 desafíos nuevos')).toBeInTheDocument();
@@ -72,6 +72,32 @@ describe('CampaignPage', () => {
     expect(screen.getByRole('region', { name: 'Estación del robot' })).toBeInTheDocument();
   });
 
+  it('heads the page with the chosen world and leads to its next mission', () => {
+    renderCampaignPage(rustSetup());
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Estación del robot' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Seguir la misión' })).toHaveAttribute(
+      'href',
+      '?campana=rust-world-1&ejercicio=rust-02&paso=learn#laboratorio',
+    );
+  });
+
+  it('a mission with verified code shows an open door', () => {
+    const stored = JSON.stringify({
+      version: 1,
+      seals: { 'rust-02': { code: true, prediction: false, assisted: false } },
+      checkpoints: {},
+    });
+    renderCampaignPage(rustSetup({ stored: { [CAMPAIGN_KEY]: stored } }));
+
+    const [verified, pending] = screen.getAllByRole('article');
+
+    expect(within(verified).getByText('Abierta')).toBeInTheDocument();
+    expect(within(pending).queryByText('Abierta')).not.toBeInTheDocument();
+  });
+
   it('with the progress of master selects world 2 and counts one badge', () => {
     renderCampaignPage(rustSetup({ stored: masterCampaignStorage, labState: masterLabState }));
 
@@ -84,7 +110,7 @@ describe('CampaignPage', () => {
   it('in Go shows the Go campaign', () => {
     renderCampaignPage({ config: realCampaign(), missions: realMissions('go'), language: 'go' });
 
-    expect(screen.getByText('CAMPAÑA · GO')).toBeInTheDocument();
+    expect(screen.getByText('Campaña de Go')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'La estación del rover' })).toBeInTheDocument();
   });
 
@@ -172,7 +198,7 @@ describe('CampaignPage', () => {
     );
     expect(celebrate).toHaveBeenCalledTimes(1);
     expect(hasStatusWith('Insignia conseguida: Piloto de estados')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Siguiente mundo →' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Siguiente mundo' })).toBeInTheDocument();
   });
 
   it('answering a completed world again keeps it completed and does not celebrate twice', async () => {
@@ -261,7 +287,7 @@ describe('CampaignPage', () => {
 
     const [card] = screen.getAllByRole('article');
 
-    expect(within(card).getByRole('link')).toHaveAccessibleName('Abrir misión ↗');
+    expect(within(card).getByRole('link')).toHaveAccessibleName('Abrir misión');
     expect(card).not.toHaveClass('is-mastered');
   });
 
@@ -272,9 +298,7 @@ describe('CampaignPage', () => {
 
     await user.click(screen.getByRole('button', { name: /^Mundo 3: / }));
 
-    expect(
-      screen.getByRole('button', { name: 'Volver a Puerto de señales →' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a Puerto de señales' })).toBeInTheDocument();
   });
 
   it('a locked world shows its requirements and the way back to the open world', async () => {
@@ -285,7 +309,7 @@ describe('CampaignPage', () => {
     );
 
     const locked = screen.getByRole('region', { name: 'Archivo de rutas' });
-    expect(within(locked).getByText('Avanzado / PRÓXIMA FRONTERA')).toBeInTheDocument();
+    expect(within(locked).getByText('Avanzado / Próxima frontera')).toBeInTheDocument();
     expect(
       within(locked).getByRole('heading', { level: 3, name: 'Esta región tiene un requisito.' }),
     ).toBeInTheDocument();
@@ -295,7 +319,7 @@ describe('CampaignPage', () => {
     expect(requirements[1]).toHaveTextContent(/^Completá «Puerto de señales»: /);
     expect(within(locked).queryByRole('group', { name: 'Tipo de misión' })).not.toBeInTheDocument();
 
-    await user.click(within(locked).getByRole('button', { name: 'Volver a Estación del robot →' }));
+    await user.click(within(locked).getByRole('button', { name: 'Volver a Estación del robot' }));
 
     expect(screen.getByRole('heading', { level: 2, name: 'Estación del robot' })).toHaveFocus();
     expect(onSessionChange).toHaveBeenLastCalledWith({ selected: 'rust-world-1', filter: 'all' });

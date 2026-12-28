@@ -5,21 +5,20 @@ import { urls } from '../lib/urls';
 const [FIRST, SECOND] = RUST_STEPS;
 
 test.describe('what the page keeps because it is no longer rebuilt (X1 and Q4)', () => {
-  test('a module opened by hand stays open when a step of another module is checked', async ({
+  test('a module opened again by hand stays open when a step of another module is checked', async ({
     shell,
     route,
   }) => {
     await shell.goto(urls.view('recorrido'));
     await route.moduleSummary(RUST_MODULES[1]).click();
-    await expect(route.module(RUST_MODULES[1])).toHaveAttribute('open', '');
+    await route.moduleSummary(RUST_MODULES[1]).click();
+    await route.moduleSummary(RUST_MODULES[2]).click();
 
     await route.stepCheckbox(FIRST.title).check();
 
-    await expect(route.completedCounter()).toHaveText('1 DE 12 COMPLETADOS');
-    await expect(route.module(RUST_MODULES[0])).toHaveAttribute('open', '');
+    await expect(route.completedCounter()).toHaveText('1 de 12 completados');
     await expect(route.module(RUST_MODULES[1])).toHaveAttribute('open', '');
     await expect(route.module(RUST_MODULES[2])).not.toHaveAttribute('open');
-    await expect(route.module(RUST_MODULES[3])).not.toHaveAttribute('open');
   });
 
   test('a module closed by hand stays closed when a step of another module is checked', async ({
@@ -27,13 +26,12 @@ test.describe('what the page keeps because it is no longer rebuilt (X1 and Q4)',
     route,
   }) => {
     await shell.goto(urls.view('recorrido'));
-    await route.moduleSummary(RUST_MODULES[1]).click();
     await route.moduleSummary(RUST_MODULES[0]).click();
     await expect(route.module(RUST_MODULES[0])).not.toHaveAttribute('open');
 
     await route.stepCheckbox(RUST_STEPS[3].title).check();
 
-    await expect(route.completedCounter()).toHaveText('1 DE 12 COMPLETADOS');
+    await expect(route.completedCounter()).toHaveText('1 de 12 completados');
     await expect(route.module(RUST_MODULES[0])).not.toHaveAttribute('open');
     await expect(route.module(RUST_MODULES[1])).toHaveAttribute('open', '');
   });

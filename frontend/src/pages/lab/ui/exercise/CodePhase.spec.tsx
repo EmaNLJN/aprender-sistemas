@@ -128,6 +128,28 @@ describe('CodePhase', () => {
     });
   });
 
+  it('brings the review into view when a run ends, and not before', () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const view = renderPhase(true);
+    expect(scrolled).toEqual([]);
+
+    view.rerenderWith({ running: false, record: { draft: 'fn inicio() {}' } });
+
+    expect(scrolled).toEqual([document.getElementById('lab-review')]);
+  });
+
+  it('draws the hints right under the actions, before the review', () => {
+    fakes.records['rust-01'] = { hints: 1 };
+    renderPhase();
+
+    const hint = screen.getByText('Una.');
+    const review = document.getElementById('lab-review')!;
+    expect(hint.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
   it('gives the editor its language, its limit and its accessible name', () => {
     renderPhase();
 
@@ -226,7 +248,7 @@ describe('CodePhase', () => {
     renderPhase();
     fakes.records['rust-01'].draft = 'mi borrador';
 
-    await user.click(screen.getByRole('button', { name: 'Restaurar inicio ↺' }));
+    await user.click(screen.getByRole('button', { name: 'Restaurar inicio' }));
     const dialog = document.getElementById('lab-confirm-dialog');
     expect(dialog?.parentElement).toBe(document.body);
     await user.click(within(dialog!).getByRole('button', { name: 'Continuar' }));
@@ -241,7 +263,7 @@ describe('CodePhase', () => {
   it('«Conservar mi código» writes nothing and returns the focus to the button that opened it', async () => {
     const user = userEvent.setup();
     renderPhase();
-    const restore = screen.getByRole('button', { name: 'Restaurar inicio ↺' });
+    const restore = screen.getByRole('button', { name: 'Restaurar inicio' });
 
     await user.click(restore);
     await user.click(screen.getByRole('button', { name: 'Conservar mi código' }));
@@ -274,7 +296,7 @@ describe('CodePhase', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     const view = renderPhase(false, fakeHarness(null));
 
-    await user.click(screen.getByRole('button', { name: 'Copiar programa completo ↗' }));
+    await user.click(screen.getByRole('button', { name: 'Copiar programa completo' }));
 
     expect(view.notify).toHaveBeenCalledWith(
       'Todavía no se puede copiar el programa completo: falta la plantilla del taller.',
@@ -287,7 +309,7 @@ describe('CodePhase', () => {
     const view = renderPhase();
     fakes.records['rust-01'].draft = '€'.repeat(21_846);
 
-    await user.click(screen.getByRole('button', { name: '▷ Ejecutar y revisar' }));
+    await user.click(screen.getByRole('button', { name: 'Ejecutar y revisar' }));
     act(() => fakes.options!.onRun());
 
     expect(runner.run).not.toHaveBeenCalled();
@@ -302,7 +324,7 @@ describe('CodePhase', () => {
     const view = renderPhase();
     fakes.records['rust-01'].draft = 'a'.repeat(65_536);
 
-    await user.click(screen.getByRole('button', { name: '▷ Ejecutar y revisar' }));
+    await user.click(screen.getByRole('button', { name: 'Ejecutar y revisar' }));
 
     expect(runner.run).toHaveBeenCalledWith(exercise);
     expect(view.notify).not.toHaveBeenCalled();

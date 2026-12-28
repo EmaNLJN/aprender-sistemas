@@ -1,11 +1,12 @@
+import './fonts.css';
 import '../../styles.css';
 import './shell/shell.css';
 import '../pages/route/ui/route.css';
 import '../pages/library/ui/library.css';
 import '../pages/project/ui/project.css';
 import '../pages/method/ui/method.css';
-import '../pages/lab/ui/lab.css';
-import '../pages/lab/ui/lab-page.css';
+import '../pages/lab/ui/map/lab-map.css';
+import '../pages/lab/ui/exercise/exercise.css';
 import '../pages/atlas/ui/atlas.css';
 import '../pages/campaign/ui/campaign-page.css';
 import '../pages/lab/ui/quest-explorers.css';

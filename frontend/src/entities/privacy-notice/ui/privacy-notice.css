@@ -1,11 +1,11 @@
 .privacy-notice section + section {
-  margin-top: 18px;
+  margin-top: 22px;
 }
 .privacy-notice h2,
 .privacy-notice h3 {
-  font-size: 17px;
-  letter-spacing: -0.3px;
   margin-bottom: 8px;
+  font-size: var(--text-lead);
+  letter-spacing: -0.01em;
 }
 @media (max-width: 590px) {
   .privacy-dialog {

@@ -19,11 +19,10 @@ const PredictionFeedback = ({ exercise, record }: Omit<PredictionCardProps, 'not
   if (prediction === undefined) return null;
   const correct = prediction === exercise.prediction.answer;
   return (
-    <div className={`prediction-response ${correct ? 'is-right' : ''}`}>
+    <p className="exercise-verdict">
       <strong>{correct ? 'Esa es la idea.' : 'Veamos qué cambia.'}</strong>
-      <br />
       {exercise.prediction.explanation}
-    </div>
+    </p>
   );
 };
 
@@ -37,15 +36,17 @@ const PredictionCard = ({ exercise, record, notify }: PredictionCardProps) => {
   };
 
   return (
-    <section className="prediction-card">
-      <span className="small-label">PRIMERO, TU HIPÓTESIS</span>
+    <section className="exercise-prediction">
+      <p className="exercise-kicker">Primero, tu hipótesis</p>
       <h2>Antes de tocar el código…</h2>
-      <p className="prediction-question">{exercise.prediction.question}</p>
-      <div className="lab-predictions">
+      <p className="exercise-question">{exercise.prediction.question}</p>
+      <div className="exercise-options">
         {exercise.prediction.options.map((option, index) => (
           <button
             key={option}
-            className={`lab-prediction ${prediction === index && index === exercise.prediction.answer ? 'is-right' : ''}`}
+            className={
+              prediction === index && index === exercise.prediction.answer ? 'is-right' : ''
+            }
             aria-pressed={prediction === index}
             onClick={() => predict(index)}
           >

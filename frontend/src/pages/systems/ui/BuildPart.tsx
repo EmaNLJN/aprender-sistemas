@@ -22,17 +22,17 @@ const BuildPart = ({ workshop, language, exercises, onPartChange }: BuildPartPro
     <>
       <div className="sys-build-callout">
         <div>
-          <span className="small-label">NÚCLEO EJECUTABLE · {language.toUpperCase()}</span>
+          <p className="sys-kicker">{`Núcleo ejecutable en ${language === 'rust' ? 'Rust' : 'Go'}`}</p>
           <h2>{core.title}</h2>
           <p>{core.objective}</p>
-          <div className="sys-pills">
-            <span>{`${core.tests.length} pruebas reales`}</span>
-            <span>Pistas progresivas</span>
-            <span>Tu propio caso extra</span>
-          </div>
+          <ul className="sys-pills">
+            <li>{`${core.tests.length} pruebas reales`}</li>
+            <li>Pistas progresivas</li>
+            <li>Tu propio caso extra</li>
+          </ul>
         </div>
         <a className="button" href={workshopExerciseHref(workshop.id, core.id)}>
-          Entrar al IDE ↗
+          Entrar al IDE
         </a>
       </div>
       <div className="sys-concept">
@@ -69,7 +69,7 @@ const BuildPart = ({ workshop, language, exercises, onPartChange }: BuildPartPro
           {tools.map((tool) => (
             <a key={tool.id} href={workshopExerciseHref(workshop.id, tool.id)}>
               <span>{tool.id}</span>
-              {tool.title} ↗
+              {tool.title}
             </a>
           ))}
         </div>
@@ -80,7 +80,7 @@ const BuildPart = ({ workshop, language, exercises, onPartChange }: BuildPartPro
           proyecto.
         </p>
         <button className="button" onClick={() => onPartChange('ship')}>
-          Armar mi proyecto →
+          Armar mi proyecto
         </button>
       </div>
       <WorkshopSources sources={workshop.sources} />

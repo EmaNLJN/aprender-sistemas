@@ -46,6 +46,25 @@ describe('the import explanation', () => {
   });
 });
 
+describe('the session plan', () => {
+  it('splits the 25 minutes into three named blocks', () => {
+    openMethod();
+    const plan = screen.getByRole('heading', { name: 'Una sesión de 25 minutos' })
+      .parentElement as HTMLElement;
+    const blocks = within(plan).getAllByRole('listitem');
+    expect(blocks.map((block) => within(block).getByRole('heading').textContent)).toEqual([
+      'Recordá sin mirar',
+      'Escribí, ejecutá, probá',
+      'Dejá un hilo para volver',
+    ]);
+    expect(blocks.map((block) => block.firstElementChild?.textContent)).toEqual([
+      '3 min',
+      '17 min',
+      '5 min',
+    ]);
+  });
+});
+
 describe('the journal', () => {
   it('shows the notes of the active language and writes once per keystroke', async () => {
     const user = userEvent.setup();
@@ -54,7 +73,7 @@ describe('the journal', () => {
         notes: { rust: { learned: 'de Rust', next: '' }, go: { learned: '', next: '' } },
       }),
     );
-    expect(screen.getByRole('heading', { name: 'Tu bitácora de Go.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tu cuaderno de Go' })).toBeInTheDocument();
     expect(screen.getByText(AUTOMATIC)).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'La próxima vez voy a…' }), 'abc');
     expect(rig.events).toEqual([`save ${ROUTE_KEY}`, `save ${ROUTE_KEY}`, `save ${ROUTE_KEY}`]);
@@ -166,19 +185,19 @@ describe('copying the prompt', () => {
 describe('the sources and the backups', () => {
   it('lists every source as a link to another tab with its note', () => {
     openMethod();
-    const list = screen.getByRole('heading', { name: 'Las fuentes, a mano.' })
+    const list = screen.getByRole('heading', { name: 'Las fuentes, a mano' })
       .parentElement as HTMLElement;
     const links = within(list).getAllByRole('link');
     expect(links).toHaveLength(guide.sources.length);
     expect(links[0]).toHaveAttribute('href', guide.sources[0]?.url);
     expect(links[0]).toHaveAttribute('target', '_blank');
     expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(links[0]).toHaveTextContent(`${guide.sources[0]?.title} ↗`);
+    expect(links[0]).toHaveTextContent(guide.sources[0]?.title ?? '');
   });
 
   it('hides the backups panel without slots', () => {
     openMethod();
-    expect(screen.queryByRole('heading', { name: 'Respaldos de seguridad.' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Respaldos de seguridad' })).toBeNull();
   });
 
   it('lists each slot with its area, key and size, and downloads the text it reads again', async () => {
@@ -189,7 +208,7 @@ describe('the sources and the backups', () => {
         { area: 'campaña', key: 'taller-campaign-v1:respaldo', text: '{"campaign":1}' },
       ];
     });
-    const panel = screen.getByRole('heading', { name: 'Respaldos de seguridad.' })
+    const panel = screen.getByRole('heading', { name: 'Respaldos de seguridad' })
       .parentElement as HTMLElement;
     const items = within(panel).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent(
@@ -341,11 +360,11 @@ describe('Borrar todo, local', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Borrar todo' }));
     await vi.waitFor(() => expect(rig.events.at(-1)).toBe(`notify ${RESET_DONE}`));
     expect(rig.events).toEqual(['resetAll', `save ${ROUTE_KEY}`, 'close', `notify ${RESET_DONE}`]);
-    expect(screen.getByRole('heading', { name: 'Tu bitácora de Rust.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tu cuaderno de Rust' })).toBeInTheDocument();
     expect(
       screen.getByRole('textbox', { name: 'Lo que entendí / lo que todavía me cuesta' }),
     ).toHaveValue('');
-    expect(screen.queryByRole('heading', { name: 'Respaldos de seguridad.' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Respaldos de seguridad' })).toBeNull();
     expect(opener).toHaveFocus();
   });
 

@@ -65,7 +65,7 @@ describe('the review while a run waits (A4 FR-036 and FR-039)', () => {
     expect(view.announcement()).toBeEmptyDOMElement();
     expect(view.announcement()).toHaveClass('sr-only');
     expect(view.delay()).not.toBeVisible();
-    expect(view.delay()).toHaveClass('coach-callout');
+    expect(view.delay()).toHaveClass('exercise-box');
   });
 
   it('announces the run once the server says that it runs', () => {
@@ -155,6 +155,14 @@ function sharedEngine(attempts: Record<string, number>, lastAttemptId: number | 
   const answer = () => act(() => state.setState({ unsentCount: 0 }));
   return { attempts, answer };
 }
+
+it('says how the run went before it lists the cases', () => {
+  renderFinished();
+
+  const verdict = screen.getByRole('heading', { level: 3 });
+  const firstCase = screen.getByText('Caso uno');
+  expect(verdict.compareDocumentPosition(firstCase) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+});
 
 const closing = () => screen.getByText(/Revisar es parte de aprender\./);
 const APPROVAL = 'La aprobación corresponde a estos 1 casos, no a una revisión completa de diseño.';

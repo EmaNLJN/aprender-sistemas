@@ -8,8 +8,6 @@ const RANKS = [
   'Arquitecto',
   'Maestro del taller',
 ] as const;
-const WORLD_SYMBOLS = ['⌘', '◈', '⌁', '✳'] as const;
-
 export type WorldState = 'complete' | 'available' | 'locked';
 export type MissionTypeLabel = 'Desafío final' | 'Reparación · lings' | 'Kata' | 'Entrenamiento';
 export const MISSION_FILTERS = [
@@ -37,14 +35,6 @@ export function rankName(completedWorlds: number): string | undefined {
   return RANKS[completedWorlds];
 }
 
-export function rankSymbol(completedWorlds: number): string {
-  return WORLD_SYMBOLS[Math.min(completedWorlds, WORLD_SYMBOLS.length - 1)];
-}
-
-export function worldSymbol(index: number): string | undefined {
-  return WORLD_SYMBOLS[index];
-}
-
 export function worldState(world: Pick<DerivedWorld, 'completed' | 'unlocked'>): WorldState {
   if (world.completed) return 'complete';
   return world.unlocked ? 'available' : 'locked';
@@ -58,7 +48,7 @@ export function worldMapStatus(
   world: Pick<DerivedWorld, 'completed' | 'unlocked' | 'score' | 'maxScore'>,
 ): string {
   if (world.completed) return 'Insignia conseguida';
-  if (world.unlocked) return `${world.score}/${world.maxScore} XP · explorar →`;
+  if (world.unlocked) return `${world.score}/${world.maxScore} XP · explorar`;
   return 'Bloqueado · ver requisitos';
 }
 

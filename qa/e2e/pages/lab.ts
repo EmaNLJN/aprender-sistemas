@@ -65,7 +65,7 @@ export class LabPage {
   }
 
   contextBackLink(): Locator {
-    return this.contextBlock().getByRole('link', { name: /^←/ });
+    return this.contextBlock().getByRole('link');
   }
 
   campaignLockHeading(): Locator {
@@ -89,23 +89,15 @@ export class LabPage {
   }
 
   backButton(): Locator {
-    return this.page.getByRole('button', { name: /^← Volver al/ });
-  }
-
-  mapEyebrow(): Locator {
-    return this.page.locator('.lab-intro .eyebrow');
-  }
-
-  mapStamp(): Locator {
-    return this.page.getByLabel(/^\d+ desafíos en (Rust|Go)$/);
+    return this.page.getByRole('button', { name: /^Volver al (mapa|taller)$/ });
   }
 
   mapMetrics(): Locator {
-    return this.page.locator('.lab-metrics');
+    return this.page.locator('.lab-map-metrics');
   }
 
   todayChallenge(): Locator {
-    return this.page.locator('.lab-continue');
+    return this.page.locator('.lab-map-today');
   }
 
   levelButton(label: string): Locator {
@@ -123,7 +115,7 @@ export class LabPage {
   }
 
   surpriseButton(): Locator {
-    return this.page.getByRole('button', { name: 'Sorprendeme ↗' });
+    return this.page.getByRole('button', { name: 'Sorprendeme' });
   }
 
   searchBox(): Locator {
@@ -139,7 +131,7 @@ export class LabPage {
   }
 
   exerciseNodes(): Locator {
-    return this.page.locator('.challenge-node');
+    return this.page.locator('.lab-map-node');
   }
 
   emptyMapHeading(): Locator {
@@ -154,7 +146,7 @@ export class LabPage {
   }
 
   storageWarning(): Locator {
-    return this.page.locator('.lab-storage-warning');
+    return this.page.locator('.lab-map-warning');
   }
 
   predictionOption(text: string): Locator {
@@ -182,11 +174,11 @@ export class LabPage {
   }
 
   copyProgramButton(): Locator {
-    return this.page.getByRole('button', { name: 'Copiar programa completo ↗' });
+    return this.page.getByRole('button', { name: 'Copiar programa completo' });
   }
 
   restoreStarterButton(): Locator {
-    return this.page.getByRole('button', { name: 'Restaurar inicio ↺' });
+    return this.page.getByRole('button', { name: 'Restaurar inicio' });
   }
 
   hintButton(): Locator {
@@ -198,7 +190,7 @@ export class LabPage {
   }
 
   hints(): Locator {
-    return this.page.locator('.hint-item');
+    return this.page.locator('.exercise-hint');
   }
 
   solutionToggle(): Locator {
@@ -222,21 +214,21 @@ export class LabPage {
   }
 
   testCaseToggle(label: string): Locator {
-    return this.page.locator('.test-case summary', { hasText: label });
+    return this.page.locator('.exercise-test summary', { hasText: label });
   }
 
   testCase(label: string): Locator {
-    return this.page.locator('.test-case', { hasText: label });
+    return this.page.locator('.exercise-test', { hasText: label });
   }
 
   inventVariantButton(label: string): Locator {
     return this.page
-      .locator('.test-case', { hasText: label })
-      .getByRole('button', { name: 'Inventar una variante ↗' });
+      .locator('.exercise-test', { hasText: label })
+      .getByRole('button', { name: 'Inventar una variante' });
   }
 
   customTestToggle(): Locator {
-    return this.page.getByText('＋ Inventá tu propio caso', { exact: true });
+    return this.page.getByText('Inventá tu propio caso', { exact: true });
   }
 
   customTestBox(language: Language): Locator {
@@ -268,7 +260,7 @@ export class LabPage {
   }
 
   executionGuide(): Locator {
-    return this.page.locator('.lab-execution-guide');
+    return this.page.locator('.exercise-guide');
   }
 
   runDisclosure(): Locator {
@@ -276,7 +268,7 @@ export class LabPage {
   }
 
   explainButton(): Locator {
-    return this.page.getByRole('button', { name: 'Explicar lo que aprendí →' });
+    return this.page.getByRole('button', { name: 'Explicar lo que aprendí' });
   }
 
   reflectStatus(): Locator {
@@ -299,9 +291,10 @@ export class LabPage {
     return this.page.getByText(/^Próximo repaso: /);
   }
 
+  // Scoped to the step: on the last exercise it is named like the way back over the scene.
   footerButton(): Locator {
-    return this.page.getByRole('button', {
-      name: /^(Siguiente experimento|Volver al taller|Volver al mapa) →$/,
+    return this.page.getByRole('tabpanel').getByRole('button', {
+      name: /^(Siguiente experimento|Volver al taller|Volver al mapa)$/,
     });
   }
 

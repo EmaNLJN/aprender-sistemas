@@ -58,7 +58,7 @@ El taller se puede publicar desde un equipo propio, con tu dominio, HTTPS autom�
 
 ## Aprender en el taller
 
-1. Elegí Rust o Go. En **Campaña** seguís mundos con requisitos; en **Laboratorio** podés explorar Esenciales, Inicial, Intermedio, Avanzado y Experto libremente. Si nunca programaste, empezá por Esenciales.
+1. Elegí Rust o Go. En **Campaña** seguís mundos con requisitos; en **Laboratorio** podés explorar Esenciales, DIY, Inicial, Intermedio, Avanzado y Experto libremente. Si nunca programaste, empezá por Esenciales. **DIY** sigue desde ahí: construís a mano las estructuras de datos clásicas, de la versión más tonta a la que se usa de verdad.
 2. En **Descubrí**, explorá el concepto, el porqué, la predicción y los modelos interactivos disponibles.
 3. En **Experimentá**, editá código real y ejecutá los tres casos. Abrí cada resultado para ver por qué se prueba. Podés inventar un caso adicional.
 4. Pedí pistas progresivas cuando te hagan falta. Ver una solución queda identificado como práctica asistida.
@@ -273,7 +273,7 @@ content/harness/                     rust.tpl y go.tpl, la plantilla del program
 Para agregar un ejercicio:
 
 1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (354 ejercicios, 177 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
-2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)).
+2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)). En `essentials`, un tema con `-essentials-diy-` en su `topicId` aparece en la pestaña DIY.
 3. Creá `content/<lenguaje>/exercises/<id>/` con tres archivos:
    - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios. En la sección `essentials`, el nivel lo fija la sección: ni la etapa ni el ejercicio lo declaran;
    - `starter.<rs|go>` y `solution.<rs|go>`, con el código tal cual. Los `.go` empiezan con `package main` y una línea en blanco.
