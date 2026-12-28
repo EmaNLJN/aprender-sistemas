@@ -48,7 +48,9 @@ check_account_close() {
   CHECK_ACCOUNT_PASSWORD=""
 }
 
-# The next ones need $base, and `call` leaves the answer in $body.
+# The next ones need $base. `call` leaves the answer in $body, a file that whoever sources this creates.
+
+body=""
 
 call() {
   jar=$1
