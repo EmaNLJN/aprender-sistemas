@@ -29,6 +29,8 @@ const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
 const HASHING = picture(structures.hashing, 'lilac', [255, 255], 38);
 const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
+const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
+const BALANCE = picture(structures.balance, 'sun', [205, 205], 36);
 
 const BOOK = picture(steps.openBook, 'sun', [290, 170], 42);
 const PEDESTALS = picture(steps.pedestals, 'blue');
@@ -93,6 +95,8 @@ const SHARED = {
   'essentials-diy-queues': QUEUES,
   'essentials-diy-hashing': HASHING,
   'essentials-diy-binary-tree': TREE,
+  'essentials-diy-search-tree': SEARCH_TREE,
+  'essentials-diy-balanced-trees': BALANCE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

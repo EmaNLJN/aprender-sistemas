@@ -1495,6 +1495,46 @@
     "go-187": {
       "language": "go",
       "title": "Cuando todo llega en orden"
+    },
+    "rust-188": {
+      "language": "rust",
+      "title": "El del medio sube"
+    },
+    "rust-189": {
+      "language": "rust",
+      "title": "El móvil del techo"
+    },
+    "rust-190": {
+      "language": "rust",
+      "title": "¿Se tuerce el móvil?"
+    },
+    "rust-191": {
+      "language": "rust",
+      "title": "La rotación"
+    },
+    "rust-192": {
+      "language": "rust",
+      "title": "Rojo y negro"
+    },
+    "go-188": {
+      "language": "go",
+      "title": "El nombre del medio"
+    },
+    "go-189": {
+      "language": "go",
+      "title": "Flechas que llevan a otro cartel"
+    },
+    "go-190": {
+      "language": "go",
+      "title": "Un lado mucho más largo"
+    },
+    "go-191": {
+      "language": "go",
+      "title": "Mover dos flechas"
+    },
+    "go-192": {
+      "language": "go",
+      "title": "Carteles rojos y negros"
     }
   },
   "worlds": {

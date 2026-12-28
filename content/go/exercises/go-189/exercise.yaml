@@ -1,0 +1,43 @@
+title: 'Flechas que llevan a otro cartel'
+intro: 'Volvemos a la biblioteca de los carteles. Cada cartel tiene dos flechas, una a la izquierda y otra a la derecha, y cada flecha puede llevar a otro cartel. Es un árbol. Antes de saber si está parejo, hay que medirlo: cuántos carteles se leen, como mucho, desde cada uno hasta el final.'
+why: 'Hasta ahora, un árbol en fila dejaba casi toda la lista vacía. Hay una forma de no desperdiciar nada: que cada cartel anote a cuál lleva cada flecha. izquierda[i] es el lugar del cartel al que lleva la flecha izquierda del i, y derecha[i], el de la derecha. El lugar 0 no se usa: un 0 quiere decir que esa flecha no lleva a ningún lado. El de la entrada es el 1. Ojo: 1, 2 y 3 son lugares, no los números de los carteles, que irían en otra lista.'
+objective: 'La altura de un cartel es 1 si ninguna de sus flechas lleva a otro. Si no, es uno más que la mayor de sus dos lados. Entregá la altura de cada lugar, con un 0 en el lugar 0. El lugar de cada cartel es mayor que el del que lleva a él.'
+instructions:
+  - 'altura empieza llena de ceros. El for va de atrás para adelante: cuando llega a un cartel, los que siguen ya están medidos.'
+  - 'deIzquierda y deDerecha son las alturas de sus dos lados. Si la flecha no lleva a ningún lado, ahí hay un 0.'
+  - 'El código inicial suma los dos lados. Cambiá esa línea: guardá en altura[i] uno más que la mayor de las dos.'
+tests:
+  - id: t1
+    label: 'Uno de cada lado'
+    expression: 'fmt.Sprint(Alturas([]int{0, 2, 0, 0}, []int{0, 3, 0, 0})) == "[0 2 1 1]"'
+    why: 'El 1 lleva al 2 y al 3, y de esos no sale nada.'
+    failure: 'El 2 y el 3 miden 1. ¿Cuánto es uno más que la mayor de esas dos?'
+  - id: t2
+    label: 'Todos en fila'
+    expression: 'fmt.Sprint(Alturas([]int{0, 0, 0, 0}, []int{0, 2, 3, 0})) == "[0 3 2 1]"'
+    why: 'El 1 lleva al 2, y el 2, al 3.'
+    failure: 'Cuando los dos lados son distintos, cuenta el más largo. Acá siempre es el derecho.'
+  - id: t3
+    label: 'Un lado más largo que el otro'
+    expression: 'fmt.Sprint(Alturas([]int{0, 2, 4, 0, 0, 6, 0}, []int{0, 3, 5, 0, 0, 0, 0})) == "[0 4 3 1 1 2 1]"'
+    why: 'El 1 lleva al 2 y al 3. El 2 lleva al 4 y al 5, y el 5, al 6.'
+    failure: 'Dibujá los carteles con las dos listas al lado. En el 1 es más largo el lado izquierdo, y en el 2, el derecho.'
+hints:
+  - 'Medí a mano los tres en fila, empezando por el último.'
+  - 'Es un if con else: si el lado izquierdo es más largo, cuenta ese, y si no, el derecho.'
+  - 'Va if deIzquierda > deDerecha { altura[i] = deIzquierda + 1 } else { altura[i] = deDerecha + 1 }, con cada parte en su línea.'
+review:
+  success: 'Mediste un árbol entero mirando cada cartel una sola vez. Y la lista mide lo justo: un lugar por cartel, más el 0. Así se guardan los árboles de verdad, aunque suelen usar direcciones de memoria en lugar de lugares de una lista.'
+  pitfall: 'La altura no es la suma de los dos lados: es la del más largo, más uno. Quien camina sigue un solo camino, no los dos.'
+transfer: '¿Por qué hay que ir de atrás para adelante? Probá a mano los tres en fila empezando por el 1.'
+prediction:
+  question: 'izquierda es [0, 2, 0, 0] y derecha es [0, 3, 0, 0]. ¿Adónde lleva el cartel 2?'
+  options:
+    - 'Al 3'
+    - 'A ningún lado'
+    - 'Al 0'
+  answer: 1
+  explanation: 'izquierda[2] y derecha[2] son 0, y el 0 quiere decir que no lleva a ningún lado.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

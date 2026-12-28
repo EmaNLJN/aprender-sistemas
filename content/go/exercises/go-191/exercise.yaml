@@ -1,0 +1,43 @@
+title: 'Mover dos flechas'
+intro: 'El cartel de la entrada está desparejo: casi todo queda a su izquierda. Se arregla con la idea de «El nombre del medio». El que estaba a su izquierda pasa a ser la entrada, y el que era la entrada baja a la derecha.'
+why: 'Hay un detalle. El que sube puede tener algo a su derecha, justo donde ahora va el que baja. Eso se queda sin lugar. ¿Dónde lo ponemos? Sus números son menores que el del que baja, así que va a la izquierda de ese. Y ese lugar quedó libre, porque de ahí salió el que sube. En Go una función puede entregar dos cosas: se separan con una coma en el return.'
+objective: 'baja es el lugar del cartel de la entrada, y su flecha izquierda siempre lleva a otro. Entregá las dos listas después de la rotación, primero izquierda y después derecha.'
+instructions:
+  - 'sube es el cartel al que lleva la flecha izquierda de baja.'
+  - 'El código inicial entrega las dos listas como estaban. Donde está el comentario van dos cambios: lo que estaba a la derecha de sube pasa a la izquierda de baja, y baja pasa a la derecha de sube.'
+  - 'El orden importa. Antes de escribir encima de una flecha, fijate si todavía la necesitás.'
+tests:
+  - id: t1
+    label: 'Tres en fila'
+    expression: 'fmt.Sprint(Girar([]int{0, 2, 3, 0}, []int{0, 0, 0, 0}, 1)) == "[0 0 3 0] [0 0 1 0]"'
+    why: 'El 2 queda en la entrada, con el 3 a la izquierda y el 1 a la derecha.'
+    failure: 'Dibujá el antes y el después. En el después, ¿adónde lleva el 1? ¿Y la flecha derecha del 2?'
+  - id: t2
+    label: 'Algo se queda sin lugar'
+    expression: 'fmt.Sprint(Girar([]int{0, 2, 3, 0, 0}, []int{0, 0, 4, 0, 0}, 1)) == "[0 4 3 0 0] [0 0 1 0 0]"'
+    why: 'El 4 estaba a la derecha del 2, y pasa a la izquierda del 1.'
+    failure: '¿Qué dice derecha[sube] después de tu primer cambio? Si ya la pisaste, el 4 se perdió.'
+  - id: t3
+    label: 'Cuando el de la entrada no es el 1'
+    expression: 'fmt.Sprint(Girar([]int{0, 0, 3, 5, 0, 6, 0}, []int{0, 0, 1, 4, 0, 0, 0}, 2)) == "[0 0 4 5 0 6 0] [0 0 1 2 0 0 0]"'
+    why: 'Después de algunos giros, la entrada puede ser otra. Acá es el 2: sube el 3, y el 4 pasa a la izquierda del 2.'
+    failure: 'Cambian sólo dos flechas: la izquierda de baja y la derecha de sube. Las demás quedan como estaban.'
+hints:
+  - 'Hacelo con el dibujo de la segunda prueba. ¿Qué flecha hay que mover primero para no perder al 4?'
+  - 'Primero se salva lo que tenía el que sube, y después se cuelga el que baja.'
+  - 'Va izquierda[baja] = derecha[sube] y, en la línea de abajo, derecha[sube] = baja'
+review:
+  success: 'Moviste dos flechas y el árbol se emparejó. Da lo mismo si detrás de cada cartel hay uno o mil: ningún otro se entera. Un árbol AVL hace uno o dos giros como este cada vez que algo queda desparejo, y por eso nunca se convierte en una fila.'
+  pitfall: 'Si primero acomodás el que baja, pisás lo que estaba ahí. Es como guardar algo en un cajón ocupado: primero hay que sacar lo que tiene adentro.'
+transfer: 'Esta es la rotación a la derecha. ¿Cómo es la del otro lado, para cuando casi todo queda a la derecha? Escribí en papel qué dos flechas cambian.'
+prediction:
+  question: 'El 40 está en la entrada, y a su izquierda, el 20. Del 20 salen el 10 y el 30. Si sube el 20, ¿dónde va el 30?'
+  options:
+    - 'Se queda a la derecha del 20'
+    - 'A la izquierda del 40'
+    - 'A la derecha del 40'
+  answer: 1
+  explanation: 'A la derecha del 20 ahora está el 40. El 30 es menor que 40, así que va a su izquierda.'
+sources:
+  - title: 'A Tour of Go · Entregar dos resultados'
+    url: https://go.dev/tour/basics/6

@@ -1,4 +1,11 @@
-import { DARKNESS, LAMP, PAINT, type Scene, type Stage } from '../../../../shared/ui/miniature';
+import {
+  DARKNESS,
+  LAMP,
+  PAINT,
+  type Paint,
+  type Scene,
+  type Stage,
+} from '../../../../shared/ui/miniature';
 import { BLUE, FLAG_GOLD, FLAG_RED, GREEN, PURPLE, RED, YELLOW } from './looks';
 
 const LIST_STYLES = [
@@ -109,4 +116,46 @@ export const binaryTree: Scene = (stage) => {
   tower(3.8, 0.1, 2.3, 1.5, PAINT.sky);
   tower(0.1, 3.8, 2.3, 1.5, PAINT.sun);
   stage.person([4.5, 0.8, 2.44], 0.75, RED);
+};
+
+// Whoever looks for the 60 goes right at the 50: the whole left side is out of the search.
+export const searchTree: Scene = (stage) => {
+  const tower = (
+    x: number,
+    y: number,
+    height: number,
+    number: string,
+    paint: Paint,
+    lit: string,
+  ) => {
+    stage.box([x, y, -1.2], [1.7, 1.7, height + 1.2], paint);
+    stage.box([x - 0.07, y - 0.07, height], [1.84, 1.84, 0.14], paint);
+    stage.door('left', [x + 0.5, y + 1.7, height - 2.1], [0.7, 0.95], paint.top, lit);
+    stage.sign('left', [x + 0.85, y + 1.7, height - 0.75], number, 0.6);
+  };
+  const flight = { count: 6, width: 0.8, run: 0.35, rise: 0.36 } as const;
+  tower(0, 0, 4.6, '50', PAINT.lilac, LAMP);
+  stage.dome([0.85, 0.85, 4.74], 0.62, PAINT.brick);
+  stage.stairs([1.7, 0.45, 1.05], { ...flight, towards: 'right' }, PAINT.cream);
+  stage.stairs([0.45, 1.7, 1.05], { ...flight, towards: 'left' }, PAINT.mist);
+  tower(3.8, 0, 2.3, '70', PAINT.sun, LAMP);
+  tower(0, 3.8, 2.3, '30', PAINT.mist, DARKNESS);
+  stage.person([2.5, 0.75, 2.5], 0.75, GREEN);
+};
+
+// The same weight on each side: a beam that rests on the one in the middle.
+export const balance: Scene = (stage) => {
+  const house = (x: number, paint: Paint, roof: Paint) => {
+    stage.box([x, 0.2, 2.9], [1.6, 1.6, 1.7], paint);
+    stage.box([x - 0.07, 0.13, 4.6], [1.74, 1.74, 0.14], paint);
+    stage.door('left', [x + 0.5, 1.8, 2.9], [0.6, 0.95], paint.top);
+    stage.dome([x + 0.8, 1, 4.74], 0.55, roof);
+  };
+  stage.island([1.2, -0.7], [4.6, 3.4], PAINT.cream, 2);
+  stage.box([2.7, 0.2, 0], [1.6, 1.6, 0.9], PAINT.brick);
+  stage.box([3, 0.5, 0.9], [1, 1, 1.7], PAINT.brick);
+  stage.box([-0.4, 0.1, 2.6], [7.8, 1.8, 0.3], PAINT.cream);
+  house(-0.2, PAINT.mint, PAINT.sky);
+  stage.person([3.5, 1, 2.9], 0.9, RED);
+  house(5.6, PAINT.sky, PAINT.sun);
 };

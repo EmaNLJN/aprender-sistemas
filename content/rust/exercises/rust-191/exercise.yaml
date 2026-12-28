@@ -1,0 +1,43 @@
+title: 'La rotación'
+intro: 'La varilla de más arriba está torcida: casi todo cuelga a su derecha. Se arregla con la idea de «El del medio sube». La que colgaba a su derecha pasa arriba de todo, y la que estaba arriba baja a la izquierda.'
+why: 'Hay un detalle. La que sube puede tener algo colgado a su izquierda, justo donde ahora va la que baja. Eso se queda sin lugar. ¿Dónde lo ponemos? Sus números son mayores que el de la que baja, así que va a la derecha de esa. Y ese lugar quedó libre, porque de ahí salió la que sube. La función entrega dos cosas juntas: van entre paréntesis y con una coma. Se llama tupla.'
+objective: 'baja es el lugar de la varilla de más arriba, y siempre le cuelga algo a la derecha. Entregá las dos listas después de la rotación, primero izq y después der.'
+instructions:
+  - 'sube es la que cuelga a la derecha de baja. El código ya copió las dos listas en izq y der.'
+  - 'Reemplazá la línea de todo!(…) por dos cambios: lo que colgaba a la izquierda de sube pasa a la derecha de baja, y baja pasa a la izquierda de sube.'
+  - 'El orden importa. Antes de escribir encima de una anotación, fijate si todavía la necesitás.'
+tests:
+  - id: t1
+    label: 'Tres en fila'
+    expression: 'girar(&[0, 0, 0, 0], &[0, 2, 3, 0], 1) == (vec![0, 0, 1, 0], vec![0, 0, 3, 0])'
+    why: 'La 2 queda arriba, con la 1 a la izquierda y la 3 a la derecha.'
+    failure: 'Dibujá el antes y el después. En el después, ¿qué cuelga de la 1? ¿Y a la izquierda de la 2?'
+  - id: t2
+    label: 'Algo se queda sin lugar'
+    expression: 'girar(&[0, 0, 3, 0, 0], &[0, 2, 4, 0, 0], 1) == (vec![0, 0, 1, 0, 0], vec![0, 3, 4, 0, 0])'
+    why: 'La 3 colgaba a la izquierda de la 2, y pasa a la derecha de la 1.'
+    failure: '¿Qué dice izq[sube] después de tu primer cambio? Si ya la pisaste, la 3 se perdió.'
+  - id: t3
+    label: 'Cuando la de arriba no es la 1'
+    expression: 'girar(&[0, 0, 1, 4, 0, 0, 0], &[0, 0, 3, 5, 0, 6, 0], 2) == (vec![0, 0, 1, 2, 0, 0, 0], vec![0, 0, 4, 5, 0, 6, 0])'
+    why: 'Después de algunos giros, la de más arriba puede ser otra. Acá es la 2: sube la 3, y la 4 pasa a la derecha de la 2.'
+    failure: 'Cambian sólo dos anotaciones: la derecha de baja y la izquierda de sube. Las demás quedan como estaban.'
+hints:
+  - 'Hacelo con el dibujo de la segunda prueba. ¿Qué anotación hay que cambiar primero para no perder a la 3?'
+  - 'Primero se salva lo que colgaba de la que sube, y después se cuelga la que baja.'
+  - 'Va der[baja] = izq[sube]; y después izq[sube] = baja;'
+review:
+  success: 'Cambiaste dos anotaciones y el móvil se enderezó. Da lo mismo si de cada varilla cuelgan una o mil: ninguna otra se entera. Un árbol AVL hace uno o dos giros como este cada vez que algo se tuerce, y por eso nunca se convierte en una fila.'
+  pitfall: 'Si primero colgás la que baja, pisás lo que estaba ahí. Es como guardar algo en un cajón ocupado: primero hay que sacar lo que tiene adentro.'
+transfer: 'Esta es la rotación a la izquierda. ¿Cómo es la del otro lado, para cuando casi todo cuelga a la izquierda? Escribí en papel qué dos anotaciones cambian.'
+prediction:
+  question: 'Llegaron 10, 30, 20 y 40. El 10 está arriba, y a su derecha, el 30. Del 30 cuelgan el 20 y el 40. Si sube el 30, ¿dónde va el 20?'
+  options:
+    - 'Se queda a la izquierda del 30'
+    - 'A la derecha del 10'
+    - 'A la izquierda del 10'
+  answer: 1
+  explanation: 'A la izquierda del 30 ahora está el 10. El 20 es mayor que 10, así que va a su derecha.'
+sources:
+  - title: 'The Rust Book · Dos datos juntos: tuplas'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

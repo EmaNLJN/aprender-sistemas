@@ -1,0 +1,44 @@
+title: '¿Se tuerce el móvil?'
+kind: reparar
+intro: 'Una varilla queda torcida si uno de sus lados llega bastante más abajo que el otro. Esta función quiere anotar cuáles están torcidas. Compila, y se le escapan algunas.'
+why: 'La regla es la de los árboles AVL: en cada varilla, las alturas de los dos lados pueden diferir en 1, como mucho. Si difieren en 2 o más, está torcida. El nombre viene de Adelson-Velski y Landis, que inventaron estos árboles en 1962.'
+objective: 'Repará la función para que entregue los lugares de las varillas torcidas, en orden. Las alturas ya vienen medidas.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Hacé la cuenta a mano con la varilla 1 de la segunda prueba. ¿Cuánto mide cada lado? ¿Cuánto da la resta?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Todo cuelga a la derecha'
+    expression: 'torcidas(&[0, 0, 3, 0, 0], &[0, 2, 4, 0, 0], &[0, 3, 2, 1, 1]) == [1]'
+    why: 'De un lado de la 1 no cuelga nada, y el otro mide 2. En la 2, los dos lados miden 1.'
+    failure: 'El lado derecho de la 1 mide 2, y el izquierdo, 0. Hacé la misma resta que la función.'
+  - id: t2
+    label: 'Todo cuelga a la izquierda'
+    expression: 'torcidas(&[0, 2, 3, 0, 0], &[0, 0, 4, 0, 0], &[0, 3, 2, 1, 1]) == [1]'
+    why: 'Es el mismo móvil, visto en un espejo.'
+    failure: 'El lado izquierdo de la 1 mide 2, y el derecho, 0. Hacé la misma resta que la función.'
+  - id: t3
+    label: 'Dos ramas iguales, todas a la izquierda'
+    expression: 'torcidas(&[0, 2, 3, 5, 6, 0, 0], &[0, 0, 4, 0, 0, 0, 0], &[0, 4, 3, 2, 2, 1, 1]) == [1]'
+    why: 'En la 1, los lados miden 3 y 0. En la 2, los dos miden 2. En la 3 y en la 4, la diferencia es 1, y está permitida.'
+    failure: 'Hacé la cuenta con cada varilla y comparala con la regla. No importa cuánto mide un lado solo: importa cuánto difieren.'
+hints:
+  - 'La diferencia entre 2 y 0 es la misma que entre 0 y 2. ¿La resta da lo mismo?'
+  - 'Hay que preguntar también por el otro lado, o usar la distancia, sin el signo.'
+  - 'La condición queda if de_derecha - de_izquierda > 1 || de_izquierda - de_derecha > 1 {'
+review:
+  success: 'Una resta tiene signo, y una diferencia no. Encontraste el error que sólo se ve si probás los dos lados. En Rust también se puede escribir (de_derecha - de_izquierda).abs() > 1.'
+  pitfall: 'Diferir en 1 está permitido. Si los dos lados tuvieran que medir siempre lo mismo, ni siquiera se podría armar un móvil de dos varillas.'
+transfer: '¿Puede estar bien la varilla de más arriba y torcida una de más abajo? Dibujá un móvil así.'
+prediction:
+  question: 'Un lado mide 1 y el otro mide 3. ¿Está torcida?'
+  options:
+    - 'No, porque se permite una diferencia'
+    - 'Sí, porque difieren en 2'
+    - 'Depende de qué lado sea el más largo'
+  answer: 1
+  explanation: 'Se permite 1, y acá la diferencia es 2.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol AVL'
+    url: https://xlinux.nist.gov/dads/HTML/avltree.html

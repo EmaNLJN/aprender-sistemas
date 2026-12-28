@@ -1,0 +1,43 @@
+title: 'El móvil del techo'
+intro: 'Del techo cuelga un móvil: de cada varilla puede colgar otra a la izquierda y otra a la derecha. Es un árbol. Antes de saber si está torcido, hay que medirlo: cuántas varillas hay desde cada una hasta abajo de todo.'
+why: 'Hasta ahora, siete números en orden ocupaban 127 lugares. Hay una forma de no desperdiciar nada: que cada varilla anote dónde están las suyas. izquierda[i] es el lugar de la que cuelga a la izquierda de i, y derecha[i], el de la que cuelga a la derecha. El lugar 0 no se usa: un 0 quiere decir que ahí no cuelga nada. La de más arriba es la 1. Ojo: 1, 2 y 3 son lugares, no los números del árbol, que irían en otra lista.'
+objective: 'La altura de una varilla es 1 si no cuelga nada de ella. Si no, es uno más que la mayor de sus dos lados. Entregá la altura de cada lugar, con un 0 en el lugar 0. El lugar de cada varilla es mayor que el de la que la sostiene.'
+instructions:
+  - 'altura empieza llena de ceros. El while va de atrás para adelante: cuando llega a una varilla, las que cuelgan de ella ya están medidas.'
+  - 'de_izquierda y de_derecha son las alturas de sus dos lados. Si de un lado no cuelga nada, ahí hay un 0.'
+  - 'Reemplazá la línea de todo!(…): guardá en altura[i] uno más que la mayor de las dos.'
+tests:
+  - id: t1
+    label: 'Una de cada lado'
+    expression: 'alturas(&[0, 2, 0, 0], &[0, 3, 0, 0]) == [0, 2, 1, 1]'
+    why: 'De la 1 cuelgan la 2 y la 3, y de esas no cuelga nada.'
+    failure: 'La 2 y la 3 miden 1. ¿Cuánto es uno más que la mayor de esas dos?'
+  - id: t2
+    label: 'Todas en fila'
+    expression: 'alturas(&[0, 0, 0, 0], &[0, 2, 3, 0]) == [0, 3, 2, 1]'
+    why: 'De la 1 cuelga la 2, y de la 2, la 3.'
+    failure: 'Cuando los dos lados son distintos, cuenta el más largo. Acá siempre es el derecho.'
+  - id: t3
+    label: 'Un lado más largo que el otro'
+    expression: 'alturas(&[0, 2, 4, 0, 0, 6, 0], &[0, 3, 5, 0, 0, 0, 0]) == [0, 4, 3, 1, 1, 2, 1]'
+    why: 'De la 1 cuelgan la 2 y la 3. De la 2, la 4 y la 5, y de la 5, la 6.'
+    failure: 'Dibujá el móvil con las dos listas al lado. En la 1 es más largo el lado izquierdo, y en la 2, el derecho.'
+hints:
+  - 'Medí a mano el móvil de tres en fila, empezando por la de abajo.'
+  - 'Es un if con else: si el lado izquierdo es más largo, cuenta ese, y si no, el derecho.'
+  - 'Va if de_izquierda > de_derecha { altura[i] = de_izquierda + 1; } else { altura[i] = de_derecha + 1; }'
+review:
+  success: 'Mediste un árbol entero mirando cada varilla una sola vez. Y la lista mide lo justo: un lugar por varilla, más el 0. Así se guardan los árboles de verdad, aunque suelen usar direcciones de memoria en lugar de lugares de una lista.'
+  pitfall: 'La altura no es la suma de los dos lados: es la del más largo, más uno. Con dos lados iguales cuelga el doble de varillas, y el móvil no llega más abajo.'
+transfer: '¿Por qué hay que ir de atrás para adelante? Probá a mano el móvil en fila empezando por la 1.'
+prediction:
+  question: 'izquierda es [0, 2, 0, 0] y derecha es [0, 3, 0, 0]. ¿Qué cuelga de la varilla 2?'
+  options:
+    - 'La varilla 3'
+    - 'Nada'
+    - 'La varilla 0'
+  answer: 1
+  explanation: 'izquierda[2] y derecha[2] son 0, y el 0 quiere decir que no hay nada.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

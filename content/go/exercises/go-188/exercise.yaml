@@ -1,0 +1,43 @@
+title: 'El nombre del medio'
+intro: 'En «Cuando todo llega en orden», el árbol quedaba larguísimo. Empecemos por el caso más chico: tres nombres de la agenda, en fila. Al de arriba le decimos abuelo, al que cuelga de él, padre, y al que cuelga del padre, nieto. Con esos mismos tres nombres hay un solo árbol de dos pisos.'
+why: 'Arriba tiene que ir el del medio, por orden alfabético: así queda a su izquierda uno que va antes, y a su derecha, uno que va después. Si la fila va siempre para el mismo lado, como ana, eva y luz, el del medio es el padre. Si dobla, como ana, luz y eva, es el nieto. El abuelo nunca es, porque los otros dos cuelgan del mismo lado.'
+objective: 'Entregá el nombre que tiene que subir para que queden dos pisos.'
+instructions:
+  - 'abuelo, padre y nieto son tres nombres distintos, y forman una fila.'
+  - 'El código inicial entrega siempre el padre. Cambialo: si el padre está entre los otros dos, entregá el padre. Si no, entregá el nieto.'
+  - 'Hay dos formas de estar entre los otros dos: subiendo, como en ana, eva y luz, o bajando, como en luz, eva y ana.'
+tests:
+  - id: t1
+    label: 'Siempre a la derecha'
+    expression: 'Sube("ana", "eva", "luz") == "eva"'
+    why: 'eva tiene a ana a un lado y a luz al otro.'
+    failure: 'Los nombres van en orden. ¿Cuál tiene uno antes y uno después?'
+  - id: t2
+    label: 'Siempre a la izquierda'
+    expression: 'Sube("raul", "luz", "ana") == "luz"'
+    why: 'Ahora van al revés, y el del medio sigue siendo el padre.'
+    failure: 'Acá el abuelo va último en el abecedario. ¿Tu condición sirve también cuando los nombres bajan?'
+  - id: t3
+    label: 'La fila dobla'
+    expression: 'Sube("ana", "raul", "luz") == "luz" && Sube("raul", "ana", "luz") == "luz"'
+    why: 'En los dos casos luz está entre los otros dos, y es el nieto.'
+    failure: 'Ordená los tres nombres en un papel y marcá el del medio. Probá las dos filas: una dobla para cada lado.'
+hints:
+  - 'Escribí los tres nombres por orden alfabético. ¿Cuál queda en el centro?'
+  - 'Van dos if con &&: uno para cuando suben y otro para cuando bajan. Al final, el nieto.'
+  - 'Va if abuelo < padre && padre < nieto { return padre }, después if abuelo > padre && padre > nieto { return padre }, y al final return nieto. Cada parte, en su línea.'
+review:
+  success: 'Eso es una rotación: el del medio sube, y los otros dos quedan uno a cada lado. Con esa sola idea se endereza cualquier árbol de este tema.'
+  pitfall: 'El del medio no siempre es el que está en el centro de la fila. Es el que tiene uno antes y uno después en el abecedario.'
+transfer: 'Dibujá las cuatro filas posibles con ana, eva y luz que necesitan arreglo. ¿En cuáles sube el padre? Cuando sube el nieto, los libros hablan de rotación doble.'
+prediction:
+  question: 'Los tres nombres de la fila son luz, ana y eva. ¿Cuál es el del medio?'
+  options:
+    - 'luz'
+    - 'ana'
+    - 'eva'
+  answer: 2
+  explanation: 'ana va antes, y luz, después. Que esté último en la fila no importa.'
+sources:
+  - title: 'Especificación de Go · Comparaciones'
+    url: https://go.dev/ref/spec#Comparison_operators
