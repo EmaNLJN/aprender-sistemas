@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ApiFailure } from '../../../shared/api/http';
 import { adminInvitationBodyFactory } from './admin.factory';
 import { invitationActionsFor, invitationTexts } from './invitation-texts';
-import { entryText } from './link-texts';
+import { entryText, linksWarning } from './link-texts';
 import { mailStatusText } from './mail';
 import { parseAdminInvitation, parseInviteEntries, parseMailedInvitation } from './parse-admin';
 import { reactionTo } from './react-to-failure';
@@ -84,6 +84,16 @@ describe('the texts of the mail', () => {
     );
     expect(entryText({ email: 'ana@x.com', result: 'rate_limited', link: null })).toBe(
       'No salió: llegaste al tope de 300 correos en 24 horas. Probá más tarde o usá un enlace.',
+    );
+  });
+
+  it('names the buttons that exist with mail to someone who lost the link', () => {
+    const pending = { email: 'ana@x.com', result: 'invitation_pending', link: null } as const;
+    expect(entryText(pending, true)).toBe(
+      'Ya tiene una invitación vigente. Si la perdió, reenviala por correo o pasala a enlace.',
+    );
+    expect(linksWarning(true)).toBe(
+      'Copiá los enlaces ahora: no se vuelven a mostrar. Si perdés uno, generá otro con «Pasar a enlace»; el anterior deja de valer.',
     );
   });
 

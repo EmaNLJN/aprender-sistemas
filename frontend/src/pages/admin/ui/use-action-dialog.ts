@@ -8,6 +8,7 @@ import type { ActionResult, DialogEnd, DialogStart } from '../model/types';
 export interface DialogRequest {
   readonly start: DialogStart;
   readonly notFoundMessage: string;
+  readonly withoutMail?: string;
   send(): Promise<ActionResult>;
 }
 

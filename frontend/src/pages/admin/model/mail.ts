@@ -1,4 +1,5 @@
 import type { SessionSnapshot } from '../../../entities/session';
+import { formatLocalDateTime } from '../../../shared/lib/format-local-date-time';
 import type { AdminInvitation, Delivery } from './types';
 
 export const NO_MAIL_YET =
@@ -13,16 +14,21 @@ export const DELIVERY_OPTIONS = [
   { value: 'link', label: 'Enlace para copiar' },
 ] as const satisfies readonly { readonly value: Delivery; readonly label: string }[];
 
-export const selectMailAvailable: (state: SessionSnapshot) => boolean = () => {
-  throw new Error('not implemented');
-};
+export function selectMailAvailable(state: SessionSnapshot): boolean {
+  return state.features.passwordReset;
+}
 
-export const mailStatusText: (
-  invitation: Pick<AdminInvitation, 'delivery' | 'sentAt' | 'sendFailedAt'>,
-) => string | null = () => {
-  throw new Error('not implemented');
-};
+export function mailStatusText({
+  delivery,
+  sentAt,
+  sendFailedAt,
+}: Pick<AdminInvitation, 'delivery' | 'sentAt' | 'sendFailedAt'>): string | null {
+  if (delivery === 'link') return null;
+  if (sendFailedAt !== null) return NOT_SENT;
+  if (sentAt !== null) return `Entregada al proveedor el ${formatLocalDateTime(sentAt)}.`;
+  return ON_ITS_WAY;
+}
 
-export const resentByEmailNotice: (email: string) => string = () => {
-  throw new Error('not implemented');
-};
+export function resentByEmailNotice(email: string): string {
+  return `Reenviamos la invitación de ${email}. Le llega por correo.`;
+}

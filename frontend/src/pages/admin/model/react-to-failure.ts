@@ -6,6 +6,7 @@ export const ACCOUNT_GONE = 'Esa cuenta ya no existe.';
 export const INVITATION_GONE =
   'Esa invitación ya no existe: puede que la hayan aceptado o revocado.';
 export const UNCHANGED = 'No se hizo ningún cambio.';
+export const USE_A_LINK = 'Usá un enlace para copiar.';
 export const MAYBE_DONE =
   'Puede que se haya hecho igual: volvimos a pedir la lista para que veas cómo quedó.';
 
@@ -40,6 +41,7 @@ function reactionToAnswer(
   failure: ApiFailure,
   notFoundMessage: string,
   visibleFields: readonly string[],
+  withoutMail: string,
 ): FailureReaction {
   const description = describeFailure(failure, visibleFields);
   if (description.signedOut) return { kind: 'sign-in' };
@@ -52,6 +54,10 @@ function reactionToAnswer(
     const generalMessages = [failure.message, FORBIDDEN_HINT];
     return { kind: 'show', description: { ...description, generalMessages, offerReload: true } };
   }
+  if (failure.code === 'mail_unavailable') {
+    const generalMessages = [failure.message, withoutMail];
+    return { kind: 'show', description: { ...description, generalMessages } };
+  }
   return { kind: 'show', description };
 }
 
@@ -59,8 +65,9 @@ export function reactionTo(
   failure: ApiFailure,
   notFoundMessage: string,
   visibleFields: readonly string[] = [],
+  withoutMail: string = USE_A_LINK,
 ): FailureReaction {
-  const reaction = reactionToAnswer(failure, notFoundMessage, visibleFields);
+  const reaction = reactionToAnswer(failure, notFoundMessage, visibleFields, withoutMail);
   if (reaction.kind !== 'show' || !('unconfirmed' in failure)) return reaction;
   const generalMessages = [...reaction.description.generalMessages, MAYBE_DONE];
   return { kind: 'show', description: { ...reaction.description, generalMessages } };

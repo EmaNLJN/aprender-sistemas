@@ -7,6 +7,7 @@ import {
   parseDeletion,
   parseInviteEntries,
   parseIssuedLink,
+  parseMailedInvitation,
   parsePage,
 } from '../model/parse-admin';
 import { unconfirmedIfLost } from '../model/react-to-failure';
@@ -15,13 +16,14 @@ import type {
   AdminOutcome,
   AdminUser,
   Deletion,
+  Delivery,
   InvitationQuery,
   InviteEntry,
   IssuedLink,
   ListPage,
+  MailedInvitation,
   UserChange,
   UserQuery,
-  MailedInvitation,
 } from '../model/types';
 
 const PER_PAGE = 25;
@@ -113,8 +115,9 @@ export async function invite(
   adminId: number,
   emails: readonly string[],
   role: AccountRole,
+  delivery: Delivery = 'link',
 ): Promise<AdminOutcome<readonly InviteEntry[]>> {
-  const body = { emails, role, delivery: 'link' };
+  const body = { emails, role, delivery };
   const result = await client.send('POST', '/api/admin/invitations', body, { asUser: adminId });
   return decode(result, parseInviteEntries);
 }
@@ -129,6 +132,26 @@ export async function resendInvitation(
   return decodeChange(result, dataOf(parseIssuedLink));
 }
 
+export async function resendByEmail(
+  client: ApiClient,
+  adminId: number,
+  invitationId: number,
+): Promise<AdminOutcome<MailedInvitation>> {
+  const path = `/api/admin/invitations/${invitationId}/resend`;
+  const result = await client.send('POST', path, { delivery: 'email' }, { asUser: adminId });
+  return decodeChange(result, dataOf(parseMailedInvitation));
+}
+
+export async function sendPasswordReset(
+  client: ApiClient,
+  adminId: number,
+  userId: number,
+): Promise<AdminOutcome<true>> {
+  const path = `/api/admin/users/${userId}/password-reset`;
+  const result = await client.send('POST', path, undefined, { asUser: adminId });
+  return decode(result, accepted);
+}
+
 export async function revokeInvitation(
   client: ApiClient,
   adminId: number,
@@ -138,19 +161,3 @@ export async function revokeInvitation(
   const result = await client.send('DELETE', path, undefined, { asUser: adminId });
   return decodeChange(result, accepted);
 }
-
-export const resendByEmail: (
-  client: ApiClient,
-  adminId: number,
-  invitationId: number,
-) => Promise<AdminOutcome<MailedInvitation>> = () => {
-  throw new Error('not implemented');
-};
-
-export const sendPasswordReset: (
-  client: ApiClient,
-  adminId: number,
-  userId: number,
-) => Promise<AdminOutcome<true>> = () => {
-  throw new Error('not implemented');
-};

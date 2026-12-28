@@ -29,6 +29,7 @@ interface ActionDialogProps {
   readonly adminId: number;
   readonly start: DialogStart;
   readonly notFoundMessage: string;
+  readonly withoutMail?: string;
   send(): Promise<ActionResult>;
   onFinish(end: DialogEnd): void;
 }
@@ -53,7 +54,14 @@ function isOwn(event: SyntheticEvent<HTMLDialogElement>): boolean {
   return event.target === event.currentTarget;
 }
 
-const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: ActionDialogProps) => {
+const ActionDialog = ({
+  adminId,
+  start,
+  notFoundMessage,
+  withoutMail,
+  send,
+  onFinish,
+}: ActionDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const finishedRef = useRef(false);
@@ -81,7 +89,7 @@ const ActionDialog = ({ adminId, start, notFoundMessage, send, onFinish }: Actio
       setStep({ kind: 'password' });
       return;
     }
-    const reaction = reactionTo(result.failure, notFoundMessage);
+    const reaction = reactionTo(result.failure, notFoundMessage, [], withoutMail);
     if (reaction.kind === 'sign-in') return finish('signed-out');
     if (reaction.kind === 'reload') return reloadDocument();
     if (start.kind === 'send' && !needsPassword(result.failure)) {

@@ -29,9 +29,12 @@ export type ApiDownload =
   | { readonly ok: false; readonly failure: ApiFailure };
 
 const SERVER_ERROR = 500;
+/** The server says it before it does anything. */
+const MAIL_UNAVAILABLE = 'mail_unavailable';
 
 /** Whether the server may have done it even though the answer did not say so. */
 export function mayHaveHappened(failure: ApiFailure): boolean {
-  if (failure.kind === 'response') return failure.status >= SERVER_ERROR;
+  if (failure.kind === 'response')
+    return failure.status >= SERVER_ERROR && failure.code !== MAIL_UNAVAILABLE;
   return failure.kind === 'network' || failure.kind === 'unexpected';
 }

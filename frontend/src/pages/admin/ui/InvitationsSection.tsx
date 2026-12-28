@@ -1,14 +1,22 @@
 import { useCallback, useId, useRef, useState } from 'react';
+import { useStore } from 'zustand';
+import { sessionStore } from '../../../entities/session';
 import { mayHaveHappened, useApiClient, type ApiFailure } from '../../../shared/api/http';
-import { invitationTexts } from '../model/invitation-texts';
-import { resendInvitation, listInvitations, revokeInvitation } from '../api/admin-endpoints';
+import {
+  listInvitations,
+  resendByEmail,
+  resendInvitation,
+  revokeInvitation,
+} from '../api/admin-endpoints';
 import usePagedList from '../lib/use-paged-list';
+import { invitationTexts, type InvitationAction } from '../model/invitation-texts';
 import { ROLE_FILTER, STATE_FILTER } from '../model/labels';
+import { RECOVERY_BY_CONSOLE, resentByEmailNotice, selectMailAvailable } from '../model/mail';
 import { INVITATION_GONE, staleList } from '../model/react-to-failure';
 import type { ActionResult, AdminInvitation, InvitationQuery } from '../model/types';
 import ActionDialog from './ActionDialog';
 import FilterSelect from './FilterSelect';
-import InvitationsTable, { type InvitationAction } from './InvitationsTable';
+import InvitationsTable from './InvitationsTable';
 import InviteForm, { type Batch } from './InviteForm';
 import ListView, { type ListTexts } from './ListView';
 import useActionDialog from './use-action-dialog';
@@ -19,8 +27,6 @@ interface InvitationsSectionProps {
 
 const EVERY_INVITATION: InvitationQuery = { page: 1, role: '', state: '' };
 const INVITE_TITLE = 'Crear las invitaciones';
-const RECOVERY_HINT =
-  'Para recuperar el acceso de alguien, generá el enlace con la consola del taller (taller:password-reset-link).';
 const TEXTS: ListTexts = {
   loading: 'Cargando las invitaciones…',
   failed: 'No pudimos cargar las invitaciones.',
@@ -30,6 +36,7 @@ const TEXTS: ListTexts = {
 
 const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
   const client = useApiClient();
+  const mailAvailable = useStore(sessionStore, selectMailAvailable);
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
@@ -55,6 +62,14 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
     };
   };
 
+  const mailAgain = async (invitation: AdminInvitation): Promise<ActionResult> => {
+    const outcome = await resendByEmail(client, ownId, invitation.id);
+    if (!outcome.ok) return failed(outcome.failure);
+    list.reload();
+    setNotice(resentByEmailNotice(outcome.value.email));
+    return { kind: 'done' };
+  };
+
   const revoke = async (invitation: AdminInvitation): Promise<ActionResult> => {
     const outcome = await revokeInvitation(client, ownId, invitation.id);
     if (!outcome.ok) return failed(outcome.failure);
@@ -62,6 +77,21 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
     list.reload();
     setNotice(`Revocamos la invitación de ${invitation.email}.`);
     return { kind: 'done' };
+  };
+
+  const sendFor = (
+    action: InvitationAction,
+    invitation: AdminInvitation,
+  ): Promise<ActionResult> => {
+    switch (action) {
+      case 'resend':
+      case 'to-link':
+        return resend(invitation);
+      case 'resend-by-email':
+        return mailAgain(invitation);
+      case 'revoke':
+        return revoke(invitation);
+    }
   };
 
   const confirm = (
@@ -79,7 +109,7 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
       {
         start: { kind: 'confirm', title: texts.title, confirmation },
         notFoundMessage: INVITATION_GONE,
-        send: () => (action === 'resend' ? resend(invitation) : revoke(invitation)),
+        send: () => sendFor(action, invitation),
       },
       opener,
     );
@@ -114,7 +144,7 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
   return (
     <div className="admin-section">
       <InviteForm adminId={ownId} onSend={sendBatch} />
-      <p className="form-hint">{RECOVERY_HINT}</p>
+      {mailAvailable ? null : <p className="form-hint">{RECOVERY_BY_CONSOLE}</p>}
       <p className="admin-notice" role="status">
         {notice}
       </p>
@@ -146,6 +176,7 @@ const InvitationsSection = ({ ownId }: InvitationsSectionProps) => {
             titleId={titleId}
             invitations={invitations}
             busy={list.loading}
+            mailAvailable={mailAvailable}
             onAction={confirm}
           />
         )}

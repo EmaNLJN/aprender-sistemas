@@ -67,7 +67,7 @@ describe('inviting with mail', () => {
       role: 'student',
       delivery: 'email',
     });
-    const result = screen.getByRole('dialog', { name: 'Resultado' });
+    const result = await screen.findByRole('dialog', { name: 'Resultado' });
     expect(result).toHaveTextContent(
       'beto@x.com · Invitación creada. Le llega por correo. Vence el',
     );
@@ -97,6 +97,7 @@ describe('inviting with mail', () => {
     const alert = await inviteForm().findByRole('alert');
     expect(alert).toHaveTextContent('El taller no puede mandar correos por ahora.');
     expect(alert).toHaveTextContent('Usá un enlace para copiar.');
+    expect(alert).not.toHaveTextContent('Puede que');
     expect(screen.queryByRole('dialog', { name: 'Resultado' })).toBeNull();
     expect(screen.getByLabelText('Emails')).toHaveValue('beto@x.com');
     expect(screen.getByRole('button', { name: 'Crear las invitaciones' })).toBeEnabled();
@@ -176,6 +177,43 @@ describe('the list with mail', () => {
     await user.click(screen.getByRole('button', { name: 'Pasar a enlace' }));
     expect(calls[1]?.body).toEqual({ delivery: 'link' });
     expect(screen.getByRole('textbox', { name: 'Enlace de beto@x.com' })).toHaveValue(data.url);
+    const result = screen.getByRole('dialog', { name: 'Resultado' });
+    expect(result).toHaveTextContent('Si perdés uno, generá otro con «Pasar a enlace»');
+    expect(result).not.toHaveTextContent('«Reenviar»');
+  });
+
+  it('never says that a resend may have gone out when the workshop cannot send mail', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([NOT_SENT]) },
+      MAIL_UNAVAILABLE,
+    ]);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Reenviar por correo la invitación de beto@x.com',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Reenviar por correo' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('El taller no puede mandar correos por ahora.');
+    expect(alert).toHaveTextContent('Usá un enlace para copiar.');
+    expect(alert).not.toHaveTextContent('Puede que');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('says that a resend by mail may have gone out when its answer is lost', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([NOT_SENT]) },
+      { status: 500, json: { message: 'Error del servidor.', code: 'server_error' } },
+      { status: 200, json: pageBody([ON_ITS_WAY]) },
+    ]);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Reenviar por correo la invitación de beto@x.com',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Reenviar por correo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Puede que se haya hecho igual');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('keeps the confirmation waiting when the cap stops a resend by mail, and says nothing went out', async () => {
