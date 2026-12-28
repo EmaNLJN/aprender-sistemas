@@ -1,0 +1,43 @@
+title: 'Que se juegue el torneo'
+intro: 'En «Hasta la final» subiste desde un partido. Ahora vas a jugar el torneo entero. Los equipos están abajo de todo, cada partido lo gana el de más puntaje, y el ganador sube.'
+why: 'Abajo del partido i están los lugares 2 * i + 1 y 2 * i + 2. Un partido se puede jugar recién cuando se conocen sus dos rivales. Por eso se empieza por el último y se termina en la final: hay que recorrer los partidos de atrás para adelante.'
+objective: 'Entregá el árbol completo: primero el ganador de cada partido, desde la final, y después los equipos, en el orden en que llegaron. Hay 2, 4, 8 o más equipos, siempre el doble, y no hay dos puntajes iguales.'
+instructions:
+  - 'arbol ya tiene los partidos sin jugar, en 0, y a continuación los equipos.'
+  - 'El while ya recorre los partidos de atrás para adelante: i empieza en la cantidad de partidos, y baja uno al principio de cada vuelta.'
+  - 'Reemplazá la línea de todo!(…): mirá a los dos rivales del partido i, y guardá en arbol[i] al que tiene más puntaje.'
+tests:
+  - id: t1
+    label: 'Dos equipos'
+    expression: 'torneo(&[5, 9]) == [9, 5, 9]'
+    why: 'Un solo partido, la final. Lo gana el 9.'
+    failure: 'Los rivales de la final están en los lugares 1 y 2. El ganador se guarda en el 0.'
+  - id: t2
+    label: 'Cuatro equipos'
+    expression: 'torneo(&[30, 70, 50, 20]) == [70, 70, 50, 30, 70, 50, 20]'
+    why: 'El 70 y el 50 ganan las semifinales, y el 70, la final.'
+    failure: 'Los rivales salen de una cuenta con i: con el partido 1 son el 3 y el 4, y con el 2, el 5 y el 6. Y se compara lo que hay en esos lugares, no los lugares.'
+  - id: t3
+    label: 'Ocho equipos'
+    expression: 'torneo(&[4, 8, 1, 6, 7, 2, 3, 5]) == [8, 8, 7, 8, 6, 7, 5, 4, 8, 1, 6, 7, 2, 3, 5]'
+    why: 'Son siete partidos, y el 8 los gana todos hasta la final.'
+    failure: 'En cada partido sube un ganador, el de más puntaje, y los equipos de abajo no cambian.'
+hints:
+  - 'Jugá a mano el torneo de 30, 70, 50 y 20. ¿En qué lugar de la lista queda cada ganador?'
+  - 'Es un if con else: en los dos caminos se guarda algo en arbol[i].'
+  - 'Va if arbol[2 * i + 1] > arbol[2 * i + 2] { arbol[i] = arbol[2 * i + 1]; } else { arbol[i] = arbol[2 * i + 2]; }'
+review:
+  success: 'Con 8 equipos hicieron falta 7 partidos. Y el árbol guarda más que al campeón: si después cambia el puntaje de un equipo, alcanza con volver a jugar los partidos de su camino a la final.'
+  pitfall: '2 * i + 1 y 2 * i + 2 son lugares de la lista, no puntajes. Lo que se compara es lo que hay en esos lugares.'
+transfer: 'Al 5 le corrigen el puntaje y ahora tiene 9. En el torneo de ocho equipos, ¿qué partidos hay que volver a jugar? ¿Cuántos serían con 1024 equipos?'
+prediction:
+  question: '¿Cuáles son los rivales del partido 3?'
+  options:
+    - 'El 4 y el 5'
+    - 'El 6 y el 7'
+    - 'El 7 y el 8'
+  answer: 2
+  explanation: '2 * 3 + 1 es 7, y 2 * 3 + 2 es 8.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

@@ -486,3 +486,15 @@ essentials:
       - rust-175
       - rust-176
       - rust-177
+  - topicId: rust-essentials-diy-binary-tree
+    topic: DIY · Árbol binario
+    minutes: 8
+    sources:
+      - title: The Rust Book · Listas que crecen
+        url: https://doc.rust-lang.org/book/ch08-01-vectors.html
+    exercises:
+      - rust-178
+      - rust-179
+      - rust-180
+      - rust-181
+      - rust-182

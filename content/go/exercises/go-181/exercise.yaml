@@ -1,0 +1,43 @@
+title: 'Carpetas adentro de carpetas'
+intro: 'Una carpeta puede tener otras adentro: acá, a lo sumo dos. Querés abrirlas todas sin saltearte ninguna. Regla: siempre primero la de la izquierda, y cuando no hay más adentro, volvés a la última que dejaste sin abrir.'
+why: '«La última que dejaste» es una pila. Cada vez que abrís una carpeta, anotás en la pila las dos que tiene adentro. Como de una pila sale primero lo último que entró, la que querés abrir primero se anota al final.'
+objective: 'Las carpetas son un árbol guardado en una lista: adentro de la del lugar i están la 2*i+1, a la izquierda, y la 2*i+2, a la derecha. Un texto vacío, "", quiere decir que ahí no hay carpeta. Entregá los nombres en el orden en que las abrís. En el lugar 0 siempre hay una.'
+instructions:
+  - 'pila empieza con el lugar 0. En cada vuelta, el for saca el de arriba y lo deja en lugar.'
+  - 'El código inicial abre la carpeta, y nunca anota las de adentro. Poné en la pila los lugares de las dos, y pensá cuál va primero.'
+  - 'Ahora lugar puede caer afuera de la lista, o donde no hay carpeta. Hacé las tres líneas sólo si existe y tiene nombre.'
+tests:
+  - id: t1
+    label: 'Una sola carpeta'
+    expression: 'fmt.Sprint(Abrir([]string{"varios"})) == "[varios]"'
+    why: 'No tiene ninguna adentro.'
+    failure: 'Con una sola carpeta, los lugares 1 y 2 no existen, y no hay que mirarlos.'
+  - id: t2
+    label: 'Todas las carpetas'
+    expression: 'fmt.Sprint(Abrir([]string{"casa", "fotos", "papeles", "playa", "cumple", "luz", "gas"})) == "[casa fotos playa cumple papeles luz gas]"'
+    why: 'Todo lo de fotos se abre antes de pasar a papeles.'
+    failure: 'La de la izquierda tiene que quedar arriba de la pila, así que se anota después de la otra.'
+  - id: t3
+    label: 'Con lugares vacíos'
+    expression: 'fmt.Sprint(Abrir([]string{"obra", "planos", "pagos", "", "casa", "marzo"})) == "[obra planos casa pagos marzo]"'
+    why: 'A la izquierda de planos no hay nada, y a la derecha de pagos se termina la lista.'
+    failure: 'Antes de mirar una carpeta hay que preguntar si el lugar existe, y después si tiene nombre. En ese orden.'
+hints:
+  - 'Seguí la pila a mano en el caso de las siete carpetas. Después de abrir casa, ¿qué tiene que quedar arriba?'
+  - 'La condición tiene dos partes unidas con &&, y el orden importa.'
+  - 'Va if lugar < len(carpetas) && carpetas[lugar] != "" { y, en sus llaves, las tres líneas: abiertas = append(abiertas, carpetas[lugar]), pila = append(pila, 2*lugar+2) y pila = append(pila, 2*lugar+1)'
+review:
+  success: 'Recorriste un árbol entero usando la pila que construiste antes. A esta forma se la llama en profundidad, o DFS, por depth-first search: baja todo lo que puede antes de volver. Un programa que busca un archivo carpeta por carpeta hace esto mismo.'
+  pitfall: 'La pila guarda lugares, no nombres. El nombre está en carpetas, en ese lugar.'
+transfer: 'Cambiá la pila por una cola, y anotá primero la carpeta de la izquierda. ¿En qué orden se abren ahora las siete? Ese recorrido también tiene nombre: en anchura, o BFS, por breadth-first search.'
+prediction:
+  question: 'En una pila ponés un 6 y después un 5. ¿Cuál sale primero?'
+  options:
+    - 'El 6'
+    - 'El 5'
+    - 'Los dos juntos'
+  answer: 1
+  explanation: 'Sale lo último que entró. Por eso, lo que querés ver primero se pone al final.'
+sources:
+  - title: 'Paquete builtin de Go · append'
+    url: https://pkg.go.dev/builtin#append
