@@ -41,9 +41,9 @@ test.describe('the sidebar', () => {
       .first()
       .check();
 
-    await expect(shell.sidebarText('RECORRIDO GUIADO · RUST')).toBeVisible();
-    await expect(shell.sidebarText('1 de 12')).toBeVisible();
-    await expect(shell.sidebarText('8%')).toBeVisible();
+    await expect(shell.footerText('RECORRIDO GUIADO · RUST')).toBeVisible();
+    await expect(shell.footerText('1 de 12')).toBeVisible();
+    await expect(shell.footerText('8%')).toBeVisible();
     await expect(shell.progressBar).toHaveJSProperty('value', 1);
     await expect(shell.progressBar).toHaveJSProperty('max', 12);
     expect(await documentWasReloaded(page)).toBe(false);
@@ -100,7 +100,7 @@ test.describe('the sidebar', () => {
       .check();
 
     await expect(shell.saveStatus('Exportá para conservar tu avance')).toBeVisible();
-    await expect(shell.sidebarText('1 de 12')).toBeVisible();
+    await expect(shell.footerText('1 de 12')).toBeVisible();
   });
 });
 

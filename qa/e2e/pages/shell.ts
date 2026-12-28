@@ -2,26 +2,27 @@ import type { Locator, Page } from '@playwright/test';
 import type { Language } from '../lib/curriculum';
 import type { View } from '../lib/urls';
 
-const MENU_NAME: Record<View, RegExp> = {
-  recorrido: /^Mi recorrido/,
-  campana: /^Campaña/,
-  sistemas: /^Sistemas/,
-  atlas: /^Atlas del lenguaje/,
-  laboratorio: /^Laboratorio/,
-  biblioteca: /^Biblioteca/,
-  proyecto: /^Mi proyecto/,
-  metodo: /^Método y notas/,
+const MENU_NAME: Record<View, string> = {
+  recorrido: 'Recorrido',
+  campana: 'Campaña',
+  sistemas: 'Sistemas',
+  atlas: 'Atlas',
+  laboratorio: 'Laboratorio',
+  biblioteca: 'Biblioteca',
+  proyecto: 'Proyecto',
+  metodo: 'Método',
 };
 
+// The campaign has the title of the world on screen: these are the first ones of each language.
 const HEADING: Record<View, RegExp> = {
-  recorrido: /Entendé lo que\s*pasa por dentro\./,
-  campana: /El próximo nivel\s*lo construís vos\./,
-  sistemas: /Abrí la caja\.\s*Construí lo que hay adentro\./,
-  atlas: /Entender el porqué\./,
-  laboratorio: /Aprendé tocando\.\s*Entendé probando\./,
-  biblioteca: /Una biblioteca\.\s*Tu propia ruta\./,
-  proyecto: /De una función\s*a tu propio sistema\./,
-  metodo: /Menos inercia\.\s*Más curiosidad\./,
+  recorrido: /^Entendé lo que pasa por dentro$/,
+  campana: /^(Estación del robot|La estación del rover)$/,
+  sistemas: /^Abrí la caja$/,
+  atlas: /^Un cuarto por idea$/,
+  laboratorio: /^Aprendé tocando$/,
+  biblioteca: /^Tu propio estante$/,
+  proyecto: /^Tu edificio, piso por piso$/,
+  metodo: /^Un poco cada día$/,
 };
 
 const LANGUAGE_NAME: Record<Language, string> = { rust: 'Rust', go: 'Go' };
@@ -41,12 +42,12 @@ export class ShellPage {
   readonly accountChangedDialog: Locator;
   readonly main: Locator;
   readonly skipLink: Locator;
-  readonly sidebar: Locator;
   readonly progressBar: Locator;
   readonly exportButton: Locator;
   readonly topBar: Locator;
   readonly footer: Locator;
-  readonly brandMark: Locator;
+  readonly brand: Locator;
+  readonly menuButton: Locator;
 
   constructor(readonly page: Page) {
     this.menu = page.getByRole('navigation', { name: 'Navegación principal' });
@@ -58,7 +59,7 @@ export class ShellPage {
     this.contentAlert = page.getByRole('alert');
     this.retryButton = page.getByRole('button', { name: 'Reintentar' });
     // A line of text, neither a status nor a live region (F13 FR-008).
-    this.accountStatus = page.locator('.sidebar .account-status');
+    this.accountStatus = page.locator('#account-status .account-status');
     this.mismatchDialog = page.getByRole('alertdialog', {
       name: 'Esta pestaña quedó con otra cuenta',
       exact: true,
@@ -69,13 +70,14 @@ export class ShellPage {
     this.accountChangedDialog = page.getByRole('alertdialog', { name: 'Cambiaste de cuenta' });
     this.main = page.locator('#main');
     this.skipLink = page.getByRole('link', { name: 'Ir al contenido' });
-    this.sidebar = page.getByRole('complementary').filter({ has: this.menu });
-    this.progressBar = this.sidebar.getByRole('progressbar', { name: 'Pasos completados' });
-    this.exportButton = this.sidebar.getByRole('button', { name: 'Exportar mi progreso' });
+    this.progressBar = page.getByRole('progressbar', { name: 'Pasos completados' });
+    this.exportButton = page
+      .getByRole('contentinfo')
+      .getByRole('button', { name: 'Exportar mi progreso' });
     this.topBar = page.getByRole('banner');
     this.footer = page.getByRole('contentinfo');
-    // The mark is aria-hidden: it has no accessible name.
-    this.brandMark = page.getByRole('link', { name: 'Taller, inicio' }).locator('.brand-mark');
+    this.brand = page.getByRole('link', { name: 'Taller, inicio' });
+    this.menuButton = page.getByRole('button', { name: /^(Menú|Cerrar)$/ });
   }
 
   syncButton(name: string): Locator {
@@ -92,7 +94,7 @@ export class ShellPage {
   }
 
   menuLink(view: View): Locator {
-    return this.menu.getByRole('link', { name: MENU_NAME[view] });
+    return this.menu.getByRole('link', { name: MENU_NAME[view], exact: true });
   }
 
   async openFromMenu(view: View): Promise<void> {
@@ -115,7 +117,7 @@ export class ShellPage {
     return this.page.getByText(text, { exact: true });
   }
 
-  sidebarText(text: string): Locator {
-    return this.sidebar.getByText(text, { exact: true });
+  footerText(text: string): Locator {
+    return this.footer.getByText(text, { exact: true });
   }
 }

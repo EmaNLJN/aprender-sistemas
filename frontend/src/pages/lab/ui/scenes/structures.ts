@@ -1,0 +1,96 @@
+import { DARKNESS, LAMP, PAINT, type Scene } from '../../../../shared/ui/miniature';
+import { BLUE, FLAG_GOLD, FLAG_RED, GREEN, PURPLE, RED, YELLOW } from './looks';
+
+const LIST = [
+  { value: '31', height: 2.6, paint: PAINT.rose },
+  { value: '8', height: 3.3, paint: PAINT.lilac },
+  { value: '45', height: 4.1, paint: PAINT.mint },
+  { value: '12', height: 2.9, paint: PAINT.sun },
+];
+
+export const lists: Scene = (stage) => {
+  stage.island([-1.1, -0.6], [10.2, 4], PAINT.cream, 3.2);
+  LIST.forEach(({ value, height, paint }, index) => {
+    const x = 0.1 + index * 2.05;
+    const roof = height + 0.16;
+    stage.box([x, 0, 0], [1.85, 1.6, height], paint);
+    stage.box([x - 0.08, -0.08, height], [2.01, 1.76, 0.16], paint);
+    stage.door('left', [x + 0.5, 1.6, 0], [0.85, 1.45], paint.top, index === 2 ? LAMP : DARKNESS);
+    stage.sign('left', [x + 0.925, 1.6, 1.85], value, 0.52);
+    if (index === 0) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.brick);
+    if (index === 1)
+      for (const [dx, dy] of [
+        [0, 0],
+        [1.45, 0],
+        [0, 1.2],
+        [1.45, 1.2],
+      ])
+        stage.box([x + dx, dy, roof], [0.4, 0.4, 0.35], paint);
+    if (index === 2) {
+      stage.box([x + 0.42, 0.3, roof], [1, 1, 0.8], paint);
+      stage.door('left', [x + 0.72, 1.3, roof], [0.4, 0.6], paint.top);
+      stage.flag([x + 0.92, 0.8, roof + 0.8], 1.5, FLAG_RED);
+    }
+    if (index === 3) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.sky);
+  });
+  stage.person([2.1, 2.7, 0], 0.9, RED);
+};
+
+export const stacks: Scene = (stage) => {
+  stage.island([-0.8, -0.8], [4.6, 4.6], PAINT.cream, 2.4);
+  [PAINT.sky, PAINT.lilac, PAINT.rose, PAINT.sun].forEach((paint, floor) => {
+    const inset = floor * 0.18;
+    const width = 3 - 2 * inset;
+    const z = floor * 1.27;
+    stage.box([inset, inset, z], [width, width, 1.15], paint);
+    stage.box([inset - 0.08, inset - 0.08, z + 1.15], [width + 0.16, width + 0.16, 0.12], paint);
+    stage.door('left', [1.2, inset + width, z], [0.6, 0.85], paint.top);
+    stage.arch('right', [inset + width, 1.72, z + 0.3], 0.44, 0.55, DARKNESS);
+  });
+  stage.person([1.5, 1.6, 5.08], 0.75, GREEN);
+};
+
+export const queues: Scene = (stage) => {
+  stage.island([-0.5, -0.2], [8.8, 2.6], PAINT.mint, 1.6);
+  stage.box([6.6, 0.1, 0], [1.5, 2, 3], PAINT.rose);
+  stage.box([6.5, 0, 3], [1.7, 2.2, 0.16], PAINT.rose);
+  stage.dome([7.35, 1.1, 3.16], 0.65, PAINT.brick);
+  stage.door('left', [6.95, 2.1, 0], [0.8, 1.4], PAINT.rose.top);
+  [PURPLE, GREEN, YELLOW, BLUE, RED].forEach((look, place) => {
+    stage.person([0.4 + place * 1.3, 1.2, 0], 0.95, look);
+  });
+};
+
+export const hashing: Scene = (stage) => {
+  const lit = new Set(['1-0', '3-2', '0-2']);
+  stage.island([-0.8, -0.6], [6.2, 3.4], PAINT.lilac, 2.4);
+  stage.box([0, 0, 0], [4.6, 1.5, 4.3], PAINT.sky);
+  stage.box([-0.1, -0.1, 4.3], [4.8, 1.7, 0.16], PAINT.sky);
+  for (let row = 0; row < 3; row += 1)
+    for (let column = 0; column < 4; column += 1)
+      stage.door(
+        'left',
+        [0.2 + column * 1.1, 1.5, 0.15 + row * 1.38],
+        [0.86, 1.15],
+        PAINT.sky.top,
+        lit.has(`${column}-${row}`) ? LAMP : DARKNESS,
+      );
+  stage.flag([0.4, 0.6, 4.46], 1.4, FLAG_RED);
+  stage.person([3.2, 2.2, 0], 0.85, YELLOW);
+};
+
+export const binaryTree: Scene = (stage) => {
+  const tower = (x: number, y: number, height: number, width: number, paint = PAINT.rose) => {
+    stage.box([x, y, -1.2], [width, width, height + 1.2], paint);
+    stage.box([x - 0.07, y - 0.07, height], [width + 0.14, width + 0.14, 0.14], paint);
+    stage.door('left', [x + width / 2 - 0.3, y + width, height - 1], [0.6, 0.85], paint.top);
+  };
+  const flight = { count: 6, width: 0.8, run: 0.35, rise: 0.36 } as const;
+  tower(0, 0, 4.6, 1.7);
+  stage.flag([0.85, 0.85, 4.74], 1.4, FLAG_GOLD);
+  stage.stairs([1.7, 0.45, 1.05], { ...flight, towards: 'right' }, PAINT.cream);
+  stage.stairs([0.45, 1.7, 1.05], { ...flight, towards: 'left' }, PAINT.cream);
+  tower(3.8, 0.1, 2.3, 1.5, PAINT.sky);
+  tower(0.1, 3.8, 2.3, 1.5, PAINT.sun);
+  stage.person([4.5, 0.8, 2.44], 0.75, RED);
+};

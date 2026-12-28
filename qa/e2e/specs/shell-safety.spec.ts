@@ -99,7 +99,7 @@ test('a jump of the history to the same view in another language takes the shell
 
   await expect(page).toHaveURL('/?lenguaje=rust#sistemas');
   await expect(shell.languageButton('rust')).toHaveAttribute('aria-pressed', 'true');
-  await expect(shell.sidebarText('RUST')).toBeVisible();
+  await expect(shell.footerText('RUST')).toBeVisible();
   await expect(shell.body).toHaveAttribute('data-language', 'rust');
 });
 
