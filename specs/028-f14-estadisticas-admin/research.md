@@ -313,4 +313,3 @@ Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
   - **Los catálogos** se nombran como en el menú (`catalogLabel`). Uno nuevo aparece con su código, sin cambiar nada.
   - **Las tablas anchas** conservan a la vista su primera columna al desplazarse.
 - **El peso** de arranque: de 1 440 937 a 1 484 000 caracteres, unos 43 000 más. Quedan 16 000 bajo el tope, y F14b no va a entrar sin otra decisión.
-
