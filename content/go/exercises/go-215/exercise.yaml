@@ -1,0 +1,43 @@
+title: 'Dieciséis puertas por cuarto'
+intro: 'Ethereum guarda millones de cuentas en un trie, como el de las palabras. Imaginalo como un edificio: en cada cuarto hay 16 puertas, y cada una da a otro cuarto, un piso más abajo. ¿Qué puertas hay que abrir para llegar a una cuenta? Las dice su número.'
+why: 'El número se parte en dígitos, y cada dígito es una puerta. No van del 0 al 9, sino del 0 al 15. Los dígitos de 43 son 4 y 3, porque es 4 veces 10 y 3 más. Pero también es 2 veces 16 y 11 más: contando de a 16, sus dígitos son 2 y 11, y ese 11 es uno solo. El último es lo que sobra al dividir por 16, 43 % 16. Lo que queda, 43 / 16, son los demás.'
+objective: 'Entregá las puertas para llegar a la cuenta, de la primera a la última, con ceros adelante hasta completar los pisos.'
+instructions:
+  - 'puertas empieza lleno de ceros, con lugar para todos los pisos.'
+  - 'Se llena de atrás para adelante, porque la que se consigue primero es la última. El for ya va en ese orden.'
+  - 'El código inicial guarda el número entero en cada lugar. Cambiá esa línea para guardar sólo el último dígito del número que hay en queda, y agregá otra que se lo saque.'
+tests:
+  - id: t1
+    label: 'Con ceros adelante'
+    expression: 'fmt.Sprint(Puertas(43, 4)) == "[0 0 2 11]"'
+    why: '43 es 2 * 16 + 11. Las dos primeras puertas son la 0.'
+    failure: '¿Cuánto es 43 % 16? Esa va al final. ¿Qué queda después de sacarla?'
+  - id: t2
+    label: 'Cuatro pisos'
+    expression: 'fmt.Sprint(Puertas(6719, 4)) == "[1 10 3 15]"'
+    why: '6719 es 1 * 4096 + 10 * 256 + 3 * 16 + 15.'
+    failure: 'Anotá cuánto vale queda en cada vuelta: 6719, 419, 26 y 1. ¿Lo estás dividiendo?'
+  - id: t3
+    label: 'La más grande, y el cero'
+    expression: 'fmt.Sprint(Puertas(255, 2)) == "[15 15]" && fmt.Sprint(Puertas(0, 3)) == "[0 0 0]"'
+    why: '255 es 15 * 16 + 15. Con dos pisos no entra una más grande.'
+    failure: 'La puerta más alta es la 15, no la 16. ¿Dividís y tomás el resto por el mismo número?'
+hints:
+  - 'Hacelo a mano con 43: primero el último dígito, después lo que queda.'
+  - 'Son dos líneas: una guarda el resto de dividir por 16, y la otra divide.'
+  - 'Va puertas[i] = queda % 16 y, en la línea de abajo, queda = queda / 16'
+review:
+  success: 'Con 4 pisos hay lugar para 65536 cuentas, y se llega a cualquiera abriendo 4 puertas. Ethereum le toma primero la huella a la dirección y usa esos dígitos, y además junta los pisos donde no hay nada que elegir. Por eso su árbol se llama Merkle Patricia: huellas, y caminos juntados.'
+  pitfall: 'Un dígito puede valer 10, 11 o hasta 15, y sigue siendo un solo dígito. En los programas se escriben con letras, de la a a la f, para que ocupen un solo lugar.'
+transfer: '¿Cuántos pisos harían falta con dos puertas por cuarto, en lugar de 16, para las mismas 65536 cuentas?'
+prediction:
+  question: '¿Cuál es la puerta con el número más alto en cada cuarto?'
+  options:
+    - 'La 9'
+    - 'La 15'
+    - 'La 16'
+  answer: 1
+  explanation: 'Son 16 puertas, contando desde la 0.'
+sources:
+  - title: 'Ethereum · Merkle Patricia Trie'
+    url: https://ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie

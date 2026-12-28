@@ -1695,6 +1695,46 @@
     "go-212": {
       "language": "go",
       "title": "¿En qué página está la diferencia?"
+    },
+    "rust-213": {
+      "language": "rust",
+      "title": "Una cadena de bloques"
+    },
+    "rust-214": {
+      "language": "rust",
+      "title": "La transacción repetida"
+    },
+    "rust-215": {
+      "language": "rust",
+      "title": "El camino de una cuenta"
+    },
+    "rust-216": {
+      "language": "rust",
+      "title": "Un millón de lugares vacíos"
+    },
+    "rust-217": {
+      "language": "rust",
+      "title": "¿Por qué quieren cambiarlo?"
+    },
+    "go-213": {
+      "language": "go",
+      "title": "El cuaderno que se cuida solo"
+    },
+    "go-214": {
+      "language": "go",
+      "title": "El renglón repetido"
+    },
+    "go-215": {
+      "language": "go",
+      "title": "Dieciséis puertas por cuarto"
+    },
+    "go-216": {
+      "language": "go",
+      "title": "Un hotel casi vacío"
+    },
+    "go-217": {
+      "language": "go",
+      "title": "¿Cuánto pesa una prueba?"
     }
   },
   "worlds": {

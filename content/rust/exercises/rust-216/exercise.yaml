@@ -1,0 +1,43 @@
+title: 'Un millón de lugares vacíos'
+intro: 'Hay otra forma de guardar cuentas: un árbol de Merkle con un lugar para cada cuenta posible, use alguien esa cuenta o no. Con 20 niveles son más de un millón de lugares, y casi todos están vacíos. ¿Hay que calcular un millón de huellas?'
+why: 'No, porque lo vacío se repite. Un lugar vacío tiene huella 1. Dos lugares vacíos juntos dan siempre 32. Cuatro, 15. En cada nivel hay una sola huella de «todo vacío», y sale de juntar la del nivel de abajo con ella misma. Con eso alcanza.'
+objective: 'En el árbol hay una sola cuenta ocupada. huella es la suya; cuenta, su lugar, contando desde 0; y niveles, cuántas veces se junta hasta llegar a la raíz. Entregá la raíz.'
+instructions:
+  - 'actual es la huella de la parte del árbol donde está la cuenta. vacia es la huella de una parte vacía del mismo tamaño.'
+  - 'Reemplazá la línea de todo!(…): la vecina siempre está vacía. Si el lugar es par, va segunda, y si es impar, primera, como en «Comprobar un solo pedazo».'
+  - 'Después subís un nivel, y cambian las tres cosas: actual, vacia y lugar.'
+tests:
+  - id: t1
+    label: 'Cuatro lugares'
+    expression: 'raiz_con_una(50, 2, 2) == 525 && raiz_con_una(50, 3, 2) == 64'
+    why: 'Con la cuenta en el lugar 2: se junta con una vacía a la derecha, y después, con dos vacías, 32, a la izquierda.'
+    failure: 'Dibujá los cuatro lugares y anotá actual y vacia en cada nivel. ¿En el segundo, vacia sigue valiendo 1?'
+  - id: t2
+    label: 'Sin niveles, y con uno'
+    expression: 'raiz_con_una(50, 0, 0) == 50 && raiz_con_una(50, 1, 1) == 81'
+    why: 'Con un solo lugar, la raíz es la huella de la cuenta. Con dos, se junta una vez.'
+    failure: 'Con un nivel, ¿cuánto vale la vecina? ¿Va primera o segunda?'
+  - id: t3
+    label: 'Más de un millón'
+    expression: 'raiz_con_una(50, 700000, 20) == 638 && raiz_con_una(50, 699999, 20) == 335'
+    why: 'Son 1048576 lugares, y se resuelve en 20 vueltas.'
+    failure: '¿El lugar pasa a ser la mitad en cada vuelta? ¿Y vacia cambia una vez por nivel, después de usarla? Tiene que ir valiendo 1, 32, 15.'
+hints:
+  - '¿Cuánto vale la huella de dos lugares vacíos? ¿Y la de cuatro?'
+  - 'Primero el if con else para actual. Después, vacia se junta con ella misma, y lugar pasa a la mitad.'
+  - 'Va if lugar % 2 == 0 { actual = juntar(actual, vacia); } else { actual = juntar(vacia, actual); } y después vacia = juntar(vacia, vacia); y lugar = lugar / 2;'
+review:
+  success: 'Un árbol con más de un millón de lugares, en 20 pasos. Se llama Sparse Merkle Tree, o árbol de Merkle ralo. Tiene una ventaja que el de Bitcoin no tiene tan fácil: como cada cuenta tiene su lugar fijo, se puede probar que una cuenta no existe, mostrando que su lugar está vacío. Para eso hace falta una huella de verdad: con la nuestra, una cuenta en el lugar 1 de cuatro da la misma raíz que en el 2.'
+  pitfall: 'vacia se usa y después se cambia, en ese orden. Si se cambia antes, se junta una parte del árbol con otra del doble de tamaño.'
+transfer: 'Los de verdad suelen tener 256 niveles. ¿Cuántas huellas de «todo vacío» hay que tener calculadas? ¿Y si hubiera dos cuentas ocupadas?'
+prediction:
+  question: 'En el tercer nivel, ¿cuántas huellas distintas de «todo vacío» hay?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Una por cada lugar'
+  answer: 0
+  explanation: 'Todas las partes vacías del mismo tamaño tienen la misma huella.'
+sources:
+  - title: 'IACR · Efficient Sparse Merkle Trees'
+    url: https://eprint.iacr.org/2016/683

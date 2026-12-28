@@ -1,0 +1,43 @@
+title: 'Un hotel casi vacío'
+intro: 'Un hotel tiene más de un millón de habitaciones, y una sola está ocupada. Para tener la huella del hotel entero hay que juntar las de todas las habitaciones de a dos, y otra vez de a dos, hasta que quede una. ¿Hay que calcular un millón de huellas?'
+why: 'No, porque lo vacío se repite. Una habitación vacía tiene huella 1. Dos juntas dan siempre 32. Cuatro, 15. En cada nivel hay una sola huella de «todo vacío», y sale de juntar la del nivel de abajo con ella misma. Algunas criptomonedas usan un árbol así, con un lugar para cada cuenta posible, la use alguien o no.'
+objective: 'huella es la de la habitación ocupada; lugar, dónde está, contando desde 0; y niveles, cuántas veces se junta hasta llegar a la raíz. Entregá la raíz.'
+instructions:
+  - 'actual es la huella de la parte del hotel donde está la ocupada. vacia es la de una parte vacía del mismo tamaño.'
+  - 'La vecina siempre está vacía. El código inicial la pone siempre a la derecha. Eso vale si el lugar es par; si es impar, va primera, como en «Una página sola».'
+  - 'Después subís un nivel, y faltan dos líneas: vacia y lugar también cambian.'
+tests:
+  - id: t1
+    label: 'Cuatro habitaciones'
+    expression: 'RaizConUna(50, 2, 2) == 525 && RaizConUna(50, 3, 2) == 64'
+    why: 'Con la ocupada en el lugar 2: se junta con una vacía a la derecha, y después, con dos vacías, 32, a la izquierda.'
+    failure: 'Dibujá los cuatro lugares y anotá actual y vacia en cada nivel. ¿En el segundo, vacia sigue valiendo 1?'
+  - id: t2
+    label: 'Sin niveles, y con uno'
+    expression: 'RaizConUna(50, 0, 0) == 50 && RaizConUna(50, 1, 1) == 81'
+    why: 'Con una sola habitación, la raíz es su huella. Con dos, se junta una vez.'
+    failure: 'Con un nivel, ¿cuánto vale la vecina? ¿Va primera o segunda?'
+  - id: t3
+    label: 'Más de un millón'
+    expression: 'RaizConUna(50, 700000, 20) == 638 && RaizConUna(50, 699999, 20) == 335'
+    why: 'Son 1048576 habitaciones, y se resuelve en 20 vueltas.'
+    failure: '¿El lugar pasa a ser la mitad en cada vuelta? ¿Y vacia cambia una vez por nivel, después de usarla? Tiene que ir valiendo 1, 32, 15.'
+hints:
+  - '¿Cuánto vale la huella de dos habitaciones vacías? ¿Y la de cuatro?'
+  - 'Primero el if con else para actual. Después, vacia se junta con ella misma, y lugar pasa a la mitad.'
+  - 'Va if lugar%2 == 0 { actual = Juntar(actual, vacia) } else { actual = Juntar(vacia, actual) }, después vacia = Juntar(vacia, vacia) y al final lugar = lugar / 2, con cada parte en su línea.'
+review:
+  success: 'Un hotel con más de un millón de habitaciones, en 20 pasos. Se llama Sparse Merkle Tree, o árbol de Merkle ralo. Tiene una ventaja que el de Bitcoin no tiene tan fácil: como cada cuenta tiene su lugar fijo, se puede probar que una cuenta no existe, mostrando que su lugar está vacío. Para eso hace falta una huella de verdad: con la nuestra, una cuenta en el lugar 1 de cuatro da la misma raíz que en el 2.'
+  pitfall: 'vacia se usa y después se cambia, en ese orden. Si se cambia antes, se junta una parte del hotel con otra del doble de tamaño.'
+transfer: 'Los de verdad suelen tener 256 niveles. ¿Cuántas huellas de «todo vacío» hay que tener calculadas? ¿Y si hubiera dos lugares ocupados?'
+prediction:
+  question: 'En el tercer nivel, ¿cuántas huellas distintas de «todo vacío» hay?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Una por cada habitación'
+  answer: 0
+  explanation: 'Todas las partes vacías del mismo tamaño tienen la misma huella.'
+sources:
+  - title: 'IACR · Efficient Sparse Merkle Trees'
+    url: https://eprint.iacr.org/2016/683
