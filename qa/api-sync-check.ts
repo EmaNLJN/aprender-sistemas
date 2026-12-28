@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingHttpHeaders } from 'node:http';
 import { loadavg } from 'node:os';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { openAccount, type CheckAccount } from './lib/api-account.ts';
+import {
+  closeAccounts,
+  compose,
+  leftoverRows,
+  queryDatabase,
+  stackAddress,
+} from './lib/running-stack.ts';
 
 type Json = Record<string, unknown>;
 
@@ -87,48 +92,6 @@ const TABLES_WITH_USER_ID = [
   'attempts',
   'runs',
 ];
-
-const root = join(import.meta.dirname, '..');
-
-function compose(args: string[]): string {
-  return execFileSync('docker', ['compose', ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-  });
-}
-
-function publishedAddress(): string {
-  try {
-    return compose(['port', 'taller', '8080']).trim();
-  } catch {
-    return '';
-  }
-}
-
-function address(): string {
-  if (process.env.TALLER_URL) return process.env.TALLER_URL.replace(/\/$/, '');
-  const published = publishedAddress();
-  if (published === '') {
-    throw new Error(
-      'api-sync-check: cannot find the running taller service; start the stack with `docker compose up -d --wait` or set TALLER_URL',
-    );
-  }
-  return `http://${published}`;
-}
-
-function queryDatabase(statement: string): string {
-  return compose([
-    'exec',
-    '-T',
-    'mysql',
-    'sh',
-    '-c',
-    'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" taller -N -B -e "$1" 2>/dev/null',
-    'sh',
-    statement,
-  ]).trim();
-}
 
 function parseBody(text: string): Json {
   try {
@@ -1031,36 +994,6 @@ async function measureClassroom(
   );
 }
 
-function leftoverRows(userIds: number[]): string[] {
-  const list = userIds.length > 0 ? userIds.join(',') : '0';
-  const leftovers: string[] = [];
-  for (const table of TABLES_WITH_USER_ID) {
-    const count = Number(queryDatabase(`SELECT COUNT(*) FROM ${table} WHERE user_id IN (${list})`));
-    if (count > 0) leftovers.push(`${table}: ${count}`);
-  }
-  const accounts = Number(
-    queryDatabase(`SELECT COUNT(*) FROM users WHERE email LIKE 'check-%@taller.invalid'`),
-  );
-  if (accounts > 0) leftovers.push(`users: ${accounts}`);
-  const invitations = Number(
-    queryDatabase(`SELECT COUNT(*) FROM invitations WHERE email LIKE 'check-%@taller.invalid'`),
-  );
-  if (invitations > 0) leftovers.push(`invitations: ${invitations}`);
-  return leftovers;
-}
-
-function closeAll(clients: Client[]): unknown {
-  let failure: unknown;
-  for (const client of clients) {
-    try {
-      client.account.close();
-    } catch (error) {
-      failure ??= error;
-    }
-  }
-  return failure;
-}
-
 async function openNamed(base: string, count: number, deadline: number): Promise<Client[]> {
   const opened: Client[] = [];
   while (opened.length < count) {
@@ -1071,7 +1004,7 @@ async function openNamed(base: string, count: number, deadline: number): Promise
   return opened;
 }
 
-const base = address();
+const base = stackAddress('api-sync-check');
 const clients: Client[] = [];
 let failure: unknown;
 try {
@@ -1116,10 +1049,13 @@ try {
 } catch (error) {
   failure = error;
 } finally {
-  const closeFailure = closeAll(clients);
+  const closeFailure = closeAccounts(clients);
   failure ??= closeFailure;
   if (closeFailure === undefined) {
-    const leftovers = leftoverRows(clients.map((client) => client.userId));
+    const leftovers = leftoverRows(
+      TABLES_WITH_USER_ID,
+      clients.map((client) => client.userId),
+    );
     if (leftovers.length > 0 && failure === undefined) {
       failure = new Error(`rows left for the check accounts: ${leftovers.join(', ')}`);
     }

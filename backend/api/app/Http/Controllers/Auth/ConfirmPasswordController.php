@@ -7,7 +7,7 @@ use App\Auth\ProofOutcome;
 use App\Http\CurrentAccount;
 use App\Http\Middleware\RequirePassword;
 use App\Http\ProofFailure;
-use App\Http\Requests\ConfirmPasswordRequest;
+use App\Http\Requests\CurrentPasswordRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,7 +15,7 @@ final class ConfirmPasswordController
 {
     public function __construct(private PasswordProof $proof) {}
 
-    public function store(ConfirmPasswordRequest $request): JsonResponse
+    public function store(CurrentPasswordRequest $request): JsonResponse
     {
         $proof = $this->proof->verify(CurrentAccount::of($request), $request->password(), $request);
         if ($proof->outcome !== ProofOutcome::Verified) {

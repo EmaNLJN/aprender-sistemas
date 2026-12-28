@@ -2,11 +2,13 @@
 
 namespace App\Progress\Operations;
 
+use App\Progress\Content\ContentRows;
 use Illuminate\Support\Facades\DB;
-use stdClass;
 
 final class ContentLookup
 {
+    public function __construct(private readonly ContentRows $contentRows = new ContentRows) {}
+
     /**
      * @param  list<Decoded>  $decoded
      * @return list<Checked>
@@ -125,12 +127,12 @@ final class ContentLookup
 
         return new LoadedContent(
             exercises: $this->exercises($exerciseIds),
-            activeHints: $this->activeHints($this->fieldOf($operations, [OperationType::ExerciseHints], 'exerciseId')),
-            worldOptions: $this->optionCounts('worlds', 'checkpoint_json', $this->fieldOf($operations, [OperationType::CheckpointAnswer], 'worldId')),
-            workshopOptions: $this->optionCounts('workshops', 'prediction_json', $this->fieldOf($operations, [OperationType::WorkshopPrediction, OperationType::WorkshopNote], 'workshopId')),
+            activeHints: $this->contentRows->activeHints($this->fieldOf($operations, [OperationType::ExerciseHints], 'exerciseId')),
+            worldOptions: $this->contentRows->optionCounts('worlds', 'checkpoint_json', $this->fieldOf($operations, [OperationType::CheckpointAnswer], 'worldId')),
+            workshopOptions: $this->contentRows->optionCounts('workshops', 'prediction_json', $this->fieldOf($operations, [OperationType::WorkshopPrediction, OperationType::WorkshopNote], 'workshopId')),
             objectives: $this->workshopKeys('workshop_objectives', 'objective_key', $this->pairsOf($operations, OperationType::WorkshopObjective, 'objectiveKey')),
             steps: $this->workshopKeys('workshop_steps', 'step_key', $this->pairsOf($operations, OperationType::WorkshopStep, 'stepKey')),
-            guideStepOptions: $this->optionCounts('guide_steps', 'quiz_json', [...$this->fieldOf($operations, [OperationType::RouteQuiz], 'stepId'), ...$this->markedItems($operations, 'step')]),
+            guideStepOptions: $this->contentRows->optionCounts('guide_steps', 'quiz_json', [...$this->fieldOf($operations, [OperationType::RouteQuiz], 'stepId'), ...$this->markedItems($operations, 'step')]),
             resources: $this->resources($this->markedItems($operations, 'favorite')),
         );
     }
@@ -207,44 +209,11 @@ final class ContentLookup
     private function exercises(array $ids): array
     {
         $exercises = [];
-        foreach ($this->rows('exercises', 'id', $ids, ['id', 'language', 'prediction_json']) as $row) {
-            $exercises[(string) $row->id] = ['language' => (string) $row->language, 'options' => $this->optionCount((string) $row->prediction_json)];
+        foreach ($this->contentRows->rows('exercises', 'id', $ids, ['id', 'language', 'prediction_json']) as $row) {
+            $exercises[(string) $row->id] = ['language' => (string) $row->language, 'options' => $this->contentRows->optionCount((string) $row->prediction_json)];
         }
 
         return $exercises;
-    }
-
-    /**
-     * @param  list<string>  $ids
-     * @return array<string, int>
-     */
-    private function activeHints(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-        $counts = [];
-        $rows = DB::table('exercise_hints')->whereIn('exercise_id', array_unique($ids))->where('status', 'active')
-            ->selectRaw('exercise_id, COUNT(*) AS total')->groupBy('exercise_id')->get();
-        foreach ($rows as $row) {
-            $counts[(string) $row->exercise_id] = (int) $row->total;
-        }
-
-        return $counts;
-    }
-
-    /**
-     * @param  list<string>  $ids
-     * @return array<string, int>
-     */
-    private function optionCounts(string $table, string $column, array $ids): array
-    {
-        $counts = [];
-        foreach ($this->rows($table, 'id', $ids, ['id', $column]) as $row) {
-            $counts[(string) $row->id] = $this->optionCount((string) $row->{$column});
-        }
-
-        return $counts;
     }
 
     /**
@@ -281,32 +250,10 @@ final class ContentLookup
     private function resources(array $ids): array
     {
         $known = [];
-        foreach ($this->rows('guide_resources', 'id', $ids, ['id']) as $row) {
+        foreach ($this->contentRows->rows('guide_resources', 'id', $ids, ['id']) as $row) {
             $known[(string) $row->id] = true;
         }
 
         return $known;
-    }
-
-    /**
-     * @param  list<string>  $ids
-     * @param  list<string>  $columns
-     * @return list<stdClass>
-     */
-    private function rows(string $table, string $keyColumn, array $ids, array $columns): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-
-        return array_values(DB::table($table)->whereIn($keyColumn, array_unique($ids))->get($columns)->all());
-    }
-
-    private function optionCount(string $json): int
-    {
-        $decoded = json_decode($json, true);
-        $options = is_array($decoded) ? ($decoded['options'] ?? null) : null;
-
-        return is_array($options) ? count($options) : 0;
     }
 }

@@ -14,7 +14,7 @@ se ejecuta en el sandbox propio, por `/api/runs` (ADR 0005, A4).
 - Para agregar o editar contenido del currículo (ejercicios, desafíos, núcleos, mundos,
   talleres, Atlas o guía), leé «Contenido del currículo» en `README.md`: se edita `content/`,
   nunca `build/`.
-- Al ubicar código, reorganizar módulos, cambiar contratos o migrar una vista,
+- Al ubicar código, reorganizar módulos o cambiar contratos,
   leé `docs/architecture.md`: mapa de fuentes y reglas de React/clean code.
 - Para elegir checks, agregar pruebas o trabajar con TDD, leé `qa/AGENTS.md`.
 - Para activar, instalar o actualizar skills, leé `docs/agent-skills.md`.
@@ -124,8 +124,8 @@ real es `STACK_BASE_URL=<url> npx playwright test --config qa/e2e/stack.config.t
 
 ## Convenciones
 
-- Separá contenido, modelos, persistencia, transporte e interfaz. Organizá la
-  migración a React por funcionalidades y mantené interfaces explícitas.
+- Separá contenido, modelos, persistencia, transporte e interfaz. Organizá el
+  front por funcionalidades y mantené interfaces explícitas.
 - Conservá IDs, compatibilidad de progreso y la distinción entre compilación real,
   simulaciones y pasos manuales. Las reglas detalladas están en `docs/architecture.md`.
 - Usá TDD para cambios de comportamiento: una prueba que falle por la razón
@@ -204,7 +204,7 @@ import {filterConcepts} from './filter-concepts';
   Fastify si el despliegue será exclusivamente Node; Express sigue siendo válido
   cuando su ecosistema o compatibilidad sea una necesidad concreta. El backend vigente es
   Laravel en `backend/api/` (ADR 0004).
-- No mezcles frameworks de interfaz en una misma migración. Astro queda como alternativa
+- No mezcles frameworks de interfaz. Astro queda como alternativa
   para una futura arquitectura dominada por contenido estático e islas, no como capa
   adicional sobre React/Vite sin una decisión registrada.
 - Para estado React local y simple, usá `useState`/`setState`; derivá durante el render

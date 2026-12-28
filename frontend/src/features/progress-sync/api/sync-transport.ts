@@ -1,4 +1,9 @@
-import type { ApiClient, ApiFailure, ApiResult } from '../../../shared/api/http';
+import {
+  readFailure,
+  type ApiClient,
+  type ApiFailure,
+  type ApiResult,
+} from '../../../shared/api/http';
 import { readXsrfToken } from '../../../shared/api/http';
 import { isPlainObject } from '../../../shared/lib/is-plain-object';
 import type { Operation } from '../model/operations';
@@ -124,11 +129,6 @@ export function failureOfApi(failure: ApiFailure): SyncFailure {
   }
 }
 
-function retryAfterOf(response: ProgressResponse): number | null {
-  const value = response.headers.get('Retry-After')?.trim() ?? '';
-  return /^\d+$/.test(value) ? Number(value) : null;
-}
-
 function jsonOf(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
@@ -137,26 +137,11 @@ function jsonOf(text: string): unknown {
   }
 }
 
-// What ApiClient reads from a refused request, for the read that goes around it.
-function refusalOf(response: ProgressResponse, body: unknown): ApiFailure {
-  if (!isPlainObject(body) || typeof body.message !== 'string' || typeof body.code !== 'string') {
-    return { kind: 'unexpected', status: response.status };
-  }
-  return {
-    kind: 'response',
-    status: response.status,
-    code: body.code,
-    message: body.message,
-    fieldErrors: {},
-    retryAfterSeconds: retryAfterOf(response),
-  };
-}
-
 async function readOutcomeOf(response: ProgressResponse): Promise<ReadOutcome> {
   if (response.status === NOT_MODIFIED) return { kind: 'not-modified' };
   const body = jsonOf(await response.text());
   if (response.status !== 200) {
-    return { kind: 'failed', failure: failureOfApi(refusalOf(response, body)) };
+    return { kind: 'failed', failure: failureOfApi(readFailure(response, body)) };
   }
   const photo = readPhoto(body);
   if (photo === null) {

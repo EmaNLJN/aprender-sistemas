@@ -5,6 +5,7 @@ import { holdSignIn, useSignOutProgress } from '../../../features/sign-in';
 import { forgetContentCopy } from '../../../shared/api/content';
 import { useApiClient } from '../../../shared/api/http';
 import {
+  CheckField,
   PasswordField,
   REQUIRED,
   SubmitButton,
@@ -15,7 +16,6 @@ import { useAccountContext } from '../model/account-context';
 import { deleteOwnAccount, type AccountDeletion } from '../model/delete-own-account';
 import AccountFailureNotice from './AccountFailureNotice';
 import { UNDERSTOOD_REQUIRED } from './account-texts';
-import IrreversibleField from './IrreversibleField';
 import useAccountFailure from './use-account-failure';
 import useUnmountSignal from '../../../shared/lib/use-unmount-signal';
 
@@ -108,7 +108,8 @@ const DeleteAccountForm = ({ onSendingChange, onDeleted }: DeleteAccountFormProp
         registration={register('password', { required: REQUIRED })}
         messages={messagesOf(errors.password)}
       />
-      <IrreversibleField
+      <CheckField
+        label="Entiendo que no se puede deshacer."
         registration={register('understood', { required: UNDERSTOOD_REQUIRED })}
         messages={messagesOf(errors.understood)}
       />

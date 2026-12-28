@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use App\Auth\PlainPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
-final class LogoutOthersRequest extends FormRequest
+final class CurrentPasswordRequest extends FormRequest
 {
     /** @return array<string, list<string>> */
     public function rules(): array

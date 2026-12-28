@@ -17,14 +17,3 @@ export const infraModels = {
   balancing: balancingModel,
   sharding: shardingModel,
 };
-
-export type InfraModels = typeof infraModels;
-
-export type { BackpressureState } from './backpressure';
-export type { BalancingState } from './balancing';
-export type { ClocksState } from './clocks';
-export type { LsmState } from './lsm';
-export type { NetworkState } from './network';
-export type { QuorumState } from './quorum';
-export type { ShardingState } from './sharding';
-export type { WalState } from './wal';

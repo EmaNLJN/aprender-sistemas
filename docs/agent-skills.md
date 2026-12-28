@@ -209,7 +209,7 @@ publicada por el propio proyecto FSD y con unas 19 mil instalaciones consultadas
 `shared`, con dirección de imports y APIs públicas por slice. Se deja evaluada sin
 instalar: las reglas necesarias quedaron documentadas en `docs/architecture.md` y las
 skills locales `codebase-design` y `vercel-composition-patterns` cubren los seams y la
-composición. Instalála si una futura migración requiere el flujo FSD completo o sus
+composición. Instalála si hace falta el flujo FSD completo o sus
 referencias específicas.
 
 ## Context7 y base del AGENTS.md
@@ -218,16 +218,9 @@ referencias específicas.
 reinstalaron dentro del proyecto. Context7 necesita un MCP conectado, además
 de la skill que explica cómo consultarlo.
 
-Se consultó `/websites/esbuild_github_io` para el build anterior:
-[IIFE y salida](https://esbuild.github.io/api/#format),
-[archivos generados](https://esbuild.github.io/api/#outfile) y
-[comentarios legales](https://esbuild.github.io/api/#legal-comments).
-También se consultó `/vitejs/vite`: diferencia templates `react` y `react-ts`,
+Se consultó `/vitejs/vite`: diferencia templates `react` y `react-ts`,
 y genera `dist/` por defecto para [hosting estático](https://vite.dev/guide/static-deploy.html).
-La migración comenzó con React 19 y Vite 8; Atlas es la primera vista migrada.
-La decisión actual de usar TypeScript para todo código nuevo está documentada en
-`AGENTS.md` y en el ADR 0001; las consultas sobre la preferencia inicial por
-JavaScript/JSX se conservan como antecedente, no como configuración vigente.
+La decisión de usar TypeScript está documentada en `AGENTS.md` y en el ADR 0001.
 Las reglas de React se contrastaron con
 [integración gradual](https://react.dev/learn/add-react-to-an-existing-project),
 [pureza e inmutabilidad](https://react.dev/reference/rules/components-and-hooks-must-be-pure)

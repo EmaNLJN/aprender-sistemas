@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
+import { FieldMessages } from '../../../shared/ui/form';
 
 interface EmailsFieldProps {
   readonly registration: UseFormRegisterReturn;
@@ -26,13 +27,7 @@ const EmailsField = ({ registration, messages }: EmailsFieldProps) => {
       <p id={`${id}-hint`} className="form-hint">
         Uno por línea. Hasta 100 por vez.
       </p>
-      {invalid ? (
-        <ul id={`${id}-errors`} className="form-errors">
-          {lines.map((message) => (
-            <li key={message}>{message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <FieldMessages id={`${id}-errors`} messages={lines} />
     </div>
   );
 };

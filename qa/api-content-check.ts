@@ -6,6 +6,7 @@ import { get, type IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { openAccount } from './lib/api-account.ts';
+import { stackAddress } from './lib/running-stack.ts';
 
 interface Reply {
   status: number;
@@ -67,20 +68,11 @@ function urlOf(base: string, portion: string): string {
   return `${base}/api/guide`;
 }
 
-function address(): string {
-  if (process.env.TALLER_URL) return process.env.TALLER_URL.replace(/\/$/, '');
-  const published = execFileSync('docker', ['compose', 'port', 'taller', '8080'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim();
-  return `http://${published}`;
-}
-
 execFileSync(process.execPath, [join(root, 'tools', 'content', 'build-curriculum.ts')], {
   stdio: 'inherit',
 });
 const meta = JSON.parse(readFileSync(join(root, 'build', 'curriculum.meta.json'), 'utf8')) as Meta;
-const base = address();
+const base = stackAddress('api-content-check');
 const portions = Object.entries(meta.portions);
 const version = meta.documentHash.slice(0, 32);
 

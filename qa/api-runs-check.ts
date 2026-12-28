@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { openAccount, type CheckAccount } from './lib/api-account.ts';
+import { compose, queryDatabase, stackAddress } from './lib/running-stack.ts';
 import { importModule } from './lib/sources.ts';
 
 interface Session {
@@ -80,46 +81,6 @@ const { pollDelayMs } = await importModule<{ pollDelayMs: (poll: number) => numb
 
 const root = join(import.meta.dirname, '..');
 const sentinel = `TALLER_CENTINELA_${randomBytes(8).toString('hex')}`;
-
-function compose(args: string[]): string {
-  return execFileSync('docker', ['compose', ...args], {
-    cwd: root,
-    encoding: 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-  });
-}
-
-function publishedAddress(): string {
-  try {
-    return compose(['port', 'taller', '8080']).trim();
-  } catch {
-    return '';
-  }
-}
-
-function address(): string {
-  if (process.env.TALLER_URL) return process.env.TALLER_URL.replace(/\/$/, '');
-  const published = publishedAddress();
-  if (published === '') {
-    throw new Error(
-      'api-runs-check: cannot find the running taller service; start the stack with `docker compose up -d --wait` or set TALLER_URL',
-    );
-  }
-  return `http://${published}`;
-}
-
-function queryDatabase(statement: string): string {
-  return compose([
-    'exec',
-    '-T',
-    'mysql',
-    'sh',
-    '-c',
-    'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" taller -N -e "$1"',
-    'sh',
-    statement,
-  ]).trim();
-}
 
 function containsProgramField(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(containsProgramField);
@@ -607,7 +568,7 @@ function assertNoRowsLeft(userIds: number[]): void {
   console.log('  ok   cleanup: no B2 row is left for the check accounts');
 }
 
-const base = address();
+const base = stackAddress('api-runs-check');
 execFileSync(process.execPath, [join(root, 'tools', 'content', 'build-curriculum.ts')], {
   stdio: 'inherit',
 });

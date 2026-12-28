@@ -12,6 +12,10 @@ check_account_sql() {
   docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" taller -N -B -e "$1" 2>/dev/null' sh "$1"
 }
 
+xsrf() {
+  awk '$6 == "XSRF-TOKEN" { print $7 }' "$1" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g'
+}
+
 check_account_open() {
   base=$1
   role=${2:-student}
@@ -26,11 +30,10 @@ check_account_open() {
   [ -n "$privacy_version" ] || { echo "ABORTO: no se pudo leer privacy_version"; return 1; }
 
   curl -s -o /dev/null -c "$CHECK_ACCOUNT_JAR" "$base/api/session"
-  xsrf=$(awk '$6 == "XSRF-TOKEN" { print $7 }' "$CHECK_ACCOUNT_JAR" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g')
   accept_status=$(printf '{"token":"%s","name":"Check","password":"%s","password_confirmation":"%s","privacyVersion":"%s"}' \
     "$link" "$password" "$password" "$privacy_version" \
     | curl -s -o /dev/null -w '%{http_code}' -b "$CHECK_ACCOUNT_JAR" -c "$CHECK_ACCOUNT_JAR" \
-      -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-XSRF-TOKEN: $xsrf" \
+      -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-XSRF-TOKEN: $(xsrf "$CHECK_ACCOUNT_JAR")" \
       --data-binary @- "$base/api/auth/invitations/accept")
   [ "$accept_status" = 201 ] || { echo "ABORTO: aceptar la invitación respondió $accept_status"; return 1; }
 }
@@ -43,4 +46,32 @@ check_account_close() {
   [ -n "$CHECK_ACCOUNT_JAR" ] && rm -f "$CHECK_ACCOUNT_JAR"
   CHECK_ACCOUNT_JAR=""
   CHECK_ACCOUNT_PASSWORD=""
+}
+
+# The next ones need $base. `call` leaves the answer in $body, a file that whoever sources this creates.
+
+body=""
+
+call() {
+  jar=$1
+  user_id=$2
+  method=$3
+  path=$4
+  data=${5:-}
+  if [ -n "$data" ]; then
+    printf '%s' "$data" | curl -s -o "$body" -w '%{http_code}' -X "$method" -b "$jar" -c "$jar" \
+      -H 'Accept: application/json' -H 'Content-Type: application/json' \
+      -H "X-XSRF-TOKEN: $(xsrf "$jar")" -H "X-Taller-User: $user_id" --data-binary @- "$base$path"
+  else
+    curl -s -o "$body" -w '%{http_code}' -X "$method" -b "$jar" -c "$jar" \
+      -H 'Accept: application/json' -H "X-XSRF-TOKEN: $(xsrf "$jar")" -H "X-Taller-User: $user_id" "$base$path"
+  fi
+}
+
+json() {
+  node -p "const d = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); $2" "$1"
+}
+
+session_user_id() {
+  curl -s -b "$1" -H 'Accept: application/json' "$base/api/session" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).user.id"
 }

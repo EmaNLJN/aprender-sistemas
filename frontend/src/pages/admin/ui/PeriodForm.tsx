@@ -1,7 +1,13 @@
 import { useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import type { ApiFailure } from '../../../shared/api/http';
-import { ServerError, describeFailure, messagesOf, showFailure } from '../../../shared/ui/form';
+import {
+  FieldMessages,
+  ServerError,
+  describeFailure,
+  messagesOf,
+  showFailure,
+} from '../../../shared/ui/form';
 import { checkPeriod } from '../model/period';
 import { PERIOD_FIELDS, isRejectionOf } from '../model/stats-failure';
 import { GRANULARITY_OPTIONS } from '../model/usage-labels';
@@ -78,13 +84,7 @@ const PeriodForm = ({ shown, withGranularity, failure }: PeriodFormProps) => {
               </option>
             ))}
           </select>
-          {errors.granularity === undefined ? null : (
-            <ul className="form-errors">
-              {messagesOf(errors.granularity).map((message) => (
-                <li key={message}>{message}</li>
-              ))}
-            </ul>
-          )}
+          <FieldMessages messages={messagesOf(errors.granularity)} />
         </div>
       ) : null}
       <button type="submit" className="button secondary">
