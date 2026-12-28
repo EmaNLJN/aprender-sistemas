@@ -1,0 +1,43 @@
+title: 'El peor viaje'
+intro: 'Un viaje solo no dice mucho: puede salir bien de casualidad. Para saber si la torre está bien pensada, hay que mirar el peor: el piso al que se llega con más paradas. Después se compara con una torre sin ascensores.'
+why: 'Arriba de tu función hay otra, Paradas, que ya está hecha: es la de «Varios ascensores». Una función puede usar a otra: Paradas(caminos, 5) entrega las paradas hasta el piso 5.'
+objective: 'Entregá cuántas paradas tiene el peor viaje, el que tiene más, entre todos los pisos.'
+instructions:
+  - 'No cambies la función Paradas: ya anda.'
+  - 'El código inicial mira sólo el último piso. Cambialo por un for que recorra los pisos desde el 1 hasta el último.'
+  - 'En cada vuelta, si ese viaje tiene más paradas que el peor hasta ahora, guardá en peor cuántas tiene.'
+tests:
+  - id: t1
+    label: 'Bien repartidos'
+    expression: 'PeorViaje([]int{3, 1, 2, 1, 3, 1, 2, 1}) == 3'
+    why: 'Los siete viajes tienen 1, 1, 2, 1, 2, 2 y 3 paradas.'
+    failure: 'Escribí las paradas de cada viaje, del piso 1 al 7. ¿Cuál es la más grande?'
+  - id: t2
+    label: 'Sin ascensores'
+    expression: 'PeorViaje([]int{3, 1, 1, 1, 1, 1, 1, 1}) == 7 && PeorViaje([]int{3, 1, 1, 1}) == 3'
+    why: 'Al último se llega parando en todos: 7 paradas en una torre, y 3 en la otra.'
+    failure: 'Sin ascensores, el peor es el del último piso. ¿Tu recorrido llega hasta ahí, mida lo que mida la torre?'
+  - id: t3
+    label: 'Como salieron de la moneda'
+    expression: 'PeorViaje([]int{3, 2, 2, 1, 2, 1, 3, 1}) == 4'
+    why: 'Los viajes tienen 1, 2, 3, 3, 4, 1 y 2 paradas. El peor es el del piso 5.'
+    failure: 'El peor no tiene por qué ser el del último piso. Y se entregan las paradas, no el piso.'
+hints:
+  - 'Es la idea de buscar el más alto de una lista: guardás el mejor candidato hasta ahora.'
+  - 'En cada vuelta se compara lo que entrega Paradas para ese piso con peor.'
+  - 'Va for piso := 1; piso < len(caminos); piso++ { y adentro if Paradas(caminos, piso) > peor { peor = Paradas(caminos, piso) }, con cada parte en su línea.'
+review:
+  success: 'Con la moneda, el peor viaje tiene 4 paradas; con un reparto parejo, 3, y sin ascensores, 7. Ese es el trato de una skip list: no es la mejor posible, y casi siempre queda cerca, sin que nadie tenga que reacomodar nada.'
+  pitfall: 'Un caso con suerte no prueba nada, y uno con mala suerte, tampoco. Cuando algo depende de una moneda, se miran muchos.'
+transfer: 'Buscá un reparto de caminos para siete pisos en el que el peor viaje tenga 5 paradas. Probalo con un caso extra.'
+prediction:
+  question: 'Si ningún piso tiene ascensor, ¿cuánto entrega Paradas(caminos, 3)?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'Por la escalera se para en el 1, en el 2 y en el 3.'
+sources:
+  - title: 'A Tour of Go · Funciones'
+    url: https://go.dev/tour/basics/4

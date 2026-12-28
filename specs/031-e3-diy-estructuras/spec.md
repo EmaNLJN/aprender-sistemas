@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-28
 
-**Estado**: diseño aprobado por el usuario el 2026-12-28. Los cuatro primeros temas, entregados; de los árboles, Árbol binario, Árbol de búsqueda y Balancear
+**Estado**: diseño aprobado por el usuario el 2026-12-28. Los cuatro primeros temas, entregados; de los árboles, Árbol binario, Árbol de búsqueda, Balancear y Skip list
 
 **Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su recorrido de una etapa, sus compuertas, lo que nunca cambia y sus criterios de revisión, salvo lo que dice «En qué se aparta de E2».
 
@@ -25,6 +25,7 @@ Cada tema tiene cinco ejercicios por lenguaje. Van al final de la sección `esse
 | DIY · Árbol binario (`178` a `182`) | Un árbol guardado en una lista: subir hasta la raíz con una cuenta | Quiénes no tienen a nadie abajo, un error por reparar; armar el árbol de abajo hacia arriba | Recorrerlo entero con una pila, y ordenar por prioridad subiendo sólo una rama |
 | DIY · Árbol de búsqueda (`183` a `187`) | Descartar la mitad en cada paso, contando los intentos | Buscar en una lista ordenada, un error por reparar; bajar por el árbol a la izquierda o a la derecha | Agregar sin mover a nadie, y medir qué pasa si todo llega ordenado |
 | DIY · Balancear (`188` a `192`) | De tres en fila, cuál sube | Medir alturas con cada hijo anotado en una lista; la regla de los AVL, un error por reparar | Una rotación, y las dos reglas de los árboles rojo-negro |
+| DIY · Skip list (`193` a `197`) | Combinar un camino rápido y uno lento | No pasarse, un error por reparar; repartir los atajos con una moneda | Buscar con tres niveles, y medir todos los viajes |
 
 ## Caminos considerados
 
@@ -34,7 +35,7 @@ Cada tema tiene cinco ejercicios por lenguaje. Van al final de la sección `esse
 
 ## En qué se aparta de E2
 
-- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Colas suma `to_vec` y el rango que no empieza en 0 en Rust, y `[n:]` en Go. Hashing suma `vec![x; n]` en Rust y `make` en Go, escribir en un lugar de la lista y el resto con `%`. Árbol binario suma `swap` en Rust y el `for` que cuenta hacia atrás en Go. Árbol de búsqueda suma comparar textos con `<` en Go. Balancear suma guardar un árbol en dos listas, con el lugar de cada hijo, y entregar dos cosas juntas en Go. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
+- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Colas suma `to_vec` y el rango que no empieza en 0 en Rust, y `[n:]` en Go. Hashing suma `vec![x; n]` en Rust y `make` en Go, escribir en un lugar de la lista y el resto con `%`. Árbol binario suma `swap` en Rust y el `for` que cuenta hacia atrás en Go. Árbol de búsqueda suma comparar textos con `<` en Go. Balancear suma guardar un árbol en dos listas, con el lugar de cada hijo, y entregar dos cosas juntas en Go. Skip list suma usar una función desde otra. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
 - **Rust presenta el `if` sin `else` como paso.** Hasta «Repetir» sólo lo usaba Go. «DIY · Listas» lo explica donde aparece.
 - **Un `reparar` puede compilar.** Si el error típico de la estructura no lo ve el compilador (pasarse por uno, o sumar el lugar en vez del valor), el inicial compila y falla sus pruebas, y la consigna enseña a seguir los valores a mano.
 - **En un `reparar`, ni el `pitfall` ni los mensajes de falla cuentan la solución.** El laboratorio muestra el `pitfall` antes de la primera ejecución, y después abre los mensajes de todas las pruebas que fallan.

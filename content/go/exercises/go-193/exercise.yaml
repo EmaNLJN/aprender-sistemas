@@ -1,0 +1,43 @@
+title: 'El ascensor y la escalera'
+intro: 'Trabajás en una torre altísima y salís de la planta baja, que es el piso 0. El ascensor se detiene en uno de cada cinco pisos: el 5, el 10, el 15, y así. Para llegar rápido, subís en ascensor hasta donde te sirva, y seguís por la escalera, piso por piso.'
+why: 'Hasta ahora, para no recorrer una lista entera hacía falta partirla por la mitad o armar un árbol. Hay otra idea: dejarla como está y sumarle un camino que saltea. Con el ascensor se avanza mucho en cada parada, y con la escalera se llega justo.'
+objective: 'Entregá en cuántos pisos parás hasta llegar, contando el de destino. Si ya estás en destino, son 0.'
+instructions:
+  - 'lugar es el piso donde estás, y paradas, la cuenta que vas a entregar.'
+  - 'El código inicial sube siempre por la escalera. Donde está el comentario va otro for, el del ascensor: avanza de a 5 mientras no se pase del destino.'
+  - 'En los dos, cada vuelta es una parada. Fijate que lugar cambie en los dos: si no, el for no termina nunca.'
+tests:
+  - id: t1
+    label: 'Ascensor y después escalera'
+    expression: 'Subir(13) == 5'
+    why: 'El ascensor para en el 5 y en el 10, y por la escalera pasás por el 11, el 12 y el 13.'
+    failure: 'Anotá los pisos donde parás hasta el 13. ¿Dónde te bajás del ascensor?'
+  - id: t2
+    label: 'Justo uno del ascensor'
+    expression: 'Subir(20) == 4'
+    why: 'El ascensor para en el 5, el 10, el 15 y el 20. No hace falta la escalera.'
+    failure: 'El 20 también es una parada del ascensor. ¿Tu for llega hasta ahí?'
+  - id: t3
+    label: 'Muy cerca'
+    expression: 'Subir(4) == 4'
+    why: 'El ascensor se pasaría: hay que ir por la escalera.'
+    failure: 'La primera parada del ascensor es el 5. ¿Tu condición pregunta por el piso donde estás o por el próximo?'
+hints:
+  - 'Dibujá los pisos del 0 al 13 y marcá los del ascensor. ¿En qué momento te conviene pasar a la escalera?'
+  - 'El ascensor sigue mientras la próxima parada, lugar + 5, no quede más arriba que el destino.'
+  - 'Va for lugar+5 <= destino { y adentro lugar = lugar + 5 y paradas = paradas + 1, con cada parte en su línea, antes del otro for.'
+review:
+  success: 'Para llegar al 13 hicieron falta 5 paradas en lugar de 13. La torre no cambió: sólo le sumaste un camino por arriba. A esta idea, con varios ascensores, se la llama skip list, o lista con atajos.'
+  pitfall: 'Este ascensor sólo sube. Por eso, antes de avanzar, hay que mirar dónde va a parar, y no dónde estás.'
+transfer: 'Con 100 pisos, ¿cada cuántos conviene que se detenga el ascensor para que el peor viaje, el de más paradas, tenga la menor cantidad posible? Probá con 5, con 10 y con 25.'
+prediction:
+  question: 'Vas al piso 9. ¿Dónde te bajás del ascensor?'
+  options:
+    - 'En el 5'
+    - 'En el 9'
+    - 'En el 10'
+  answer: 0
+  explanation: 'El 5 es la última parada del ascensor que no se pasa del 9.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

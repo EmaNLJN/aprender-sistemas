@@ -1,0 +1,43 @@
+title: '¿Cuántos caminos llegan acá?'
+intro: '¿Quién decide en qué pisos se detiene cada ascensor? Si hubiera que elegirlos con cuidado, cada piso nuevo obligaría a rehacer todo. Las skip lists lo resuelven de una manera inesperada: tirando una moneda.'
+why: 'A todos los pisos se llega por el camino 1, la escalera. Después se tira una moneda: si sale cara, también se detiene ahí el ascensor 2, y se vuelve a tirar. Si sale otra cara, se suma el ascensor 3. Cuando sale ceca, se termina, y se pasa al piso siguiente. Así, más o menos la mitad de los pisos tiene el camino 2, y la mitad de esos, el 3.'
+objective: 'Te llegan las tiradas de la moneda, una atrás de la otra: true es cara y false es ceca. Entregá cuántos caminos llegan a cada piso, en orden. La última tirada siempre es ceca.'
+instructions:
+  - 'caminos empieza en 1, porque la escalera llega a todos los pisos.'
+  - 'El código inicial anota un 1 por cada tirada. Cambialo: si salió cara, ese piso suma un camino.'
+  - 'Si salió ceca, el piso está listo: guardalo en pisos, y empezá el siguiente otra vez con 1 camino.'
+tests:
+  - id: t1
+    label: 'Todas cecas'
+    expression: 'fmt.Sprint(CaminosPorPiso([]bool{false, false, false})) == "[1 1 1]"'
+    why: 'Son tres pisos, y a ninguno llega un ascensor.'
+    failure: 'Cada ceca cierra un piso. Con tres cecas tiene que haber tres.'
+  - id: t2
+    label: 'Alguna cara'
+    expression: 'fmt.Sprint(CaminosPorPiso([]bool{true, false, false, true, true, false})) == "[2 1 3]"'
+    why: 'El primero sacó una cara, el segundo, ninguna, y el tercero, dos.'
+    failure: 'Separá las tiradas en grupos que terminan en ceca. ¿Cuántas caras hay en cada uno? ¿Cada piso nuevo empieza otra vez en 1?'
+  - id: t3
+    label: 'Uno con mucha suerte'
+    expression: 'fmt.Sprint(CaminosPorPiso([]bool{true, true, true, false, true, false})) == "[4 2]"'
+    why: 'El primero sacó tres caras seguidas.'
+    failure: 'La cantidad de caminos es la de caras, más la escalera, que está siempre.'
+hints:
+  - 'Marcá con una barra cada ceca. ¿Cuántos pisos quedan?'
+  - 'Es un if con else. En el camino de la ceca pasan dos cosas: guardar y volver a empezar.'
+  - 'Va if cara { caminos = caminos + 1 } else { pisos = append(pisos, caminos) y caminos = 1 }, con cada parte en su línea.'
+review:
+  success: 'Nadie eligió nada, y los ascensores quedaron repartidos. Agregar un piso no cambia cuántos caminos tienen los demás: se tira la moneda para él, y listo. Por eso una skip list no necesita girar como los árboles de «Balancear». La inventó William Pugh en 1989.'
+  pitfall: 'La moneda no promete nada. Podría salir ceca siempre, y quedaría sólo la escalera. Con muchos pisos, eso es tan raro que no preocupa.'
+transfer: 'De 1000 pisos, ¿cuántos esperás que tengan el camino 2? ¿Y el 3? ¿Cuántos caminos te parece que va a tener el que más tenga?'
+prediction:
+  question: 'Las tiradas son cara, cara y ceca. ¿Cuántos caminos llegan a ese piso?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'La escalera está siempre, y cada cara suma un camino más.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Skip list'
+    url: https://xlinux.nist.gov/dads/HTML/skiplist.html
