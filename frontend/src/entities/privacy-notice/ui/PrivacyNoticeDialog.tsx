@@ -18,7 +18,12 @@ const PrivacyNoticeDialog = ({ onClose }: PrivacyNoticeDialogProps) => {
     };
   }, []);
   return (
-    <dialog ref={dialogRef} className="privacy-dialog form-dialog" aria-labelledby={titleId} onClose={onClose}>
+    <dialog
+      ref={dialogRef}
+      className="privacy-dialog form-dialog"
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       <div className="dialog-content">
         <div className="dialog-top">
           <h2 id={titleId}>{PRIVACY_NOTICE.title}</h2>

@@ -165,3 +165,6 @@ textarea.form-input {
     border-radius: 0;
   }
 }
+.form-check + .form-hint {
+  margin-top: -12px;
+}

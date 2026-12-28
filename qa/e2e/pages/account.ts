@@ -26,7 +26,10 @@ export class AccountPage {
     this.progress = this.dialog.getByRole('definition');
   }
 
+  // On a small screen «Tu cuenta» lives inside the menu of the top bar.
   async open(): Promise<void> {
+    const menu = this.page.getByRole('button', { name: 'Menú', exact: true });
+    if (await menu.isVisible()) await menu.click();
     await this.entry.click();
   }
 

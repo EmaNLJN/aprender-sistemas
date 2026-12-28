@@ -4,6 +4,7 @@
   padding: 32px var(--spacing-gutter) 64px;
 }
 .admin-top {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -325,4 +326,8 @@
   .admin-filters > .admin-filters {
     flex-basis: 100%;
   }
+}
+/* A denser page than the rest: 16 px keep phones from zooming in on a field. */
+.admin-page .form-input {
+  font-size: 16px;
 }

@@ -1,7 +1,8 @@
 .sync-notices {
   display: grid;
   gap: 10px;
-  padding: 16px max(var(--spacing-gutter), (100% - var(--container-main)) / 2 + var(--spacing-gutter));
+  padding: 16px
+    max(var(--spacing-gutter), (100% - var(--container-main)) / 2 + var(--spacing-gutter));
   background: var(--sky-top);
 }
 .sync-notices:empty {
@@ -35,7 +36,12 @@
   font-weight: var(--font-weight-700);
 }
 /* The screens of the start stand where the view will: they bring their own sky and margins. */
+main:has(> :is([data-content-gate], [data-progress-stage], [data-session-gate], [data-boot])) {
+  display: flex;
+  flex-direction: column;
+}
 main > :is([data-content-gate], [data-progress-stage], [data-session-gate], [data-boot]) {
+  flex-grow: 1;
   min-height: 62vh;
   display: flex;
   flex-direction: column;

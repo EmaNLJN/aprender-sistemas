@@ -40,7 +40,7 @@ describe('the boot modules', () => {
     // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- as startTaller draws it
     flushSync(() => root.render(<AppRoot />));
 
-    expect(container.querySelector('nav a')).toHaveTextContent('Mi recorrido');
+    expect(container.querySelector('nav a')).toHaveTextContent('Recorrido');
     expect(container.querySelectorAll('.nav-count')).toHaveLength(0);
     expect(container.querySelector('#main')).toBeEmptyDOMElement();
     expect(read).not.toHaveBeenCalled();
