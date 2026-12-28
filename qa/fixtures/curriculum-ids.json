@@ -1415,6 +1415,46 @@
     "go-177": {
       "language": "go",
       "title": "El casillero más lleno"
+    },
+    "rust-178": {
+      "language": "rust",
+      "title": "Hasta la final"
+    },
+    "rust-179": {
+      "language": "rust",
+      "title": "La cadena de llamados"
+    },
+    "rust-180": {
+      "language": "rust",
+      "title": "Que se juegue el torneo"
+    },
+    "rust-181": {
+      "language": "rust",
+      "title": "La cueva que se bifurca"
+    },
+    "rust-182": {
+      "language": "rust",
+      "title": "La guardia del hospital"
+    },
+    "go-178": {
+      "language": "go",
+      "title": "El reclamo que sube"
+    },
+    "go-179": {
+      "language": "go",
+      "title": "Los volantes del barrio"
+    },
+    "go-180": {
+      "language": "go",
+      "title": "Las ventas de cada zona"
+    },
+    "go-181": {
+      "language": "go",
+      "title": "Carpetas adentro de carpetas"
+    },
+    "go-182": {
+      "language": "go",
+      "title": "El pasaje más barato, siempre arriba"
     }
   },
   "worlds": {

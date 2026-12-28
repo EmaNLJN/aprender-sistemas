@@ -1,0 +1,43 @@
+title: 'El reclamo que sube'
+intro: 'En una empresa, cada persona tiene una jefa, y cada jefa, a lo sumo dos personas a cargo. Arriba de todo está la dirección. Eso es un árbol, y se puede guardar entero en una lista, sin dibujar ninguna línea: alcanza con numerar a las personas de arriba hacia abajo y de izquierda a derecha.'
+why: 'La dirección es la 0. A su cargo están la 1 y la 2, y más abajo, la 3, la 4, la 5 y la 6. La jefa de la 5 es la 2, y la de la 2, la 0. La cuenta para subir es (persona - 1) / 2. Entre enteros, la barra divide y tira lo que sobra: 5 / 2 vale 2.'
+objective: 'Un reclamo pasa de cada persona a su jefa. Entregá por cuántas jefas pasa hasta llegar a la dirección, contándola.'
+instructions:
+  - 'jefas es la cuenta que se entrega.'
+  - 'Agregá, donde está el comentario, un for que siga mientras persona no sea la dirección.'
+  - 'En cada vuelta, cambiá persona por su jefa, y sumá una.'
+tests:
+  - id: t1
+    label: 'Tres jefas'
+    expression: 'Jefas(9) == 3'
+    why: 'De la 9 pasa a la 4, de la 4 a la 1 y de la 1 a la 0.'
+    failure: 'Anotá cada persona por la que pasa: de la 4 se sube a la 1, no a la 2. Primero se resta 1, y después se divide.'
+  - id: t2
+    label: 'Ya está arriba'
+    expression: 'Jefas(0) == 0'
+    why: 'La dirección no tiene jefa.'
+    failure: 'Si el reclamo empieza en la 0, el for no da ninguna vuelta.'
+  - id: t3
+    label: 'Cuatro jefas'
+    expression: 'Jefas(22) == 4'
+    why: 'De la 22 a la 10, a la 4, a la 1 y a la 0.'
+    failure: 'El for sigue hasta llegar a la 0, y la cuenta se hace siempre con la persona de ahora.'
+hints:
+  - 'Dibujá las personas del 0 al 9, un piso abajo del otro. ¿Por cuáles pasa el reclamo de la 9?'
+  - 'La condición pregunta si todavía no llegó a la 0.'
+  - 'Va for persona > 0 { y, en sus llaves, persona = (persona - 1) / 2 y jefas = jefas + 1'
+review:
+  success: 'Subiste por un árbol sin mirarlo entero. En una empresa de un millón de personas, el reclamo de quien está más abajo llega a la dirección en menos de 20 pasos: cada vez que la empresa se duplica, hay un solo piso más.'
+  pitfall: 'Restar 1 antes de dividir no es un adorno. Sin esa resta, la jefa de la 2 sería la 1, que es su compañera.'
+transfer: '¿Y para bajar? La 2 tiene a cargo a la 5 y a la 6. Buscá una cuenta que te dé esos dos números a partir del 2, y probala con el 1.'
+prediction:
+  question: '¿Quién es la jefa de la persona 4?'
+  options:
+    - 'La 1'
+    - 'La 2'
+    - 'La 3'
+  answer: 0
+  explanation: '(4 - 1) / 2 es 3 / 2. Con decimales daría 1.5, y entre enteros se tira lo que sobra: queda 1.'
+sources:
+  - title: 'Especificación de Go · Las cuentas entre enteros'
+    url: https://go.dev/ref/spec#Arithmetic_operators

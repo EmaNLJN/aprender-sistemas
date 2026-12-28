@@ -1,0 +1,43 @@
+title: 'La guardia del hospital'
+intro: 'En una guardia no se atiende por orden de llegada: pasa primero el caso más urgente. Buscarlo cada vez entre todos es lento, y mantener la lista ordenada también. Un árbol lo resuelve con una sola regla: nadie está abajo de alguien menos urgente.'
+why: 'Con esa regla, el caso más urgente siempre está en el lugar 0. Quien llega se anota al final de la lista, que es el primer lugar libre del árbol. Después sube: mientras sea más urgente que quien tiene justo arriba, cambian de lugar. guardia.swap(2, 5) intercambia lo que hay en los lugares 2 y 5.'
+objective: 'La lista ya cumple la regla, y la urgencia es un número: más alto, más urgente. Entregá cómo queda después de que llega una persona.'
+instructions:
+  - 'guardia ya es una copia de la lista, con la persona nueva al final. lugar es el suyo.'
+  - 'Reemplazá la línea de todo!(…) por un while. Sigue mientras no haya llegado arriba de todo y sea más urgente que quien tiene justo arriba.'
+  - 'Adentro, intercambiá los dos lugares y actualizá lugar. La cuenta para subir es la de «Hasta la final».'
+tests:
+  - id: t1
+    label: 'La guardia estaba vacía'
+    expression: 'llega(&[], 6) == [6]'
+    why: 'Es la única: queda en el lugar 0.'
+    failure: 'En el lugar 0 no hay nadie arriba. Hay que preguntarlo antes de hacer la cuenta para subir.'
+  - id: t2
+    label: 'Sube hasta arriba'
+    expression: 'llega(&[9, 7, 8, 3, 5], 10) == [10, 7, 9, 3, 5, 8]'
+    why: 'Entra en el lugar 5. Le gana al 8, del lugar 2, y después al 9, del 0.'
+    failure: 'Puede tener que subir más de una vez. Seguí lugar a mano: 5, 2 y 0.'
+  - id: t3
+    label: 'Sube uno y se queda'
+    expression: 'llega(&[9, 7, 4, 3, 5], 6) == [9, 7, 6, 3, 5, 4]'
+    why: 'Le gana al 4, del lugar 2. Arriba queda el 9, que es más urgente, y ahí se frena.'
+    failure: 'Se compara con quien está justo arriba, no con quien está arriba de todo. En cuanto ese es más urgente, no se cambia nada más.'
+hints:
+  - 'Anotá al 10 al final de 9, 7, 8, 3 y 5. ¿Qué lugar tiene arriba?'
+  - 'La condición tiene dos partes unidas con &&, y la primera pregunta si queda alguien arriba.'
+  - 'Va while lugar > 0 && guardia[lugar] > guardia[(lugar - 1) / 2] { guardia.swap(lugar, (lugar - 1) / 2); lugar = (lugar - 1) / 2; }'
+review:
+  success: 'Construiste un montículo, o heap. La lista no queda ordenada, y no hace falta: el más urgente está siempre arriba. Con un millón de personas esperando, anotar a una más cuesta menos de 20 cambios.'
+  pitfall: 'Si hacés la cuenta para subir antes de intercambiar, lugar ya es otro, y cambiás a la persona equivocada.'
+transfer: '¿Cómo sacarías a quien está arriba de todo, sin romper la regla? Una idea: poné en su lugar a la última persona de la lista, y hacela bajar.'
+prediction:
+  question: 'En una guardia que cumple la regla, ¿dónde puede estar el caso menos urgente?'
+  options:
+    - 'Siempre en el último lugar'
+    - 'En cualquier lugar sin nadie abajo'
+    - 'Siempre en el lugar 1'
+  answer: 1
+  explanation: 'Si tuviera a alguien abajo, esa persona sería menos urgente todavía. Y entre quienes no tienen a nadie abajo, no hay ningún orden.'
+sources:
+  - title: 'Documentación de Rust · BinaryHeap, el montículo de Rust'
+    url: https://doc.rust-lang.org/std/collections/struct.BinaryHeap.html

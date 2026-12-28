@@ -1,0 +1,44 @@
+title: 'La cadena de llamados'
+kind: reparar
+intro: 'Se suspenden las clases y hay que avisar rápido. La persona 0 llama a la 1 y a la 2, la 1 llama a la 3 y a la 4, y así: cada una llama a dos. Esta función quiere anotar quiénes no tienen que llamar a nadie. Compila, y con algunas cantidades da mal.'
+why: 'Es el mismo árbol del torneo: abajo de la persona i están la 2 * i + 1 y la 2 * i + 2. En los libros, el lugar 0 es la raíz, los dos lugares de abajo de cada uno son sus hijos, y quien no tiene ninguno es una hoja. Si el árbol no está completo, a alguien le puede tocar llamar a una sola persona.'
+objective: 'Las personas se numeran desde 0. Repará la función para que entregue quiénes no llaman a nadie, en orden.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Dibujá la cadena con 4 personas. ¿A cuántas llama la persona 1? ¿La función la anota o no?'
+  - 'Cambiá un solo número.'
+tests:
+  - id: t1
+    label: 'Cuatro personas'
+    expression: 'no_llaman(4) == [2, 3]'
+    why: 'La 0 llama a la 1 y a la 2, y la 1, a la 3. No llaman la 2 ni la 3.'
+    failure: 'Dibujá quién llama a quién, y marcá a quienes anota la función. ¿Hay alguien de más?'
+  - id: t2
+    label: 'Siete personas'
+    expression: 'no_llaman(7) == [3, 4, 5, 6]'
+    why: 'Está completo: la 0, la 1 y la 2 llaman a dos cada una.'
+    failure: 'Con el árbol completo, cada persona llama a dos o a ninguna. Las últimas cuatro no llaman.'
+  - id: t3
+    label: 'Seis personas'
+    expression: 'no_llaman(6) == [3, 4, 5]'
+    why: 'La 2 llama sólo a la 5. No llaman la 3, la 4 ni la 5.'
+    failure: '¿Qué pasa con quien llama a una sola persona?'
+hints:
+  - '¿Qué personas tienen que faltar para que alguien no llame a nadie?'
+  - 'Si no existe la primera a la que tendría que llamar, tampoco existe la segunda.'
+  - 'La condición queda 2 * i + 1 >= personas'
+review:
+  success: 'Encontraste el caso que siempre se olvida en un árbol: quien tiene un solo hijo. Con 7 personas todo parecía bien, porque ese árbol está completo.'
+  pitfall: 'Que ande con 7 personas no quiere decir que ande con 6. En un árbol, probá siempre uno completo y otro que no.'
+transfer: '¿Cuántas llaman a una sola persona? ¿Puede haber más de una así?'
+prediction:
+  question: 'Son 6 personas. ¿A quién llama la persona 2?'
+  options:
+    - 'A nadie'
+    - 'Sólo a la 5'
+    - 'A la 5 y a la 6'
+  answer: 1
+  explanation: 'Le tocan la 5 y la 6, y la 6 no existe: con 6 personas, la última es la 5.'
+sources:
+  - title: 'The Rust Book · if y sus condiciones'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

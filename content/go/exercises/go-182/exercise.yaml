@@ -1,0 +1,43 @@
+title: 'El pasaje más barato, siempre arriba'
+intro: 'Un buscador recibe ofertas de pasajes todo el tiempo, y siempre quiere tener a mano la más barata. Buscarla cada vez entre todas es lento, y mantener la lista ordenada también. Un árbol lo resuelve con una sola regla: ninguna oferta está abajo de otra más cara.'
+why: 'Con esa regla, la más barata siempre está en el lugar 0. La que llega se anota al final de la lista, que es el primer lugar libre del árbol. Después sube: mientras sea más barata que la que tiene justo arriba, cambian de lugar. a[2], a[5] = a[5], a[2] intercambia lo que hay en los lugares 2 y 5, los dos a la vez.'
+objective: 'La lista ya cumple la regla. Entregá cómo queda después de que llega una oferta con ese precio.'
+instructions:
+  - 'La primera línea ya anota el precio nuevo al final, y lugar es el suyo.'
+  - 'El for que está ahí sólo lleva lugar a 0. Cambiá su condición: tiene que seguir mientras no haya llegado arriba de todo y sea más barata que la que tiene justo arriba.'
+  - 'Adentro, en vez de esa línea, creá arriba con la cuenta para subir de «El reclamo que sube», intercambiá los dos lugares, y dejá lugar en arriba.'
+tests:
+  - id: t1
+    label: 'No había ninguna'
+    expression: 'fmt.Sprint(Ofertar([]int{}, 40)) == "[40]"'
+    why: 'Es la única: queda en el lugar 0.'
+    failure: 'Con una sola oferta no hay nada arriba con qué compararla: queda donde está.'
+  - id: t2
+    label: 'Sube hasta arriba'
+    expression: 'fmt.Sprint(Ofertar([]int{20, 50, 30, 80, 60}, 10)) == "[10 50 20 80 60 30]"'
+    why: 'Entra en el lugar 5. Es más barata que la de 30, del lugar 2, y que la de 20, del 0.'
+    failure: 'Puede tener que subir más de una vez. Seguí lugar a mano: 5, 2 y 0.'
+  - id: t3
+    label: 'Sube uno y se queda'
+    expression: 'fmt.Sprint(Ofertar([]int{20, 50, 70, 80, 60}, 40)) == "[20 50 40 80 60 70]"'
+    why: 'Es más barata que la de 70, del lugar 2. Arriba queda la de 20, que es más barata, y ahí se frena.'
+    failure: 'Se compara con la que está justo arriba, no con la que está arriba de todo. En cuanto esa es más barata, no se cambia nada más.'
+hints:
+  - 'Anotá la de 10 al final de 20, 50, 30, 80 y 60. ¿Qué lugar tiene arriba?'
+  - 'La condición tiene dos partes unidas con &&, y la primera pregunta si queda alguna arriba.'
+  - 'Va for lugar > 0 && ofertas[lugar] < ofertas[(lugar-1)/2] { y, en sus llaves, arriba := (lugar - 1) / 2, el intercambio y lugar = arriba'
+review:
+  success: 'Construiste un montículo, o heap. La lista no queda ordenada, y no hace falta: la más barata está siempre arriba. Con un millón de ofertas, anotar una más cuesta menos de 20 cambios.'
+  pitfall: 'Si cambiás lugar antes de intercambiar, después intercambiás la oferta equivocada.'
+transfer: '¿Cómo sacarías la que está arriba de todo, sin romper la regla? Una idea: poné en su lugar a la última de la lista, y hacela bajar.'
+prediction:
+  question: 'En una lista que cumple la regla, ¿dónde puede estar la oferta más cara?'
+  options:
+    - 'Siempre en el último lugar'
+    - 'En cualquier lugar sin nada abajo'
+    - 'Siempre en el lugar 1'
+  answer: 1
+  explanation: 'Si tuviera alguna abajo, esa sería más cara todavía. Y entre las que no tienen nada abajo, no hay ningún orden.'
+sources:
+  - title: 'Paquete container/heap de Go'
+    url: https://pkg.go.dev/container/heap
