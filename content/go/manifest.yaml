@@ -497,3 +497,15 @@ essentials:
       - go-175
       - go-176
       - go-177
+  - topicId: go-essentials-diy-binary-tree
+    topic: DIY · Árbol binario
+    minutes: 8
+    sources:
+      - title: A Tour of Go · for
+        url: https://go.dev/tour/flowcontrol/1
+    exercises:
+      - go-178
+      - go-179
+      - go-180
+      - go-181
+      - go-182

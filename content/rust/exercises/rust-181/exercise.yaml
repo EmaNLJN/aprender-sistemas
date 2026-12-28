@@ -1,0 +1,43 @@
+title: 'La cueva que se bifurca'
+intro: 'Una cueva tiene salas, y de cada una salen a lo sumo dos túneles. Querés visitarlas todas sin perderte. Regla: siempre primero el túnel de la izquierda, y cuando no hay más camino, volvés al último lugar donde dejaste uno sin explorar.'
+why: '«El último que dejaste» es una pila. Cada vez que entrás a una sala, anotás en la pila los dos túneles que salen de ahí. Como de una pila sale primero lo último que entró, el que querés explorar primero se anota al final.'
+objective: 'La cueva es un árbol guardado en una lista: de la sala del lugar i salen la 2 * i + 1, a la izquierda, y la 2 * i + 2, a la derecha. Un 0 quiere decir que ahí no hay sala. Ojo con los dos ceros: el lugar 0 es la entrada; un 0 guardado en un lugar, que no hay nada. Entregá los números de las salas en el orden en que las visitás. En la entrada, el lugar 0, siempre hay una.'
+instructions:
+  - 'pila empieza con un solo valor, el lugar 0: eso es vec![0]. En cada vuelta, el while saca el de arriba y lo deja en lugar.'
+  - 'Reemplazá la línea de todo!(…) por un if. Si lugar está adentro de la lista y ahí hay una sala, agregá su número a visitadas.'
+  - 'En ese mismo camino, poné en la pila los lugares de sus dos túneles. Pensá cuál va primero.'
+tests:
+  - id: t1
+    label: 'Sólo la entrada'
+    expression: 'recorrer_cueva(&[9]) == [9]'
+    why: 'Los dos túneles salen de la lista: no hay más salas.'
+    failure: 'Con una sola sala, los lugares 1 y 2 no existen, y no hay que mirarlos.'
+  - id: t2
+    label: 'Una cueva completa'
+    expression: 'recorrer_cueva(&[10, 20, 30, 40, 50, 60, 70]) == [10, 20, 40, 50, 30, 60, 70]'
+    why: 'Toda la rama del 20 se explora antes de pasar al 30.'
+    failure: 'El túnel de la izquierda tiene que quedar arriba de la pila, así que se anota después del otro.'
+  - id: t3
+    label: 'Con lugares sin sala'
+    expression: 'recorrer_cueva(&[5, 3, 8, 0, 4, 7]) == [5, 3, 4, 8, 7]'
+    why: 'A la izquierda del 3 no hay nada, y a la derecha del 8 se termina la lista.'
+    failure: 'Antes de mirar una sala hay que preguntar si el lugar existe, y después si hay algo. En ese orden.'
+hints:
+  - 'Seguí la pila a mano en la cueva de siete salas. Después de visitar el 10, ¿qué tiene que quedar arriba?'
+  - 'La condición tiene dos partes unidas con &&, y el orden importa.'
+  - 'Va if lugar < cueva.len() && cueva[lugar] != 0 { y, en sus llaves, visitadas.push(cueva[lugar]); pila.push(2 * lugar + 2); pila.push(2 * lugar + 1);'
+review:
+  success: 'Recorriste un árbol entero usando la pila que construiste antes. A esta forma se la llama en profundidad, o DFS, por depth-first search: baja todo lo que puede antes de volver.'
+  pitfall: 'La pila guarda lugares, no números de sala. Son dos cosas distintas, aunque las dos sean números.'
+transfer: 'Cambiá la pila por una cola, y anotá primero el túnel de la izquierda. ¿En qué orden se visitan ahora las siete salas? Ese recorrido también tiene nombre: en anchura, o BFS, por breadth-first search.'
+prediction:
+  question: 'En una pila ponés un 6 y después un 5. ¿Cuál sale primero?'
+  options:
+    - 'El 6'
+    - 'El 5'
+    - 'Los dos juntos'
+  answer: 1
+  explanation: 'Sale lo último que entró. Por eso, lo que querés ver primero se pone al final.'
+sources:
+  - title: 'Documentación de Rust · push y pop'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop

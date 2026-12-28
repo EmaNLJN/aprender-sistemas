@@ -1,0 +1,43 @@
+title: 'Las ventas de cada zona'
+intro: 'Una cadena tiene locales, y cada dos locales forman una zona. Cada dos zonas forman otra más grande, y así hasta el país entero. Si cada zona guarda cuánto vendió en total, se puede responder rápido por cualquiera de ellas.'
+why: 'Es un árbol en una lista: abajo de la zona i están los lugares 2*i+1 y 2*i+2. El total de una zona se puede calcular recién cuando están los dos de abajo. Por eso se empieza por la última zona y se termina en el país: hay que recorrerlas de atrás para adelante.'
+objective: 'Entregá el árbol completo: primero el total de cada zona, desde el país, y después las ventas de los locales, en el orden en que llegaron. Hay 2, 4, 8 o más locales, siempre el doble.'
+instructions:
+  - 'arbol ya tiene las zonas, en 0, y a continuación los locales. zonas es cuántas hay.'
+  - 'El for ya recorre las zonas de atrás para adelante: i-- le resta 1 en cada vuelta.'
+  - 'Reemplazá la línea de adentro. Por ahora copia un solo lado: el total es la suma de los dos.'
+tests:
+  - id: t1
+    label: 'Cuatro locales'
+    expression: 'fmt.Sprint(Totales([]int{3, 1, 4, 2})) == "[10 4 6 3 1 4 2]"'
+    why: 'Las zonas venden 4 y 6, y el país, 10.'
+    failure: 'El total de una zona suma lo que hay en los dos lugares de abajo, no sus números de lugar.'
+  - id: t2
+    label: 'Dos locales'
+    expression: 'fmt.Sprint(Totales([]int{5, 9})) == "[14 5 9]"'
+    why: 'Una sola zona: el país.'
+    failure: 'Los dos lugares de abajo de la zona 0 son el 1 y el 2.'
+  - id: t3
+    label: 'Ocho locales'
+    expression: 'fmt.Sprint(Totales([]int{1, 2, 3, 4, 5, 6, 7, 8})) == "[36 10 26 3 7 11 15 1 2 3 4 5 6 7 8]"'
+    why: 'Son siete zonas, y el país vende 36.'
+    failure: 'Los lugares de abajo salen de una cuenta con i: para la zona 1 son el 3 y el 4, y para la 2, el 5 y el 6.'
+hints:
+  - 'Sumá a mano las ventas de 3, 1, 4 y 2. ¿En qué lugar de la lista queda cada total?'
+  - 'Falta el otro lugar de abajo.'
+  - 'La línea queda arbol[i] = arbol[2*i+1] + arbol[2*i+2]'
+review:
+  success: 'Con 8 locales hicieron falta 7 sumas. Y el árbol guarda más que el total: si después cambia la venta de un local, alcanza con corregir las zonas de su camino hasta el país.'
+  pitfall: '2*i+1 y 2*i+2 son lugares de la lista, no ventas. Lo que se suma es lo que hay en esos lugares.'
+transfer: 'Al local que vendió 5 le corrigen la venta. Entre los ocho locales, ¿qué totales hay que volver a calcular? ¿Cuántos serían con 1024 locales?'
+prediction:
+  question: '¿Qué lugares están abajo de la zona 3?'
+  options:
+    - 'El 4 y el 5'
+    - 'El 6 y el 7'
+    - 'El 7 y el 8'
+  answer: 2
+  explanation: '2*3+1 es 7, y 2*3+2 es 8.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

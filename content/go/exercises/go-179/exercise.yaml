@@ -1,0 +1,44 @@
+title: 'Los volantes del barrio'
+kind: reparar
+intro: 'Para repartir volantes, la persona 0 le da a la 1 y a la 2, la 1 le da a la 3 y a la 4, y así: cada una le da a dos. Esta función quiere anotar quiénes no le dan a nadie. Compila, y con algunas cantidades da mal.'
+why: 'Es el mismo árbol de la empresa: abajo de la persona i están la 2*i+1 y la 2*i+2. En los libros, el lugar 0 es la raíz, los dos lugares de abajo de cada uno son sus hijos, y quien no tiene ninguno es una hoja. Con 5 personas, los números van del 0 al 4: la 5 no existe.'
+objective: 'Las personas se numeran desde 0. Repará la función para que entregue quiénes no le dan volantes a nadie, en orden.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Dibujá el reparto con 5 personas. ¿A quién le da la persona 2? ¿La función la anota o no?'
+  - 'Cambiá una sola comparación.'
+tests:
+  - id: t1
+    label: 'Cinco personas'
+    expression: 'fmt.Sprint(NoReparten(5)) == "[2 3 4]"'
+    why: 'La 0 y la 1 le dan a dos cada una. No reparten la 2, la 3 ni la 4.'
+    failure: 'Dibujá quién le da a quién, y marcá a quienes anota la función. ¿Falta alguien?'
+  - id: t2
+    label: 'Seis personas'
+    expression: 'fmt.Sprint(NoReparten(6)) == "[3 4 5]"'
+    why: 'La 2 le da sólo a la 5. No reparten la 3, la 4 ni la 5.'
+    failure: 'Quien le da a una sola persona también reparte.'
+  - id: t3
+    label: 'Una sola'
+    expression: 'fmt.Sprint(NoReparten(1)) == "[0]"'
+    why: 'No tiene a quién darle.'
+    failure: 'Con una sola persona, la 1 no existe. ¿Qué responde la condición cuando i vale 0?'
+hints:
+  - '¿Cuál es el número de la última persona, si hay 5? ¿Existe la 5?'
+  - 'Los números llegan hasta uno menos que la cantidad: el primero que no existe es igual a la cantidad.'
+  - 'La condición queda 2*i+1 >= personas'
+review:
+  success: 'Encontraste un error de los que más se repiten: preguntar por «mayor» cuando el igual también cuenta. Con 6 personas todo parecía bien, y era casualidad.'
+  pitfall: 'Que ande con 6 personas no quiere decir que ande con 5. En un árbol, probá siempre uno completo y otro que no.'
+transfer: '¿Cuántas le dan a una sola persona? ¿Puede haber más de una así?'
+prediction:
+  question: 'Son 6 personas. ¿A quién le da la persona 2?'
+  options:
+    - 'A nadie'
+    - 'Sólo a la 5'
+    - 'A la 5 y a la 6'
+  answer: 1
+  explanation: 'Le tocan la 5 y la 6, y la 6 no existe: con 6 personas, la última es la 5.'
+sources:
+  - title: 'Especificación de Go · Las comparaciones'
+    url: https://go.dev/ref/spec#Comparison_operators

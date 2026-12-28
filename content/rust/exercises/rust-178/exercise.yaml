@@ -1,0 +1,43 @@
+title: 'Hasta la final'
+intro: 'Un torneo de eliminación directa es un árbol: arriba está la final, abajo las dos semifinales, y abajo de cada una, otros dos partidos. Se puede guardar entero en una lista, sin dibujar ninguna línea: alcanza con numerar los partidos de arriba hacia abajo y de izquierda a derecha.'
+why: 'La final es el partido 0. Las semifinales son el 1 y el 2, y los cuartos, el 3, el 4, el 5 y el 6. Quien gana el 5 pasa al 2, y quien gana el 2 pasa al 0. La cuenta para subir es (partido - 1) / 2. Entre enteros, la barra divide y tira lo que sobra: 5 / 2 vale 2.'
+objective: 'Ganaste un partido. Entregá cuántos más te quedan por jugar, contando la final. Si ya ganaste la final, no te queda ninguno.'
+instructions:
+  - 'lugar es el partido que acabás de ganar, y cuantos, la cuenta que vas a entregar.'
+  - 'Reemplazá la línea de todo!(…) por un while que suba de a un partido, y sume uno cada vez, hasta llegar a la final.'
+  - 'Después de la llave que cierra el while, entregá cuantos.'
+tests:
+  - id: t1
+    label: 'Desde cuartos'
+    expression: 'hasta_la_final(3) == 2'
+    why: 'Del 3 se pasa al 1, y del 1 al 0: dos partidos más.'
+    failure: 'Anotá cada partido por el que pasás, siempre con lugar, que cambia en cada vuelta. El while termina en la final, que es el 0.'
+  - id: t2
+    label: 'Ganaste la final'
+    expression: 'hasta_la_final(0) == 0'
+    why: 'No hay ningún partido más arriba.'
+    failure: 'Si ya estás en el 0, el while no da ninguna vuelta.'
+  - id: t3
+    label: 'Desde octavos'
+    expression: 'hasta_la_final(14) == 3'
+    why: 'Del 14 al 6, del 6 al 2 y del 2 al 0.'
+    failure: 'Del 14 se sube al 6, no al 7: primero se resta 1, y después se divide.'
+hints:
+  - 'Dibujá los partidos del 0 al 6, uno abajo del otro. ¿Por cuáles pasás desde el 3?'
+  - 'La condición pregunta si todavía no llegaste al 0.'
+  - 'El while empieza while lugar > 0 {, y adentro van lugar = (lugar - 1) / 2; y cuantos = cuantos + 1;'
+review:
+  success: 'Subiste por un árbol sin mirarlo entero. En un torneo de un millón de partidos, desde abajo de todo se llega a la final en menos de 20: cada vez que el torneo se duplica, hay un solo piso más.'
+  pitfall: 'Restar 1 antes de dividir no es un adorno. Sin esa resta, quien gana la semifinal 2 pasaría al partido 1, que es la otra semifinal.'
+transfer: '¿Y para bajar? Al partido 2 llegaron los ganadores del 5 y del 6. Buscá una cuenta que te dé esos dos números a partir del 2, y probala con el 1.'
+prediction:
+  question: '¿A qué partido pasa quien gana el 4?'
+  options:
+    - 'Al 1'
+    - 'Al 2'
+    - 'Al 3'
+  answer: 0
+  explanation: '(4 - 1) / 2 es 3 / 2. Con decimales daría 1.5, y entre enteros se tira lo que sobra: queda 1.'
+sources:
+  - title: 'The Rust Book · Las cuentas entre enteros'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html
