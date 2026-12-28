@@ -101,7 +101,10 @@ export async function resetPassword(
   return result.ok ? { ok: true, value: null } : result;
 }
 
-export const requestResetLink: (
+export async function requestResetLink(
   client: ApiClient,
   email: string,
-) => Promise<EndpointResult<null>> = () => Promise.reject(new Error('not implemented'));
+): Promise<EndpointResult<null>> {
+  const result = await client.send('POST', '/api/auth/forgot-password', { email });
+  return result.ok ? { ok: true, value: null } : result;
+}
