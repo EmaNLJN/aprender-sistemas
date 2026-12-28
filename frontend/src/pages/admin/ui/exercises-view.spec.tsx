@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BarChart } from '../model/bar-chart';
 import type { TitleSource } from '../model/content-titles';
@@ -23,6 +23,7 @@ vi.mock('../lib/plot', () => ({ drawBarChart: plot.drawBarChart }));
 const EXERCISES = '/api/admin/stats/exercises';
 const NO_OUTCOMES = { passed: 0, failed: 0, compileError: 0, runtimeError: 0, timeout: 0 };
 const SOURCE: TitleSource = {
+  essentials: {},
   lab: {
     rust: [
       {
@@ -104,8 +105,9 @@ const EMPTY = statsBody(
   }),
 );
 
-function renderExercises(body: unknown = BODY) {
-  const routed = routeFetch({ [EXERCISES]: [{ status: 200, json: body }] });
+function renderExercises(...bodies: unknown[]) {
+  const answers = bodies.length === 0 ? [BODY] : bodies;
+  const routed = routeFetch({ [EXERCISES]: answers.map((json) => ({ status: 200, json })) });
   const user = renderWithFetch(
     <ContentTitlesProvider source={() => SOURCE}>
       <PeriodProvider>
@@ -143,6 +145,24 @@ describe('«Ejercicios»', () => {
       { ...period, catalog: 'lab' },
       { ...period, catalog: 'lab', language: 'rust' },
     ]);
+  });
+
+  it('keeps offering every catalog after an answer that only brings the chosen one', async () => {
+    const { user } = renderExercises(BODY, EMPTY);
+    await screen.findByRole('table', { name: 'Ejercicios' });
+    await user.selectOptions(screen.getByLabelText('Catálogo'), 'lab');
+    await screen.findAllByText(/^Filtrada por catálogo/);
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Ejercicios' })).toHaveAttribute(
+        'aria-busy',
+        'false',
+      ),
+    );
+    expect(
+      within(screen.getByLabelText('Catálogo'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Todos', 'Laboratorio', 'Esenciales']);
   });
 
   it('orders the exercises in the client, with the ones nobody started last', async () => {

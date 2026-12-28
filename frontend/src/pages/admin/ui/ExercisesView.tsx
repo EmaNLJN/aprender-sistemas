@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useApiClient } from '../../../shared/api/http';
 import { getCurriculumStats } from '../api/usage-endpoints';
 import useStatsRequest from '../lib/use-stats-request';
-import { catalogOptions } from '../model/curriculum-filters';
+import { catalogOptions, withCatalogsOf } from '../model/curriculum-filters';
 import type { ExerciseOrder } from '../model/exercise-order';
 import { LANGUAGE_FILTER, LEVEL_FILTER } from '../model/usage-labels';
 import type { CurriculumFilters, ExerciseStats } from '../model/usage-types';
@@ -31,8 +31,14 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
   const [filters, setFilters] = useState(EVERY_EXERCISE);
   const [order, setOrder] = useState<ExerciseOrder>('catalog');
   const [opened, setOpened] = useState<OpenedExercise | null>(null);
+  const [catalogs, setCatalogs] = useState<readonly string[]>([]);
   const load = useCallback(
-    (signal: AbortSignal) => getCurriculumStats(client, period, filters, signal),
+    async (signal: AbortSignal) => {
+      const outcome = await getCurriculumStats(client, period, filters, signal);
+      // A filtered answer only brings the chosen catalog.
+      if (outcome.ok) setCatalogs((known) => withCatalogsOf(known, outcome.value.data.catalogs));
+      return outcome;
+    },
     [client, period, filters],
   );
   const request = useStatsRequest(load, ownId);
@@ -58,7 +64,7 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
           <FilterSelect
             label="Catálogo"
             value={filters.catalog}
-            options={catalogOptions(stats?.data.catalogs ?? [], filters.catalog)}
+            options={catalogOptions(catalogs)}
             onChange={(catalog) => setFilters({ ...filters, catalog })}
           />
           <FilterSelect

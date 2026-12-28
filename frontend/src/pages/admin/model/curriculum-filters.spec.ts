@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogOptions, filterNote } from './curriculum-filters';
+import { catalogOptions, filterNote, withCatalogsOf } from './curriculum-filters';
 import { parseCurriculumStats } from './parse-usage';
 import { catalogFactory, curriculumFactory, statsBody } from './usage.factory';
 
@@ -25,34 +25,28 @@ describe('the filters of the exercises', () => {
     );
   });
 
-  it('offers the catalogs of the answer once each, and keeps the chosen one', () => {
-    const stats = parseCurriculumStats(
-      statsBody(
-        curriculumFactory.build({
-          catalogs: [
-            catalogFactory.build({ catalog: 'lab', language: 'rust' }),
-            catalogFactory.build({ catalog: 'lab', language: 'go' }),
-            catalogFactory.build({ catalog: 'essentials', language: 'rust' }),
-          ],
-        }),
-      ),
-    );
-    const catalogs = stats?.data.catalogs ?? [];
-    expect(catalogOptions(catalogs, '')).toEqual([
+  it('offers each catalog it has seen once, in the order they came, named like the menu', () => {
+    const answerWith = (...codes: string[]) =>
+      parseCurriculumStats(
+        statsBody(
+          curriculumFactory.build({
+            catalogs: codes.map((catalog) => catalogFactory.build({ catalog })),
+          }),
+        ),
+      )?.data.catalogs ?? [];
+    const every = withCatalogsOf([], answerWith('essentials', 'lab', 'lab', 'quests', 'cores'));
+    expect(catalogOptions(every)).toEqual([
       { value: '', label: 'Todos' },
-      { value: 'lab', label: 'Laboratorio' },
       { value: 'essentials', label: 'Esenciales' },
-    ]);
-    expect(catalogOptions([], 'quests')).toEqual([
-      { value: '', label: 'Todos' },
+      { value: 'lab', label: 'Laboratorio' },
       { value: 'quests', label: 'Campaña' },
+      { value: 'cores', label: 'Sistemas' },
     ]);
+    expect(withCatalogsOf(every, answerWith('quests'))).toEqual(every);
+    expect(withCatalogsOf(every, answerWith('katas')).at(-1)).toBe('katas');
   });
 
   it('offers a catalog it does not know by its code', () => {
-    expect(catalogOptions([], 'katas')).toEqual([
-      { value: '', label: 'Todos' },
-      { value: 'katas', label: 'katas' },
-    ]);
+    expect(catalogOptions(['katas']).at(-1)).toEqual({ value: 'katas', label: 'katas' });
   });
 });

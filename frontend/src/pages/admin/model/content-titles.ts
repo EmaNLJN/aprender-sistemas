@@ -42,6 +42,7 @@ export interface StepTitleSource {
 }
 
 export interface TitleSource {
+  readonly essentials: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly lab: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly quests: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly cores: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
@@ -69,6 +70,7 @@ interface TitledExercise extends Titled {
 
 const GUIDE_LANGUAGES = ['rust', 'go'] as const;
 const EMPTY_SOURCE: TitleSource = {
+  essentials: {},
   lab: {},
   quests: {},
   cores: {},
@@ -82,7 +84,7 @@ function listsOf<T>(groups: Readonly<Record<string, readonly T[]>>): T[] {
 }
 
 function exercisesOf(source: TitleSource): Map<string, TitledExercise> {
-  const all = [...listsOf(source.lab), ...listsOf(source.quests), ...listsOf(source.cores)];
+  const all = [source.essentials, source.lab, source.quests, source.cores].flatMap(listsOf);
   return new Map(
     all.map((exercise): [string, TitledExercise] => [
       exercise.id,

@@ -39,6 +39,7 @@ const PeriodForm = ({ shown, withGranularity, failure }: PeriodFormProps) => {
   } = useForm<PeriodValues>({
     defaultValues: { from: '', to: '', granularity: period?.granularity ?? 'day' },
     values: valuesOf(shown),
+    resetOptions: { keepDirtyValues: true },
   });
 
   useEffect(() => {

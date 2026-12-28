@@ -30,14 +30,17 @@ export function filterNote(table: CurriculumTable, filters: CurriculumFilters): 
   return `Filtrada por ${joined(applying.map((key) => FILTER_NAMES[key]))}.`;
 }
 
-export function catalogOptions(
+export function withCatalogsOf(
+  known: readonly string[],
   catalogs: readonly CatalogStats[],
-  selected: string,
+): readonly string[] {
+  const all = new Set([...known, ...catalogs.map(({ catalog }) => catalog)]);
+  return all.size === known.length ? known : [...all];
+}
+
+export function catalogOptions(
+  codes: readonly string[],
 ): { readonly value: string; readonly label: string }[] {
-  const codes = [...new Set(catalogs.map((catalog) => catalog.catalog))];
-  if (selected !== '' && !codes.includes(selected)) codes.push(selected);
-  return [
-    { value: '', label: 'Todos' },
-    ...codes.map((code) => ({ value: code, label: catalogLabel(code) })),
-  ];
+  const options = codes.map((code) => ({ value: code, label: catalogLabel(code) }));
+  return [{ value: '', label: 'Todos' }, ...options];
 }

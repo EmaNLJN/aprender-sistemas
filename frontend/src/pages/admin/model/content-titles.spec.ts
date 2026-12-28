@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ID_TITLES, buildContentTitles, lazyTitles, type TitleSource } from './content-titles';
 
 const SOURCE: TitleSource = {
+  essentials: {
+    go: [{ id: 'go-138', title: 'Tu primer programa', tests: [], prediction: { options: [] } }],
+  },
   lab: {
     rust: [
       {
@@ -57,6 +60,7 @@ describe('the titles of the content', () => {
   it('names exercises, tests, worlds, workshops and the route from the content', () => {
     const titles = buildContentTitles(SOURCE);
     expect(titles.exercise('rust-01')).toBe('La energía del reactor');
+    expect(titles.exercise('go-138')).toBe('Tu primer programa');
     expect(titles.test('rust-01', 't1')).toBe('Tres celdas');
     expect(titles.world('rust-world-1')).toBe('Estación del robot');
     expect(titles.workshop('cache')).toBe('Una caché que aprende tus visitas');

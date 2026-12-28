@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { intervalFactory, overviewFactory, pointFactory, statsBody } from '../model/usage.factory';
@@ -201,6 +201,20 @@ describe('«Resumen»', () => {
     next.resolve({ status: 200, json: WEEK });
     expect(await screen.findByRole('table', { name: 'La serie, por semana' })).toBeInTheDocument();
     expect(screen.queryByText('Actualizando…')).toBeNull();
+  });
+
+  it('keeps a date that was changed while an answer was on its way', async () => {
+    const week = deferred<FakeReply>();
+    const { user } = renderOverview([{ status: 200, json: DAY }, week.promise]);
+    await screen.findByRole('heading', { name: 'En el período' });
+    await waitFor(() => expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-07'));
+    await applyUntil(user, '2026-10-31');
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-10-15' } });
+    week.resolve({ status: 200, json: WEEK });
+    await screen.findByRole('table', { name: 'La serie, por semana' });
+    await waitFor(() => expect(screen.getByLabelText('Agrupar por')).toHaveValue('week'));
+    expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-15');
+    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-31');
   });
 
   it('shows the message and the wait of a stats timeout, and keeps the applied period', async () => {

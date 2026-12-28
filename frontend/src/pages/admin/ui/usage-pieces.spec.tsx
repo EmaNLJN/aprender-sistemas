@@ -22,6 +22,7 @@ const OCTOBER = {
   timezone: 'America/Argentina/Buenos_Aires',
 } as const;
 const SOURCE: TitleSource = {
+  essentials: {},
   lab: {
     rust: [
       {

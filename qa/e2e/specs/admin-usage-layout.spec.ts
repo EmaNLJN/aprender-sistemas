@@ -145,6 +145,18 @@ test.describe('an admin', () => {
     expect(logged.filter((text) => /Caro Díaz|rust-01|2026-10/.test(text))).toEqual([]);
   });
 
+  test('names every exercise of the workshop from its content', async ({ api, shell, usage }) => {
+    api.on(OVERVIEW, () => ({ status: 200, json: OVERVIEW_DAY }));
+    api.on(EXERCISES, () => ({ status: 200, json: curriculumOfAll() }));
+    await shell.goto(urls.view('recorrido'));
+    await usage.open();
+    await usage.openView('Ejercicios');
+    const expected = Object.entries(curriculumIds.exercises).map(
+      ([id, { title }]) => `${title} (${id})`,
+    );
+    await expect(usage.table('Ejercicios').getByRole('rowheader')).toHaveText(expected);
+  });
+
   test('measures how long the biggest answers take to draw (SC-008)', async ({
     api,
     shell,

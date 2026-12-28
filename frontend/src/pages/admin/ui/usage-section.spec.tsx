@@ -22,6 +22,7 @@ const CURRICULUM_BODY = statsBody(
   curriculumFactory.build({ exercises: [exerciseFactory.build()] }),
 );
 const SOURCE: TitleSource = {
+  essentials: {},
   lab: {
     rust: [
       {
