@@ -88,11 +88,7 @@ const RunningReview = ({ runner }: Pick<ReviewProps, 'runner'>) => {
       <p id="lab-run-announcement" className="sr-only">
         {announcement}
       </p>
-      <p
-        id="lab-run-delay"
-        className="exercise-box exercise-box-sun"
-        hidden={delayNotice === null}
-      >
+      <p id="lab-run-delay" className="exercise-box exercise-box-sun" hidden={delayNotice === null}>
         {delayNotice}
       </p>
       <button className="exercise-quiet" onClick={() => runner.cancel()}>

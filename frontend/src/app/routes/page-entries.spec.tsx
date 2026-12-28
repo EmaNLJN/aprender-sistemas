@@ -177,7 +177,7 @@ describe('the laboratory entry', () => {
 
     const context = openLab('?campana=go-world-1&ejercicio=go-06&paso=learn', 'go');
 
-    expect(context).toHaveTextContent('← La estación del rover');
+    expect(context).toHaveTextContent('La estación del rover');
   });
 
   it('reset clears the selection, so the next visit opens the map (FR-021)', async () => {

@@ -23,14 +23,14 @@ describe('LabExplorer', () => {
     render(<Harness kind="channel" />);
     const region = screen.getByRole('status');
 
-    await user.click(screen.getByRole('button', { name: 'Paso del productor →' }));
+    await user.click(screen.getByRole('button', { name: 'Paso del productor' }));
 
     expect(screen.getByRole('status')).toBe(region);
     expect(region).toHaveTextContent(
       'El productor espera: sin buffer no puede completar el envío hasta que aparezca una recepción.0 mensajes entregados.',
     );
-    expect(screen.getByRole('button', { name: 'Paso del productor →' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Paso del consumidor →' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Paso del productor' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Paso del consumidor' })).toHaveFocus();
   });
 
   it('generic: choosing a type keeps the focus on its select', async () => {

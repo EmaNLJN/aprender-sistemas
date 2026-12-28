@@ -20,7 +20,7 @@ const PredictionFeedback = ({ exercise, record }: Omit<PredictionCardProps, 'not
   const correct = prediction === exercise.prediction.answer;
   return (
     <p className="exercise-verdict">
-      <strong>{correct ? 'Esa es la idea.' : 'Veamos qué cambia.'}</strong>{' '}
+      <strong>{correct ? 'Esa es la idea.' : 'Veamos qué cambia.'}</strong>
       {exercise.prediction.explanation}
     </p>
   );

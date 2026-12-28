@@ -65,7 +65,7 @@ describe('the review while a run waits (A4 FR-036 and FR-039)', () => {
     expect(view.announcement()).toBeEmptyDOMElement();
     expect(view.announcement()).toHaveClass('sr-only');
     expect(view.delay()).not.toBeVisible();
-    expect(view.delay()).toHaveClass('coach-callout');
+    expect(view.delay()).toHaveClass('exercise-box');
   });
 
   it('announces the run once the server says that it runs', () => {

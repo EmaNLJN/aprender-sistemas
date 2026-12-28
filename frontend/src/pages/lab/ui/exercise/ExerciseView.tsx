@@ -1,10 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import {
-  labStore,
-  levelOf,
-  reviewStateOf,
-  type Exercise,
-} from '../../../../entities/exercise';
+import { labStore, levelOf, reviewStateOf, type Exercise } from '../../../../entities/exercise';
 import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
 import type { ExercisePhase } from '../../../../shared/config/url-grammar';
 import type { MissionContextView } from '../../model/mission-bridges';

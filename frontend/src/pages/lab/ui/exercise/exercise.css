@@ -3,7 +3,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 460px;
+  min-height: 520px;
   overflow: hidden;
 }
 .exercise-scene .miniature {
@@ -212,6 +212,9 @@
 .exercise-verdict {
   margin: 16px 0 0;
   color: var(--color-ink);
+}
+.exercise-verdict strong {
+  display: block;
 }
 .exercise-sources {
   display: flex;
@@ -429,6 +432,7 @@
   font-weight: var(--font-weight-500);
 }
 .exercise-test-why code {
+  font-variant-ligatures: none;
   display: block;
   margin: 4px 0 12px;
   font-family: var(--font-mono);
@@ -443,6 +447,7 @@
   display: flex;
   width: fit-content;
   margin-top: 12px;
+  background: var(--color-white);
 }
 
 .exercise-hints {
@@ -510,6 +515,7 @@
 }
 .exercise-custom textarea {
   min-height: 110px;
+  font-variant-ligatures: none;
   font-family: var(--font-mono);
   font-size: var(--text-label);
 }

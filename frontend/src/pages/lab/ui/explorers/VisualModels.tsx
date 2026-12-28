@@ -70,9 +70,7 @@ export const OwnershipModel = ({ visual, onSessionChange }: ModelProps) => {
           </div>
           <div>
             <div className="exercise-value">"hola"</div>
-            {operation === 'clone' && (
-              <div className="exercise-value">"hola" · copia</div>
-            )}
+            {operation === 'clone' && <div className="exercise-value">"hola" · copia</div>}
           </div>
         </div>
         <div className="exercise-explanation" role="status">
@@ -154,7 +152,10 @@ export const FlowModel = ({
       <div id="lab-flow">
         <div className="exercise-flow">
           {steps.map(([label, text], index) => (
-            <div key={label} className={`exercise-flow-step ${visual.flow === index ? 'active' : ''}`}>
+            <div
+              key={label}
+              className={`exercise-flow-step ${visual.flow === index ? 'active' : ''}`}
+            >
               <span>{`0${index + 1}`}</span>
               <div>
                 <strong>{label}</strong>

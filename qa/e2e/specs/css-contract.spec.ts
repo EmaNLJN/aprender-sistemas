@@ -92,12 +92,8 @@ test.describe('R6 · .quest-banner (campaign.css)', () => {
   }
 });
 
-test.describe('R7 · .quest-lab-context (campaign.css)', () => {
-  const rows: [number, string, string, string][] = [
-    [981, '13px', '10px', '18px'],
-    [650, '8px', '9px', '16.2px'],
-  ];
-  for (const [width, gap, fontSize, lineHeight] of rows) {
+test.describe('R7 · .quest-lab-context (exercise.css)', () => {
+  for (const width of [981, 650]) {
     test(`in a campaign mission at ${width} px`, async ({ shell, page }) => {
       await page.setViewportSize({ width, height: HEIGHT });
       await shell.goto(urls.campaignMission('rust-world-1', 'rust-02'));
@@ -118,18 +114,18 @@ test.describe('R7 · .quest-lab-context (campaign.css)', () => {
       ).toEqual({
         display: 'flex',
         'flex-wrap': 'wrap',
-        gap,
+        gap: '8px 16px',
         'justify-content': 'space-between',
-        padding: '14px 17px',
-        'border-radius': '5px',
-        margin: '0px 0px 20px',
-        'font-size': fontSize,
-        'line-height': lineHeight,
-        'background-color': 'rgb(232, 236, 223)',
+        padding: '10px 20px',
+        'border-radius': '20px',
+        margin: '0px 0px 18px',
+        'font-size': '15px',
+        'line-height': '22.5px',
+        'background-color': 'rgb(243, 240, 250)',
       });
       expect(
         await computedStyle(page.locator('.quest-lab-context a'), ['color', 'font-weight']),
-      ).toEqual({ color: 'rgb(172, 72, 41)', 'font-weight': '600' });
+      ).toEqual({ color: 'rgb(43, 37, 80)', 'font-weight': '700' });
     });
   }
 });

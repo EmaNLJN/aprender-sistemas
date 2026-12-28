@@ -3,27 +3,28 @@ import {
   createStage,
   LAMP,
   Miniature,
-  PAINT,
   personShapes,
   project,
   ShapeList,
+  type Stage,
 } from '../../../../../shared/ui/miniature';
+import { listDoor, listRow } from '../../scenes/structures';
 import TicketBubble from './TicketBubble';
 import type { TicketPuzzle } from './ticket-puzzle';
-import { TOWER_VIEW, drawDoor, standingSpot, ticketTowers } from './ticket-towers';
+import { TOWER_VIEW, WALKER_COAT, standingSpot } from './ticket-towers';
 
 const VIEW_BOX = '34 -170 810 900';
-const WALKER = personShapes([0, 0], TOWER_VIEW.unit * 0.9, { coat: PAINT.brick });
+const WALKER = personShapes([0, 0], TOWER_VIEW.unit * 0.9, { coat: WALKER_COAT });
 
 function litDoor(index: number) {
   const stage = createStage(TOWER_VIEW);
-  drawDoor(stage, index, LAMP);
+  listDoor(stage, index, LAMP);
   return stage.shapes;
 }
 
 const TicketWalk = ({ puzzle }: { puzzle: TicketPuzzle }) => {
   const { numbers, foundAt, words } = puzzle;
-  const [scene] = useState(() => ticketTowers(numbers));
+  const [scene] = useState(() => (stage: Stage) => listRow(stage, numbers));
   const [asked, setAsked] = useState(0);
   const found = asked > foundAt;
   const refusals = Math.min(asked, foundAt);
@@ -39,11 +40,7 @@ const TicketWalk = ({ puzzle }: { puzzle: TicketPuzzle }) => {
           </g>
         )}
         {numbers.slice(0, asked).map((number, index) => (
-          <TicketBubble
-            key={`${index}-${number}`}
-            index={index}
-            answer={index === foundAt ? words.yes : null}
-          />
+          <TicketBubble key={number} index={index} answer={index === foundAt ? words.yes : null} />
         ))}
         <g className="exercise-walker" style={{ transform: `translate(${x}px, ${y}px)` }}>
           <ShapeList shapes={WALKER} />

@@ -9,6 +9,7 @@ const essential = {
   language: 'rust',
   stage: 50,
   level: 'essentials',
+  topicId: 'essentials-diy-lists',
   topic: 'Tema esencial',
   kind: 'completar',
   title: 'Uno',
@@ -16,6 +17,11 @@ const essential = {
   starter: 'fn uno() {}',
   tests: [{ id: 't1' }],
 } as unknown as Exercise;
+
+const storedProgress = (records: object) =>
+  vi
+    .spyOn(labStore, 'getProgress')
+    .mockReturnValue({ records } as unknown as ReturnType<typeof labStore.getProgress>);
 
 const renderView = () =>
   render(
@@ -42,6 +48,7 @@ const sky = (container: HTMLElement) =>
 
 describe('ExerciseView', () => {
   it('names the Essentials level above the title', () => {
+    storedProgress({});
     const { container } = renderView();
 
     expect(container.querySelector('.exercise-kicker')).toHaveTextContent(
@@ -50,22 +57,17 @@ describe('ExerciseView', () => {
   });
 
   it('turns the sky of the scene to day blue once every test passes', () => {
+    storedProgress({});
     const before = renderView();
     expect(sky(before.container)).not.toBe('blue');
     before.unmount();
 
-    vi.spyOn(labStore, 'getProgress').mockReturnValue({
-      records: {
-        'rust-138': {
-          draft: 'fn uno() {}',
-          result: {
-            code: 'fn uno() {}',
-            success: true,
-            tests: [{ id: 't1', passed: true }],
-          },
-        },
+    storedProgress({
+      'rust-138': {
+        draft: 'fn uno() {}',
+        result: { code: 'fn uno() {}', success: true, tests: [{ id: 't1', passed: true }] },
       },
-    } as unknown as ReturnType<typeof labStore.getProgress>);
+    });
 
     expect(sky(renderView().container)).toBe('blue');
   });

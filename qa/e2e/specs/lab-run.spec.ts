@@ -175,7 +175,7 @@ test.describe('a free exercise with the sandbox simulated', () => {
 
     await expect(shell.toast).toHaveText('Ejecución cancelada. Tu código sigue guardado.');
     await expect(lab.runButton()).toBeEnabled();
-    await expect(lab.runButton()).toHaveText('▷ Ejecutar y revisar');
+    await expect(lab.runButton()).toHaveText('Ejecutar y revisar');
     await expect.poll(() => compiler.cancelCalls().length).toBe(1);
     expect(await storage.writes()).toEqual([]);
   });

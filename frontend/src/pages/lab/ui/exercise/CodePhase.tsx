@@ -148,104 +148,102 @@ const CodePhase = ({
   return (
     <>
       <section className="exercise-task">
-            <h2 className="sr-only">Tu misión.</h2>
-            <ol>
-              {exercise.instructions.map((instruction) => (
-                <li key={instruction}>{instruction}</li>
-              ))}
-            </ol>
-          </section>
-          <div className="exercise-editor">
-            <span className="exercise-file">
-              {exercise.language === 'rust' ? 'experimento.rs' : 'experimento.go'}
-            </span>
-            <div ref={hostRef} />
-            <div className="exercise-editor-footer">
-              <span>Tab: sangría · Ctrl/⌘ + Enter: revisar · Esc: salir del editor</span>
-              <span id="lab-editor-status">
-                {labStore.storageAvailable() ? 'Borrador guardado' : 'Exportá para conservar'}
-              </span>
-            </div>
-          </div>
-          <HintsPanel
-            exercise={exercise}
-            record={record}
-            runButton={
-              <button
-                id="lab-run"
-                className="button accent"
-                disabled={running}
-                ref={runButtonRef}
-                onClick={run}
-              >
-                {running ? (
-                  <>
-                    <span className="lab-spinner" aria-hidden="true" /> Revisando…
-                  </>
-                ) : (
-                  'Ejecutar y revisar'
-                )}
-              </button>
-            }
-            restoreButton={
-              <button
-                className="exercise-quiet"
-                onClick={() =>
-                  confirm(RESTORE_COPY, () => replaceDraft(restoreStarterPatch(exercise)))
-                }
-              >
-                Restaurar inicio
-              </button>
-            }
-            onLoadSolution={() =>
-              confirm(LOAD_SOLUTION_COPY, () => replaceDraft(loadSolutionPatch(exercise)))
-            }
+        <h2 className="sr-only">Tu misión.</h2>
+        <ol>
+          {exercise.instructions.map((instruction) => (
+            <li key={instruction}>{instruction}</li>
+          ))}
+        </ol>
+      </section>
+      <div className="exercise-editor">
+        <span className="exercise-file">
+          {exercise.language === 'rust' ? 'experimento.rs' : 'experimento.go'}
+        </span>
+        <div ref={hostRef} />
+        <div className="exercise-editor-footer">
+          <span>Tab: sangría · Ctrl/⌘ + Enter: revisar · Esc: salir del editor</span>
+          <span id="lab-editor-status">
+            {labStore.storageAvailable() ? 'Borrador guardado' : 'Exportá para conservar'}
+          </span>
+        </div>
+      </div>
+      <HintsPanel
+        exercise={exercise}
+        record={record}
+        runButton={
+          <button
+            id="lab-run"
+            className="button accent"
+            disabled={running}
+            ref={runButtonRef}
+            onClick={run}
           >
-            <p className="exercise-note lab-run-disclosure">
-              Al ejecutar, tu código viaja al servidor del taller, que lo compila y lo ejecuta en un
-              entorno aislado. Necesita conexión. El taller agrega la entrada del programa y las
-              pruebas; editá las funciones del ejercicio.
-            </p>
-            <aside className="exercise-review" aria-label="Revisión del ejercicio">
-              <h2>Tu revisor didáctico</h2>
-              <span className="exercise-kicker">Compilador y casos explicados</span>
-              <div id="lab-review" aria-live="polite">
-                <Review
-                  exercise={exercise}
-                  record={record}
-                  running={runningHere}
-                  runner={runner}
-                  onVariant={inventVariant}
-                  onPhase={onPhase}
-                />
-              </div>
-            </aside>
-          </HintsPanel>
-          <CustomTestPanel
-            exercise={exercise}
-            value={viewOf(record).customTest}
-            languageName={languageName}
-            panelRef={customPanelRef}
-            inputRef={customInputRef}
-            onChange={(value) => writeField('customTest', value)}
-          />
-          <details className="exercise-fold exercise-program">
-            <summary>Ver el programa completo y sus pruebas</summary>
-            <p id="lab-program-note">{program === null ? PROGRAM_UNAVAILABLE : PROGRAM_NOTE}</p>
-            <pre
-              id="lab-program-source"
-              tabIndex={0}
-              aria-label="Programa completo con pruebas"
-              translate="no"
-              hidden={program === null}
-            >
-              {program}
-            </pre>
-          </details>
-          <button className="exercise-quiet" onClick={copyProgram}>
-            Copiar programa completo
+            {running ? (
+              <>
+                <span className="lab-spinner" aria-hidden="true" /> Revisando…
+              </>
+            ) : (
+              'Ejecutar y revisar'
+            )}
           </button>
-          <ExecutionGuide />
+        }
+        restoreButton={
+          <button
+            className="exercise-quiet"
+            onClick={() => confirm(RESTORE_COPY, () => replaceDraft(restoreStarterPatch(exercise)))}
+          >
+            Restaurar inicio
+          </button>
+        }
+        onLoadSolution={() =>
+          confirm(LOAD_SOLUTION_COPY, () => replaceDraft(loadSolutionPatch(exercise)))
+        }
+      >
+        <p className="exercise-note lab-run-disclosure">
+          Al ejecutar, tu código viaja al servidor del taller, que lo compila y lo ejecuta en un
+          entorno aislado. Necesita conexión. El taller agrega la entrada del programa y las
+          pruebas; editá las funciones del ejercicio.
+        </p>
+        <aside className="exercise-review" aria-label="Revisión del ejercicio">
+          <h2>Tu revisor didáctico</h2>
+          <span className="exercise-kicker">Compilador y casos explicados</span>
+          <div id="lab-review" aria-live="polite">
+            <Review
+              exercise={exercise}
+              record={record}
+              running={runningHere}
+              runner={runner}
+              onVariant={inventVariant}
+              onPhase={onPhase}
+            />
+          </div>
+        </aside>
+      </HintsPanel>
+      <CustomTestPanel
+        exercise={exercise}
+        value={viewOf(record).customTest}
+        languageName={languageName}
+        panelRef={customPanelRef}
+        inputRef={customInputRef}
+        onChange={(value) => writeField('customTest', value)}
+      />
+      <details className="exercise-fold exercise-program">
+        <summary>Ver el programa completo y sus pruebas</summary>
+        <p id="lab-program-note">{program === null ? PROGRAM_UNAVAILABLE : PROGRAM_NOTE}</p>
+        <pre
+          id="lab-program-source"
+          tabIndex={0}
+          aria-label="Programa completo con pruebas"
+          translate="no"
+          hidden={program === null}
+        >
+          {program}
+        </pre>
+      </details>
+      <button className="exercise-quiet" onClick={copyProgram}>
+        Copiar programa completo
+      </button>
+      <ExecutionGuide />
       <div className="exercise-footer">
         <p>
           Que compile es el primer paso. Abrí cada prueba para entender qué comprueba y qué deja

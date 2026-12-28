@@ -175,7 +175,7 @@ describe('the custom test follows the lab store', () => {
     renderPhase();
     arriveFromTheServer({ customTest: before });
 
-    await user.click(screen.getByRole('button', { name: 'Inventar una variante ↗' }));
+    await user.click(screen.getByRole('button', { name: 'Inventar una variante' }));
 
     expect(customInput()).toHaveValue(after);
     expect(storedCustomTest()).toBe(after);

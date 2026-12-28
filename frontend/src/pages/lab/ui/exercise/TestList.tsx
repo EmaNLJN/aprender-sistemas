@@ -1,7 +1,11 @@
 import type { Exercise, LabResultV1 } from '../../../../entities/exercise';
 import { testStatusOf, type TestStatus } from '../../model/test-status';
 
-const SHOWN: Readonly<Record<TestStatus, string>> = { passed: 'pasa', failed: 'no pasa', pending: '' };
+const SHOWN: Readonly<Record<TestStatus, string>> = {
+  passed: 'pasa',
+  failed: 'no pasa',
+  pending: '',
+};
 const SPOKEN: Readonly<Record<TestStatus, string>> = {
   passed: 'superado',
   failed: 'falló',

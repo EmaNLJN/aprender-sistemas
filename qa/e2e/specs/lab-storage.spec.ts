@@ -76,7 +76,7 @@ test.describe('what the lab saves', () => {
     await lab.searchBox().fill('reactor');
 
     await lab.exerciseNode('La energía del reactor').click();
-    await lab.explorerButton('Siguiente paso →').click();
+    await lab.explorerButton('Siguiente paso').click();
     await lab.tab('code').click();
     await lab.tab('reflect').click();
     await lab.backButton().click();

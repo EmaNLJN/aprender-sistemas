@@ -177,7 +177,11 @@ const theme = EditorView.theme(
     '.cm-panels': { backgroundColor: '#3a3268', color: '#f4f0ff' },
     '.cm-panels.cm-panels-top': { borderBottom: '1px solid #6c6aa8' },
     '.cm-panels.cm-panels-bottom': { borderTop: '1px solid #6c6aa8' },
-    '.cm-search': { padding: '10px', fontFamily: 'var(--font-sans)', fontSize: 'var(--text-label)' },
+    '.cm-search': {
+      padding: '10px',
+      fontFamily: 'var(--font-sans)',
+      fontSize: 'var(--text-label)',
+    },
     '.cm-textfield': {
       backgroundColor: 'var(--color-ink)',
       color: '#f4f0ff',
