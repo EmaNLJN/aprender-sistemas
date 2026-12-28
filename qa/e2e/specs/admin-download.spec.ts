@@ -8,6 +8,7 @@ import { urls } from '../lib/urls';
 const ADDRESS = '/#administracion';
 const FILE = '**/assets/admin-*.js';
 const FAILED = 'No pudimos abrir la administración.';
+const LOGGED = /No se pudo abrir la administración/;
 
 function downloadsOf(page: Page): string[] {
   const names: string[] = [];
@@ -70,10 +71,11 @@ test.describe('an admin', () => {
     shell,
   }) => {
     pageIssues.expectIssue(/status of 404/, 'a workshop that was updated with the tab open');
+    pageIssues.expectIssue(LOGGED, 'the cause, for whoever operates the workshop');
     await page.route(FILE, (route) => route.fulfill({ status: 404, body: '' }), { times: 1 });
     await shell.goto(ADDRESS);
     const alert = shell.main.getByRole('alert');
-    await expect(alert).toContainText(FAILED);
+    await expect(alert).toContainText(`${FAILED} Recargá la página`);
     await expect(alert).toBeFocused();
     await expect(shell.menu).toBeVisible();
     await markDocument(page);
@@ -84,6 +86,56 @@ test.describe('an admin', () => {
     await expect(page).toHaveURL(ADDRESS);
     await expect(admin.title).toBeFocused();
     await expect(admin.row(/Ana Pérez/)).toBeVisible();
+  });
+
+  test('offers to try again without a connection, and opens it when it comes back', async ({
+    account,
+    admin,
+    context,
+    page,
+    pageIssues,
+    shell,
+  }) => {
+    pageIssues.expectIssue(/ERR_INTERNET_DISCONNECTED/, 'the connection that is cut on purpose');
+    pageIssues.expectIssue(LOGGED, 'the cause, for whoever operates the workshop');
+    await shell.goto(urls.view('proyecto'));
+    await markDocument(page);
+    await account.open();
+    await context.setOffline(true);
+    await page.getByRole('link', { name: 'Administrar el taller' }).click();
+    const alert = shell.main.getByRole('alert');
+    await expect(alert).toContainText(`${FAILED} Revisá tu conexión`);
+    await expect(alert.getByRole('button', { name: 'Recargar' })).toHaveCount(0);
+
+    await context.setOffline(false);
+    await alert.getByRole('button', { name: 'Reintentar' }).click();
+
+    await expect(admin.title).toBeFocused();
+    expect(await documentWasReloaded(page)).toBe(false);
+  });
+
+  test('does not take the focus from somebody who went back to the menu', async ({
+    admin,
+    page,
+    shell,
+  }) => {
+    let arrive: () => void = () => undefined;
+    const arrival = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    await page.route(FILE, async (route) => {
+      await arrival;
+      await route.continue();
+    });
+    await shell.goto(ADDRESS);
+    await expect(shell.main.getByText('Cargando la administración…')).toBeFocused();
+    const link = shell.menu.getByRole('link').first();
+    await link.focus();
+
+    arrive();
+
+    await expect(admin.title).toBeVisible();
+    await expect(link).toBeFocused();
   });
 });
 

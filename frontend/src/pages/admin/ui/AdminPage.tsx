@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { sessionStore } from '../../../entities/session';
 import type { AdminSection } from '../model/types';
@@ -9,6 +9,7 @@ import UsageSection from './UsageSection';
 
 interface AdminPageProps {
   readonly initialSection: AdminSection;
+  readonly takesFocus?: boolean;
   onClose(): void;
 }
 
@@ -29,14 +30,18 @@ function sectionContent(section: AdminSection, ownId: number): ReactNode {
   }
 }
 
-const AdminPage = ({ initialSection, onClose }: AdminPageProps) => {
+const AdminPage = ({ initialSection, takesFocus = true, onClose }: AdminPageProps) => {
   const ownId = useStore(sessionStore, (state) => state.user?.id ?? null);
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [section, setSection] = useState(initialSection);
 
+  const focusTitle = useEffectEvent(() => {
+    if (takesFocus) titleRef.current?.focus();
+  });
+
   useEffect(() => {
-    titleRef.current?.focus();
+    focusTitle();
   }, []);
 
   if (ownId === null) return null;
