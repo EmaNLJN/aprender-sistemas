@@ -24,11 +24,11 @@ it('reads the portion hashes of the meta file', function () {
         ->and($meta->portionHashes)->toHaveCount(20);
 });
 
-it('reads the 404 exercise hashes of the meta file', function () {
+it('reads the 414 exercise hashes of the meta file', function () {
     $file = ContentFixture::fromImage()->meta['exercises'];
     $exercises = typedImageMeta()->exerciseHashes;
 
-    expect($exercises)->toHaveCount(404);
+    expect($exercises)->toHaveCount(414);
     foreach ($file as $id => $hashes) {
         expect($exercises[$id])->toEqual(new ExerciseHashes($hashes['contentHash'], $hashes['gradingHash'], $hashes['starterHash']));
     }

@@ -546,3 +546,15 @@ essentials:
       - rust-200
       - rust-201
       - rust-202
+  - topicId: rust-essentials-diy-tries
+    topic: DIY · Tries
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Trie
+        url: https://xlinux.nist.gov/dads/HTML/trie.html
+    exercises:
+      - rust-203
+      - rust-204
+      - rust-205
+      - rust-206
+      - rust-207

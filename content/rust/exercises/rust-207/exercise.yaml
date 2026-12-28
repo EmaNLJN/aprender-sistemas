@@ -1,0 +1,43 @@
+title: 'Juntar las letras solas'
+intro: 'En el árbol de «sal», «sol» y «sopa», después de la p viene la a, y nada más. Ahí no hay nada que elegir. ¿Para qué gastar dos lugares? Se pueden juntar en uno solo que diga «pa».'
+why: 'Un lugar tiene que quedar si ahí se elige entre dos caminos o más, o si ahí termina una palabra. Los demás se juntan con el que sigue. A ese árbol, más bajo y con menos lugares, se lo llama radix tree. Hay una versión famosa que se llama Patricia, y es de 1968.'
+objective: 'Entregá cuántos lugares quedan después de juntar, sin contar el 0.'
+instructions:
+  - 'hijos[i] ya dice cuántas letras cuelgan directo del lugar i, sin contar las que vienen más abajo. La cuenta la hace el primer for.'
+  - 'Reemplazá la línea de todo!(…) por otro for, que recorra los lugares desde el 1.'
+  - 'Un lugar queda si termina una palabra o si tiene más de un hijo. Con una de las dos alcanza.'
+tests:
+  - id: t1
+    label: 'Tres palabras'
+    expression: 'quedan(&[0, 0, 1, 2, 1, 4, 4, 6], &[false, false, false, true, false, true, false, true]) == 5 && quedan(&[0, 0, 1, 2, 1, 4, 1, 6], &[false, false, false, true, false, true, false, true]) == 4'
+    why: 'En «sal», «sol» y «sopa» eran 7: se juntan la a con la l de «sal», y la p con la a de «sopa». En «sal», «sol» y «sur» quedan la s y las tres letras del final.'
+    failure: 'Una letra queda si ahí se elige entre dos caminos o más. En «sal», «sol» y «sur», ¿cuántos caminos salen de la s?'
+  - id: t2
+    label: 'Una palabra adentro de otra'
+    expression: 'quedan(&[0, 0, 1, 2, 3, 4, 2, 6], &[false, false, false, true, false, true, false, true]) == 4 && quedan(&[0, 0, 1, 2, 3, 4, 3, 6], &[false, false, false, true, false, true, false, true]) == 3'
+    why: 'En «pan», «panal» y «pato» quedan cuatro letras: a, n, l y la última de «pato». En «pan», «panal» y «panes», tres: n, l y s.'
+    failure: 'Si se juntara la n de pan con lo que sigue, ¿cómo se sabría que «pan» está guardada? Y en «pan», «panal» y «panes», la n cumple las dos razones: ¿la contás una sola vez?'
+  - id: t3
+    label: 'Una sola, y dos que no comparten nada'
+    expression: 'quedan(&[0, 0, 1, 2], &[false, false, false, true]) == 1 && quedan(&[0, 0, 1, 2, 0, 4, 5], &[false, false, false, true, false, false, true]) == 2'
+    why: '«sol» entera entra en un solo lugar. «pan» y «sol», en dos.'
+    failure: 'En «sol» no hay nada que elegir hasta el final. Y el lugar 0 no se cuenta, aunque de ahí salgan dos palabras.'
+hints:
+  - 'Tachá en el dibujo las letras que no dan a elegir ni terminan una palabra. ¿Cuántas quedan?'
+  - 'Es un for con un if adentro, y las dos razones van unidas con ||.'
+  - 'Va for i in 1..padre.len() { if fin[i] || hijos[i] > 1 { cuantos = cuantos + 1; } }'
+review:
+  success: 'De 7 lugares quedaron 5, y con palabras largas la diferencia es enorme. Linux usa un árbol de esta familia para decidir por dónde mandar cada paquete de internet, y Ethereum, para guardar sus cuentas.'
+  pitfall: 'Tener un solo hijo no alcanza para juntarse: si ahí termina una palabra, ese lugar tiene que quedar. Es el mismo cuidado de «¿Es una palabra, o sólo el principio?».'
+transfer: 'Guardaste mil direcciones, y todas empiezan con «https://». ¿Cuántos lugares ocupa ese principio en un trie común? ¿Y después de juntar?'
+prediction:
+  question: 'La p de «sopa» tiene un solo hijo y no termina ninguna palabra. ¿Qué pasa con ella?'
+  options:
+    - 'Queda'
+    - 'Se junta con la a'
+    - 'Se borra, y «sopa» se pierde'
+  answer: 1
+  explanation: 'No se pierde nada: el lugar pasa a decir «pa».'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol Patricia'
+    url: https://xlinux.nist.gov/dads/HTML/patriciatree.html

@@ -1,0 +1,43 @@
+title: 'Empiezan igual'
+intro: 'Escribís «pa» en el buscador de una tienda y te ofrece «pan», «papa» y «pasta». ¿Cómo los encuentra tan rápido entre miles de productos? La pista está en que todos empiezan igual. Antes de armar nada, hay que saber medir eso.'
+why: 'En Go, un texto se puede mirar letra por letra, como una lista: si palabra vale "pan", palabra[0] es la p, y len(palabra) es 3. Dos letras se comparan con ==. Usamos siempre minúsculas, sin tildes ni ñ, porque esas letras ocupan más de un lugar.'
+objective: 'Entregá cuántas letras tienen en común dos palabras al principio. Se deja de contar en la primera que es distinta.'
+instructions:
+  - 'i empieza en 0, y al final vale la cantidad de letras iguales.'
+  - 'El código inicial avanza hasta que se termina la más corta, sin mirar las letras. Cambiá la condición del for: que siga sólo mientras las dos letras del lugar i sean iguales. La comparación va ahí, no en un if adentro: si i no cambia, no termina nunca.'
+  - 'Los largos ya están preguntados primero. Dejalos así: antes de mirar una letra hay que saber si existe.'
+tests:
+  - id: t1
+    label: 'Dos letras iguales'
+    expression: 'EnComun("pan", "papa") == 2'
+    why: 'Las dos primeras son iguales, y la tercera, no: una tiene la n, y la otra, la p.'
+    failure: 'Escribí una palabra debajo de la otra. ¿En qué lugar aparece la primera diferencia?'
+  - id: t2
+    label: 'Una adentro de la otra'
+    expression: 'EnComun("pan", "panal") == 3 && EnComun("panal", "pan") == 3'
+    why: 'Se termina la más corta, y todas sus letras coinciden.'
+    failure: 'Una de las dos se termina antes. ¿Preguntás por el largo de las dos antes de mirar la letra, con < y no con <=?'
+  - id: t3
+    label: 'Lo que viene después no cuenta'
+    expression: 'EnComun("casa", "masa") == 0 && EnComun("casa", "cosa") == 1'
+    why: 'En «casa» y «masa», la primera letra ya es distinta. En «casa» y «cosa», la segunda. Lo que sigue no cuenta.'
+    failure: 'Terminan igual, pero acá sólo importa el principio. ¿Te detenés en la primera diferencia, esté donde esté?'
+hints:
+  - 'Compará «pan» y «papa» con el dedo, letra por letra. ¿Qué tres cosas preguntás antes de avanzar?'
+  - 'Falta una tercera pregunta, unida con && al final de las otras dos.'
+  - 'La línea queda for i < len(una) && i < len(otra) && una[i] == otra[i] {'
+review:
+  success: 'Cuanto más tienen en común dos palabras, más se puede ahorrar: no hace falta escribir dos veces el mismo principio. En el ejercicio que sigue vas a medir cuánto.'
+  pitfall: 'El orden de las preguntas importa. Si se mira la letra antes de saber si existe, el programa se corta cuando una palabra se termina.'
+transfer: '¿Y si quisieras saber cuántas letras tienen en común al final, como «casa» y «masa»? ¿Desde dónde habría que empezar?'
+prediction:
+  question: '¿Cuántas letras tienen en común al principio «pato» y «pasto»?'
+  options:
+    - '1'
+    - '2'
+    - '4'
+  answer: 1
+  explanation: 'La p y la a. En el tercer lugar, una tiene la t, y la otra, la s.'
+sources:
+  - title: 'Especificación de Go · Mirar un lugar de un texto'
+    url: https://go.dev/ref/spec#Index_expressions

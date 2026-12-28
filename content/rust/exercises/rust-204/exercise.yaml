@@ -1,0 +1,43 @@
+title: 'El principio, una sola vez'
+intro: '«sal», «sol» y «sopa» suman 10 letras. Pero las tres empiezan con s, y dos de ellas, con «so». Si se escriben en un árbol, donde cada paso es una letra, el principio que comparten se escribe una sola vez.'
+why: 'Ese árbol se llama trie. El nombre viene de retrieval, que en inglés quiere decir recuperar. Con las palabras en orden alfabético, las que empiezan igual quedan una al lado de la otra. Entonces cada palabra sólo agrega al árbol las letras que no comparte con la anterior.'
+objective: 'Te dan una lista de palabras en orden alfabético, sin repetidas. Entregá cuántas letras tiene el árbol que las guarda a todas.'
+instructions:
+  - 'Arriba de tu función está en_comun, la de «¿Cuánto tienen en común?», ya hecha. No la cambies.'
+  - 'letras empieza con todas las de la primera palabra, porque todavía no hay con quién compartir.'
+  - 'Reemplazá la línea de todo!(…) por un for que recorra las demás, desde el lugar 1. A cada una se la compara con la anterior: en_comun(&palabras[i - 1], &palabras[i]).'
+tests:
+  - id: t1
+    label: 'Tres que comparten'
+    expression: "letras_del_arbol(&[vec!['s', 'a', 'l'], vec!['s', 'o', 'l'], vec!['s', 'o', 'p', 'a']]) == 7"
+    why: '«sal» pone 3 letras. «sol» comparte la s, y agrega 2. «sopa» comparte «so», y agrega otras 2.'
+    failure: 'Dibujá el árbol empezando por la s, y contá las letras. ¿Cuántas agrega cada palabra nueva?'
+  - id: t2
+    label: 'Una sola'
+    expression: "letras_del_arbol(&[vec!['s', 'o', 'l']]) == 3"
+    why: 'No hay con quién compartir.'
+    failure: 'Con una sola palabra, el for no da ninguna vuelta.'
+  - id: t3
+    label: 'Nada en común, y todo en común'
+    expression: "letras_del_arbol(&[vec!['p', 'a', 'n'], vec!['s', 'o', 'l']]) == 6 && letras_del_arbol(&[vec!['s', 'o', 'l'], vec!['s', 'o', 'l', 'e', 's']]) == 5"
+    why: '«pan» y «sol» no comparten nada: 3 y 3. «soles» tiene adentro a «sol», y agrega sólo la e y la s.'
+    failure: 'De cada palabra se suman las letras que no estaban. ¿Cuántas de «soles» ya las había puesto «sol»?'
+hints:
+  - '¿Cuántas letras tiene la palabra, y cuántas de esas ya estaban?'
+  - 'A letras se le suma el largo de la palabra, menos lo que comparte con la anterior.'
+  - 'Va for i in 1..palabras.len() { letras = letras + palabras[i].len() - en_comun(&palabras[i - 1], &palabras[i]); }'
+review:
+  success: 'De 10 letras quedaron 7. Con tres palabras es poco. Con un diccionario entero, donde cientos de palabras empiezan igual, es mucho. Y si cada letra anota cuáles cuelgan de ella, buscar una palabra cuesta tantos pasos como letras tiene, sin importar cuántas palabras haya.'
+  pitfall: 'Comparar sólo con la anterior alcanza porque están en orden alfabético. Con las palabras mezcladas, la que comparte más podría estar en cualquier lado.'
+transfer: '¿Y si no estuvieran en orden? Contá a mano con «sol», «pan» y «sopa», en ese orden. ¿Qué cuenta de más la función?'
+prediction:
+  question: 'Después de «sol» llega la palabra «solo». ¿Cuántas letras agrega al árbol?'
+  options:
+    - '1'
+    - '3'
+    - '4'
+  answer: 0
+  explanation: 'Comparte «sol» entero, y agrega la última o.'
+sources:
+  - title: 'The Rust Book · Funciones'
+    url: https://doc.rust-lang.org/book/ch03-03-how-functions-work.html

@@ -1615,6 +1615,46 @@
     "go-202": {
       "language": "go",
       "title": "Todos los precios entre dos"
+    },
+    "rust-203": {
+      "language": "rust",
+      "title": "¿Cuánto tienen en común?"
+    },
+    "rust-204": {
+      "language": "rust",
+      "title": "El principio, una sola vez"
+    },
+    "rust-205": {
+      "language": "rust",
+      "title": "¿Es una palabra, o sólo el principio?"
+    },
+    "rust-206": {
+      "language": "rust",
+      "title": "El teclado que adivina"
+    },
+    "rust-207": {
+      "language": "rust",
+      "title": "Juntar las letras solas"
+    },
+    "go-203": {
+      "language": "go",
+      "title": "Empiezan igual"
+    },
+    "go-204": {
+      "language": "go",
+      "title": "Compartir el principio"
+    },
+    "go-205": {
+      "language": "go",
+      "title": "El buscador que se apura"
+    },
+    "go-206": {
+      "language": "go",
+      "title": "¿Cuántos puede ofrecer?"
+    },
+    "go-207": {
+      "language": "go",
+      "title": "Caminos sin desvíos"
     }
   },
   "worlds": {
