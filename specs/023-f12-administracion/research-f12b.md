@@ -277,3 +277,5 @@ Sobre `master`, `c6af4d4`, con C3c, F12a, F10b y F11c entregadas:
   - una invitación que no salió, en un taller que dejó de mandar correos, nombra el botón que hay (`NOT_SENT_WITHOUT_MAIL`);
   - un email largo ensanchaba la página en el celular, en los avisos y en las confirmaciones: `admin.css` lo corta;
   - `invitations-table.spec.tsx` nació después del plan y construye una invitación entera: suma los tres campos nuevos y `mailAvailable`, sin tocar lo que comprueba.
+- **El peso** de arranque, que mide `qa/build-check.ts`: 1 440 937 caracteres, unos 4 500 más que antes de F12b. El plan admitía 6 000, y el límite es 1 500 000.
+- **El correo real** se probó contra el stack con Mailpit: invitar, reenviar, pasar a enlace, invitar un admin, el enlace de un alumno y la espera de 60 segundos. Sólo vale el último enlace de cada invitación. Con el correo apagado y la página abierta, las tres acciones avisan y ofrecen el camino sin correo.
