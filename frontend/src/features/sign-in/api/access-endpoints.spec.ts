@@ -6,6 +6,7 @@ import {
   acceptPrivacy,
   login,
   lookupInvitation,
+  requestResetLink,
   resetPassword,
 } from './access-endpoints';
 
@@ -114,5 +115,41 @@ describe('resetPassword', () => {
     expect(calls[0]?.path).toBe('/api/auth/reset-password');
     expect(calls[0]?.body).toEqual(input);
     expect(calls[0]?.headers['x-taller-user']).toBeUndefined();
+  });
+});
+
+describe('requestResetLink', () => {
+  it('sends the email with the CSRF token and without X-Taller-User, and accepts the 202', async () => {
+    const { client, calls } = clientWith([
+      {
+        status: 202,
+        json: {
+          message:
+            'Si hay una cuenta con ese email, te mandamos un enlace para elegir otra contraseña. Revisá tu correo en unos minutos.',
+        },
+      },
+    ]);
+    expect(await requestResetLink(client, 'ana@x.com')).toEqual({ ok: true, value: null });
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/auth/forgot-password',
+      body: { email: 'ana@x.com' },
+    });
+    expect(calls[0]?.headers['x-taller-user']).toBeUndefined();
+    expect(calls[0]?.headers['x-xsrf-token']).toBe('abc');
+  });
+
+  it('gives back the failure when the taller cannot send mail', async () => {
+    const { client } = clientWith([
+      {
+        status: 503,
+        headers: { 'Retry-After': '3600' },
+        json: { message: 'El taller no puede mandar correos por ahora.', code: 'mail_unavailable' },
+      },
+    ]);
+    expect(await requestResetLink(client, 'ana@x.com')).toMatchObject({
+      ok: false,
+      failure: { kind: 'response', status: 503, code: 'mail_unavailable', retryAfterSeconds: 3600 },
+    });
   });
 });

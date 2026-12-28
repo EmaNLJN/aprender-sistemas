@@ -37,6 +37,12 @@ export class AccessPage {
     await this.button('Crear mi cuenta').click();
   }
 
+  async requestResetLink(email: string): Promise<void> {
+    await this.button('¿Te olvidaste la contraseña?').click();
+    await this.field('Email').fill(email);
+    await this.button('Mandarme el enlace').click();
+  }
+
   async chooseNewPassword(password: string): Promise<void> {
     await this.field('Contraseña nueva').fill(password);
     await this.field('Repetí la contraseña nueva').fill(password);
