@@ -1,11 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { pageBody } from '../model/admin.factory';
 import { statsBody, studentDetailFactory, studentRowFactory } from '../model/usage.factory';
 import { PeriodProvider } from './period-context';
 import { OLGA, renderWithFetch, signInAs } from './render-admin';
 import StudentsView from './StudentsView';
-import { routeFetch, type RoutedReply } from './usage-fetch';
+import { deferred, routeFetch, type RoutedReply } from './usage-fetch';
 
 const STUDENTS = '/api/admin/stats/students';
 const DETAIL = '/api/admin/stats/students/12';
@@ -48,7 +49,7 @@ describe('«Alumnos»', () => {
     expect(routed.callsTo(STUDENTS)[0]?.query).toEqual({ page: '1', perPage: '25' });
     expect(within(table).getByRole('row', { name: /Dani Paz/ })).toHaveTextContent('Nunca');
     expect(within(table).getByRole('row', { name: /Ana Pérez/ })).toHaveTextContent(
-      '3 en el servidor · 1 importados',
+      '3 en el servidor · 1 importado',
     );
   });
 
@@ -163,5 +164,22 @@ describe('«Alumnos»', () => {
     expect(await screen.findByRole('row', { name: /Dani Paz/ })).toBeInTheDocument();
     expect(routed.callsTo(STUDENTS)).toHaveLength(2);
     expect(screen.getByRole('heading', { name: 'Alumnos' })).toHaveFocus();
+  });
+
+  it('does not open the usage of a page that is being replaced', async () => {
+    const next = deferred<FakeReply>();
+    const { user, routed } = renderStudents([
+      { status: 200, json: pageBody([ANA], 1, 2, 30) },
+      next.promise,
+    ]);
+    await user.click(await screen.findByRole('button', { name: 'Siguiente' }));
+    await user.click(screen.getByRole('button', { name: 'Ver el uso de Ana Pérez' }));
+    expect(screen.getByRole('button', { name: 'Ver el uso de Ana Pérez' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(routed.callsTo(DETAIL)).toHaveLength(0);
+    next.resolve({ status: 200, json: pageBody([DANI], 2, 2, 30) });
+    expect(await screen.findByRole('row', { name: /Dani Paz/ })).toBeInTheDocument();
   });
 });

@@ -62,7 +62,10 @@ const AccountsTable = ({
                   <button
                     type="button"
                     className="button secondary small"
-                    onClick={(event) => onUsage(user, event.currentTarget)}
+                    aria-disabled={busy}
+                    onClick={(event) => {
+                      if (!busy) onUsage(user, event.currentTarget);
+                    }}
                   >
                     Ver el uso de {user.name}
                   </button>

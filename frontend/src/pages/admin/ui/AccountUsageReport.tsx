@@ -5,6 +5,7 @@ import {
   predictionText,
   quotaRows,
   resetSentence,
+  type GridFilter,
 } from '../model/account-usage';
 import { ROLE_LABELS, STATUS_LABELS } from '../model/labels';
 import { periodSentence } from '../model/period';
@@ -33,7 +34,9 @@ import StatsTable from './StatsTable';
 
 interface AccountUsageReportProps {
   readonly stats: Stats<StudentDetail>;
+  readonly exercises: GridFilter;
   readonly busy: boolean;
+  onExercises(shown: GridFilter): void;
 }
 
 interface AttemptLine {
@@ -55,7 +58,7 @@ function current(label: string, count: number): FigureItem {
   return { label, value: formatCount(count), source: SOURCE_CURRENT };
 }
 
-const AccountUsageReport = ({ stats, busy }: AccountUsageReportProps) => {
+const AccountUsageReport = ({ stats, exercises, busy, onExercises }: AccountUsageReportProps) => {
   const titles = useContentTitles();
   const { data, period } = stats;
   const { account, progress, attempts, activity } = data;
@@ -87,6 +90,7 @@ const AccountUsageReport = ({ stats, busy }: AccountUsageReportProps) => {
       <p>{resetSentence(progress)}</p>
       <StatsTable
         title="Importaciones"
+        note={`Fuente: ${SOURCE_HISTORY}.`}
         rows={data.imports}
         rowKey={(entry) => `${entry.importedAt}-${entry.epoch}`}
         rowHeader={{ header: 'Fecha', cell: (entry) => formatInstant(entry.importedAt) }}
@@ -145,23 +149,15 @@ const AccountUsageReport = ({ stats, busy }: AccountUsageReportProps) => {
       <div className="usage-block">
         <h4>Cuotas de las últimas 24 horas</h4>
         <ul className="usage-distribution">
-          {quotaRows(data.quota).map((row) => {
-            const text = `${formatCount(row.used)} de ${formatCount(row.limit)}`;
-            return (
-              <li key={row.label}>
-                <span>{`${row.label}: ${text}`}</span>
-                <meter
-                  min={0}
-                  max={row.limit}
-                  value={row.used}
-                  aria-label={`${row.label}: ${text}`}
-                />
-              </li>
-            );
-          })}
+          {quotaRows(data.quota).map(({ label, used, limit, text }) => (
+            <li key={label}>
+              <span>{`${label}: ${text}`}</span>
+              <meter min={0} max={limit} value={used} aria-label={`${label}: ${text}`} />
+            </li>
+          ))}
         </ul>
       </div>
-      <ExerciseGrid rows={data.exercises} busy={busy} />
+      <ExerciseGrid rows={data.exercises} shown={exercises} busy={busy} onShow={onExercises} />
       <StatsTable
         title="Campaña"
         note={`Fuente: ${SOURCE_CURRENT}.`}

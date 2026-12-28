@@ -291,4 +291,58 @@ describe('the usage of an account', () => {
       screen.getByRole('heading', { name: 'Sus ejecuciones de los últimos 14 días' }),
     ).toHaveFocus();
   });
+
+  it('asks for its runs again only by hand after the session ends', async () => {
+    const { user, routed } = renderUsage(
+      [{ status: 200, json: BODY }],
+      [
+        { status: 401, json: { message: 'Tu sesión venció.', code: 'unauthenticated' } },
+        { status: 200, json: runsBody([]) },
+      ],
+    );
+    await screen.findByRole('heading', { name: 'Progreso' });
+    await user.click(screen.getByRole('button', { name: 'Ver sus ejecuciones' }));
+    await vi.waitFor(() => expect(accessRequests.current()).not.toBeNull());
+    await act(async () => accessRequests.finish(OLGA));
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    await screen.findByText('No tiene ejecuciones en los últimos 14 días.');
+    expect(routed.callsTo(RUNS)).toHaveLength(2);
+  });
+
+  it('says that the account is gone when its runs find out first', async () => {
+    const { user, onBack } = renderUsage(
+      [{ status: 200, json: BODY }],
+      [{ status: 404, json: { message: 'No existe lo que pedís.', code: 'not_found' } }],
+    );
+    await screen.findByRole('heading', { name: 'Progreso' });
+    await user.click(screen.getByRole('button', { name: 'Ver sus ejecuciones' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Esa cuenta ya no existe o se está borrando.',
+    );
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(onBack).toHaveBeenCalledWith(true);
+  });
+
+  it('asks the list again from either button when the account is gone', async () => {
+    const { user, onBack } = renderUsage([
+      { status: 404, json: { message: 'No existe lo que pedís.', code: 'not_found' } },
+    ]);
+    await screen.findByText('Esa cuenta ya no existe o se está borrando.');
+    await user.click(screen.getByRole('button', { name: 'Volver a Alumnos' }));
+    expect(onBack).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the filter of the exercises after a failure', async () => {
+    const { user } = renderUsage([
+      { status: 200, json: BODY },
+      { status: 503, json: { message: 'Tardó demasiado.', code: 'stats_timeout' } },
+      { status: 200, json: BODY },
+    ]);
+    await user.selectOptions(await screen.findByLabelText('Mostrar'), 'unsolved');
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-10-05' } });
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByLabelText('Mostrar')).toHaveValue('unsolved');
+  });
 });

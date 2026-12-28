@@ -16,7 +16,8 @@ export interface StatsRequest<T> {
   reload(): void;
 }
 
-interface StatsRequestOptions {
+export interface StatsRequestOptions {
+  // False when each answer leaves a record of who looked: then only the admin repeats it.
   readonly repeatsAfterSignIn?: boolean;
 }
 

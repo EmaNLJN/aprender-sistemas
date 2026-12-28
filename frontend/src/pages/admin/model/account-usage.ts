@@ -1,7 +1,7 @@
 import { formatLocalDateTime } from '../../../shared/lib/format-local-date-time';
 import type { BarChart } from './bar-chart';
 import { peakSentence, type ShownIntervals } from './overview-series';
-import { NO_DATA, countNoun, intervalLabel } from './usage-format';
+import { NO_DATA, countNoun, intervalLabel, formatCount } from './usage-format';
 import type {
   ActivityPoint,
   ExerciseProgressRow,
@@ -16,6 +16,7 @@ export interface QuotaRow {
   readonly label: string;
   readonly used: number;
   readonly limit: number;
+  readonly text: string;
 }
 
 const MINUTE_MS = 60_000;
@@ -41,20 +42,29 @@ export function visibleRows(
   return rows.filter((row) => row.state !== 'solved');
 }
 
-export function quotaRows(quota: QuotaUse): QuotaRow[] {
+function quotaRow(label: string, used: number, limit: number): QuotaRow {
+  return { label, used, limit, text: `${formatCount(used)} de ${formatCount(limit)}` };
+}
+
+// Rounded down: «30 de 30» would say that the account has none left.
+function sandboxRow(sandboxMs: number, limit: number): QuotaRow {
+  const row = quotaRow('Minutos de sandbox', Math.floor((sandboxMs / MINUTE_MS) * 10) / 10, limit);
+  if (sandboxMs === 0 || row.used > 0) return row;
+  return { ...row, text: `menos de 0,1 de ${formatCount(limit)}` };
+}
+
+export function quotaRows({
+  active,
+  lastMinute,
+  lastDay,
+  sandboxMs,
+  limits,
+}: QuotaUse): QuotaRow[] {
   return [
-    { label: 'Ejecuciones activas', used: quota.active, limit: quota.limits.active },
-    {
-      label: 'Aceptadas en el último minuto',
-      used: quota.lastMinute,
-      limit: quota.limits.perMinute,
-    },
-    { label: 'Aceptadas en las últimas 24 horas', used: quota.lastDay, limit: quota.limits.perDay },
-    {
-      label: 'Minutos de sandbox',
-      used: Math.round((quota.sandboxMs / MINUTE_MS) * 10) / 10,
-      limit: quota.limits.sandboxMinutes,
-    },
+    quotaRow('Ejecuciones activas', active, limits.active),
+    quotaRow('Aceptadas en el último minuto', lastMinute, limits.perMinute),
+    quotaRow('Aceptadas en las últimas 24 horas', lastDay, limits.perDay),
+    sandboxRow(sandboxMs, limits.sandboxMinutes),
   ];
 }
 
@@ -96,6 +106,6 @@ export function helpText(row: ExerciseProgressRow): string {
 
 export function solvedText(row: ExerciseProgressRow): string {
   if (row.solvedAt === null) return NO_DATA;
-  const where = row.serverSolvedAt === null ? 'importado' : 'en el servidor';
-  return `${formatLocalDateTime(row.solvedAt)} · ${where}`;
+  if (row.serverSolvedAt === null) return `${formatLocalDateTime(row.solvedAt)} · importado`;
+  return `${formatLocalDateTime(row.serverSolvedAt)} · en el servidor`;
 }

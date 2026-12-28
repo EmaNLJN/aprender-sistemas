@@ -1,13 +1,13 @@
 import { useCallback, useId, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 import { useStore } from 'zustand';
 import { sessionStore } from '../../../entities/session';
 import { useApiClient, type ApiFailure } from '../../../shared/api/http';
 import { TextField, messagesOf } from '../../../shared/ui/form';
 import { changeUser, deleteUser, listUsers, sendPasswordReset } from '../api/admin-endpoints';
+import useDetail from '../lib/use-detail';
 import usePagedList from '../lib/use-paged-list';
-import { ROLE_FILTER, STATUS_FILTER } from '../model/labels';
+import { ROLE_FILTER, SEARCH_TOO_LONG, STATUS_FILTER } from '../model/labels';
 import { RECOVERY_BY_CONSOLE, selectMailAvailable } from '../model/mail';
 import { ACCOUNT_GONE, staleList } from '../model/react-to-failure';
 import type { ActionResult, AdminUser, UserQuery } from '../model/types';
@@ -32,13 +32,7 @@ interface SearchValues {
   q: string;
 }
 
-interface OpenedUsage {
-  readonly user: AdminUser;
-  readonly opener: HTMLButtonElement;
-}
-
 const EVERY_ACCOUNT: UserQuery = { page: 1, q: '', role: '', status: '' };
-const SEARCH_TOO_LONG = 'La búsqueda puede tener hasta 80 caracteres.';
 const DONE: ActionResult = { kind: 'done' };
 const TEXTS: ListTexts = {
   loading: 'Cargando las cuentas…',
@@ -53,7 +47,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [notice, setNotice] = useState('');
-  const [usage, setUsage] = useState<OpenedUsage | null>(null);
+  const usage = useDetail<AdminUser>(titleRef);
   const load = useCallback(
     (query: UserQuery, signal: AbortSignal) => listUsers(client, query, signal),
     [client],
@@ -118,11 +112,8 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
   };
 
   const back = (stale: boolean): void => {
-    const opener = usage?.opener;
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the list has to be shown before its button takes the focus
-    flushSync(() => setUsage(null));
+    usage.close();
     if (stale) list.reload();
-    opener?.focus();
   };
 
   const clear = (): void => {
@@ -132,7 +123,7 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
 
   return (
     <div className="admin-section">
-      <div className="admin-section" hidden={usage !== null}>
+      <div className="admin-section" hidden={usage.opened !== null}>
         <form
           className="admin-filters"
           role="search"
@@ -180,16 +171,16 @@ const AccountsSection = ({ ownId }: AccountsSectionProps) => {
               busy={list.loading}
               mailAvailable={mailAvailable}
               onAction={confirm}
-              onUsage={(user, opener) => setUsage({ user, opener })}
+              onUsage={usage.open}
             />
           )}
         </ListView>
       </div>
-      {usage === null ? null : (
+      {usage.opened === null ? null : (
         <AccountUsage
           ownId={ownId}
-          userId={usage.user.id}
-          name={usage.user.name}
+          userId={usage.opened.id}
+          name={usage.opened.name}
           backLabel="Volver a Cuentas"
           onBack={back}
         />

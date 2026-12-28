@@ -4,7 +4,9 @@ import { getStudentDetail } from '../api/usage-endpoints';
 import useListFocus from '../lib/use-list-focus';
 import useStatsRequest from '../lib/use-stats-request';
 import { isNotFound } from '../model/stats-failure';
-import { ACCOUNT_USAGE_GONE, REGISTERED_NOTICE } from '../model/usage-labels';
+import type { GridFilter } from '../model/account-usage';
+import { REGISTERED_NOTICE } from '../model/usage-labels';
+import AccountGone from './AccountGone';
 import AccountRuns from './AccountRuns';
 import AccountUsageReport from './AccountUsageReport';
 import PeriodForm from './PeriodForm';
@@ -24,11 +26,11 @@ const AccountUsage = ({ ownId, userId, name, backLabel, onBack }: AccountUsagePr
   const { period } = usePeriod();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [showRuns, setShowRuns] = useState(false);
+  const [exercises, setExercises] = useState<GridFilter>('all');
   const load = useCallback(
     (signal: AbortSignal) => getStudentDetail(client, userId, period, signal),
     [client, userId, period],
   );
-  // Each answer leaves a record of who looked: only the admin repeats it.
   const request = useStatsRequest(load, ownId, { repeatsAfterSignIn: false });
   const focus = useListFocus(titleRef, request.returns);
   const gone = request.failure !== null && isNotFound(request.failure);
@@ -39,18 +41,13 @@ const AccountUsage = ({ ownId, userId, name, backLabel, onBack }: AccountUsagePr
 
   return (
     <div className="usage-view" {...focus}>
-      <button type="button" className="button secondary" onClick={() => onBack(false)}>
+      <button type="button" className="button secondary" onClick={() => onBack(gone)}>
         {backLabel}
       </button>
       <h3 ref={titleRef} tabIndex={-1}>{`Uso de ${name}`}</h3>
       <p className="usage-note">{REGISTERED_NOTICE}</p>
       {gone ? (
-        <div className="admin-empty" role="alert">
-          <p>{ACCOUNT_USAGE_GONE}</p>
-          <button type="button" className="button secondary" onClick={() => onBack(true)}>
-            Volver
-          </button>
-        </div>
+        <AccountGone onBack={() => onBack(true)} />
       ) : (
         <>
           <PeriodForm
@@ -64,10 +61,15 @@ const AccountUsage = ({ ownId, userId, name, backLabel, onBack }: AccountUsagePr
             loadingText="Cargando el uso…"
           />
           {request.data === null ? null : (
-            <AccountUsageReport stats={request.data} busy={request.loading} />
+            <AccountUsageReport
+              stats={request.data}
+              exercises={exercises}
+              busy={request.loading}
+              onExercises={setExercises}
+            />
           )}
           {showRuns ? (
-            <AccountRuns ownId={ownId} userId={userId} />
+            <AccountRuns ownId={ownId} userId={userId} onGone={() => onBack(true)} />
           ) : (
             <button type="button" className="button secondary" onClick={() => setShowRuns(true)}>
               Ver sus ejecuciones

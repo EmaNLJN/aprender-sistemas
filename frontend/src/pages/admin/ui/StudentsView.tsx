@@ -1,12 +1,12 @@
-import { useCallback, useId, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useCallback, useId, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useApiClient } from '../../../shared/api/http';
 import { TextField, messagesOf } from '../../../shared/ui/form';
 import { listStudents } from '../api/usage-endpoints';
+import useDetail from '../lib/use-detail';
 import usePagedList from '../lib/use-paged-list';
-import { STATUS_LABELS } from '../model/labels';
-import { formatCount, formatInstant } from '../model/usage-format';
+import { SEARCH_TOO_LONG, STATUS_LABELS } from '../model/labels';
+import { countNoun, formatCount, formatInstant } from '../model/usage-format';
 import { NEVER, SOURCE_CURRENT, SOURCE_HISTORY, STUDENT_SORT_OPTIONS } from '../model/usage-labels';
 import type { StudentQuery, StudentRow, StudentSort } from '../model/usage-types';
 import AccountUsage from './AccountUsage';
@@ -24,16 +24,9 @@ interface SearchValues {
   inactiveSince: string;
 }
 
-interface OpenedAccount {
-  readonly id: number;
-  readonly name: string;
-  readonly opener: HTMLButtonElement;
-}
-
 type OpenUsage = (student: StudentRow, opener: HTMLButtonElement) => void;
 
 const EVERY_STUDENT: StudentQuery = { page: 1, q: '', inactiveSince: '', sort: 'name' };
-const SEARCH_TOO_LONG = 'La búsqueda puede tener hasta 80 caracteres.';
 const TEXTS: ListTexts = {
   loading: 'Cargando los alumnos…',
   failed: 'No pudimos cargar los alumnos.',
@@ -43,7 +36,7 @@ const TEXTS: ListTexts = {
 
 const SOURCES = `Fuente: ${SOURCE_CURRENT}, salvo los intentos (${SOURCE_HISTORY}).`;
 
-function studentColumns(onOpen: OpenUsage): readonly StatsColumn<StudentRow>[] {
+function studentColumns(busy: boolean, onOpen: OpenUsage): readonly StatsColumn<StudentRow>[] {
   return [
     { header: 'Email', cell: (student) => student.email },
     { header: 'Estado', cell: (student) => STATUS_LABELS[student.status] },
@@ -51,7 +44,7 @@ function studentColumns(onOpen: OpenUsage): readonly StatsColumn<StudentRow>[] {
     {
       header: 'Resueltos',
       cell: (student) =>
-        `${formatCount(student.solved.server)} en el servidor · ${formatCount(student.solved.imported)} importados`,
+        `${formatCount(student.solved.server)} en el servidor · ${countNoun(student.solved.imported, 'importado', 'importados')}`,
     },
     { header: 'Intentos (7 días)', cell: (student) => formatCount(student.attempts.lastWeek) },
     { header: 'Intentos (30 días)', cell: (student) => formatCount(student.attempts.lastMonth) },
@@ -62,7 +55,10 @@ function studentColumns(onOpen: OpenUsage): readonly StatsColumn<StudentRow>[] {
         <button
           type="button"
           className="button secondary small"
-          onClick={(event) => onOpen(student, event.currentTarget)}
+          aria-disabled={busy}
+          onClick={(event) => {
+            if (!busy) onOpen(student, event.currentTarget);
+          }}
         >
           {`Ver el uso de ${student.name}`}
         </button>
@@ -75,7 +71,7 @@ const StudentsView = ({ ownId }: StudentsViewProps) => {
   const client = useApiClient();
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const [opened, setOpened] = useState<OpenedAccount | null>(null);
+  const detail = useDetail<StudentRow>(titleRef);
   const load = useCallback(
     (query: StudentQuery, signal: AbortSignal) => listStudents(client, query, signal),
     [client],
@@ -91,11 +87,8 @@ const StudentsView = ({ ownId }: StudentsViewProps) => {
     handleSubmit((written) => list.search({ ...written, sort, page: 1 }));
 
   const back = (stale: boolean): void => {
-    const opener = opened?.opener;
-    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the list has to be shown before its button takes the focus
-    flushSync(() => setOpened(null));
+    detail.close();
     if (stale) list.reload();
-    opener?.focus();
   };
 
   const clear = (): void => {
@@ -105,7 +98,7 @@ const StudentsView = ({ ownId }: StudentsViewProps) => {
 
   return (
     <div className="usage-view">
-      <div className="usage-view" hidden={opened !== null}>
+      <div className="usage-view" hidden={detail.opened !== null}>
         <h3 id={titleId} ref={titleRef} tabIndex={-1}>
           Alumnos
         </h3>
@@ -147,19 +140,17 @@ const StudentsView = ({ ownId }: StudentsViewProps) => {
               rows={students}
               rowKey={(student) => String(student.id)}
               rowHeader={{ header: 'Nombre', cell: (student) => student.name }}
-              columns={studentColumns((student, opener) =>
-                setOpened({ id: student.id, name: student.name, opener }),
-              )}
+              columns={studentColumns(list.loading, detail.open)}
               busy={list.loading}
             />
           )}
         </ListView>
       </div>
-      {opened === null ? null : (
+      {detail.opened === null ? null : (
         <AccountUsage
           ownId={ownId}
-          userId={opened.id}
-          name={opened.name}
+          userId={detail.opened.id}
+          name={detail.opened.name}
           backLabel="Volver a Alumnos"
           onBack={back}
         />

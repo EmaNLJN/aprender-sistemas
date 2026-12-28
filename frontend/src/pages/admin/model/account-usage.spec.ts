@@ -64,11 +64,24 @@ describe('the usage of an account', () => {
       ),
     );
     expect(detail && quotaRows(detail.data.quota)).toEqual([
-      { label: 'Ejecuciones activas', used: 1, limit: 1 },
-      { label: 'Aceptadas en el último minuto', used: 2, limit: 10 },
-      { label: 'Aceptadas en las últimas 24 horas', used: 4, limit: 300 },
-      { label: 'Minutos de sandbox', used: 1.5, limit: 30 },
+      { label: 'Ejecuciones activas', used: 1, limit: 1, text: '1 de 1' },
+      { label: 'Aceptadas en el último minuto', used: 2, limit: 10, text: '2 de 10' },
+      { label: 'Aceptadas en las últimas 24 horas', used: 4, limit: 300, text: '4 de 300' },
+      { label: 'Minutos de sandbox', used: 1.5, limit: 30, text: '1,5 de 30' },
     ]);
+  });
+
+  it('never rounds the sandbox up to its limit nor down to nothing', () => {
+    const textOf = (sandboxMs: number) => {
+      const detail = parseStudentDetail(
+        statsBody(studentDetailFactory.build({ quota: { sandboxMs } })),
+      );
+      return detail === null ? null : quotaRows(detail.data.quota).at(-1)?.text;
+    };
+    expect(textOf(0)).toBe('0 de 30');
+    expect(textOf(2_999)).toBe('menos de 0,1 de 30');
+    expect(textOf(1_798_200)).toBe('29,9 de 30');
+    expect(textOf(1_800_000)).toBe('30 de 30');
   });
 
   it('draws its activity as one series and sums it in the summary', () => {

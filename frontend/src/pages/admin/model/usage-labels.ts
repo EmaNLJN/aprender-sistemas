@@ -201,7 +201,11 @@ const IMPORT_SOURCE_LABELS = new Map<string, string>([
   ['export', 'Una copia exportada'],
 ]);
 
-const OUTCOME_CODE_LABELS = new Map<string, string>(Object.entries(RUN_STATUS_LABELS));
+const OUTCOME_CODE_LABELS = new Map<string, string>([
+  ...Object.entries(RUN_STATUS_LABELS),
+  // An imported attempt that never reached the compiler.
+  ['legacy_error', 'No se pudo ejecutar'],
+]);
 
 export function importSourceLabel(source: string): string {
   return IMPORT_SOURCE_LABELS.get(source) ?? source;

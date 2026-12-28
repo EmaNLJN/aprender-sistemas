@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import {
   helpText,
   predictionText,
@@ -23,7 +23,9 @@ import StatsTable, { type StatsColumn } from './StatsTable';
 
 interface ExerciseGridProps {
   readonly rows: readonly ExerciseProgressRow[];
+  readonly shown: GridFilter;
   readonly busy: boolean;
+  onShow(shown: GridFilter): void;
 }
 
 function lastAttempt(row: ExerciseProgressRow): string {
@@ -55,10 +57,9 @@ const COLUMNS: readonly StatsColumn<ExerciseProgressRow>[] = [
   { header: 'Próximo repaso', cell: (row) => formatInstant(row.reviewDueAt) },
 ];
 
-const ExerciseGrid = ({ rows, busy }: ExerciseGridProps) => {
+const ExerciseGrid = ({ rows, shown, busy, onShow }: ExerciseGridProps) => {
   const titles = useContentTitles();
   const titleId = useId();
-  const [shown, setShown] = useState<GridFilter>('all');
   return (
     <div className="usage-block">
       <h4 id={titleId}>Ejercicios</h4>
@@ -67,7 +68,7 @@ const ExerciseGrid = ({ rows, busy }: ExerciseGridProps) => {
           label="Mostrar"
           value={shown}
           options={GRID_FILTERS}
-          onChange={(filter) => setShown(filter)}
+          onChange={(filter) => onShow(filter)}
         />
       </div>
       <StatsTable

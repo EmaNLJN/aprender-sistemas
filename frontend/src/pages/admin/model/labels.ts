@@ -30,3 +30,5 @@ export const STATE_FILTER = [
   { value: 'pending', label: 'Vigentes' },
   { value: 'expired', label: 'Vencidas' },
 ] as const satisfies readonly { readonly value: InvitationState | ''; readonly label: string }[];
+
+export const SEARCH_TOO_LONG = 'La búsqueda puede tener hasta 80 caracteres.';

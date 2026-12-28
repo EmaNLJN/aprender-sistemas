@@ -31,7 +31,7 @@ test('lists the students with one request of 25 and «Nunca» for whoever never 
   expect(api.callsTo(STUDENTS)).toHaveLength(1);
   expect(queryOf(api.callsTo(STUDENTS)[0]?.search)).toEqual({ page: '1', perPage: '25' });
   await expect(usage.row('Alumnos', /Dani Paz/)).toContainText('Nunca');
-  await expect(usage.row('Alumnos', /Ana Pérez/)).toContainText('3 en el servidor · 1 importados');
+  await expect(usage.row('Alumnos', /Ana Pérez/)).toContainText('3 en el servidor · 1 importado');
 });
 
 test('filters by inactivity and orders by the oldest activity', async ({ api, usage }) => {
