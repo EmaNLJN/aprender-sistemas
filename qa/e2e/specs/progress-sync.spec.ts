@@ -243,7 +243,10 @@ test('«Salir» sends what was pending before it signs out, and leaves nothing o
   await expect.poll(() => api.callsTo('POST /api/auth/logout').length).toBe(1);
   const order = api.calls.filter((call) => call.method === 'POST').map((call) => call.path);
   expect(order.slice(0, 2)).toEqual(['/api/sync', '/api/auth/logout']);
-  await expect.poll(async () => progressKeys(await storage.rawSnapshot())).toEqual([]);
+  // «Salir» loads the page again: a read that the load cuts short is tried again.
+  await expect(async () => {
+    expect(progressKeys(await storage.rawSnapshot())).toEqual([]);
+  }).toPass({ timeout: 5_000 });
 });
 
 test('«Borrar todo» clears the account space and leaves the v1 keys of the browser (FR-074)', async ({
