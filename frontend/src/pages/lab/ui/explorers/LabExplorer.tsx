@@ -34,38 +34,38 @@ const GENERIC_CAVEATS = {
 
 const PointerMode = ({ rust, state, button }: ModeProps) => (
   <>
-    <span className="small-label">MINILAB · ALIAS O COPIA</span>
+    <p className="exercise-kicker">Minilab · alias o copia</p>
     <h3>Dos nombres. ¿Un mismo lugar?</h3>
     <p>
       {`Modelo de un entero: copiá el valor o accedé al original a través de ${rust ? 'una referencia mutable' : 'un puntero'}. Cada botón incrementa en uno.`}
     </p>
-    <div className="pointer-board">
-      <div className="pointer-box">
+    <div className="exercise-pointers">
+      <div className="exercise-pointer">
         <span>original</span>
         <strong>{state.value}</strong>
         <small>celda A</small>
       </div>
-      <div className="pointer-route">
+      <div className="exercise-pointer-route">
         <code>{rust ? '&mut original' : '&original'}</code>
         <span>→ celda A</span>
       </div>
-      <div className="pointer-box independent">
+      <div className="exercise-pointer independent">
         <span>copia</span>
         <strong>{state.copy}</strong>
         <small>celda B</small>
       </div>
     </div>
-    <div className="explorer-actions">
+    <div className="exercise-explorer-actions">
       {button('pointer-copy', 'Modificar copia +1')}
       {button('pointer-ref', rust ? 'Modificar por &mut +1' : 'Modificar por *p +1')}
-      {button('reset', 'Reiniciar ↺')}
+      {button('reset', 'Reiniciar')}
     </div>
-    <div className="explorer-explanation" role="status">
+    <div className="exercise-explanation" role="status">
       {state.notice === FIRST_STEP_NOTICE
         ? 'Una copia de este entero es independiente. Un acceso indirecto permite modificar el mismo dato original.'
         : state.notice}
     </div>
-    <p className="model-caveat">
+    <p className="exercise-note">
       {`${rust ? POINTER_CAVEATS.rust : POINTER_CAVEATS.go} Es un modelo conceptual, no una inspección de memoria real.`}
     </p>
   </>
@@ -76,53 +76,53 @@ const BUFFER_SLOTS = ['first', 'second'];
 const ChannelSlots = ({ state }: { state: LabExplorerState }) =>
   state.capacity ? (
     BUFFER_SLOTS.slice(0, state.capacity).map((slot, index) => (
-      <i key={slot} className={`channel-slot ${index < state.queue.length ? 'filled' : ''}`}>
+      <i key={slot} className={`exercise-slot ${index < state.queue.length ? 'filled' : ''}`}>
         {index < state.queue.length ? '●' : '·'}
       </i>
     ))
   ) : (
-    <span className="rendezvous">encuentro</span>
+    <span className="exercise-rendezvous">encuentro</span>
   );
 
 const ChannelMode = ({ rust, state, button }: ModeProps) => (
   <>
-    <span className="small-label">MINILAB · COORDINÁ DOS PARTICIPANTES</span>
+    <p className="exercise-kicker">Minilab · coordiná dos participantes</p>
     <h3>¿Quién está esperando a quién?</h3>
     <p>
       {`Probá enviar antes de recibir y después invertí el orden. Modelamos ${rust ? 'sync_channel' : 'un channel de Go'} con capacidad 0 o 2; no modelamos el planificador completo.`}
     </p>
-    <div className="explorer-actions" role="group" aria-label="Capacidad del canal">
+    <div className="exercise-explorer-actions" role="group" aria-label="Capacidad del canal">
       {button('capacity-0', 'Sin buffer', false, state.capacity === 0)}
       {button('capacity-2', 'Buffer de 2', false, state.capacity === 2)}
     </div>
-    <div className="channel-board">
-      <div className={`actor ${state.sender ? 'blocked' : ''}`}>
+    <div className="exercise-channel">
+      <div className={`exercise-actor ${state.sender ? 'blocked' : ''}`}>
         <strong>Productor</strong>
         <span>{state.sender ? 'esperando envío' : 'listo para enviar'}</span>
       </div>
-      <div className="channel-pipe">
+      <div className="exercise-pipe">
         <span aria-hidden="true">→</span>
         <div>
           <ChannelSlots state={state} />
         </div>
         <span aria-hidden="true">→</span>
       </div>
-      <div className={`actor ${state.receiver ? 'blocked' : ''}`}>
+      <div className={`exercise-actor ${state.receiver ? 'blocked' : ''}`}>
         <strong>Consumidor</strong>
         <span>{state.receiver ? 'esperando recepción' : 'listo para recibir'}</span>
       </div>
     </div>
-    <div className="explorer-actions">
-      {button('send', 'Paso del productor →', state.sender)}
-      {button('receive', 'Paso del consumidor →', state.receiver)}
-      {button('reset', 'Reiniciar ↺')}
+    <div className="exercise-explorer-actions">
+      {button('send', 'Paso del productor', state.sender)}
+      {button('receive', 'Paso del consumidor', state.receiver)}
+      {button('reset', 'Reiniciar')}
     </div>
-    <div className="explorer-explanation" role="status">
+    <div className="exercise-explanation" role="status">
       {state.notice}
       <br />
       <strong>{`${state.delivered} mensajes entregados.`}</strong>
     </div>
-    <p className="model-caveat">
+    <p className="exercise-note">
       Un buffer permite desacoplar algunos envíos, pero también puede llenarse. Concurrencia no
       implica paralelismo. Este modelo explica espera y coordinación; un test que pasa no demuestra
       ausencia de carreras o deadlocks.
@@ -141,13 +141,13 @@ const GenericMode = ({ rust, language, state, onChoose }: GenericModeProps) => {
   const { valid, constraintName } = genericContract(state.constraint, state.type, language);
   return (
     <>
-      <span className="small-label">MINILAB · EL CONTRATO DEL TIPO</span>
+      <p className="exercise-kicker">Minilab · el contrato del tipo</p>
       <h3>¿Este tipo puede entrar?</h3>
       <p>
         Una función genérica promete usar ciertas operaciones. Elegí una necesidad y un tipo: la
         restricción se verifica antes de ejecutar.
       </p>
-      <div className="generic-controls">
+      <div className="exercise-generic-controls">
         <label>
           La función necesita
           <select
@@ -168,19 +168,19 @@ const GenericMode = ({ rust, language, state, onChoose }: GenericModeProps) => {
           </select>
         </label>
       </div>
-      <div className={`generic-gate ${valid ? 'accepted' : 'rejected'}`}>
+      <div className={`exercise-gate ${valid ? 'accepted' : 'rejected'}`}>
         <code>{constraintName}</code>
         <span aria-hidden="true">→</span>
         <strong>{valid ? 'El contrato se cumple ✓' : 'Falta cumplir el contrato ×'}</strong>
       </div>
-      <div className="explorer-explanation" role="status">
+      <div className="exercise-explanation" role="status">
         {valid
           ? 'Este tipo admite las operaciones que esta restricción permite. La función puede usarlas sin conocer un valor específico.'
           : rust
             ? 'Un struct no implementa automáticamente Ord, Eq o Display. Necesitás implementar el trait o derivarlo si ese trait lo admite y sus campos cumplen las restricciones.'
             : 'Un struct con un campo int es comparable, pero no pertenece al conjunto ~int | ~string. La igualdad no implica que exista un orden con <.'}
       </div>
-      <p className="model-caveat">
+      <p className="exercise-note">
         {`${rust ? GENERIC_CAVEATS.rust : GENERIC_CAVEATS.go} Cambiá después el código real para observar el diagnóstico del compilador.`}
       </p>
     </>
@@ -233,7 +233,7 @@ const LabExplorer = ({ kind, language, state, onSessionChange }: LabExplorerProp
   );
 
   return (
-    <section id="lab-special-explorer" className="lab-explorer special-explorer">
+    <section id="lab-special-explorer" className="lab-explorer exercise-explorer">
       {kind === 'pointer' && <PointerMode rust={rust} state={state} button={button} />}
       {kind === 'channel' && <ChannelMode rust={rust} state={state} button={button} />}
       {kind === 'generic' && (

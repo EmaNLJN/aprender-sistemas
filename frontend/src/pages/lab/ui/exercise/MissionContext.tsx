@@ -8,7 +8,7 @@ interface MissionContextProps {
 
 const MissionContext = ({ context, typeLabel }: MissionContextProps) => (
   <div className="quest-lab-context">
-    <a href={context.href}>{`← ${context.title}`}</a>
+    <a href={context.href}>{context.title}</a>
     {context.kind === 'workshop' ? (
       <>
         <span>{context.role === 'core' ? 'Núcleo del taller' : 'Herramienta previa'}</span>

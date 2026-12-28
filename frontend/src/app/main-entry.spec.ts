@@ -9,8 +9,6 @@ const SHEETS = [
   '../pages/library/ui/library.css',
   '../pages/project/ui/project.css',
   '../pages/method/ui/method.css',
-  '../pages/lab/ui/lab.css',
-  '../pages/lab/ui/lab-page.css',
   '../pages/lab/ui/map/lab-map.css',
   '../pages/lab/ui/exercise/exercise.css',
   '../pages/atlas/ui/atlas.css',

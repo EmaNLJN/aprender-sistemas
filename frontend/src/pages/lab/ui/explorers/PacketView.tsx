@@ -201,7 +201,7 @@ const PacketView = ({ state, info, button }: PacketViewProps) => {
   return (
     <>
       <div className="qx-heading">
-        <span className="small-label">EXPLORADOR · BITS Y PROTOCOLOS</span>
+        <p className="exercise-kicker">Explorador · bits y protocolos</p>
         <h3>Desarmá un mensaje.</h3>
         <p>
           Tocá un bit: cada posición pesa el doble de la anterior. Después alterá la longitud o un

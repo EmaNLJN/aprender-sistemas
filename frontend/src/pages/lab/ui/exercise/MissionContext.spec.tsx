@@ -19,7 +19,7 @@ describe('MissionContext', () => {
       />,
     );
 
-    expect(screen.getByRole('link')).toHaveTextContent(`← ${hostileTitle}`);
+    expect(screen.getByRole('link')).toHaveTextContent(hostileTitle);
     expect(container.querySelector('b')).toBeNull();
   });
 
@@ -39,7 +39,7 @@ describe('MissionContext', () => {
     );
 
     expect(container.querySelector('.quest-lab-context')).toHaveTextContent(
-      `← ${hostileTitle}0/30 XP · Entrenamiento○ Pruebas ○ Predicción`,
+      `${hostileTitle}0/30 XP · Entrenamiento○ Pruebas ○ Predicción`,
     );
     expect(container.querySelector('b')).toBeNull();
   });
@@ -60,7 +60,7 @@ describe('MissionContext', () => {
     );
 
     expect(container.querySelector('.quest-lab-context')).toHaveTextContent(
-      '← Estación del robot30/30 XP · Entrenamiento✓ Pruebas ✓ Predicción',
+      'Estación del robot30/30 XP · Entrenamiento✓ Pruebas ✓ Predicción',
     );
   });
 

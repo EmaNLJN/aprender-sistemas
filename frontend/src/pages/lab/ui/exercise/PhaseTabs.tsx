@@ -31,12 +31,12 @@ const PhaseTabs = ({ phase, tabButtonsRef, onPhase }: PhaseTabsProps) => {
   };
 
   return (
-    <div className="lab-tabs" role="tablist" aria-label="Pasos del desafío">
-      {PHASES.map(([id, title], index) => (
+    <div className="exercise-tabs" role="tablist" aria-label="Pasos del desafío">
+      {PHASES.map(([id, title]) => (
         <button
           key={id}
           id={`lab-tab-${id}`}
-          className="lab-tab"
+          className="exercise-tab"
           role="tab"
           aria-selected={phase === id}
           aria-controls="lab-phase-panel"
@@ -47,8 +47,7 @@ const PhaseTabs = ({ phase, tabButtonsRef, onPhase }: PhaseTabsProps) => {
           onClick={() => onPhase(id)}
           onKeyDown={onKeyDown}
         >
-          <span>{`0${index + 1}`}</span>
-          {` ${title}`}
+          {title}
         </button>
       ))}
     </div>

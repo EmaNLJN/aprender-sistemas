@@ -135,7 +135,7 @@ test.describe('hints and the solution', () => {
     await shell.goto(urls.exercise(RUST_01, 'code'));
 
     await lab.hintButton().click();
-    await expect(lab.hints()).toHaveText(['PISTA 1El operador de multiplicación es *.']);
+    await expect(lab.hints()).toHaveText(['Pista 1El operador de multiplicación es *.']);
     await expect(lab.hintCounter()).toHaveText('1/3 pistas');
     await expect(lab.hintButton()).toHaveText('Otra pista');
     await expect(lab.hintButton()).toBeFocused();
@@ -144,9 +144,9 @@ test.describe('hints and the solution', () => {
     await lab.hintButton().click();
 
     await expect(lab.hints()).toHaveText([
-      'PISTA 1El operador de multiplicación es *.',
-      'PISTA 2La expresión final debe tener tipo i32.',
-      'PISTA 3Escribí celdas * 7 sin punto y coma al final.',
+      'Pista 1El operador de multiplicación es *.',
+      'Pista 2La expresión final debe tener tipo i32.',
+      'Pista 3Escribí celdas * 7 sin punto y coma al final.',
     ]);
     await expect(lab.hintCounter()).toHaveText('3/3 pistas');
     await expect(lab.hintButton()).toBeDisabled();
@@ -397,7 +397,7 @@ test.describe('explaining', () => {
 });
 
 test.describe('the footer and the way back', () => {
-  test('«Siguiente experimento →» opens the next exercise and saves it as selected', async ({
+  test('«Siguiente experimento» opens the next exercise and saves it as selected', async ({
     shell,
     lab,
     storage,
@@ -405,7 +405,7 @@ test.describe('the footer and the way back', () => {
   }) => {
     await storage.watchWrites();
     await shell.goto(urls.exercise(RUST_01, 'reflect'));
-    await expect(lab.footerButton()).toHaveText('Siguiente experimento →');
+    await expect(lab.footerButton()).toHaveText('Siguiente experimento');
 
     await lab.footerButton().click();
 
@@ -418,7 +418,7 @@ test.describe('the footer and the way back', () => {
 
   test('the last exercise of the language goes back to the map', async ({ shell, lab }) => {
     await shell.goto(urls.exercise('rust-137', 'reflect'));
-    await expect(lab.footerButton()).toHaveText('Volver al mapa →');
+    await expect(lab.footerButton()).toHaveText('Volver al mapa');
 
     await lab.footerButton().click();
 
@@ -431,7 +431,7 @@ test.describe('the footer and the way back', () => {
     page,
   }) => {
     await shell.goto('/?sistema=cache&ejercicio=rust-113&paso=reflect#laboratorio');
-    await expect(lab.footerButton()).toHaveText('Volver al taller →');
+    await expect(lab.footerButton()).toHaveText('Volver al taller');
 
     const reloaded = await observeReload(page, () => lab.footerButton().click());
 

@@ -1,24 +1,36 @@
-import { DARKNESS, LAMP, PAINT, type Scene } from '../../../../shared/ui/miniature';
+import { DARKNESS, LAMP, PAINT, type Scene, type Stage } from '../../../../shared/ui/miniature';
 import { BLUE, FLAG_GOLD, FLAG_RED, GREEN, PURPLE, RED, YELLOW } from './looks';
 
-const LIST = [
-  { value: '31', height: 2.6, paint: PAINT.rose },
-  { value: '8', height: 3.3, paint: PAINT.lilac },
-  { value: '45', height: 4.1, paint: PAINT.mint },
-  { value: '12', height: 2.9, paint: PAINT.sun },
+const LIST_STYLES = [
+  { height: 2.6, paint: PAINT.rose },
+  { height: 3.3, paint: PAINT.lilac },
+  { height: 4.1, paint: PAINT.mint },
+  { height: 2.9, paint: PAINT.sun },
 ];
 
-export const lists: Scene = (stage) => {
-  stage.island([-1.1, -0.6], [10.2, 4], PAINT.cream, 3.2);
-  LIST.forEach(({ value, height, paint }, index) => {
-    const x = 0.1 + index * 2.05;
+export const listTower = (index: number) => ({
+  x: 0.1 + index * 2.05,
+  ...LIST_STYLES[index % LIST_STYLES.length],
+});
+
+export function listDoor(stage: Stage, index: number, inside: string): void {
+  const { x, paint } = listTower(index);
+  stage.door('left', [x + 0.5, 1.6, 0], [0.85, 1.45], paint.top, inside);
+}
+
+// One numbered tower per value, with nobody in front: the exercise about the list plays on it.
+export function listRow(stage: Stage, values: readonly number[], litIndex?: number): void {
+  stage.island([-1.1, -0.6], [values.length * 2.05 + 2, 4], PAINT.cream, 3.2);
+  values.forEach((value, index) => {
+    const { x, height, paint } = listTower(index);
     const roof = height + 0.16;
+    const ornament = index % LIST_STYLES.length;
     stage.box([x, 0, 0], [1.85, 1.6, height], paint);
     stage.box([x - 0.08, -0.08, height], [2.01, 1.76, 0.16], paint);
-    stage.door('left', [x + 0.5, 1.6, 0], [0.85, 1.45], paint.top, index === 2 ? LAMP : DARKNESS);
-    stage.sign('left', [x + 0.925, 1.6, 1.85], value, 0.52);
-    if (index === 0) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.brick);
-    if (index === 1)
+    listDoor(stage, index, index === litIndex ? LAMP : DARKNESS);
+    stage.sign('left', [x + 0.925, 1.6, 1.85], String(value), 0.52);
+    if (ornament === 0) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.brick);
+    if (ornament === 1)
       for (const [dx, dy] of [
         [0, 0],
         [1.45, 0],
@@ -26,13 +38,17 @@ export const lists: Scene = (stage) => {
         [1.45, 1.2],
       ])
         stage.box([x + dx, dy, roof], [0.4, 0.4, 0.35], paint);
-    if (index === 2) {
+    if (ornament === 2) {
       stage.box([x + 0.42, 0.3, roof], [1, 1, 0.8], paint);
       stage.door('left', [x + 0.72, 1.3, roof], [0.4, 0.6], paint.top);
       stage.flag([x + 0.92, 0.8, roof + 0.8], 1.5, FLAG_RED);
     }
-    if (index === 3) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.sky);
+    if (ornament === 3) stage.dome([x + 0.92, 0.8, roof], 0.62, PAINT.sky);
   });
+}
+
+export const lists: Scene = (stage) => {
+  listRow(stage, [31, 8, 45, 12], 2);
   stage.person([2.1, 2.7, 0], 0.9, RED);
 };
 

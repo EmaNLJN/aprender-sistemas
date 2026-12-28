@@ -11,7 +11,7 @@ for (const language of ['rust', 'go'] as const) {
   }) => {
     const ids = diyIds(language);
     await shell.goto(urls.exercise(ids[0], 'learn'));
-    await expect(page.locator('.lab-exercise-heading .eyebrow')).toContainText('Construilo vos');
+    await expect(page.locator('.exercise-kicker')).toContainText('Construilo vos');
     await shell.goto(urls.view('laboratorio'));
     await shell.languageButton(language).click();
 

@@ -1,11 +1,10 @@
 const ExecutionGuide = () => (
-  <details className="lab-execution-guide">
+  <details className="exercise-fold exercise-guide">
     <summary>
-      <span className="execution-dot" aria-hidden="true" />
-      {' Pruebas reales al ejecutar '}
-      <span className="execution-guide-label">¿Cómo funciona?</span>
+      {'Pruebas reales al ejecutar. '}
+      <span>¿Cómo funciona?</span>
     </summary>
-    <div className="execution-steps">
+    <div className="exercise-guide-steps">
       <div>
         <strong>01 · Escribí una hipótesis</strong>
         <p>
@@ -29,7 +28,7 @@ const ExecutionGuide = () => (
         </p>
       </div>
     </div>
-    <p className="execution-scope">
+    <p className="exercise-note">
       Son comprobaciones de comportamiento dentro de un programa generado por el taller. No se
       ejecuta un proyecto completo con cargo test o go test. El revisor usa explicaciones
       preparadas; los modelos visuales son simulaciones del concepto.
