@@ -30,7 +30,7 @@ const AccessDialog = ({ children }: AccessDialogProps) => {
   return (
     <dialog
       ref={dialogRef}
-      className="access-dialog"
+      className="access-dialog form-dialog"
       aria-label="Ingresá al taller"
       onClose={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.showModal();

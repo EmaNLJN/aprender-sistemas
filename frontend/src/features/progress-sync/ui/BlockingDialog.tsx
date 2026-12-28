@@ -27,7 +27,7 @@ const BlockingDialog = ({ title, description, actions }: BlockingDialogProps) =>
   return (
     <dialog
       ref={dialogRef}
-      className="sync-dialog"
+      className="sync-dialog form-dialog"
       role="alertdialog"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}

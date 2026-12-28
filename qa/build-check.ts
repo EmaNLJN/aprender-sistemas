@@ -24,27 +24,38 @@ const HTML_SIZE_LIMIT = 20000;
 // Vite's html.cspNonce placeholder: Nginx replaces it on each response (research R8).
 const NONCE = 'nonce="__CSP_NONCE__"';
 const NOTICES = ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt'];
+const TYPEFACES = ['jetbrains-mono', 'urbanist'];
 // Nginx serves the whole directory, so anything else in it would be public.
 const TOP_LEVEL = [...NOTICES, 'assets', 'index.html'];
 
 const dist = path.join(root, 'dist');
 
-function assertTwoScripts(): void {
+function assertPublishedAssets(): void {
   const directory = path.join(dist, 'assets');
   assert(fs.existsSync(directory), 'dist/assets is missing: the page is still a single document');
   const assets = fs.readdirSync(directory);
   const scripts = assets.filter((name) => name.endsWith('.js'));
   const styles = assets.filter((name) => name.endsWith('.css'));
+  const typefaces = assets.filter((name) => name.endsWith('.woff2'));
   assert.equal(
     scripts.length,
     2,
     `dist/assets must hold the module of the start and the administration, and holds ${scripts.join(', ')}`,
   );
   assert.equal(styles.length, 1, 'dist/assets must hold one stylesheet');
-  assert.deepEqual(assets.sort(), [...scripts, ...styles].sort(), 'dist/assets holds nothing else');
+  assert.deepEqual(
+    typefaces.map((name) => name.split('-latin-')[0]).sort(),
+    TYPEFACES,
+    'dist/assets must hold the Latin files of the two typefaces (ADR 0012)',
+  );
+  assert.deepEqual(
+    assets.sort(),
+    [...scripts, ...styles, ...typefaces].sort(),
+    'dist/assets holds nothing else',
+  );
   assert.deepEqual(fs.readdirSync(dist).sort(), TOP_LEVEL, 'dist holds only what is published');
-  for (const name of [...scripts, ...styles]) {
-    assert.match(name, /-[\w-]{8}\.(js|css)$/, `${name} must carry the hash of its content`);
+  for (const name of [...scripts, ...styles, ...typefaces]) {
+    assert.match(name, /-[\w-]{8}\.(js|css|woff2)$/, `${name} must carry the hash of its content`);
   }
 }
 
@@ -163,7 +174,7 @@ assert(
   'Vite source must use the TypeScript ESM entry',
 );
 
-assertTwoScripts();
+assertPublishedAssets();
 const page = readBuiltPage();
 assert.equal(
   (page.html.match(/<!DOCTYPE html>/gi) || []).length,

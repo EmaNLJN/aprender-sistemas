@@ -9,7 +9,9 @@ interface TopBarProps {
 }
 
 const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
-  const [open, setOpen] = useState(false);
+  // The menu opens on a view: when another one arrives, it is closed.
+  const [openOn, setOpenOn] = useState<{ readonly view: Route | null } | null>(null);
+  const open = openOn !== null && openOn.view === view;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -17,7 +19,7 @@ const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
     function closeWithEscape(event: KeyboardEvent): void {
       // A dialog that opened over the menu closes first.
       if (event.key !== 'Escape' || document.querySelector('dialog[open]') !== null) return;
-      setOpen(false);
+      setOpenOn(null);
       menuButtonRef.current?.focus();
     }
     document.addEventListener('keydown', closeWithEscape);
@@ -34,12 +36,12 @@ const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
         className="menu-button"
         aria-expanded={open}
         aria-controls="topbar-menu"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpenOn(open ? null : { view })}
       >
         {open ? 'Cerrar' : 'Menú'}
       </button>
       <div className="topbar-menu" id="topbar-menu">
-        <NavigationMenu current={view} onNavigate={() => setOpen(false)} />
+        <NavigationMenu current={view} onNavigate={() => setOpenOn(null)} />
         <div className="account-entry" id="account-entry" ref={accountEntryRef}></div>
       </div>
       {languageSwitch}

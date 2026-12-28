@@ -50,7 +50,7 @@ const ImportQuestionFlow = ({ sync, reloadDocument }: ImportQuestionFlowProps) =
   return (
     <dialog
       ref={dialogRef}
-      className={isQuiet ? 'import-result-notice' : 'import-question-dialog'}
+      className={`form-dialog ${isQuiet ? 'import-result-notice' : 'import-question-dialog'}`}
       open={isQuiet ? true : undefined}
       aria-labelledby={titleId}
       aria-describedby={describedBy}

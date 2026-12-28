@@ -3,34 +3,100 @@
   inset: 0;
   z-index: 20;
   overflow-y: auto;
-  background: var(--paper);
+  background: var(--color-paper);
+}
+.access-picture {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(#a896de, #dccdf0 58%, #fbdcd6);
+}
+.access-brand {
+  margin: 0;
+  padding: 18px var(--spacing-gutter) 0;
+  color: var(--color-ink);
+  font-size: 24px;
+  font-weight: var(--font-weight-800);
+  letter-spacing: -0.02em;
+}
+.access-drawing {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+.access-drawing .miniature {
+  max-height: min(340px, 40vh);
 }
 .access-main {
-  max-width: 520px;
+  width: 100%;
+  max-width: 500px;
   margin: 0 auto;
-  padding: 72px 24px 48px;
+  padding: 36px var(--spacing-gutter) 56px;
 }
 .access-title {
-  font-size: 34px;
-  letter-spacing: -1px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
+  font-size: clamp(38px, 4.2vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 .access-main p {
+  margin: 0;
   overflow-wrap: anywhere;
 }
+.access-main .form-actions > .button {
+  flex: 1 1 100%;
+  min-height: 56px;
+}
 .access-notice {
-  color: var(--green);
+  padding: 14px 20px;
+  border-radius: var(--radius-field);
+  background: var(--paint-mint-top);
+  font-weight: var(--font-weight-600);
+}
+.access-main .access-notice {
+  color: var(--color-ink);
+}
+.access-main .text-button,
+.access-dialog .text-button {
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-700);
+}
+.access-main .privacy-notice h2 {
+  margin-top: 0;
 }
 .access-dialog {
   width: min(520px, calc(100% - 32px));
 }
-@media (max-width: 590px) {
+.access-dialog .access-title {
+  font-size: var(--text-heading-2);
+}
+@media (min-width: 880px) {
+  .access-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .access-picture {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .access-drawing {
+    min-height: 0;
+  }
+  .access-drawing .miniature {
+    max-height: min(680px, 86vh);
+  }
   .access-main {
-    padding: 40px 16px 32px;
+    align-self: center;
+    justify-self: center;
+    padding: 48px clamp(20px, 6vw, 88px);
+    max-width: 600px;
   }
-  .access-title {
-    font-size: 28px;
-  }
+}
+@media (max-width: 590px) {
   .access-dialog {
     width: 100%;
     max-width: none;

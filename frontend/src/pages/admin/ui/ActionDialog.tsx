@@ -213,7 +213,7 @@ const ActionDialog = ({
   return (
     <dialog
       ref={dialogRef}
-      className="admin-action"
+      className="admin-action form-dialog"
       aria-labelledby={titleId}
       onCancel={onCancel}
       onClose={onClose}

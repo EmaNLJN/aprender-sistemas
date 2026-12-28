@@ -1,23 +1,23 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
+import type { Route } from '../../shared/config/url-grammar';
 import TopBar from './TopBar';
 
-function openTopBar(entry = createRef<HTMLDivElement>()) {
-  render(
-    <TopBar
-      view="atlas"
-      languageSwitch={<div role="group" aria-label="Lenguaje del recorrido" />}
-      accountEntryRef={entry}
-    />,
-  );
-  return screen.getByRole('button', { name: 'Menú' });
-}
+const topBar = (view: Route, entry = createRef<HTMLDivElement>()) => (
+  <TopBar
+    view={view}
+    languageSwitch={<div role="group" aria-label="Lenguaje del recorrido" />}
+    accountEntryRef={entry}
+  />
+);
+
+const menuButton = () => screen.getByRole('button', { name: /^(Menú|Cerrar)$/ });
 
 describe('the top bar', () => {
   it('holds the brand, the menu, the languages and the host of the account', () => {
     const entry = createRef<HTMLDivElement>();
-    openTopBar(entry);
+    render(topBar('atlas', entry));
 
     expect(screen.getByRole('link', { name: 'Taller, inicio' })).toHaveAttribute(
       'href',
@@ -29,34 +29,43 @@ describe('the top bar', () => {
   });
 
   it('opens and closes the menu of the small screens with its button', () => {
-    const button = openTopBar();
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+    render(topBar('atlas'));
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
 
-    fireEvent.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(button).toHaveTextContent('Cerrar');
+    fireEvent.click(menuButton());
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(menuButton()).toHaveTextContent('Cerrar');
 
-    fireEvent.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(menuButton());
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('closes the menu when someone follows one of its links', () => {
-    const button = openTopBar();
-    fireEvent.click(button);
+  it('closes the menu when someone follows a link to the view on screen', () => {
+    render(topBar('atlas'));
+    fireEvent.click(menuButton());
 
-    fireEvent.click(screen.getByRole('link', { name: 'Sistemas' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Atlas' }));
 
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes the menu when another view arrives, even if no link of the menu asked for it', () => {
+    const { rerender } = render(topBar('atlas'));
+    fireEvent.click(menuButton());
+
+    rerender(topBar('administracion'));
+
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('closes the menu with Escape and gives the focus back to its button', () => {
-    const button = openTopBar();
-    fireEvent.click(button);
+    render(topBar('atlas'));
+    fireEvent.click(menuButton());
     screen.getByRole('link', { name: 'Sistemas' }).focus();
 
     fireEvent.keyDown(screen.getByRole('link', { name: 'Sistemas' }), { key: 'Escape' });
 
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveFocus();
+    expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton()).toHaveFocus();
   });
 });
