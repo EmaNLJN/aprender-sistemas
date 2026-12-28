@@ -209,7 +209,7 @@ La hoja de ruta del backend es la dueña de estos ítems. Acá sólo se cablean 
 | C5 | La API de las estadísticas del admin; no incluye pantallas | Sus pantallas son F14a y F14b (Q4-A de C5), que esperan a C5 implementado |
 | D1 | El cliente v2, con espacios por cuenta (D1c; D1a y D1b, del servidor, ya están entregados) | Se apoya en los almacenes con suscripción (unidad 1 de F2) y en la interfaz de `features/progress-backup` (unidad 6), y espera a F11a, a A3 y a A4; F11d entra en servicio con D1c. F8 usa ya el reset de D1b. D1c enmienda dos requisitos de D1: el FR-070, por F11-Q5, y la cláusula de las claves v1 del FR-074, que rige desde D1c (F8-L7). Sus superficies de vista están en «Superficies que pide D1». Los planes de F11d y de F13 van después del de D1c |
 | E1 | Esenciales suma un catálogo, primero en el mapa del laboratorio | Entregado (PR #137). Esperó a F7a, a F7b y a B3: el cambio del laboratorio va en la página de React (FR-035 de la [spec 026](../026-e1-esenciales/spec.md)). Los conteos del nav (4, 25 y 274), «24 misiones» y «/180» salen del catálogo (F6 y F10b) o se actualizan a mano con E1 (FR-036 de la spec 026). Su clarify (Q3-A) aprobó editar las dos E2E de F1 que esperan `rust-01` |
-| E2 | Las etapas 2 a 4 de Esenciales, sin código | Cada PR de etapa actualiza los contratos de conteo que E1 dejó a mano, entre ellos `lab-map.spec.ts` y `lab-essentials.spec.ts`, y `frontend/src/index.html` si F10b no entró |
+| E2 | Las etapas 2 a 4 de Esenciales, sin código | Entregado (PR #139, #142 y #143). Cada PR de etapa actualizó los contratos de conteo que E1 dejó a mano. Los E2E del laboratorio y del menú leen las cantidades del contenido, así que una etapa nueva no los edita |
 
 ## Pantallas de acceso (A3 y C3)
 
