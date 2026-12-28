@@ -208,6 +208,12 @@ interface StairsShape {
 export type Stage = ReturnType<typeof createStage>;
 export type Scene = (stage: Stage) => void;
 
+export function drawScene(scene: Scene, view: View): readonly Shape[] {
+  const stage = createStage(view);
+  scene(stage);
+  return stage.shapes;
+}
+
 export function personShapes(
   [x, y]: Point,
   u: number,

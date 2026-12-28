@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import ShapeList from './ShapeList';
-import { createStage, type Point, type Scene } from './stage';
+import { drawScene, type Point, type Scene } from './stage';
 
 interface MiniatureProps {
   // A stable function: the drawing is built again only when it changes.
@@ -24,8 +24,7 @@ const Miniature = ({
   floating = false,
   children,
 }: MiniatureProps) => {
-  const stage = createStage({ origin, unit });
-  scene(stage);
+  const shapes = drawScene(scene, { origin, unit });
   return (
     <svg
       className="miniature"
@@ -35,7 +34,7 @@ const Miniature = ({
       aria-hidden={label === undefined ? true : undefined}
     >
       <g className={floating ? 'miniature-float' : undefined}>
-        <ShapeList shapes={stage.shapes} />
+        <ShapeList shapes={shapes} />
         {children}
       </g>
     </svg>
