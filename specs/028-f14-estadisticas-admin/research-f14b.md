@@ -101,8 +101,21 @@ Testing Library y React salen de las consultas de F14a (`ByRole` y `hidden`) y d
 - **Las aserciones de F12a y F12b sobre la tabla de «Cuentas»:** `grep` de `columnheader`, `getAllByRole('cell')`, `toHaveCount`, `.at(-1)` y `tabTo` en los dos planes. Las cuentas de botones van dentro del grupo; ninguna cuenta columnas ni celdas; los `tabTo` llegan hasta 60 teclas (R2).
 - **El peso:** F14b no tiene una medición propia, porque no hay código. Su tope sale de lo que mida F14a en T028 (R11 de research.md).
 
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master` con F14a y la administración en su propio módulo (ADR 0011). El código del plan entró casi tal cual. Lo que cambió:
+
+- **«Sin actividad desde» no pide al escribirla.** Un campo de fecha avisa con cada cifra del año, así que «2026» pasaba por los años 2, 20 y 202 y salían cuatro pedidos. La fecha viaja con «Buscar», y «Ordenar por» manda también lo escrito, como el formulario de las ejecuciones.
+- **Un período sin intentos** muestra «En el período no hubo intentos.», sin un gráfico vacío ni una tabla de ceros, como el resumen.
+- **El origen de una importación** se lee «El navegador» o «Una copia exportada»; el catálogo, como en el menú; y los ejercicios, mundos y talleres llevan su código al lado.
+- **La fuente de la grilla** es «Estado actual», también los intentos: C5 los toma del progreso vigente, no de la historia.
+- **Después de volver a ingresar,** el detalle espera a «Reintentar» (`repeatsAfterSignIn: false`), y el foco queda donde estaba.
+- **«Ver sus ejecuciones»** lleva el foco al título de la tabla, porque el botón desaparece.
+
+| Dónde | Texto que se sumó |
+| --- | --- |
+| El origen de una importación | «El navegador» y «Una copia exportada» |
+
 ## Lo que no se verificó
 
-- **Nada corrió,** como en F14a.
-- **El tamaño real de F14b:** lo miden T037 y T041.
-- **El código de F14a:** este plan usa las firmas del contrato. T029 compara las reales de `master`.
+- **Con un lector de pantalla,** ni en Safari o Firefox.

@@ -1,17 +1,10 @@
 # Quickstart: F14b · Validación
 
-Cómo se comprueba que F14b entrega «Alumnos» y el uso de una cuenta sin editar las pruebas de F12a, F12b ni F14a, con un pedido por acción y dentro del peso acumulado. El plan está en [plan-f14b.md](./plan-f14b.md), y lo común con F14a, en [quickstart.md](./quickstart.md). Todo corre desde la raíz del worktree de `f14b/base` (`master` con F14a).
+Cómo se comprueba que F14b entrega «Alumnos» y el uso de una cuenta sin editar las pruebas de F12a, F12b ni F14a, con un pedido por acción y dentro del peso de su archivo. El plan está en [plan-f14b.md](./plan-f14b.md), y lo común con F14a, en [quickstart.md](./quickstart.md). Todo corre desde la raíz del repositorio.
 
-## 1. La línea base (T029)
+## 1. La línea base
 
-Los comandos de §1 de [quickstart.md](./quickstart.md), más el presupuesto que queda:
-
-```sh
-grep -n "Línea base de la implementación" -A 20 specs/028-f14-estadisticas-admin/research.md   # el tamaño de T001 de F14a
-node -e 'console.log(require("node:fs").readFileSync("dist/index.html","utf8").length)'
-```
-
-El presupuesto de F14b es 95 000 menos lo que F14a ya sumó sobre su T001.
+Los comandos de §1 de [quickstart.md](./quickstart.md), sobre `master` con F14a.
 
 ## 2. Las pruebas de cada unidad
 
@@ -39,14 +32,13 @@ git grep -n "/api/admin/users/\${" -- frontend/src/pages/admin/api/usage-endpoin
 # nada: F14 no pide la ficha
 ```
 
-## 4. El peso (T037 y T041)
+## 4. El peso
 
 ```sh
-npm run build
-node -e 'console.log(require("node:fs").readFileSync("dist/index.html","utf8").length)'
+npm run build && node qa/build-check.ts
 ```
 
-La resta contra **T001 de F14a** no pasa de **95 000**, y el total queda bajo **1 500 000**. Si se pasa, la tarea se detiene y decide el usuario.
+El arranque queda bajo 1 500 000 caracteres y la administración, bajo 150 000 (ADR 0011).
 
 ## 5. La red y la revisión manual
 

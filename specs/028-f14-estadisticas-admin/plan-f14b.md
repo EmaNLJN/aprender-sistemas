@@ -21,6 +21,12 @@
 > - **El código no corrió.** Las firmas de F14a salen de su plan y del contrato. T029 compara las reales de `master`. Si una difiere, usá la de la base y avisá al coordinador.
 > - **Sin comentarios en el código.**
 
+> **Enmienda del 2026-12-28.** Lo que se hizo distinto está en [research-f14b.md](./research-f14b.md), «Línea base de la implementación». De este plan ya no valen:
+>
+> - el doble de `lib/plot` en las specs y `inkedPixels` en los E2E: los gráficos son propios;
+> - el tope acumulado de +95 000: la administración viaja aparte (ADR 0011) y su archivo tiene el suyo en `qa/build-check.ts`;
+> - el pedido al cambiar «Sin actividad desde»: la fecha viaja con «Buscar» o con «Ordenar por».
+
 ## Summary
 
 F14b trae lo que es de una cuenta: quién no viene, su uso ejercicio por ejercicio y sus ejecuciones. El enfoque:
