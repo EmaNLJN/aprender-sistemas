@@ -133,7 +133,7 @@ test.describe('the administration route for an admin', () => {
     await shell.switchLanguage('go');
 
     await expect(shell.languageButton('go')).toHaveAttribute('aria-pressed', 'true');
-    await expect(shell.sidebarText('GO')).toBeVisible();
+    await expect(shell.footerText('GO')).toBeVisible();
     await expect(search).toHaveValue('ana');
   });
 
