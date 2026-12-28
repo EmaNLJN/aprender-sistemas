@@ -112,7 +112,7 @@ describe('SystemsPage', () => {
       'aria-pressed',
       'true',
     );
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' });
     await waitFor(() =>
       expect(onUrlUpdate.mock.calls.at(-1)?.[0].queryString).toBe(
         '?lenguaje=rust&taller=probe&parte=build',
