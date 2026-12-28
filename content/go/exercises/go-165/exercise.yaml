@@ -1,0 +1,44 @@
+title: 'La valija que no se llenaba'
+kind: reparar
+intro: 'Todo lo que llevás de viaje va en la valija, menos el paraguas, que va en la mano. Esta función quiere contar cuántas cosas quedaron adentro, y no compila.'
+why: 'append no cambia la lista que recibe: entrega otra, con el valor nuevo al final. Go no te deja tirar ese resultado sin querer, y por eso ni siquiera compila.'
+objective: 'Repará la función para que entregue cuántas cosas quedaron en la valija.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé el error: is not used quiere decir que algo se calculó y nadie lo usó.'
+  - 'Fijate qué línea nombra el mensaje. ¿Quién se queda con la lista que entrega append?'
+  - 'Cambiá sólo esa línea.'
+tests:
+  - id: t1
+    label: 'Con paraguas'
+    expression: 'Empacar([]string{"remera", "libro", "paraguas"}) == 2'
+    why: 'Entran la remera y el libro.'
+    failure: 'valija tiene que quedarse con lo que entrega append en cada vuelta.'
+  - id: t2
+    label: 'Una sola cosa'
+    expression: 'Empacar([]string{"buzo"}) == 1'
+    why: 'Entra el buzo.'
+    failure: 'Si valija no cambia en el for, al final sigue vacía.'
+  - id: t3
+    label: 'El paraguas en el medio'
+    expression: 'Empacar([]string{"mate", "yerba", "paraguas", "termo", "bombilla"}) == 4'
+    why: 'Son cinco cosas, y una va en la mano.'
+    failure: 'Lo que viene después del paraguas también se empaca: el for tiene que seguir hasta el final.'
+hints:
+  - 'Si alguien te da una valija con una cosa más, ¿qué tenés que hacer con ella para no perderla?'
+  - 'En «Sillas por abajo» la misma variable aparecía dos veces en la línea.'
+  - 'La línea queda valija = append(valija, cosa)'
+review:
+  success: 'Leíste el error, entendiste qué se estaba perdiendo y lo guardaste.'
+  pitfall: 'Guardar el resultado en una variable nueva tampoco compila: nadie la usa.'
+transfer: '¿Cómo contarías por separado lo que va en la mano, si además del paraguas llevaras una campera?'
+prediction:
+  question: 'lista tiene un 4 y un 7. Después de lista = append(lista, 1), ¿cuántos valores tiene?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'append entrega los dos que había y el nuevo, y lista se queda con esos tres.'
+sources:
+  - title: 'Paquete builtin de Go · append'
+    url: https://pkg.go.dev/builtin#append

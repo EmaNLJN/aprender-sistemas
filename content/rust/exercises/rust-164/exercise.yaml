@@ -1,0 +1,43 @@
+title: 'El de arriba sale primero'
+intro: 'Ahora bien hecha: lo nuevo va arriba, y se saca de arriba. Nadie más se mueve, haya 3 platos o 3 millones.'
+why: 'pila.push(8) pone un 8 arriba de todo, y pila.pop() saca el de arriba. Como lo nuevo se agrega al final, el de arriba es siempre el último de la lista.'
+objective: 'Cada turno es un número. Un 0 quiere decir que alguien sacó el plato de arriba; cualquier otro, que llegó un plato con ese número. Entregá qué plato quedó arriba al final. Nunca se saca de una pila vacía, y siempre queda al menos uno.'
+instructions:
+  - 'pila ya está creada, y vacía. Los dos puntos dicen de qué tipo es, igual que en la firma.'
+  - 'Reemplazá la línea de todo!(…) por un for que mire cada turno: si es 0, sacá el de arriba; si no, poné ese plato. Las dos líneas son pasos: terminan con punto y coma.'
+  - 'Después de la llave que cierra el for, entregá el plato de arriba. Ya sabés encontrar el último de una lista.'
+tests:
+  - id: t1
+    label: 'Sacaron uno'
+    expression: 'arriba(&[4, 7, 5, 0]) == 7'
+    why: 'El 0 se lleva el 5, y vuelve a verse el 7.'
+    failure: 'Un 0 no es un plato: es la orden de sacar el de arriba.'
+  - id: t2
+    label: 'Sacaron uno y llegó otro'
+    expression: 'arriba(&[4, 7, 0, 9]) == 9'
+    why: 'El 9 llegó último, así que está arriba.'
+    failure: 'El de arriba es el último de la lista, no el primero.'
+  - id: t3
+    label: 'Sacaron varios'
+    expression: 'arriba(&[1, 2, 3, 4, 0, 0, 5, 0]) == 2'
+    why: 'Salen el 4 y el 3, llega el 5 y sale el 5.'
+    failure: 'Cada 0 saca uno solo, el que está arriba en ese momento. Seguí la pila a mano, turno por turno.'
+hints:
+  - 'Dibujá la pila con 4, 7, 5 y 0. ¿Qué queda a la vista?'
+  - 'Adentro del for va un if con else: un camino saca, el otro pone.'
+  - 'Los dos pasos son pila.pop(); y pila.push(turnos[i]); y la última línea, pila[pila.len() - 1]'
+review:
+  success: 'Eso es una pila: se entra y se sale por el mismo lado. En los libros se llama LIFO, por last in, first out: lo último en entrar es lo primero en salir. Y cada paso cuesta casi siempre lo mismo, por grande que sea: el «casi» lo vas a descubrir en «La caja que crece».'
+  pitfall: 'Terminar con pila.pop() no compila: como la pila podría estar vacía, pop no entrega el número suelto.'
+transfer: '¿Qué debería pasar si alguien saca de una pila vacía? ¿Dónde pondrías esa pregunta?'
+prediction:
+  question: 'Ponés un 1, un 2 y un 3, y después sacás dos. ¿Cuál queda?'
+  options:
+    - 'El 1'
+    - 'El 2'
+    - 'El 3'
+  answer: 0
+  explanation: 'Primero sale el 3, que es el último que llegó, y después el 2.'
+sources:
+  - title: 'Documentación de Rust · push y pop'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop

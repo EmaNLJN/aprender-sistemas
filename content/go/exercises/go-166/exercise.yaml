@@ -1,0 +1,43 @@
+title: 'Primero las zapatillas'
+intro: 'Te ponés las medias y después las zapatillas. Para sacarte las medias, primero tienen que salir las zapatillas: la ropa sale al revés de como entró. Para saber si alguien se desvistió en un orden posible alcanza con una pila.'
+why: 'Lo último que te pusiste está arriba de la pila. Si lo que te sacás es eso, sale. Si es otra cosa, o si no tenías nada puesto, es imposible. bien es un bool que empieza en true, y alcanza un solo error para que pase a false.'
+objective: 'Acá cada prenda va encima de la anterior. Un número positivo es una prenda que te ponés, y el mismo número en negativo, que te la sacás: 2 te la ponés y -2 te la sacás. Entregá true si todo salió en un orden posible y al final no quedó nada puesto.'
+instructions:
+  - 'Ponerse una prenda ya está resuelto. La última línea también: pide que todo haya salido bien y que la pila haya quedado vacía.'
+  - 'El código inicial saca lo de arriba sin mirar qué es. Cambiá esa línea por un if con else: si hay algo puesto y lo de arriba es lo que te sacás, sacalo; si no, bien pasa a ser false.'
+  - '-paso es ese número con el signo cambiado: si paso es -2, vale 2.'
+tests:
+  - id: t1
+    label: 'Un orden posible'
+    expression: 'OrdenPosible([]int{1, 2, -2, 4, -4, -1})'
+    why: 'Cada prenda sale cuando es la última que te pusiste.'
+    failure: 'Si lo que te sacás es lo de arriba, sale de la pila y bien no cambia. Revisá el signo al compararlos.'
+  - id: t2
+    label: 'Medias antes que zapatillas'
+    expression: '!OrdenPosible([]int{1, 2, -1, -2})'
+    why: 'La 1 no puede salir con la 2 todavía puesta.'
+    failure: 'Antes de sacar lo de arriba hay que mirar si es lo que te estás sacando.'
+  - id: t3
+    label: 'Falta una, o sobra una'
+    expression: '!OrdenPosible([]int{5, 4, -4}) && !OrdenPosible([]int{-3, 2, -2})'
+    why: 'En la primera queda puesta la 5. En la segunda te sacás la 3 sin tenerla: que la 2 salga bien después no lo arregla.'
+    failure: 'Sacarte algo que no tenés puesto es un error: bien pasa a false, y ya no vuelve a true. Y antes de mirar lo de arriba, preguntá si hay algo: si no, se pide un lugar que no existe y el programa se corta.'
+hints:
+  - '¿Qué dos cosas tienen que ser ciertas para poder sacarte una prenda?'
+  - 'La condición tiene dos partes unidas con &&: len(puestas) > 0 va primero.'
+  - 'La segunda parte es puestas[len(puestas)-1] == -paso. En un camino queda la línea que saca, y en el otro va bien = false'
+review:
+  success: 'La pila te dijo todo el tiempo qué era lo próximo que podía salir. Con esta misma idea, un compilador revisa que cada llave y cada paréntesis estén bien cerrados.'
+  pitfall: 'Contar cuántas te pusiste y cuántas te sacaste no alcanza: con 1, 2, -1 y -2 las cuentas dan justo, y el orden es imposible.'
+transfer: '¿Cómo entregarías en qué paso estuvo el primer error, en vez de sólo true o false?'
+prediction:
+  question: 'Te pusiste la 5, la 4 y la 3, en ese orden. ¿Cuál tiene que salir primero?'
+  options:
+    - 'La 5'
+    - 'La 3'
+    - 'Cualquiera'
+  answer: 1
+  explanation: 'La 3 fue la última: está arriba de la pila.'
+sources:
+  - title: 'A Tour of Go · Quedarse con una parte'
+    url: https://go.dev/tour/moretypes/10

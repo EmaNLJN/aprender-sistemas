@@ -450,3 +450,15 @@ essentials:
       - rust-160
       - rust-161
       - rust-162
+  - topicId: rust-essentials-diy-stacks
+    topic: DIY · Pilas
+    minutes: 8
+    sources:
+      - title: The Rust Book · Listas que crecen
+        url: https://doc.rust-lang.org/book/ch08-01-vectors.html
+    exercises:
+      - rust-163
+      - rust-164
+      - rust-165
+      - rust-166
+      - rust-167

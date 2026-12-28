@@ -461,3 +461,15 @@ essentials:
       - go-160
       - go-161
       - go-162
+  - topicId: go-essentials-diy-stacks
+    topic: DIY · Pilas
+    minutes: 8
+    sources:
+      - title: A Tour of Go · append
+        url: https://go.dev/tour/moretypes/15
+    exercises:
+      - go-163
+      - go-164
+      - go-165
+      - go-166
+      - go-167

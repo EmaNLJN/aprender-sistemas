@@ -1,0 +1,43 @@
+title: 'Platos por abajo'
+intro: 'Una pila es una lista donde lo último que llega es lo primero que sale, como una pila de platos. Vas a construir una. Y la primera vez la vamos a hacer mal a propósito: cada plato nuevo entra por abajo, y para sacarlo habría que levantar todos los demás. Vas a ver cuánto cuesta.'
+why: 'Vec::new() crea una lista vacía que puede crecer, y nueva.push(5) le agrega un 5 al final. En la firma, Vec<i32> es una lista de enteros que es tuya, y con let mut la podés cambiar. La de &[i32], en cambio, sólo la podés mirar.'
+objective: 'La lista guarda los platos de abajo hacia arriba: el del lugar 0 es el de abajo. Entregá una pila nueva: abajo de todo, el plato que llega; encima, los demás, en el mismo orden.'
+instructions:
+  - 'nueva ya tiene el plato que llega. Entró primero, así que quedó abajo.'
+  - 'Reemplazá la línea de todo!(…) por un for que vuelva a poner encima, de a uno, los platos que ya estaban.'
+  - 'Después de la llave que cierra el for, entregá nueva.'
+tests:
+  - id: t1
+    label: 'Tres platos'
+    expression: 'por_abajo(&[5, 8, 2], 3) == [3, 5, 8, 2]'
+    why: 'El 3 queda abajo, y arriba siguen el 5, el 8 y el 2.'
+    failure: 'Los que ya estaban van todos, y en el orden que tenían: empezá por el del lugar 0.'
+  - id: t2
+    label: 'Todavía no había ninguno'
+    expression: 'por_abajo(&[], 7) == [7]'
+    why: 'Sin platos anteriores, el nuevo queda solo.'
+    failure: 'Con una pila vacía el for no da ninguna vuelta, y queda sólo el plato que llega.'
+  - id: t3
+    label: 'Dos platos iguales'
+    expression: 'por_abajo(&[6, 6, 1, 4], 9) == [9, 6, 6, 1, 4]'
+    why: 'Que dos sean iguales no cambia nada: se vuelven a poner los cuatro.'
+    failure: 'Hace falta una vuelta por cada plato que ya estaba, sin saltear ninguno.'
+hints:
+  - 'Si tuvieras los platos en la mano, ¿cuál volverías a apoyar primero?'
+  - 'El for recorre pila, igual que cuando sumabas precios. En vez de sumar, agrega.'
+  - 'Adentro del for va nueva.push(pila[i]); y, después de su llave, nueva'
+review:
+  success: 'Funciona, y es carísimo: para sumar un plato a una pila de 1000 volvés a poner los 1000. Guardate ese número para comparar.'
+  pitfall: 'nueva y pila son dos listas distintas: una crece y la otra sólo se mira.'
+transfer: 'Si armás una pila de 100 platos metiendo siempre por abajo, ¿cuántas veces volvés a apoyar un plato en total? ¿Está más cerca de 100 o de 5000?'
+prediction:
+  question: 'Una pila tiene 1000 platos y metés uno por abajo. ¿Cuántos hay que volver a poner?'
+  options:
+    - '1'
+    - '10'
+    - '1000'
+  answer: 2
+  explanation: 'Todos los que ya estaban quedan encima del nuevo, así que hay que levantarlos y volver a apoyarlos.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html
