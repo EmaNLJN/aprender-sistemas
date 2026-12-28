@@ -1,0 +1,43 @@
+title: 'Lo que gastaste en el almacén'
+intro: 'Para hacer algo con toda la lista, la recorrés: una vuelta por cada lugar. precios.len() te dice cuántos valores tiene: ese número es su largo.'
+why: 'Una lista de 3 valores tiene los lugares 0, 1 y 2, que son justo los números de 0..3. Por eso for i in 0..precios.len() { … } pasa por todos y no pide ninguno de más. En cada vuelta, precios[i] es el valor que toca.'
+objective: Entregá cuánto cuesta todo lo que hay en la lista de precios.
+instructions:
+  - 'El total ya está creado, y empieza en 0.'
+  - 'Reemplazá la línea de todo!(…) por un for que dé una vuelta por cada lugar y le sume al total el precio que hay ahí.'
+  - 'Después de la llave que cierra el for, entregá total en la última línea.'
+tests:
+  - id: t1
+    label: Tres compras
+    expression: gasto(&[150, 200, 50]) == 400
+    why: 150 más 200 más 50 son 400.
+    failure: 'Hace falta una vuelta por cada lugar, desde el 0, y cada una le suma su precio al total que ya había.'
+  - id: t2
+    label: Una sola compra
+    expression: gasto(&[900]) == 900
+    why: 'Con un solo valor hay una sola vuelta, la del lugar 0.'
+    failure: 'Con un solo precio hay una sola vuelta, la del 0: revisá que el rango empiece en 0 y termine en precios.len(), no en un número fijo.'
+  - id: t3
+    label: 'No compraste nada'
+    expression: gasto(&[]) == 0
+    why: 'Una lista vacía tiene largo 0: el for no da ninguna vuelta.'
+    failure: Sin compras queda el total del principio.
+hints:
+  - '¿Qué harías con una calculadora y el ticket en la mano?'
+  - 'La primera línea es for i in 0..precios.len() {, y adentro se suma.'
+  - 'Adentro del for va total = total + precios[i]; y, después de su llave, total'
+review:
+  success: 'Recorriste una lista entera sin saber de antemano cuánto mide. La misma función sirve para 3 compras o para 3000. En el libro vas a ver otra forma, for precio in precios, que vas a usar más adelante.'
+  pitfall: 'i es el número del lugar y precios[i], lo que hay ahí. Si sumás i no compila, porque son enteros de tipos distintos: el mensaje señala el total de la última línea, pero el error está en la suma.'
+transfer: '¿Cómo contarías cuántas compras costaron más de 100? ¿Qué parte del recorrido queda igual?'
+prediction:
+  question: Si una lista tiene 5 valores, ¿qué números toma i en for i in 0..lista.len() { … }?
+  options:
+    - Del 0 al 4
+    - Del 0 al 5
+    - Del 1 al 5
+  answer: 0
+  explanation: 'El rango empieza en 0 y no llega al largo: son cinco números, uno por cada lugar.'
+sources:
+  - title: The Rust Book · Recorrer con for
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

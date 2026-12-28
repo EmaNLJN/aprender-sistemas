@@ -1,0 +1,48 @@
+# E3 · DIY: estructuras de datos hechas a mano
+
+**Creada**: 2026-12-28
+
+**Estado**: diseño aprobado por el usuario el 2026-12-28; en curso, tema por tema
+
+**Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su recorrido de una etapa, sus compuertas, lo que nunca cambia y sus criterios de revisión, salvo lo que dice «En qué se aparta de E2».
+
+## Intención
+
+Que quien terminó «Repetir» construya con sus manos las estructuras de datos clásicas y entienda **por qué existe cada una**. Cada tema va de gatear a correr: primero la versión más tonta, después dónde duele, y recién ahí la buena idea. Lo que mejora se ve en un número que cuenta el propio alumno (pasos, movimientos o copias), nunca en segundos.
+
+El tono es el de un tutor que acompaña: explica cada cosa nueva la primera vez que aparece, y pregunta antes de contestar.
+
+## Los temas
+
+Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la sección `essentials` y en este orden. Cada uno supone los anteriores.
+
+| Tema | Gatear | Caminar | Correr |
+| --- | --- | --- | --- |
+| DIY · Listas (`158` a `162`) | Un valor por su lugar, desde 0 | Recorrerla; un error que el compilador no ve; el mejor hasta ahora | Buscar uno por uno y contar cuánto costó |
+| DIY · Pilas | Meter cada plato abajo y correr todos | Apilar arriba; deshacer | Agrandar la caja de a uno o al doble, contando las copias |
+| DIY · Colas | Todos dan un paso cuando sale uno | Un cartel que dice quién sigue | Una cola con dos pilas, y su costo por persona |
+| DIY · Hashing | El guardarropas sin números | Un cajón según el último dígito, y qué pasa si dos caen en el mismo | Mudarse a una tabla más grande y medir si el hash reparte bien |
+
+## Caminos considerados
+
+- **Temas propios en Esenciales (elegido).** Cada tema tiene su nombre en el mapa, y agregarlo al final no corre ninguna etapa ([ADR 0010](../../docs/adr/0010-esenciales-ids-y-etapas.md)). A cambio, los ejercicios difíciles llevan el nivel Esenciales, y «Un desafío para hoy» los ofrece antes que los de Inicial a quien recién empieza.
+- **Los fáciles en Esenciales y los difíciles en los temas avanzados que ya existen.** Cada ejercicio lleva su nivel, pero la historia de cada estructura queda cortada.
+- **Una sección nueva.** Pide código en el generador, la API y el front. El usuario pidió sólo ejercicios categorizados.
+
+## En qué se aparta de E2
+
+- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
+- **Rust presenta el `if` sin `else` como paso.** Hasta «Repetir» sólo lo usaba Go. «DIY · Listas» lo explica donde aparece.
+- **Un `reparar` puede compilar.** Si el error típico de la estructura no lo ve el compilador (pasarse por uno, o sumar el lugar en vez del valor), el inicial compila y falla sus pruebas, y la consigna enseña a seguir los valores a mano.
+- **El `pitfall` no cuenta la solución,** porque el laboratorio lo muestra antes de la primera ejecución.
+- **Cada mensaje de falla se comprueba** con el error de alumno que describe: la prueba tiene que fallar con ese error, y el texto no dice qué valor entregó la función, porque el taller no lo muestra.
+
+## Queda fuera
+
+- Código del generador, la API, el front, el ejecutor o la plantilla del harness.
+- Los ejercicios ya publicados.
+- Los árboles, los tries y el kernel, que son ítems propios.
+
+## Cómo se comprueba
+
+Por tema: `npm run curriculum`, `npm test`, `npm run lint`, `npm run format:check`, el build y la red de punta a punta, Pest, la comparación con la base (nada publicado cambia), la aprobación del usuario de cada texto y, al final, la auditoría de B3 sobre el último commit.

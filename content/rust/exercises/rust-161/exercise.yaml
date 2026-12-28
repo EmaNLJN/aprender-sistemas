@@ -1,0 +1,43 @@
+title: El día menos frío
+intro: 'Para encontrar el valor más alto de una lista te quedás con uno en la mano, mirás los demás de a uno, y lo cambiás cada vez que aparece uno mejor.'
+why: '¿Con cuál empezás? Con el primero de la lista, que por ahora es el mejor que viste. Empezar en 0 parece lo mismo, pero en una semana bajo cero ese 0 les gana a todos, y ningún día hizo 0.'
+objective: 'La lista guarda la temperatura de varios días. Entregá la más alta. Siempre hay al menos un día, y puede hacer menos de cero.'
+instructions:
+  - 'Creá mejor con let mut, y dale el primer valor de la lista.'
+  - 'Recorré la lista. En cada vuelta, si la temperatura de ese lugar es mayor que mejor, guardala en mejor. Guardar es un paso, no un valor: por eso este if no necesita else.'
+  - 'Después de la llave que cierra el for, entregá mejor.'
+tests:
+  - id: t1
+    label: Mejora y empeora
+    expression: menos_frio(&[3, 8, 5]) == 8
+    why: 'El 8 le gana al 3, y el 5 no le gana al 8.'
+    failure: 'mejor cambia sólo cuando aparece una temperatura más alta: revisá que haya un if, y su signo.'
+  - id: t2
+    label: Todo bajo cero
+    expression: menos_frio(&[-9, -6, -2]) == -2
+    why: 'Entre temperaturas negativas, la más alta es la más cercana a cero.'
+    failure: 'Ningún día llegó a 0, y el más alto es el último: revisá con qué valor empieza mejor y que el for llegue hasta el final.'
+  - id: t3
+    label: El primero era el mejor
+    expression: menos_frio(&[4, 1, 3]) == 4
+    why: 'Ningún otro le gana al 4, aunque el 3 sea mayor que el 1.'
+    failure: 'Cada valor se compara con el mejor hasta ahora, no con el que está al lado.'
+hints:
+  - 'Hacelo a mano con [3, 8, 5]: ¿qué tenés en la mano después de mirar cada uno?'
+  - 'Adentro del for va un if sin else: cuando no hay uno mejor, no pasa nada.'
+  - 'En cada vuelta va if temperaturas[i] > mejor { mejor = temperaturas[i]; }'
+review:
+  success: 'Encontraste el más alto mirando cada valor una sola vez, y guardando uno solo.'
+  pitfall: Empezar en 0 funciona hasta que todos los valores son negativos. Empezá siempre con un valor que esté en la lista.
+transfer: '¿Y si además quisieras saber qué día fue? ¿Qué otra cosa guardarías cada vez que cambia mejor?'
+prediction:
+  question: Empezás con el primero de [5, 2, 8, 1, 9]. ¿Cuántas veces cambia mejor?
+  options:
+    - '4'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Empieza en 5, y cambia dos veces: con el 8 y con el 9. El 2 y el 1 no le ganan a lo que ya había.'
+sources:
+  - title: The Rust Book · Recorrer con for
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

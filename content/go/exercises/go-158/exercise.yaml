@@ -1,0 +1,43 @@
+title: ¿En qué estación me bajo?
+intro: 'Una lista guarda varios valores, uno al lado del otro, con un solo nombre. Cada valor tiene su lugar: con el número del lugar vas directo, sin mirar los demás.'
+why: 'Los lugares se cuentan desde 0. Si colores es la lista rojo, verde y azul, colores[0] es rojo y colores[2] es azul. En la firma, []string es una lista de textos: los corchetes van antes del tipo. En las pruebas, la lista se escribe con sus valores entre llaves, separados por comas: []string{"Plaza", "Escuela"}.'
+objective: 'Un tren pasa por varias estaciones. Entregá el nombre de la estación con ese número, contando como el cartel: la primera es la 1.'
+instructions:
+  - La función recibe la lista de estaciones y un número, que siempre existe.
+  - 'El cartel cuenta desde 1 y la lista, desde 0. ¿Qué número le toca en la lista a la primera estación?'
+  - 'Cambiá el return para que entregue el valor de la lista en ese lugar.'
+tests:
+  - id: t1
+    label: La primera estación
+    expression: Estacion([]string{"Plaza", "Escuela", "Hospital"}, 1) == "Plaza"
+    why: La 1 del cartel es la 0 de la lista.
+    failure: 'Con numero tal como llega te pasás por uno: la primera estación está en el 0 de la lista.'
+  - id: t2
+    label: Una del medio
+    expression: Estacion([]string{"Terminal", "Cancha", "Río", "Puerto"}, 3) == "Río"
+    why: La tercera estación está en el 2 de la lista.
+    failure: 'Entre corchetes va una cuenta con numero, no un número fijo.'
+  - id: t3
+    label: La última estación
+    expression: Estacion([]string{"Feria", "Museo"}, 2) == "Museo"
+    why: 'Con dos estaciones, los lugares de la lista son 0 y 1.'
+    failure: 'En una lista de dos valores no existe el 2: pedirlo corta el programa, y la prueba falla.'
+hints:
+  - 'Hacé una tabla con dos columnas: el cartel y la lista. ¿Qué diferencia hay siempre?'
+  - Entre los corchetes puede ir una cuenta.
+  - 'La línea queda return estaciones[numero-1]'
+review:
+  success: 'Leíste un valor de una lista con el número de su lugar, y la lista quedó igual. No importa si tiene 3 valores o un millón, porque vas directo.'
+  pitfall: 'El primer lugar es el 0. Correrse por uno es el error más común con las listas, y le pasa también a quien programa hace años.'
+transfer: '¿Qué cambiarías si el cartel también contara desde 0? ¿Qué cuenta te ahorrarías?'
+prediction:
+  question: Si edades es la lista 12, 30, 8 y 45, ¿cuánto vale edades[2]?
+  options:
+    - '30'
+    - '45'
+    - '8'
+  answer: 2
+  explanation: 'Los lugares son 0, 1, 2 y 3. En el 0 está el 12, en el 1 el 30 y en el 2 el 8.'
+sources:
+  - title: Especificación de Go · Pedir un valor por su lugar
+    url: https://go.dev/ref/spec#Index_expressions

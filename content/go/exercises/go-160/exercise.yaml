@@ -1,0 +1,44 @@
+title: Los goles que no eran
+kind: reparar
+intro: 'La lista guarda los goles que hizo un equipo en cada partido, y esta función quiere sumarlos. Compila sin una sola queja, y da mal.'
+why: 'El compilador revisa que los tipos encajen, no que la cuenta sea la que querías. Cuando un programa compila y da mal, no hay mensaje que leer: seguí los valores a mano, vuelta por vuelta.'
+objective: Repará la función para que entregue cuántos goles hizo el equipo en total.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Con 2, 0 y 3 goles en tres partidos, la función entrega 3 en vez de 5. ¿Cuánto vale goles en cada vuelta para llegar a ese número?'
+  - Cambiá sólo la línea del for.
+tests:
+  - id: t1
+    label: Tres partidos
+    expression: Goles([]int{2, 0, 3}) == 5
+    why: 2 más 0 más 3 son 5.
+    failure: 'Anotá cuánto vale goles en cada vuelta y comparalo con los goles de cada partido.'
+  - id: t2
+    label: Un solo partido
+    expression: Goles([]int{4}) == 4
+    why: 'Hay una sola vuelta, y vale 4 goles.'
+    failure: 'El lugar de este partido es el 0. Lo que hay que sumar es lo que pasó en él.'
+  - id: t3
+    label: Un gol por partido
+    expression: Goles([]int{1, 1, 1, 1}) == 4
+    why: Cuatro veces 1 son 4.
+    failure: 'Cuatro valores iguales tienen que sumar lo mismo en cada vuelta.'
+hints:
+  - 'Anotá qué suma en cada vuelta: 0, 1, 2… ¿Te suena esa lista de números?'
+  - 'Con un solo nombre, range te da el lugar. El valor viene segundo.'
+  - 'La línea queda for _, goles := range partidos {'
+review:
+  success: 'Encontraste un error que el compilador no podía ver, siguiendo los números a mano. La variable se llamaba goles y tenía el lugar del partido.'
+  pitfall: 'Cambiarle el nombre a la variable no arregla nada: el nombre no cambia lo que guarda.'
+transfer: '¿Cuándo te sirve quedarte con el lugar? Pensá cómo entregarías el número del partido con más goles.'
+prediction:
+  question: ¿Qué números toma x en for x := range lista { … } si la lista es 9, 9 y 9?
+  options:
+    - 9, 9 y 9
+    - 1, 2 y 3
+    - 0, 1 y 2
+  answer: 2
+  explanation: 'Con un solo nombre, x es el lugar: 0, 1 y 2. Los valores ni se miran.'
+sources:
+  - title: Especificación de Go · for con range
+    url: https://go.dev/ref/spec#For_range

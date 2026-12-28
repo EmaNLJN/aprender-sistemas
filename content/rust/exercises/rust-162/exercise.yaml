@@ -1,0 +1,43 @@
+title: '¿Quién tiene ese ticket?'
+intro: 'Para encontrar a alguien en una fila con los números mezclados no hay atajo: hay que preguntar uno por uno. Esta vez no importa sólo encontrarlo: importa cuánto cuesta.'
+why: 'Un while puede pedir dos cosas a la vez: que quede alguien por mirar, y que no sea quien buscás. El orden importa. Si la primera da false, && ni siquiera mira la segunda, y así nunca pedís un lugar que no existe.'
+objective: 'Entregá cuántas personas te dijeron que no antes de encontrar el ticket buscado. Si no está en la fila, todas te dijeron que no.'
+instructions:
+  - 'cuenta empieza en 0. Es cuántas personas dijeron que no, y también el lugar de la próxima a la que le vas a preguntar.'
+  - 'Reemplazá la línea de todo!(…) por un while que avance de a uno mientras queden personas y el ticket de ese lugar no sea el buscado.'
+  - 'Después de la llave que cierra el while, entregá cuenta.'
+tests:
+  - id: t1
+    label: Estaba en el medio
+    expression: dijeron_no(&[31, 8, 45, 12], 45) == 2
+    why: 'Dijeron que no el 31 y el 8. El 45 dijo que sí.'
+    failure: 'El while sigue mientras te digan que no, y termina antes de contar a quien dice que sí.'
+  - id: t2
+    label: Era la primera persona
+    expression: dijeron_no(&[31, 8, 45], 31) == 0
+    why: 'Es el mejor caso: la encontraste sin ningún no.'
+    failure: 'Si la primera es la buscada, el while no da ninguna vuelta.'
+  - id: t3
+    label: No está en la fila
+    expression: dijeron_no(&[31, 8, 45], 99) == 3
+    why: 'Es el peor caso: le preguntaste a todo el mundo.'
+    failure: 'Primero preguntá si queda alguien, con < y no con <=, y recién después mirá su ticket. Si no, se pide un lugar que no existe y el programa se corta.'
+hints:
+  - '¿Cuándo dejás de preguntar? Hay dos motivos distintos.'
+  - 'La condición tiene dos partes unidas con &&: cuenta < tickets.len() va primero.'
+  - 'El while empieza while cuenta < tickets.len() && tickets[cuenta] != buscado {, y adentro va cuenta = cuenta + 1;'
+review:
+  success: 'Escribiste una búsqueda y le pusiste un número a lo que cuesta. Se llama búsqueda lineal: con el doble de gente, el peor caso cuesta el doble. En los libros se escribe O(n), donde n es la cantidad de gente.'
+  pitfall: 'Poner las dos condiciones en el otro orden compila y casi siempre anda. Falla justo cuando la persona no está.'
+transfer: 'En una fila de 1000 personas, ¿cuántas te dicen que no en el peor caso? ¿Cómo guardarías los tickets para no tener que preguntar uno por uno?'
+prediction:
+  question: Una búsqueda en 100 valores puede costar hasta 100 comparaciones. ¿Y en 200 valores?
+  options:
+    - Hasta 101
+    - Hasta 200
+    - 'Hasta 10000'
+  answer: 1
+  explanation: 'En el peor caso se miran todos, una vez cada uno. El doble de valores cuesta el doble.'
+sources:
+  - title: The Rust Reference · && y || miran lo justo
+    url: https://doc.rust-lang.org/reference/expressions/operator-expr.html#lazy-boolean-operators

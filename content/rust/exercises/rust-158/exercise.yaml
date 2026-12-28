@@ -1,0 +1,43 @@
+title: Tu lugar en la fila
+intro: 'Una lista guarda varios valores, uno al lado del otro, con un solo nombre. Cada valor tiene su lugar: con el número del lugar vas directo, sin mirar los demás.'
+why: 'Los lugares se cuentan desde 0. Si notas es [7, 9, 4], notas[0] es 7 y notas[2] es 4. En la firma, &[i32] es una lista de enteros que te prestan para mirar: por eso las pruebas escriben un & antes de la lista. Y usize es el tipo de entero que Rust usa para los lugares: nunca es negativo.'
+objective: 'Cada persona de la fila tiene un ticket con un número. Entregá el ticket de quien está en ese lugar, contando como la gente: la primera persona está en el lugar 1.'
+instructions:
+  - La función recibe la lista de tickets y un lugar, que siempre existe.
+  - 'La gente cuenta desde 1 y la lista, desde 0. ¿Qué número le toca en la lista a la primera persona?'
+  - 'Reemplazá la línea de todo!(…) por el valor de la lista en ese lugar, sin punto y coma.'
+tests:
+  - id: t1
+    label: La primera persona
+    expression: ticket(&[40, 23, 57], 1) == 40
+    why: El lugar 1 de la gente es el 0 de la lista.
+    failure: 'Con lugar tal como llega te pasás por uno: la primera persona está en el 0 de la lista.'
+  - id: t2
+    label: Alguien del medio
+    expression: ticket(&[12, 90, 33, 71], 2) == 90
+    why: La segunda persona está en el 1 de la lista.
+    failure: 'Entre corchetes va una cuenta con lugar, no un número fijo.'
+  - id: t3
+    label: La última persona
+    expression: ticket(&[8, 5], 2) == 5
+    why: 'Con dos personas, los lugares de la lista son 0 y 1.'
+    failure: 'En una lista de dos valores no existe el 2: pedirlo corta el programa, y la prueba falla.'
+hints:
+  - 'Hacé una tabla con dos columnas: cómo cuenta la gente y cómo cuenta la lista. ¿Qué diferencia hay siempre?'
+  - Entre los corchetes puede ir una cuenta.
+  - 'El valor es tickets[lugar - 1]'
+review:
+  success: 'Leíste un valor de una lista con el número de su lugar, y la lista quedó igual. No importa si tiene 3 valores o un millón, porque vas directo.'
+  pitfall: 'El primer lugar es el 0. Correrse por uno es el error más común con las listas, y le pasa también a quien programa hace años.'
+transfer: '¿Qué cambiarías si la gente también contara desde 0? ¿Qué cuenta te ahorrarías?'
+prediction:
+  question: Si edades es [12, 30, 8, 45], ¿cuánto vale edades[2]?
+  options:
+    - '30'
+    - '45'
+    - '8'
+  answer: 2
+  explanation: 'Los lugares son 0, 1, 2 y 3. En el 0 está el 12, en el 1 el 30 y en el 2 el 8.'
+sources:
+  - title: The Rust Book · Arrays
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html
