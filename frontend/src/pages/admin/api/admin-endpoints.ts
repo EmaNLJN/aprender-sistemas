@@ -28,7 +28,7 @@ import type {
 
 const PER_PAGE = 25;
 
-function decode<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
+export function decode<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
   if (!result.ok) return result;
   const value = parse(result.body);
   if (value === null) return { ok: false, failure: { kind: 'unexpected', status: result.status } };

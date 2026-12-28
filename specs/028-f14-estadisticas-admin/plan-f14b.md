@@ -12,7 +12,7 @@
 - **El detalle de una cuenta,** `AccountUsage`, ocupa el lugar de la lista de origen, que queda montada y oculta. Lo abren «Alumnos» y una columna «Uso» nueva en «Cuentas».
 - **Las piezas son las de F14a:** el período compartido, el gráfico, los pedidos, `RunsList` y las tablas, por su API dentro del slice.
 
-**Stack:** el de F14a. Ninguna dependencia nueva: uPlot ya está (FR-056).
+**Stack:** el de F14a. Ninguna dependencia nueva (FR-056). Los gráficos son las barras propias de F14a: ver la enmienda del 2026-12-28 en [plan.md](./plan.md).
 
 > **Para quien lo implementa.**
 >

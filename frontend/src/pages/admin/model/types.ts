@@ -1,7 +1,7 @@
 import type { AccountRole } from '../../../entities/session';
 import type { ApiFailure } from '../../../shared/api/http';
 
-export type AdminSection = 'accounts' | 'invitations';
+export type AdminSection = 'accounts' | 'invitations' | 'usage';
 export type AccountStatus = 'active' | 'disabled' | 'deleting';
 export type InviteResult =
   'created' | 'renewed' | 'user_exists' | 'invitation_pending' | 'rate_limited';

@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { sessionStore } from '../../../entities/session';
 import type { AdminSection } from '../model/types';
 import AccountsSection from './AccountsSection';
 import InvitationsSection from './InvitationsSection';
+import { PeriodProvider } from './period-context';
+import UsageSection from './UsageSection';
 
 interface AdminPageProps {
   readonly initialSection: AdminSection;
@@ -13,7 +15,19 @@ interface AdminPageProps {
 const SECTIONS: readonly { readonly id: AdminSection; readonly label: string }[] = [
   { id: 'accounts', label: 'Cuentas' },
   { id: 'invitations', label: 'Invitaciones' },
+  { id: 'usage', label: 'Uso del taller' },
 ];
+
+function sectionContent(section: AdminSection, ownId: number): ReactNode {
+  switch (section) {
+    case 'accounts':
+      return <AccountsSection ownId={ownId} />;
+    case 'invitations':
+      return <InvitationsSection ownId={ownId} />;
+    case 'usage':
+      return <UsageSection ownId={ownId} />;
+  }
+}
 
 const AdminPage = ({ initialSection, onClose }: AdminPageProps) => {
   const ownId = useStore(sessionStore, (state) => state.user?.id ?? null);
@@ -49,11 +63,7 @@ const AdminPage = ({ initialSection, onClose }: AdminPageProps) => {
           </button>
         ))}
       </div>
-      {section === 'accounts' ? (
-        <AccountsSection ownId={ownId} />
-      ) : (
-        <InvitationsSection ownId={ownId} />
-      )}
+      <PeriodProvider>{sectionContent(section, ownId)}</PeriodProvider>
     </section>
   );
 };

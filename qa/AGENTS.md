@@ -63,7 +63,7 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`; con `npm run test:unit`, `app/main-entry.spec.ts` (el orden de las hojas) y las specs de `app/boot`; y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
 | Arranque, compuerta del contenido, shell, router o navegación por vistas | Con `npm run test:unit`, las specs de `app/boot`, `app/root`, `app/router`, `app/routes`, `app/shell` y `shared/api/content`; los E2E `boot-order`, `content-gate`, `content-api`, `session-stage`, `shell-*`, `views`, `url-contract` y `reload` (`.spec.ts`). Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
 | Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `features/confirm-password`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password`, `forgot-password`, `access-hygiene`, `account-password`, `account-data` y `account-hygiene` (`.spec.ts`) |
-| Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-route.spec.tsx`; los E2E `admin-entry`, `admin-route`, `admin-other-account`, `admin-accounts`, `admin-invitations`, `admin-layout`, `admin-results-layout` y `admin-mail` (`.spec.ts`) |
+| Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-route.spec.tsx`; los E2E `admin-entry`, `admin-route`, `admin-other-account`, `admin-accounts`, `admin-invitations`, `admin-layout`, `admin-results-layout`, `admin-mail` y `admin-usage-*` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` y `node qa/content-baseline-check.ts` (los 274 ejercicios anteriores a Esenciales conservan su etapa; con `--full`, también las huellas) |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `build/curriculum.json` tiene los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y la comparación de la fila anterior |
@@ -146,7 +146,8 @@ checks de dominio de arriba siguen como están; no se migran en bloque.
   lleva la query de cada pedido. `AdminPage.open()` es el único método que sabe cómo se abre. El
   portapapeles necesita `permissions: ['clipboard-read', 'clipboard-write']`. Un taller con correo se
   prende con `api.features = WITH_MAIL` antes de navegar y, en las specs de Vitest de la
-  administración, con `signInWithMail()`.
+  administración, con `signInWithMail()`. «Uso del taller» tiene su Page Object (`usage`) y los
+  cuerpos de C5 en `qa/e2e/lib/usage-contract.ts`.
 - **Los valores esperados salen del contrato:** el README, el mapa del front y las fixtures
   congeladas de `qa/fixtures/`, nunca el código que se prueba. El reloj se controla con `page.clock`.
 - **Una prueba que fija un defecto conocido lleva `KNOWN DEFECT` en el nombre** y cita su referencia

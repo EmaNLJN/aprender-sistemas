@@ -29,14 +29,14 @@ export { ContentTitlesProvider } from './ui/content-titles-context';
 export type { ContentTitles, TitleSource } from './model/content-titles';
 ```
 
-**Quién monta `ContentTitlesProvider`.** El único lugar de `app/` que dibuja `<AdminPage`: hoy `app/account/AdminDialog.tsx` (F12a) y, con F10b, `app/routes/page-entries.tsx`. Lo envuelve con `source={getContent}`, y los títulos se arman la primera vez que una vista pide uno (`lazyTitles`): un contenedor que nunca abre la sección no lee el contenido. `pages/admin` nunca importa `app/content` (`seams-guard`, R5).
+**Quién monta `ContentTitlesProvider`.** El único lugar de `app/` que dibuja `<AdminPage`: `app/account/AdminRoute.tsx` (F10b). Lo envuelve con `source={getContent}`, y los títulos se arman la primera vez que una vista pide uno (`lazyTitles`): un contenedor que nunca abre la sección no lee el contenido. `pages/admin` nunca importa `app/content` (`seams-guard`, R5).
 
 ## `pages/admin/model`: las formas de C5 (F14a)
 
 ```ts
 // model/usage-types.ts
 import type { AccountRole } from '../../../entities/session';
-import type { LevelId } from '../../../shared/config/levels';
+import type { ExerciseLevelId } from '../../../shared/config/levels';
 import type { AccountStatus } from './types';
 
 export type Granularity = 'day' | 'week' | 'month';
@@ -96,10 +96,10 @@ export interface RouteMark { readonly kind: RouteMarkKind; readonly itemKey: str
 export interface RouteQuiz extends OptionSpread { readonly stepId: string }
 export interface RouteStats { readonly marks: readonly RouteMark[]; readonly quiz: readonly RouteQuiz[] }
 export interface CurriculumStats { readonly catalogs: readonly CatalogStats[]; readonly exercises: readonly ExerciseStats[]; readonly worlds: readonly WorldStats[]; readonly workshops: readonly WorkshopStats[]; readonly route: RouteStats }
-export interface CurriculumFilters { readonly catalog: string; readonly language: '' | ExerciseLanguage; readonly level: '' | LevelId }
+export interface CurriculumFilters { readonly catalog: string; readonly language: '' | ExerciseLanguage; readonly level: '' | ExerciseLevelId }
 
 export interface Percentiles { readonly p50: number | null; readonly p95: number | null }
-export interface InfraErrorCount { readonly reason: string; readonly runs: number }
+export interface InfraErrorCount { readonly reason: string | null; readonly runs: number }
 export interface QueueNow { readonly queued: number; readonly running: number; readonly oldestQueuedSeconds: number | null; readonly maxWaiting: number; readonly slots: number }
 export interface QueueLastDay { readonly finished: number; readonly waitMs: Percentiles; readonly durationMs: Percentiles; readonly infraErrors: readonly InfraErrorCount[] }
 export interface QueueStats { readonly now: QueueNow; readonly lastDay: QueueLastDay; readonly generatedAt: string }
@@ -158,15 +158,17 @@ export function countNoun(count: number, singular: string, plural: string): stri
 export function rateView(numerator: number, n: number, sample?: number): RateView;
 export function showsDistribution(answered: number): boolean; // answered >= 5
 export function formatPeriodDate(date: string): string;       // '2026-10-01' → '1/10/2026', sin Date
-export function intervalLabel(start: string, granularity: Granularity): string;   // '12/10' o 'octubre de 2026'
-export function intervalHeading(start: string, granularity: Granularity): string; // '12/10/2026', 'Semana del 12/10/2026' u 'octubre de 2026'
-export function formatSeconds(ms: number | null): string;     // '1,5 s' o «—»
+export function intervalLabel(start: string, granularity: Granularity): string;   // '12/10' u 'oct 2026', para el gráfico
+export function intervalHeading(start: string, granularity: Granularity, to: string): string; // '12/10/2026', 'Semana del 12/10 al 18/10/2026' u 'octubre de 2026', con los días si el período lo corta
+export function formatSeconds(ms: number | null): string;     // '1,5 s', 'menos de 0,1 s' o «—»
+export function formatElapsed(seconds: number): string;       // '45 s', '1 min 1 s' o '1 h 5 min'
 export function formatClock(iso: string): string;             // '12:30', en la zona del navegador
 export function zoneName(timezone: string): string;           // 'America/Argentina/Buenos_Aires' → 'Buenos Aires'
 
 // model/stats-failure.ts
 export const PERIOD_FIELDS: readonly ['from', 'to', 'granularity'];
-export function isPeriodRejection(failure: ApiFailure): boolean;
+export const RUN_FIELDS: readonly ['exercise', 'since'];
+export function isRejectionOf(failure: ApiFailure, fields: readonly string[]): boolean; // un 422 de esos campos: lo muestra su formulario
 export function describeStatsFailure(failure: ApiFailure, notFoundMessage: string): FailureDescription | null; // null: 401 o account_disabled
 
 // model/content-titles.ts
@@ -185,6 +187,7 @@ export interface WorldTitleSource { readonly id: string; readonly title: string;
 export interface WorkshopTitleSource { readonly id: string; readonly title?: unknown; readonly prediction: OptionsSource }
 export interface StepTitleSource { readonly id: string; readonly title: string; readonly quiz: OptionsSource }
 export interface TitleSource { // la forma mínima que Content (app/content) cumple sin conversión
+  readonly essentials: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly lab: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly quests: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly cores: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
@@ -200,22 +203,20 @@ export function buildContentTitles(source: TitleSource): ContentTitles;
 export function lazyTitles(source: () => TitleSource): () => ContentTitles; // arma los mapas una vez, al primer pedido
 
 // model/bar-chart.ts
-export type ColorToken = 'green' | 'accent' | 'accent-dark' | 'muted' | 'ink' | 'line';
-export interface BarSeries { readonly label: string; readonly token: ColorToken; readonly values: readonly number[] }
-export interface BarChart { readonly title: string; readonly labels: readonly string[]; readonly series: readonly BarSeries[]; readonly stacked: boolean }
-export const CHART_HEIGHT = 220;
-export const MIN_SLOT_PX = 6;
-export const Y_AXIS_PX = 60;
-export function stackSeries(values: readonly (readonly number[])[]): number[][];
-export function chartWidth(containerWidth: number, bars: number): number;
+export type BarTone = 'passed' | 'failed' | 'compile' | 'runtime' | 'timeout' | 'neutral'; // la clase usage-tone-{tono}
+export interface BarSeries { readonly label: string; readonly tone: BarTone; readonly values: readonly number[] }
+export interface BarChart { readonly title: string; readonly labels: readonly string[]; readonly series: readonly BarSeries[] }
+export interface BarPlot { readonly viewBox: string; readonly minWidth: number; readonly bars: readonly PlottedSeries[]; readonly scale: readonly ScaleLine[]; readonly ticks: readonly DateTick[] }
+export function plotBars(chart: BarChart): BarPlot; // apila las series, sin medir la página
 
 // model/overview-series.ts (F14a, V1)
-export const OUTCOME_TOKENS: Readonly<Record<OutcomeKey, ColorToken>>;
+export const OUTCOME_TONES: Readonly<Record<OutcomeKey, BarTone>>;
 export function attemptsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
 export function studentsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
-export function peakSentence(starts: readonly string[], values: readonly number[], granularity: Granularity): string | null;
-export function attemptsSummary(series: readonly SeriesPoint[], granularity: Granularity): string;
-export function studentsSummary(series: readonly SeriesPoint[], total: number, granularity: Granularity): string;
+export type ShownIntervals = Pick<PeriodMeta, 'granularity' | 'to'>;
+export function peakSentence(starts: readonly string[], values: readonly number[], shown: ShownIntervals): string | null; // con un empate no nombra ninguno
+export function attemptsSummary(series: readonly SeriesPoint[], shown: ShownIntervals): string;
+export function studentsSummary(series: readonly SeriesPoint[], total: number, shown: ShownIntervals): string;
 ```
 
 ## `pages/admin/api` (F14a)
@@ -239,10 +240,11 @@ Las cuatro son `GET`, sin `asUser`, con la query armada con `URLSearchParams` y 
 // lib/use-stats-request.ts (export default)
 export type StatsLoader<T> = (signal: AbortSignal) => Promise<AdminOutcome<T>>;
 export interface StatsRequest<T> {
-  readonly data: T | null;          // la última respuesta buena, también mientras llega otra
+  readonly data: T | null;          // la última respuesta buena, también mientras llega otra; null después de una falla
   readonly failure: ApiFailure | null; // sólo la del pedido vigente
   readonly loading: boolean;
-  readonly waiting: boolean;        // la cuenta de Retry-After
+  readonly waiting: boolean;        // la cuenta de Retry-After; termina con la respuesta siguiente
+  readonly returns: number;         // cuántas veces se volvió a ingresar, para devolver el foco
   reload(): void;
 }
 const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number) => StatsRequest<T>;
@@ -251,24 +253,13 @@ const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number) => StatsRequest<
 export type RunsLoader = (cursor: string | null, signal: AbortSignal) => Promise<AdminOutcome<RunsPage>>;
 export interface RunsPages extends StatsRequest<RunsPage> { readonly first: boolean; older(): void; newest(): void }
 const useRunsPages: (load: RunsLoader, ownId: number) => RunsPages;
-
-// lib/bar-plot-options.ts: sólo tipos de uplot
-export interface PlotSize { readonly width: number; readonly height: number }
-export type PlotColors = Readonly<Record<ColorToken, string>>;
-export function plotData(chart: BarChart): uPlot.AlignedData;
-export function barPlotOptions(chart: BarChart, size: PlotSize, colors: PlotColors, bars: uPlot.Series.PathBuilder | undefined): uPlot.Options;
-
-// lib/plot.ts: el único módulo que importa uplot en tiempo de ejecución
-export function drawBarChart(host: HTMLElement, frame: HTMLElement, chart: BarChart): () => void;
 ```
 
-**Reglas de `lib/plot.ts`:**
+**El foco.** Las tres vistas usan `useListFocus` de F12a con su `h3`: si lo que tenía el foco desaparece, va ahí. «Actualizar», «Más viejas» y «Ver …» esperan con `aria-disabled`, sin soltar el foco. Con un pedido en curso no se abre el detalle de un ejercicio.
 
-- empieza con la licencia de uPlot como comentario `/*! … */`;
-- importa `uplot/dist/uPlot.min.css`;
-- dibuja con el ancho de `frame` (`chartWidth`) y lo observa con `ResizeObserver`;
-- la función que devuelve desconecta el observador y llama a `destroy()`;
-- las specs del proyecto `dom` lo reemplazan con `vi.mock('../lib/plot', () => ({ drawBarChart: plot.drawBarChart }))`, con `plot` creado por `vi.hoisted`.
+**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a.
+
+**`SeriesChart`** dibuja `plotBars(chart)` en dos `<svg aria-hidden="true">`: la escala, fija, y las barras, dentro de una región con nombre que se desplaza. No mide nada: el SVG de las barras se estira con `viewBox` y `preserveAspectRatio="none"`, y su ancho mínimo sale de `minWidth`. Con una sola serie no hay leyenda.
 
 ## `pages/admin/ui` (F14a, lo que F14b reutiliza)
 
@@ -288,12 +279,12 @@ Figures({ title, items })                                                  // Fi
 RateCell({ numerator, n, sample?, label })
 Distribution({ owner, ownerId, spread, label })
 StatsFailure({ failure, lead, notFoundMessage?, waiting, onRetry })
-RequestState({ request, lead, loadingText, notFoundMessage? })
+RequestState({ request, lead, loadingText, notFoundMessage?, fields? })     // fields: los del 422 que muestra un formulario (el período, por omisión)
 AggregateNotes({ period, generatedAt, withGranularity })
 DateField({ label, registration, messages })
 PeriodForm({ shown, withGranularity, failure })
 SeriesChart({ chart, summary })
-RunsList({ runs, title, lead, emptyText? })   // emptyText lo suma F14b, con el texto de F14a por omisión
+RunsList({ runs, title, lead, emptyText })
 ```
 
 ## `pages/admin`, lo que suma F14b
@@ -391,9 +382,9 @@ export class UsagePage {
   periodForm(): Locator;
   applyPeriod(from: string, to: string, granularity?: 'Día' | 'Semana' | 'Mes'): Promise<void>;
   chart(name: string): Locator;                    // la región que se desplaza
-  canvas(name: string): Locator;
-  inkedPixels(name: string): Promise<number>;
-  framesAreStable(name: string): Promise<boolean>;
+  figure(label: string): Locator;
+  bars(name: string): Locator;                     // los caminos dibujados
+  drawnSeries(name: string): Promise<number>;      // cuántos se ven
 }
 
 // qa/e2e/fixtures/index.ts suma el fixture

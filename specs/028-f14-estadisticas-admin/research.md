@@ -298,3 +298,27 @@ La spec no los trae. Van en español rioplatense, y el usuario puede corregirlos
 - **Que el `.d.ts` de uPlot acepta cada opción tal como la escribe el plan:** `tsc` lo comprueba en T008. Si una firma difiere, se ajusta el tipo sin cambiar el comportamiento, y se avisa.
 - **Los listeners que uPlot deja en `window` al arrancar,** en Firefox y WebKit: la red corre sólo en Chromium.
 - **La CSP de C4 contra los estilos que uPlot escribe con el CSSOM:** es un hallazgo para C4 (F14-6).
+
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
+
+- **Los gráficos son propios** (spec, Q2, 2026-12-28). R3, R4 y R5 ya no valen, y de R11 sólo queda la medida.
+- **El código del plan** entró casi tal cual. Lo que cambió por lo que llegó después:
+  - `recoverSession` recibe qué hacer al volver a ingresar: `useStatsRequest` repite el pedido, como las listas;
+  - los títulos se proveen en `app/account/AdminRoute.tsx`, donde F10b dibuja la página;
+  - los formularios, los contextos y las referencias siguen las reglas de ESLint que llegaron después.
+- **Lo que el plan no preveía:**
+  - **Los colores.** Con los tokens del taller, «Aprobado» y «No pasó las pruebas» quedaban a ΔE 4,4 con protanopia (el mínimo legible es 8), y dos resultados, a 9,4 sin daltonismo. Los cinco de `admin.css` dan 9,8 entre vecinos y 8,5 entre cualquier par, con 3:1 contra el fondo.
+  - **Los catálogos** se nombran como en el menú (`catalogLabel`). Uno nuevo aparece con su código, sin cambiar nada.
+  - **Esenciales** (E1) llegó después del plan: sus títulos y su nivel se suman a los del laboratorio, la campaña y los núcleos.
+  - **El filtro de catálogo** recuerda los que vio: con un catálogo elegido, C5 sólo manda ese, y los demás desaparecían del selector.
+  - **Una falla del sandbox sin motivo** (`reason: null`, que C5 puede mandar) se muestra como «Sin motivo registrado». El plan la leía como una respuesta fuera del contrato, y la vista no mostraba la cola.
+  - **Una fecha que se cambia mientras llega una respuesta** se conserva (`keepDirtyValues`).
+  - **Las tablas anchas** conservan a la vista su primera columna al desplazarse.
+  - **Los intervalos que el período corta** dicen qué días cubren, y con un empate el resumen no nombra ninguno.
+  - **Una distribución** cuenta sólo las respuestas con la opción conocida: C5 suma en `answered` a quien acertó sin que la opción esté guardada.
+  - **«Laboratorio · Rust · sin nivel»**: C5 parte cada catálogo por nivel, y la fila sin nivel parecía el catálogo entero.
+  - **El formulario de las ejecuciones** explica qué código pide, marca el rechazado en su campo y manda lo escrito junto con el estado.
+- **Contra el stack,** con 40 alumnos y 15 000 intentos sintéticos (`stats:synthesize`), las tres vistas dicen lo que dice el servidor. Un año por día se dibuja en unos 2 s, y los 314 ejercicios, en medio segundo.
+- **El peso** de arranque: de 1 440 937 a 1 487 894 caracteres. Lo que queda bajo el tope no alcanza para F14b sin otra decisión.

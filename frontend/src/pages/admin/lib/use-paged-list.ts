@@ -60,7 +60,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
   const [returns, setReturns] = useState(0);
   const [settled, setSettled] = useState<Settled<Q, T> | null>(null);
   const inFlightRef = useRef(false);
-  const { waiting, start } = useRetryCountdown();
+  const { waiting, start, stop } = useRetryCountdown();
   const leaveForOtherAccount = useOtherAccountExit();
 
   const reload = useCallback(() => setAttempt((count) => count + 1), []);
@@ -80,6 +80,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
       }
       inFlightRef.current = false;
       setSettled({ query, attempt, outcome });
+      stop();
       if (
         outcome.ok ||
         recoverSession(outcome.failure, ownId, onSignedInAgain, leaveForOtherAccount)
@@ -90,7 +91,7 @@ const usePagedList = <Q extends Paged, T extends Identified>(
         start(failure.retryAfterSeconds);
     });
     return () => controller.abort();
-  }, [load, query, attempt, ownId, start, onSignedInAgain, leaveForOtherAccount]);
+  }, [load, query, attempt, ownId, start, stop, onSignedInAgain, leaveForOtherAccount]);
 
   const replace = useCallback(
     (item: T) => {
