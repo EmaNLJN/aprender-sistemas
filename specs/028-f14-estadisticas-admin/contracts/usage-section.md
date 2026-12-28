@@ -257,7 +257,7 @@ const useRunsPages: (load: RunsLoader, ownId: number) => RunsPages;
 
 **El foco.** Las tres vistas usan `useListFocus` de F12a con su `h3`: si lo que tenía el foco desaparece, va ahí. «Actualizar», «Más viejas» y «Ver …» esperan con `aria-disabled`, sin soltar el foco. Con un pedido en curso no se abre el detalle de un ejercicio.
 
-**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a. El uso de una cuenta no se repite solo (`repeatsAfterSignIn: false`): cada respuesta deja registrado qué admin miró, así que lo pide el admin con «Reintentar» (F14b).
+**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a. El uso de una cuenta y sus ejecuciones no se repiten solos (`repeatsAfterSignIn: false`): cada respuesta deja registrado qué admin miró, así que lo pide el admin con «Reintentar» (F14b).
 
 **`SeriesChart`** dibuja `plotBars(chart)` en dos `<svg aria-hidden="true">`: la escala, fija, y las barras, dentro de una región con nombre que se desplaza. No mide nada: el SVG de las barras se estira con `viewBox` y `preserveAspectRatio="none"`, y su ancho mínimo sale de `minWidth`. Con una sola serie no hay leyenda.
 
@@ -322,7 +322,7 @@ export function isNotFound(failure: ApiFailure): boolean;
 
 // model/account-usage.ts
 export type GridFilter = 'all' | 'unsolved';
-export interface QuotaRow { readonly label: string; readonly used: number; readonly limit: number }
+export interface QuotaRow { readonly label: string; readonly used: number; readonly limit: number; readonly text: string }
 export function resetSentence(progress: StudentProgress): string;
 export function predictionText(answered: boolean, correct: boolean): string;
 export function visibleRows(rows: readonly ExerciseProgressRow[], filter: GridFilter): ExerciseProgressRow[];
@@ -340,6 +340,9 @@ export function parseStudentDetail(body: unknown): Stats<StudentDetail> | null;
 export function listStudents(client: ApiClient, query: StudentQuery, signal: AbortSignal): Promise<AdminOutcome<ListPage<StudentRow>>>;
 export function getStudentDetail(client: ApiClient, userId: number, period: PeriodRequest | null, signal: AbortSignal): Promise<AdminOutcome<Stats<StudentDetail>>>;
 export function listAccountRuns(client: ApiClient, userId: number, cursor: string | null, signal: AbortSignal): Promise<AdminOutcome<RunsPage>>;
+
+// lib/use-detail.ts: un detalle en lugar de su lista, que queda montada y oculta
+const useDetail: <T>(titleRef: RefObject<HTMLElement | null>) => { readonly opened: T | null; open(item: T, opener: HTMLButtonElement): void; close(): void };
 
 // ui
 AccountUsage({ ownId, userId, name, backLabel, onBack })  // onBack(stale: boolean): stale con un 404

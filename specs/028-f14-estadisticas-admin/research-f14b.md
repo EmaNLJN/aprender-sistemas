@@ -62,7 +62,7 @@ Ninguna cuenta columnas ni celdas. El escenario de 320 px de F12a sigue en verde
 **Decisión.** «Alumnos» usa `usePagedList`, `ListView`, `Pagination` y `FilterSelect` de F12a, con el pedido `listStudents`.
 
 - **La búsqueda** sale sólo al enviarla, con hasta 80 caracteres y el texto de F12a.
-- **«Sin actividad desde» y el orden** piden al cambiar, en la página 1.
+- **El orden** pide al cambiar, en la página 1. «Sin actividad desde» viaja con «Buscar» (ver «Línea base de la implementación»).
 - **El orden por omisión,** `name`, no viaja en la query, así que el primer pedido es `page=1&perPage=25` (historia 3, escenario 1).
 - **Ningún orden por métrica:** las cuatro opciones son las de la API.
 
@@ -110,11 +110,17 @@ Sobre `master` con F14a y la administración en su propio módulo (ADR 0011). El
 - **El origen de una importación** se lee «El navegador» o «Una copia exportada»; el catálogo, como en el menú; y los ejercicios, mundos y talleres llevan su código al lado.
 - **La fuente de la grilla** es «Estado actual», también los intentos: C5 los toma del progreso vigente, no de la historia.
 - **Después de volver a ingresar,** el detalle espera a «Reintentar» (`repeatsAfterSignIn: false`), y el foco queda donde estaba.
+- **La fecha de un ejercicio resuelto** es la del servidor cuando la hay: `solvedAt` guarda la más vieja de las dos, así que un ejercicio importado y después resuelto acá habría salido con la fecha de la copia y «en el servidor».
+- **Sus ejecuciones** tampoco se piden solas después de volver a ingresar, porque también quedan registradas. Si la cuenta se borra con el detalle abierto, lo dicen como el detalle.
+- **Los minutos de sandbox** se redondean hacia abajo: «30 de 30» diría que ya no le quedan.
+- **Volver a la lista** es de `lib/use-detail.ts`, también para el detalle de un ejercicio. Si el botón que abrió ya no está, el foco va al título.
 - **«Ver sus ejecuciones»** lleva el foco al título de la tabla, porque el botón desaparece.
 
 | Dónde | Texto que se sumó |
 | --- | --- |
 | El origen de una importación | «El navegador» y «Una copia exportada» |
+| El último intento, si vino en una copia y nunca llegó a ejecutarse (`legacy_error`) | «No se pudo ejecutar» |
+| Menos de seis segundos de sandbox | «menos de 0,1 de 30» |
 
 ## Lo que no se verificó
 
