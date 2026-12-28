@@ -242,6 +242,7 @@ Cada etapa sigue los mismos pasos. Si algo cambia después del paso 4, se vuelve
 - **R2.** Tiene cinco ejercicios por lenguaje, con uno o dos `reparar`. Cada `reparar` enseña un error que ninguna etapa anterior enseñó.
 - **R3.** Va de lo más simple a lo más compuesto, y el último ejercicio deja listo el tema de la etapa siguiente (o de Inicial, en la etapa 4).
 - **R4.** No repite la situación, el nombre de la función ni las expresiones de prueba de un ejercicio de Inicial ni de otra etapa de Esenciales.
+  - *Coincidencia conocida:* `rust-140`, de la piloto, y `rust-134`, un núcleo de Sistemas, llaman `siguiente` a su función. Los problemas no se parecen, y cambiar el nombre rompería los borradores guardados. El control de `quickstart.md` §5 la informa.
 - **R5.** Rust y Go cuentan lo mismo con la forma de cada lenguaje, sin traducir uno al otro línea por línea.
 
 **De cada ejercicio:**
@@ -258,6 +259,7 @@ Cada etapa sigue los mismos pasos. Si algo cambia después del paso 4, se vuelve
 - **R15. Un `completar`.** El inicial compila y falla por sus pruebas (B3-Q1). En Rust, con `todo!()`. En Go, sin variables ni imports sin usar.
 - **R16. Las fuentes.** Enlazan documentación oficial (The Rust Book, Rust by Example o la referencia de `std`; A Tour of Go, Effective Go, la especificación o la documentación del paquete), válida para la versión del sandbox.
 - **R17. El idioma.** Castellano rioplatense con voseo, frases cortas y sin anglicismos innecesarios. Los identificadores siguen la costumbre de cada lenguaje en el taller: en Rust, en castellano y en `snake_case` (`energia`); en Go, exportados y en inglés (`Bytes`, `Clamp`).
+  - *Excepción aceptada por el usuario (2026-12-27):* en las cuatro etapas de Esenciales, las funciones de Go tienen nombre en castellano (`Partidos`, `Capas`), como las de la piloto.
 
 ## User Scenarios & Testing *(mandatory)*
 
