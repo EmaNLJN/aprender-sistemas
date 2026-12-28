@@ -1,4 +1,4 @@
-import { LEVEL_IDS, LEVEL_LABELS } from '../../../shared/config/levels';
+import { EXERCISE_LEVEL_IDS, EXERCISE_LEVEL_LABELS } from '../../../shared/config/levels';
 import { RUN_STATUSES } from './parse-usage';
 import type {
   ConfidenceCounts,
@@ -86,7 +86,7 @@ export const LEVEL_FILTER: readonly {
   readonly label: string;
 }[] = [
   { value: '', label: 'Todos' },
-  ...LEVEL_IDS.map((id) => ({ value: id, label: LEVEL_LABELS[id] })),
+  ...EXERCISE_LEVEL_IDS.map((id) => ({ value: id, label: EXERCISE_LEVEL_LABELS[id] })),
 ];
 export const RUN_STATUS_FILTER: readonly {
   readonly value: '' | RunStatus;
@@ -143,7 +143,8 @@ const LANGUAGE_LABELS = new Map<string, string>([
   ['go', 'Go'],
 ]);
 
-export function reasonLabel(reason: string): string {
+export function reasonLabel(reason: string | null): string {
+  if (reason === null) return 'Sin motivo registrado';
   return REASON_LABELS.get(reason) ?? reason;
 }
 
@@ -161,6 +162,6 @@ export function languageLabel(language: string): string {
 
 export function levelLabel(level: string | null): string {
   if (level === null) return '—';
-  const id = LEVEL_IDS.find((candidate) => candidate === level);
-  return id === undefined ? level : LEVEL_LABELS[id];
+  const id = EXERCISE_LEVEL_IDS.find((candidate) => candidate === level);
+  return id === undefined ? level : EXERCISE_LEVEL_LABELS[id];
 }

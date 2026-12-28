@@ -65,7 +65,7 @@ const QueuePanel = ({ queue }: QueuePanelProps) => (
         <StatsTable
           title="Fallas del sandbox, por motivo"
           rows={queue.data.lastDay.infraErrors}
-          rowKey={(row) => row.reason}
+          rowKey={(row) => row.reason ?? ''}
           rowHeader={{ header: 'Motivo', cell: (row) => reasonLabel(row.reason) }}
           columns={[{ header: 'Ejecuciones', cell: (row) => formatCount(row.runs) }]}
         />

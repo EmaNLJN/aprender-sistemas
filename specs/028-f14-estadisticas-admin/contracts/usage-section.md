@@ -36,7 +36,7 @@ export type { ContentTitles, TitleSource } from './model/content-titles';
 ```ts
 // model/usage-types.ts
 import type { AccountRole } from '../../../entities/session';
-import type { LevelId } from '../../../shared/config/levels';
+import type { ExerciseLevelId } from '../../../shared/config/levels';
 import type { AccountStatus } from './types';
 
 export type Granularity = 'day' | 'week' | 'month';
@@ -96,10 +96,10 @@ export interface RouteMark { readonly kind: RouteMarkKind; readonly itemKey: str
 export interface RouteQuiz extends OptionSpread { readonly stepId: string }
 export interface RouteStats { readonly marks: readonly RouteMark[]; readonly quiz: readonly RouteQuiz[] }
 export interface CurriculumStats { readonly catalogs: readonly CatalogStats[]; readonly exercises: readonly ExerciseStats[]; readonly worlds: readonly WorldStats[]; readonly workshops: readonly WorkshopStats[]; readonly route: RouteStats }
-export interface CurriculumFilters { readonly catalog: string; readonly language: '' | ExerciseLanguage; readonly level: '' | LevelId }
+export interface CurriculumFilters { readonly catalog: string; readonly language: '' | ExerciseLanguage; readonly level: '' | ExerciseLevelId }
 
 export interface Percentiles { readonly p50: number | null; readonly p95: number | null }
-export interface InfraErrorCount { readonly reason: string; readonly runs: number }
+export interface InfraErrorCount { readonly reason: string | null; readonly runs: number }
 export interface QueueNow { readonly queued: number; readonly running: number; readonly oldestQueuedSeconds: number | null; readonly maxWaiting: number; readonly slots: number }
 export interface QueueLastDay { readonly finished: number; readonly waitMs: Percentiles; readonly durationMs: Percentiles; readonly infraErrors: readonly InfraErrorCount[] }
 export interface QueueStats { readonly now: QueueNow; readonly lastDay: QueueLastDay; readonly generatedAt: string }
@@ -185,6 +185,7 @@ export interface WorldTitleSource { readonly id: string; readonly title: string;
 export interface WorkshopTitleSource { readonly id: string; readonly title?: unknown; readonly prediction: OptionsSource }
 export interface StepTitleSource { readonly id: string; readonly title: string; readonly quiz: OptionsSource }
 export interface TitleSource { // la forma mínima que Content (app/content) cumple sin conversión
+  readonly essentials: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly lab: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly quests: Readonly<Record<string, readonly ExerciseTitleSource[]>>;
   readonly cores: Readonly<Record<string, readonly ExerciseTitleSource[]>>;

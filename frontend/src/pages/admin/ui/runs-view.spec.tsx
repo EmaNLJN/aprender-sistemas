@@ -25,6 +25,7 @@ const BUSY_QUEUE = queueFactory.build({
       infraErrors: [
         { reason: 'executor_busy', runs: 1 },
         { reason: 'gpu_on_fire', runs: 2 },
+        { reason: null, runs: 5 },
       ],
     },
   },
@@ -76,7 +77,7 @@ describe('«Ejecuciones»', () => {
       within(reasons)
         .getAllByRole('rowheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Sandbox ocupado', 'gpu_on_fire']);
+    ).toEqual(['Sandbox ocupado', 'gpu_on_fire', 'Sin motivo registrado']);
     expect(
       screen.getByText(
         'No cuenta los pedidos rechazados por la cuota o por la cola llena: no quedan registrados.',

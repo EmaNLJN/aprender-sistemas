@@ -121,7 +121,7 @@ export interface QueueJson {
       finished: number;
       waitMs: { p50: number | null; p95: number | null };
       durationMs: { p50: number | null; p95: number | null };
-      infraErrors: { reason: string; runs: number }[];
+      infraErrors: { reason: string | null; runs: number }[];
     };
   };
   meta: { generatedAt: string };

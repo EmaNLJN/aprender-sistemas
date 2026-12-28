@@ -285,7 +285,7 @@ function percentilesOf(record: JsonRecord): Percentiles {
 
 function infraErrorOf(value: unknown): InfraErrorCount {
   const record = recordAt(value, 'infraErrors');
-  return { reason: stringAt(record, 'reason'), runs: numberAt(record, 'runs') };
+  return { reason: nullableStringAt(record, 'reason'), runs: numberAt(record, 'runs') };
 }
 
 function queueOf(body: unknown): QueueStats {

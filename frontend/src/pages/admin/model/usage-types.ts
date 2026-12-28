@@ -1,5 +1,5 @@
 import type { AccountRole } from '../../../entities/session';
-import type { LevelId } from '../../../shared/config/levels';
+import type { ExerciseLevelId } from '../../../shared/config/levels';
 import type { AccountStatus } from './types';
 
 export type Granularity = 'day' | 'week' | 'month';
@@ -190,7 +190,7 @@ export interface CurriculumStats {
 export interface CurriculumFilters {
   readonly catalog: string;
   readonly language: '' | ExerciseLanguage;
-  readonly level: '' | LevelId;
+  readonly level: '' | ExerciseLevelId;
 }
 
 export interface Percentiles {
@@ -198,7 +198,7 @@ export interface Percentiles {
   readonly p95: number | null;
 }
 export interface InfraErrorCount {
-  readonly reason: string;
+  readonly reason: string | null;
   readonly runs: number;
 }
 export interface QueueNow {

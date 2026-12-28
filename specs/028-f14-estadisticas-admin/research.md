@@ -311,5 +311,9 @@ Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
 - **Lo que el plan no preveía:**
   - **Los colores.** Con los tokens del taller, «Aprobado» y «No pasó las pruebas» quedaban a ΔE 4,4 con protanopia (el mínimo legible es 8), y dos resultados, a 9,4 sin daltonismo. Los cinco de `admin.css` dan 9,8 entre vecinos y 8,5 entre cualquier par, con 3:1 contra el fondo.
   - **Los catálogos** se nombran como en el menú (`catalogLabel`). Uno nuevo aparece con su código, sin cambiar nada.
+  - **Esenciales** (E1) llegó después del plan: sus títulos y su nivel se suman a los del laboratorio, la campaña y los núcleos.
+  - **El filtro de catálogo** recuerda los que vio: con un catálogo elegido, C5 sólo manda ese, y los demás desaparecían del selector.
+  - **Una falla del sandbox sin motivo** (`reason: null`, que C5 puede mandar) se muestra como «Sin motivo registrado». El plan la leía como una respuesta fuera del contrato, y la vista no mostraba la cola.
+  - **Una fecha que se cambia mientras llega una respuesta** se conserva (`keepDirtyValues`).
   - **Las tablas anchas** conservan a la vista su primera columna al desplazarse.
 - **El peso** de arranque: de 1 440 937 a 1 484 000 caracteres, unos 43 000 más. Quedan 16 000 bajo el tope, y F14b no va a entrar sin otra decisión.
