@@ -14,16 +14,16 @@ C4 conservó el módulo único porque las vistas legacy se cargaban con `import(
 1. **Dos módulos.** El de arranque lleva el taller; `dist/assets/admin-<huella>.js`, el slice `pages/admin`. `frontend/src/app/account/use-admin-code.ts` lo pide con `import()` la primera vez que un admin abre `#administracion`, y lo conserva hasta que se cierra la página.
 2. **Sólo la administración.** Las demás pantallas son del alumno y siguen en el arranque, así pasar de una a otra no espera a la red. Otro módulo pide su propia decisión: `qa/build-check.ts` exige exactamente estos dos.
 3. **La hoja sigue siendo una.** Los estilos de la administración son unos 4 400 caracteres: no justifican otro archivo.
-4. **Si el archivo no llega, se le pregunta al servidor si contesta.**
-   - **Contesta:** lo más probable es que el taller se haya actualizado, porque una versión nueva borra los archivos de la anterior. Se ofrece «Recargar». Reintentar no alcanza: ese archivo ya no existe.
+4. **Antes de pedir el archivo se le pregunta al servidor si contesta.** Hay navegadores que recuerdan un módulo que falló y no lo vuelven a pedir (Chromium 153, por ejemplo), así que pedirlo sin conexión lo arruinaría hasta recargar.
    - **No contesta:** se ofrece «Reintentar». Recargar sin conexión sacaría a la persona del taller, con los cambios que no llegó a enviar.
+   - **Contesta, pero el archivo no llega:** lo más probable es que el taller se haya actualizado, porque una versión nueva borra los archivos de la anterior. Se ofrece «Recargar». Reintentar no alcanza: ese archivo ya no existe.
 
    Nunca se recarga sin preguntar, porque puede haber algo a medio escribir. La causa queda en la consola.
 5. **Cada módulo con su tope.** El arranque conserva 1 500 000 caracteres y la administración tiene 150 000.
 
 ## Consecuencias
 
-- El taller abre con 1 411 752 caracteres, 76 142 menos, para todos. La administración pesa 78 993.
+- El taller abre con 1 411 827 caracteres, 76 067 menos, para todos. La administración pesa 78 993.
 - Un admin espera una descarga corta la primera vez que la abre, con un aviso mientras tanto. Si en ese rato pasa a otra parte de la página, el foco se queda donde lo puso. Nginx sirve el archivo con la misma caché larga que el resto de `/assets/`.
 - La separación no protege nada: cualquiera puede bajar ese archivo si conoce su nombre. Los permisos los sigue controlando la API.
 - `qa/seams-guard-check.ts` (R7) no deja que nada más nombre `pages/admin`, porque un `import` directo lo devolvería al arranque. `qa/build-check.ts` lo confirma sobre lo construido con tres textos de la administración.

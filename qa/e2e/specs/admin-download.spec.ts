@@ -97,7 +97,6 @@ test.describe('an admin', () => {
     shell,
   }) => {
     pageIssues.expectIssue(/ERR_INTERNET_DISCONNECTED/, 'the connection that is cut on purpose');
-    pageIssues.expectIssue(LOGGED, 'the cause, for whoever operates the workshop');
     await shell.goto(urls.view('proyecto'));
     await markDocument(page);
     await account.open();
