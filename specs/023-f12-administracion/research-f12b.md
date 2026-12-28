@@ -261,3 +261,21 @@ La spec no los fijaba. El usuario los aceptó el 2026-10-28 (F12b-D3), y la spec
 - **El stack con correo:** el modo `MAIL_REQUIRED=false` con el mailer `log`, `sentAt` completado por `worker-mail` y el 429 real del broker. Lo comprueba la verificación a mano de T041 (quickstart-f12b §4), con C3c implementada.
 - **El lector de pantalla** sobre las marcas de la lista y los avisos.
 - **F12a puede llegar distinta de su plan.** El código de F12b se escribió sobre el plan de F12a. T027 compara las firmas reales, y cada tarea aplica su diff sobre el archivo real.
+
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master`, `c6af4d4`, con C3c, F12a, F10b y F11c entregadas:
+
+- **Los diffs del plan:** 9 de 18 aplicaron tal cual, y otro ya estaba hecho: el campo `features` del doble, de F11c. F12a siguió cambiando después de este plan, así que los otros se adaptaron a mano, con el mismo resultado: `react-to-failure.ts`, `admin-endpoints.ts`, `ActionDialog.tsx`, `InviteForm.tsx`, `InvitationsTable.tsx`, `InvitationsSection.tsx`, `user-actions.ts` y `AccountsSection.tsx`.
+- **Una sola rama y un solo PR,** en lugar de cuatro unidades contra `f12b/base`: el plan ya traía el código, y toda la superficie nueva depende de la bandera.
+- **Lo que el plan no preveía:**
+  - F12a agregó «Puede que se haya hecho igual» ante todo 5xx. Para `mail_unavailable` es falso, porque el servidor lo rechaza antes de empezar: `mayHaveHappened` ya no lo cuenta;
+  - dos textos nombraban el botón «Reenviar», que con correo no existe. Con correo nombran los que hay (`linksWarning` y `entryText`);
+  - el pedido lleva la entrega elegida sólo si la sesión dice que hay correo; si no, `delivery: "link"`. Si el correo se apaga con la página abierta, sigue saliendo por correo, y el 503 ofrece el enlace;
+  - F12a vaciaba el formulario después de un lote. Con correo quedan los emails que frenó el tope, con su rol, y la entrega elegida no vuelve sola a «Por correo»;
+  - la respuesta perdida de la recuperación tiene su propio texto (`MAYBE_SENT`), porque la lista no muestra si el enlace salió;
+  - una invitación que no salió, en un taller que dejó de mandar correos, nombra el botón que hay (`NOT_SENT_WITHOUT_MAIL`);
+  - un email largo ensanchaba la página en el celular, en los avisos y en las confirmaciones: `admin.css` lo corta;
+  - `invitations-table.spec.tsx` nació después del plan y construye una invitación entera: suma los tres campos nuevos y `mailAvailable`, sin tocar lo que comprueba.
+- **El peso** de arranque, que mide `qa/build-check.ts`: 1 440 937 caracteres, unos 4 500 más que antes de F12b. El plan admitía 6 000, y el límite es 1 500 000.
+- **El correo real** se probó contra el stack con Mailpit: invitar, reenviar, pasar a enlace, invitar un admin, el enlace de un alumno y la espera de 60 segundos. Sólo vale el último enlace de cada invitación. Con el correo apagado y la página abierta, las tres acciones avisan y ofrecen el camino sin correo.

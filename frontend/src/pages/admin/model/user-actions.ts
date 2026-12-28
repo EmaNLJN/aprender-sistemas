@@ -1,6 +1,6 @@
 import type { AdminUser, UserChange } from './types';
 
-export type UserAction = 'disable' | 'enable' | 'promote' | 'demote' | 'delete';
+export type UserAction = 'disable' | 'enable' | 'promote' | 'demote' | 'delete' | 'reset-password';
 
 export interface UserActionTexts {
   readonly button: string;
@@ -11,7 +11,7 @@ export interface UserActionTexts {
   readonly done: string;
 }
 
-export const ACTION_SLOTS = ['status', 'role', 'delete'] as const;
+export const ACTION_SLOTS = ['status', 'role', 'delete', 'reset-password'] as const;
 export const DELETE_ACKNOWLEDGEMENT = 'Entiendo que no se puede deshacer.';
 
 const DISABLE_BODY =
@@ -20,14 +20,24 @@ const DROPS_INVITATIONS = 'Las invitaciones pendientes que creó se borran.';
 const DELETE_BODY =
   'Se borra la cuenta con todo lo que guardó en el servidor: el progreso, los intentos, el código y las importaciones. No se puede deshacer, y las copias de seguridad lo conservan un tiempo (el aviso de privacidad dice cuánto). Si la persona quiere sus datos, que los descargue antes desde «Tu cuenta».';
 
-export function actionsFor(user: AdminUser, ownId: number): readonly UserAction[] {
+function canGetResetLink({ role, status }: AdminUser): boolean {
+  return role === 'student' && status === 'active';
+}
+
+export function actionsFor(
+  user: AdminUser,
+  ownId: number,
+  mailAvailable = false,
+): readonly UserAction[] {
   if (user.id === ownId || user.status === 'deleting') return [];
   const statusAction = user.status === 'active' ? 'disable' : 'enable';
   const roleAction = user.role === 'admin' ? 'demote' : 'promote';
-  return [statusAction, roleAction, 'delete'];
+  const actions: UserAction[] = [statusAction, roleAction, 'delete'];
+  if (mailAvailable && canGetResetLink(user)) actions.push('reset-password');
+  return actions;
 }
 
-export function changeFor(action: Exclude<UserAction, 'delete'>): UserChange {
+export function changeFor(action: Exclude<UserAction, 'delete' | 'reset-password'>): UserChange {
   switch (action) {
     case 'disable':
       return { status: 'disabled' };
@@ -40,7 +50,7 @@ export function changeFor(action: Exclude<UserAction, 'delete'>): UserChange {
   }
 }
 
-function textsFor(action: UserAction, { name, role }: AdminUser): UserActionTexts {
+function textsFor(action: UserAction, { name, email, role }: AdminUser): UserActionTexts {
   switch (action) {
     case 'disable':
       return {
@@ -86,6 +96,17 @@ function textsFor(action: UserAction, { name, role }: AdminUser): UserActionText
         confirm: 'Borrar la cuenta',
         pending: 'Borrando…',
         done: '',
+      };
+    case 'reset-password':
+      return {
+        button: `Mandarle un enlace para elegir contraseña a ${name}`,
+        title: `¿Mandarle a ${name} un enlace para elegir contraseña?`,
+        body: [
+          `Le llega por correo a ${email} y vence en 60 minutos. Hasta que elija otra, su contraseña de ahora sigue valiendo.`,
+        ],
+        confirm: 'Mandar el enlace',
+        pending: 'Mandando…',
+        done: `Le mandamos un enlace a ${email}. Vence en 60 minutos.`,
       };
   }
 }

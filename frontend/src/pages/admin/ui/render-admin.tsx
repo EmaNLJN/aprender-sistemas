@@ -43,6 +43,15 @@ export function signInAs(user: PublishedUser = OLGA): void {
   });
 }
 
+export function signInWithMail(user: PublishedUser = OLGA): void {
+  sessionStore.setState({
+    status: 'signed-in',
+    user,
+    features: { passwordReset: true, registration: false },
+    contentVersion: null,
+  });
+}
+
 export function renderWithFetch(element: ReactElement, fetch: FetchLike): AdminUserEvent {
   const user = userEvent.setup();
   const client = createApiClient({ fetch, readCookies: () => 'XSRF-TOKEN=abc' });

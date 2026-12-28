@@ -4,19 +4,23 @@ import type {
   AdminInvitation,
   AdminUser,
   Deletion,
+  Delivery,
   InviteEntry,
   InviteResult,
   IssuedLink,
   ListPage,
+  MailedInvitation,
 } from './types';
 
 const ROLES = ['admin', 'student'] as const;
 const STATUSES: readonly AccountStatus[] = ['active', 'disabled', 'deleting'];
+const DELIVERIES: readonly Delivery[] = ['link', 'email'];
 const RESULTS: readonly InviteResult[] = [
   'created',
   'renewed',
   'user_exists',
   'invitation_pending',
+  'rate_limited',
 ];
 
 function oneOf<T extends string>(options: readonly T[], value: unknown): value is T {
@@ -28,6 +32,11 @@ function inviterName(value: unknown): string | null | undefined {
   return isPlainObject(value) && typeof value.name === 'string' ? value.name : undefined;
 }
 
+function instantOrNull(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return typeof value === 'string' ? value : undefined;
+}
+
 export function parseAdminUser(value: unknown): AdminUser | null {
   if (!isPlainObject(value)) return null;
   const { id, name, email, role, status, emailVerified, createdAt } = value;
@@ -37,10 +46,22 @@ export function parseAdminUser(value: unknown): AdminUser | null {
   return { id, name, email, role, status, emailVerified, createdAt };
 }
 
+function parseMailState(
+  value: Record<string, unknown>,
+): Pick<AdminInvitation, 'delivery' | 'sentAt' | 'sendFailedAt'> | null {
+  const { delivery } = value;
+  const sentAt = instantOrNull(value.sentAt);
+  const sendFailedAt = instantOrNull(value.sendFailedAt);
+  if (!oneOf(DELIVERIES, delivery) || sentAt === undefined || sendFailedAt === undefined)
+    return null;
+  return { delivery, sentAt, sendFailedAt };
+}
+
 export function parseAdminInvitation(value: unknown): AdminInvitation | null {
   if (!isPlainObject(value)) return null;
   const { id, email, role, expiresAt, expired, createdAt } = value;
   const invitedBy = inviterName(value.invitedBy);
+  const mailState = parseMailState(value);
   if (typeof id !== 'number' || typeof email !== 'string' || !oneOf(ROLES, role)) return null;
   if (
     typeof expiresAt !== 'string' ||
@@ -48,8 +69,8 @@ export function parseAdminInvitation(value: unknown): AdminInvitation | null {
     typeof createdAt !== 'string'
   )
     return null;
-  if (invitedBy === undefined) return null;
-  return { id, email, role, expiresAt, expired, invitedBy, createdAt };
+  if (invitedBy === undefined || mailState === null) return null;
+  return { id, email, role, ...mailState, expiresAt, expired, invitedBy, createdAt };
 }
 
 export function parsePage<T>(
@@ -77,10 +98,19 @@ export function parseIssuedLink(value: unknown): IssuedLink | null {
   return { email, url, expiresAt };
 }
 
+export function parseMailedInvitation(value: unknown): MailedInvitation | null {
+  if (!isPlainObject(value) || value.delivery !== 'email') return null;
+  const { email, expiresAt } = value;
+  if (typeof email !== 'string' || typeof expiresAt !== 'string') return null;
+  return { email, expiresAt };
+}
+
 function parseInviteEntry(value: unknown): InviteEntry | null {
   if (!isPlainObject(value) || typeof value.email !== 'string' || !oneOf(RESULTS, value.result))
     return null;
-  return { email: value.email, result: value.result, link: parseIssuedLink(value) };
+  const entry = { email: value.email, result: value.result, link: parseIssuedLink(value) };
+  if (entry.link !== null || typeof value.expiresAt !== 'string') return entry;
+  return { ...entry, mailed: { email: value.email, expiresAt: value.expiresAt } };
 }
 
 export function parseInviteEntries(body: unknown): readonly InviteEntry[] | null {
