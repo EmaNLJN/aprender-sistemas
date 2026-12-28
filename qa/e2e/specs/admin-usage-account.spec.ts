@@ -209,6 +209,23 @@ test('does not scroll sideways at 320 px in the usage of an account', async ({
   );
 });
 
+test('keeps a long email inside its own column', async ({ admin, api, shell, usage }) => {
+  const account = {
+    ...STUDENT_DETAIL.data.account,
+    email: 'maria.de.los.angeles.fernandez@escuela-tecnica.edu.ar',
+  };
+  api.on(DETAIL, () => ({
+    status: 200,
+    json: { ...STUDENT_DETAIL, data: { ...STUDENT_DETAIL.data, account } },
+  }));
+  await shell.goto(urls.view('recorrido'));
+  await admin.open();
+  await admin.button('Ver el uso de Ana Pérez').click();
+  const email = usage.figure('Email').getByRole('definition');
+  await expect(email).toHaveText(account.email);
+  expect(await email.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
 test('measures how long a grid with every exercise takes to draw (SC-008)', async ({
   admin,
   api,
