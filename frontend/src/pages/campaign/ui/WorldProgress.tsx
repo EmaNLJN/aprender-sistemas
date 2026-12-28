@@ -1,7 +1,7 @@
 import type { DerivedWorld } from '../../../entities/campaign';
 import { campaignMissionHref } from '../../../shared/config/url-grammar';
 import type { MissionContent } from '../model/types';
-import { nextMission } from './world-status';
+import { nextMission } from './next-mission';
 
 interface WorldProgressProps {
   world: DerivedWorld;

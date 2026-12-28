@@ -156,6 +156,14 @@ function sharedEngine(attempts: Record<string, number>, lastAttemptId: number | 
   return { attempts, answer };
 }
 
+it('says how the run went before it lists the cases', () => {
+  renderFinished();
+
+  const verdict = screen.getByRole('heading', { level: 3 });
+  const firstCase = screen.getByText('Caso uno');
+  expect(verdict.compareDocumentPosition(firstCase) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+});
+
 const closing = () => screen.getByText(/Revisar es parte de aprender\./);
 const APPROVAL = 'La aprobación corresponde a estos 1 casos, no a una revisión completa de diseño.';
 

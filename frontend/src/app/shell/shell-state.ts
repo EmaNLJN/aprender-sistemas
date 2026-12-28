@@ -13,7 +13,6 @@ export interface RouteSummary {
   readonly language: GuideLanguage;
   readonly done: number;
   readonly total: number;
-  readonly percent: number;
   readonly keptInBrowser: boolean;
 }
 
@@ -42,7 +41,6 @@ function summarizeRoute(guide: GuideData, store: RouteStore): RouteSummary {
     language,
     done,
     total: steps.length,
-    percent: Math.round((done / steps.length) * 100),
     keptInBrowser: store.storageAvailable(),
   };
 }

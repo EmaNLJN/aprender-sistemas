@@ -452,7 +452,7 @@
   margin: 20px 0;
   border-radius: var(--radius-field);
 }
-.sys-scene text {
+.sys-scene text:not([fill='var(--paint-night-right)']) {
   paint-order: stroke;
   stroke: var(--paint-night-right);
   stroke-width: 3px;

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Miniature } from '../../../shared/ui/miniature';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
 import { PageHero } from '../../../shared/ui/page-hero';
 import type { AtlasConcept, AtlasLanguage } from '../model/types';
 import {
@@ -16,6 +16,9 @@ import AtlasFilters from './AtlasFilters';
 import ConceptDetail from './ConceptDetail';
 import ConceptIndex from './ConceptIndex';
 import { roomsScene } from './rooms-scene';
+
+// Outside the component: a new array would draw the picture again on every key.
+const ORIGIN: Point = [300, 190];
 
 interface AtlasPageProps {
   entries: AtlasConcept[];
@@ -70,7 +73,7 @@ const AtlasPage = ({ entries, initialSession, language, onSessionChange }: Atlas
         picture={
           <Miniature
             scene={roomsScene}
-            origin={[300, 190]}
+            origin={ORIGIN}
             unit={50}
             viewBox="0 -10 640 590"
             label="Seis cuartos sin techo, cada uno de un color"

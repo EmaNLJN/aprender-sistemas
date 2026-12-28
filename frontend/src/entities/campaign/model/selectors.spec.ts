@@ -53,10 +53,10 @@ describe('worldMapStatus', () => {
 
   it('shows the score of an open world against its own maximum', () => {
     expect(worldMapStatus({ completed: false, unlocked: true, score: 45, maxScore: 180 })).toBe(
-      '45/180 XP · explorar →',
+      '45/180 XP · explorar',
     );
     expect(worldMapStatus({ completed: false, unlocked: true, score: 45, maxScore: 99 })).toBe(
-      '45/99 XP · explorar →',
+      '45/99 XP · explorar',
     );
   });
 

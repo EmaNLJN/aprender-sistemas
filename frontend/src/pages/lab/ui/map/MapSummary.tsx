@@ -32,13 +32,12 @@ const MapSummary = ({ language, total, stats, loadWarning, storageAvailable }: M
     </ul>
     {!storageAvailable && (
       <div className="lab-map-warning">
-        El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de
-        cerrar.
+        El guardado local no está disponible. Exportá tu progreso desde Método antes de cerrar.
       </div>
     )}
     {loadWarning && (
       <div className="lab-map-warning">
-        {`${loadWarning} Exportá tu progreso desde Método y notas para conservar lo que sigue.`}
+        {`${loadWarning} Exportá tu progreso desde Método para conservar lo que sigue.`}
       </div>
     )}
   </>

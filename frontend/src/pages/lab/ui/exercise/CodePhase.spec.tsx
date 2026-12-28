@@ -128,6 +128,28 @@ describe('CodePhase', () => {
     });
   });
 
+  it('brings the review into view when a run ends, and not before', () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const view = renderPhase(true);
+    expect(scrolled).toEqual([]);
+
+    view.rerenderWith({ running: false, record: { draft: 'fn inicio() {}' } });
+
+    expect(scrolled).toEqual([document.getElementById('lab-review')]);
+  });
+
+  it('draws the hints right under the actions, before the review', () => {
+    fakes.records['rust-01'] = { hints: 1 };
+    renderPhase();
+
+    const hint = screen.getByText('Una.');
+    const review = document.getElementById('lab-review')!;
+    expect(hint.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+  });
+
   it('gives the editor its language, its limit and its accessible name', () => {
     renderPhase();
 

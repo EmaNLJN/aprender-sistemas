@@ -145,8 +145,8 @@
   line-height: 1;
 }
 .library-favorite[aria-pressed='true'] {
-  background: var(--paint-sun-top);
-  color: var(--paint-sun-right);
+  background: var(--paint-sun-left);
+  color: var(--color-ink);
 }
 .library-empty {
   margin-top: 16px;

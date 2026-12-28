@@ -7,7 +7,6 @@ const SUMMARY: RouteSummary = {
   language: 'rust',
   done: 1,
   total: 12,
-  percent: 8,
   keptInBrowser: true,
 };
 

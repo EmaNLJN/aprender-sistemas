@@ -82,11 +82,7 @@ function showRust02(store: ReturnType<typeof openTab>) {
     return (
       <>
         <PredictionCard exercise={exercise('rust-02')} record={record} notify={() => undefined} />
-        <HintsPanel
-          exercise={exercise('rust-02')}
-          record={record}
-          onLoadSolution={() => undefined}
-        />
+        <HintsPanel exercise={exercise('rust-02')} record={record} />
       </>
     );
   };

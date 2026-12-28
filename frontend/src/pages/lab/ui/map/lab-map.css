@@ -109,7 +109,7 @@
   background: var(--color-green);
 }
 .lab-map-dot.is-due {
-  background: var(--color-accent);
+  background: var(--paint-brick-right);
 }
 .lab-map-grid {
   display: grid;

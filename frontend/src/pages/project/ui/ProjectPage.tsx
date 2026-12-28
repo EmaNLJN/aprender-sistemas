@@ -1,6 +1,6 @@
 import { useStore } from 'zustand';
 import { routeStore, type GuideLanguage } from '../../../entities/guide';
-import { Miniature } from '../../../shared/ui/miniature';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
 import { PageHero } from '../../../shared/ui/page-hero';
 import { projectProgress } from '../model/project-progress';
 import { BUILDING_SCENES } from './building-scene';
@@ -8,6 +8,9 @@ import { builtLabel } from './built-label';
 import { FLOOR_PAINTS } from './floor-paints';
 import MilestoneFloor from './MilestoneFloor';
 import ProjectExample from './ProjectExample';
+
+// Outside the component: a new array would draw the picture again on every key.
+const ORIGIN: Point = [330, 330];
 
 interface ProjectPageProps {
   language: GuideLanguage;
@@ -32,7 +35,7 @@ const ProjectPage = ({ language }: ProjectPageProps) => {
         picture={
           <Miniature
             scene={BUILDING_SCENES[completedCount]!}
-            origin={[330, 330]}
+            origin={ORIGIN}
             unit={46}
             viewBox="60 -90 560 660"
             label={`Un edificio en obra: ${built}`}

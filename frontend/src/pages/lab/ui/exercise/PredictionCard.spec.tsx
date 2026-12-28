@@ -80,6 +80,14 @@ describe('PredictionCard', () => {
     expect(region).toHaveTextContent('Esa es la idea.Porque sí.');
   });
 
+  it('does not tell which answer was the right one after a wrong choice', () => {
+    fakes.records['rust-02'] = { prediction: 0, predictionCorrect: false };
+    renderCard();
+
+    expect(screen.getByRole('button', { name: 'Uno' })).not.toHaveClass('is-right');
+    expect(screen.getByRole('button', { name: 'Dos' })).not.toHaveClass('is-right');
+  });
+
   it('reports a failing campaign sync once and does not throw', async () => {
     const user = userEvent.setup();
     fakes.campaignSync.mockImplementation(() => {

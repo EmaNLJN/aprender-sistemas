@@ -44,7 +44,7 @@ const LessonDialog = ({
           <span className="route-lesson-label">
             {`${languageName(language)} · una sesión orientativa`}
           </span>
-          <button className="close-dialog" aria-label="Cerrar sesión" onClick={close}>
+          <button className="close-dialog" onClick={close}>
             Cerrar
           </button>
         </div>

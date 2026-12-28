@@ -77,7 +77,7 @@ describe('LabMap', () => {
 
     expect(
       screen.getByText(
-        'El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de cerrar.',
+        'El guardado local no está disponible. Exportá tu progreso desde Método antes de cerrar.',
       ),
     ).toBeInTheDocument();
   });
@@ -89,7 +89,7 @@ describe('LabMap', () => {
 
     expect(
       screen.getByText(
-        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método y notas para conservar lo que sigue.',
+        'Se descartó 1 registro del laboratorio que no se pudo leer. Exportá tu progreso desde Método para conservar lo que sigue.',
       ),
     ).toBeInTheDocument();
   });

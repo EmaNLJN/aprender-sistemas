@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useQueryStates } from 'nuqs';
 import { useStore } from 'zustand';
 import { routeStore, type GuideResource } from '../../../entities/guide';
-import { Miniature } from '../../../shared/ui/miniature';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
 import { PageHero } from '../../../shared/ui/page-hero';
 import { filterResources } from '../model/filter-resources';
 import { focusAfterToggle } from '../model/focus-after-toggle';
@@ -13,6 +13,9 @@ import EmptyLibrary from './EmptyLibrary';
 import LibraryFiltersBar from './LibraryFiltersBar';
 import ResourceRow from './ResourceRow';
 import { shelfScene } from './shelf-scene';
+
+// Outside the component: a new array would draw the picture again on every key.
+const ORIGIN: Point = [250, 210];
 
 interface LibraryPageProps {
   resources: GuideResource[];
@@ -64,7 +67,7 @@ const LibraryPage = ({ resources }: LibraryPageProps) => {
         picture={
           <Miniature
             scene={shelfScene}
-            origin={[250, 210]}
+            origin={ORIGIN}
             unit={52}
             viewBox="0 -10 640 520"
             label="Una fila de libros de colores, y una persona sentada sobre una pila"

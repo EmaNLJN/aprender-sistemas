@@ -72,7 +72,7 @@ export class RoutePage {
   }
 
   lessonClose(): Locator {
-    return this.lesson.getByRole('button', { name: 'Cerrar sesión' });
+    return this.lesson.getByRole('button', { name: 'Cerrar', exact: true });
   }
 
   continueLater(): Locator {

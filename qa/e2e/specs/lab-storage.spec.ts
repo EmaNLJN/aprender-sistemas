@@ -94,7 +94,7 @@ test.describe('with the storage blocked', () => {
     await storage.block();
     await shell.goto(urls.view('laboratorio'));
     await expect(lab.storageWarning()).toContainText(
-      'El guardado local no está disponible. Exportá tu progreso desde Método y notas antes de cerrar.',
+      'El guardado local no está disponible. Exportá tu progreso desde Método antes de cerrar.',
     );
 
     await shell.goto(urls.exercise('rust-01', 'code'));

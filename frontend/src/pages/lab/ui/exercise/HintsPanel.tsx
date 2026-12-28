@@ -5,11 +5,9 @@ import {
   ensureRecord,
   hintPatch,
   labStore,
-  revealSolutionPatch,
   type Exercise,
   type LabRecord,
 } from '../../../../entities/exercise';
-import { preformatted } from '../../lib/browser';
 import { saveLab } from '../../model/mission-engines';
 import { viewOf } from '../../model/record-view';
 
@@ -18,22 +16,11 @@ interface HintsPanelProps {
   record: LabRecord;
   runButton?: ReactNode;
   restoreButton?: ReactNode;
-  onLoadSolution: () => void;
-  // The review of the last run sits between the actions and the hints.
-  children?: ReactNode;
 }
 
-const HintsPanel = ({
-  exercise,
-  record,
-  runButton,
-  restoreButton,
-  onLoadSolution,
-  children,
-}: HintsPanelProps) => {
+const HintsPanel = ({ exercise, record, runButton, restoreButton }: HintsPanelProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const hintButtonRef = useRef<HTMLButtonElement>(null);
-  const solutionRef = useRef<HTMLDetailsElement>(null);
   const { hints } = viewOf(record);
 
   const askHint = () => {
@@ -45,12 +32,6 @@ const HintsPanel = ({
     });
     hintButtonRef.current?.focus({ preventScroll: true });
     panelRef.current?.scrollIntoView({ block: 'nearest' });
-  };
-
-  const revealSolution = () => {
-    if (solutionRef.current?.open) return;
-    Object.assign(ensureRecord(labStore.getProgress(), exercise.id), revealSolutionPatch());
-    saveLab();
   };
 
   return (
@@ -67,7 +48,6 @@ const HintsPanel = ({
         </button>
         {restoreButton}
       </div>
-      {children}
       <div className="exercise-hints" ref={panelRef}>
         <div className="exercise-hints-top">
           <h3>Un empujón, si lo necesitás.</h3>
@@ -80,20 +60,6 @@ const HintsPanel = ({
           </div>
         ))}
       </div>
-      <details className="exercise-fold exercise-solution" id="lab-solution" ref={solutionRef}>
-        <summary onClick={revealSolution}>Ver una solución razonada</summary>
-        <p>
-          Usarla como apoyo es válido. Después cerrala y reconstruí la idea. Este intento quedará
-          identificado como práctica con solución.
-        </p>
-        <pre className="exercise-code" translate="no">
-          {preformatted(exercise.solution)}
-        </pre>
-        <p>{exercise.review.success}</p>
-        <button className="button small secondary" onClick={onLoadSolution}>
-          Cargarla y experimentar
-        </button>
-      </details>
     </>
   );
 };

@@ -9,7 +9,7 @@ import type { MissionContent } from '../model/types';
 import MissionCard from './MissionCard';
 import WorldCheckpoint from './WorldCheckpoint';
 import WorldProgress from './WorldProgress';
-import { nextMission } from './world-status';
+import { nextMission } from './next-mission';
 
 interface OpenWorldProps {
   world: DerivedWorld;

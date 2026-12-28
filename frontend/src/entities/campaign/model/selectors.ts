@@ -48,7 +48,7 @@ export function worldMapStatus(
   world: Pick<DerivedWorld, 'completed' | 'unlocked' | 'score' | 'maxScore'>,
 ): string {
   if (world.completed) return 'Insignia conseguida';
-  if (world.unlocked) return `${world.score}/${world.maxScore} XP · explorar →`;
+  if (world.unlocked) return `${world.score}/${world.maxScore} XP · explorar`;
   return 'Bloqueado · ver requisitos';
 }
 

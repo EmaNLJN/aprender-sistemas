@@ -3,12 +3,12 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 520px;
+  min-height: 380px;
   overflow: hidden;
 }
 .exercise-scene .miniature {
   flex: 1 1 0;
-  min-height: 300px;
+  min-height: 200px;
 }
 .exercise-scene-header {
   display: flex;
@@ -89,6 +89,8 @@
     top: 0;
     height: 100vh;
     height: 100dvh;
+    /* The top bar scrolls away: until then, the last strip of the scene is below the fold. */
+    padding-bottom: var(--spacing-topbar);
   }
 }
 

@@ -2,7 +2,7 @@ import { worldSceneFor, type DerivedWorld } from '../../../entities/campaign';
 import { campaignMissionHref } from '../../../shared/config/url-grammar';
 import { Miniature } from '../../../shared/ui/miniature';
 import { PageHero } from '../../../shared/ui/page-hero';
-import { nextMission } from './world-status';
+import { nextMission } from './next-mission';
 
 interface CampaignHeroProps {
   world: DerivedWorld;

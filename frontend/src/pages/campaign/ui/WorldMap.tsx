@@ -1,4 +1,5 @@
 import {
+  worldMapStatus,
   worldSceneFor,
   worldState,
   worldStateName,
@@ -6,7 +7,6 @@ import {
 } from '../../../entities/campaign';
 import { LEVEL_LABELS } from '../../../shared/config/levels';
 import { Miniature } from '../../../shared/ui/miniature';
-import { worldStatus } from './world-status';
 
 interface WorldMapProps {
   worlds: readonly DerivedWorld[];
@@ -38,7 +38,7 @@ const WorldMap = ({ worlds, selectedId, onChoose }: WorldMapProps) => (
           </span>
           <strong>{world.title}</strong>
           <span className="world-status">{`Mundo ${index + 1} · ${LEVEL_LABELS[world.level]}`}</span>
-          <span className="world-status">{worldStatus(world)}</span>
+          <span className="world-status">{worldMapStatus(world)}</span>
           <progress
             value={world.score}
             max={world.maxScore}

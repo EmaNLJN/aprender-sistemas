@@ -86,12 +86,12 @@
 .language-switch {
   display: flex;
   order: 1;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--radius-control);
   background: #ffffff66;
 }
 .language-switch button {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: var(--radius-control);

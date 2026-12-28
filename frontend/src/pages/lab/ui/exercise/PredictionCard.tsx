@@ -45,7 +45,7 @@ const PredictionCard = ({ exercise, record, notify }: PredictionCardProps) => {
           <button
             key={option}
             className={
-              prediction !== undefined && index === exercise.prediction.answer ? 'is-right' : ''
+              prediction === index && index === exercise.prediction.answer ? 'is-right' : ''
             }
             aria-pressed={prediction === index}
             onClick={() => predict(index)}

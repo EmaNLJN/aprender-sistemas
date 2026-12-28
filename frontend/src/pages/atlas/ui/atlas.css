@@ -153,6 +153,13 @@
   line-height: 1.25;
   text-align: left;
 }
+.atlas-topic-number {
+  flex: none;
+  width: 28px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
 .atlas-topic:hover {
   background: var(--color-sage);
 }
@@ -259,6 +266,10 @@
   font-size: var(--text-label);
   line-height: 1.8;
   tab-size: 4;
+}
+.atlas-code code {
+  font: inherit;
+  font-variant-ligatures: none;
 }
 .atlas-code:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -461,6 +472,11 @@
   }
 }
 @media print {
+  .atlas-example,
+  .atlas-why,
+  .atlas-quiz {
+    break-inside: avoid;
+  }
   .atlas-side,
   .atlas-next,
   .atlas-quiz-options,

@@ -27,6 +27,8 @@ import CustomTestPanel from './CustomTestPanel';
 import ExecutionGuide from './ExecutionGuide';
 import HintsPanel from './HintsPanel';
 import Review from './Review';
+import SolutionPanel from './SolutionPanel';
+import useReviewInView from './useReviewInView';
 
 const DRAFT_LIMIT = 30000;
 const PROGRAM_NOTE =
@@ -72,6 +74,7 @@ const CodePhase = ({
   const customPanelRef = useRef<HTMLDetailsElement>(null);
   const customInputRef = useRef<HTMLTextAreaElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const reviewRef = useReviewInView(runningHere);
   const templates = useSyncExternalStore(harness.subscribe, harness.current);
   const program = buildServerProgram(
     templates,
@@ -195,30 +198,32 @@ const CodePhase = ({
             Restaurar inicio
           </button>
         }
+      />
+      <p className="exercise-note lab-run-disclosure">
+        Al ejecutar, tu código viaja al servidor del taller, que lo compila y lo ejecuta en un
+        entorno aislado. Necesita conexión. El taller agrega la entrada del programa y las pruebas;
+        editá las funciones del ejercicio.
+      </p>
+      <aside className="exercise-review" aria-label="Revisión del ejercicio">
+        <h2>Tu revisor didáctico</h2>
+        <span className="exercise-kicker">Compilador y casos explicados</span>
+        <div id="lab-review" aria-live="polite" ref={reviewRef}>
+          <Review
+            exercise={exercise}
+            record={record}
+            running={runningHere}
+            runner={runner}
+            onVariant={inventVariant}
+            onPhase={onPhase}
+          />
+        </div>
+      </aside>
+      <SolutionPanel
+        exercise={exercise}
         onLoadSolution={() =>
           confirm(LOAD_SOLUTION_COPY, () => replaceDraft(loadSolutionPatch(exercise)))
         }
-      >
-        <p className="exercise-note lab-run-disclosure">
-          Al ejecutar, tu código viaja al servidor del taller, que lo compila y lo ejecuta en un
-          entorno aislado. Necesita conexión. El taller agrega la entrada del programa y las
-          pruebas; editá las funciones del ejercicio.
-        </p>
-        <aside className="exercise-review" aria-label="Revisión del ejercicio">
-          <h2>Tu revisor didáctico</h2>
-          <span className="exercise-kicker">Compilador y casos explicados</span>
-          <div id="lab-review" aria-live="polite">
-            <Review
-              exercise={exercise}
-              record={record}
-              running={runningHere}
-              runner={runner}
-              onVariant={inventVariant}
-              onPhase={onPhase}
-            />
-          </div>
-        </aside>
-      </HintsPanel>
+      />
       <CustomTestPanel
         exercise={exercise}
         value={viewOf(record).customTest}

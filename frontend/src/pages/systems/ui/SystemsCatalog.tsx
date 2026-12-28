@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Miniature } from '../../../shared/ui/miniature';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
 import { PageHero } from '../../../shared/ui/page-hero';
 import { EMPTY_CATALOG_FILTER, FAMILY_LABELS, filterWorkshops } from '../model/catalog-filter';
 import { readCatalogFilter, saveCatalogFilter } from '../model/systems-session';
@@ -15,6 +15,9 @@ import { boxScene } from './box-scene';
 import ExternalTools from './ExternalTools';
 import WorkshopFamilyColumn from './WorkshopFamilyColumn';
 import WorkshopRow from './WorkshopRow';
+
+// Outside the component: a new array would draw the picture again on every key.
+const ORIGIN: Point = [330, 300];
 
 interface SystemsCatalogProps {
   language: SystemsLanguage;
@@ -72,7 +75,7 @@ const SystemsCatalog = ({ language, workshops, returnFocusTo, onOpen }: SystemsC
         picture={
           <Miniature
             scene={boxScene}
-            origin={[330, 300]}
+            origin={ORIGIN}
             unit={52}
             viewBox="60 -110 620 760"
             label="Un edificio sin paredes: abajo la memoria, en el medio los discos y arriba un tablero"

@@ -136,7 +136,6 @@ const TransportReview = ({
   onVariant,
 }: Pick<ReviewProps, 'exercise' | 'onVariant'> & { message: string; cases: CasePanels }) => (
   <>
-    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
     <div className="exercise-box exercise-box-rose">
       <h3>No pude ejecutar esta vez.</h3>
       <p>
@@ -147,6 +146,7 @@ const TransportReview = ({
         seguir con las pistas y volver a ejecutar en un rato.
       </p>
     </div>
+    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
   </>
 );
 
@@ -211,7 +211,6 @@ const FinishedReview = ({
   const sync = currentProgressSync();
   return (
     <>
-      <TestList exercise={exercise} result={result} {...cases} onVariant={onVariant} />
       <div className={`exercise-box exercise-box-${complete ? 'mint' : 'rose'}`}>
         <h3>{heading}</h3>
         <p>{detail}</p>
@@ -233,6 +232,7 @@ const FinishedReview = ({
           </>
         )}
       </div>
+      <TestList exercise={exercise} result={result} {...cases} onVariant={onVariant} />
       <CustomResult result={result} />
       <details
         className="exercise-fold exercise-output"

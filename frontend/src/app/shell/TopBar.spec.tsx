@@ -47,6 +47,7 @@ describe('the top bar', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Atlas' }));
 
     expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton()).toHaveFocus();
   });
 
   it('closes the menu when another view arrives, even if no link of the menu asked for it', () => {

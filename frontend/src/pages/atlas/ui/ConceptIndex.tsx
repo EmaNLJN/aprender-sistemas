@@ -59,7 +59,7 @@ const ConceptIndex = ({
                       aria-controls="atlas-detail"
                       onClick={() => choose(concept.id)}
                     >
-                      <span className="atlas-sr-only">
+                      <span className="atlas-topic-number">
                         {String(concepts.indexOf(concept) + 1).padStart(2, '0')}
                       </span>
                       <span className="atlas-topic-title">{concept.title}</span>

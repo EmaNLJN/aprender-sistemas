@@ -35,9 +35,12 @@
   --radius-card: 26px;
   --container-main: 1440px;
   --spacing-gutter: clamp(20px, 4vw, 56px);
+  --spacing-topbar: 80px;
   --spacing-section: clamp(40px, 5vw, 68px);
   --shadow-dialog: 0 24px 80px #2b255040;
   --shadow-toast: 0 12px 34px #2b255040;
+  /* White around the ink of the outline: one of the two stands out on any sky. */
+  --shadow-focus: 0 0 0 7px var(--color-white);
   --shadow-raised: 0 12px 30px #2b255033;
   --paint-rose-top: #ffe3dc;
   --paint-rose-left: #f7a9a0;
@@ -125,8 +128,9 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 4px;
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
 }
 button {
   color: inherit;
@@ -228,7 +232,7 @@ p {
   text-anchor: middle;
 }
 .miniature-float {
-  animation: miniature-float 7s ease-in-out infinite;
+  animation: miniature-float 4.8s ease-in-out;
 }
 @keyframes miniature-float {
   50% {
@@ -409,6 +413,12 @@ body[data-language='go'] {
 @media print {
   body {
     background: var(--color-white);
+  }
+  .page-hero {
+    background: none;
+  }
+  .page-hero-picture {
+    display: none;
   }
   a {
     color: inherit;

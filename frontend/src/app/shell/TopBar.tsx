@@ -14,6 +14,13 @@ const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
   const open = openOn !== null && openOn.view === view;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
+  function closeAfterLink(): void {
+    if (!open) return;
+    setOpenOn(null);
+    // The link hides with the menu. When it leads to another view, the router moves the focus later.
+    menuButtonRef.current?.focus();
+  }
+
   useEffect(() => {
     if (!open) return undefined;
     function closeWithEscape(event: KeyboardEvent): void {
@@ -41,7 +48,7 @@ const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
         {open ? 'Cerrar' : 'Menú'}
       </button>
       <div className="topbar-menu" id="topbar-menu">
-        <NavigationMenu current={view} onNavigate={() => setOpenOn(null)} />
+        <NavigationMenu current={view} onNavigate={closeAfterLink} />
         <div className="account-entry" id="account-entry" ref={accountEntryRef}></div>
       </div>
       {languageSwitch}

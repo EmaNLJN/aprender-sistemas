@@ -1,12 +1,4 @@
-import {
-  worldMapStatus,
-  type CampaignMission,
-  type DerivedWorld,
-} from '../../../entities/campaign';
-
-export function worldStatus(world: DerivedWorld): string {
-  return worldMapStatus(world).replace(' →', '');
-}
+import type { CampaignMission, DerivedWorld } from '../../../entities/campaign';
 
 // The first mission that is open and still misses its code or its prediction.
 export function nextMission(world: DerivedWorld): CampaignMission | undefined {

@@ -5,7 +5,7 @@
 .route-objective {
   margin-top: 8px;
   font-size: var(--text-body);
-  color: var(--color-muted);
+  color: var(--color-ink);
 }
 .route-timer {
   background: var(--paint-sun-top);
