@@ -8,6 +8,11 @@ interface MissionActionProps {
   mastered: boolean;
 }
 
+function actionLabel(boss: boolean, mastered: boolean): string {
+  if (mastered) return 'Volver a experimentar';
+  return boss ? 'Enfrentar el desafío final' : 'Abrir misión';
+}
+
 const MissionAction = ({ world, mission, boss, mastered }: MissionActionProps) => {
   if (!mission.allowed)
     return (
@@ -25,7 +30,7 @@ const MissionAction = ({ world, mission, boss, mastered }: MissionActionProps) =
       className={`button small ${boss ? '' : 'secondary'}`}
       href={campaignMissionHref(world.id, mission.id)}
     >
-      {`${mastered ? 'Volver a experimentar' : boss ? 'Enfrentar el desafío final' : 'Abrir misión'} ↗`}
+      {actionLabel(boss, mastered)}
     </a>
   );
 };

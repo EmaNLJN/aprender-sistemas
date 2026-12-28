@@ -50,7 +50,7 @@ describe('CampaignPage constants', () => {
     expect(screen.getAllByText('0/11 XP')).toHaveLength(6);
     expect(screen.getAllByText('○ Pruebas · 7')).toHaveLength(6);
     expect(screen.getAllByText('○ Predicción · 4')).toHaveLength(6);
-    expect(screen.getByText('0/99 XP · explorar →')).toBeInTheDocument();
+    expect(screen.getByText('0/99 XP · explorar')).toBeInTheDocument();
     expect(container.querySelector('.world-score')).toHaveTextContent('0/ 99 XP');
     for (const bar of screen.getAllByRole('progressbar', { name: /^Experiencia en / }))
       expect(bar).toHaveAttribute('max', '99');
@@ -66,7 +66,8 @@ describe('CampaignPage constants', () => {
     ).toBeInTheDocument();
 
     const clone = container.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll('li').forEach((item) => item.remove());
+    // The geometry of the drawings is made of numbers that are not XP.
+    clone.querySelectorAll('li, svg').forEach((item) => item.remove());
     expect(clone.textContent).not.toMatch(HARD_CODED_NUMBER);
     for (const element of clone.querySelectorAll('*'))
       for (const attribute of element.attributes)

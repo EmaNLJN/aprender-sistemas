@@ -69,6 +69,11 @@ function renderPage(store: RouteStore, options: PageOptions = {}) {
   );
 }
 
+// The sentence of the hero that says where the student is.
+function heroStep(): HTMLElement {
+  return document.querySelector<HTMLElement>('.route-step')!;
+}
+
 function moduleTitled(title: string): HTMLDetailsElement {
   const module = screen.getByText(title, { selector: 'strong' }).closest('details');
   if (!module) throw new Error(`missing module ${title}`);
@@ -98,18 +103,29 @@ afterEach(() => {
 });
 
 describe('the steps', () => {
-  it('shows the next step, the counters and only the first module open', () => {
+  it('shows the next step, the counters, the staircase and the four modules open', () => {
     renderPage(openStore(recordingStorage()));
     const card = screen.getByRole('region', { name: 'Sesión de hoy' });
-    expect(within(card).getByText('TU PRÓXIMO PASO · 01 / 12')).toBeInTheDocument();
+    expect(heroStep()).toHaveTextContent(
+      'Vas por el escalón 1 de 12: Tu primer cambio comprobable.',
+    );
     expect(
-      within(card).getByRole('heading', { name: 'Tu primer cambio comprobable' }),
+      within(card).getByRole('img', { name: /La persona está en el escalón 1\.$/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText('0 DE 12 COMPLETADOS')).toBeInTheDocument();
-    expect(screen.getByText('4 etapas')).toBeInTheDocument();
-    expect(screen.getByText('12 sesiones a tu ritmo')).toBeInTheDocument();
+    expect(screen.getByText('0 de 12 completados')).toBeInTheDocument();
+    expect(screen.getByText(/4 etapas, 12 sesiones a tu ritmo/)).toBeInTheDocument();
     expect(moduleTitled('Ganá confianza con el compilador').open).toBe(true);
-    expect(moduleTitled('Construí tu almacén clave-valor').open).toBe(false);
+    expect(moduleTitled('Construí tu almacén clave-valor').open).toBe(true);
+  });
+
+  it('with every step done the person stands at the door of the tower', () => {
+    const steps = guide.tracks.rust.modules.flatMap((module) => module.steps);
+    renderPage(
+      openStore(recordingStorage(savedRoute({ completed: steps.map((item) => item.id) }))),
+    );
+
+    expect(screen.getByRole('img', { name: /en la puerta de la torre\.$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Continuar mi proyecto' })).toBeInTheDocument();
   });
 
   it('checks a step with one write, moves the card and keeps the focus on the checkbox', async () => {
@@ -127,8 +143,8 @@ describe('the steps', () => {
     expect(store.changes.getState().revision).toBe(1);
     expect(checkbox).toBeChecked();
     expect(checkbox).toHaveFocus();
-    expect(screen.getByText('TU PRÓXIMO PASO · 02 / 12')).toBeInTheDocument();
-    expect(screen.getByText('1 DE 12 COMPLETADOS')).toBeInTheDocument();
+    expect(heroStep()).toHaveTextContent('Vas por el escalón 2 de 12:');
+    expect(screen.getByText('1 de 12 completados')).toBeInTheDocument();
   });
 
   it('keeps an unchecked step when the store is opened again', async () => {
@@ -153,7 +169,7 @@ describe('the steps', () => {
     const first = moduleTitled('Ganá confianza con el compilador');
     const second = moduleTitled('Construí tu almacén clave-valor');
     first.open = false;
-    second.open = true;
+    second.open = false;
 
     await user.click(
       screen.getByRole('checkbox', {
@@ -161,9 +177,9 @@ describe('the steps', () => {
       }),
     );
 
-    expect(screen.getByText('1 DE 12 COMPLETADOS')).toBeInTheDocument();
+    expect(screen.getByText('1 de 12 completados')).toBeInTheDocument();
     expect(first.open).toBe(false);
-    expect(second.open).toBe(true);
+    expect(second.open).toBe(false);
   });
 
   it('keeps the module open when its last pending step is checked', async () => {
@@ -181,7 +197,7 @@ describe('the steps', () => {
     );
 
     expect(moduleTitled('Ganá confianza con el compilador').open).toBe(true);
-    expect(moduleTitled('Construí tu almacén clave-valor').open).toBe(false);
+    expect(moduleTitled('Construí tu almacén clave-valor').open).toBe(true);
   });
 
   it('shows what another consumer saved and what a reset leaves', () => {
@@ -192,12 +208,12 @@ describe('the steps', () => {
       store.getProgress().completed.push('rust-first-session');
       store.save();
     });
-    expect(screen.getByText('1 DE 12 COMPLETADOS')).toBeInTheDocument();
+    expect(screen.getByText('1 de 12 completados')).toBeInTheDocument();
 
     act(() => {
       store.reset();
     });
-    expect(screen.getByText('0 DE 12 COMPLETADOS')).toBeInTheDocument();
+    expect(screen.getByText('0 de 12 completados')).toBeInTheDocument();
   });
 
   it('shows the text of the guide as text, never as markup', () => {
@@ -223,7 +239,7 @@ describe('the lesson', () => {
     await user.click(screen.getByRole('button', { name: 'Empezar esta sesión' }));
     const dialog = screen.getByRole('dialog', { name: 'Tu primer cambio comprobable' });
     expect(dialog.parentElement).toBe(document.body);
-    expect(within(dialog).getByText('RUST · UNA SESIÓN ORIENTATIVA')).toBeInTheDocument();
+    expect(within(dialog).getByText('Rust · una sesión orientativa')).toBeInTheDocument();
     // Mounted before the answer: a live region that appears already written may not be announced.
     const feedback = within(dialog).getByRole('status');
     expect(feedback).toHaveAttribute('id', 'quiz-feedback');
@@ -266,7 +282,7 @@ describe('the lesson', () => {
         name: 'Marcar como completado: Tu primer cambio comprobable',
       }),
     ).toBeChecked();
-    expect(screen.getByText('TU PRÓXIMO PASO · 02 / 12')).toBeInTheDocument();
+    expect(heroStep()).toHaveTextContent('Vas por el escalón 2 de 12:');
     expect(start).toHaveFocus();
   });
 

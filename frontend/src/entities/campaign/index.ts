@@ -45,3 +45,4 @@ export type {
   MissionTypeLabel,
   WorldState,
 } from './model/selectors';
+export { worldSceneFor, type WorldScene } from './ui/world-scenes';

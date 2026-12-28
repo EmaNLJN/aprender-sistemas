@@ -8,26 +8,20 @@ interface LockedWorldProps {
 
 const LockedWorld = ({ world, previous, onChoose }: LockedWorldProps) => (
   <div className="quest-lock">
-    <span className="lock-symbol" aria-hidden="true">
-      ◇
-    </span>
-    <div>
-      <h3>Esta región tiene un requisito.</h3>
-      <p>
-        Podés conocer su tema ahora. Sus misiones se habilitan cuando completes los mundos
-        anteriores.
-      </p>
-      <ul>
-        {world.reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
-        ))}
-      </ul>
-      {previous ? (
-        <button className="button" onClick={() => onChoose(previous.id)}>
-          {`Volver a ${previous.title} →`}
-        </button>
-      ) : null}
-    </div>
+    <h3>Esta región tiene un requisito.</h3>
+    <p>
+      Podés conocer su tema ahora. Sus misiones se habilitan cuando completes los mundos anteriores.
+    </p>
+    <ul>
+      {world.reasons.map((reason) => (
+        <li key={reason}>{reason}</li>
+      ))}
+    </ul>
+    {previous ? (
+      <button className="button" onClick={() => onChoose(previous.id)}>
+        {`Volver a ${previous.title}`}
+      </button>
+    ) : null}
   </div>
 );
 

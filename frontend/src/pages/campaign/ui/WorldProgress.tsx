@@ -1,6 +1,7 @@
 import type { DerivedWorld } from '../../../entities/campaign';
 import { campaignMissionHref } from '../../../shared/config/url-grammar';
 import type { MissionContent } from '../model/types';
+import { nextMission } from './world-status';
 
 interface WorldProgressProps {
   world: DerivedWorld;
@@ -13,30 +14,27 @@ const WorldProgress = ({ world, nextWorld, missions, onChooseWorld }: WorldProgr
   if (world.completed)
     return (
       <div className="quest-unlocked" role="status">
-        <span aria-hidden="true">✳</span>
         <div>
           <strong>{`Insignia conseguida: ${world.badge}`}</strong>
           <p>Podés completar los puntos que faltan o seguir al siguiente mundo.</p>
         </div>
         {nextWorld ? (
           <button className="button secondary" onClick={() => onChooseWorld(nextWorld.id)}>
-            Siguiente mundo →
+            Siguiente mundo
           </button>
         ) : (
           <a className="button secondary" href="#proyecto">
-            Llevarlo a mi proyecto ↗
+            Llevarlo a mi proyecto
           </a>
         )}
       </div>
     );
-  const next = world.missions.find(
-    (mission) => mission.allowed && (!mission.code || !mission.prediction),
-  );
+  const next = nextMission(world);
   if (!next) return null;
   return (
     <div className="quest-next">
       <div>
-        <span className="small-label">TU SIGUIENTE MOVIMIENTO</span>
+        <span className="quest-next-label">Tu siguiente movimiento</span>
         <strong>{missions.get(next.id)!.title}</strong>
         <small>
           {next.code
@@ -45,7 +43,7 @@ const WorldProgress = ({ world, nextWorld, missions, onChooseWorld }: WorldProgr
         </small>
       </div>
       <a className="button" href={campaignMissionHref(world.id, next.id)}>
-        {`${next.code ? 'Resolver predicción' : 'Entrar al IDE'} ↗`}
+        {next.code ? 'Resolver predicción' : 'Entrar al IDE'}
       </a>
     </div>
   );

@@ -44,12 +44,12 @@ beforeAll(() => {
 describe('LessonDialog', () => {
   it('KNOWN DEFECT labels the lesson with the active language, not with the language of the step (spec F9, FR-033)', () => {
     renderLesson({ language: 'rust' });
-    expect(screen.getByText('RUST · UNA SESIÓN ORIENTATIVA')).toBeInTheDocument();
+    expect(screen.getByText('Rust · una sesión orientativa')).toBeInTheDocument();
   });
 
   it('leaves out a resource that is no longer in the guide', () => {
     renderLesson({ step: { ...step('go-first-session'), resourceIds: ['gone', 'go-tour'] } });
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['A Tour of Go ↗']);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['A Tour of Go']);
   });
 
   it('opens the resources in another tab without the opener', () => {
