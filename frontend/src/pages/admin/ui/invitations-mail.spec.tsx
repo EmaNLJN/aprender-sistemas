@@ -1,0 +1,203 @@
+import { screen, within } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { adminInvitationBodyFactory, pageBody } from '../model/admin.factory';
+import InvitationsSection from './InvitationsSection';
+import { OLGA, pathsOf, renderAdmin, signInWithMail, stubDialogs } from './render-admin';
+
+const NOT_SENT = adminInvitationBodyFactory.build({
+  id: 8,
+  email: 'beto@x.com',
+  delivery: 'email',
+  sendFailedAt: '2026-10-06T12:00:00.000Z',
+});
+const ON_ITS_WAY = adminInvitationBodyFactory.build({
+  id: 9,
+  email: 'carla@x.com',
+  delivery: 'email',
+});
+const BY_LINK = adminInvitationBodyFactory.build({ id: 10, email: 'dani@x.com' });
+const EXPIRES_AT = '2026-10-12T12:00:00.000Z';
+const MAIL_UNAVAILABLE = {
+  status: 503,
+  headers: { 'Retry-After': '3600' },
+  json: { message: 'El taller no puede mandar correos por ahora.', code: 'mail_unavailable' },
+};
+
+function inviteForm() {
+  return within(screen.getByRole('form', { name: 'Invitar' }));
+}
+
+function renderSection(replies: Parameters<typeof renderAdmin>[1]) {
+  return renderAdmin(<InvitationsSection ownId={OLGA.id} />, replies);
+}
+
+beforeAll(stubDialogs);
+beforeEach(() => signInWithMail());
+
+describe('inviting with mail', () => {
+  it('offers the delivery, by mail first, and drops the texts of the workshop without mail', async () => {
+    renderSection([{ status: 200, json: pageBody([]) }]);
+    expect(inviteForm().getByLabelText('Entrega')).toHaveValue('email');
+    expect(
+      screen.queryByText(
+        'El taller todavía no manda correos: copiá cada enlace y entregáselo a su persona.',
+      ),
+    ).toBeNull();
+    expect(screen.queryByText(/taller:password-reset-link/)).toBeNull();
+  });
+
+  it('invites by mail and says that each invitation goes by mail, without links', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([]) },
+      {
+        status: 200,
+        json: {
+          data: [
+            { email: 'beto@x.com', result: 'created', expiresAt: EXPIRES_AT },
+            { email: 'ana@x.com', result: 'rate_limited' },
+          ],
+        },
+      },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.type(screen.getByLabelText('Emails'), 'beto@x.com ana@x.com');
+    await user.click(screen.getByRole('button', { name: 'Crear las invitaciones' }));
+    expect(calls[1]?.body).toEqual({
+      emails: ['beto@x.com', 'ana@x.com'],
+      role: 'student',
+      delivery: 'email',
+    });
+    const result = screen.getByRole('dialog', { name: 'Resultado' });
+    expect(result).toHaveTextContent(
+      'beto@x.com · Invitación creada. Le llega por correo. Vence el',
+    );
+    expect(result).toHaveTextContent(
+      'ana@x.com · No salió: llegaste al tope de 300 correos en 24 horas. Probá más tarde o usá un enlace.',
+    );
+    expect(within(result).queryByRole('textbox')).toBeNull();
+    expect(result).not.toHaveTextContent('Copiá los enlaces ahora');
+  });
+
+  it('invites by link when asked to', async () => {
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([]) },
+      { status: 200, json: { data: [] } },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.type(screen.getByLabelText('Emails'), 'beto@x.com');
+    await user.selectOptions(inviteForm().getByLabelText('Entrega'), 'link');
+    await user.click(screen.getByRole('button', { name: 'Crear las invitaciones' }));
+    expect(calls[1]?.body).toMatchObject({ delivery: 'link' });
+  });
+
+  it('shows the 503 with the way of the link, keeps the emails and creates nothing', async () => {
+    const { user } = renderSection([{ status: 200, json: pageBody([]) }, MAIL_UNAVAILABLE]);
+    await user.type(screen.getByLabelText('Emails'), 'beto@x.com');
+    await user.click(screen.getByRole('button', { name: 'Crear las invitaciones' }));
+    const alert = await inviteForm().findByRole('alert');
+    expect(alert).toHaveTextContent('El taller no puede mandar correos por ahora.');
+    expect(alert).toHaveTextContent('Usá un enlace para copiar.');
+    expect(screen.queryByRole('dialog', { name: 'Resultado' })).toBeNull();
+    expect(screen.getByLabelText('Emails')).toHaveValue('beto@x.com');
+    expect(screen.getByRole('button', { name: 'Crear las invitaciones' })).toBeEnabled();
+  });
+});
+
+describe('the list with mail', () => {
+  it('says whether each mail went out and offers to resend by mail or to turn into a link', async () => {
+    renderSection([{ status: 200, json: pageBody([NOT_SENT, ON_ITS_WAY, BY_LINK]) }]);
+    const table = await screen.findByRole('table', { name: 'Invitaciones' });
+    const beto = within(table).getByRole('row', { name: /beto@x\.com/ });
+    expect(beto).toHaveTextContent('No salió: reenviala o pasala a enlace.');
+    expect(
+      within(beto)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([
+      'Reenviar por correo la invitación de beto@x.com',
+      'Pasar a enlace la invitación de beto@x.com',
+      'Revocar la invitación de beto@x.com',
+    ]);
+    expect(within(table).getByRole('row', { name: /carla@x\.com/ })).toHaveTextContent(
+      'Por correo, en camino. Si no sale en 24 horas, lo vas a ver acá.',
+    );
+    expect(within(table).getByRole('row', { name: /dani@x\.com/ })).not.toHaveTextContent(
+      'Por correo',
+    );
+  });
+
+  it('resends by mail, announces it and asks for the list again', async () => {
+    const data = {
+      id: 8,
+      email: 'beto@x.com',
+      role: 'student',
+      delivery: 'email',
+      expiresAt: EXPIRES_AT,
+    };
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([NOT_SENT]) },
+      { status: 200, json: { data } },
+      { status: 200, json: pageBody([NOT_SENT]) },
+    ]);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Reenviar por correo la invitación de beto@x.com',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Reenviar por correo' }));
+    expect(calls[1]).toMatchObject({
+      path: '/api/admin/invitations/8/resend',
+      body: { delivery: 'email' },
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Reenviamos la invitación de beto@x.com. Le llega por correo.',
+    );
+    await vi.waitFor(() => expect(pathsOf(calls)[2]).toMatch(/^GET \/api\/admin\/invitations\?/));
+  });
+
+  it('turns an invitation into a link and shows the link once', async () => {
+    const data = {
+      id: 8,
+      email: 'beto@x.com',
+      role: 'student',
+      delivery: 'link',
+      expiresAt: EXPIRES_AT,
+      url: 'http://localhost:8080/#invitacion=b',
+    };
+    const { user, calls } = renderSection([
+      { status: 200, json: pageBody([NOT_SENT]) },
+      { status: 200, json: { data } },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.click(
+      await screen.findByRole('button', { name: 'Pasar a enlace la invitación de beto@x.com' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Pasar a enlace' }));
+    expect(calls[1]?.body).toEqual({ delivery: 'link' });
+    expect(screen.getByRole('textbox', { name: 'Enlace de beto@x.com' })).toHaveValue(data.url);
+  });
+
+  it('keeps the confirmation waiting when the cap stops a resend by mail, and says nothing went out', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([NOT_SENT]) },
+      {
+        status: 429,
+        headers: { 'Retry-After': '3600' },
+        json: {
+          message: 'Demasiados intentos. Esperá un momento antes de volver a probar.',
+          code: 'too_many_requests',
+        },
+      },
+    ]);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Reenviar por correo la invitación de beto@x.com',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Reenviar por correo' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Podés volver a intentar en 1 hora.');
+    expect(screen.getByRole('button', { name: 'Reenviar por correo' })).toBeDisabled();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});

@@ -21,6 +21,7 @@ import type {
   ListPage,
   UserChange,
   UserQuery,
+  MailedInvitation,
 } from '../model/types';
 
 const PER_PAGE = 25;
@@ -137,3 +138,19 @@ export async function revokeInvitation(
   const result = await client.send('DELETE', path, undefined, { asUser: adminId });
   return decodeChange(result, accepted);
 }
+
+export const resendByEmail: (
+  client: ApiClient,
+  adminId: number,
+  invitationId: number,
+) => Promise<AdminOutcome<MailedInvitation>> = () => {
+  throw new Error('not implemented');
+};
+
+export const sendPasswordReset: (
+  client: ApiClient,
+  adminId: number,
+  userId: number,
+) => Promise<AdminOutcome<true>> = () => {
+  throw new Error('not implemented');
+};

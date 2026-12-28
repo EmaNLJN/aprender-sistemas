@@ -8,6 +8,7 @@ import type {
   InviteResult,
   IssuedLink,
   ListPage,
+  MailedInvitation,
 } from './types';
 
 const ROLES = ['admin', 'student'] as const;
@@ -95,3 +96,7 @@ export function parseDeletion(body: unknown): Deletion | null {
   const { status } = body.data;
   return oneOf(STATUSES, status) ? { status, message: body.message } : null;
 }
+
+export const parseMailedInvitation: (value: unknown) => MailedInvitation | null = () => {
+  throw new Error('not implemented');
+};

@@ -55,10 +55,18 @@ export class AdminPage {
     await this.button(name).click();
   }
 
-  async invite(emails: readonly string[], role: 'Alumno' | 'Admin' = 'Alumno'): Promise<void> {
+  async invite(
+    emails: readonly string[],
+    role: 'Alumno' | 'Admin' = 'Alumno',
+    delivery?: 'Por correo' | 'Enlace para copiar',
+  ): Promise<void> {
     await this.openSection('Invitaciones');
     await this.inviteForm().getByLabel('Emails', { exact: true }).fill(emails.join('\n'));
     await this.inviteForm().getByLabel('Rol', { exact: true }).selectOption({ label: role });
+    if (delivery !== undefined)
+      await this.inviteForm()
+        .getByLabel('Entrega', { exact: true })
+        .selectOption({ label: delivery });
     await this.inviteForm().getByRole('button', { name: 'Crear las invitaciones' }).click();
   }
 

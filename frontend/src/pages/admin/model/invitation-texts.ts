@@ -21,3 +21,9 @@ export function invitationTexts(action: 'resend' | 'revoke', email: string): Inv
     pending: 'Revocando…',
   };
 }
+
+export type InvitationAction = 'resend' | 'resend-by-email' | 'to-link' | 'revoke';
+
+export const invitationActionsFor: (mailAvailable: boolean) => readonly InvitationAction[] = () => {
+  throw new Error('not implemented');
+};

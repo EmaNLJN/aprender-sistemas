@@ -3,9 +3,11 @@ import type { ApiFailure } from '../../../shared/api/http';
 
 export type AdminSection = 'accounts' | 'invitations';
 export type AccountStatus = 'active' | 'disabled' | 'deleting';
-export type InviteResult = 'created' | 'renewed' | 'user_exists' | 'invitation_pending';
+export type InviteResult =
+  'created' | 'renewed' | 'user_exists' | 'invitation_pending' | 'rate_limited';
 export type EntryResult = InviteResult | 'resent';
 export type InvitationState = 'pending' | 'expired';
+export type Delivery = 'link' | 'email';
 
 export interface AdminUser {
   readonly id: number;
@@ -21,8 +23,11 @@ export interface AdminInvitation {
   readonly id: number;
   readonly email: string;
   readonly role: AccountRole;
+  readonly delivery: Delivery;
   readonly expiresAt: string;
   readonly expired: boolean;
+  readonly sentAt: string | null;
+  readonly sendFailedAt: string | null;
   readonly invitedBy: string | null;
   readonly createdAt: string;
 }
@@ -44,10 +49,16 @@ export interface IssuedLink {
   readonly expiresAt: string;
 }
 
+export interface MailedInvitation {
+  readonly email: string;
+  readonly expiresAt: string;
+}
+
 export interface InviteEntry {
   readonly email: string;
   readonly result: EntryResult;
   readonly link: IssuedLink | null;
+  readonly mailed?: MailedInvitation;
 }
 
 export interface Deletion {
