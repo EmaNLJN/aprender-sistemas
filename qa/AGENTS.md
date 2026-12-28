@@ -15,7 +15,8 @@ nuevas del front (Vitest y Playwright, ADR 0008) viven aparte: ver «Pruebas del
   sintaxis TypeScript borrable; `tsconfig.qa.json` los tipa en `npm run typecheck`.
 - `qa/run-checks.ts` es la lista única de la suite que ejecuta `npm test`. Separa los checks web de
   los de operación (`audit-summary-check`, `compose-runs-check`, `compose-mail-check`,
-  `curriculum-audit-check`, `init-env-check`, `apply-grants-check` y `go-warm-cache-check`), que leen
+  `curriculum-audit-check`, `init-env-check`, `apply-grants-check`, `go-warm-cache-check` y
+  `hold-connections-check`), que leen
   `backend/` o `docker/`, revisan archivos de operación o necesitan la CLI de `openssl` o de `git`. `npm test` corre los dos grupos; la imagen web (`frontend/Dockerfile`) construye sin
   `backend/` en su contexto, así que corre sólo los web, con `QA_CHECKS=web`. Un check nuevo que lea
   algo fuera del contexto de esa imagen, o use una CLI que `node:24-alpine` no trae, va al grupo de operación.
@@ -97,6 +98,7 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | HTML, estilos o scripts que la política del navegador puede bloquear (C4) | `node qa/csp-guard-check.ts` (corre en `npm test`) y el recorrido en Chromium contra un stack: `STACK_BASE_URL=<url> npx playwright test --config qa/e2e/stack.config.ts` |
 | Permisos de MySQL o una tabla nueva (C4) | `qa/fixtures/mysql-roles.json` y `docker/mysql/db-grants.sql` en el mismo cambio; `node qa/apply-grants-check.ts` y, con el stack levantado, `npm run api:grants:check` |
 | `docker/public.sh` o `docker/compose.public.yaml` (C4) | `node qa/public-script-check.ts` (con `docker`, `openssl` y `curl` falsos; corre en `npm test`), `sh backend/api/scripts/compose-check.sh` (necesita `jq`) y `npm run public:check` |
+| `qa/lib/hold-connections.ts`, las conexiones que `public:check` deja abiertas (C4) | `node qa/hold-connections-check.ts` (necesita `openssl`; corre en `npm test`) y `npm run public:check` |
 | Certificado automático (C4) | `npm run public:acme-check` (contra Pebble; unos 11 minutos) |
 | Respaldo o restauración (C4) | `npm run public:backup-check` (contra un S3 local; unos 5 minutos) |
 | Correo en Compose y usuarios de MySQL (C3c) | `node qa/compose-mail-check.ts` (redes, credenciales, endurecimiento y cadena de plazos de `worker-mail`, y Mailpit) y `node qa/apply-grants-check.ts` (`apply-grants.sh` con un `mysql` falso); corren en `npm test`. Con el stack levantado, `sh backend/api/scripts/check-mail.sh` |

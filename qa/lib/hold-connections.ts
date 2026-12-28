@@ -12,7 +12,7 @@ const MISSING_BYTES = 1_000;
 // The api zone takes a burst of 800 and 50 requests per second: stay under both.
 const AT_ONCE = 300;
 const PER_SECOND = 40;
-const KEEP_ALIVE_MS = 5_000;
+const KEEP_ALIVE_MS = Number(process.env.HOLD_KEEP_ALIVE_MS ?? 5_000);
 
 const sockets: TLSSocket[] = [];
 let rejected = 0;
@@ -27,12 +27,13 @@ function open(): Promise<void> {
             `Content-Type: application/json\r\nContent-Length: ${body.length + MISSING_BYTES}\r\n\r\n`,
         );
         socket.write(body, () => resolve());
+        // Not before: a keep-alive byte ahead of the request line makes Nginx answer 400.
+        sockets.push(socket);
       },
     );
     // Any answer while the body is still incomplete is a rejection.
     socket.once('data', () => (rejected += 1));
     socket.on('error', reject);
-    sockets.push(socket);
   });
 }
 

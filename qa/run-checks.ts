@@ -51,6 +51,7 @@ const operationChecks = [
   'apply-grants-check.ts',
   'compose-mail-check.ts',
   'go-warm-cache-check.ts',
+  'hold-connections-check.ts',
 ];
 
 const checks = process.env.QA_CHECKS === 'web' ? webChecks : [...webChecks, ...operationChecks];
