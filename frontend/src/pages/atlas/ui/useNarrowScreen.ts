@@ -10,6 +10,9 @@ function subscribe(onChange: () => void): () => void {
 
 const isNarrow = (): boolean => window.matchMedia?.(NARROW_SCREEN).matches ?? false;
 
-const useNarrowScreen = (): boolean => useSyncExternalStore(subscribe, isNarrow);
+// Without a window the index is drawn open: qa/atlas-check.ts reads the page that way.
+const withoutWindow = (): boolean => false;
+
+const useNarrowScreen = (): boolean => useSyncExternalStore(subscribe, isNarrow, withoutWindow);
 
 export default useNarrowScreen;
