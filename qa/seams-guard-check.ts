@@ -363,6 +363,31 @@ test('R4: page entries that import a selector from the slice index are reported'
   assert.deepEqual(rulesOf(violations), ['R4']);
 });
 
+test('R7: the start may only name the administration where it is downloaded, and its sheet', () => {
+  assert.deepEqual(
+    findViolations({
+      'frontend/src/app/main.tsx': `import '../pages/admin/ui/admin.css';`,
+      'frontend/src/app/account/use-admin-code.ts': `
+        export type AdminCode = typeof import('../../pages/admin');
+        const load = () => import('../../pages/admin');`,
+      'frontend/src/app/account/AdminRoute.tsx': `import type { AdminSection } from '../../pages/admin';`,
+      'frontend/src/pages/admin/index.ts': `export { default as AdminPage } from './ui/AdminPage';`,
+    }),
+    [],
+  );
+});
+
+test('R7: any other way to reach the administration would bring it back to the start', () => {
+  const violations = findViolations({
+    'frontend/src/app/account/AdminRoute.tsx': `import { AdminPage } from '../../pages/admin';`,
+    'frontend/src/app/routes/page-entries.tsx': `import SeriesChart from '../../pages/admin/ui/SeriesChart';`,
+    'frontend/src/app/shell/charts.ts': `export { plotBars } from '../../pages/admin/model/bar-chart';`,
+    'frontend/src/app/root/AppRoot.tsx': `const early = () => import('../../pages/admin');`,
+    'frontend/src/pages/route/ui/RoutePage.tsx': `import { formatCount } from '../../admin/model/usage-format';`,
+  });
+  assert.deepEqual(rulesOf(violations), ['R7', 'R7', 'R7', 'R7', 'R7']);
+});
+
 function productionSources(): Record<string, string> {
   const sources: Record<string, string> = {};
   const frontend = path.join(repoRoot, 'frontend');
