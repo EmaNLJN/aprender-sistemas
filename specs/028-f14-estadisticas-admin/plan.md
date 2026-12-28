@@ -25,6 +25,15 @@
 > - **El código no corrió.** Este plan se escribió sin ejecutar nada: las firmas salen del plan enmendado de F12a (`plan/amend-a3-f8-f12a`, `02b5a957`), del código de F11a (`impl-f11a`, `a7b3c71d`) y del contrato de C5 (`spec/c5-estadisticas`, `933d9e06`). T001 compara las reales. Si una firma difiere, usá la de la base y avisá al coordinador.
 > - **Sin comentarios en el código,** salvo la licencia de uPlot en `lib/plot.ts`.
 
+> **Enmienda del 2026-12-28.** El usuario cambió su respuesta a Q2: los gráficos son barras propias en SVG, sin uPlot (spec, «Clarifications»). De este plan ya no valen:
+>
+> - T002, el permiso y la licencia de uPlot, y su aserción en `qa/build-check.ts`;
+> - `lib/bar-plot-options.ts`, `lib/plot.ts`, sus specs, `matchMedia` en `frontend/src/vitest.setup.ts` y los globals de `qa/lib/boot-harness.ts` (T007 y T008). En su lugar, `model/bar-chart.ts` calcula la geometría y `ui/SeriesChart.tsx` la dibuja ([contrato](./contracts/usage-section.md));
+> - los tokens de color del taller para los resultados;
+> - el subpresupuesto de +80 000: rige el tope de `qa/build-check.ts`.
+>
+> Lo que se hizo distinto por lo que entró después del plan está en [research.md](./research.md), «Línea base de la implementación».
+
 ## Summary
 
 F14a trae la mitad de F14 que no muestra datos de una cuenta: el resumen del taller, los ejercicios con su detalle, la cola y las ejecuciones. El enfoque:

@@ -29,7 +29,7 @@ export { ContentTitlesProvider } from './ui/content-titles-context';
 export type { ContentTitles, TitleSource } from './model/content-titles';
 ```
 
-**Quién monta `ContentTitlesProvider`.** El único lugar de `app/` que dibuja `<AdminPage`: hoy `app/account/AdminDialog.tsx` (F12a) y, con F10b, `app/routes/page-entries.tsx`. Lo envuelve con `source={getContent}`, y los títulos se arman la primera vez que una vista pide uno (`lazyTitles`): un contenedor que nunca abre la sección no lee el contenido. `pages/admin` nunca importa `app/content` (`seams-guard`, R5).
+**Quién monta `ContentTitlesProvider`.** El único lugar de `app/` que dibuja `<AdminPage`: `app/account/AdminRoute.tsx` (F10b). Lo envuelve con `source={getContent}`, y los títulos se arman la primera vez que una vista pide uno (`lazyTitles`): un contenedor que nunca abre la sección no lee el contenido. `pages/admin` nunca importa `app/content` (`seams-guard`, R5).
 
 ## `pages/admin/model`: las formas de C5 (F14a)
 
@@ -200,17 +200,14 @@ export function buildContentTitles(source: TitleSource): ContentTitles;
 export function lazyTitles(source: () => TitleSource): () => ContentTitles; // arma los mapas una vez, al primer pedido
 
 // model/bar-chart.ts
-export type ColorToken = 'green' | 'accent' | 'accent-dark' | 'muted' | 'ink' | 'line';
-export interface BarSeries { readonly label: string; readonly token: ColorToken; readonly values: readonly number[] }
-export interface BarChart { readonly title: string; readonly labels: readonly string[]; readonly series: readonly BarSeries[]; readonly stacked: boolean }
-export const CHART_HEIGHT = 220;
-export const MIN_SLOT_PX = 6;
-export const Y_AXIS_PX = 60;
-export function stackSeries(values: readonly (readonly number[])[]): number[][];
-export function chartWidth(containerWidth: number, bars: number): number;
+export type BarTone = 'passed' | 'failed' | 'compile' | 'runtime' | 'timeout' | 'neutral'; // la clase usage-tone-{tono}
+export interface BarSeries { readonly label: string; readonly tone: BarTone; readonly values: readonly number[] }
+export interface BarChart { readonly title: string; readonly labels: readonly string[]; readonly series: readonly BarSeries[] }
+export interface BarPlot { readonly viewBox: string; readonly minWidth: number; readonly bars: readonly PlottedSeries[]; readonly scale: readonly ScaleLine[]; readonly ticks: readonly DateTick[] }
+export function plotBars(chart: BarChart): BarPlot; // apila las series, sin medir la página
 
 // model/overview-series.ts (F14a, V1)
-export const OUTCOME_TOKENS: Readonly<Record<OutcomeKey, ColorToken>>;
+export const OUTCOME_TONES: Readonly<Record<OutcomeKey, BarTone>>;
 export function attemptsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
 export function studentsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
 export function peakSentence(starts: readonly string[], values: readonly number[], granularity: Granularity): string | null;
@@ -251,24 +248,11 @@ const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number) => StatsRequest<
 export type RunsLoader = (cursor: string | null, signal: AbortSignal) => Promise<AdminOutcome<RunsPage>>;
 export interface RunsPages extends StatsRequest<RunsPage> { readonly first: boolean; older(): void; newest(): void }
 const useRunsPages: (load: RunsLoader, ownId: number) => RunsPages;
-
-// lib/bar-plot-options.ts: sólo tipos de uplot
-export interface PlotSize { readonly width: number; readonly height: number }
-export type PlotColors = Readonly<Record<ColorToken, string>>;
-export function plotData(chart: BarChart): uPlot.AlignedData;
-export function barPlotOptions(chart: BarChart, size: PlotSize, colors: PlotColors, bars: uPlot.Series.PathBuilder | undefined): uPlot.Options;
-
-// lib/plot.ts: el único módulo que importa uplot en tiempo de ejecución
-export function drawBarChart(host: HTMLElement, frame: HTMLElement, chart: BarChart): () => void;
 ```
 
-**Reglas de `lib/plot.ts`:**
+**Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a.
 
-- empieza con la licencia de uPlot como comentario `/*! … */`;
-- importa `uplot/dist/uPlot.min.css`;
-- dibuja con el ancho de `frame` (`chartWidth`) y lo observa con `ResizeObserver`;
-- la función que devuelve desconecta el observador y llama a `destroy()`;
-- las specs del proyecto `dom` lo reemplazan con `vi.mock('../lib/plot', () => ({ drawBarChart: plot.drawBarChart }))`, con `plot` creado por `vi.hoisted`.
+**`SeriesChart`** dibuja `plotBars(chart)` en dos `<svg aria-hidden="true">`: la escala, fija, y las barras, dentro de una región con nombre que se desplaza. No mide nada: el SVG de las barras se estira con `viewBox` y `preserveAspectRatio="none"`, y su ancho mínimo sale de `minWidth`. Con una sola serie no hay leyenda.
 
 ## `pages/admin/ui` (F14a, lo que F14b reutiliza)
 

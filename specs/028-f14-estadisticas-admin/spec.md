@@ -37,7 +37,7 @@ Es para quien administra el taller, para quien opera el sandbox y para quien man
 4. Ninguna pantalla muestra, deduce ni guarda lo que C5 no expone. Cada consulta de una cuenta sale una sola vez, por una acción del admin.
 5. Cada cifra dice de dónde sale («estado actual» o «historia») y cada tasa lleva su `n`. Lo resuelto en el servidor y lo importado nunca aparecen sumados sin desglose, y nada se llama «verificado».
 6. Cada gráfico tiene al lado su tabla con las mismas cifras. Todo se completa con el teclado, a 320 px y sin animaciones.
-7. La red E2E vigente pasa sin editarse, también las pruebas de F12a y F12b. `dist/index.html` sigue bajo 1 500 000 caracteres, y F14 suma una sola dependencia, uPlot (Q2-B).
+7. La red E2E vigente pasa sin editarse, también las pruebas de F12a y F12b. Lo que el navegador baja al abrir sigue bajo 1 500 000 caracteres, y F14 no suma ninguna dependencia (Q2-A).
 
 **Entra** (entre paréntesis, la parte de la partición a la que va, P1):
 
@@ -48,7 +48,7 @@ Es para quien administra el taller, para quien opera el sandbox y para quien man
 - **Los alumnos (F14b):** la lista paginada con búsqueda, el filtro «sin actividad desde» y sus órdenes (`GET /api/admin/stats/students`).
 - **El detalle de una cuenta (F14b),** desde «Alumnos» y desde la columna «Uso» de «Cuentas» (`GET /api/admin/stats/students/{user}`), con sus ejecuciones.
 - **La operación (F14a):** la cola (`GET /api/admin/queue`) y la lista de ejecuciones con sus filtros y su cursor (`GET /api/admin/runs`).
-- **Los gráficos (F14a, que F14b reutiliza):** las series con uPlot (Q2-B) y las proporciones con `<meter>`, con su tabla y su resumen en texto.
+- **Los gráficos (F14a, que F14b reutiliza):** las series con barras propias en SVG (Q2-A) y las proporciones con `<meter>`, con su tabla y su resumen en texto.
 - **Las pruebas (cada parte, de lo suyo):** specs de Vitest con Testing Library y fishery; E2E con un Page Object sobre el doble de la API de F11a; la documentación que cambia con ellas, `docs/architecture.md` y `qa/AGENTS.md`.
 
 **Queda fuera:**
@@ -69,9 +69,9 @@ Es para quien administra el taller, para quien opera el sandbox y para quien man
 - **Ordenar la lista de alumnos por una métrica:** la API no lo ofrece (calcula sólo la página), y ordenar 25 filas en el cliente parecería un orden de todo el taller.
 - **Una caché en el cliente:** los agregados ya tienen la de 10 minutos del servidor, y lo de una cuenta no se guarda en ningún lado.
 - **Atajos de período** («últimos 7 días», «este mes»): el período por omisión de la API son los últimos 30 días, y dos fechas cubren el resto.
-- **Zoom, selección, cursor, globos o la leyenda propia de uPlot:** cada cifra está en la tabla, y la leyenda la escribe F14 en el HTML.
+- **Zoom, selección, cursor o globos:** cada cifra está en la tabla, y la leyenda va en el HTML.
 - **Filtros por aula o por grupo,** que el taller no modela; **alertas** de inactividad.
-- **Otra librería** de gráficos (sólo uPlot, Q2-B), de tablas o de animación, un store compartido o nuqs.
+- **Una librería** de gráficos (Q2-A), de tablas o de animación, un store compartido o nuqs.
 
 **Actores:**
 
@@ -103,7 +103,7 @@ Lo que sigue ya está decidido. Lo que no figura acá es un supuesto (Assumption
 | Vitest con Testing Library y fishery para la lógica y los componentes, y Playwright con Page Objects para los E2E, sin tocar servicios públicos | ADR 0008; constitución, principio II |
 | TDD; código y pruebas en inglés; interfaz en español rioplatense; teclado, celular y movimiento reducido | `AGENTS.md`; constitución, principios II, III y VI |
 | La columna «Uso» va en «Cuentas», fuera de «Acciones» y antes de ella. Los botones de fila de F12a y F12b van en un grupo «Acciones sobre {nombre}», y sus pruebas cuentan dentro de él: F14 no edita ninguna | Usuario, clarify de F14 del 2026-10-28 (Q1-A); plan de F12a enmendado en el PR #84 y F12b en el PR #85 |
-| uPlot 1.6.32 dibuja las series (el resumen y la actividad de una cuenta), y las proporciones y distribuciones siguen con `<meter>`. Una sola dependencia de runtime, con permiso; el subpresupuesto de F14 sube a +95 000 caracteres | Usuario, clarify de F14 (Q2-B, no era la recomendada); consecuencias del coordinador, 2026-10-28 |
+| Las series (el resumen y la actividad de una cuenta) se dibujan con barras propias en SVG, y las proporciones y distribuciones, con `<meter>`. Ninguna dependencia nueva | Usuario, 2026-12-28 (Q2-A). Reemplaza su respuesta del clarify, uPlot 1.6.32 (Q2-B) |
 | Toda tasa con su `n`; con `n` menor que 5, «Muestra chica» y sin barra; una distribución con menos de 5 respuestas no se muestra | Usuario, clarify de F14 (Q3-A) |
 | F14 no espera a A4 ni a D1c | Usuario, clarify de F14 (Q4-A) |
 | F14 se parte en F14a (los agregados y la operación) y F14b (por cuenta), que espera a F14a; los planes irán en `plan.md` y `plan-f14b.md` | Usuario, clarify de F14 (P1-A) |
@@ -117,6 +117,7 @@ El usuario respondió las cuatro preguntas y la partición. El coordinador fijó
 
 - Q: **Q1**, ¿cómo se llega al detalle de una cuenta desde «Cuentas»? → A: Una columna «Uso», fuera de «Acciones» y **antes** de ella, con «Ver el uso de {nombre}» en cada fila salvo las que se están borrando (opción A). Sin excepción en la red: el plan de F12a ya se corrige en el PR #84 (sus botones de fila van en un `role="group"` llamado «Acciones sobre {nombre}», que se dibuja sólo si la fila tiene acciones; T015 y T022 cuentan dentro de ese grupo, y el Page Object suma `actions(name: RegExp): Locator`), y F12b hace lo mismo en el PR #85. F14 no edita ninguna prueba de F12a ni de F12b. Decidió el usuario. (FR-028, FR-061 y SC-007)
 - Q: **Q2**, ¿con qué se dibujan los gráficos? → A: **uPlot 1.6.32** (opción B; no era la recomendada). Dibuja las series, el resumen y la actividad de una cuenta; las proporciones y las distribuciones siguen con `<meter>`. Consecuencias que fijó el coordinador: una sola dependencia de runtime, `uplot@1.6.32`, instalada por una tarea que pide permiso con su nombre, versión, origen, peso y licencia (MIT); el subpresupuesto de F14 sube a +95 000 caracteres (unos 40 000 de código propio y unos 55 000 de uPlot con su CSS), medido en cada PR, y uPlot entra con F14a; el código de F14 sigue sin estilos en línea, y uPlot escribe los suyos con el CSSOM sobre sus propios nodos, que C4 contrasta con su CSP; la tabla visible y el resumen en texto siguen obligatorios, porque el canvas no se lee, y nada se anima; jsdom no dibuja en canvas, así que la spec de componente prueba la tabla, el resumen y lo que recibe uPlot, y el dibujo lo prueba la E2E. Decidió el usuario. (FR-045 a FR-048, FR-055 a FR-057, FR-063 y SC-007)
+- **2026-12-28, Q2 otra vez** → A: **barras propias en SVG, sin librería** (opción A). Desde el clarify el taller creció, y el margen bajo el tope (unos 59 000 caracteres) ya no admitía los 95 000 de F14 con uPlot. Decidió el usuario. Lo que cambia: ninguna dependencia ni permiso; el dibujo es DOM, así que lo prueban también las specs de componente; ningún estilo escrito con el CSSOM; y los colores de los resultados son propios, porque los tokens del taller que tomaba el plan no se distinguen con daltonismo y uno de ellos cambia con el lenguaje. Lo que no cambia: la tabla y el resumen a la vista, la leyenda en el HTML, sin zoom, cursor ni animación. (FR-045 a FR-048, FR-055 a FR-057, FR-063 y SC-007)
 - Q: **Q3**, ¿qué hace la pantalla con las muestras chicas? → A: Toda tasa con su `n`; con `n` menor que 5, la marca «Muestra chica» y sin barra; una distribución con menos de 5 respuestas no se muestra, sólo cuántas hubo (opción A). El riesgo 2 queda declarado, y el corte en la API es un hallazgo para C5. Decidió el usuario. (FR-041, FR-042 y SC-002)
 - Q: **Q4**, ¿F14 espera a A4 y D1c? → A: No espera (opción A): estados vacíos que explican por qué y una revisión manual con datos armados antes del PR. Decidió el usuario. («Dependencias reales»)
 - Q: **P1**, ¿se parte F14? → A: Sí, en F14a (la sección, el período, el resumen, los ejercicios, la cola y las ejecuciones) y F14b (los alumnos, el detalle de una cuenta, la columna «Uso» y sus ejecuciones), que espera a F14a (opción A). Sigue siendo una spec, y cada historia y cada requisito llevan su parte. Los planes irán en `plan.md` (F14a) y `plan-f14b.md` (F14b). Decidió el usuario. («La partición en F14a y F14b»)
@@ -157,7 +158,7 @@ Cuando F14 llegue, esas pruebas ya son parte de la red. (FR-028 y FR-061)
 | D | **Sólo tablas y `<meter>`,** sin gráficos de series | Lo más liviano. **Costo:** «cómo vino la semana» se lee en una tabla de 7 a 366 filas |
 | Otra | Decir cuál | |
 
-**Recomendada: A. Elegida: B,** uPlot. El costo de la opción B se aplica: el subpresupuesto sube a +95 000, la tabla y el resumen siguen obligatorios, y C4 contrasta los estilos que uPlot escribe con el CSSOM.
+**Recomendada: A. Elegida: B** en el clarify, y **A** el 2026-12-28, al arrancar F14a, porque uPlot ya no entraba bajo el tope.
 
 ### Q3. Qué hace la pantalla con las muestras chicas
 
@@ -227,7 +228,7 @@ No son decisiones nuevas: es cómo esta spec aplica reglas generales o lee una f
 - **C5.** F14 se planifica sobre su contrato (PR #86) y sus pruebas no lo necesitan implementado, porque usan el doble. Pero F14 llega a `master` después que C5: sin C5, cada vista mostraría el error de un 404.
 - **F11a:** el cliente de la API (CSRF, `X-Taller-User`, 401, 409, 419 y `Retry-After`), la sesión con el rol, «pedir el ingreso», React Hook Form, `formatLocalDateTime` y el doble de la API de los E2E.
 - **A4 y D1c:** no son dependencias de código, pero son los que llenan las tablas. F14 no los espera (Q4-A): hasta entonces, las vistas muestran sus estados vacíos, y antes de cada PR hay una revisión manual con datos armados en el stack local.
-- **uPlot 1.6.32:** la única dependencia de runtime nueva (Q2-B). La instala F14a, con una tarea que pide permiso.
+- **Ninguna dependencia de runtime nueva** (Q2-A).
 - **F14a, para F14b:** F14b espera a F14a (P1-A). Usa su sección, su período, sus gráficos y la lista de ejecuciones.
 - **F10:** no es una dependencia. Si F10 llega antes que F14, la sección nace bajo `#administracion`; si llega después, la muda con el resto de la página sin cambiarla (su FR-043).
 - **E1:** tampoco. Un catálogo o un nivel nuevo aparece en los filtros sin cambiar código, porque los catálogos salen de la API y los nombres de los niveles, de la configuración del front.
@@ -247,11 +248,11 @@ Cada vista pide su ruta al mostrarse, y no antes. Las cifras y sus formas son la
 
 | Vista | Pedido | Qué muestra | Gráfico |
 | --- | --- | --- | --- |
-| **Resumen** | `GET /api/admin/stats/overview` con el período | Las cuentas por rol y estado; los alumnos activos en 24 horas, 7 y 30 días y los que nunca tuvieron actividad; las invitaciones; los que hicieron «Borrar todo»; los totales del período; la serie | Dos series de barras con uPlot: los intentos por resultado y los alumnos que ejecutaron, con la tabla de la serie |
+| **Resumen** | `GET /api/admin/stats/overview` con el período | Las cuentas por rol y estado; los alumnos activos en 24 horas, 7 y 30 días y los que nunca tuvieron actividad; las invitaciones; los que hicieron «Borrar todo»; los totales del período; la serie | Dos series de barras: los intentos por resultado y los alumnos que ejecutaron, con la tabla de la serie |
 | **Ejercicios** | `GET /api/admin/stats/exercises` con el período y los filtros | Los catálogos, los ejercicios (ordenables en el cliente), los mundos, los talleres de Sistemas y el recorrido | Barras de proporción en las tablas (lo resuelto de un catálogo) |
 | **Detalle de un ejercicio** | Ninguno: usa la respuesta de «Ejercicios» | Sus pruebas, la distribución de la predicción, la autoevaluación y las pistas reveladas | Barras de distribución, con su tabla |
 | **Alumnos** | `GET /api/admin/stats/students` con la página, la búsqueda, el filtro y el orden | La lista paginada de la población, con la última actividad, lo resuelto, los intentos de 7 y 30 días y el último intento | Ninguno |
-| **Detalle de una cuenta** | `GET /api/admin/stats/students/{user}` con el período y, con «Ver sus ejecuciones», `GET /api/admin/runs` con `user` | La cuenta, su progreso, sus importaciones, lo resuelto por catálogo, sus intentos, su actividad, sus cuotas, la grilla por ejercicio, la campaña, los talleres y el recorrido | La serie de la actividad con uPlot, con su tabla; las cuotas con `<meter>` |
+| **Detalle de una cuenta** | `GET /api/admin/stats/students/{user}` con el período y, con «Ver sus ejecuciones», `GET /api/admin/runs` con `user` | La cuenta, su progreso, sus importaciones, lo resuelto por catálogo, sus intentos, su actividad, sus cuotas, la grilla por ejercicio, la campaña, los talleres y el recorrido | La serie de la actividad, con su tabla; las cuotas con `<meter>` |
 | **Ejecuciones** | `GET /api/admin/queue` y `GET /api/admin/runs` con sus filtros y el cursor | La cola (ahora y las últimas 24 horas) y la lista de ejecuciones de los últimos 14 días | Ninguno |
 
 **Lo que la pantalla explica.** La spec de C5 pide que la pantalla pueda explicar tres consecuencias de calcular en vivo sobre lo que B2 y D1 guardan:
@@ -281,16 +282,15 @@ Con pocas respuestas, una distribución de opciones puede decir qué opción equ
 
 ## Los gráficos
 
-Los requisitos son FR-045 a FR-048 y FR-063. Las series se dibujan con uPlot 1.6.32 (Q2-B), y las proporciones y las distribuciones, con `<meter>`. Lo que dice la documentación de uPlot (Context7, `/leeoniya/uplot/1.6.32`) y cómo lo usa F14:
+Los requisitos son FR-045 a FR-048 y FR-063. Las series se dibujan con barras propias en SVG (Q2-A), y las proporciones y las distribuciones, con `<meter>`.
 
-- **La tabla manda.** uPlot dibuja en un canvas, que no tiene texto para un lector de pantalla. Cada gráfico tiene a la vista su tabla, con las mismas cifras, y un resumen en texto («En el período hubo 120 intentos; el día con más fue el 12/10, con 30.»). El canvas queda fuera del árbol de accesibilidad.
-- **Las barras.** uPlot dibuja barras con su constructor de caminos (`uPlot.paths.bars`), con el ancho de cada barra como fracción del intervalo. No apila series por sí mismo (su README lo excluye a propósito): si el plan apila los intentos por resultado, F14 calcula las bandas, como hacen los ejemplos de uPlot, o los muestra agrupados. Lo decide el plan.
-- **Sin cursor, selección, zoom ni leyenda de uPlot.** Se apagan con sus opciones. La leyenda, con el nombre de cada resultado, la escribe F14 en el HTML, y el color nunca es la única forma de distinguir un resultado.
-- **Los colores.** uPlot recibe los colores como valores del Canvas, no como clases. El plan los toma de los tokens del taller (`--accent` cambia con el lenguaje) y no escribe ningún color en un `style`.
-- **El ancho.** uPlot recibe el ancho y el alto en píxeles y no se redimensiona solo: se ajusta con `setSize` cuando cambia el ancho del contenedor. A 320 px, si una barra quedaría por debajo del mínimo que fija el plan, el gráfico se desplaza dentro de su propia región, con nombre y alcanzable con el teclado, como las tablas de F12a.
-- **Los estilos.** El código de F14 no escribe estilos en línea. uPlot escribe los suyos con el CSSOM sobre sus propios nodos (el tamaño del canvas y sus capas) y trae su hoja, `uPlot.min.css`. C4 los contrasta con su CSP (hallazgo).
-- **Nada se anima.** uPlot no tiene transiciones ni animaciones (su README las excluye a propósito), y rige la regla global de movimiento reducido de `frontend/styles.css`.
-- **Las pruebas.** jsdom no dibuja en canvas. La spec de componente prueba la tabla, el resumen y los datos y las opciones que recibe uPlot; el dibujo, su ancho a 320 px y la falta de animación los prueba la E2E. La receta la fija el plan con Context7.
+- **La tabla manda.** Cada gráfico tiene a la vista su tabla, con las mismas cifras, y un resumen en texto («En el período hubo 120 intentos; el día con más fue el 12/10, con 30.»). El dibujo queda fuera del árbol de accesibilidad.
+- **Las barras.** `plotBars` (`pages/admin/model/bar-chart.ts`) apila los resultados y arma un camino de SVG por serie, en unidades de datos: el navegador las estira al ancho y al alto del gráfico, sin que el código mida nada.
+- **La escala** cuenta desde cero, en pasos enteros y redondos. Queda a la vista cuando el gráfico se desplaza.
+- **Las fechas** van debajo, salteadas para que no se pisen; en una ventana angosta se ven menos.
+- **Los colores.** Cinco tonos fijos para los resultados, que se distinguen con protanopia, deuteranopia y tritanopia y pasan 3:1 contra el fondo, y uno neutro para una serie sola. No cambian con el lenguaje. Entre dos bandas queda una línea del color del fondo, y la leyenda nombra cada resultado.
+- **El ancho.** El gráfico ocupa su contenedor y pide al menos 6 px por intervalo: si no entra, se desplaza dentro de su propia región, con nombre y alcanzable con el teclado, como las tablas de F12a.
+- **Sin estilos en línea ni animaciones:** la geometría son atributos de SVG, y los colores, clases de la hoja.
 
 ## Textos que lee quien administra
 
@@ -512,7 +512,7 @@ Quien administra recorre las vistas sólo con el teclado, desde un celular de 32
 **Acceptance Scenarios**:
 
 1. **Dada** cualquier vista, **cuando** se recorre con Tab, **entonces** el orden sigue el visual, el foco se ve siempre, y las tablas y los gráficos que se desplazan se alcanzan y se desplazan con el teclado.
-2. **Dado** un gráfico de la serie, **cuando** se lee su árbol de accesibilidad, **entonces** tiene un resumen en texto y una tabla con título, encabezados de columna y de fila y las mismas cifras, y el canvas de uPlot no aparece en él.
+2. **Dado** un gráfico de la serie, **cuando** se lee su árbol de accesibilidad, **entonces** tiene un resumen en texto y una tabla con título, encabezados de columna y de fila y las mismas cifras, y el dibujo no aparece en él.
 3. **Dado** un ancho de 320 px, **cuando** se abre cualquier vista, **entonces** la página no se desplaza en horizontal y los campos miden 16 px o más.
 4. **Dado** el movimiento reducido, **cuando** se dibuja un gráfico, **entonces** no hay ninguna transición ni animación.
 
@@ -635,10 +635,10 @@ Cada requisito lleva entre paréntesis la parte que lo entrega (P1): *(F14a)*, *
 
 **Los gráficos**
 
-- **FR-045** *(F14a y F14b)*: Las series (el resumen y la actividad de una cuenta) DEBEN dibujarse como barras con uPlot 1.6.32, con los colores tomados de los tokens del taller, y las proporciones y las distribuciones, con `<meter>` o `<progress>` nativos. *(Q2-B)*
-- **FR-046** *(F14a y F14b)*: Cada gráfico DEBE tener a la vista una tabla con las mismas cifras y un resumen en texto, y NO DEBE repetirle al lector de pantalla lo que ya dice la tabla: el canvas de uPlot queda fuera del árbol de accesibilidad.
-- **FR-047** *(F14a y F14b)*: Los resultados de un intento NO DEBEN distinguirse sólo por el color: cada uno tiene su nombre en una leyenda que escribe F14 en el HTML, no la de uPlot.
-- **FR-048** *(F14a y F14b)*: Los gráficos NO DEBEN animarse ni ofrecer el cursor, la selección o el zoom de uPlot. DEBEN tomar el ancho de su contenedor al dibujarse y cuando ese ancho cambia, y si a ese ancho una barra quedaría por debajo del mínimo que fija el plan, DEBEN desplazarse dentro de su propia región, con nombre y alcanzable con el teclado.
+- **FR-045** *(F14a y F14b)*: Las series (el resumen y la actividad de una cuenta) DEBEN dibujarse como barras propias en SVG, con colores de la hoja que se distingan con daltonismo, y las proporciones y las distribuciones, con `<meter>` o `<progress>` nativos. *(Q2-A)*
+- **FR-046** *(F14a y F14b)*: Cada gráfico DEBE tener a la vista una tabla con las mismas cifras y un resumen en texto, y NO DEBE repetirle al lector de pantalla lo que ya dice la tabla: el dibujo queda fuera del árbol de accesibilidad.
+- **FR-047** *(F14a y F14b)*: Los resultados de un intento NO DEBEN distinguirse sólo por el color: cada uno tiene su nombre en una leyenda del HTML. Una serie sola no lleva leyenda: la nombra el título.
+- **FR-048** *(F14a y F14b)*: Los gráficos NO DEBEN animarse ni ofrecer cursor, selección o zoom. DEBEN ocupar el ancho de su contenedor, también cuando cambia, y si a ese ancho una barra quedaría por debajo del mínimo que fija el plan, DEBEN desplazarse dentro de su propia región, con nombre y alcanzable con el teclado.
 
 **Los errores y la espera**
 
@@ -651,18 +651,18 @@ Cada requisito lleva entre paréntesis la parte que lo entrega (P1): *(F14a)*, *
 - **FR-052** *(F14a y F14b)*: Todo DEBE poder hacerse sólo con el teclado, con el foco visible y un orden que sigue el visual. Al abrir un detalle, el foco va a su título, y al volver, al botón que lo abrió. *(F12, FR-050)*
 - **FR-053** *(F14a y F14b)*: Cada tabla DEBE tener título y encabezados de columna y de fila asociados a sus celdas, y los botones de cada fila, un nombre accesible que incluye a la persona o el ejercicio. *(F12, FR-051)*
 - **FR-054** *(F14a y F14b)*: Desde 320 px, la página NO DEBE desplazarse en horizontal: una tabla o un gráfico que no entra se desplaza dentro de su propia región, con nombre y alcanzable con el teclado. Los campos miden 16 px o más. *(F12, FR-052)*
-- **FR-055** *(F14a y F14b)*: Los estilos del código de F14 DEBEN ser clases de las hojas del taller, y ese código NO DEBE tener ningún `style=`, `style={…}`, `setAttribute('style', …)` ni `.cssText` nuevos. La única excepción son los estilos que uPlot escribe con el CSSOM sobre sus propios nodos y su hoja `uPlot.min.css`, que C4 contrasta con su CSP. Ningún estado depende de una animación, y rige la regla global de movimiento reducido. *(F12, FR-053 y FR-054; Q2-B)*
+- **FR-055** *(F14a y F14b)*: Los estilos del código de F14 DEBEN ser clases de las hojas del taller, y ese código NO DEBE tener ningún `style=`, `style={…}`, `setAttribute('style', …)` ni `.cssText` nuevos. Ningún estado depende de una animación, y rige la regla global de movimiento reducido. *(F12, FR-053 y FR-054)*
 
 **La calidad, el peso y las pruebas**
 
-- **FR-056** *(F14a y F14b)*: F14 DEBE sumar como mucho una dependencia de runtime, `uplot@1.6.32`, instalada en F14a por una tarea que pide permiso con su nombre, versión, origen, peso y licencia (MIT). NO DEBE sumar un store compartido nuevo ni nuqs: el estado es local a la sección. *(Q2-B; F12, FR-056)*
-- **FR-057** *(F14a y F14b)*: El PR DEBE medir `dist/index.html` antes y después y quedar bajo `BOOT_SIZE_LIMIT` de `qa/build-check.ts` (1 500 000 caracteres), con F14 sumando como mucho 95 000 sobre la línea base de su primer plan (unos 40 000 de código propio y unos 55 000 de uPlot con su CSS, que entra con F14a). Cada PR informa su medida. Si se pasa, el plan se detiene y decide el usuario. *(Q2-B)*
+- **FR-056** *(F14a y F14b)*: F14 NO DEBE sumar ninguna dependencia de runtime, ni un store compartido nuevo ni nuqs: el estado es local a la sección. *(Q2-A; F12, FR-056)*
+- **FR-057** *(F14a y F14b)*: El PR DEBE medir lo que el navegador baja al abrir (el HTML, el módulo y la hoja, que mide `qa/build-check.ts`) antes y después, y quedar bajo `BOOT_SIZE_LIMIT` (1 500 000 caracteres). Cada PR informa su medida. Si se pasa, el plan se detiene y decide el usuario.
 - **FR-058** *(F14a y F14b)*: Las vistas DEBEN dibujar sin virtualizar la respuesta más grande que el contrato permite en el taller de hoy (todos los ejercicios de los dos lenguajes, 366 intervalos por día y una grilla con todos los ejercicios), y el plan DEBE medir cuánto tardan en el navegador de los E2E.
 - **FR-059** *(F14a y F14b)*: Cada comportamiento DEBE empezar con una prueba que falla. Se usa Vitest con Testing Library para la lógica y los componentes, con el `fetch` inyectado en el cliente y las entradas armadas con fishery con las formas del contrato de C5. Los valores esperados se escriben a mano, nunca con la misma factory. *(Constitución, principio II; ADR 0008)*
 - **FR-060** *(F14a y F14b)*: Los E2E DEBEN usar un Page Object de la sección, con localizadores accesibles, que abre la administración con el único método de F12a, sobre el doble de la API de F11a con una sesión de admin. Las rutas de C5 se registran por escenario (una por id cuando la ruta lleva uno), y cada falla esperada se declara con `/status of NNN/`, o `/net::ERR_FAILED/` si se aborta. *(F12, FR-059 y FR-063; TR-11)*
 - **FR-061** *(F14a y F14b)*: La red E2E vigente en la base (las de F1, A2, F11a, F12a y cualquier ítem que haya entrado antes), `boot-check`, `dist-content-check` y `load-order-check` DEBEN seguir en verde sin editar sus escenarios. Eso incluye las pruebas de F12a y F12b, que cuentan los botones de una fila dentro de su grupo «Acciones sobre {nombre}». *(Q1-A)*
 - **FR-062** *(F14a y F14b)*: Cada parte DEBE cerrar con `npm run build`, `npm test`, `npm run lint`, `npm run format:check`, `npm run test:e2e` y `git diff --check` en verde, y actualizar `docs/architecture.md` y `qa/AGENTS.md` con lo que agrega.
-- **FR-063** *(F14a y F14b)*: Lo que dibuja uPlot DEBE probarse por capas: las specs de componente, en jsdom (que no dibuja en canvas), prueban la tabla, el resumen y los datos y las opciones que recibe uPlot; los E2E prueban que el gráfico se dibuja, su ancho a 320 px y que no se anima. Cómo se escribe cada prueba lo fija el plan. *(Q2-B)*
+- **FR-063** *(F14a y F14b)*: Los gráficos DEBEN probarse por capas: la geometría y la escala en `node`; la tabla, la leyenda, el resumen y los caminos, en las specs de componente; y que se dibujan, su ancho a 320 px y que no se animan, en los E2E. *(Q2-A)*
 
 ### Key Entities *(include if feature involves data)*
 
@@ -687,7 +687,7 @@ F14 no guarda datos: muestra los que trae C5 y los descarta al dejar la vista.
 - **SC-004** (F14b, salvo la última oración, que vale para las dos): Abrir el detalle de una cuenta hace exactamente 1 pedido a su ruta, y aplicar otro período, exactamente 1 más. Listar alumnos y pasar el puntero hace 0 pedidos de detalle, y se hacen 0 pedidos a `GET /api/admin/users/{id}`. En 5 minutos con la vista abierta (`page.clock`), salen 0 pedidos sin una acción del admin.
 - **SC-005** (las dos): Cada estado de cada pedido (cargando, vacío, 404, 422, 429, 503 `stats_timeout`, 401, 403, 409, un 5xx y una falla de red) tiene al menos una prueba, de Vitest o E2E, con un cuerpo tomado del contrato de C5 o de C3b. El 100 % de esos estados muestra un mensaje visible que dice qué hacer, y ninguno pierde el período ni los filtros.
 - **SC-006** (las dos): El 100 % de los gráficos tiene su tabla con las mismas cifras y su resumen en texto, su canvas fuera del árbol de accesibilidad, y 0 resultados se distinguen sólo por el color. Cada historia se completa sólo con el teclado; a 320 y a 390 px la página no se desplaza en horizontal; con movimiento reducido hay 0 transiciones (E2E).
-- **SC-007** (las dos): La red E2E vigente pasa sin editar sus escenarios, también los de F12a y F12b (0 pruebas de otros ítems editadas). `dist/index.html` queda bajo 1 500 000 caracteres y F14 suma como mucho 95 000, con la medida en cada PR. `package.json` suma 1 sola dependencia de runtime, `uplot` 1.6.32, y el código de F14 suma 0 sitios de estilo en línea.
+- **SC-007** (las dos): La red E2E vigente pasa sin editar sus escenarios, también los de F12a y F12b (0 pruebas de otros ítems editadas). Lo que el navegador baja al abrir queda bajo 1 500 000 caracteres, con la medida en cada PR. `package.json` no suma ninguna dependencia de runtime, y el código de F14 suma 0 sitios de estilo en línea.
 - **SC-008** (las dos; una medición, no un criterio de aprobación): el PR informa cuánto tardan en dibujarse la respuesta más grande de los ejercicios, la serie de 366 días por día y una grilla con todos los ejercicios, en el navegador de los E2E.
 - **SC-009** (F14a): Una spec de componente monta la página de la administración sola, con «Uso del taller», y la usa sin errores. En los E2E, 1 solo método del Page Object de F12a sabe cómo se abre la administración.
 - **SC-010** (las dos): Cada parte cierra con `npm run build`, `npm test`, `npm run lint`, `npm run format:check`, `npm run test:e2e` y `git diff --check` en verde.
@@ -698,10 +698,10 @@ Decidida en el clarify (P1-A). Sigue siendo una spec: cada parte tiene su plan, 
 
 | Parte | Qué entra | Requisitos propios | Con los 26 transversales (FR-038 a FR-063) | Depende de | La espera |
 | --- | --- | --- | --- | --- | --- |
-| **F14a · Los agregados y la operación** | La sección y sus vistas, el período, lo que la pantalla explica, el resumen, los ejercicios con su detalle, la cola y las ejecuciones, uPlot con su permiso | FR-001 a FR-024: 24 | 50 | F12a y C5 | F14b |
+| **F14a · Los agregados y la operación** | La sección y sus vistas, el período, lo que la pantalla explica, el resumen, los ejercicios con su detalle, la cola y las ejecuciones | FR-001 a FR-024: 24 | 50 | F12a y C5 | F14b |
 | **F14b · Por cuenta** | La lista de alumnos, el detalle de una cuenta, la columna «Uso» de «Cuentas» y sus ejecuciones | FR-025 a FR-037: 13 | 39 | F14a | Nadie |
 
-La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clarify (cómo se prueba lo que dibuja uPlot). Las dos partes quedan bajo los 52 de C3a.
+La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clarify (cómo se prueban los gráficos). Las dos partes quedan bajo los 52 de C3a.
 
 - **Qué gana:** F14a no muestra el detalle de ninguna cuenta y no deja líneas de registro: de una cuenta sólo muestra el nombre de quien corrió cada ejecución en la lista sin filtro (FR-023), que no se filtra por cuenta ni deja registro (contrato de C5, §8). F14b concentra lo que sí: las consultas registradas, la columna de «Cuentas» y el cruce de Q3 con el detalle.
 - **Qué cuesta:** un segundo ciclo de plan y tareas, y F14b espera a F14a. La pregunta más común de quien enseña («quién no viene») llega en la segunda parte.
@@ -711,9 +711,9 @@ La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clari
 
 1. **Las métricas por cuenta son vigilancia si se usan mal.** El admin ve el ritmo de estudio de cada alumno, día por día (Q1-A de C5). *Mitigación:* la interfaz no amplía lo que la API muestra (FR-039), cada consulta sale por una acción del admin y queda registrada (FR-030), y la pantalla lo dice (L8). El aviso de privacidad, que escribe el usuario, tiene que decirlo (hallazgo 7 de C5).
 2. **El cruce de las distribuciones con pocas respuestas.** Con Q3-A la pantalla oculta las distribuciones de menos de 5 respuestas. Quedan dos huecos: con 5 o más, si todos los que no acertaron eligieron la misma opción, la distribución dice cuál eligió cada uno; y la API sigue mandando el dato. La opción de quien acertó ya la dice su bandera, como decidió C5. *Mitigación:* el hallazgo para C5, que puede aplicar el corte en el servidor.
-3. **El código de F14 viaja a todos los alumnos** dentro de `dist/index.html` hasta que C4 retire `vite-plugin-singlefile`. *Mitigación:* no trae secretos, sólo nombra rutas que los contratos ya publican, y el servidor exige el rol en cada una; el subpresupuesto de FR-057 (+95 000, con uPlot), medido en cada PR.
+3. **El código de F14 viaja a todos los alumnos** en el único módulo de la web. *Mitigación:* no trae secretos, sólo nombra rutas que los contratos ya publican, y el servidor exige el rol en cada una; el peso de FR-057, medido en cada PR.
 4. **Pantallas diseñadas sin datos reales** (Q4-A). *Mitigación:* estados vacíos que explican, respuestas de prueba sacadas del contrato, y una revisión manual con datos armados antes del PR.
-5. **uPlot dibuja en canvas.** No se lee con un lector de pantalla, jsdom no lo dibuja y escribe estilos con el CSSOM. *Mitigación:* la tabla y el resumen siempre a la vista (FR-046), las pruebas por capas (FR-063) y el contraste de C4 con su CSP (FR-055).
+5. **Un gráfico no se lee con un lector de pantalla.** *Mitigación:* la tabla y el resumen siempre a la vista (FR-046) y las pruebas por capas (FR-063).
 6. **Tablas anchas y series largas a 320 px.** *Mitigación:* la región que se desplaza de F12a (FR-054) y la tabla siempre a la vista (FR-046).
 7. **El límite de 120 pedidos por minuto.** Cambiar filtros sin parar puede llegar al 429. *Mitigación:* filtros que piden una vez por cambio, la búsqueda al enviar, la cancelación del pedido anterior y sin refresco automático (FR-044 y FR-050).
 8. **El contrato de C5 puede cambiar al implementarse.** *Mitigación:* F14 llega a `master` después que C5 (Dependencias reales), y su plan contrasta las formas con lo implementado.
@@ -740,7 +740,7 @@ La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clari
 
 **F11** (spec 015): F14 usa el cliente, la sesión, «pedir el ingreso», React Hook Form, `formatLocalDateTime` y el doble de la API de F11a, sin cambiarlos. El aviso de privacidad tiene que nombrar las métricas por cuenta y el registro de cada consulta (hallazgo 7 de C5); F14 no lo escribe.
 
-**C4** (spec 008): su recorrido de la CSP (su SC-004) no incluye las pantallas de F14, como tampoco las de F11 ni F12. El código de F14 no agrega estilos en línea, pero uPlot (Q2-B) escribe los suyos con el CSSOM sobre sus propios nodos y trae su hoja: C4 lo contrasta con su CSP (hallazgo).
+**C4** (spec 008): su recorrido de la CSP (su SC-004) no incluye las pantallas de F14, como tampoco las de F11 ni F12. El código de F14 no agrega estilos en línea.
 
 **A4 y D1c:** llenan las tablas que F14 muestra. F14 no los espera (Q4-A).
 
@@ -750,7 +750,7 @@ La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clari
 
 **Hojas de ruta** (las integra el coordinador):
 
-- La del front suma las filas de **F14a · Estadísticas del admin, los agregados y la operación** (depende de F12a y de C5 implementada) y **F14b · Estadísticas del admin, por cuenta** (depende de F14a), con «En especificación» y el enlace a esta spec, y el permiso de `uplot` 1.6.32 en «Acciones del usuario».
+- La del front suma las filas de **F14a · Estadísticas del admin, los agregados y la operación** (depende de F12a y de C5 implementada) y **F14b · Estadísticas del admin, por cuenta** (depende de F14a), con «En especificación» y el enlace a esta spec.
 - En «Orden y paralelismo», F14 va «aparte», como F12b: después de F12a y de C5, sin bloquear a nadie.
 - En «Convenciones», la lista de IDs suma F14, y la de ítems partidos, F14a y F14b.
 - La entrada «Las pantallas de C5 … no tienen dueño» de las enmiendas pendientes queda cerrada, y la del backend también (spec de C5, hallazgo 1).
@@ -760,13 +760,12 @@ La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clari
 
 - **F12a está integrada antes de planificar F14,** con los nombres de su plan enmendado. Si su implementación los cambia, el plan de F14 usa los de la base.
 - **El contrato de C5 es el del PR #86.** Si cambia al implementarse, esta spec se ajusta.
-- **uPlot 1.6.32** es la versión publicada al 2026-10-28 (registro de npm), y la que fijó el coordinador.
 - **El doble de la API de F11a** encuentra una ruta por su método y su camino, sin la query, y guarda la query en `ApiCall.search`: las rutas con un id se registran una por id, y las respuestas pueden variar con la query.
 - **El contenido del front está cargado** cuando el admin abre la administración, porque la compuerta de A2 lo carga antes del shell. Con A3, sale de la API; F14 lo lee igual.
 - **El taller de hoy** tiene 274 ejercicios (137 por lenguaje) en el catálogo del laboratorio; con E1, algunos más. Ninguna tabla necesita virtualizarse a esa escala (FR-058).
 - **Un aula de 40** es el supuesto de trabajo, como en C3b y F12: la lista de 25 por página alcanza.
 - **El umbral de una muestra chica** es 5, el mismo que usaba como ejemplo la opción D de Q1 de C5. Lo confirmó Q3-A.
-- **El subpresupuesto de 95 000 caracteres** (Q2-B) son unos 40 000 de código propio (F12a, con un volumen de pantallas parecido, estimó unos 32 000) y unos 55 000 de uPlot con su CSS (51 081 y 1 857 bytes de archivo según jsDelivr, más lo que sume el empaquetado). **El margen:** al subir el tope, el coordinador calculó que la suma del peor caso de los planes dejaba 707 caracteres bajo el tope viejo de 1 250 000; con 1 500 000, eso da unos 250 000, y F14 tomaría hasta 95 000 de ellos, así que quedarían unos 155 000. Es una cuenta de esta spec, no una medida: el plan la recalcula con lo integrado.
+- **El peso:** F14a suma 43 000 caracteres de código propio, medidos el 2026-12-28; la estimación del clarify era de unos 40 000 para F14 entera.
 - **Las fechas** se muestran con el formato del español de Argentina, y las cifras, con el punto de miles y la coma decimal.
 - **Los nombres de los roles y los estados** son los de F12a («Admin», «Alumno», «Activa», «Deshabilitada» y «Borrándose»).
 - **El ADR 0006 sigue en propuesta.** Lo que F14 toma de él llega a través de la spec de C5.
@@ -776,7 +775,7 @@ La spec tiene **63 requisitos**: los 62 del borrador y FR-063, que suma el clari
 | Tema | Alternativas | Decisión y motivo |
 | --- | --- | --- |
 | Dónde se llega al detalle desde «Cuentas» (Q1) | Una columna «Uso»; sin entrada; una cuarta acción | **La columna «Uso», antes de «Acciones»** (usuario; era la recomendada) |
-| Los gráficos (Q2) | Sin librería; uPlot; Chart.js; sólo tablas | **uPlot 1.6.32** para las series y `<meter>` para lo demás (usuario; no era la recomendada, que era sin librería) |
+| Los gráficos (Q2) | Sin librería; uPlot; Chart.js; sólo tablas | Barras propias en SVG para las series y `<meter>` para lo demás (usuario, 2026-12-28; en el clarify había elegido uPlot) |
 | Las muestras chicas (Q3) | Marcar y ocultar las opciones; sólo marcar; ocultar todo; nada | **Marcar y ocultar las opciones** (usuario; era la recomendada) |
 | Cuándo entra (Q4) | No espera; espera a A4 y D1c; el PR espera a A4 | **No espera** (usuario; era la recomendada) |
 | La partición (P1) | Por los datos personales; por el público; no partir | **Por los datos personales: F14a y F14b** (usuario; era la recomendada) |
@@ -797,13 +796,12 @@ Los agentes no las hacen. Las descargas piden permiso con nombre, origen y tama�
 | Cuándo | Acción |
 | --- | --- |
 | Hecho el 2026-10-28 | Respondió Q1 a Q4 y P1 (ver «Clarifications»). |
-| En F14a, antes de instalarla | Permiso para `uplot` 1.6.32: MIT, sin dependencias, 545 468 bytes desempaquetados, desde el registro de npm. |
 | Antes del PR de cada parte | Revisar las pantallas con datos armados en el stack local (Q4-A). |
 | Antes de integrar | Que el aviso de privacidad nombre las métricas por cuenta y el registro de cada consulta (F11-Q2, hallazgo 7 de C5). |
 
 ## Descargas previstas
 
-Una, en F14a y con permiso: `uplot` 1.6.32 (MIT, sin dependencias, 545 468 bytes desempaquetados; `dist/uPlot.iife.min.js` pesa 51 081 bytes y `dist/uPlot.min.css`, 1 857). F14 reutiliza React Hook Form (lo instala F11a) y la pila de pruebas que ya está en `master`.
+Ninguna (Q2-A). F14 reutiliza React Hook Form (lo instala F11a) y la pila de pruebas que ya está en `master`.
 
 ## Fuentes consultadas (2026-10-28)
 

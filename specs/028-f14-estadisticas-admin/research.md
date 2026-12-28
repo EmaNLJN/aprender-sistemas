@@ -298,3 +298,19 @@ La spec no los trae. Van en español rioplatense, y el usuario puede corregirlos
 - **Que el `.d.ts` de uPlot acepta cada opción tal como la escribe el plan:** `tsc` lo comprueba en T008. Si una firma difiere, se ajusta el tipo sin cambiar el comportamiento, y se avisa.
 - **Los listeners que uPlot deja en `window` al arrancar,** en Firefox y WebKit: la red corre sólo en Chromium.
 - **La CSP de C4 contra los estilos que uPlot escribe con el CSSOM:** es un hallazgo para C4 (F14-6).
+
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
+
+- **Los gráficos son propios** (spec, Q2, 2026-12-28). R3, R4 y R5 ya no valen, y de R11 sólo queda la medida.
+- **El código del plan** entró casi tal cual. Lo que cambió por lo que llegó después:
+  - `recoverSession` recibe qué hacer al volver a ingresar: `useStatsRequest` repite el pedido, como las listas;
+  - los títulos se proveen en `app/account/AdminRoute.tsx`, donde F10b dibuja la página;
+  - los formularios, los contextos y las referencias siguen las reglas de ESLint que llegaron después.
+- **Lo que el plan no preveía:**
+  - **Los colores.** Con los tokens del taller, «Aprobado» y «No pasó las pruebas» quedaban a ΔE 4,4 con protanopia (el mínimo legible es 8), y dos resultados, a 9,4 sin daltonismo. Los cinco de `admin.css` dan 9,8 entre vecinos y 8,5 entre cualquier par, con 3:1 contra el fondo.
+  - **Los catálogos** se nombran como en el menú (`catalogLabel`). Uno nuevo aparece con su código, sin cambiar nada.
+  - **Las tablas anchas** conservan a la vista su primera columna al desplazarse.
+- **El peso** de arranque: de 1 440 937 a 1 484 000 caracteres, unos 43 000 más. Quedan 16 000 bajo el tope, y F14b no va a entrar sin otra decisión.
+
