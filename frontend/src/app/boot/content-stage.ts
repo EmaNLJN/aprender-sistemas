@@ -28,7 +28,8 @@ function afterPublish(reading: ContentReading): void {
     return;
   }
   if (keepsNoContentCopy()) {
-    announceCopySaved(false);
+    // One may be left: a reload can cut off the forgetting when the mode is turned on.
+    void contentCopies.clear().then(() => announceCopySaved(false));
     return;
   }
   // A tab of the version before drops from the browser the records of the exercises it does not know.
