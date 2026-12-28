@@ -61,7 +61,7 @@ const PeriodForm = ({ shown, withGranularity, failure }: PeriodFormProps) => {
       className="admin-filters usage-period"
       aria-label="Período"
       noValidate
-      onSubmit={handleSubmit(apply)}
+      onSubmit={(event) => void handleSubmit(apply)(event)}
     >
       <DateField label="Desde" registration={register('from')} messages={messagesOf(errors.from)} />
       <DateField label="Hasta" registration={register('to')} messages={messagesOf(errors.to)} />

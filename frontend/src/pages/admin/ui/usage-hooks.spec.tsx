@@ -71,7 +71,9 @@ describe('a request of the statistics', () => {
     const { result } = renderHook(() => useStatsRequest(load, 1));
     await vi.waitFor(() => expect(result.current.failure).toEqual(TIMEOUT));
     expect(result.current.waiting).toBe(true);
-    act(() => vi.advanceTimersByTime(30_000));
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
     expect(result.current.waiting).toBe(false);
     act(() => result.current.reload());
     await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));

@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { FakeReply } from '../../../shared/api/http/fake-fetch';
 import { intervalFactory, overviewFactory, pointFactory, statsBody } from '../model/usage.factory';
 import OverviewView from './OverviewView';

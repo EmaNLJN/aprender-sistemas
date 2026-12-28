@@ -40,6 +40,7 @@ const ExercisesView = ({ ownId }: ExercisesViewProps) => {
 
   const back = (): void => {
     const opener = opened?.opener;
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the list has to be shown before its button takes the focus
     flushSync(() => setOpened(null));
     opener?.focus();
   };

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, use, useMemo, type ReactNode } from 'react';
 import {
   ID_TITLES,
   lazyTitles,
@@ -19,5 +19,5 @@ export const ContentTitlesProvider = ({ source, children }: ContentTitlesProvide
 };
 
 export function useContentTitles(): ContentTitles {
-  return useContext(ContentTitlesContext)();
+  return use(ContentTitlesContext)();
 }

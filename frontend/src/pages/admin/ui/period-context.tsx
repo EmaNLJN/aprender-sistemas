@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useMemo, useState, type ReactNode } from 'react';
 import type { PeriodRequest } from '../model/usage-types';
 
 export interface SharedPeriod {
@@ -13,13 +13,13 @@ interface PeriodProviderProps {
 const PeriodContext = createContext<SharedPeriod | null>(null);
 
 export const PeriodProvider = ({ children }: PeriodProviderProps) => {
-  const [period, choose] = useState<PeriodRequest | null>(null);
-  const shared = useMemo(() => ({ period, choose }), [period]);
+  const [period, setPeriod] = useState<PeriodRequest | null>(null);
+  const shared = useMemo(() => ({ period, choose: setPeriod }), [period]);
   return <PeriodContext value={shared}>{children}</PeriodContext>;
 };
 
 export function usePeriod(): SharedPeriod {
-  const shared = useContext(PeriodContext);
+  const shared = use(PeriodContext);
   if (shared === null) {
     throw new Error('Falta PeriodProvider: la página de la administración lo provee.');
   }

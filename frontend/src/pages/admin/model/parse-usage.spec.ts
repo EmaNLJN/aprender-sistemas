@@ -108,26 +108,29 @@ describe('the exercises and the rest of the content', () => {
         }),
       ),
     );
-    expect(stats?.data.catalogs[0]?.solvedMedian).toBe(1.5);
-    const exercise = stats?.data.exercises[0];
-    expect(exercise?.retired).toBe(true);
-    expect(exercise?.attemptsMedian).toEqual({ solved: 2, unsolved: null });
-    expect(exercise?.prediction).toEqual({
-      answered: 6,
-      correct: 4,
-      options: [
-        { option: 0, students: 4 },
-        { option: 2, students: 2 },
-      ],
+    if (stats === null) throw new Error('the body must be readable');
+    const { catalogs, exercises, worlds, workshops, route } = stats.data;
+    expect(catalogs[0]?.solvedMedian).toBe(1.5);
+    expect(exercises[0]).toMatchObject({
+      retired: true,
+      attemptsMedian: { solved: 2, unsolved: null },
+      prediction: {
+        answered: 6,
+        correct: 4,
+        options: [
+          { option: 0, students: 4 },
+          { option: 2, students: 2 },
+        ],
+      },
+      tests: [{ testKey: 't1', verdicts: 8, fail: 4, missing: 1 }],
     });
-    expect(exercise?.tests).toEqual([{ testKey: 't1', verdicts: 8, fail: 4, missing: 1 }]);
-    expect(stats?.data.worlds[0]?.level).toBe('beginner');
-    expect(stats?.data.workshops[0]?.stepsMarkedMedian).toBe(0.5);
-    expect(stats?.data.workshops[0]?.objectivesObservedMedian).toBeNull();
-    expect(stats?.data.route.marks).toEqual([
-      { kind: 'milestone', itemKey: 'rust-memory', students: 2 },
-    ]);
-    expect(stats?.data.route.quiz[0]?.stepId).toBe('rust-first-session');
+    expect(worlds[0]?.level).toBe('beginner');
+    expect(workshops[0]).toMatchObject({
+      stepsMarkedMedian: 0.5,
+      objectivesObservedMedian: null,
+    });
+    expect(route.marks).toEqual([{ kind: 'milestone', itemKey: 'rust-memory', students: 2 }]);
+    expect(route.quiz[0]?.stepId).toBe('rust-first-session');
   });
 
   it('rejects a mark of a kind the route does not have', () => {

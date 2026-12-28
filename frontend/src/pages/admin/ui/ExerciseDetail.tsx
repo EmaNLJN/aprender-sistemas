@@ -19,13 +19,13 @@ interface ExerciseDetailProps {
 
 const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
   const titles = useContentTitles();
-  const title = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const name = titles.exercise(exercise.exerciseId);
   const { prediction, confidence, help } = exercise;
   const assessed = confidence.again + confidence.practice + confidence.confident;
 
   useEffect(() => {
-    title.current?.focus();
+    titleRef.current?.focus();
   }, []);
 
   return (
@@ -33,7 +33,7 @@ const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
       <button type="button" className="button secondary" onClick={onBack}>
         Volver a Ejercicios
       </button>
-      <h3 ref={title} tabIndex={-1}>
+      <h3 ref={titleRef} tabIndex={-1}>
         {name}
       </h3>
       <StatsTable

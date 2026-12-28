@@ -31,7 +31,11 @@ const RunFiltersForm = ({ filters, onChange }: RunFiltersFormProps) => {
         className="admin-filters"
         aria-label="Filtrar las ejecuciones"
         noValidate
-        onSubmit={handleSubmit(({ exercise, since }) => onChange({ ...filters, exercise, since }))}
+        onSubmit={(event) =>
+          void handleSubmit(({ exercise, since }) => onChange({ ...filters, exercise, since }))(
+            event,
+          )
+        }
       >
         <TextField
           label="Ejercicio"
