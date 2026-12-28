@@ -82,8 +82,12 @@
   font-weight: var(--font-weight-700);
 }
 .route-intro {
-  max-width: 78ch;
+  max-width: 72ch;
   margin: 12px 0 30px;
+}
+.route-about {
+  max-width: 82ch;
+  margin: var(--spacing-section) 0 0;
 }
 .route-modules {
   display: grid;
@@ -147,9 +151,10 @@
   list-style: none;
 }
 .route-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px 38px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
+  column-gap: 10px;
   padding: 6px 0;
 }
 .route-check {
@@ -187,7 +192,7 @@
   box-shadow: 0 0 0 3px var(--color-ink);
 }
 .route-step-title {
-  flex: 1;
+  grid-column: 3;
   min-width: 0;
   min-height: 44px;
   padding: 0;
@@ -206,22 +211,26 @@
   font-weight: var(--font-weight-800);
 }
 .route-state {
-  flex: none;
+  grid-column: 4;
   color: var(--color-muted);
   font-size: var(--text-label);
 }
 .route-open {
-  flex: none;
+  grid-column: 5;
   min-height: 44px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--radius-control);
-  background: var(--color-sage);
+  background: transparent;
+  color: var(--color-muted);
   font-size: var(--text-label);
   font-weight: var(--font-weight-700);
 }
+.route-open:hover {
+  background: var(--color-sage);
+}
 .route-recommendation {
-  margin-top: var(--spacing-section);
+  margin-top: 24px;
   padding: 22px 26px;
   border-radius: var(--radius-card);
   background: var(--color-sage);
@@ -338,15 +347,12 @@
   padding: 0;
 }
 @media (max-width: 590px) {
-  .route-row {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-  .route-step-title {
-    flex-basis: calc(100% - 102px);
-  }
   .route-state {
-    margin-left: auto;
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .route-open {
+    display: none;
   }
 }
 @media print {

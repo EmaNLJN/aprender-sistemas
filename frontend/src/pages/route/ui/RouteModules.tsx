@@ -30,7 +30,7 @@ const RouteModules = ({
       </h2>
       <span>{`${countCompletedSteps(steps, completed)} de ${steps.length} completados`}</span>
     </div>
-    <p className="route-intro">{`${intro} ${track.description} ${ROUTE_INTRO_TAIL}`}</p>
+    <p className="route-intro">{intro}</p>
     <div className="route-modules">
       {track.modules.map((module, index) => (
         <details key={module.id} className={`module route-tone-${index % 4}`} open>
@@ -60,6 +60,7 @@ const RouteModules = ({
         </details>
       ))}
     </div>
+    <p className="route-about">{`${track.description} ${ROUTE_INTRO_TAIL}`}</p>
   </section>
 );
 

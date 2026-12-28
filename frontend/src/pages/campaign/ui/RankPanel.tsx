@@ -1,9 +1,6 @@
-import {
-  rankName,
-  rankSymbol,
-  type CampaignLanguage,
-  type CampaignSummary,
-} from '../../../entities/campaign';
+import { Miniature, type Point } from '../../../shared/ui/miniature';
+import { trophyScene } from './trophy-scene';
+import { rankName, type CampaignLanguage, type CampaignSummary } from '../../../entities/campaign';
 
 interface RankPanelProps {
   language: CampaignLanguage;
@@ -12,10 +9,19 @@ interface RankPanelProps {
   worldCount: number;
 }
 
+const ORIGIN: Point = [60, 62];
+const EARNED = trophyScene(true);
+const PENDING = trophyScene(false);
+
 const RankPanel = ({ language, summary, completed, worldCount }: RankPanelProps) => (
   <div className="quest-rank">
-    <span className="rank-symbol" aria-hidden="true">
-      {rankSymbol(completed)}
+    <span className="rank-emblem">
+      <Miniature
+        scene={completed > 0 ? EARNED : PENDING}
+        origin={ORIGIN}
+        unit={30}
+        viewBox="0 0 120 130"
+      />
     </span>
     <div>
       <span className="quest-rank-label">{`Campaña de ${language === 'rust' ? 'Rust' : 'Go'}`}</span>

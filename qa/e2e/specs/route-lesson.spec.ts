@@ -14,11 +14,11 @@ const EXPLANATION =
 const OPENERS = [
   { name: 'the card', locate: (route: RoutePage) => route.startSession() },
   { name: 'the step title', locate: (route: RoutePage) => route.stepTitle(FIRST.title) },
-  { name: 'the arrow', locate: (route: RoutePage) => route.stepOpen(FIRST.title) },
+  { name: 'its open button', locate: (route: RoutePage) => route.stepOpen(FIRST.title) },
 ];
 
 const CLOSERS = [
-  { name: '×', close: (route: RoutePage) => route.lessonClose().click() },
+  { name: 'Cerrar', close: (route: RoutePage) => route.lessonClose().click() },
   { name: 'Seguir después', close: (route: RoutePage) => route.continueLater().click() },
   { name: 'Escape', close: (route: RoutePage, page: Page) => page.keyboard.press('Escape') },
 ];
@@ -34,17 +34,17 @@ test.describe('the lesson', () => {
     await route.startSession().click();
 
     await expect(page.getByRole('dialog', { name: FIRST.title })).toBeVisible();
-    await expect(route.lessonLabel()).toHaveText('RUST · UNA SESIÓN ORIENTATIVA');
+    await expect(route.lessonLabel()).toHaveText('Rust · una sesión orientativa');
     await expect(
       route.lesson.getByText(
         'Arrancar con una victoria pequeña y aprender a leer el resultado de un test.',
       ),
     ).toBeVisible();
     await expect(route.lesson.getByRole('heading', { name: 'Tu desafío' })).toBeVisible();
-    await expect(route.lesson.getByText('LO LOGRASTE CUANDO')).toBeVisible();
+    await expect(route.lesson.getByText('Lo lograste cuando')).toBeVisible();
     await expect(route.lessonResources()).toHaveText([
-      '100 Exercises to Learn Rust ↗',
-      '100 Exercises en RustRover ↗',
+      '100 Exercises to Learn Rust',
+      '100 Exercises en RustRover',
     ]);
     for (const link of await route.lessonResources().all()) {
       await expect(link).toHaveAttribute('target', '_blank');
