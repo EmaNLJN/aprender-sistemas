@@ -1,0 +1,43 @@
+title: 'El del medio sube'
+intro: 'En «Un árbol con forma de fila», los números llegaban en orden y el árbol quedaba larguísimo. Empecemos por el caso más chico: tres números en fila. Al de arriba le decimos abuelo, al que cuelga de él, padre, y al que cuelga del padre, nieto. Con esos mismos tres números hay un solo árbol de dos pisos.'
+why: 'Arriba tiene que ir el del medio: así queda uno menor a su izquierda y uno mayor a su derecha. Si la fila va siempre para el mismo lado, como 10, 20 y 30, el del medio es el padre. Si dobla, como 10, 30 y 20, es el nieto. El abuelo nunca es, porque los otros dos cuelgan del mismo lado.'
+objective: 'Entregá el número que tiene que subir para que queden dos pisos.'
+instructions:
+  - 'abuelo, padre y nieto son tres números distintos, y forman una fila.'
+  - 'Reemplazá la línea de todo!(…): si el padre está entre los otros dos, entregá el padre. Si no, entregá el nieto.'
+  - 'Hay dos formas de estar entre los otros dos: subiendo, como en 10, 20 y 30, o bajando, como en 30, 20 y 10.'
+tests:
+  - id: t1
+    label: 'Siempre a la derecha'
+    expression: 'sube(10, 20, 50) == 20'
+    why: 'El 20 tiene al 10 a un lado y al 50 al otro.'
+    failure: 'Los números van subiendo. ¿Cuál tiene uno menor y uno mayor?'
+  - id: t2
+    label: 'Siempre a la izquierda'
+    expression: 'sube(60, 30, 10) == 30'
+    why: 'Ahora van bajando, y el del medio sigue siendo el padre.'
+    failure: 'Acá el abuelo es el más grande. ¿Tu condición sirve también cuando los números bajan?'
+  - id: t3
+    label: 'La fila dobla'
+    expression: 'sube(10, 40, 15) == 15 && sube(40, 10, 15) == 15'
+    why: 'En los dos casos el 15 está entre los otros dos, y es el nieto.'
+    failure: 'Ordená los tres números en un papel y marcá el del medio. Probá las dos filas: una dobla para cada lado.'
+hints:
+  - 'Escribí los tres números de menor a mayor. ¿Cuál queda en el centro?'
+  - 'Van dos condiciones con &&: una para cuando suben y otra para cuando bajan.'
+  - 'Va if abuelo < padre && padre < nieto { padre } else if abuelo > padre && padre > nieto { padre } else { nieto }'
+review:
+  success: 'Eso es una rotación: el del medio sube, y los otros dos quedan uno a cada lado. Con esa sola idea se endereza cualquier árbol de este tema.'
+  pitfall: 'El del medio no siempre es el que está en el centro de la fila. Es el que tiene un número menor y uno mayor.'
+transfer: 'Dibujá las cuatro filas posibles con 10, 20 y 30 que necesitan arreglo. ¿En cuáles sube el padre? Cuando sube el nieto, los libros hablan de rotación doble.'
+prediction:
+  question: 'Los tres números de la fila son 30, 10 y 20. ¿Cuál es el del medio?'
+  options:
+    - 'El 30'
+    - 'El 10'
+    - 'El 20'
+  answer: 2
+  explanation: 'Tiene al 10, que es menor, y al 30, que es mayor. Que esté último en la fila no importa.'
+sources:
+  - title: 'The Rust Book · if y else if'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

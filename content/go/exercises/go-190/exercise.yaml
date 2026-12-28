@@ -1,0 +1,44 @@
+title: 'Un lado mucho más largo'
+kind: reparar
+intro: 'En la biblioteca, un cartel está desparejo si por un lado se camina bastante más que por el otro. Esta función quiere anotar cuáles están desparejos. Compila, y marca algunos que están bien.'
+why: 'La regla es la de los árboles AVL: en cada cartel, las alturas de los dos lados pueden diferir en 1, como mucho. Si difieren en 2 o más, está desparejo. El nombre viene de Adelson-Velski y Landis, que inventaron estos árboles en 1962.'
+objective: 'Repará la función para que entregue los lugares de los carteles desparejos, en orden. Las alturas ya vienen medidas.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Hacé la cuenta a mano con el cartel 1 de la segunda prueba. ¿Cuánto mide cada lado? ¿Está permitido?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Todo parejo'
+    expression: 'fmt.Sprint(Desparejos([]int{0, 2, 4, 6, 0, 0, 0, 0}, []int{0, 3, 5, 7, 0, 0, 0, 0}, []int{0, 3, 2, 2, 1, 1, 1, 1})) == "[]"'
+    why: 'En todos los carteles, los dos lados miden lo mismo. No hay nada para anotar.'
+    failure: 'La diferencia es 0 en todos. No importa cuánto mide un lado solo: importa cuánto difieren.'
+  - id: t2
+    label: 'Uno solo a la izquierda'
+    expression: 'fmt.Sprint(Desparejos([]int{0, 2, 0}, []int{0, 0, 0}, []int{0, 2, 1})) == "[]"'
+    why: 'En el 1, los lados miden 1 y 0.'
+    failure: 'Releé la regla y fijate cuánto pueden diferir los dos lados.'
+  - id: t3
+    label: 'Cuatro en fila'
+    expression: 'fmt.Sprint(Desparejos([]int{0, 0, 0, 0, 0}, []int{0, 2, 3, 4, 0}, []int{0, 4, 3, 2, 1})) == "[1 2]"'
+    why: 'En el 1, los lados miden 0 y 3. En el 2, miden 0 y 2, y en el 3, 0 y 1.'
+    failure: 'Hacé la cuenta con cada cartel. ¿Cuáles rompen la regla?'
+hints:
+  - '¿Cuál es la diferencia más chica que ya está mal?'
+  - 'Con una diferencia de 0 o de 1, la condición tiene que dar false.'
+  - 'La línea queda if diferencia > 1 {'
+review:
+  success: 'Diferir en 1 tiene que estar permitido: con dos carteles no hay forma de que los dos lados midan lo mismo. Un árbol así de parejo tiene, como mucho, un poco menos de una vez y media los pisos del más corto posible.'
+  pitfall: 'La regla se mira en cada cartel, no sólo en el de más arriba. Un árbol puede estar parejo arriba y desparejo más abajo.'
+transfer: 'Dibujá un árbol que cumpla la regla en el cartel 1 y no la cumpla en otro.'
+prediction:
+  question: 'Un lado mide 1 y el otro mide 3. ¿Está desparejo?'
+  options:
+    - 'No, porque se permite una diferencia'
+    - 'Sí, porque difieren en 2'
+    - 'Depende de qué lado sea el más largo'
+  answer: 1
+  explanation: 'Se permite 1, y acá la diferencia es 2.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol AVL'
+    url: https://xlinux.nist.gov/dads/HTML/avltree.html

@@ -510,3 +510,15 @@ essentials:
       - rust-185
       - rust-186
       - rust-187
+  - topicId: rust-essentials-diy-balanced-trees
+    topic: DIY · Balancear
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Árbol AVL
+        url: https://xlinux.nist.gov/dads/HTML/avltree.html
+    exercises:
+      - rust-188
+      - rust-189
+      - rust-190
+      - rust-191
+      - rust-192

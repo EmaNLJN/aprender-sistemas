@@ -1,0 +1,43 @@
+title: 'Carteles rojos y negros'
+intro: 'Los árboles AVL miden alturas. Hay otros que, en lugar de medir, pintan: cada cartel es rojo o negro. Si los colores cumplen dos reglas, el árbol no puede ser una fila. Se llaman árboles rojo-negro.'
+why: 'Primera regla: un cartel rojo nunca lleva a otro rojo. Segunda regla: desde un cartel, por cualquier camino hasta el final, se cruza la misma cantidad de carteles negros. Entonces el camino más corto posible es todo negro, y el más largo posible pone un cartel rojo después de cada cartel negro. Uno puede medir el doble que el otro, y nunca más.'
+objective: 'Entregá cuántos carteles negros se cruzan desde el 1 hasta el final, contándolo. Si en algún cartel no se cumple una de las dos reglas, entregá -1. rojo[i] dice si el cartel i es rojo. El lugar 0, donde no hay nada, no cuenta como rojo. El lugar de cada cartel es mayor que el del que lleva a él.'
+instructions:
+  - 'negros[i] es la cantidad de carteles negros que hay desde el i hasta el final, contándolo. El for va de atrás para adelante y ya hace esa cuenta.'
+  - 'El código inicial cree que todos los árboles cumplen. Donde está el comentario van dos if, uno por regla, que entreguen -1.'
+  - 'Los que siguen a i están en izquierda[i] y derecha[i]. Para la segunda regla, compará cuántos carteles negros hay de cada lado.'
+tests:
+  - id: t1
+    label: 'Cumple las dos'
+    expression: 'CartelesNegros([]int{0, 2, 0, 4, 0, 0}, []int{0, 3, 0, 5, 0, 0}, []bool{false, false, false, true, false, false}) == 2'
+    why: 'El cartel 3 es rojo, y lleva a dos carteles negros. Por cualquier camino se cruzan 2 carteles negros.'
+    failure: 'Este árbol está bien. ¿Alguno de tus if lo rechaza? El cartel 1, que es negro, lleva al 3, que es rojo: eso está permitido.'
+  - id: t2
+    label: 'Dos rojos seguidos'
+    expression: 'CartelesNegros([]int{0, 0, 0, 0}, []int{0, 2, 3, 0}, []bool{false, false, true, true}) == -1 && CartelesNegros([]int{0, 2, 3, 0}, []int{0, 0, 0, 0}, []bool{false, false, true, true}) == -1'
+    why: 'El 2 es rojo y lleva al 3, que también es rojo. Una vez por la derecha y otra por la izquierda.'
+    failure: 'La primera regla mira tres carteles: el i y los dos que le siguen. Revisá que mires los dos lados.'
+  - id: t3
+    label: 'Más carteles negros de un lado'
+    expression: 'CartelesNegros([]int{0, 0, 0}, []int{0, 2, 0}, []bool{false, false, false}) == -1 && CartelesNegros([]int{0, 2, 0, 4, 0}, []int{0, 3, 0, 0, 0}, []bool{false, false, false, true, false}) == -1'
+    why: 'En el primer árbol hay un cartel negro de más a la derecha del 1. En el segundo, a la izquierda del 3.'
+    failure: 'Las cantidades de cada lado están en negros, en los lugares de los dos que siguen. ¿Tu condición sirve cuando sobra a la izquierda, y también cuando sobra a la derecha?'
+hints:
+  - 'Escribí las dos reglas en castellano, empezando con «si». Cada una es un if.'
+  - 'La primera necesita && y ||, con paréntesis. La segunda pregunta si dos cuentas son distintas.'
+  - 'Van if rojo[i] && (rojo[izquierda[i]] || rojo[derecha[i]]) { return -1 } y if negros[izquierda[i]] != negros[derecha[i]] { return -1 }, con cada parte en su línea.'
+review:
+  success: 'Con esas dos reglas alcanza para que un árbol de un millón de números tenga menos de 40 pisos. Al agregar uno, estos árboles pintan y rotan hasta que las reglas se cumplen otra vez. Los usan TreeMap, de Java, y el núcleo de Linux.'
+  pitfall: 'Las dos reglas se necesitan. Una fila de tres carteles negros no tiene dos rojos seguidos, y aun así está despareja: la que la rechaza es la segunda.'
+transfer: 'Un árbol AVL queda más parejo, y uno rojo-negro rota menos cuando cambia. ¿Cuál elegirías para algo que se consulta todo el día y casi nunca cambia? ¿Y al revés?'
+prediction:
+  question: 'El camino más corto tiene 3 carteles negros y ninguno rojo. ¿Cuántos carteles puede tener el más largo?'
+  options:
+    - '3'
+    - '6'
+    - 'No hay límite'
+  answer: 1
+  explanation: 'También tiene 3 carteles negros. Como no puede haber dos rojos seguidos, entra a lo sumo un cartel rojo después de cada cartel negro.'
+sources:
+  - title: 'Documentación del núcleo de Linux · Árboles rojo-negro'
+    url: https://docs.kernel.org/core-api/rbtree.html

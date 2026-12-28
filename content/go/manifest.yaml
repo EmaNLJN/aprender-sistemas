@@ -521,3 +521,15 @@ essentials:
       - go-185
       - go-186
       - go-187
+  - topicId: go-essentials-diy-balanced-trees
+    topic: DIY · Balancear
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Árbol AVL
+        url: https://xlinux.nist.gov/dads/HTML/avltree.html
+    exercises:
+      - go-188
+      - go-189
+      - go-190
+      - go-191
+      - go-192
