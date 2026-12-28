@@ -12,6 +12,13 @@ import {
 import { repoRoot as root } from './lib/sources.ts';
 
 const BOOT_SIZE_LIMIT = 1500000;
+const ADMIN_SIZE_LIMIT = 150000;
+// What only an admin reads: «Cuentas», «Invitaciones» and «Uso del taller» (ADR 0011).
+const ADMIN_TEXTS = [
+  'Cuentas del taller, por nombre',
+  'Crear las invitaciones',
+  'Vistas de Uso del taller',
+];
 // FR-020: a bigger HTML embeds code or the curriculum again.
 const HTML_SIZE_LIMIT = 20000;
 // Vite's html.cspNonce placeholder: Nginx replaces it on each response (research R8).
@@ -22,7 +29,7 @@ const TOP_LEVEL = [...NOTICES, 'assets', 'index.html'];
 
 const dist = path.join(root, 'dist');
 
-function assertOneBundle(): void {
+function assertTwoScripts(): void {
   const directory = path.join(dist, 'assets');
   assert(fs.existsSync(directory), 'dist/assets is missing: the page is still a single document');
   const assets = fs.readdirSync(directory);
@@ -30,8 +37,8 @@ function assertOneBundle(): void {
   const styles = assets.filter((name) => name.endsWith('.css'));
   assert.equal(
     scripts.length,
-    1,
-    `el build partió las importaciones dinámicas: falta codeSplitting: false (${scripts.length} archivos de JS)`,
+    2,
+    `dist/assets must hold the module of the start and the administration, and holds ${scripts.join(', ')}`,
   );
   assert.equal(styles.length, 1, 'dist/assets must hold one stylesheet');
   assert.deepEqual(assets.sort(), [...scripts, ...styles].sort(), 'dist/assets holds nothing else');
@@ -46,7 +53,10 @@ function assertNothingInline(html: string): void {
   for (const [tag, attributes, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     assert(/\bsrc=/.test(attributes) && body.trim() === '', `no inline <script>: ${tag}`);
   }
-  assert(!/<link\b[^>]*\brel="modulepreload"/.test(html), 'no module preload: one bundle');
+  assert(
+    !/<link\b[^>]*\brel="modulepreload"/.test(html),
+    'no module preload: the page starts with one module',
+  );
 }
 
 function assertLocalReferences(html: string): void {
@@ -84,6 +94,25 @@ function assertParsesAsModule(script: { name: string; source: string }): void {
   }
 }
 
+function assertAdministrationApart(page: BuiltPage): void {
+  assert.equal(page.scripts.length, 1, 'the page starts with one module');
+  const [administration] = page.scriptsApart;
+  assert(administration, 'the administration travels apart');
+  assert.match(
+    administration.name,
+    /\/admin-[\w-]{8}\.js$/,
+    'the other module is the administration',
+  );
+  for (const text of ADMIN_TEXTS) {
+    assert(administration.source.includes(text), `the administration must carry «${text}»`);
+    assert(!page.bootText.includes(text), `«${text}» must not travel at the start`);
+  }
+  assert(
+    administration.source.length < ADMIN_SIZE_LIMIT,
+    `the administration weighs ${administration.source.length} characters and the limit is ${ADMIN_SIZE_LIMIT}`,
+  );
+}
+
 function assertRetainedLicenses(page: BuiltPage): void {
   const bundle = page.scripts.map((script) => script.source).join('\n');
   assert(bundle.includes('Permission is hereby granted'), 'editor license retained');
@@ -100,8 +129,9 @@ function assertRetainedLicenses(page: BuiltPage): void {
 }
 
 function assertContentStaysOutside(page: BuiltPage): void {
+  const everyText = [page.bootText, ...page.scriptsApart.map((script) => script.source)].join('\n');
   assert(
-    !/play\.rust-lang\.org|play\.golang\.org|go\.dev\/play/.test(page.bootText),
+    !/play\.rust-lang\.org|play\.golang\.org|go\.dev\/play/.test(everyText),
     'the page names no public Playground (A4 SC-003)',
   );
   assert(
@@ -116,13 +146,13 @@ function assertContentStaysOutside(page: BuiltPage): void {
         `marker «${marker}» of ${family} must be in build/curriculum.json`,
       );
       assert(
-        !page.bootText.includes(marker),
+        !everyText.includes(marker),
         `marker «${marker}» of ${family} must not be in the page: the curriculum comes from the API`,
       );
     }
   }
   assert(
-    !page.bootText.includes(contentVersion()),
+    !everyText.includes(contentVersion()),
     'the page must not carry a content version: the session gives it (A3 FR-013)',
   );
 }
@@ -133,7 +163,7 @@ assert(
   'Vite source must use the TypeScript ESM entry',
 );
 
-assertOneBundle();
+assertTwoScripts();
 const page = readBuiltPage();
 assert.equal(
   (page.html.match(/<!DOCTYPE html>/gi) || []).length,
@@ -143,7 +173,8 @@ assert.equal(
 assertNothingInline(page.html);
 assertLocalReferences(page.html);
 assertNonceTags(page.html);
-page.scripts.forEach(assertParsesAsModule);
+[...page.scripts, ...page.scriptsApart].forEach(assertParsesAsModule);
+assertAdministrationApart(page);
 assertRetainedLicenses(page);
 assert(
   page.html.length <= HTML_SIZE_LIMIT,
@@ -155,5 +186,5 @@ assert(
 );
 assertContentStaysOutside(page);
 console.log(
-  `Vite produced one module and one stylesheet apart from the HTML, with retained licenses (boot size ${page.bootSize}). PASS`,
+  `Vite produced the module of the start, the administration apart and one stylesheet, with retained licenses (boot size ${page.bootSize}, administration ${page.scriptsApart[0].source.length}). PASS`,
 );

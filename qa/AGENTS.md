@@ -51,8 +51,8 @@ comandos: no hace falta inventar tests de producto.
 Para React Doctor y Desloppify, consultá `tools/quality/AGENTS.md`. Son controles
 complementarios; una puntuación no reemplaza las pruebas de comportamiento.
 
-`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html`, un módulo y una hoja en
-`dist/assets/`, sin el currículo y sin código en línea. `npm test` ejecuta todos los checks locales de
+`npm run build` regenera la aplicación mediante Vite y deja `dist/index.html`, dos módulos (el del arranque
+y la administración, ADR 0011) y una hoja en `dist/assets/`, sin el currículo y sin código en línea. `npm test` ejecuta todos los checks locales de
 `qa/run-checks.ts`; al agregar un check, sumalo a esa lista. `npm run lint` y
 `npm run format:check` se ejecutan antes de cerrar cambios de código; el segundo es
 no mutante. Formateá los archivos propios que
@@ -63,7 +63,7 @@ cambies y evitá reformatear las skills importadas o las salidas generadas.
 | Empaquetado, assets u orden de arranque | `npm run build`; `node qa/build-check.ts`; con `npm run test:unit`, `app/main-entry.spec.ts` (el orden de las hojas) y las specs de `app/boot`; y `node qa/vite-proxy-check.ts` (`npm run dev` pasa `/api/` al stack y `vite preview` no) |
 | Arranque, compuerta del contenido, shell, router o navegación por vistas | Con `npm run test:unit`, las specs de `app/boot`, `app/root`, `app/router`, `app/routes`, `app/shell` y `shared/api/content`; los E2E `boot-order`, `content-gate`, `content-api`, `session-stage`, `shell-*`, `views`, `url-contract` y `reload` (`.spec.ts`). Contra el stack levantado, `node qa/classroom-boot-check.ts` mide 40 arranques desde una IP (no forma parte de `npm test`) |
 | Acceso, sesión y «Tu cuenta» | Con `npm run test:unit`, las specs de `features/sign-in`, `features/confirm-password`, `pages/account`, `entities/session`, `entities/privacy-notice`, `shared/api/http` y `shared/ui/form`; los E2E `session-stage`, `sign-in`, `account`, `invitation`, `privacy-notice`, `reset-password`, `forgot-password`, `access-hygiene`, `account-password`, `account-data` y `account-hygiene` (`.spec.ts`) |
-| Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-route.spec.tsx`; los E2E `admin-entry`, `admin-route`, `admin-other-account`, `admin-accounts`, `admin-invitations`, `admin-layout`, `admin-results-layout`, `admin-mail` y `admin-usage-*` (`.spec.ts`) |
+| Administración | Con `npm run test:unit`, las specs de `pages/admin`, `pages/account/ui/admin-entry.spec.tsx` y `app/account/admin-route.spec.tsx`; los E2E `admin-entry`, `admin-route`, `admin-other-account`, `admin-accounts`, `admin-invitations`, `admin-layout`, `admin-results-layout`, `admin-mail`, `admin-usage-*` y `admin-download` (`.spec.ts`) |
 | IDs de ejercicios, mundos, talleres o conceptos | `node qa/curriculum-ids-check.ts` y `node qa/content-baseline-check.ts` (los 274 ejercicios anteriores a Esenciales conservan su etapa; con `--full`, también las huellas) |
 | Contenido en `content/` | `npm run curriculum` y, entre los checks que leen el currículo real, `content-check`, `campaign-content-check`, `guide-content-check`, `atlas-check`, `curriculum-meta-check`, `curriculum-ids-check`, `systems-check` y el `systems-<dominio>-check` que corresponda (`node qa/<nombre>.ts`); `npm test` los corre todos; si ningún catálogo debe cambiar, `build/curriculum.json` tiene los mismos bytes antes y después |
 | Generador en `tools/content/` | El `node qa/content-*-check.ts` del módulo tocado (usan fixtures temporales y no leen `content/`), `node qa/curriculum-meta-check.ts` si toca el meta (`build/curriculum.meta.json`) y la comparación de la fila anterior |
