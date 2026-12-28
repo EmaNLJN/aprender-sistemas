@@ -13,6 +13,7 @@ import { ProjectPage } from '../pages/project';
 import { RoutePage } from '../pages/route';
 import { ShellPage } from '../pages/shell';
 import { SystemsPage } from '../pages/systems';
+import { UsagePage } from '../pages/usage';
 import { ApiDouble } from './api-double';
 import { CompilerDouble } from './compiler-double';
 import { openDevice, openTab, type OtherDevice, type OtherPage } from './other-page';
@@ -43,6 +44,7 @@ interface Fixtures {
   access: AccessPage;
   account: AccountPage;
   admin: AdminPage;
+  usage: UsagePage;
   otherTab: OtherPage;
   otherDevice: OtherDevice;
 }
@@ -88,6 +90,7 @@ export const test = base.extend<Fixtures & Options>({
   progressQuestion: async ({ page }, use) => use(new ProgressQuestionPage(page)),
   account: async ({ page }, use) => use(new AccountPage(page)),
   admin: async ({ page, account }, use) => use(new AdminPage(page, account)),
+  usage: async ({ page, admin }, use) => use(new UsagePage(page, admin)),
   access: async ({ page }, use) => use(new AccessPage(page)),
   otherTab: async ({ context, api }, use) => openTab(context, api, use),
   otherDevice: async ({ browser, api, sessionAccount }, use, testInfo) =>
