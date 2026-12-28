@@ -1,0 +1,43 @@
+title: 'Sillas por abajo'
+intro: 'Una pila es una lista donde lo último que llega es lo primero que sale, como las sillas apiladas de un club. Vas a construir una. Y la primera vez la vamos a hacer mal a propósito: cada silla nueva entra por abajo, y para sacarla habría que levantar todas las demás. Vas a ver cuánto cuesta.'
+why: '[]int{5} es una lista con un 5 adentro. append(lista, 8) entrega esa lista con un 8 más al final. Como la entrega, hay que guardarla: por eso se escribe lista = append(lista, 8).'
+objective: 'La lista guarda las sillas de abajo hacia arriba: la del lugar 0 es la de abajo. Entregá una pila nueva: abajo de todo, la silla que llega; encima, las demás, en el mismo orden.'
+instructions:
+  - 'nueva ya tiene la silla que llega. Entró primero, así que quedó abajo.'
+  - 'Agregá, entre las dos líneas, un for que vuelva a poner encima, de a una, las sillas que ya estaban.'
+  - 'En las pruebas, fmt.Sprint entrega la lista como texto, sin comas: Go no compara dos listas con ==, pero sí dos textos.'
+tests:
+  - id: t1
+    label: 'Tres sillas'
+    expression: 'fmt.Sprint(PorAbajo([]int{5, 8, 2}, 3)) == "[3 5 8 2]"'
+    why: 'La 3 queda abajo, y arriba siguen la 5, la 8 y la 2.'
+    failure: 'Abajo va la que llega y, encima, todas las que ya estaban, en el mismo orden. Si el for tiene un solo nombre, range te da el lugar y no la silla.'
+  - id: t2
+    label: 'Todavía no había ninguna'
+    expression: 'fmt.Sprint(PorAbajo([]int{}, 7)) == "[7]"'
+    why: 'Sin sillas anteriores, la nueva queda sola.'
+    failure: 'Con una pila vacía el for no da ninguna vuelta, y queda sólo la silla que llega.'
+  - id: t3
+    label: 'Dos sillas iguales'
+    expression: 'fmt.Sprint(PorAbajo([]int{6, 6, 1, 4}, 9)) == "[9 6 6 1 4]"'
+    why: 'Que dos sean iguales no cambia nada: se vuelven a poner las cuatro.'
+    failure: 'Hace falta una vuelta por cada silla que ya estaba, sin saltear ninguna.'
+hints:
+  - 'Si tuvieras las sillas en la mano, ¿cuál volverías a apoyar primero?'
+  - 'El for recorre pila, igual que cuando sumabas pasos. En vez de sumar, agrega.'
+  - 'La primera línea es for _, otra := range pila {, y adentro va nueva = append(nueva, otra)'
+review:
+  success: 'Funciona, y es carísimo: para sumar una silla a una pila de 1000 volvés a poner las 1000. Guardate ese número para comparar.'
+  pitfall: 'nueva y pila son dos listas distintas: una crece y la otra sólo se mira.'
+transfer: 'Si armás una pila de 100 sillas metiendo siempre por abajo, ¿cuántas veces volvés a apoyar una silla en total? ¿Está más cerca de 100 o de 5000?'
+prediction:
+  question: 'Una pila tiene 1000 sillas y metés una por abajo. ¿Cuántas hay que volver a poner?'
+  options:
+    - '1'
+    - '10'
+    - '1000'
+  answer: 2
+  explanation: 'Todas las que ya estaban quedan encima de la nueva, así que hay que levantarlas y volver a apoyarlas.'
+sources:
+  - title: 'A Tour of Go · append'
+    url: https://go.dev/tour/moretypes/15

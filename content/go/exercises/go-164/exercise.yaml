@@ -1,0 +1,43 @@
+title: 'El botón de atrás'
+intro: 'Ahora bien hecha: lo nuevo va arriba, y se saca de arriba. Nadie más se mueve. El historial de un navegador es una pila: cada página que abrís va arriba, y «atrás» saca la última.'
+why: 'Para poner algo arriba alcanza con append. Para sacarlo, historial[:2] entrega la lista con los primeros 2 valores, sin el resto. Si había 3 páginas, la última se fue. Como con append, hay que guardar lo que entrega.'
+objective: 'La lista guarda lo que hiciste, en orden: el nombre de una página que abriste, o la palabra atrás. Entregá en qué página quedaste. Nunca se va atrás si no hay a dónde volver.'
+instructions:
+  - 'historial ya está creado, y vacío. La última línea ya entrega la página de arriba: como los lugares empiezan en 0, la última de 3 páginas está en el lugar 2, que es len(historial)-1.'
+  - 'Agregá, entre las dos líneas, un for que mire cada toque: si es "atrás", con tilde, sacá la página de arriba; si no, poné esa página.'
+  - 'Para sacar una, tenés que quedarte con todas menos la última. ¿Cuántas son, si hay len(historial)?'
+tests:
+  - id: t1
+    label: 'Una vuelta atrás'
+    expression: 'Pagina([]string{"inicio", "noticias", "atrás"}) == "inicio"'
+    why: 'Se va noticias, y vuelve a verse inicio.'
+    failure: '"atrás" no es una página, sino la orden de sacar la de arriba: revisá el if, y que después quede una página menos.'
+  - id: t2
+    label: 'Atrás y otra página'
+    expression: 'Pagina([]string{"inicio", "clima", "atrás", "mapa"}) == "mapa"'
+    why: 'El mapa se abrió último, así que está arriba.'
+    failure: 'Después de volver atrás se puede abrir otra página, que queda arriba de todo.'
+  - id: t3
+    label: 'Dos veces atrás'
+    expression: 'Pagina([]string{"diario", "fotos", "video", "chat", "atrás", "atrás"}) == "fotos"'
+    why: 'Se va chat, y después video.'
+    failure: 'Cada "atrás" saca una sola página, la de arriba. Cuántas quedan sale de len(historial), no de un número fijo.'
+hints:
+  - 'Dibujá la pila con inicio, noticias y atrás. ¿Qué queda a la vista?'
+  - 'Adentro del for va un if con else: un camino saca, el otro pone.'
+  - 'Los dos pasos son historial = historial[:len(historial)-1] y historial = append(historial, toque)'
+review:
+  success: 'Eso es una pila: se entra y se sale por el mismo lado. En los libros se llama LIFO, por last in, first out: lo último en entrar es lo primero en salir. Y cada paso cuesta casi siempre lo mismo, por grande que sea: el «casi» lo vas a descubrir en «La caja de las figuritas».'
+  pitfall: 'historial[:n] cuenta cuántos se quedan, no cuál es el último lugar.'
+transfer: '¿Qué debería pasar si alguien va atrás desde la primera página? ¿Dónde pondrías esa pregunta?'
+prediction:
+  question: 'Abrís las páginas uno, dos y tres, y vas atrás dos veces. ¿En cuál quedás?'
+  options:
+    - 'En uno'
+    - 'En dos'
+    - 'En tres'
+  answer: 0
+  explanation: 'Primero se va tres, que es la última que abriste, y después dos.'
+sources:
+  - title: 'A Tour of Go · Quedarse con una parte'
+    url: https://go.dev/tour/moretypes/10

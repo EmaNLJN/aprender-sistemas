@@ -1295,6 +1295,46 @@
     "go-162": {
       "language": "go",
       "title": "La ficha y los cajones"
+    },
+    "rust-163": {
+      "language": "rust",
+      "title": "Platos por abajo"
+    },
+    "rust-164": {
+      "language": "rust",
+      "title": "El de arriba sale primero"
+    },
+    "rust-165": {
+      "language": "rust",
+      "title": "El «deshacer» que borraba otra cosa"
+    },
+    "rust-166": {
+      "language": "rust",
+      "title": "Las muñecas rusas"
+    },
+    "rust-167": {
+      "language": "rust",
+      "title": "La caja que crece"
+    },
+    "go-163": {
+      "language": "go",
+      "title": "Sillas por abajo"
+    },
+    "go-164": {
+      "language": "go",
+      "title": "El botón de atrás"
+    },
+    "go-165": {
+      "language": "go",
+      "title": "La valija que no se llenaba"
+    },
+    "go-166": {
+      "language": "go",
+      "title": "Primero las zapatillas"
+    },
+    "go-167": {
+      "language": "go",
+      "title": "La caja de las figuritas"
     }
   },
   "worlds": {

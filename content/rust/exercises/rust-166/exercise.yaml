@@ -1,0 +1,43 @@
+title: 'Las muñecas rusas'
+intro: 'Las muñecas rusas se cierran al revés de como se abren: primero la última que abriste. Para saber si alguien las guardó bien alcanza con recordar cuáles están abiertas, y en qué orden. O sea, con una pila.'
+why: 'La última que se abrió está arriba de la pila. Si la que se cierra es esa, sale. Si es otra, o si no había ninguna abierta, está mal. bien es un bool que empieza en true, y alcanza un solo error para que pase a false.'
+objective: 'Un número positivo abre la muñeca de ese tamaño, y el mismo número en negativo la cierra: 3 la abre y -3 la cierra. Entregá true si todas se cerraron en el orden correcto y al final no quedó ninguna abierta.'
+instructions:
+  - 'Abrir ya está resuelto. La última línea también: pide que todo haya salido bien y que la pila haya quedado vacía.'
+  - 'Reemplazá la línea de todo!(…) por un if con else: si hay alguna abierta y la de arriba es la que se cierra, sacala; si no, bien pasa a ser false.'
+  - '-pasos[i] es ese número con el signo cambiado: si pasos[i] es -3, vale 3.'
+tests:
+  - id: t1
+    label: 'Bien guardadas'
+    expression: 'bien_guardadas(&[2, -2, 2, 1, -1, -2])'
+    why: 'Cada una se cierra cuando es la última abierta, aunque la 2 se abra dos veces.'
+    failure: 'Si la que se cierra es la de arriba, sale de la pila y bien no cambia. Revisá el signo al compararlas.'
+  - id: t2
+    label: 'Cruzadas'
+    expression: '!bien_guardadas(&[3, 2, -3, -2])'
+    why: 'No se puede cerrar la 3 con la 2 todavía abierta.'
+    failure: 'Antes de sacar la de arriba hay que mirar si es la que se está cerrando.'
+  - id: t3
+    label: 'Falta una, o sobra una'
+    expression: '!bien_guardadas(&[3, 2, -2]) && !bien_guardadas(&[-1, 2, -2])'
+    why: 'En la primera queda abierta la 3. En la segunda se cierra la 1 sin haberla abierto: que la 2 salga bien después no lo arregla.'
+    failure: 'Cerrar una que no está abierta es un error: bien pasa a false, y ya no vuelve a true. Y antes de mirar la de arriba, preguntá si hay alguna: si no, se pide un lugar que no existe y el programa se corta.'
+hints:
+  - '¿Qué dos cosas tienen que ser ciertas para poder cerrar una muñeca?'
+  - 'La condición tiene dos partes unidas con &&: abiertas.len() > 0 va primero.'
+  - 'La segunda parte es abiertas[abiertas.len() - 1] == -pasos[i]. En un camino va abiertas.pop(); y en el otro, bien = false;'
+review:
+  success: 'La pila te dijo todo el tiempo cuál era la próxima que se podía cerrar. Con esta misma idea, un compilador revisa que cada llave y cada paréntesis estén bien cerrados.'
+  pitfall: 'Contar cuántas abriste y cuántas cerraste no alcanza: con 3, 2, -3 y -2 las cuentas dan justo, y las muñecas no entran.'
+transfer: '¿Cómo entregarías en qué paso estuvo el primer error, en vez de sólo true o false?'
+prediction:
+  question: 'Abriste la 5, la 4 y la 3, en ese orden. ¿Cuál tenés que cerrar primero?'
+  options:
+    - 'La 5'
+    - 'La 3'
+    - 'Cualquiera'
+  answer: 1
+  explanation: 'La 3 fue la última en abrirse: está arriba de la pila.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

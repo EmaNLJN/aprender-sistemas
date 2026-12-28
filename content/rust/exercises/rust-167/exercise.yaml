@@ -1,0 +1,43 @@
+title: 'La caja que crece'
+intro: 'push parece gratis, y tiene un secreto. Una lista vive en una caja con lugares contados. Cuando la caja se llena, hay que conseguir una más grande y copiar ahí todo lo que había.'
+why: 'Si la caja nueva tiene un solo lugar más, el plato que llega ya la deja llena, y con el siguiente se copia todo otra vez. Con 1000 platos, eso son 499500 copias. Si la caja nueva tiene el doble de lugares, pasa cada vez más tiempo hasta la próxima mudanza. Vas a contar cuánto se ahorra.'
+objective: 'La caja empieza con un lugar. Cuando llega un plato y no hay lugar, se pasa todo a una caja con el doble de lugares. Entregá cuántas copias se hicieron para guardar esa cantidad de platos.'
+instructions:
+  - 'lugares es el tamaño de la caja. En un for sobre 0..platos llega un plato por vuelta, y el número de la vuelta es cuántos ya estaban guardados.'
+  - 'Reemplazá la línea de todo!(…) por ese for. Si los guardados ya ocupan todos los lugares, sumá una copia por cada uno, y duplicá los lugares.'
+  - 'Después de la llave que cierra el for, entregá copias.'
+tests:
+  - id: t1
+    label: 'Cinco platos'
+    expression: 'caja_al_doble(5) == 7'
+    why: 'Se muda con 1, con 2 y con 4 guardados: 1 más 2 más 4 son 7.'
+    failure: 'En cada mudanza se copian todos los guardados, no uno solo, y los lugares se duplican.'
+  - id: t2
+    label: 'Uno solo'
+    expression: 'caja_al_doble(1) == 0'
+    why: 'El primer plato entra en el único lugar que hay.'
+    failure: 'La caja crece cuando llega un plato y no hay lugar, no cuando se ocupa el último.'
+  - id: t3
+    label: 'Mil platos'
+    expression: 'caja_al_doble(1000) == 1023'
+    why: '1, 2, 4, 8… hasta 512, sumados.'
+    failure: 'Seguí las primeras vueltas a mano: con 1, 2 y 4 guardados hay que mudarse; con 3, no.'
+hints:
+  - 'Anotá en una tabla, para 5 platos: cuántos había, cuántos lugares, y si hubo que mudarse.'
+  - 'Hay que mudarse cuando los guardados son tantos como los lugares.'
+  - 'Adentro del for va if guardados == lugares { copias = copias + guardados; lugares = lugares * 2; }'
+review:
+  success: 'Con 1000 platos hiciste 1023 copias en vez de 499500. Repartidas, son más o menos una por plato, aunque cada tanto toque mudar todo. A ese promedio se le dice costo amortizado: el Vec de Rust lo promete, y hoy también duplica su caja.'
+  pitfall: 'Duplicar parece un derroche, porque a veces queda la mitad de la caja vacía. Ese es el precio de no copiar casi nunca.'
+transfer: '¿Y si creciera al triple? Habría menos mudanzas y más lugares vacíos. ¿Qué elegirías en un teléfono con poca memoria?'
+prediction:
+  question: 'De a un lugar, 1000 platos son 499500 copias. ¿Cuántas te parece que son al doble?'
+  options:
+    - 'Alrededor de 1000'
+    - 'Alrededor de 50000'
+    - 'Alrededor de 250000'
+  answer: 0
+  explanation: 'Son 1023. Cada caja nueva tiene lugar para los que ya había y para otros tantos, así que la próxima mudanza tarda cada vez más en llegar.'
+sources:
+  - title: 'Documentación de Rust · Lugares y mudanzas de un Vec'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html#capacity-and-reallocation

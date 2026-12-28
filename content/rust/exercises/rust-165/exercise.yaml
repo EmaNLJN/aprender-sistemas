@@ -1,0 +1,44 @@
+title: 'El «deshacer» que borraba otra cosa'
+kind: reparar
+intro: 'Escribís 7, 4 y 9, tocás «deshacer», y se tiene que ir el 9. Con esta función se va el 7. Compila sin una sola queja.'
+why: 'Un editor guarda lo que hacés en una pila, y «deshacer» saca lo último. texto.remove(2) saca el valor del lugar 2, y corre un lugar a todos los que venían después para no dejar un hueco.'
+objective: 'Cada tecla es un número, y el 0 es «deshacer». Repará la función para que cada 0 borre lo último que se escribió, y entregue lo que quedó. Nunca se deshace con el texto vacío.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Seguí a mano las teclas 7, 4, 9 y 0, y anotá cómo queda texto después de cada una. ¿En qué lugar está lo último que se escribió?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Un «deshacer»'
+    expression: 'escribir(&[7, 4, 9, 0]) == [7, 4]'
+    why: 'Se va el 9, que fue lo último.'
+    failure: 'Compará qué lugar saca la función con el lugar donde está lo más nuevo.'
+  - id: t2
+    label: 'Deshacer y seguir'
+    expression: 'escribir(&[5, 6, 0, 8]) == [5, 8]'
+    why: 'Se va el 6, y después se escribe el 8.'
+    failure: 'Lo más nuevo no está siempre en el mismo lugar: depende de cuánto se escribió.'
+  - id: t3
+    label: 'Dos seguidos'
+    expression: 'escribir(&[1, 2, 3, 0, 0]) == [1]'
+    why: 'Se va el 3, y después el 2.'
+    failure: 'El segundo «deshacer» saca lo que quedó último después del primero.'
+hints:
+  - '¿De qué lado de la lista entra lo nuevo? ¿Y de qué lado está saliendo?'
+  - 'En el ejercicio anterior usaste algo que saca siempre lo último, sin que le digas el lugar.'
+  - 'La línea queda texto.pop();'
+review:
+  success: 'La pila se llenaba bien y se vaciaba por el lado equivocado. Además ahorraste trabajo: pop no mueve a nadie, y remove(0) corría a todos los demás.'
+  pitfall: 'Cambiar remove(0) por remove(2) arregla la primera prueba y ninguna otra: el texto no mide siempre lo mismo.'
+transfer: '¿Cómo harías «rehacer»? ¿Dónde guardarías lo que vas deshaciendo, para poder recuperarlo en orden?'
+prediction:
+  question: 'texto tiene [7, 4, 9]. ¿Qué queda después de texto.remove(0)?'
+  options:
+    - '[7, 4]'
+    - '[4, 9]'
+    - '[0, 4, 9]'
+  answer: 1
+  explanation: 'Se va el valor del lugar 0, que es el 7, y los otros dos se corren un lugar.'
+sources:
+  - title: 'Documentación de Rust · remove'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html#method.remove

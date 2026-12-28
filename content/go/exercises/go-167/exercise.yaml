@@ -1,0 +1,43 @@
+title: 'La caja de las figuritas'
+intro: 'append parece gratis, y tiene un secreto. Una lista vive en una caja con lugares contados. Cuando la caja se llena, hay que conseguir una más grande y copiar ahí todo lo que había.'
+why: 'Si la caja nueva tiene un solo lugar más, la figurita que llega ya la deja llena, y con la siguiente se copia todo otra vez. Con 2000 figuritas, eso son 1999000 copias. Si la caja nueva tiene el doble de lugares, pasa cada vez más tiempo hasta la próxima mudanza. Vas a contar cuánto se ahorra.'
+objective: 'La caja empieza con un lugar. Cuando llega una figurita y no hay lugar, se pasa todo a una caja con el doble de lugares. Entregá cuántas copias se hicieron para guardar esa cantidad de figuritas.'
+instructions:
+  - 'Creá lugares, el tamaño de la caja, que empieza en 1.'
+  - 'Agregá un for sobre range figuritas: llega una por vuelta, y el número de la vuelta es cuántas ya estaban guardadas.'
+  - 'En cada vuelta, si las guardadas ya ocupan todos los lugares, sumá una copia por cada una y duplicá los lugares.'
+tests:
+  - id: t1
+    label: 'Nueve figuritas'
+    expression: 'Copias(9) == 15'
+    why: 'Se muda con 1, 2, 4 y 8 guardadas, que suman 15.'
+    failure: 'En cada mudanza se copian todas las guardadas, no una sola, y los lugares se duplican.'
+  - id: t2
+    label: 'Una sola'
+    expression: 'Copias(1) == 0'
+    why: 'La primera entra en el único lugar que hay.'
+    failure: 'La caja crece cuando llega una figurita y no hay lugar, no cuando se ocupa el último.'
+  - id: t3
+    label: 'Dos mil'
+    expression: 'Copias(2000) == 2047'
+    why: '1, 2, 4, 8… hasta 1024, sumados.'
+    failure: 'Seguí las primeras vueltas a mano: con 1, 2 y 4 guardadas hay que mudarse; con 3, no.'
+hints:
+  - 'Anotá en una tabla, para 9 figuritas: cuántas había, cuántos lugares, y si hubo que mudarse.'
+  - 'Hay que mudarse cuando las guardadas son tantas como los lugares.'
+  - 'Adentro del for va if guardadas == lugares { y, en sus llaves, copias = copias + guardadas y lugares = lugares * 2'
+review:
+  success: 'Con 2000 figuritas hiciste 2047 copias en vez de 1999000. Repartidas, son más o menos una por figurita, aunque cada tanto toque mudar todo. A ese promedio se le dice costo amortizado. append hace algo parecido: duplica, y cuando la lista ya es grande crece un poco menos.'
+  pitfall: 'Duplicar parece un derroche, porque a veces queda la mitad de la caja vacía. Ese es el precio de no copiar casi nunca.'
+transfer: '¿Y si creciera al triple? Habría menos mudanzas y más lugares vacíos. ¿Qué elegirías en un teléfono con poca memoria?'
+prediction:
+  question: 'De a un lugar, 2000 figuritas son 1999000 copias. ¿Cuántas te parece que son al doble?'
+  options:
+    - 'Alrededor de 2000'
+    - 'Alrededor de 100000'
+    - 'Alrededor de 1000000'
+  answer: 0
+  explanation: 'Son 2047. Cada caja nueva tiene lugar para las que ya había y para otras tantas, así que la próxima mudanza tarda cada vez más en llegar.'
+sources:
+  - title: 'Blog de Go · Cómo crece un slice'
+    url: https://go.dev/blog/slices-intro
