@@ -1,0 +1,43 @@
+title: La verdulería más barata
+intro: 'Para encontrar el valor más bajo de una lista te quedás con uno en la mano, mirás los demás de a uno, y lo cambiás cada vez que aparece uno mejor.'
+why: '¿Con cuál empezás? Con el primero de la lista, que por ahora es el mejor que viste. Empezar en 0 parece lo mismo, pero ningún precio es más bajo que 0: te quedarías con un precio que nadie te ofreció.'
+objective: 'Preguntaste el precio del kilo de tomates en varias verdulerías. Entregá el más bajo. Siempre preguntaste por lo menos en una.'
+instructions:
+  - 'Creá mejor con :=, y dale el primer valor de la lista.'
+  - 'Recorré la lista. En cada vuelta, si ese precio es menor que mejor, guardalo en mejor.'
+  - 'Después de la llave que cierra el for, entregá mejor.'
+tests:
+  - id: t1
+    label: Tres verdulerías
+    expression: MasBarato([]int{900, 820, 750}) == 750
+    why: 'El 820 le gana al 900, y el 750 le gana al 820.'
+    failure: 'mejor empieza con el primer precio, no con 0, y cambia cada vez que aparece uno más bajo, hasta el último.'
+  - id: t2
+    label: La primera era la mejor
+    expression: MasBarato([]int{300, 450, 500}) == 300
+    why: Ninguna otra le gana a la primera.
+    failure: 'Si ningún precio es más bajo que el primero, mejor no cambia: hace falta un if que los compare.'
+  - id: t3
+    label: Baja, sube y baja
+    expression: MasBarato([]int{500, 300, 400, 350}) == 300
+    why: 'El 350 es menor que el 400, pero no que el 300.'
+    failure: 'Cada precio se compara con el mejor hasta ahora, no con el que está al lado.'
+hints:
+  - 'Hacelo a mano con 900, 820 y 750: ¿qué tenés en la mano después de mirar cada uno?'
+  - 'Adentro del for va un if sin else: cuando no hay uno mejor, no pasa nada.'
+  - 'En cada vuelta va if precio < mejor { y, en sus llaves, mejor = precio'
+review:
+  success: 'Encontraste el más bajo mirando cada precio una sola vez, y guardando uno solo.'
+  pitfall: Empezar en 0 parece prolijo y no sirve para el más bajo. Empezá siempre con un valor que esté en la lista.
+transfer: '¿Y si además quisieras saber en qué verdulería era? ¿Qué otra cosa guardarías cada vez que cambia mejor?'
+prediction:
+  question: Buscás el más bajo de 5, 8, 2, 9 y 1, empezando con el primero. ¿Cuántas veces cambia mejor?
+  options:
+    - '4'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Empieza en 5, y cambia dos veces: con el 2 y con el 1. El 8 y el 9 no le ganan a lo que ya había.'
+sources:
+  - title: A Tour of Go · range
+    url: https://go.dev/tour/moretypes/16

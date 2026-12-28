@@ -16,7 +16,7 @@ it('reads the document and its meta from the image', function () {
         ->and($source->documentHash())->toBe(hash('sha256', $source->document))
         ->and($source->languages())->toBe(['rust', 'go'])
         ->and($source->meta->portionHashes)->toHaveCount(20)
-        ->and($source->meta->exerciseHashes)->toHaveCount(314)
+        ->and($source->meta->exerciseHashes)->toHaveCount(324)
         ->and($source->meta->workshopSteps)->toHaveCount(25)
         ->and($source->harness)->toEqual(json_decode(file_get_contents(ContentFixture::imagePath().'/harness.json')));
 });

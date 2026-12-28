@@ -1,0 +1,43 @@
+title: Los pasos de la semana
+intro: 'Para hacer algo con toda la lista, la recorrés. for _, pasos := range dias { … } da una vuelta por cada valor, y en cada una pasos es el que toca.'
+why: 'Con una lista, range entrega dos cosas por vuelta: el número del lugar y el valor que hay ahí, en ese orden. Acá el lugar no hace falta. El guion bajo quiere decir «este no lo uso».'
+objective: 'La lista guarda cuántos pasos caminaste cada día. Entregá cuántos caminaste en total.'
+instructions:
+  - 'El total ya está creado, y empieza en 0.'
+  - 'Agregá, entre las dos líneas, un for que recorra dias.'
+  - 'En cada vuelta, sumale al total los pasos de ese día.'
+tests:
+  - id: t1
+    label: Tres días
+    expression: PasosEnTotal([]int{3000, 5000, 4200}) == 12200
+    why: '3000 más 5000 más 4200 son 12200.'
+    failure: 'Cada vuelta le suma al total los pasos de ese día, no el número del lugar, y el return va después del for.'
+  - id: t2
+    label: Un solo día
+    expression: PasosEnTotal([]int{8000}) == 8000
+    why: Con un solo valor hay una sola vuelta.
+    failure: 'El único lugar es el 0: si sumás lugares en vez de pasos, el total queda en 0.'
+  - id: t3
+    label: 'Todavía no saliste'
+    expression: PasosEnTotal([]int{}) == 0
+    why: 'Una lista vacía no tiene valores: el for no da ninguna vuelta.'
+    failure: Sin días queda el total del principio.
+hints:
+  - '¿Qué harías con una calculadora y la lista en la mano?'
+  - 'La primera línea es for _, pasos := range dias {, y adentro se suma.'
+  - Adentro del for va total = total + pasos
+review:
+  success: 'Recorriste una lista entera sin saber de antemano cuánto mide. La misma función sirve para 3 días o para 3000.'
+  pitfall: 'range entrega primero el lugar y después el valor. Si te olvidás del guion bajo, el nombre que pongas se queda con el lugar.'
+transfer: '¿Cómo contarías cuántos días caminaste más de 4000 pasos? ¿Qué parte del recorrido queda igual?'
+prediction:
+  question: ¿Cuántas vueltas da for _, v := range lista { … } si la lista tiene 5 valores?
+  options:
+    - '5'
+    - '4'
+    - '6'
+  answer: 0
+  explanation: 'Da una vuelta por cada valor. Los lugares van del 0 al 4, y son cinco.'
+sources:
+  - title: A Tour of Go · range
+    url: https://go.dev/tour/moretypes/16

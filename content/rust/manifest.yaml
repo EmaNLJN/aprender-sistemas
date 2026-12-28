@@ -438,3 +438,15 @@ essentials:
       - rust-155
       - rust-156
       - rust-157
+  - topicId: rust-essentials-diy-lists
+    topic: DIY · Listas
+    minutes: 8
+    sources:
+      - title: The Rust Book · Arrays
+        url: https://doc.rust-lang.org/book/ch03-02-data-types.html
+    exercises:
+      - rust-158
+      - rust-159
+      - rust-160
+      - rust-161
+      - rust-162

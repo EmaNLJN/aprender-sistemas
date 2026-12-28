@@ -449,3 +449,15 @@ essentials:
       - go-155
       - go-156
       - go-157
+  - topicId: go-essentials-diy-lists
+    topic: DIY · Listas
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Listas
+        url: https://go.dev/tour/moretypes/7
+    exercises:
+      - go-158
+      - go-159
+      - go-160
+      - go-161
+      - go-162

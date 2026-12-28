@@ -1255,6 +1255,46 @@
     "go-157": {
       "language": "go",
       "title": "Un viaje con sol"
+    },
+    "rust-158": {
+      "language": "rust",
+      "title": "Tu lugar en la fila"
+    },
+    "rust-159": {
+      "language": "rust",
+      "title": "Lo que gastaste en el almacén"
+    },
+    "rust-160": {
+      "language": "rust",
+      "title": "El último de la fila"
+    },
+    "rust-161": {
+      "language": "rust",
+      "title": "El día menos frío"
+    },
+    "rust-162": {
+      "language": "rust",
+      "title": "¿Quién tiene ese ticket?"
+    },
+    "go-158": {
+      "language": "go",
+      "title": "¿En qué estación me bajo?"
+    },
+    "go-159": {
+      "language": "go",
+      "title": "Los pasos de la semana"
+    },
+    "go-160": {
+      "language": "go",
+      "title": "Los goles que no eran"
+    },
+    "go-161": {
+      "language": "go",
+      "title": "La verdulería más barata"
+    },
+    "go-162": {
+      "language": "go",
+      "title": "La ficha y los cajones"
     }
   },
   "worlds": {

@@ -1,0 +1,43 @@
+title: 'La ficha y los cajones'
+intro: 'Para encontrar una ficha en una cajonera con los números mezclados no hay atajo: hay que abrir los cajones de a uno. Esta vez no importa sólo encontrarla: importa cuánto cuesta.'
+why: 'Un for con una condición puede pedir dos cosas a la vez: que queden cajones, y que la ficha no esté en el que toca. El orden importa. Si la primera da false, && ni siquiera mira la segunda, y así nunca abrís un cajón que no existe.'
+objective: 'Cada cajón guarda una ficha con un número. Entregá cuántos abriste en vano antes de encontrar la que buscás. Si no está en ninguno, los abriste todos en vano.'
+instructions:
+  - 'abiertos empieza en 0. Es cuántos abriste en vano, y también el lugar del próximo cajón que vas a abrir.'
+  - 'Agregá, entre las dos líneas, un for que avance de a uno mientras queden cajones y la ficha de ese cajón no sea la que buscás.'
+  - 'len(cajones) te dice cuántos cajones hay.'
+tests:
+  - id: t1
+    label: Estaba en el último
+    expression: EnVano([]int{31, 8, 45, 12}, 12) == 3
+    why: 'Abriste en vano tres cajones. El cuarto tenía la ficha.'
+    failure: 'El for sigue mientras la ficha no esté en ese cajón, y termina antes de contar el que la tiene.'
+  - id: t2
+    label: Estaba en el primero
+    expression: EnVano([]int{6, 2}, 6) == 0
+    why: 'Es el mejor caso: ningún cajón en vano.'
+    failure: 'Si el primero tiene la ficha, el for no da ninguna vuelta.'
+  - id: t3
+    label: No está en ninguno
+    expression: EnVano([]int{6, 2, 9}, 5) == 3
+    why: 'Es el peor caso: los abriste todos.'
+    failure: 'Primero preguntá si quedan cajones, con < y no con <=, y recién después mirá adentro. Si no, se abre uno que no existe y el programa se corta.'
+hints:
+  - '¿Cuándo dejás de abrir cajones? Hay dos motivos distintos.'
+  - 'La condición tiene dos partes unidas con &&: abiertos < len(cajones) va primero.'
+  - 'El for empieza for abiertos < len(cajones) && cajones[abiertos] != ficha {, y adentro va abiertos = abiertos + 1'
+review:
+  success: 'Escribiste una búsqueda y le pusiste un número a lo que cuesta. Se llama búsqueda lineal: con el doble de cajones, el peor caso cuesta el doble. En los libros se escribe O(n), donde n es la cantidad de cajones.'
+  pitfall: 'Poner las dos condiciones en el otro orden compila y casi siempre anda. Falla justo cuando la ficha no está.'
+transfer: 'Con 1000 cajones, ¿cuántos abrís en vano en el peor caso? ¿Cómo guardarías las fichas para no tener que abrirlos uno por uno?'
+prediction:
+  question: Una búsqueda en 100 valores puede costar hasta 100 comparaciones. ¿Y en 200 valores?
+  options:
+    - Hasta 101
+    - Hasta 200
+    - 'Hasta 10000'
+  answer: 1
+  explanation: 'En el peor caso se miran todos, una vez cada uno. El doble de valores cuesta el doble.'
+sources:
+  - title: Especificación de Go · && y || miran lo justo
+    url: https://go.dev/ref/spec#Logical_operators

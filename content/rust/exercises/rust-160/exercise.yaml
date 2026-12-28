@@ -1,0 +1,44 @@
+title: El último de la fila
+kind: reparar
+intro: 'Esta función quiere saber qué ticket tiene la última persona. Compila sin una sola queja, y falla siempre.'
+why: 'El compilador revisa que los tipos encajen, pero no sabe cuánto va a medir la lista que llegue. Si el lugar existe se sabe recién cuando el programa corre: si pedís uno que la lista no tiene, Rust corta el programa ahí mismo, y la prueba falla.'
+objective: Repará la función para que entregue el último valor de la lista. Siempre hay al menos una persona.
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Hacé la cuenta a mano con [7, 3, 9]. ¿Cuánto vale fila.len()? ¿En qué lugar está el 9?'
+  - Cambiá sólo lo que va entre los corchetes.
+tests:
+  - id: t1
+    label: Tres personas
+    expression: ultimo(&[7, 3, 9]) == 9
+    why: 'Son tres valores, y el último está en el lugar 2.'
+    failure: '¿Cuál es el número más grande que puede ir entre los corchetes si la lista tiene tres valores?'
+  - id: t2
+    label: Una persona sola
+    expression: ultimo(&[5]) == 5
+    why: 'Con una sola persona, la última es también la primera: el lugar 0.'
+    failure: 'Con largo 1, el único lugar que existe es el 0.'
+  - id: t3
+    label: Una fila más larga
+    expression: ultimo(&[6, 6, 8, 2]) == 2
+    why: 'El lugar del último depende del largo: acá es el 3.'
+    failure: 'Un número fijo sirve para una sola fila: la cuenta tiene que salir del largo.'
+hints:
+  - 'Si los lugares empiezan en 0, ¿qué número tiene el último lugar de una lista de 3? ¿Y el de una de 10?'
+  - El último lugar es siempre uno menos que el largo.
+  - 'La línea queda fila[fila.len() - 1]'
+review:
+  success: 'Encontraste un error que el compilador no podía ver, siguiendo los números a mano. El largo dice cuántos hay, no cuál es el último lugar.'
+  pitfall: 'Escribir un 2 entre los corchetes arregla la primera prueba y ninguna otra: no todas las filas miden lo mismo.'
+transfer: '¿Cómo entregarías el anteúltimo? ¿Cuántas personas tiene que haber, como mínimo, para que exista?'
+prediction:
+  question: Una lista tiene 10 valores. ¿Qué número tiene su último lugar?
+  options:
+    - '9'
+    - '10'
+    - '11'
+  answer: 0
+  explanation: 'Los lugares van del 0 al 9: son diez números, contando el 0.'
+sources:
+  - title: The Rust Book · Pedir un lugar que no existe
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html#invalid-array-element-access
