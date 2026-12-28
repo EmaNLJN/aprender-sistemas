@@ -10,7 +10,7 @@ const WorkshopSources = ({ sources }: WorkshopSourcesProps) => (
     <div>
       {sources.map((source, index) => (
         <a key={index} href={source.url} target="_blank" rel="noopener noreferrer">
-          {source.title} ↗
+          {source.title}
         </a>
       ))}
     </div>

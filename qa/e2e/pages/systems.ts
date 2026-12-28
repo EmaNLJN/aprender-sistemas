@@ -21,13 +21,11 @@ export class SystemsPage {
   workshopCard(title: string): Locator {
     return this.page
       .getByRole('article')
-      .filter({ has: this.page.getByRole('heading', { level: 2, name: title }) });
+      .filter({ has: this.page.getByRole('heading', { level: 4, name: title }) });
   }
 
   async openWorkshop(title: string): Promise<void> {
-    await this.workshopCard(title)
-      .getByRole('button', { name: /^Explorar/ })
-      .click();
+    await this.openButton(title).click();
   }
 
   workshopHeading(title: string): Locator {
@@ -43,7 +41,7 @@ export class SystemsPage {
   }
 
   enterIde(): Locator {
-    return this.page.getByRole('link', { name: /Entrar al IDE/ });
+    return this.page.getByRole('link', { name: 'Entrar al IDE' });
   }
 
   modelButton(name: string): Locator {
@@ -83,7 +81,7 @@ export class SystemsPage {
   workshopCards(): Locator {
     return this.page
       .getByRole('article')
-      .filter({ has: this.page.getByRole('button', { name: 'Explorar →' }) });
+      .filter({ has: this.page.getByRole('heading', { level: 4 }) });
   }
 
   cardSeals(title: string): Locator {
@@ -91,7 +89,7 @@ export class SystemsPage {
   }
 
   openButton(title: string): Locator {
-    return this.workshopCard(title).getByRole('button', { name: 'Explorar →' });
+    return this.workshopCard(title).getByRole('button', { name: title });
   }
 
   clearFilters(): Locator {
@@ -99,7 +97,7 @@ export class SystemsPage {
   }
 
   backToCatalog(): Locator {
-    return this.page.getByRole('button', { name: '← Todos los talleres' });
+    return this.page.getByRole('button', { name: 'Todos los talleres' });
   }
 
   anyWorkshopHeading(): Locator {
@@ -110,7 +108,7 @@ export class SystemsPage {
     return this.page.getByRole('group', { name: 'Etapas del taller' });
   }
 
-  nextPart(name: 'Programar el núcleo →' | 'Armar mi proyecto →'): Locator {
+  nextPart(name: 'Programar el núcleo' | 'Armar mi proyecto'): Locator {
     return this.page.getByRole('button', { name });
   }
 
@@ -124,7 +122,7 @@ export class SystemsPage {
   }
 
   resetModel(): Locator {
-    return this.page.getByRole('button', { name: 'Reiniciar modelo ↺' });
+    return this.page.getByRole('button', { name: 'Reiniciar modelo' });
   }
 
   modelControls(): Locator {
@@ -150,7 +148,7 @@ export class SystemsPage {
   }
 
   async forceStateTableOverflow(): Promise<void> {
-    await this.page.addStyleTag({ content: '.sys-table-scroll table { min-width: 800px; }' });
+    await this.page.addStyleTag({ content: '.sys-table-scroll table { min-width: 1400px; }' });
   }
 
   scene(): Locator {
@@ -190,7 +188,7 @@ export class SystemsPage {
   }
 
   downloadKit(language: 'Rust' | 'Go'): Locator {
-    return this.page.getByRole('button', { name: `Descargar kit ${language} ↓` });
+    return this.page.getByRole('button', { name: `Descargar kit ${language}` });
   }
 
   stepCheckbox(index: number): Locator {

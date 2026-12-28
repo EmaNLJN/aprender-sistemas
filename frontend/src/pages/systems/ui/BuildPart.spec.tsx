@@ -20,12 +20,12 @@ describe('BuildPart', () => {
       />,
     );
 
-    expect(screen.getByText('NÚCLEO EJECUTABLE · RUST')).toBeInTheDocument();
+    expect(screen.getByText('Núcleo ejecutable en Rust')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: 'El núcleo de la sonda' }),
     ).toBeInTheDocument();
     expect(screen.getByText('3 pruebas reales')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Entrar al IDE ↗' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Entrar al IDE' })).toHaveAttribute(
       'href',
       '?sistema=probe&ejercicio=rust-probe&paso=code#laboratorio',
     );
@@ -43,7 +43,7 @@ describe('BuildPart', () => {
       />,
     );
 
-    const pills = container.querySelectorAll('.sys-pills span');
+    const pills = container.querySelectorAll('.sys-pills li');
     expect(pills).toHaveLength(3);
     pills.forEach((pill) => expect(pill.childNodes).toHaveLength(1));
   });
@@ -109,7 +109,7 @@ describe('BuildPart', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Armar mi proyecto →' }));
+    await user.click(screen.getByRole('button', { name: 'Armar mi proyecto' }));
 
     expect(onPartChange).toHaveBeenCalledWith('ship');
   });

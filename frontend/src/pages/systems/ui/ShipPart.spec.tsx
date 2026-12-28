@@ -37,7 +37,7 @@ describe('ShipPart', () => {
     const downloadKit = vi.fn();
     render(<Subscribed notify={notify} downloadKit={downloadKit} />);
 
-    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust ↓' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust' }));
 
     expect(downloadKit).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'probe', storageAvailable: true }),
@@ -52,7 +52,7 @@ describe('ShipPart', () => {
     systemsEngine.setNote('probe', 'go', 'nota de go');
     render(<Subscribed downloadKit={downloadKit} />);
 
-    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust ↓' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust' }));
 
     expect(downloadKit).toHaveBeenCalledWith(
       expect.objectContaining({ progress: expect.objectContaining({ note: 'nota de rust' }) }),
@@ -71,7 +71,7 @@ describe('ShipPart', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust ↓' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar kit Rust' }));
 
     expect(notify).toHaveBeenCalledWith('No se pudo preparar el kit: sin núcleo');
   });

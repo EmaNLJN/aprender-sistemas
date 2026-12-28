@@ -90,12 +90,12 @@ describe('ExplorePart', () => {
     expect(live).toHaveAttribute('aria-live', 'polite');
   });
 
-  it('«Reiniciar modelo ↺» empties the trace and keeps the objectives', async () => {
+  it('«Reiniciar modelo» empties the trace and keeps the objectives', async () => {
     const user = userEvent.setup();
     const { container } = render(<Subscribed />);
     await user.click(screen.getByRole('button', { name: 'Tocar A' }));
 
-    await user.click(screen.getByRole('button', { name: 'Reiniciar modelo ↺' }));
+    await user.click(screen.getByRole('button', { name: 'Reiniciar modelo' }));
 
     expect(traceLines(container)).toHaveLength(0);
     expect(container.querySelector('.sys-goal.earned')).toHaveTextContent('Tocá A');

@@ -74,9 +74,9 @@ const ExplorePart = ({ workshop, language, model, notify, onPartChange }: Explor
       <div className="sys-model-layout">
         <section className="sys-sandbox" aria-label={`Modelo interactivo de ${workshop.title}`}>
           <div className="sys-model-top">
-            <span className="small-label">MODELO CONCEPTUAL · PASO A PASO</span>
-            <button className="text-button" onClick={() => runModel(null)}>
-              Reiniciar modelo ↺
+            <span>Modelo conceptual, paso a paso</span>
+            <button className="button secondary small" onClick={() => runModel(null)}>
+              Reiniciar modelo
             </button>
           </div>
           <div id="sys-model-view">
@@ -87,7 +87,7 @@ const ExplorePart = ({ workshop, language, model, notify, onPartChange }: Explor
           </p>
         </section>
         <aside className="sys-objectives">
-          <span className="eyebrow">TU INVESTIGACIÓN</span>
+          <p className="sys-kicker">Tu investigación</p>
           <h2>Tres cosas para descubrir.</h2>
           <div id="sys-objective-list">
             {workshop.objectives.map((goal) => {
@@ -117,7 +117,7 @@ const ExplorePart = ({ workshop, language, model, notify, onPartChange }: Explor
       <div className="sys-footer">
         <p>Convertí las reglas que observaste en una función que puedas probar.</p>
         <button className="button" onClick={() => onPartChange('build')}>
-          Programar el núcleo →
+          Programar el núcleo
         </button>
       </div>
       <WorkshopSources sources={workshop.sources} />

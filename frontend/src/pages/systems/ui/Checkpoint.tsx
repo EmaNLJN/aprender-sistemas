@@ -31,7 +31,7 @@ const Checkpoint = ({ workshop, language, notify }: CheckpointProps) => {
 
   return (
     <section className="sys-checkpoint">
-      <div className="small-label">CHECKPOINT · EXPLICÁ LA DECISIÓN</div>
+      <p className="sys-kicker">Checkpoint: explicá la decisión</p>
       <h2>{prediction.question}</h2>
       <div className="sys-answers">
         {prediction.options.map((option, index) => (

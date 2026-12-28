@@ -19,15 +19,33 @@ describe('SceneView', () => {
     const svg = screen.getByRole('img', { name: 'Una escena de prueba' });
     expect(svg).toHaveAttribute('viewBox', '0 0 100 50');
     expect(svg).toHaveClass('sys-scene');
-    expect(svg).toHaveStyle('background-color: #14271f');
+    expect(svg.style.backgroundColor).toBe('var(--paint-night-right)');
   });
 
   it('uses the fallback background for an injected declaration and adds no other style', () => {
     render(<SceneView scene={scene({ background: '#fff;position:fixed' })} />);
 
     const svg = screen.getByRole('img');
-    expect(svg).toHaveStyle('background-color: #eeeae1');
+    expect(svg.style.backgroundColor).toBe('var(--paint-night-right)');
     expect(svg.style.position).toBe('');
+  });
+
+  it('repaints the colours of the models with the paints of the miniature', () => {
+    const { container } = render(
+      <SceneView
+        scene={scene({
+          shapes: [
+            { type: 'rect', x: 0, y: 0, width: 1, height: 1, fill: '#edb566', stroke: '#81D9A1' },
+            { type: 'circle', x: 1, y: 1, r: 1, fill: '#123456' },
+          ],
+        })}
+      />,
+    );
+
+    const rect = container.querySelector('rect');
+    expect(rect).toHaveAttribute('fill', 'var(--paint-sun-left)');
+    expect(rect).toHaveAttribute('stroke', 'var(--paint-mint-left)');
+    expect(container.querySelector('circle')).toHaveAttribute('fill', '#123456');
   });
 
   it('writes a hostile text as text', () => {
@@ -87,7 +105,7 @@ describe('SceneView', () => {
     expect(attributes('text', ['x', 'y', 'fill', 'font-size', 'font-family'])).toEqual([
       '8',
       '9',
-      '#252c27',
+      'var(--paint-paper-top)',
       '10',
       'monospace',
     ]);
