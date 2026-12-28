@@ -1,0 +1,44 @@
+title: 'Más allá del último casillero'
+kind: reparar
+intro: 'Si tu casillero está ocupado, la solución más simple es usar el siguiente que esté libre. Para buscar se hace el mismo camino: vas al que le toca y, si hay otra cosa, probás el siguiente. Esta función lo hace casi bien, y a veces se corta.'
+why: 'Los casilleros están en ronda: después del último viene el primero. Con 6 casilleros, los lugares van del 0 al 5, y el siguiente del 5 es el 0. Ya conocés una cuenta que nunca se pasa del último lugar.'
+objective: 'En la tabla, un 0 es un casillero vacío: por eso nadie es el socio 0. Repará la función para que entregue cuántos se abren hasta encontrar al socio o, si no está, hasta dar con uno vacío. Siempre hay al menos uno vacío.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Buscá a mano el 17 en una tabla con 17, 23, 0, 0, 0 y 11. ¿Qué casillero le toca? ¿Cuál debería abrirse después?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Está en el siguiente'
+    expression: 'Abiertos([]int{17, 23, 0, 0, 0, 11}, 17) == 2'
+    why: 'Le toca el 5, que tiene a otro. Está en el 0, el siguiente.'
+    failure: 'Seguí el valor de lugar a mano. ¿Existe el casillero que se quiere abrir en la segunda vuelta?'
+  - id: t2
+    label: 'Está dos más allá'
+    expression: 'Abiertos([]int{17, 23, 0, 0, 0, 11}, 23) == 3'
+    why: 'Se abren el 5, el 0 y el 1.'
+    failure: 'Después de dar la vuelta hay que seguir de a uno: 5, 0, 1…'
+  - id: t3
+    label: 'No está'
+    expression: 'Abiertos([]int{14, 24, 0, 0, 9}, 19) == 4'
+    why: 'Son 5 casilleros. Se abren el 4, el 0, el 1 y el 2, que está vacío.'
+    failure: 'No todas las tablas miden lo mismo: esta tiene 5 casilleros. Y un casillero vacío quiere decir que el socio no está.'
+hints:
+  - 'Con 6 casilleros, ¿qué número tendría que venir después del 5?'
+  - 'El resto de dividir por la cantidad de casilleros va siempre del 0 al último lugar. Van paréntesis en la suma: sin ellos, el % se hace antes.'
+  - 'La línea queda lugar = (lugar + 1) % len(tabla)'
+review:
+  success: 'Encontraste al socio abriendo unos pocos casilleros, sin mirar la tabla entera. Y con % armaste una ronda: sirve también para relojes, turnos y cualquier cosa que vuelva a empezar.'
+  pitfall: 'Poner lugar = 0 no lo arregla: si el 0 también está ocupado, se abre siempre el mismo.'
+transfer: '¿Qué pasaría si la tabla estuviera llena y el socio no estuviera? Seguí el for a mano antes de probarlo.'
+prediction:
+  question: 'Una tabla tiene 8 casilleros. A un socio le toca el 6, y el 6 y el 7 tienen a otro. ¿Cuál se abre después?'
+  options:
+    - 'El 0'
+    - 'El 8'
+    - 'El 5'
+  answer: 0
+  explanation: 'Los lugares van del 0 al 7, en ronda: después del 7 viene el 0.'
+sources:
+  - title: 'Especificación de Go · Las cuentas, con el resto'
+    url: https://go.dev/ref/spec#Arithmetic_operators

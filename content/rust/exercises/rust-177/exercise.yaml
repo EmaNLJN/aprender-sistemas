@@ -1,0 +1,43 @@
+title: '¿Tu hash reparte bien?'
+intro: 'Una tabla hash es rápida sólo si las claves quedan bien repartidas. Si caen todas en el mismo cajón, volvés a buscar de a una. ¿Cómo se sabe si una función hash es buena? Se mide.'
+why: 'Para medir, contá cuántas claves caen en cada cajón, y fijate en el peor: el que más tiene. Vas a probar las mismas claves con 10 cajones y con 7. Antes de ejecutar, pensá cuál reparte mejor. Las claves son precios, y casi todos los precios terminan en 0.'
+objective: 'A cada clave le toca el cajón clave % cajones. Entregá cuántas claves hay en el cajón que más tiene.'
+instructions:
+  - 'cuantas ya está creada: un contador en 0 por cada cajón.'
+  - 'Reemplazá la línea de todo!(…). Con un for, sumale 1 al contador del cajón que le toca a cada clave.'
+  - 'Después, con otro for, buscá el contador más alto. Ya sabés quedarte con el mejor hasta ahora.'
+tests:
+  - id: t1
+    label: 'Precios en 10 cajones'
+    expression: 'peor_cajon(&[10, 20, 30, 40, 50, 60], 10) == 6'
+    why: 'Terminan todos en 0: van los seis al mismo cajón.'
+    failure: 'Cada clave le suma 1 al contador de su cajón. Después se entrega el contador más alto, no el número del cajón.'
+  - id: t2
+    label: 'Los mismos precios en 7'
+    expression: 'peor_cajon(&[10, 20, 30, 40, 50, 60], 7) == 1'
+    why: 'Les tocan el 3, el 6, el 2, el 5, el 1 y el 4: uno para cada uno.'
+    failure: 'El cajón sale de clave % cajones, con la cantidad que llega como dato. Y el más lleno no es siempre el 0: hay que buscarlo entre todos.'
+  - id: t3
+    label: 'Claves variadas'
+    expression: 'peor_cajon(&[1, 6, 13, 20, 8], 7) == 3'
+    why: 'Al 6, al 13 y al 20 les toca el 6, el último cajón. Al 1 y al 8, el 1.'
+    failure: 'Hay que mirar todos los contadores, también el del último cajón, y entregar el más alto, sin sumarlos.'
+hints:
+  - 'Hacelo a mano: una columna por cajón, y una marca por clave.'
+  - 'Son dos recorridos, uno después del otro: el primero cuenta, el segundo busca el más alto.'
+  - 'En el primero van let cajon = claves[i] % cajones; y cuantas[cajon] = cuantas[cajon] + 1; y en el segundo, if cuantas[i] > peor { peor = cuantas[i]; } con peor creado antes, con el primer contador'
+review:
+  success: 'Mediste una función hash con datos, que es como se hace de verdad. Con 10 cajones todo cayó junto, y con 7, un número primo, quedó perfecto. El HashMap de Rust va más lejos: mezcla cada clave con un número al azar, para que nadie pueda elegir datos que caigan todos juntos.'
+  pitfall: 'Ninguna cantidad de cajones sirve para todo: con 7, las claves 7, 14, 21 y 28 caen todas juntas.'
+transfer: 'Inventá seis claves que con 7 cajones caigan todas juntas. ¿Y seis que con 10 queden perfectas?'
+prediction:
+  question: 'Seis claves quedaron repartidas así: 2, 0, 3, 1 y 0. ¿Cuál es el peor cajón, y con cuántas?'
+  options:
+    - 'El primero, con 2'
+    - 'El tercero, con 3'
+    - 'El último, con 0'
+  answer: 1
+  explanation: 'El peor es el que más claves tiene: es el que más tarda cuando buscás ahí.'
+sources:
+  - title: 'Documentación de Rust · Cómo mezcla HashMap'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html

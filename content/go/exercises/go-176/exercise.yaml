@@ -1,0 +1,43 @@
+title: 'Un vestuario más grande'
+intro: 'Cuanto más lleno está el vestuario, más casilleros hay que abrir para encontrar a alguien. Cuando se llena demasiado, se hace lo mismo que con la caja de las figuritas: uno con el doble de casilleros, y todos se mudan.'
+why: 'No alcanza con copiar a cada socio al mismo lugar. Su casillero sale de una cuenta con la cantidad de casilleros, y al cambiar la cantidad, el resultado puede cambiar: 11 % 6 vale 5, y 11 % 12 vale 11. Hay que volver a hacer la cuenta para cada uno.'
+objective: 'Un 0 es un casillero vacío: por eso nadie es el socio 0. Entregá una tabla nueva, con el doble de casilleros y todos los socios en su lugar. Mudalos en el orden en que están. Si el casillero que le toca a uno está ocupado, va al siguiente libre, en ronda.'
+instructions:
+  - 'nueva ya está creada: el doble de casilleros, todos vacíos. El for pasa por cada socio, y el if saltea los casilleros vacíos.'
+  - 'El código inicial lo guarda en el casillero que le toca, sin mirar si está libre.'
+  - 'Antes de guardarlo, agregá un for que avance en ronda mientras ese casillero esté ocupado.'
+tests:
+  - id: t1
+    label: 'De 6 a 12 casilleros'
+    expression: 'fmt.Sprint(Ampliar([]int{17, 23, 0, 0, 0, 11})) == "[11 0 0 0 0 17 0 0 0 0 0 23]"'
+    why: 'Al 17 le toca el 5, y al 23, el 11. Al 11 también le toca el 11, el último, así que da la vuelta y va al 0.'
+    failure: 'Si el casillero está ocupado, se avanza de a uno. Y el siguiente del último es el primero, igual que al buscar.'
+  - id: t2
+    label: 'De 2 a 4 casilleros'
+    expression: 'fmt.Sprint(Ampliar([]int{3, 7})) == "[7 0 0 3]"'
+    why: 'A los dos les toca el 3, el último. El 7 da la vuelta y va al 0.'
+    failure: 'No todas las tablas miden lo mismo: la vuelta depende de len(nueva), no de un número fijo.'
+  - id: t3
+    label: 'Dos choques seguidos'
+    expression: 'fmt.Sprint(Ampliar([]int{3, 9, 15})) == "[0 0 0 3 9 15]"'
+    why: 'A los tres les toca el 3. El 9 avanza un lugar, y el 15, dos.'
+    failure: 'Puede haber que avanzar más de una vez, y siempre en la tabla nueva: hace falta repetir, no alcanza con un if.'
+hints:
+  - 'Mudá a mano 17, 23 y 11 a una tabla de 12. ¿A quién le toca un casillero ocupado?'
+  - 'El for nuevo va entre las dos líneas que ya están: la que calcula el casillero y la que guarda.'
+  - 'Va for nueva[lugar] != 0 { lugar = (lugar + 1) % len(nueva) }'
+review:
+  success: 'Hiciste lo que hace una tabla hash de verdad cuando se llena. Mudar todo cuesta, pero pasa cada vez menos seguido: es el costo amortizado, por tercera vez.'
+  pitfall: 'Un if en lugar del for arregla las dos primeras pruebas y no la tercera.'
+transfer: 'A un socio le tocaba el casillero 2 entre 6. ¿Cuáles son los dos únicos que le pueden tocar entre 12? ¿Por qué esos dos?'
+prediction:
+  question: 'Con 6 casilleros, al 14 le toca el 2. ¿Y con 12?'
+  options:
+    - 'El 2'
+    - 'El 8'
+    - 'El 4'
+  answer: 0
+  explanation: '14 % 12 vale 2. A veces el casillero cambia, y a veces no: por eso hay que hacer la cuenta de nuevo.'
+sources:
+  - title: 'Blog de Go · Cómo crece una tabla hash'
+    url: https://go.dev/blog/swisstable

@@ -1,0 +1,43 @@
+title: 'La mudanza'
+intro: 'Cuanto más llena está una tabla, más cajones hay que abrir para encontrar algo. Cuando se llena demasiado, se hace lo mismo que con la caja que crece: una tabla con el doble de cajones, y todos se mudan.'
+why: 'No alcanza con copiar cada clave al mismo lugar. Su cajón sale de la cuenta clave % cajones, y al cambiar la cantidad de cajones, el resultado puede cambiar: 9 % 5 vale 4, y 9 % 10 vale 9. A veces no cambia: 14 % 5 y 14 % 10 valen 4. Hay que volver a hacer la cuenta para cada una.'
+objective: 'Un 0 es un cajón vacío: por eso ninguna clave es 0. Entregá una tabla nueva, con el doble de cajones y todas las claves en su lugar. Mudalas en el orden en que están. Si el cajón que le toca a una está ocupado, va al siguiente libre, en ronda.'
+instructions:
+  - 'nueva ya está creada: el doble de cajones, todos vacíos. El for pasa por cada cajón viejo, y el if saltea los vacíos.'
+  - 'Reemplazá la línea de todo!(…). Primero, creá lugar con el cajón que le toca a la clave en la tabla nueva.'
+  - 'Después, avanzá en ronda mientras ese cajón esté ocupado. Cuando encuentres uno libre, guardá ahí la clave.'
+tests:
+  - id: t1
+    label: 'De 3 a 6 cajones'
+    expression: 'mudanza(&[6, 3, 8]) == [6, 0, 8, 3, 0, 0]'
+    why: 'Antes el 6 y el 3 chocaban. Con 6 cajones, cada uno tiene el suyo.'
+    failure: 'Una clave no va al mismo lugar que tenía: hay que volver a hacer la cuenta.'
+  - id: t2
+    label: 'De 5 a 10 cajones'
+    expression: 'mudanza(&[14, 24, 0, 0, 4]) == [0, 0, 0, 0, 14, 24, 4, 0, 0, 0]'
+    why: 'A los tres les toca el 4. El 14 se queda, el 24 avanza un lugar, y el 4, dos.'
+    failure: 'Antes de guardar hay que ver si el cajón está libre, y avanzar todas las veces que haga falta. Si no, una clave pisa a otra.'
+  - id: t3
+    label: 'Da la vuelta'
+    expression: 'mudanza(&[3, 7]) == [7, 0, 0, 3]'
+    why: 'A los dos les toca el 3, el último. El 7 da la vuelta y va al 0.'
+    failure: 'El siguiente del último cajón es el primero, igual que al buscar.'
+hints:
+  - 'Mudá a mano 14, 24 y 4 a una tabla de 10. ¿A cuáles les toca un cajón ocupado?'
+  - 'Son tres pasos: calcular el cajón, avanzar mientras esté ocupado, y guardar.'
+  - 'Van let mut lugar = tabla[i] % cajones; después while nueva[lugar] != 0 { lugar = (lugar + 1) % cajones; } y al final nueva[lugar] = tabla[i];'
+review:
+  success: 'Hiciste lo que hace una tabla hash de verdad cuando se llena. Mudar todo cuesta, pero pasa cada vez menos seguido: es el costo amortizado, por tercera vez.'
+  pitfall: 'Que la primera prueba pase no quiere decir que esté bien: ahí nadie choca en la tabla nueva.'
+transfer: 'A una clave le tocaba el cajón 2 en la tabla de 5. ¿Cuáles son los dos únicos cajones que le pueden tocar en la de 10? ¿Por qué esos dos?'
+prediction:
+  question: 'Con 5 cajones, al 12 le toca el 2. ¿Y con 10?'
+  options:
+    - 'El 2'
+    - 'El 7'
+    - 'El 4'
+  answer: 0
+  explanation: '12 % 10 vale 2. A veces el cajón cambia, y a veces no: por eso hay que hacer la cuenta de nuevo.'
+sources:
+  - title: 'Documentación de Rust · HashMap'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html

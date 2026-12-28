@@ -1,0 +1,43 @@
+title: 'Los casilleros del gimnasio'
+intro: 'Un gimnasio tiene miles de socios y sólo 8 casilleros. Para que nadie tenga que elegir, una cuenta le dice a cada uno cuál le toca según su número de socio. A una cuenta así se la llama función hash.'
+why: 'socio % 8 es el resto de dividir por 8: lo que sobra. 13 % 8 vale 5, porque el 8 entra una vez y sobran 5. El resultado va siempre del 0 al 7, así que sirve como lugar. Y como hay más socios que casilleros, a veces a dos les toca el mismo: eso es un choque.'
+objective: 'A cada socio le toca el casillero socio % 8. Entregá cuántos encontraron el suyo ya usado por otro.'
+instructions:
+  - 'Creá usado con make: ocho casilleros sin usar, como la planilla del ejercicio anterior.'
+  - 'Recorré socios. En cada vuelta, creá casillero con la cuenta que le toca a ese socio.'
+  - 'Si ese casillero ya está usado, sumá un choque. Después, esté o no, dejalo marcado.'
+tests:
+  - id: t1
+    label: 'Ningún choque'
+    expression: 'Choques([]int{3, 12, 21}) == 0'
+    why: 'Les tocan el 3, el 4 y el 5.'
+    failure: 'El casillero es el resto de dividir por 8, no el número de socio entero. Y primero se mira si está usado, y después se marca.'
+  - id: t2
+    label: 'Todos al mismo'
+    expression: 'Choques([]int{8, 16, 24}) == 2'
+    why: 'Los tres se dividen justo por 8: les toca el 0. El primero lo encuentra libre, y los otros dos, no.'
+    failure: 'A los tres les toca el mismo: el primero lo deja marcado, y los otros dos lo encuentran usado.'
+  - id: t3
+    label: 'Mezclados'
+    expression: 'Choques([]int{5, 13, 2, 10, 7, 21}) == 3'
+    why: 'Chocan el 13, el 10 y el 21.'
+    failure: 'Un choque es encontrar el casillero usado por cualquiera de los anteriores, no sólo por el último.'
+hints:
+  - '¿Qué casillero le toca al 13? ¿Quién lo usó antes?'
+  - 'Es la planilla de «¿Quién vino hoy?» otra vez, con una cuenta en el medio.'
+  - 'Adentro del for van casillero := socio % 8, después if usado[casillero] { choques = choques + 1 } y al final usado[casillero] = true'
+review:
+  success: 'Escribiste tu primera función hash: convierte un número enorme en un lugar chico. Los choques no son un error, son inevitables. Con 23 personas, por ejemplo, lo más probable ya es que dos cumplan años el mismo día.'
+  pitfall: 'Si el número se divide justo por 8, no sobra nada y le toca el casillero 0. Es un casillero como cualquier otro.'
+transfer: '¿Qué harías con quien encuentra su casillero usado? Pensá dos maneras distintas de que igual tenga dónde dejar sus cosas.'
+prediction:
+  question: '¿Cuánto vale 20 % 8?'
+  options:
+    - '4'
+    - '2'
+    - '12'
+  answer: 0
+  explanation: 'El 8 entra dos veces en 20, que son 16, y sobran 4.'
+sources:
+  - title: 'Especificación de Go · Las cuentas, con el resto'
+    url: https://go.dev/ref/spec#Arithmetic_operators

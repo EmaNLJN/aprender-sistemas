@@ -1,0 +1,43 @@
+title: 'Las figuritas repetidas'
+intro: 'Para saber si una figurita está repetida podrías compararla con todas las que ya pegaste: es la búsqueda uno por uno de «¿Quién tiene ese ticket?». Hay algo mejor. El álbum tiene un lugar para cada número. Mirás ese lugar, uno solo, y ya sabés.'
+why: 'vec![false; 10] crea una lista de 10 lugares, todos en false. Y pegada[3] = true cambia lo que hay en el lugar 3, sin tocar los demás. El número de la figurita es el número del lugar. Por eso la firma dice &[usize]: son números que van a servir de lugar. Y entre los corchetes puede ir el valor de otra lista: pegada[figuritas[0]] es el lugar de la primera figurita.'
+objective: 'El álbum tiene figuritas del 0 al 9. La lista trae las que te fueron saliendo. Entregá cuántas eran repetidas, o sea, cuántas ya tenías pegadas cuando salieron.'
+instructions:
+  - 'pegada ya está creada: es el álbum vacío. repetidas es la cuenta que vas a entregar.'
+  - 'Reemplazá la línea de todo!(…) por un for que mire cada figurita: si su lugar ya está en true, sumá una repetida. Después, esté o no, dejá ese lugar en true.'
+  - 'Después de la llave que cierra el for, entregá repetidas.'
+tests:
+  - id: t1
+    label: 'Una repetida'
+    expression: 'repetidas(&[3, 7, 3]) == 1'
+    why: 'El segundo 3 encuentra su lugar ocupado.'
+    failure: 'Cada figurita tiene su lugar, el de su número. Primero mirá si ya está en true, y recién después marcalo.'
+  - id: t2
+    label: 'Todas distintas'
+    expression: 'repetidas(&[0, 9, 4]) == 0'
+    why: 'Cada una encuentra su lugar vacío.'
+    failure: 'Primero se mira el lugar, y después se lo marca. Al revés, todas parecen repetidas.'
+  - id: t3
+    label: 'Varias veces la misma'
+    expression: 'repetidas(&[5, 5, 5, 2, 2]) == 3'
+    why: 'Sobran dos 5 y un 2.'
+    failure: 'La primera vez que sale una no cuenta. Todas las que siguen, sí.'
+hints:
+  - 'Dibujá diez casilleros vacíos y pasá las figuritas 3, 7 y 3. ¿Qué mirás antes de pegar?'
+  - 'El lugar que hay que mirar es pegada[figuritas[i]]: el valor de una lista se usa como lugar en la otra.'
+  - 'Adentro del for van if pegada[figuritas[i]] { repetidas = repetidas + 1; } y después pegada[figuritas[i]] = true;'
+review:
+  success: 'Cambiaste buscar por mirar un solo lugar. No importa cuántas figuritas tengas: saber si una está repetida cuesta siempre lo mismo.'
+  pitfall: 'Hay dos listas, y los números de una son los lugares de la otra. Leé despacio cuál va entre los corchetes.'
+transfer: '¿Y si en vez de figuritas fueran números de documento, de 8 cifras? ¿Cuántos lugares haría falta reservar?'
+prediction:
+  question: 'Tenés 500 figuritas pegadas en un álbum de 600. ¿Cuántos lugares mirás para saber si la 120 es repetida?'
+  options:
+    - '1'
+    - '120'
+    - '500'
+  answer: 0
+  explanation: 'Uno solo, el 120. Los otros no hace falta ni mirarlos.'
+sources:
+  - title: 'The Rust Book · Listas que crecen'
+    url: https://doc.rust-lang.org/book/ch08-01-vectors.html

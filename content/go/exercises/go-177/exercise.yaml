@@ -1,0 +1,43 @@
+title: 'El casillero más lleno'
+intro: 'Una tabla hash es rápida sólo si todo queda bien repartido. Si caen todos en el mismo casillero, volvés a buscar de a uno. ¿Cómo se sabe si una función hash es buena? Se mide.'
+why: 'Para medir, contá a cuántos socios les toca cada casillero, y fijate en el peor: el que más tiene. Vas a probar los mismos números con 8 casilleros y con 7. Antes de ejecutar, pensá cuál reparte mejor. En este gimnasio entregan los números de socio de 8 en 8.'
+objective: 'A cada socio le toca el casillero socio % casilleros. Entregá a cuántos les toca el que más tiene.'
+instructions:
+  - 'cuantos ya está creada: un contador en 0 por cada casillero.'
+  - 'Con un for, sumale 1 al contador del casillero que le toca a cada socio.'
+  - 'Después, con otro for, buscá el contador más alto y entregalo. Ya sabés quedarte con el mejor hasta ahora.'
+tests:
+  - id: t1
+    label: 'Ocho casilleros'
+    expression: 'MasLleno([]int{8, 16, 24, 32, 40}, 8) == 5'
+    why: 'Todos se dividen justo por 8: van los cinco al mismo.'
+    failure: 'Cada socio le suma 1 al contador de su casillero. Después se entrega el contador más alto, no el número del casillero.'
+  - id: t2
+    label: 'Los mismos socios en siete'
+    expression: 'MasLleno([]int{8, 16, 24, 32, 40}, 7) == 1'
+    why: 'Les tocan el 1, el 2, el 3, el 4 y el 5: uno para cada uno.'
+    failure: 'El casillero sale de socio % casilleros, con la cantidad que llega como dato. Y el más lleno no es siempre el 0: hay que buscarlo entre todos.'
+  - id: t3
+    label: 'Números variados'
+    expression: 'MasLleno([]int{3, 13, 6, 27, 10}, 7) == 3'
+    why: 'Al 13, al 6 y al 27 les toca el 6, el último casillero. Al 3 y al 10, el 3.'
+    failure: 'Hay que mirar todos los contadores, también el del último casillero, y entregar el más alto, sin sumarlos.'
+hints:
+  - 'Hacelo a mano: una columna por casillero, y una marca por socio.'
+  - 'Son dos recorridos, uno después del otro: el primero cuenta, el segundo busca el más alto.'
+  - 'En el primero van casillero := socio % casilleros y cuantos[casillero] = cuantos[casillero] + 1. En el segundo, if cuantos[i] > peor { peor = cuantos[i] } con peor creado antes, con el primer contador'
+review:
+  success: 'Mediste una función hash con datos, que es como se hace de verdad. Con 8 casilleros cayeron todos juntos, y con 7, un número primo, quedó perfecto. Los mapas de Go van más lejos: mezclan cada clave con un número al azar, para que nadie pueda elegir datos que caigan todos juntos.'
+  pitfall: 'Ninguna cantidad de casilleros sirve para todo: con 7, los socios 7, 14, 21 y 28 caen todos juntos.'
+transfer: 'Inventá cinco números que con 7 casilleros caigan todos juntos. ¿Y cinco que con 8 queden perfectos?'
+prediction:
+  question: 'Seis socios quedaron repartidos así: 2, 0, 3, 1 y 0. ¿Cuál es el peor casillero, y con cuántos?'
+  options:
+    - 'El primero, con 2'
+    - 'El tercero, con 3'
+    - 'El último, con 0'
+  answer: 1
+  explanation: 'El peor es el que más tiene: es el que más tarda cuando buscás ahí.'
+sources:
+  - title: 'Paquete hash/maphash de Go'
+    url: https://pkg.go.dev/hash/maphash

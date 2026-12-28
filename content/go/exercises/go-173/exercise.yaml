@@ -1,0 +1,43 @@
+title: '¿Quién vino hoy?'
+intro: 'En un taller de 10 personas, cada una tiene un número del 0 al 9 y lo anota al entrar. Algunas se anotan dos veces. Para contar cuántas vinieron podrías comparar cada número con todos los anteriores: es la búsqueda uno por uno de «La ficha y los cajones». Hay algo mejor. Una planilla con un casillero para cada una.'
+why: 'make([]bool, 10) crea una lista de 10 lugares, todos en false. Y presente[3] = true cambia lo que hay en el lugar 3, sin tocar los demás. El número de la persona es el número del lugar: no hay nada que buscar.'
+objective: 'La lista trae los números en el orden en que se anotaron. Entregá cuántas personas distintas vinieron.'
+instructions:
+  - 'presente es la planilla, y arranca vacía. vinieron es la cuenta que se entrega. El for ya está.'
+  - 'El código inicial cuenta a todos, también a quien se anotó dos veces. Sumá sólo si el casillero de esa persona está en false.'
+  - 'Después de sumar, marcá el casillero, para que la próxima vez no se cuente.'
+tests:
+  - id: t1
+    label: 'Una se anotó dos veces'
+    expression: 'Vinieron([]int{3, 7, 3}) == 2'
+    why: 'Vinieron la 3 y la 7.'
+    failure: 'Se suma sólo si su casillero todavía está en false. Primero se mira, y recién después se marca.'
+  - id: t2
+    label: 'Todas distintas'
+    expression: 'Vinieron([]int{0, 9, 4}) == 3'
+    why: 'Cada una encuentra su casillero sin marcar.'
+    failure: 'Primero se mira el casillero, y después se lo marca. Al revés, no se cuenta a nadie.'
+  - id: t3
+    label: 'Varias veces la misma'
+    expression: 'Vinieron([]int{5, 5, 5, 2, 2}) == 2'
+    why: 'Son dos personas, la 5 y la 2.'
+    failure: 'Una persona cuenta una sola vez, aunque se anote muchas.'
+hints:
+  - 'Dibujá diez casilleros vacíos y pasá los números 3, 7 y 3. ¿Qué mirás antes de sumar?'
+  - 'El lugar que hay que mirar es presente[numero]: el número se usa como lugar.'
+  - 'Adentro del for va if !presente[numero] { y, en sus llaves, vinieron = vinieron + 1 y presente[numero] = true'
+review:
+  success: 'Cambiaste buscar por mirar un solo lugar. No importa cuántas personas se hayan anotado: saber si una ya está cuesta siempre lo mismo.'
+  pitfall: 'La lista trae personas, no lugares ocupados: su largo dice cuántas veces se anotó alguien, no cuántas personas hay.'
+transfer: '¿Y si en vez de un número del 0 al 9 anotaran su documento, de 8 cifras? ¿Cuántos casilleros haría falta reservar?'
+prediction:
+  question: 'Una planilla tiene 600 casilleros y ya se anotaron 500 personas. ¿Cuántos mirás para saber si vino la 120?'
+  options:
+    - '1'
+    - '120'
+    - '500'
+  answer: 0
+  explanation: 'Uno solo, el 120. Los otros no hace falta ni mirarlos.'
+sources:
+  - title: 'Especificación de Go · Crear una lista con make'
+    url: https://go.dev/ref/spec#Making_slices_maps_and_channels

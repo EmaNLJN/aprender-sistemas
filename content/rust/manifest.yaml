@@ -474,3 +474,15 @@ essentials:
       - rust-170
       - rust-171
       - rust-172
+  - topicId: rust-essentials-diy-hashing
+    topic: DIY · Hashing
+    minutes: 8
+    sources:
+      - title: Documentación de Rust · HashMap, la tabla hash de Rust
+        url: https://doc.rust-lang.org/std/collections/struct.HashMap.html
+    exercises:
+      - rust-173
+      - rust-174
+      - rust-175
+      - rust-176
+      - rust-177
