@@ -1,7 +1,6 @@
 # Arquitectura y convenciones del taller
 
-Consultá este archivo al cambiar módulos, contratos de progreso, carga de assets
-o al migrar una vista a React. El mapa describe el estado actual del repositorio.
+Consultá este archivo al cambiar módulos, contratos de progreso o carga de assets. El mapa describe el estado actual del repositorio.
 
 ## Mapa de archivos
 
@@ -88,10 +87,7 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   que Vite lo procese. No agregues otro empaquetador ni un script de concatenación.
 - Editá las fuentes, conservá los avisos de licencia y regenerá los artefactos.
   `dist/` es una salida ignorada, no una fuente para editar o versionar.
-- Mantené las versiones y el lockfile sincronizados. Para una migración de interfaz,
-  definí el framework y el build objetivo, organizá componentes por funcionalidad
-  y avanzá por vistas verificables. Conservá contenido, modelos, runner y progreso
-  mediante contratos explícitos; adaptá los checks al build nuevo.
+- Mantené las versiones y el lockfile sincronizados.
 - La salida es `dist/index.html`, dos módulos y una hoja con huella en `dist/assets/`, y los dos avisos de licencia; el contenido llega de la API (A3). El segundo módulo es la administración: `app/account/use-admin-code.ts` la pide con `import()` al abrirla, y nada más nombra `pages/admin`, salvo su hoja (ADR 0011; lo cuida la regla R7 de `qa/seams-guard-check.ts`). El HTML no lleva `<script>` ni `<style>` en línea: la política no los admite (`qa/csp-guard-check.ts`).
   Otro asset nuevo sigue el camino de los avisos: Docker, Nginx, QA y README. Un framework no exige compilar Rust/Go en el host.
 - Preferí comandos y rutas portables entre Linux y macOS. Los comentarios siguen la regla de
@@ -181,14 +177,14 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
 - Medí antes de agregar memoización o complejidad por rendimiento. Probá reglas
   y flujos observables con los checks existentes y pruebas específicas de regresión.
 
-Estas reglas se aplican a los cambios nuevos y a los módulos que se migren; el
-formato ya es uniforme porque Prettier cubre todo el código propio. Las fuentes y
+Estas reglas se aplican a todo cambio; el
+formato es uniforme porque Prettier cubre todo el código propio. Las fuentes y
 skills de referencia están en `docs/agent-skills.md`.
 
 ## Feature-Sliced Design incremental
 
 Usá Feature-Sliced Design como regla de dependencias y propiedad, no como una
-plantilla de carpetas. Durante la migración empezá por las capas que el flujo real
+plantilla de carpetas. Usá las capas que el flujo real
 necesite: `app` para entrada y providers, `pages` para vistas completas y `shared`
 para infraestructura o UI sin reglas de negocio. Abrí slices en `features` para
 acciones de valor para el alumno y en `entities` para conceptos de dominio estables
@@ -211,8 +207,7 @@ entidades `exercise` (evidencia, ejecución, fusión de registros, catálogo y `
   `shared`, preferí una API por segmento a un barrel global que ensanche el bundle.
   La API del slice puede reexportar como nombrada la abstracción default de un archivo,
   por ejemplo `export { default as AtlasPage } from './ui/AtlasPage'`.
-- Adoptá la estructura por slices al migrar una funcionalidad o cuando resuelva un
-  problema concreto de cohesión o dependencias. No crees capas, abstracciones o reexports para usos hipotéticos.
+- No crees capas, abstracciones o reexports para usos hipotéticos.
 
 ## Lint del front
 
