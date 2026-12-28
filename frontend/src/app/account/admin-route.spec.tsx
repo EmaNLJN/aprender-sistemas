@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore, type PublishedUser } from '../../entities/session';
 import { ApiClientContext, createApiClient } from '../../shared/api/http';
 import { createFakeFetch } from '../../shared/api/http/fake-fetch';
@@ -21,6 +21,11 @@ const OLGA: PublishedUser = {
   privacyAccepted: true,
 };
 const PAGE = { data: [], meta: { page: 1, perPage: 25, total: 0, lastPage: 1 } };
+
+// Reading the whole administration for the first time can take longer than a test waits.
+beforeAll(async () => {
+  await import('../../pages/admin');
+});
 
 beforeEach(() => {
   sessionStore.setState({
