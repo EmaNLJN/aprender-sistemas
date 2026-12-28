@@ -261,3 +261,15 @@ La spec no los fijaba. El usuario los aceptó el 2026-10-28 (F12b-D3), y la spec
 - **El stack con correo:** el modo `MAIL_REQUIRED=false` con el mailer `log`, `sentAt` completado por `worker-mail` y el 429 real del broker. Lo comprueba la verificación a mano de T041 (quickstart-f12b §4), con C3c implementada.
 - **El lector de pantalla** sobre las marcas de la lista y los avisos.
 - **F12a puede llegar distinta de su plan.** El código de F12b se escribió sobre el plan de F12a. T027 compara las firmas reales, y cada tarea aplica su diff sobre el archivo real.
+
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master`, `c6af4d4`, con C3c, F12a, F10b y F11c entregadas:
+
+- **Los diffs del plan:** 9 de 18 aplicaron tal cual, y otro ya estaba hecho: el campo `features` del doble, de F11c. F12a siguió cambiando después de este plan, así que los otros se adaptaron a mano, con el mismo resultado: `react-to-failure.ts`, `admin-endpoints.ts`, `ActionDialog.tsx`, `InviteForm.tsx`, `InvitationsTable.tsx`, `InvitationsSection.tsx`, `user-actions.ts` y `AccountsSection.tsx`.
+- **Una sola rama y un solo PR,** en lugar de cuatro unidades contra `f12b/base`: el plan ya traía el código, y toda la superficie nueva depende de la bandera.
+- **Lo que el plan no preveía:**
+  - F12a agregó «Puede que se haya hecho igual» ante todo 5xx. Para `mail_unavailable` es falso, porque el servidor lo rechaza antes de empezar: `mayHaveHappened` ya no lo cuenta;
+  - dos textos nombraban el botón «Reenviar», que con correo no existe. Con correo nombran los que hay (`linksWarning` y `entryText`);
+  - la entrega sale del formulario sólo si hay correo al enviar. Si no, el pedido lleva `delivery: "link"`, aunque el correo se haya apagado con la página abierta;
+  - `invitations-table.spec.tsx` nació después del plan y construye una invitación entera: suma los tres campos nuevos y `mailAvailable`, sin tocar lo que comprueba.
