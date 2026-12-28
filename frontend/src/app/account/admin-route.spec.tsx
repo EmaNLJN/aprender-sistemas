@@ -27,7 +27,10 @@ beforeAll(async () => {
   await import('../../pages/admin');
 });
 
+afterEach(() => vi.restoreAllMocks());
+
 beforeEach(() => {
+  vi.spyOn(window, 'fetch').mockResolvedValue(new Response(''));
   sessionStore.setState({
     status: 'signed-in',
     user: OLGA,
@@ -108,10 +111,7 @@ describe('the code of the administration', () => {
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.spyOn(window, 'fetch').mockResolvedValue(new Response(''));
   });
-
-  afterEach(() => vi.restoreAllMocks());
 
   // A fresh copy of the modules: the one of the tests above already has the code.
   async function renderFresh(loadPage: LoadAdminCode, role: PublishedUser['role'] = 'admin') {
@@ -180,23 +180,31 @@ describe('the code of the administration', () => {
     expect(loadPage).toHaveBeenCalledOnce();
   });
 
-  it('offers to try again, never to reload, when the server does not answer', async () => {
-    vi.mocked(window.fetch).mockRejectedValue(new TypeError('Failed to fetch'));
-    const loadPage = vi
-      .fn<LoadAdminCode>()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValue(PAGE_CODE);
+  it('does not ask for the file until the server answers, and offers to try again', async () => {
+    vi.mocked(window.fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const loadPage = vi.fn<LoadAdminCode>(() => Promise.resolve(PAGE_CODE));
     const { user } = await renderFresh(loadPage);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
       'No pudimos abrir la administración. Revisá tu conexión y volvé a intentar.',
     );
     expect(within(alert).queryByRole('button', { name: 'Recargar' })).toBeNull();
+    expect(loadPage).not.toHaveBeenCalled();
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
     expect(
       await screen.findByRole('heading', { name: 'Administración, con el foco' }),
     ).toBeVisible();
-    expect(loadPage).toHaveBeenCalledTimes(2);
+    expect(loadPage).toHaveBeenCalledOnce();
+  });
+
+  it('does not offer to reload when the connection is lost halfway', async () => {
+    vi.mocked(window.fetch)
+      .mockResolvedValueOnce(new Response(''))
+      .mockRejectedValue(new TypeError('Failed to fetch'));
+    await renderFresh(() => Promise.reject(new TypeError('Failed to fetch')));
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('button', { name: 'Reintentar' })).toBeVisible();
+    expect(within(alert).queryByRole('button', { name: 'Recargar' })).toBeNull();
   });
 
   it('forgets a download that the account left behind', async () => {

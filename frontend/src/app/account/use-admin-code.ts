@@ -3,17 +3,21 @@ import { useCallback, useEffect, useState } from 'react';
 export type AdminCode = typeof import('../../pages/admin');
 export type LoadAdminCode = () => Promise<AdminCode>;
 
+interface ReadyCode {
+  readonly kind: 'ready';
+  readonly code: AdminCode;
+}
+
+type Download =
+  // The server answers: it has another version of the workshop, without this file.
+  { readonly kind: 'gone' } | { readonly kind: 'unreachable' } | ReadyCode;
+
 interface Arrival {
   // False when the person moved on while it was on its way.
   readonly takesFocus: boolean;
 }
 
-export type AdminCodeState =
-  | { readonly kind: 'loading' }
-  // The server answers: it has another version of the workshop, without this file.
-  | (Arrival & { readonly kind: 'gone' })
-  | (Arrival & { readonly kind: 'unreachable' })
-  | (Arrival & { readonly kind: 'ready'; readonly code: AdminCode });
+export type AdminCodeState = { readonly kind: 'loading' } | (Download & Arrival);
 
 let arrived: AdminCode | null = null;
 
@@ -24,6 +28,18 @@ function serverAnswers(): Promise<boolean> {
     (response) => response.ok,
     () => false,
   );
+}
+
+// Some browsers remember a module that failed and never ask for it again, so nothing is asked
+// for until the server answers.
+async function download(load: LoadAdminCode): Promise<Download> {
+  if (!(await serverAnswers())) return { kind: 'unreachable' };
+  try {
+    return { kind: 'ready', code: await load() };
+  } catch (error) {
+    console.error('No se pudo abrir la administración.', error);
+    return { kind: (await serverAnswers()) ? 'gone' : 'unreachable' };
+  }
 }
 
 function focusIsInMain(): boolean {
@@ -40,20 +56,10 @@ const useAdminCode = (wanted: boolean, load: LoadAdminCode = importAdminCode) =>
   useEffect(() => {
     if (!pending) return;
     let current = true;
-    const settle = (next: (arrival: Arrival) => AdminCodeState): void => {
-      if (current) setState(next({ takesFocus: focusIsInMain() }));
-    };
-    load().then(
-      (code) => {
-        arrived = code;
-        settle((arrival) => ({ ...arrival, kind: 'ready', code }));
-      },
-      async (error: unknown) => {
-        console.error('No se pudo abrir la administración.', error);
-        const kind = (await serverAnswers()) ? 'gone' : 'unreachable';
-        settle((arrival) => ({ ...arrival, kind }));
-      },
-    );
+    void download(load).then((result) => {
+      if (result.kind === 'ready') arrived = result.code;
+      if (current) setState({ ...result, takesFocus: focusIsInMain() });
+    });
     return () => {
       current = false;
     };
