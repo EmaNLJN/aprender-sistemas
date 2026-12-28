@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   helpText,
   predictionText,
@@ -57,17 +57,22 @@ const COLUMNS: readonly StatsColumn<ExerciseProgressRow>[] = [
 
 const ExerciseGrid = ({ rows, busy }: ExerciseGridProps) => {
   const titles = useContentTitles();
+  const titleId = useId();
   const [shown, setShown] = useState<GridFilter>('all');
   return (
     <div className="usage-block">
-      <FilterSelect
-        label="Mostrar"
-        value={shown}
-        options={GRID_FILTERS}
-        onChange={(filter) => setShown(filter)}
-      />
+      <h4 id={titleId}>Ejercicios</h4>
+      <div className="admin-filters">
+        <FilterSelect
+          label="Mostrar"
+          value={shown}
+          options={GRID_FILTERS}
+          onChange={(filter) => setShown(filter)}
+        />
+      </div>
       <StatsTable
         title="Ejercicios"
+        headingId={titleId}
         note={`Fuente: ${SOURCE_CURRENT}.`}
         rows={visibleRows(rows, shown)}
         rowKey={(row) => row.exerciseId}
