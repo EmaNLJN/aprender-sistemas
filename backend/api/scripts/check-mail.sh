@@ -48,34 +48,6 @@ cleanup() {
 trap cleanup EXIT
 trap 'abort "interrumpido"' INT TERM HUP
 
-xsrf() {
-  awk '$6 == "XSRF-TOKEN" { print $7 }' "$1" | sed -e 's/%3D/=/g' -e 's/%2F/\//g' -e 's/%2B/+/g'
-}
-
-call() {
-  jar=$1
-  user_id=$2
-  method=$3
-  path=$4
-  data=${5:-}
-  if [ -n "$data" ]; then
-    printf '%s' "$data" | curl -s -o "$body" -w '%{http_code}' -X "$method" -b "$jar" -c "$jar" \
-      -H 'Accept: application/json' -H 'Content-Type: application/json' \
-      -H "X-XSRF-TOKEN: $(xsrf "$jar")" -H "X-Taller-User: $user_id" --data-binary @- "$base$path"
-  else
-    curl -s -o "$body" -w '%{http_code}' -X "$method" -b "$jar" -c "$jar" \
-      -H 'Accept: application/json' -H "X-XSRF-TOKEN: $(xsrf "$jar")" -H "X-Taller-User: $user_id" "$base$path"
-  fi
-}
-
-json() {
-  node -p "const d = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')); $2" "$1"
-}
-
-session_user_id() {
-  curl -s -b "$1" -H 'Accept: application/json' "$base/api/session" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).user.id"
-}
-
 guest() {
   rm -f "$guest_jar"
   guest_jar=$(mktemp)

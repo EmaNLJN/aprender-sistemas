@@ -1,19 +1,12 @@
-import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { request, type IncomingMessage } from 'node:http';
-import { join } from 'node:path';
+import { compose } from './running-stack.ts';
 
 export interface CheckAccount {
   email: string;
   cookie: string;
   password: string;
   close: () => void;
-}
-
-const root = join(import.meta.dirname, '..', '..');
-
-export function compose(args: string[], input?: string): string {
-  return execFileSync('docker', ['compose', ...args], { cwd: root, encoding: 'utf8', input });
 }
 
 function cookiesOf(response: IncomingMessage): Map<string, string> {
