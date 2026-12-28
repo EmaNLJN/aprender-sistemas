@@ -1,0 +1,43 @@
+title: 'La papa caliente'
+intro: 'Una ronda se pasa una papa. Cuando la música se detiene, sale quien tiene la papa. Gana la última persona que queda. Parece un círculo, y alcanza con una cola: quien pasa la papa vuelve al final de la fila.'
+why: 'Quien tiene la papa está adelante, en fila[proximo]. Pasarla son dos pasos: agregar a esa persona otra vez al final, y avanzar el cartel. Salir es avanzar el cartel sin volver a agregarla. Siempre quedan fila.len() - proximo personas.'
+objective: 'En cada vuelta la papa se pasa tantas veces como diga pases, y sale quien la tiene. Entregá quién gana. Siempre hay al menos una persona.'
+instructions:
+  - 'ronda.to_vec() hace una copia de la lista, y esa copia es tuya: por eso la podés cambiar. El while ya está: repite mientras quede más de una persona.'
+  - 'Reemplazá la línea de todo!(…). Primero va un for que dé una vuelta por pase: agregá al final a quien tiene la papa, y avanzá el cartel.'
+  - 'Después de la llave de ese for, todavía adentro del while, sale quien quedó con la papa.'
+tests:
+  - id: t1
+    label: 'Un pase por vuelta'
+    expression: 'papa_caliente(&[10, 20, 30, 40, 50, 60], 1) == 50'
+    why: 'Salen el 20, el 40, el 60, el 30 y el 10, en ese orden.'
+    failure: 'Quien pasa la papa vuelve al final de la fila, y quien sale no vuelve. Se juega hasta que queda una sola persona.'
+  - id: t2
+    label: 'Una persona sola'
+    expression: 'papa_caliente(&[7], 3) == 7'
+    why: 'Ya ganó: el while no da ninguna vuelta.'
+    failure: 'Con una sola persona no hay nada que pasar.'
+  - id: t3
+    label: 'Dos pases por vuelta'
+    expression: 'papa_caliente(&[1, 2, 3, 4, 5], 2) == 4'
+    why: 'Salen el 3, el 1, el 5 y el 2.'
+    failure: 'El for tiene que dar una vuelta por pase, y después sale una sola persona.'
+hints:
+  - 'Jugalo a mano con 10, 20, 30, 40, 50, 60 y un pase por vuelta. ¿Cómo queda la fila después de que sale la primera persona?'
+  - 'Son dos partes, una después de la otra: pasar, que se repite, y salir, que se hace una vez.'
+  - 'Adentro del for van fila.push(fila[proximo]); y proximo = proximo + 1; y después de su llave, otra vez proximo = proximo + 1;'
+review:
+  success: 'Volver al final de la fila sirve para mucho más que un juego. Una computadora con un solo procesador puede repartirlo así entre los programas abiertos: cada uno lo usa un ratito, y vuelve a la cola.'
+  pitfall: 'Si nadie sale, siempre queda la misma cantidad de personas y el while no termina nunca. En el taller, el servidor corta el programa.'
+transfer: 'Con un solo pase, probá rondas de 2, 4, 8 y 16 personas. ¿Quién gana siempre? ¿Te animás a explicar por qué?'
+prediction:
+  question: 'Ana, Beto y Caro están en ronda. Ana tiene la papa, y hay un solo pase. ¿Quién sale primero?'
+  options:
+    - 'Ana'
+    - 'Beto'
+    - 'Caro'
+  answer: 1
+  explanation: 'Ana se la pasa a Beto y la música se detiene: la papa la tiene Beto.'
+sources:
+  - title: 'Documentación de Rust · to_vec'
+    url: https://doc.rust-lang.org/std/primitive.slice.html#method.to_vec

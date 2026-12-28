@@ -1,0 +1,43 @@
+title: 'Todos dan un paso'
+intro: 'En una cola, quien llega primero sale primero: es la fila de «Tu lugar en la fila», ahora en movimiento, y lo contrario de una pila. Empezamos por la versión más obvia. Atienden a una persona, y todas las demás dan un paso adelante.'
+why: 'Acá el lugar 0 es el de adelante: ahí está quien sigue. Cuando se va, quien estaba en el lugar 1 pasa al 0, quien estaba en el 2 pasa al 1, y así. Un rango puede empezar donde quieras: for i in 3..6 pasa por el 3, el 4 y el 5.'
+objective: 'La lista guarda el ticket de cada persona, de adelante hacia atrás. Entregá cómo queda la fila después de atender a la primera. Siempre hay al menos una.'
+instructions:
+  - 'nueva ya está creada, y vacía.'
+  - 'Reemplazá la línea de todo!(…) por un for que agregue a nueva, en orden, a todas las personas que quedan.'
+  - 'Después de la llave que cierra el for, entregá nueva. Contá cuántas personas tuvieron que moverse.'
+tests:
+  - id: t1
+    label: 'Tres personas'
+    expression: 'un_paso(&[31, 8, 45]) == [8, 45]'
+    why: 'Se va el 31, y los otros dos dan un paso.'
+    failure: 'La que se va es la de adelante, y las demás quedan en el orden que tenían.'
+  - id: t2
+    label: 'Una sola'
+    expression: 'un_paso(&[7]).len() == 0'
+    why: 'Se va la única que había, y la fila queda vacía.'
+    failure: 'Con una sola persona no queda nadie: el for no da ninguna vuelta.'
+  - id: t3
+    label: 'Tickets repetidos'
+    expression: 'un_paso(&[4, 4, 9, 4]) == [4, 9, 4]'
+    why: 'Sale una sola persona, aunque haya otras con el mismo número.'
+    failure: 'Quién se va depende del lugar, no del número de su ticket.'
+hints:
+  - 'Dibujá la fila con 31, 8 y 45. ¿Qué lugares siguen ocupados cuando se va la primera?'
+  - 'El for es el de siempre, pero no empieza en el lugar 0.'
+  - 'El for empieza for i in 1..fila.len() {, y adentro va nueva.push(fila[i]);'
+review:
+  success: 'Eso es una cola: sale quien llegó primero. En los libros se llama FIFO, por first in, first out: lo primero en entrar es lo primero en salir. Y mirá lo que costó: para atender a una sola persona se movió toda la fila.'
+  pitfall: 'fila sigue entera: sólo la mirás. La que sale con una persona menos es nueva.'
+transfer: 'En una fila de 1000, atender a la primera cuesta 999 pasos, y a la segunda, 998. ¿Cuántos pasos se dan hasta atender a todas? ¿Está más cerca de 1000 o de 500000?'
+prediction:
+  question: 'En una fila de 500 personas atienden a la primera. ¿Cuántas dan un paso?'
+  options:
+    - '1'
+    - '499'
+    - '500'
+  answer: 1
+  explanation: 'Se mueven todas menos la que se fue.'
+sources:
+  - title: 'The Rust Book · Recorrer con for'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

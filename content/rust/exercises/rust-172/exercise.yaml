@@ -1,0 +1,43 @@
+title: 'Dos pilas hacen una cola'
+intro: 'Un desafío clásico: armar una cola usando sólo pilas. Parece imposible, porque una pila da vuelta el orden. El truco es darlo vuelta dos veces.'
+why: 'Quien llega va a la pila entrada. Cuando llaman, se atiende a quien está arriba de la pila salida. Si salida está vacía, primero se muda a todos: se saca de a uno de entrada y se pone en salida. Lo que estaba abajo de todo queda arriba, y abajo de todo estaba quien llegó primero.'
+objective: 'Un 0 es una llamada, y cualquier otro número, una persona que llega. Entregá a los atendidos en orden, usando las dos pilas. Nunca llaman si no hay nadie esperando.'
+instructions:
+  - 'Llegar y atender ya están resueltos. Falta la mudanza.'
+  - 'Reemplazá la línea de todo!(…): si salida está vacía, y sólo en ese caso, mudá a todos los que hay en entrada, hasta que quede vacía.'
+  - 'Mudar a alguien son dos pasos: agregar a salida a quien está arriba de entrada, y después sacarlo de entrada.'
+tests:
+  - id: t1
+    label: 'Llegan todos y después llaman'
+    expression: 'con_dos_pilas(&[1, 2, 3, 0, 0, 0]) == [1, 2, 3]'
+    why: 'La primera llamada muda a los tres, y el 1 queda arriba.'
+    failure: 'La mudanza va de a uno, desde arriba de entrada y hasta vaciarla: así, quien llegó primero queda arriba de salida.'
+  - id: t2
+    label: 'Llega alguien en el medio'
+    expression: 'con_dos_pilas(&[1, 2, 0, 3, 0, 0]) == [1, 2, 3]'
+    why: 'Cuando llega el 3, el 2 todavía espera en salida, y pasa antes.'
+    failure: 'Se muda sólo cuando salida está vacía, y después entrada tiene que quedar vacía. Si no, alguien pasa antes de tiempo, o pasa dos veces.'
+  - id: t3
+    label: 'Varias mudanzas'
+    expression: 'con_dos_pilas(&[5, 0, 6, 7, 0, 8, 0]) == [5, 6, 7]'
+    why: 'Hay dos mudanzas: una para el 5, y otra para el 6 y el 7.'
+    failure: 'Cada vez que salida se vacía, la próxima llamada tiene que volver a mudar.'
+hints:
+  - 'Poné tres cartas en una pila y pasalas de a una a otra pila. ¿Cuál quedó arriba?'
+  - 'Va un while adentro de un if: el if pregunta por salida, y el while, por entrada.'
+  - 'Adentro de if salida.len() == 0 { va while entrada.len() > 0 { salida.push(entrada[entrada.len() - 1]); entrada.pop(); }'
+review:
+  success: 'Cada persona llega una vez, se muda una vez y sale una vez. Una llamada puede costar mucho y las siguientes, casi nada: es otra vez el costo amortizado, el de la caja que crece.'
+  pitfall: 'Mudar en cada llamada, sin mirar si salida está vacía, pasa la primera prueba y mezcla el orden en la segunda.'
+transfer: '¿Se puede armar una pila usando dos colas? Uno de los dos pasos, poner o sacar, queda caro: ¿cuál elegirías?'
+prediction:
+  question: 'Llegan 1000 personas, y después las llaman a todas. ¿Cuántas veces, en total, se muda a alguien de una pila a la otra?'
+  options:
+    - '1000'
+    - '2000'
+    - '500000'
+  answer: 0
+  explanation: 'Cada persona se muda una sola vez, aunque en la primera llamada se muden todas juntas.'
+sources:
+  - title: 'Documentación de Rust · push y pop'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop

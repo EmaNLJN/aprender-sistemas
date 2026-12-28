@@ -1,0 +1,43 @@
+title: '¿Quién lava los platos?'
+intro: 'Nadie quiere lavar los platos, así que lo deciden en ronda. Alguien cuenta señalando a cada uno, y quien queda señalado se salva y se va. La última persona que queda, lava. Parece un círculo, y alcanza con una cola: si te señalan y no te salvás, volvés al final de la fila.'
+why: 'Adelante de la cola está la persona a la que señalan ahora. Pasar a la siguiente son dos pasos: agregar a esa persona al final, y sacarla de adelante. Salvarse es salir de adelante sin volver a la cola.'
+objective: 'En cada vuelta se pasa de una persona a la siguiente tantas veces como diga pases, y se salva la que queda señalada. Entregá quién lava los platos. Siempre hay al menos una persona.'
+instructions:
+  - 'El for de afuera ya está: repite mientras quede más de una persona.'
+  - 'Adentro, primero va otro for, que dé una vuelta por pase: agregá al final de cola a quien está adelante, y después sacalo de adelante. Como el número de la vuelta no hace falta, va sin nombre: for range pases.'
+  - 'Después de la llave de ese for, se salva quien quedó adelante. Reemplazá la línea que ya está ahí, que por ahora deja a una sola persona.'
+tests:
+  - id: t1
+    label: 'Un pase por vuelta'
+    expression: 'LavaLosPlatos([]string{"Ana", "Beto", "Caro", "Dani", "Eva", "Fede"}, 1) == "Eva"'
+    why: 'Se salvan Beto, Dani, Fede, Caro y Ana, en ese orden.'
+    failure: 'Quien pasa vuelve al final de la fila, y en cada vuelta se salva una sola persona: la línea que ya estaba, cola = cola[:1], no tiene que quedar.'
+  - id: t2
+    label: 'Una persona sola'
+    expression: 'LavaLosPlatos([]string{"Leo"}, 3) == "Leo"'
+    why: 'No hay con quién sortear: el for no da ninguna vuelta.'
+    failure: 'Con una sola persona, lava esa.'
+  - id: t3
+    label: 'Dos pases por vuelta'
+    expression: 'LavaLosPlatos([]string{"Mar", "Nico", "Olga", "Pablo", "Quique"}, 2) == "Pablo"'
+    why: 'Se salvan Olga, Mar, Quique y Nico.'
+    failure: 'El for de adentro tiene que dar una vuelta por pase, y después se salva una sola persona.'
+hints:
+  - 'Jugalo a mano con Ana, Beto, Caro, Dani, Eva, Fede y un pase por vuelta. ¿Cómo queda la fila después de que se salva la primera persona?'
+  - 'Son dos partes, una después de la otra: pasar, que se repite, y salvarse, que se hace una vez.'
+  - 'Adentro de for range pases { van cola = append(cola, cola[0]) y cola = cola[1:]. Después de su llave, otra vez cola = cola[1:]'
+review:
+  success: 'Volver al final de la fila sirve para mucho más que un sorteo. Una computadora con un solo procesador puede repartirlo así entre los programas abiertos: cada uno lo usa un ratito, y vuelve a la cola.'
+  pitfall: 'Si nadie se salva, siempre queda la misma cantidad de personas y el for no termina nunca. En el taller, el servidor corta el programa.'
+transfer: 'Con un solo pase, probá rondas de 2, 4, 8 y 16 personas. ¿Quién lava siempre? ¿Te animás a explicar por qué?'
+prediction:
+  question: 'Ana, Beto y Caro están en ronda. Empiezan señalando a Ana, y hay un solo pase. ¿Quién se salva primero?'
+  options:
+    - 'Ana'
+    - 'Beto'
+    - 'Caro'
+  answer: 1
+  explanation: 'De Ana se pasa a Beto, y ahí se termina la cuenta: se salva Beto.'
+sources:
+  - title: 'A Tour of Go · append'
+    url: https://go.dev/tour/moretypes/15

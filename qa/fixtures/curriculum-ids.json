@@ -1335,6 +1335,46 @@
     "go-167": {
       "language": "go",
       "title": "La caja de las figuritas"
+    },
+    "rust-168": {
+      "language": "rust",
+      "title": "Todos dan un paso"
+    },
+    "rust-169": {
+      "language": "rust",
+      "title": "El cartel del banco"
+    },
+    "rust-170": {
+      "language": "rust",
+      "title": "A alguien nunca lo llaman"
+    },
+    "rust-171": {
+      "language": "rust",
+      "title": "La papa caliente"
+    },
+    "rust-172": {
+      "language": "rust",
+      "title": "Dos pilas hacen una cola"
+    },
+    "go-168": {
+      "language": "go",
+      "title": "La cinta de la caja"
+    },
+    "go-169": {
+      "language": "go",
+      "title": "Los pedidos de la pizzería"
+    },
+    "go-170": {
+      "language": "go",
+      "title": "La impresora que repetía"
+    },
+    "go-171": {
+      "language": "go",
+      "title": "¿Quién lava los platos?"
+    },
+    "go-172": {
+      "language": "go",
+      "title": "Dos canastos hacen una cola"
     }
   },
   "worlds": {
