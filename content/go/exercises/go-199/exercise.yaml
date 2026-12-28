@@ -1,0 +1,43 @@
+title: '¿Cuántas lecturas?'
+intro: 'Para no leer 10000 páginas, la base de datos arma un índice: una anotación por página, que dice con qué producto empieza. Esas anotaciones también se guardan en páginas, así que se les puede hacer otro índice. Y a ese, otro, hasta que quede una sola página arriba de todo.'
+why: 'Es un árbol, y muy ancho: de cada página del índice no salen dos caminos, sino muchos. Se llama B-Tree. Este es un B+Tree: todas las filas están en el nivel de abajo, y arriba sólo hay índices. Para llegar a una fila se lee una página por nivel: la de arriba te dice cuál leer en el que sigue, y así hasta abajo.'
+objective: 'Entregá cuántas páginas hay que leer para llegar a una fila: una por nivel, contando la de arriba de todo y la de la fila.'
+instructions:
+  - 'Arriba de tu función está Paginas, la de «De a una página», ya hecha. No la cambies.'
+  - 'cuantas empieza con las páginas del nivel de abajo, y lecturas, en 1.'
+  - 'El código inicial cree que siempre alcanza con una. Donde está el comentario va un for: mientras haya más de una página, hace falta un nivel más. En ese nivel hay una anotación por cada página del de abajo. Fijate que cuantas cambie en cada vuelta: si no, el for no termina nunca.'
+tests:
+  - id: t1
+    label: 'Tres niveles'
+    expression: 'Lecturas(20, 4) == 3'
+    why: 'Las 20 filas ocupan 5 páginas. El índice tiene 5 anotaciones, que ocupan 2, y el de más arriba, 2 anotaciones, que entran en una.'
+    failure: 'Las 5 páginas de abajo son 5 anotaciones en el índice. ¿Cuántas páginas ocupan? ¿Y el índice de esas?'
+  - id: t2
+    label: 'Una sola'
+    expression: 'Lecturas(4, 4) == 1'
+    why: 'Todas las filas entran en una página: no hace falta ningún índice.'
+    failure: 'Con una sola página ya terminaste. ¿Tu for se detiene ahí?'
+  - id: t3
+    label: 'Un millón de filas'
+    expression: 'Lecturas(1000000, 100) == 3 && Lecturas(1000001, 100) == 4'
+    why: 'Un millón ocupa 10000 páginas, el índice, 100, y el de más arriba, 1. Con una fila más ya no entran en tres niveles.'
+    failure: 'Anotá las páginas de cada nivel, hasta que quede una. ¿Usás la función Paginas para no olvidarte de la que queda a medio llenar?'
+hints:
+  - 'Con 100 por página, 10000 páginas son 10000 anotaciones en el índice. ¿Cuántas páginas ocupan?'
+  - 'En cada vuelta cambian dos cosas: cuantas pasa a ser las páginas del nivel nuevo, y lecturas suma uno.'
+  - 'Va for cuantas > 1 { y adentro cuantas = Paginas(cuantas, porPagina) y lecturas = lecturas + 1, con cada parte en su línea.'
+review:
+  success: 'Entre un millón de filas, se llega a cualquiera leyendo 3 páginas. Un árbol binario bien balanceado necesitaría unos 20 pasos, y cada paso podría ser una página distinta. Por eso las bases de datos usan árboles anchos.'
+  pitfall: 'El for tiene que terminar en 1, no en 0. El índice de una sola página es otra página: si seguís, no se acaba nunca.'
+transfer: 'Una página de verdad puede tener lugar para unas 500 anotaciones del índice. ¿A cuántas filas se llega con 3 lecturas? ¿Y con 4?'
+prediction:
+  question: 'Un nivel tiene 7 páginas. ¿Cuántas anotaciones tiene el índice de ese nivel?'
+  options:
+    - '1'
+    - '7'
+    - 'Depende de cuántas filas haya en cada página'
+  answer: 1
+  explanation: 'El índice tiene una anotación por página.'
+sources:
+  - title: 'A Tour of Go · Funciones'
+    url: https://go.dev/tour/basics/4

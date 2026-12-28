@@ -31,6 +31,7 @@ const HASHING = picture(structures.hashing, 'lilac', [255, 255], 38);
 const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
+const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
 const BALANCE = picture(structures.balance, 'sun', [205, 205], 36);
 
 const BOOK = picture(steps.openBook, 'sun', [290, 170], 42);
@@ -99,6 +100,7 @@ const SHARED = {
   'essentials-diy-search-tree': SEARCH_TREE,
   'essentials-diy-balanced-trees': BALANCE,
   'essentials-diy-skip-list': SKIP_LIST,
+  'essentials-diy-b-tree': B_TREE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

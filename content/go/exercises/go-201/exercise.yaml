@@ -1,0 +1,43 @@
+title: 'Una página llena'
+intro: 'La tienda también guarda los precios en orden, en otras páginas. Llega un precio nuevo, y la página donde va ya no tiene lugar. Correr todos los precios de todas las páginas que siguen sería larguísimo. Se hace otra cosa: esa página se parte en dos, y cada una queda a medio llenar.'
+why: 'Así, a cada una le sobra lugar para los próximos. Al partir se tocan tres: la llena, la nueva y la del índice, donde se anota una más. Si la del índice también se llena, se parte de la misma manera. Cuando se parte la de arriba de todo, aparece un nivel nuevo sobre ella: el árbol crece por arriba, y todas las páginas de abajo quedan siempre a la misma altura.'
+objective: 'Entregá una lista de páginas: una sola si el precio entró, o dos si hubo que partirla. Al partir, la primera lleva la mitad de los precios, y si son impares, la segunda lleva uno más.'
+instructions:
+  - 'todos ya tiene los precios de la página y el nuevo, en orden. No hay repetidos.'
+  - '[][]int es una lista que tiene adentro otras listas. El código inicial entrega siempre una sola página, aunque no entren.'
+  - 'Donde está el comentario va un if: si hay más precios que capacidad, calculá la mitad y entregá dos páginas. todos[:medio] llega hasta el lugar medio, sin incluirlo, y todos[medio:] empieza ahí.'
+tests:
+  - id: t1
+    label: 'Entra justo'
+    expression: 'fmt.Sprint(Guardar([]int{10, 20, 40, 50}, 30, 5)) == "[[10 20 30 40 50]]"'
+    why: 'La página tiene lugar para 5, y queda con 5.'
+    failure: 'Si entran todos, se entrega una sola página. ¿Tu if pregunta si hay más precios que lugares?'
+  - id: t2
+    label: 'Se parte, y son impares'
+    expression: 'fmt.Sprint(Guardar([]int{10, 20, 30, 40}, 25, 4)) == "[[10 20] [25 30 40]]"'
+    why: 'Son 5 precios: 2 en la primera y 3 en la segunda.'
+    failure: 'Contá cuántos precios hay en todos, con el nuevo. ¿Cuánto es la mitad, sin decimales?'
+  - id: t3
+    label: 'Se parte, y son pares'
+    expression: 'fmt.Sprint(Guardar([]int{10, 20, 30, 40, 50, 60, 70}, 5, 7)) == "[[5 10 20 30] [40 50 60 70]]"'
+    why: 'Son 8 precios: 4 en cada una.'
+    failure: 'La mitad sale de los precios que hay, no de los que entran en la página.'
+hints:
+  - 'Con 5 precios, ¿cuántos van en la primera página?'
+  - 'La mitad es len(todos) / 2. La barra ya tira el medio que sobra.'
+  - 'Va if len(todos) > capacidad { y adentro medio := len(todos) / 2 y return [][]int{todos[:medio], todos[medio:]}, con cada parte en su línea.'
+review:
+  success: 'Guardaste un precio sin correr los de las páginas que siguen. Un B-Tree no necesita rotaciones: cuando algo no entra, se parte. Lo publicaron Bayer y McCreight en 1972.'
+  pitfall: 'Llenar una página hasta el tope y empezar otra vacía también guarda todo, y es peor: el próximo precio que vaya en la llena obliga a partir de nuevo.'
+transfer: '¿Y al sacar precios? Si una página queda casi vacía, se puede juntar con la de al lado. ¿Cuándo entran las dos en una?'
+prediction:
+  question: 'Una página tiene lugar para 4 y ya tiene 4. Llega uno más. ¿Cuántos precios quedan en cada una al partirla?'
+  options:
+    - '4 y 1'
+    - '2 y 3'
+    - '1 y 4'
+  answer: 1
+  explanation: 'Son 5. La mitad, sin decimales, es 2, y los otros 3 van a la segunda.'
+sources:
+  - title: 'Paquete builtin de Go · append'
+    url: https://pkg.go.dev/builtin#append

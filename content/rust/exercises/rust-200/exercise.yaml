@@ -1,0 +1,44 @@
+title: '¿En cuál de los cajones?'
+kind: reparar
+intro: 'Abriste un cajón del índice y tenés que decidir por cuál seguir. Esta función lo decide. Compila, y a veces te manda al cajón anterior.'
+why: 'empieza dice con qué número empieza cada cajón. El primero no figura, aunque antes lo contamos: ahí va todo lo que es menor que los demás. Si empieza es [20, 40, 60], hay cuatro cajones: el 0 tiene los menores que 20; el 1, del 20 al 39; el 2, del 40 al 59; y el 3, del 60 en adelante.'
+objective: 'Repará la función para que entregue en qué cajón está el número buscado. Se cuentan desde 0.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Buscá a mano el 40 de la segunda prueba. ¿En qué cajón tendría que estar? ¿Dónde se detiene el while?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Adentro de un cajón'
+    expression: 'en_cual(&[20, 40, 60], 30) == 1 && en_cual(&[20, 40, 60], 5) == 0 && en_cual(&[20, 40, 60], 75) == 3'
+    why: 'El 30 está entre el 20 y el 39, el 5 es menor que 20, y el 75 va en el último.'
+    failure: 'Dibujá los cuatro cajones con sus números y ubicá el 30, el 5 y el 75.'
+  - id: t2
+    label: 'El primero de un cajón'
+    expression: 'en_cual(&[20, 40, 60], 40) == 2'
+    why: 'El cajón 2 empieza justo en el 40.'
+    failure: 'Mirá qué números tiene cada cajón. ¿El 40 cierra uno o abre el siguiente?'
+  - id: t3
+    label: 'El primero del último'
+    expression: 'en_cual(&[20, 40, 60], 60) == 3 && en_cual(&[100], 100) == 1'
+    why: 'El cajón 3 empieza en el 60. Con un solo número en la lista hay dos cajones, y el 100 abre el segundo.'
+    failure: 'El número que figura en la lista es el primero de su cajón. ¿Dónde te deja el while?'
+hints:
+  - '¿Qué pasa cuando el número buscado es igual a uno de la lista?'
+  - 'El while avanza mientras el cajón siguiente empiece antes que el número buscado. Falta el caso en que empieza justo ahí.'
+  - 'La línea queda while i < empieza.len() && empieza[i] <= buscado {'
+review:
+  success: 'Un < por un <=, y la ficha parecía no estar. En una base de datos sería una fila que existe y no aparece. Por eso cada B+Tree decide, y deja escrito, de qué lado va el número que figura en el índice.'
+  pitfall: 'La lista tiene un número menos que la cantidad de cajones. Con tres números hay cuatro cajones, y por eso la respuesta puede ser igual al largo de la lista.'
+transfer: 'Acá se miran los números del cajón de a uno. ¿Se podría buscar por la mitad? ¿Se ahorraría algún cajón abierto?'
+prediction:
+  question: 'empieza es [20, 40, 60]. ¿Qué números tiene el cajón 1?'
+  options:
+    - 'Los menores que 20'
+    - 'Del 20 al 39'
+    - 'Del 40 al 59'
+  answer: 1
+  explanation: 'El cajón 1 empieza en empieza[0], que es 20, y termina antes del 40.'
+sources:
+  - title: 'Biblioteca de Rust · BTreeMap'
+    url: https://doc.rust-lang.org/std/collections/struct.BTreeMap.html

@@ -1,0 +1,43 @@
+title: 'Todos los precios entre dos'
+intro: 'Te piden todos los productos que cuestan entre 20 y 50. Con el índice encontrás la página donde está el 20. ¿Y después? Volver arriba por cada uno sería un desperdicio: están uno al lado del otro, en las páginas de abajo.'
+why: 'Por eso, en un B+Tree, cada página de abajo anota cuál es la siguiente en orden. siguiente[i] es el lugar de la que viene después de la i. Un 0 quiere decir que no hay más: la página 0 es la primera, y nunca viene después de otra. La siguiente no siempre es la de al lado: cuando una página se parte, la mitad nueva va a parar a donde haya lugar.'
+objective: 'Te dan dos números, desde y hasta. Entregá dos cosas: los precios que van de uno al otro, incluidos los dos, y cuántas páginas leíste.'
+instructions:
+  - 'primera es la página que encontró el índice, y pagina, la que estás mirando, ya contada en leidas. precios son los que tiene adentro, y ultimo, el más alto de esos.'
+  - 'El código inicial lee una sola página y no guarda ningún precio. Donde dice «¿qué precios de esta página sirven?» va un for que los recorra y guarde en encontrados los que estén entre desde y hasta.'
+  - 'Después cambiá la línea de hayMas: vale true sólo si ultimo es menor que hasta y existe una página siguiente.'
+tests:
+  - id: t1
+    label: 'Tres páginas'
+    expression: 'fmt.Sprint(Entre([][]int{{10, 20}, {50, 60, 70}, {30, 40}}, []int{2, 0, 1}, 0, 20, 50)) == "[20 30 40 50] 3"'
+    why: 'De la página 0 se pasa a la 2, y de la 2 a la 1.'
+    failure: '¿En qué página está el 50? ¿Llegaste hasta ahí? ¿El 10 y el 60 están entre los pedidos?'
+  - id: t2
+    label: 'Hay que saber parar'
+    expression: 'fmt.Sprint(Entre([][]int{{10, 20}, {50, 60, 70}, {30, 40}}, []int{2, 0, 1}, 0, 20, 40)) == "[20 30 40] 2" && fmt.Sprint(Entre([][]int{{10, 20}, {50, 60, 70}, {30, 40}}, []int{2, 0, 1}, 0, 20, 35)) == "[20 30] 2"'
+    why: 'El último de la página 2 es el 40: tanto para llegar a 40 como a 35, ya está todo, y no hace falta leer otra.'
+    failure: 'Los precios pueden estar bien y sobrar una página leída. ¿Seguís cuando el último de la página ya llegó a hasta, o lo pasó?'
+  - id: t3
+    label: 'No hay más páginas'
+    expression: 'fmt.Sprint(Entre([][]int{{10, 20}, {50, 60, 70}, {30, 40}}, []int{2, 0, 1}, 1, 60, 99)) == "[60 70] 1"'
+    why: 'La página 1 es la última: siguiente[1] es 0.'
+    failure: 'Un 0 en siguiente quiere decir que no hay más, no que sigue la página 0.'
+hints:
+  - 'Hacelo a mano con el dibujo de las tres páginas y una flecha de cada una a la siguiente.'
+  - 'El for lleva adentro un if con &&. La última línea no necesita if: guarda en hayMas el resultado de una condición.'
+  - 'Va for _, precio := range precios { if precio >= desde && precio <= hasta { encontrados = append(encontrados, precio) } }, con cada parte en su línea, y después hayMas = ultimo < hasta && siguiente[pagina] != 0'
+review:
+  success: 'Para traer cuatro precios leíste tres páginas, y ninguna de más. Es lo que hace una base de datos cuando le pedís las ventas de una semana. MySQL usa un B+Tree para sus tablas, y ahí guarda este taller tu progreso si entraste con una cuenta.'
+  pitfall: 'pagina es un lugar, y paginas[pagina], lo que hay ahí: una lista de precios. El número de página no dice nada sobre los precios que tiene.'
+transfer: 'Si pidieras los precios de mayor a menor, ¿qué más tendría que anotar cada página?'
+prediction:
+  question: 'siguiente es [2, 0, 1]. Empezás en la página 0. ¿En qué orden se recorren?'
+  options:
+    - '0, 1 y 2'
+    - '0, 2 y 1'
+    - '0, 2 y se termina'
+  answer: 1
+  explanation: 'Después de la 0 viene la 2, y después de la 2, la 1. siguiente[1] es 0: no hay más.'
+sources:
+  - title: 'Manual de MySQL · Cómo se guarda un índice'
+    url: https://dev.mysql.com/doc/refman/9.7/en/innodb-physical-structure.html

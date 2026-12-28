@@ -1,0 +1,44 @@
+title: '¿A qué página voy?'
+kind: reparar
+intro: 'Leíste una página del índice y tenés que decidir por cuál seguir. Los productos están por orden alfabético. Esta función lo decide. Compila, y a veces te manda a la página anterior.'
+why: 'empieza dice con qué producto empieza cada página. La primera no figura, aunque antes la contamos: ahí va todo lo que está antes que los demás. Si empieza es ["fideos", "leche", "queso"], hay cuatro páginas: la 0 tiene lo que va antes de fideos; la 1, desde fideos hasta antes de leche; la 2, desde leche hasta antes de queso; y la 3, de queso en adelante.'
+objective: 'Repará la función para que entregue en qué página está el producto buscado. Se cuentan desde 0.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Buscá a mano la leche de la segunda prueba. ¿En qué página tendría que estar? ¿Dónde se detiene el for?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Adentro de una página'
+    expression: 'EnCual([]string{"fideos", "leche", "queso"}, "harina") == 1 && EnCual([]string{"fideos", "leche", "queso"}, "aceite") == 0 && EnCual([]string{"fideos", "leche", "queso"}, "yerba") == 3'
+    why: 'harina va entre fideos y leche; aceite, antes de fideos; y yerba, después de queso.'
+    failure: 'Dibujá las cuatro páginas con sus productos y ubicá harina, aceite y yerba.'
+  - id: t2
+    label: 'El primero de una página'
+    expression: 'EnCual([]string{"fideos", "leche", "queso"}, "leche") == 2'
+    why: 'La página 2 empieza justo en leche.'
+    failure: 'Mirá qué productos tiene cada página. ¿La leche cierra una o abre la siguiente?'
+  - id: t3
+    label: 'El primero de la última'
+    expression: 'EnCual([]string{"fideos", "leche", "queso"}, "queso") == 3 && EnCual([]string{"pan"}, "pan") == 1'
+    why: 'La página 3 empieza en queso. Con un solo producto en la lista hay dos páginas, y pan abre la segunda.'
+    failure: 'El producto que figura en la lista es el primero de su página. ¿Dónde te deja el for?'
+hints:
+  - '¿Qué pasa cuando el producto buscado es igual a uno de la lista?'
+  - 'El for avanza mientras la página siguiente empiece antes que el producto buscado. Falta el caso en que empieza justo ahí.'
+  - 'La línea queda for i < len(empieza) && empieza[i] <= buscado {'
+review:
+  success: 'Un < por un <=, y el producto parecía no estar. En la tienda sería algo que está en venta y no aparece. Por eso cada B+Tree decide, y deja escrito, de qué lado va el dato que figura en el índice.'
+  pitfall: 'La lista tiene un producto menos que la cantidad de páginas. Con tres productos hay cuatro páginas, y por eso la respuesta puede ser igual al largo de la lista.'
+transfer: 'Acá se miran los productos de la página de a uno. ¿Se podría buscar por la mitad? ¿Se ahorraría alguna lectura del disco?'
+prediction:
+  question: 'empieza es ["fideos", "leche", "queso"]. ¿En qué página está el jabón?'
+  options:
+    - 'En la 0'
+    - 'En la 1'
+    - 'En la 2'
+  answer: 1
+  explanation: 'jabon va después de fideos y antes de leche: está en la página que empieza en fideos.'
+sources:
+  - title: 'Especificación de Go · Comparaciones'
+    url: https://go.dev/ref/spec#Comparison_operators

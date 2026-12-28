@@ -1,0 +1,43 @@
+title: 'Un cajón lleno'
+intro: 'Llega una ficha nueva, y el cajón donde va ya no tiene lugar. Correr todas las fichas de todos los cajones que siguen sería larguísimo. Se hace otra cosa: ese cajón se parte en dos, y cada uno queda a medio llenar.'
+why: 'Así, a cada uno le sobra lugar para las próximas. Al partir se tocan tres: el lleno, el nuevo y el del índice, donde se anota uno más. Si el del índice también se llena, se parte de la misma manera. Cuando se parte el de arriba de todo, aparece un nivel nuevo sobre él: el árbol crece por arriba, y todos los cajones de abajo quedan siempre a la misma altura.'
+objective: 'Entregá una lista de cajones: uno solo si la ficha entró, o dos si hubo que partirlo. Al partir, el primero lleva la mitad de las fichas, y si son impares, el segundo lleva una más.'
+instructions:
+  - 'todas ya tiene las fichas del cajón y la nueva, en orden. No hay repetidas.'
+  - 'Vec<Vec<i32>> es una lista de listas: cada una de adentro es un cajón. Si las fichas entran, el código entrega un solo cajón, vec![todas].'
+  - 'Reemplazá la línea de todo!(…): calculá la mitad y entregá una lista con dos cajones. todas[..medio].to_vec() copia hasta el lugar medio, sin incluirlo, y todas[medio..].to_vec() empieza ahí.'
+tests:
+  - id: t1
+    label: 'Entra justo'
+    expression: 'guardar(&[10, 20, 40, 50], 30, 5) == [vec![10, 20, 30, 40, 50]]'
+    why: 'El cajón tiene lugar para 5, y queda con 5.'
+    failure: 'Esta prueba la resuelve el código que ya estaba. Si falla, revisá que sólo hayas cambiado la línea de todo!(…).'
+  - id: t2
+    label: 'Se parte, y son impares'
+    expression: 'guardar(&[10, 20, 30, 40], 25, 4) == [vec![10, 20], vec![25, 30, 40]]'
+    why: 'Son 5 fichas: 2 en el primero y 3 en el segundo.'
+    failure: 'Contá cuántas fichas hay en todas, con la nueva. ¿Cuánto es la mitad, sin decimales?'
+  - id: t3
+    label: 'Se parte, y son pares'
+    expression: 'guardar(&[10, 20, 30, 40, 50, 60, 70], 5, 7) == [vec![5, 10, 20, 30], vec![40, 50, 60, 70]]'
+    why: 'Son 8 fichas: 4 en cada uno.'
+    failure: 'La mitad sale de las fichas que hay, no de las que entran en el cajón.'
+hints:
+  - 'Con 5 fichas, ¿cuántas van en el primer cajón?'
+  - 'La mitad es todas.len() / 2. La barra ya tira el medio que sobra.'
+  - 'Va let medio = todas.len() / 2; y, en la línea de abajo, vec![todas[..medio].to_vec(), todas[medio..].to_vec()]'
+review:
+  success: 'Guardaste una ficha sin correr las de los cajones que siguen. Un B-Tree no necesita rotaciones: cuando algo no entra, se parte. Lo publicaron Bayer y McCreight en 1972.'
+  pitfall: 'Llenar un cajón hasta el tope y empezar otro vacío también guarda todo, y es peor: la próxima ficha que vaya en el lleno obliga a partir de nuevo.'
+transfer: '¿Y al sacar fichas? Si un cajón queda casi vacío, se puede juntar con el de al lado. ¿Cuándo entran los dos en uno?'
+prediction:
+  question: 'Un cajón tiene lugar para 4 y ya tiene 4. Llega una más. ¿Cuántas fichas quedan en cada uno al partirlo?'
+  options:
+    - '4 y 1'
+    - '2 y 3'
+    - '1 y 4'
+  answer: 1
+  explanation: 'Son 5. La mitad, sin decimales, es 2, y las otras 3 van al segundo.'
+sources:
+  - title: 'Biblioteca de Rust · BTreeMap'
+    url: https://doc.rust-lang.org/std/collections/struct.BTreeMap.html

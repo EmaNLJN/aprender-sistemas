@@ -534,3 +534,15 @@ essentials:
       - rust-195
       - rust-196
       - rust-197
+  - topicId: rust-essentials-diy-b-tree
+    topic: DIY · B-Tree y B+Tree
+    minutes: 8
+    sources:
+      - title: Biblioteca de Rust · BTreeMap
+        url: https://doc.rust-lang.org/std/collections/struct.BTreeMap.html
+    exercises:
+      - rust-198
+      - rust-199
+      - rust-200
+      - rust-201
+      - rust-202
