@@ -158,15 +158,17 @@ export function countNoun(count: number, singular: string, plural: string): stri
 export function rateView(numerator: number, n: number, sample?: number): RateView;
 export function showsDistribution(answered: number): boolean; // answered >= 5
 export function formatPeriodDate(date: string): string;       // '2026-10-01' → '1/10/2026', sin Date
-export function intervalLabel(start: string, granularity: Granularity): string;   // '12/10' o 'octubre de 2026'
-export function intervalHeading(start: string, granularity: Granularity): string; // '12/10/2026', 'Semana del 12/10/2026' u 'octubre de 2026'
-export function formatSeconds(ms: number | null): string;     // '1,5 s' o «—»
+export function intervalLabel(start: string, granularity: Granularity): string;   // '12/10' u 'oct 2026', para el gráfico
+export function intervalHeading(start: string, granularity: Granularity, to: string): string; // '12/10/2026', 'Semana del 12/10 al 18/10/2026' u 'octubre de 2026', con los días si el período lo corta
+export function formatSeconds(ms: number | null): string;     // '1,5 s', 'menos de 0,1 s' o «—»
+export function formatElapsed(seconds: number): string;       // '45 s', '1 min 1 s' o '1 h 5 min'
 export function formatClock(iso: string): string;             // '12:30', en la zona del navegador
 export function zoneName(timezone: string): string;           // 'America/Argentina/Buenos_Aires' → 'Buenos Aires'
 
 // model/stats-failure.ts
 export const PERIOD_FIELDS: readonly ['from', 'to', 'granularity'];
-export function isPeriodRejection(failure: ApiFailure): boolean;
+export const RUN_FIELDS: readonly ['exercise', 'since'];
+export function isRejectionOf(failure: ApiFailure, fields: readonly string[]): boolean; // un 422 de esos campos: lo muestra su formulario
 export function describeStatsFailure(failure: ApiFailure, notFoundMessage: string): FailureDescription | null; // null: 401 o account_disabled
 
 // model/content-titles.ts
@@ -211,9 +213,10 @@ export function plotBars(chart: BarChart): BarPlot; // apila las series, sin med
 export const OUTCOME_TONES: Readonly<Record<OutcomeKey, BarTone>>;
 export function attemptsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
 export function studentsChart(series: readonly SeriesPoint[], granularity: Granularity): BarChart;
-export function peakSentence(starts: readonly string[], values: readonly number[], granularity: Granularity): string | null;
-export function attemptsSummary(series: readonly SeriesPoint[], granularity: Granularity): string;
-export function studentsSummary(series: readonly SeriesPoint[], total: number, granularity: Granularity): string;
+export type ShownIntervals = Pick<PeriodMeta, 'granularity' | 'to'>;
+export function peakSentence(starts: readonly string[], values: readonly number[], shown: ShownIntervals): string | null; // con un empate no nombra ninguno
+export function attemptsSummary(series: readonly SeriesPoint[], shown: ShownIntervals): string;
+export function studentsSummary(series: readonly SeriesPoint[], total: number, shown: ShownIntervals): string;
 ```
 
 ## `pages/admin/api` (F14a)
@@ -237,10 +240,11 @@ Las cuatro son `GET`, sin `asUser`, con la query armada con `URLSearchParams` y 
 // lib/use-stats-request.ts (export default)
 export type StatsLoader<T> = (signal: AbortSignal) => Promise<AdminOutcome<T>>;
 export interface StatsRequest<T> {
-  readonly data: T | null;          // la última respuesta buena, también mientras llega otra
+  readonly data: T | null;          // la última respuesta buena, también mientras llega otra; null después de una falla
   readonly failure: ApiFailure | null; // sólo la del pedido vigente
   readonly loading: boolean;
-  readonly waiting: boolean;        // la cuenta de Retry-After
+  readonly waiting: boolean;        // la cuenta de Retry-After; termina con la respuesta siguiente
+  readonly returns: number;         // cuántas veces se volvió a ingresar, para devolver el foco
   reload(): void;
 }
 const useStatsRequest: <T>(load: StatsLoader<T>, ownId: number) => StatsRequest<T>;
@@ -250,6 +254,8 @@ export type RunsLoader = (cursor: string | null, signal: AbortSignal) => Promise
 export interface RunsPages extends StatsRequest<RunsPage> { readonly first: boolean; older(): void; newest(): void }
 const useRunsPages: (load: RunsLoader, ownId: number) => RunsPages;
 ```
+
+**El foco.** Las tres vistas usan `useListFocus` de F12a con su `h3`: si lo que tenía el foco desaparece, va ahí. «Actualizar», «Más viejas» y «Ver …» esperan con `aria-disabled`, sin soltar el foco. Con un pedido en curso no se abre el detalle de un ejercicio.
 
 **Al volver a ingresar** con la misma cuenta después de un 401, `useStatsRequest` repite el pedido vigente, como las listas de F12a.
 
@@ -273,12 +279,12 @@ Figures({ title, items })                                                  // Fi
 RateCell({ numerator, n, sample?, label })
 Distribution({ owner, ownerId, spread, label })
 StatsFailure({ failure, lead, notFoundMessage?, waiting, onRetry })
-RequestState({ request, lead, loadingText, notFoundMessage? })
+RequestState({ request, lead, loadingText, notFoundMessage?, fields? })     // fields: los del 422 que muestra un formulario (el período, por omisión)
 AggregateNotes({ period, generatedAt, withGranularity })
 DateField({ label, registration, messages })
 PeriodForm({ shown, withGranularity, failure })
 SeriesChart({ chart, summary })
-RunsList({ runs, title, lead, emptyText? })   // emptyText lo suma F14b, con el texto de F14a por omisión
+RunsList({ runs, title, lead, emptyText })
 ```
 
 ## `pages/admin`, lo que suma F14b
@@ -376,9 +382,9 @@ export class UsagePage {
   periodForm(): Locator;
   applyPeriod(from: string, to: string, granularity?: 'Día' | 'Semana' | 'Mes'): Promise<void>;
   chart(name: string): Locator;                    // la región que se desplaza
-  canvas(name: string): Locator;
-  inkedPixels(name: string): Promise<number>;
-  framesAreStable(name: string): Promise<boolean>;
+  figure(label: string): Locator;
+  bars(name: string): Locator;                     // los caminos dibujados
+  drawnSeries(name: string): Promise<number>;      // cuántos se ven
 }
 
 // qa/e2e/fixtures/index.ts suma el fixture

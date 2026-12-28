@@ -316,4 +316,9 @@ Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
   - **Una falla del sandbox sin motivo** (`reason: null`, que C5 puede mandar) se muestra como «Sin motivo registrado». El plan la leía como una respuesta fuera del contrato, y la vista no mostraba la cola.
   - **Una fecha que se cambia mientras llega una respuesta** se conserva (`keepDirtyValues`).
   - **Las tablas anchas** conservan a la vista su primera columna al desplazarse.
-- **El peso** de arranque: de 1 440 937 a 1 484 000 caracteres, unos 43 000 más. Quedan 16 000 bajo el tope, y F14b no va a entrar sin otra decisión.
+  - **Los intervalos que el período corta** dicen qué días cubren, y con un empate el resumen no nombra ninguno.
+  - **Una distribución** cuenta sólo las respuestas con la opción conocida: C5 suma en `answered` a quien acertó sin que la opción esté guardada.
+  - **«Laboratorio · Rust · sin nivel»**: C5 parte cada catálogo por nivel, y la fila sin nivel parecía el catálogo entero.
+  - **El formulario de las ejecuciones** explica qué código pide, marca el rechazado en su campo y manda lo escrito junto con el estado.
+- **Contra el stack,** con 40 alumnos y 15 000 intentos sintéticos (`stats:synthesize`), las tres vistas dicen lo que dice el servidor. Un año por día se dibuja en unos 2 s, y los 314 ejercicios, en medio segundo.
+- **El peso** de arranque: de 1 440 937 a 1 487 875 caracteres. Lo que queda bajo el tope no alcanza para F14b sin otra decisión.

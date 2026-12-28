@@ -113,7 +113,7 @@ test('draws the series with its table and its summary, and the drawing out of th
   ).toBeVisible();
   await expect(
     admin.region.getByText(
-      'En el período ejecutaron 4 alumnos; el día con más fue el 1/10, con 2.',
+      'En el período ejecutaron 4 alumnos; el máximo, 2, se repitió en 2 días.',
     ),
   ).toBeVisible();
   await expect.poll(() => usage.drawnSeries('Intentos por resultado')).toBeGreaterThan(1);

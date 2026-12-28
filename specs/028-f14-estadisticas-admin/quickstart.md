@@ -7,7 +7,7 @@ Cómo se comprueba que F14a entrega «Uso del taller» sin tocar la red vigente 
 ```sh
 npm ci --offline
 npm run build
-node -e 'console.log(require("node:fs").readFileSync("dist/index.html","utf8").length)'   # la base de FR-057
+node qa/build-check.ts     # «boot size»: lo que el navegador baja al abrir
 npm test
 npm run lint 2>&1 | grep -c complexity
 E2E_PORT=4173 npm run test:e2e
@@ -34,9 +34,6 @@ Sin librería (enmienda del 2026-12-28 del [plan](./plan.md)): `git diff master 
 ## 4. Las comprobaciones de la Review Focus
 
 ```sh
-git grep -n "from 'uplot'" -- frontend/src
-# lib/plot.ts, y como import type, lib/bar-plot-options.ts y su spec
-
 git grep -n "style=\|\.cssText\|setAttribute('style'" -- frontend/src/pages/admin
 # nada nuevo
 
@@ -44,10 +41,8 @@ git diff master --stat -- qa/e2e/specs
 # sólo los cuatro admin-usage-*.spec.ts nuevos
 
 git diff master -- qa/boot-check.ts qa/dist-content-check.ts qa/load-order-check.ts
-# vacío: sólo cambian qa/lib/boot-harness.ts (dos globals) y qa/build-check.ts (una aserción)
+# vacío
 ```
-
-**Review Focus 2, jsdom:** `npm run test:unit -- frontend/src/pages/admin/ui/admin-page.spec.tsx` (de F12a, sin editar) en verde, y en rojo sin el `matchMedia` de `frontend/src/vitest.setup.ts`.
 
 ## 5. El peso (T023 y T028)
 
@@ -56,7 +51,7 @@ npm run build
 node -e 'console.log(require("node:fs").readFileSync("dist/index.html","utf8").length)'
 ```
 
-La resta contra T001 no pasa de **80 000** (FR-057), y el total queda bajo **1 500 000** (`BOOT_SIZE_LIMIT`). Si se pasa, la tarea se detiene y decide el usuario. F14b mide contra la misma línea base de T001: F14 entera no pasa de **95 000**.
+El total queda bajo **1 500 000** (`BOOT_SIZE_LIMIT`; FR-057). Si se pasa, la tarea se detiene y decide el usuario.
 
 ## 6. La red, antes de cada PR
 

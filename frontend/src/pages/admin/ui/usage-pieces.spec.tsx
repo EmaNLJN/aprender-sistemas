@@ -179,7 +179,9 @@ describe('a distribution of options', () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('Devuelve 21 siempre 4 de 6');
     expect(items[1]).toHaveTextContent('Ignora el punto y coma 2 de 6');
-    expect(screen.getByRole('meter', { name: 'Devuelve 21 siempre: 4 de 6' })).toBeInTheDocument();
+    const share = screen.getByRole('meter', { name: 'Devuelve 21 siempre: 4 de 6' });
+    expect(share).toHaveAttribute('value', '4');
+    expect(share).toHaveAttribute('max', '6');
   });
 });
 
