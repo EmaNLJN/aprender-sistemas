@@ -186,7 +186,7 @@ assert.deepEqual(cleared.compared, { 'rust-types': true });
 assert.deepEqual(cleared.pitfalls, { 'rust-flow': true });
 
 const html = renderAtlasPage('rust', atlasByLanguage.rust);
-assert(html.includes('Entender el'), 'AtlasPage: title');
+assert(html.includes('Un cuarto por idea'), 'AtlasPage: title');
 assert(html.includes('16 conceptos'), 'AtlasPage: concept count');
 assert(html.includes(rust[0].title), 'AtlasPage: title of the first concept');
 assert(html.includes('Qué lenguaje estás aprendiendo'), 'AtlasPage: first concept literal');
