@@ -581,3 +581,15 @@ essentials:
       - go-210
       - go-211
       - go-212
+  - topicId: go-essentials-diy-blockchain-trees
+    topic: DIY · Los árboles de las criptomonedas
+    minutes: 8
+    sources:
+      - title: Ethereum · Merkle Patricia Trie
+        url: https://ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie
+    exercises:
+      - go-213
+      - go-214
+      - go-215
+      - go-216
+      - go-217

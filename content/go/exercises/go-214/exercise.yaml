@@ -1,0 +1,44 @@
+title: 'El renglón repetido'
+kind: reparar
+intro: 'Cada bloque de Bitcoin guarda la raíz de un árbol de Merkle con todas sus transacciones. Si en un nivel queda una sin pareja, se junta con ella misma, como en «Juntar las huellas de a dos». En 2012 alguien encontró que esa regla tiene una trampa.'
+why: 'Con tres huellas, 1, 2 y 3, la última se junta con ella misma: es lo mismo que si hubieran llegado 1, 2, 3 y 3. Dos listas distintas, la misma raíz. Un bloque con una transacción repetida no vale, pero se identificaba igual que el bueno. Quien recibía primero el falso, después rechazaba el verdadero.'
+objective: 'Repará la función para que una lista, y la misma lista con transacciones repetidas, tengan raíces distintas.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Calculá a mano el primer nivel de 1, 2, 3 y el de 1, 2, 3, 3. ¿En qué se diferencian?'
+  - 'Cambiá una sola línea: la que decide qué pasa con la que queda sola. Tiene que subir de otra manera.'
+tests:
+  - id: t1
+    label: 'Cuando no queda ninguna sola'
+    expression: 'RaizDelBloque([]int{1, 2, 3, 4}) == 111 && RaizDelBloque([]int{9}) == 9'
+    why: 'Con 2, 4, 8 o 16, siempre el doble, todas tienen pareja. Eso ya anda.'
+    failure: 'Si esta falla, cambiaste algo más que la línea de la que queda sola.'
+  - id: t2
+    label: 'La última, repetida'
+    expression: 'RaizDelBloque([]int{1, 2, 3}) != RaizDelBloque([]int{1, 2, 3, 3}) && RaizDelBloque([]int{1, 2, 3}) != RaizDelBloque([]int{1, 2, 4})'
+    why: 'Tres transacciones no son cuatro, aunque la cuarta sea igual a la tercera. Y si la última cambia, la raíz también.'
+    failure: '¿Qué sube cuando el 3 queda solo? ¿Y cuando llegan dos 3? La última tiene que seguir contando.'
+  - id: t3
+    label: 'Repetidas en otro lado'
+    expression: 'RaizDelBloque([]int{1, 2, 3, 4, 5, 6}) != RaizDelBloque([]int{1, 2, 3, 4, 5, 6, 5, 6}) && RaizDelBloque([]int{1, 2, 3}) != RaizDelBloque([]int{1, 2, 2, 3}) && RaizDelBloque([]int{1, 2, 3}) != RaizDelBloque([]int{1, 2, 3, 1})'
+    why: 'Con seis, la que queda sola está en el segundo nivel: es la huella del par 5 y 6. Con tres, la repetida puede ser cualquiera.'
+    failure: 'El problema puede aparecer en cualquier nivel, no sólo abajo. Y mirá qué hace tu línea con el 3: ¿hay alguna lista de cuatro que haga la misma cuenta?'
+hints:
+  - '¿Hace falta juntarla con algo?'
+  - 'Puede subir tal cual, sin hacer ninguna cuenta.'
+  - 'La línea queda arriba = append(arriba, nivel[i])'
+review:
+  success: 'Ahora la que queda sola sube sin tocarse, y las dos listas se distinguen. Bitcoin dejó la regla como estaba: los bloques viejos ya estaban hechos con ella. Lo que hizo fue buscar la repetición antes que nada, y descartar ese bloque sin anotarlo como malo. Nuestra cuenta es de juguete, y todavía se le escapa algún caso: probá con 1, 2, 0 y con 1, 2, 0, 0.'
+  pitfall: 'Una regla cómoda para un caso raro, como el de la que queda sola, es donde se esconden estos errores. Probá siempre con cantidades que no sean 2, 4 u 8.'
+transfer: '¿Se te ocurre otra forma de distinguirlas, sin cambiar cómo se juntan? Pensá qué otro dato se podría poner al lado de la raíz.'
+prediction:
+  question: 'Con la regla de antes, ¿qué lista da la misma raíz que 1, 2, 3?'
+  options:
+    - '3, 2, 1'
+    - '1, 2, 3, 3'
+    - '1, 2, 3, 0'
+  answer: 1
+  explanation: 'El 3 sin pareja se juntaba con él mismo, que es lo que pasa si llega dos veces.'
+sources:
+  - title: 'Bitcoin Optech · Fallas del árbol de Merkle'
+    url: https://bitcoinops.org/en/topics/merkle-tree-vulnerabilities/

@@ -1,0 +1,43 @@
+title: 'El cuaderno que se cuida solo'
+intro: 'Un club anota lo que entra y lo que sale en un cuaderno, y cada socio tiene una copia. ¿Cómo hacen para que nadie cambie una hoja vieja sin que se note? Cada hoja nueva lleva escrita la huella de la anterior. Si alguien toca una hoja, su huella cambia, y ya no coincide con la que se escribió en la que sigue.'
+why: 'Sellar junta la huella que tiene escrita la hoja con su dato, y da la huella de la hoja. La primera no tiene anterior, y lleva un 0. Con los datos 5 y 8: la huella de la primera es 5, así que la segunda lleva 5. La de la segunda es 163, y eso lleva la tercera. Las criptomonedas hacen lo mismo, y a cada hoja le dicen bloque.'
+objective: 'Entregá cuántas hojas seguidas están bien, desde la primera. Se deja de contar en la primera que no lleva la huella correcta.'
+instructions:
+  - 'anterior[i] es la huella que lleva escrita la hoja i, y datos[i], su dato. esperada es la que tendría que llevar.'
+  - 'El código inicial da por buenas a todas. Cambiá la condición del for: que siga sólo si esa hoja lleva la huella esperada. La comparación va ahí, no en un if adentro: si cuantas no cambia, no termina nunca.'
+  - 'Y adentro falta una línea: la próxima esperada es la huella de esta hoja. Va antes de sumar uno a cuantas.'
+tests:
+  - id: t1
+    label: 'Todo en orden'
+    expression: 'Buenas([]int{0, 5, 163, 10}, []int{5, 8, 2, 9}) == 4'
+    why: 'Cada una lleva la huella de la anterior.'
+    failure: 'Calculá a mano la huella de la primera hoja, y comparala con la que lleva la segunda.'
+  - id: t2
+    label: 'Alguien cambió un dato'
+    expression: 'Buenas([]int{0, 5, 163, 10}, []int{5, 9, 2, 9}) == 2 && Buenas([]int{0, 5, 163, 10}, []int{6, 8, 2, 9}) == 1 && Buenas([]int{0, 4, 5}, []int{5, 8, 2}) == 1'
+    why: 'El segundo dato pasó de 8 a 9. Su huella ya no es 163, y la tercera lleva 163.'
+    failure: 'La hoja cambiada parece buena: la que no coincide es la que sigue. ¿Tu for compara antes de avanzar? ¿Y deja de contar en la primera que no coincide?'
+  - id: t3
+    label: 'El principio y el final'
+    expression: 'Buenas([]int{3, 5, 163, 10}, []int{5, 8, 2, 9}) == 0 && Buenas([]int{0, 5, 163, 10}, []int{5, 8, 2, 1}) == 4'
+    why: 'La primera tiene que llevar un 0. Y si cambia la última, nadie se entera todavía: no hay otra que lleve su huella.'
+    failure: '¿El for se detiene cuando se terminan las hojas? ¿Y si falla la primera?'
+hints:
+  - '¿Qué huella tiene que llevar la primera hoja? ¿Y la segunda?'
+  - 'Son dos preguntas unidas con &&: si queda una hoja, y si lo que lleva es lo esperado.'
+  - 'Va for cuantas < len(datos) && anterior[cuantas] == esperada { y adentro esperada = Sellar(anterior[cuantas], datos[cuantas]) y cuantas = cuantas + 1, con cada parte en su línea.'
+review:
+  success: 'Eso es una cadena de bloques. Para cambiar una hoja vieja habría que rehacer la huella de todas las que vienen después. En Bitcoin, hacer cada bloque cuesta muchísimas cuentas, y a veces el último se reemplaza por otro. Por eso se suele esperar a que haya varios encima antes de dar un pago por seguro. Nuestra huella es de juguete: si el 8 pasa a 1017, no se entera. Las de verdad, sí.'
+  pitfall: 'La cadena no impide cambiar un dato: hace que se note. Por eso importa que muchas personas tengan su copia.'
+transfer: 'Alguien cambia el segundo dato, y también rehace las huellas de todas las hojas que siguen. ¿La función lo descubre? ¿Quién podría darse cuenta?'
+prediction:
+  question: 'Cambia el dato de la hoja 2. ¿Cuál es la primera que no coincide?'
+  options:
+    - 'La 1'
+    - 'La 2'
+    - 'La 3'
+  answer: 2
+  explanation: 'La 3 lleva la huella vieja de la 2, y ya no es la misma.'
+sources:
+  - title: 'A Tour of Go · for'
+    url: https://go.dev/tour/flowcontrol/1

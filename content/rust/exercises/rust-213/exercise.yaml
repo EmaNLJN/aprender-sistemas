@@ -1,0 +1,43 @@
+title: 'Una cadena de bloques'
+intro: 'Un grupo de personas anota sus pagos en una lista que todos guardan. ¿Cómo hacen para que nadie cambie un pago viejo sin que se note? Cada bloque nuevo lleva adentro la huella del anterior. Si alguien toca un bloque, su huella cambia, y ya no coincide con la que guardó el que sigue.'
+why: 'sellar junta la huella que guardó el bloque con su dato, y da la huella del bloque. El primero no tiene anterior, y guarda un 0. Con los datos 5 y 8: la huella del primero es 5, así que el segundo guarda 5. La del segundo es 163, y eso guarda el tercero.'
+objective: 'Entregá cuántos bloques seguidos están bien, desde el primero. Se deja de contar en el primero que no guarda la huella correcta.'
+instructions:
+  - 'anterior[i] es la huella que guardó el bloque i, y datos[i], su dato. esperada es la que tendría que haber guardado.'
+  - 'Reemplazá la línea de todo!(…) por un while: sigue mientras quede un bloque y ese bloque haya guardado la huella esperada.'
+  - 'Adentro, la próxima esperada es la huella de este bloque, y hay un bueno más. La comparación va en la condición, no en un if adentro: si cuantos no cambia, el while no termina nunca.'
+tests:
+  - id: t1
+    label: 'Todo en orden'
+    expression: 'buenos(&[0, 5, 163, 10], &[5, 8, 2, 9]) == 4'
+    why: 'Cada uno guardó la huella del anterior.'
+    failure: 'Calculá a mano la huella del primer bloque, y comparala con la que guardó el segundo.'
+  - id: t2
+    label: 'Alguien cambió un dato'
+    expression: 'buenos(&[0, 5, 163, 10], &[5, 9, 2, 9]) == 2 && buenos(&[0, 5, 163, 10], &[6, 8, 2, 9]) == 1 && buenos(&[0, 4, 5], &[5, 8, 2]) == 1'
+    why: 'El segundo dato pasó de 8 a 9. Su huella ya no es 163, y el tercero guardó 163.'
+    failure: 'El bloque cambiado parece bueno: el que no coincide es el que sigue. ¿Tu while compara antes de avanzar? ¿Y deja de contar en el primero que no coincide?'
+  - id: t3
+    label: 'El principio y el final'
+    expression: 'buenos(&[3, 5, 163, 10], &[5, 8, 2, 9]) == 0 && buenos(&[0, 5, 163, 10], &[5, 8, 2, 1]) == 4'
+    why: 'El primero tiene que guardar un 0. Y si cambia el último, nadie se entera todavía: no hay otro que haya guardado su huella.'
+    failure: '¿El while se detiene cuando se terminan los bloques? ¿Y si falla el primero?'
+hints:
+  - '¿Qué huella tiene que haber guardado el primer bloque? ¿Y el segundo?'
+  - 'Son dos preguntas unidas con &&: si queda un bloque, y si lo que guardó es lo esperado.'
+  - 'Va while cuantos < datos.len() && anterior[cuantos] == esperada { esperada = sellar(anterior[cuantos], datos[cuantos]); cuantos = cuantos + 1; }'
+review:
+  success: 'Eso es una cadena de bloques. Para cambiar un pago viejo habría que rehacer la huella de todos los que vienen después. En Bitcoin, hacer cada bloque cuesta muchísimas cuentas, y a veces el último se reemplaza por otro. Por eso se suele esperar a que haya varios encima antes de dar un pago por seguro. Nuestra huella es de juguete: si el 8 pasa a 1017, no se entera. Las de verdad, sí.'
+  pitfall: 'La cadena no impide cambiar un dato: hace que se note. Por eso importa que muchas personas tengan su copia.'
+transfer: 'Alguien cambia el segundo dato, y también rehace las huellas de todos los que siguen. ¿La función lo descubre? ¿Quién podría darse cuenta?'
+prediction:
+  question: 'Cambia el dato del bloque 2. ¿Cuál es el primero que no coincide?'
+  options:
+    - 'El 1'
+    - 'El 2'
+    - 'El 3'
+  answer: 2
+  explanation: 'El 3 había guardado la huella vieja del 2, y ya no es la misma.'
+sources:
+  - title: 'The Rust Book · while'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

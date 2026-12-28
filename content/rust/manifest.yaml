@@ -570,3 +570,15 @@ essentials:
       - rust-210
       - rust-211
       - rust-212
+  - topicId: rust-essentials-diy-blockchain-trees
+    topic: DIY · Los árboles de las criptomonedas
+    minutes: 8
+    sources:
+      - title: Ethereum · Merkle Patricia Trie
+        url: https://ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie
+    exercises:
+      - rust-213
+      - rust-214
+      - rust-215
+      - rust-216
+      - rust-217

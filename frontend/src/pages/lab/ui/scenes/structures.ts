@@ -266,3 +266,24 @@ export const merkle: Scene = (stage) => {
   stage.dome([3.75, 2.3, 3.45], 0.55, PAINT.sun);
   stage.person([1.2, 4.1, 0], 0.9, BLUE);
 };
+
+// Every block carries a small tree on its roof, and a link ties it to the one before.
+export const blockchain: Scene = (stage) => {
+  const link = (y: number) => {
+    stage.box([0.55, y, 0.45], [0.3, 1.5, 0.35], PAINT.sun);
+    stage.box([1.45, y, 0.45], [0.3, 1.5, 0.35], PAINT.sun);
+  };
+  const block = (y: number, paint: Paint) => {
+    stage.box([0, y, 0], [2.3, 1.8, 1.4], paint);
+    stage.box([0.15, y + 0.5, 1.4], [0.9, 0.75, 0.45], PAINT.cream);
+    stage.box([1.25, y + 0.5, 1.4], [0.9, 0.75, 0.45], PAINT.cream);
+    stage.box([0.6, y + 0.5, 1.85], [1.1, 0.75, 0.45], PAINT.brick);
+  };
+  stage.island([-0.8, -0.7], [4.4, 10], PAINT.cream, 2.4);
+  block(0, PAINT.lilac);
+  link(1.8);
+  block(3.3, PAINT.mint);
+  link(5.1);
+  block(6.6, PAINT.sky);
+  stage.person([2.9, 5.7, 0], 0.9, BLUE);
+};

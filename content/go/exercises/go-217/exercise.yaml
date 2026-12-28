@@ -1,0 +1,43 @@
+title: '¿Cuánto pesa una prueba?'
+intro: 'Con 16 puertas por cuarto, el árbol de Ethereum es bajito: se llega en pocos pasos. Parece mejor que uno de 2 puertas. Sin embargo, quieren pasarse al de 2. La razón está en lo que pesa una prueba: las huellas que te mandan para comprobar una cuenta.'
+why: 'La huella de un cuarto sale de juntar, de una vez, las de todos los cuartos a los que da. Con 2 puertas, tenés una y te falta la otra. Con 16, tenés una y te faltan 15. El árbol ancho tiene menos pisos, y en cada uno hay que mandar mucho más.'
+objective: 'Entregá cuántas huellas lleva la prueba de una cuenta: las vecinas de un piso, por la cantidad de pisos.'
+instructions:
+  - 'Repartir ya está hecha: dice cuántos lugares hay en el piso de arriba, contando el que queda a medio llenar. No la cambies.'
+  - 'lugares empieza en la cantidad de cuentas. El código inicial cuenta un solo piso. Cambialo: mientras haya más de un lugar, hay un piso más. Fijate que lugares cambie en cada vuelta: si no, el for no termina nunca.'
+  - 'La última línea ya multiplica los pisos por las vecinas, que son una menos que las puertas.'
+tests:
+  - id: t1
+    label: '65536 cuentas'
+    expression: 'HuellasDeLaPrueba(65536, 16) == 60 && HuellasDeLaPrueba(65536, 2) == 16'
+    why: 'Con 16 puertas son 4 pisos de 15 vecinas. Con 2, son 16 pisos de una.'
+    failure: 'Anotá cuántos lugares hay en cada piso, de abajo hacia arriba, hasta que quede uno.'
+  - id: t2
+    label: 'Un millón'
+    expression: 'HuellasDeLaPrueba(1000000, 16) == 75 && HuellasDeLaPrueba(1000000, 2) == 20'
+    why: 'Con 16 puertas, 5 pisos. Con 2, 20.'
+    failure: 'Un millón no entra justo en 16 por 16 por 16… ¿Usás Repartir, que cuenta el que queda a medio llenar?'
+  - id: t3
+    label: 'Una sola cuenta, y otros anchos'
+    expression: 'HuellasDeLaPrueba(1, 16) == 0 && HuellasDeLaPrueba(2000, 10) == 36'
+    why: 'Con una cuenta no hay vecinas. Con 2000 cuentas y 10 puertas, 4 pisos de 9.'
+    failure: 'Con un solo lugar ya terminaste, y con dos, todavía no. ¿Dónde se detiene tu for?'
+hints:
+  - 'Con 2000 cuentas y 10 puertas, ¿cuántos lugares hay en el piso de arriba? ¿Y en el que sigue?'
+  - 'Es la misma idea que en «¿Cuántas lecturas?»: en cada vuelta cambian lugares y pisos.'
+  - 'El if pasa a ser for lugares > 1 {, y lo de adentro queda igual.'
+review:
+  success: 'Para un millón de cuentas, la prueba baja de 75 huellas a 20. A fines de 2026, la propuesta es la EIP-8297, todavía en borrador y sin la función de huella elegida. Antes se pensó en los árboles Verkle, con pruebas todavía más chicas, pero una computadora cuántica podría romper la matemática que usan.'
+  pitfall: 'El mejor árbol depende de qué se quiere ahorrar. Para una base de datos, que paga por página leída, conviene ancho. Para mandar pruebas por internet, conviene angosto.'
+transfer: '¿Y un árbol de 4 puertas? Calculá la prueba para un millón de cuentas. ¿Queda más cerca del de 2 o del de 16?'
+prediction:
+  question: 'Con 16 puertas por cuarto, ¿cuántas huellas de vecinas hacen falta en cada piso?'
+  options:
+    - '1'
+    - '15'
+    - '16'
+  answer: 1
+  explanation: 'Todas menos la propia, que se calcula.'
+sources:
+  - title: 'Ethereum · EIP-8297, árbol binario'
+    url: https://eips.ethereum.org/EIPS/eip-8297
