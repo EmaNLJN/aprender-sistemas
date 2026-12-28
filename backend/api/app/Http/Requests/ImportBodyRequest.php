@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksIntegers;
 use App\Progress\Import\ImportRequest;
 use App\Progress\Import\ImportSource;
 use Closure;
@@ -9,6 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 final class ImportBodyRequest extends FormRequest
 {
+    use ChecksIntegers;
+
     private const UUID_V4 = '/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/';
 
     /** @return array<string, list<mixed>> */
@@ -38,20 +41,6 @@ final class ImportBodyRequest extends FormRequest
             normalized: is_array($normalized) ? $normalized : [],
             confirm: $this->boolean('confirm'),
         );
-    }
-
-    private function mustBeInteger(string $attribute, mixed $value, Closure $fail): void
-    {
-        if (! is_int($value)) {
-            $fail("El campo {$attribute} debe ser un entero.");
-        }
-    }
-
-    private function mustBePositiveInteger(string $attribute, mixed $value, Closure $fail): void
-    {
-        if (! is_int($value) || $value < 1) {
-            $fail("El campo {$attribute} debe ser un entero de 1 o más.");
-        }
     }
 
     private function mustBeImportId(string $attribute, mixed $value, Closure $fail): void

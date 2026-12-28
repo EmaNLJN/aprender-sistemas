@@ -2,14 +2,14 @@
 
 namespace App\Progress\Import;
 
+use App\Progress\Content\ContentRows;
 use App\Progress\Import\Legacy\ContentFacts;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use stdClass;
 
 final class ImportContent
 {
-    private const IDS_PER_QUERY = 10000;
+    public function __construct(private readonly ContentRows $contentRows = new ContentRows) {}
 
     /** @param  array<array-key, mixed>  $normalized */
     public function factsFor(array $normalized): ContentFacts
@@ -30,9 +30,9 @@ final class ImportContent
 
         return new ContentFacts(
             exercises: $this->exercises($exerciseIds),
-            checkpointOptions: $this->optionCounts('worlds', 'checkpoint_json', $this->keysOf($campaign['checkpoints'] ?? null)),
+            checkpointOptions: $this->contentRows->optionCounts('worlds', 'checkpoint_json', $this->keysOf($campaign['checkpoints'] ?? null)),
             workshops: $this->workshops($workshopIds),
-            quizOptions: $this->optionCounts('guide_steps', 'quiz_json', $stepIds),
+            quizOptions: $this->contentRows->optionCounts('guide_steps', 'quiz_json', $stepIds),
             resources: $this->resources($this->stringsOf($route['favorites'] ?? null)),
         );
     }
@@ -94,9 +94,9 @@ final class ImportContent
      */
     private function exercises(array $ids): array
     {
-        $rows = $this->rows('exercises', 'id', $ids, ['id', 'language', 'prediction_json']);
+        $rows = $this->contentRows->rows('exercises', 'id', $ids, ['id', 'language', 'prediction_json']);
         $found = array_map(fn (stdClass $row) => (string) $row->id, $rows);
-        $activeHints = $this->activeHints($found);
+        $activeHints = $this->contentRows->activeHints($found);
         $testKeys = $this->testKeys($found);
 
         $exercises = [];
@@ -104,7 +104,7 @@ final class ImportContent
             $id = (string) $row->id;
             $exercises[$id] = [
                 'language' => (string) $row->language,
-                'predictionOptions' => $this->optionCount((string) $row->prediction_json),
+                'predictionOptions' => $this->contentRows->optionCount((string) $row->prediction_json),
                 'activeHints' => $activeHints[$id] ?? 0,
                 'testKeys' => $testKeys[$id] ?? [],
             ];
@@ -115,30 +115,12 @@ final class ImportContent
 
     /**
      * @param  list<string>  $ids
-     * @return array<string, int>
-     */
-    private function activeHints(array $ids): array
-    {
-        $counts = [];
-        foreach (array_chunk($ids, self::IDS_PER_QUERY) as $chunk) {
-            $rows = DB::table('exercise_hints')->whereIn('exercise_id', $chunk)->where('status', 'active')
-                ->selectRaw('exercise_id, COUNT(*) AS total')->groupBy('exercise_id')->get();
-            foreach ($rows as $row) {
-                $counts[(string) $row->exercise_id] = (int) $row->total;
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * @param  list<string>  $ids
      * @return array<string, list<string>>
      */
     private function testKeys(array $ids): array
     {
         $keys = [];
-        foreach ($this->rows('exercise_tests', 'exercise_id', $ids, ['exercise_id', 'test_key']) as $row) {
+        foreach ($this->contentRows->rows('exercise_tests', 'exercise_id', $ids, ['exercise_id', 'test_key']) as $row) {
             $keys[(string) $row->exercise_id][] = (string) $row->test_key;
         }
 
@@ -151,14 +133,14 @@ final class ImportContent
      */
     private function workshops(array $ids): array
     {
-        $rows = $this->rows('workshops', 'id', $ids, ['id', 'prediction_json']);
+        $rows = $this->contentRows->rows('workshops', 'id', $ids, ['id', 'prediction_json']);
         $found = array_map(fn (stdClass $row) => (string) $row->id, $rows);
         $objectives = [];
-        foreach ($this->rows('workshop_objectives', 'workshop_id', $found, ['workshop_id', 'objective_key']) as $row) {
+        foreach ($this->contentRows->rows('workshop_objectives', 'workshop_id', $found, ['workshop_id', 'objective_key']) as $row) {
             $objectives[(string) $row->workshop_id][] = (string) $row->objective_key;
         }
         $steps = [];
-        foreach ($this->rows('workshop_steps', 'workshop_id', $found, ['workshop_id', 'step_key', 'v1_position'], 'v1_position') as $row) {
+        foreach ($this->contentRows->rows('workshop_steps', 'workshop_id', $found, ['workshop_id', 'step_key', 'v1_position'], 'v1_position') as $row) {
             $steps[(string) $row->workshop_id][(int) $row->v1_position] = (string) $row->step_key;
         }
 
@@ -166,7 +148,7 @@ final class ImportContent
         foreach ($rows as $row) {
             $id = (string) $row->id;
             $workshops[$id] = [
-                'predictionOptions' => $this->optionCount((string) $row->prediction_json),
+                'predictionOptions' => $this->contentRows->optionCount((string) $row->prediction_json),
                 'objectives' => $objectives[$id] ?? [],
                 'stepsByV1Position' => $steps[$id] ?? [],
             ];
@@ -177,53 +159,10 @@ final class ImportContent
 
     /**
      * @param  list<string>  $ids
-     * @return array<string, int>
-     */
-    private function optionCounts(string $table, string $column, array $ids): array
-    {
-        $counts = [];
-        foreach ($this->rows($table, 'id', $ids, ['id', $column]) as $row) {
-            $counts[(string) $row->id] = $this->optionCount((string) $row->{$column});
-        }
-
-        return $counts;
-    }
-
-    /**
-     * @param  list<string>  $ids
      * @return list<string>
      */
     private function resources(array $ids): array
     {
-        return array_map(fn (stdClass $row) => (string) $row->id, $this->rows('guide_resources', 'id', $ids, ['id']));
-    }
-
-    /**
-     * @param  list<string>  $ids
-     * @param  list<string>  $columns
-     * @return list<stdClass>
-     */
-    private function rows(string $table, string $keyColumn, array $ids, array $columns, ?string $notNullColumn = null): array
-    {
-        $rows = [];
-        foreach (array_chunk(array_values(array_unique($ids)), self::IDS_PER_QUERY) as $chunk) {
-            $query = DB::table($table)->whereIn($keyColumn, $chunk);
-            if ($notNullColumn !== null) {
-                $query->whereNotNull($notNullColumn);
-            }
-            foreach ($query->get($columns) as $row) {
-                $rows[] = $row;
-            }
-        }
-
-        return $rows;
-    }
-
-    private function optionCount(string $json): int
-    {
-        $decoded = json_decode($json, true);
-        $options = is_array($decoded) ? ($decoded['options'] ?? null) : null;
-
-        return is_array($options) ? count($options) : 0;
+        return array_map(fn (stdClass $row) => (string) $row->id, $this->contentRows->rows('guide_resources', 'id', $ids, ['id']));
     }
 }

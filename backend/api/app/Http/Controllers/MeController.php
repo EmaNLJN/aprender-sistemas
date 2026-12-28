@@ -17,7 +17,7 @@ use App\Http\ApiError;
 use App\Http\CurrentAccount;
 use App\Http\ProofFailure;
 use App\Http\Requests\ChangePasswordRequest;
-use App\Http\Requests\LogoutOthersRequest;
+use App\Http\Requests\CurrentPasswordRequest;
 use App\Http\Requests\PrivacyRequest;
 use App\Http\Requests\UpdateNameRequest;
 use App\Models\User;
@@ -70,7 +70,7 @@ final class MeController
         return response()->noContent();
     }
 
-    public function logoutOthers(LogoutOthersRequest $request): JsonResponse|Response
+    public function logoutOthers(CurrentPasswordRequest $request): JsonResponse|Response
     {
         $user = CurrentAccount::of($request);
         $password = $request->password();
