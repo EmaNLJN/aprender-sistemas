@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import {
-  countCompletedSteps,
   nextPendingStep,
   routeStore,
   trackSteps,
@@ -11,13 +10,7 @@ import {
 } from '../../../entities/guide';
 import { focusTimer } from '../model/focus-timer';
 import { answerQuiz, chooseMinutes, toggleStep } from '../model/route-actions';
-import {
-  findStep,
-  LESSON_COMPLETED_NOTICE,
-  LESSON_REOPENED_NOTICE,
-  nextStepLabel,
-} from '../model/route-view';
-import FocusCard from './FocusCard';
+import { findStep, LESSON_COMPLETED_NOTICE, LESSON_REOPENED_NOTICE } from '../model/route-view';
 import FocusTimerPanel from './FocusTimerPanel';
 import LessonDialog from './LessonDialog';
 import RouteHero from './RouteHero';
@@ -38,6 +31,14 @@ interface OpenLesson {
 
 const COMPLETION_BANNER =
   'Completaste tu recorrido inicial. Elegí un proyecto, repetí un desafío con otra condición o volvé a un tema que quieras afianzar.';
+
+const TRACK_PITCH: Record<GuideLanguage, string> = {
+  rust: 'Rust · recomendado para vos',
+  go: 'Go · construir y experimentar',
+};
+
+const HERO_PITCH =
+  'Ya sabés programar. Ahora construí una comprensión más profunda, con desafíos pequeños y cosas que funcionan.';
 
 const RoutePage = ({ guide, language, notify, store = routeStore }: RoutePageProps) => {
   useStore(store.changes, (state) => state.revision);
@@ -70,31 +71,34 @@ const RoutePage = ({ guide, language, notify, store = routeStore }: RoutePagePro
 
   return (
     <>
-      <RouteHero language={language} moduleCount={track.modules.length} stepCount={steps.length} />
-      {next ? null : <div className="completion-banner">{COMPLETION_BANNER}</div>}
-      <FocusCard
-        next={next}
-        label={nextStepLabel(steps, next)}
-        keepAction={(element) => {
-          cardActionRef.current = element;
-        }}
-        onOpenLesson={openLesson}
-      >
+      <section aria-label="Sesión de hoy">
+        <RouteHero
+          steps={steps}
+          next={next}
+          keepAction={(element) => {
+            cardActionRef.current = element;
+          }}
+          onOpenLesson={openLesson}
+        />
         <FocusTimerPanel
           minutes={progress.minutes}
           onToggle={() => focusTimer.toggle(store.getProgress().minutes, notify)}
           onChooseMinutes={chooseDuration}
         />
-      </FocusCard>
-      <RouteModules
-        track={track}
-        completed={progress.completed}
-        completedCount={countCompletedSteps(steps, progress.completed)}
-        stepCount={steps.length}
-        onToggleStep={(stepId) => toggleStep(store, stepId)}
-        onOpenLesson={openLesson}
-      />
-      <RouteRecommendation language={language} />
+      </section>
+      <div className="page-body">
+        {next ? null : <p className="route-banner">{COMPLETION_BANNER}</p>}
+        <RouteModules
+          track={track}
+          steps={steps}
+          completed={progress.completed}
+          next={next}
+          intro={`${TRACK_PITCH[language]}. ${track.modules.length} etapas, ${steps.length} sesiones a tu ritmo. ${HERO_PITCH}`}
+          onToggleStep={(stepId) => toggleStep(store, stepId)}
+          onOpenLesson={openLesson}
+        />
+        <RouteRecommendation language={language} />
+      </div>
       {lessonStep ? (
         <LessonDialog
           step={lessonStep}

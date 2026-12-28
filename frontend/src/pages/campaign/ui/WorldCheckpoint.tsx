@@ -1,4 +1,5 @@
 import { PASS_SCORE, type DerivedWorld } from '../../../entities/campaign';
+import Door from './Door';
 
 interface WorldCheckpointProps {
   world: DerivedWorld;
@@ -11,9 +12,9 @@ const WorldCheckpoint = ({ world, onAnswer }: WorldCheckpointProps) => {
   return (
     <section className="quest-checkpoint" id="quest-checkpoint" aria-labelledby="checkpoint-title">
       <div className="checkpoint-heading">
-        <span aria-hidden="true">{world.checkpointPassed ? '✓' : '?'}</span>
+        <Door open={world.checkpointPassed} />
         <div>
-          <span className="small-label">CHECKPOINT · LA ÚLTIMA LLAVE</span>
+          <span className="checkpoint-label">Checkpoint · la última llave</span>
           <h3 id="checkpoint-title">
             {world.checkpointPassed
               ? 'Una idea que ya podés explicar.'

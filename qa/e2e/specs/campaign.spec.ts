@@ -27,9 +27,10 @@ test.describe('the hero and the map of the campaign', () => {
     await storage.watchWrites();
     await shell.goto(urls.view('campana'));
 
-    await expect(campaign.hero()).toContainText('CAMPAÑA · RUST');
+    await expect(campaign.hero()).toContainText('Estación del robot');
+    await expect(campaign.rank()).toContainText('Campaña de Rust');
     await expect(campaign.pills()).toHaveText(['4 mundos', '24 misiones', '12 desafíos nuevos']);
-    await expect(campaign.rank()).toContainText('TU RANGO');
+    await expect(campaign.rank()).toContainText('Tu rango');
     await expect(campaign.rank()).toContainText('Explorador');
     await expect(campaign.rank().getByText('0 / 720 XP de campaña', { exact: true })).toBeVisible();
     await expect(campaign.rank()).toContainText('0 de 4 insignias');
@@ -49,7 +50,7 @@ test.describe('the hero and the map of the campaign', () => {
       await expect(node).toHaveAccessibleName(name);
       await expect(node).toHaveAttribute('aria-pressed', 'false');
     }
-    await expect(campaign.world('Estación del robot')).toContainText('Inicial / TU EXPEDICIÓN');
+    await expect(campaign.world('Estación del robot')).toContainText('Inicial / Tu expedición');
     await expect(
       campaign.world('Estación del robot').getByText('0/ 180 XP', { exact: true }),
     ).toBeVisible();
@@ -69,7 +70,6 @@ test.describe('the hero and the map of the campaign', () => {
     await expect(campaign.rank()).toContainText('Aprendiz de sistemas');
     await expect(campaign.rank()).toContainText('180 / 720 XP de campaña');
     await expect(campaign.rank()).toContainText('1 de 4 insignias');
-    await expect(campaign.rankSymbol()).toHaveText('◈');
     await expect(campaign.worldNode(1)).toHaveAccessibleName(
       'Mundo 1: Estación del robot, completado',
     );
@@ -79,13 +79,13 @@ test.describe('the hero and the map of the campaign', () => {
       'Mundo 2: Puerto de señales, disponible',
     );
     await expect(
-      campaign.worldNode(2).getByText('0/180 XP · explorar →', { exact: true }),
+      campaign.worldNode(2).getByText('0/180 XP · explorar', { exact: true }),
     ).toBeVisible();
     await expect(campaign.worldNode(2)).toHaveAttribute('aria-pressed', 'true');
-    await expect(campaign.world('Puerto de señales')).toContainText('Intermedio / TU EXPEDICIÓN');
-    await expect(campaign.badge('Piloto de estados', 'conseguida')).toContainText('CONSEGUIDA');
+    await expect(campaign.world('Puerto de señales')).toContainText('Intermedio / Tu expedición');
+    await expect(campaign.badge('Piloto de estados', 'conseguida')).toContainText('Conseguida');
     await expect(campaign.badge('Custodia del protocolo', 'pendiente')).toContainText(
-      'POR DESCUBRIR',
+      'Por descubrir',
     );
   });
 
@@ -97,7 +97,7 @@ test.describe('the hero and the map of the campaign', () => {
     await storage.seed(MASTER_GO);
     await shell.goto(urls.view('campana'));
 
-    await expect(campaign.hero()).toContainText('CAMPAÑA · GO');
+    await expect(campaign.rank()).toContainText('Campaña de Go');
     await expect(campaign.rank()).toContainText('Explorador');
     await expect(campaign.rank().getByText('0 / 720 XP de campaña', { exact: true })).toBeVisible();
     await expect(campaign.world('La estación del rover')).toBeVisible();
@@ -136,7 +136,7 @@ test.describe('choosing a world', () => {
     await campaign.worldNode(3).click();
 
     const locked = campaign.world('Archivo de rutas');
-    await expect(locked).toContainText('Avanzado / PRÓXIMA FRONTERA');
+    await expect(locked).toContainText('Avanzado / Próxima frontera');
     await expect(locked).toContainText('Esta región tiene un requisito.');
     await expect(locked).toContainText(
       'Podés conocer su tema ahora. Sus misiones se habilitan cuando completes los mundos anteriores.',
@@ -221,14 +221,14 @@ test.describe('the mission cards', () => {
     await expect(assisted).toContainText('✓ Predicción · 10');
     await expect(assisted).toContainText('Práctica con solución de apoyo');
     await expect(campaign.missionLink(TITLE('rust-22'))).toHaveAccessibleName(
-      'Volver a experimentar ↗',
+      'Volver a experimentar',
     );
     await expect(campaign.missionLink(TITLE('rust-22'))).toHaveAttribute(
       'href',
       '?campana=rust-world-1&ejercicio=rust-22&paso=learn#laboratorio',
     );
     await expect(campaign.missionLink(TITLE('rust-103'))).toHaveAccessibleName(
-      'Volver a experimentar ↗',
+      'Volver a experimentar',
     );
   });
 
@@ -244,7 +244,7 @@ test.describe('the mission cards', () => {
     await expect(open.getByText('0/30 XP', { exact: true })).toBeVisible();
     await expect(open).toContainText('○ Pruebas · 20');
     await expect(open).toContainText('○ Predicción · 10');
-    await expect(campaign.missionLink(TITLE('rust-02'))).toHaveAccessibleName('Abrir misión ↗');
+    await expect(campaign.missionLink(TITLE('rust-02'))).toHaveAccessibleName('Abrir misión');
     await expect(campaign.missionLink(TITLE('rust-02'))).toHaveAttribute(
       'href',
       '?campana=rust-world-1&ejercicio=rust-02&paso=learn#laboratorio',
@@ -268,7 +268,7 @@ test.describe('the mission cards', () => {
     );
     await page.reload();
 
-    await expect(campaign.missionLink(boss)).toHaveAccessibleName('Enfrentar el desafío final ↗');
+    await expect(campaign.missionLink(boss)).toHaveAccessibleName('Enfrentar el desafío final');
     await expect(campaign.missionLink(boss)).toHaveAttribute(
       'href',
       '?campana=rust-world-1&ejercicio=rust-103&paso=learn#laboratorio',
@@ -286,10 +286,10 @@ test.describe('the next move', () => {
     const href = '?campana=rust-world-1&ejercicio=rust-02&paso=learn#laboratorio';
     await shell.goto(urls.view('campana'));
 
-    await expect(campaign.nextMove()).toContainText('TU SIGUIENTE MOVIMIENTO');
+    await expect(campaign.nextMove()).toContainText('Tu siguiente movimiento');
     await expect(campaign.nextMove()).toContainText(TITLE('rust-02'));
     await expect(campaign.nextMove()).toContainText('Una misión, una hipótesis y tres pruebas.');
-    const enter = campaign.nextMove().getByRole('link', { name: 'Entrar al IDE ↗', exact: true });
+    const enter = campaign.nextMove().getByRole('link', { name: 'Entrar al IDE', exact: true });
     await expect(enter).toHaveAttribute('href', href);
 
     await page.evaluate(
@@ -303,7 +303,7 @@ test.describe('the next move', () => {
     );
     const predict = campaign
       .nextMove()
-      .getByRole('link', { name: 'Resolver predicción ↗', exact: true });
+      .getByRole('link', { name: 'Resolver predicción', exact: true });
     await expect(predict).toHaveAttribute('href', href);
   });
 });
@@ -313,7 +313,7 @@ test.describe('the checkpoint', () => {
     await shell.goto(urls.view('campana'));
 
     await expect(campaign.checkpoint()).toHaveAccessibleName('El código funciona. ¿Sabés por qué?');
-    await expect(campaign.checkpoint()).toContainText('CHECKPOINT · LA ÚLTIMA LLAVE');
+    await expect(campaign.checkpoint()).toContainText('Checkpoint · la última llave');
     await expect(campaign.checkpoint()).toContainText(
       'Se abre al verificar las seis misiones, reunir 150 XP y resolver la predicción del desafío final.',
     );
@@ -407,7 +407,6 @@ test.describe('the last world', () => {
     await expect(campaign.projectLink()).toHaveAttribute('href', '#proyecto');
     await expect(campaign.rank().getByText('Maestro del taller', { exact: true })).toBeVisible();
     await expect(campaign.rank().getByText('4 de 4 insignias', { exact: true })).toBeVisible();
-    await expect(campaign.rankSymbol()).toHaveText('✳');
     await expect(campaign.celebration()).toBeAttached();
   });
 
@@ -444,7 +443,7 @@ test.describe('the trophy case and the rules', () => {
       'Cartografía de rutas',
       'Arquitectura del núcleo',
     ]) {
-      await expect(campaign.badge(name, 'pendiente')).toContainText('POR DESCUBRIR');
+      await expect(campaign.badge(name, 'pendiente')).toContainText('Por descubrir');
     }
 
     await expect(campaign.rules()).toHaveJSProperty('open', false);
@@ -493,7 +492,7 @@ test.describe('the language', () => {
     await campaign.filter('Kata').click();
     await shell.switchLanguage('go');
 
-    await expect(campaign.hero()).toContainText('CAMPAÑA · GO');
+    await expect(campaign.rank()).toContainText('Campaña de Go');
     await expect(campaign.world('La antena de telemetría')).toBeVisible();
     await expect(campaign.filter('Kata')).toHaveAttribute('aria-pressed', 'true');
     for (const other of ['Todas', 'Entrenamiento', 'Reparación', 'Desafío final'] as const) {
@@ -505,9 +504,9 @@ test.describe('the language', () => {
   test('a Go world link opens Go even when it is locked', async ({ shell, campaign, page }) => {
     await shell.goto(urls.world('go-world-2'));
 
-    await expect(campaign.hero()).toContainText('CAMPAÑA · GO');
+    await expect(campaign.rank()).toContainText('Campaña de Go');
     await expect(campaign.world('La antena de telemetría')).toContainText(
-      'Intermedio / PRÓXIMA FRONTERA',
+      'Intermedio / Próxima frontera',
     );
     await expect(page).toHaveURL(/\/\?mundo=go-world-2#campana$/);
   });

@@ -14,35 +14,39 @@ const FocusTimerPanel = ({ minutes, onToggle, onChooseMinutes }: FocusTimerPanel
   const remaining = useStore(focusTimer.state, (state) => state.remaining);
   const seconds = displayedSeconds({ phase, remaining }, minutes);
   return (
-    <div className="focus-timer">
-      <span className="small-label">UN RATO PARA VOS</span>
-      <div className="timer-options" role="group" aria-label="Duración de la sesión">
-        {DURATIONS.map((option) => (
-          <button
-            key={option}
-            aria-pressed={minutes === option}
-            onClick={() => onChooseMinutes(option)}
-          >
-            {`${option} min`}
+    <div className="route-timer">
+      <div className="route-timer-inner">
+        <div className="route-timer-intro">
+          <h2>Un rato para vos</h2>
+          <p>El tiempo acompaña. La comprensión marca el ritmo.</p>
+        </div>
+        <div className="route-durations" role="group" aria-label="Duración de la sesión">
+          {DURATIONS.map((option) => (
+            <button
+              key={option}
+              aria-pressed={minutes === option}
+              onClick={() => onChooseMinutes(option)}
+            >
+              {`${option} min`}
+            </button>
+          ))}
+        </div>
+        <div className="route-digits" role="timer" aria-label="Tiempo restante">
+          {timerDigits(seconds)}
+        </div>
+        <div className="route-timer-controls">
+          <button className="button" onClick={onToggle}>
+            {timerButtonLabel(phase, seconds, minutes)}
           </button>
-        ))}
+          <button
+            className="route-reset"
+            aria-label="Reiniciar temporizador"
+            onClick={() => focusTimer.reset()}
+          >
+            Reiniciar
+          </button>
+        </div>
       </div>
-      <div className="timer-digits" role="timer" aria-label="Tiempo restante">
-        {timerDigits(seconds)}
-      </div>
-      <div className="timer-controls">
-        <button className="text-button timer-toggle" onClick={onToggle}>
-          {timerButtonLabel(phase, seconds, minutes)}
-        </button>
-        <button
-          className="text-button timer-reset"
-          aria-label="Reiniciar temporizador"
-          onClick={() => focusTimer.reset()}
-        >
-          ↺
-        </button>
-      </div>
-      <p className="timer-note">El tiempo acompaña. La comprensión marca el ritmo.</p>
     </div>
   );
 };

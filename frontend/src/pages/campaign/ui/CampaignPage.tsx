@@ -2,18 +2,17 @@ import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import {
-  PASS_SCORE,
-  campaignCounts,
   campaignEngine,
   type CampaignLanguage,
   type CheckpointAnswerResult,
   type MissionFilter,
 } from '../../../entities/campaign';
-import { FREE_LAB_HREF, withWorldQuery } from '../../../shared/config/url-grammar';
+import { withWorldQuery } from '../../../shared/config/url-grammar';
 import { celebrate } from '../../../shared/lib/celebration';
 import { selectWorld, setMissionFilter, type CampaignSession } from '../model/campaign-session';
 import type { MissionContent } from '../model/types';
 import CampaignHero from './CampaignHero';
+import CampaignOverview from './CampaignOverview';
 import CampaignRules from './CampaignRules';
 import LockedWorld from './LockedWorld';
 import OpenWorld from './OpenWorld';
@@ -99,48 +98,39 @@ const CampaignPage = ({
 
   if (!world) return <p>La campaña todavía no tiene mundos disponibles.</p>;
 
-  const completed = worlds.filter((item) => item.completed).length;
   const previous = worlds.find((item) => item.unlocked && !item.completed);
-  const nextWorld = worlds[worlds.findIndex((item) => item.id === world.id) + 1];
+  const worldIndex = worlds.findIndex((item) => item.id === world.id);
+  const nextWorld = worlds[worldIndex + 1];
   return (
     <>
-      <CampaignHero
-        language={language}
-        counts={campaignCounts(worlds)}
-        summary={summary}
-        completed={completed}
-      />
-      {summary.storageAvailable === false ? (
-        <p className="quest-mode-note" role="status">
-          Este navegador no pudo guardar tu campaña. Exportá tu progreso antes de cerrar la página.
-        </p>
-      ) : null}
-      <div className="quest-mode-note">
-        <span aria-hidden="true">↗</span>
-        <p>
-          <strong>Una ruta con propósito.</strong>
-          {` Cada mundo abre el siguiente al reunir ${PASS_SCORE} XP, verificar sus seis misiones, resolver la predicción final y superar su checkpoint. Tu `}
-          <a href={FREE_LAB_HREF}>laboratorio libre</a> sigue disponible.
-        </p>
+      <CampaignHero world={world} index={worldIndex} />
+      <div className="page-body">
+        {summary.storageAvailable === false ? (
+          <p className="quest-mode-note" role="status">
+            Este navegador no pudo guardar tu campaña. Exportá tu progreso antes de cerrar la
+            página.
+          </p>
+        ) : null}
+        <CampaignOverview language={language} worlds={worlds} summary={summary} />
+        <WorldMap worlds={worlds} selectedId={world.id} onChoose={chooseWorld} />
+        <SelectedWorld world={world} sectionRef={worldSectionRef} titleRef={worldTitleRef}>
+          {world.unlocked ? (
+            <OpenWorld
+              world={world}
+              nextWorld={nextWorld}
+              missions={missions}
+              filter={session.filter}
+              onChooseWorld={chooseWorld}
+              onFilter={chooseFilter}
+              onAnswer={answerCheckpoint}
+            />
+          ) : (
+            <LockedWorld world={world} previous={previous} onChoose={chooseWorld} />
+          )}
+        </SelectedWorld>
+        <TrophyCase worlds={worlds} />
+        <CampaignRules />
       </div>
-      <WorldMap worlds={worlds} selectedId={world.id} onChoose={chooseWorld} />
-      <SelectedWorld world={world} sectionRef={worldSectionRef} titleRef={worldTitleRef}>
-        {world.unlocked ? (
-          <OpenWorld
-            world={world}
-            nextWorld={nextWorld}
-            missions={missions}
-            filter={session.filter}
-            onChooseWorld={chooseWorld}
-            onFilter={chooseFilter}
-            onAnswer={answerCheckpoint}
-          />
-        ) : (
-          <LockedWorld world={world} previous={previous} onChoose={chooseWorld} />
-        )}
-      </SelectedWorld>
-      <TrophyCase worlds={worlds} />
-      <CampaignRules />
     </>
   );
 };

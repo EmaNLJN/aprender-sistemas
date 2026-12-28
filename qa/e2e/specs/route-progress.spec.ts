@@ -90,7 +90,7 @@ test.describe('what the route saves', () => {
     await route.stepCheckbox(FIRST.title).check();
 
     await expect(route.stepCheckbox(FIRST.title)).toBeChecked();
-    await expect(route.completedCounter()).toHaveText('1 DE 12 COMPLETADOS');
+    await expect(route.completedCounter()).toHaveText('1 de 12 completados');
     await expect(shell.saveStatus('Exportá para conservar tu avance')).toBeVisible();
   });
 

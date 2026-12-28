@@ -1,50 +1,40 @@
-import {
-  rankName,
-  rankSymbol,
-  type CampaignCounts,
-  type CampaignLanguage,
-  type CampaignSummary,
-} from '../../../entities/campaign';
+import { worldSceneFor, type DerivedWorld } from '../../../entities/campaign';
+import { campaignMissionHref } from '../../../shared/config/url-grammar';
+import { Miniature } from '../../../shared/ui/miniature';
+import { PageHero } from '../../../shared/ui/page-hero';
+import { nextMission } from './world-status';
 
 interface CampaignHeroProps {
-  language: CampaignLanguage;
-  counts: CampaignCounts;
-  summary: CampaignSummary;
-  completed: number;
+  world: DerivedWorld;
+  index: number;
 }
 
-const CampaignHero = ({ language, counts, summary, completed }: CampaignHeroProps) => (
-  <section className="quest-hero">
-    <div>
-      <div className="eyebrow">
-        <span className="eyebrow-line" />
-        {` CAMPAÑA · ${language.toUpperCase()}`}
-      </div>
-      <h1>
-        El próximo nivel
-        <br />
-        lo <em>construís vos.</em>
-      </h1>
-      <p>
-        {`Una expedición por las ideas que hacen especial a ${language === 'rust' ? 'Rust' : 'Go'}. Repará, inventá y defendé tu solución frente a pruebas reales.`}
-      </p>
-      <div className="quest-pills">
-        <span>{`${counts.worlds} mundos`}</span>
-        <span>{`${counts.missions} misiones`}</span>
-        <span>{`${counts.newChallenges} desafíos nuevos`}</span>
-      </div>
+const CampaignHero = ({ world, index }: CampaignHeroProps) => {
+  const building = worldSceneFor(index);
+  const next = nextMission(world);
+  return (
+    <div className="quest-hero">
+      <PageHero
+        title={world.title}
+        lead={world.story}
+        picture={
+          <Miniature
+            scene={world.unlocked ? building.scene : building.lockedScene}
+            origin={building.origin}
+            unit={building.unit}
+            viewBox="0 0 600 450"
+            label={`El edificio de «${world.title}»${world.unlocked ? '' : ', todavía cerrado'}`}
+          />
+        }
+      >
+        {next ? (
+          <a className="button" href={campaignMissionHref(world.id, next.id)}>
+            Seguir la misión
+          </a>
+        ) : undefined}
+      </PageHero>
     </div>
-    <div className="quest-rank">
-      <span className="small-label">TU RANGO</span>
-      <div className="rank-symbol" aria-hidden="true">
-        {rankSymbol(completed)}
-      </div>
-      <strong>{rankName(completed)}</strong>
-      <span>{`${summary.score} / ${summary.maxScore} XP de campaña`}</span>
-      <progress value={summary.score} max={summary.maxScore} aria-label="Experiencia de campaña" />
-      <small>{`${completed} de ${counts.worlds} insignias`}</small>
-    </div>
-  </section>
-);
+  );
+};
 
 export default CampaignHero;

@@ -15,11 +15,11 @@ export class RoutePage {
   }
 
   nextStepLabel(): Locator {
-    return this.card.getByText(/^TU (PRÓXIMO PASO · \d{2} \/ \d+|SIGUIENTE EXPERIMENTO)$/);
+    return this.card.locator('.route-step');
   }
 
   nextStepTitle(): Locator {
-    return this.card.getByRole('heading', { level: 2 });
+    return this.card.locator('.route-step strong');
   }
 
   startSession(): Locator {
@@ -31,7 +31,7 @@ export class RoutePage {
   }
 
   completedCounter(): Locator {
-    return this.page.getByText(/^\d+ DE \d+ COMPLETADOS$/);
+    return this.page.getByText(/^\d+ de \d+ completados$/);
   }
 
   completionBanner(): Locator {
@@ -68,7 +68,7 @@ export class RoutePage {
   }
 
   lessonLabel(): Locator {
-    return this.lesson.getByText(/· UNA SESIÓN ORIENTATIVA$/);
+    return this.lesson.getByText(/· una sesión orientativa$/);
   }
 
   lessonClose(): Locator {
@@ -117,20 +117,16 @@ export class RoutePage {
     return this.page.getByRole('button', { name: 'Reiniciar temporizador' });
   }
 
-  codeArt(): Locator {
-    return this.page.locator('[aria-label="Ilustración de código, no es un ejercicio ejecutable"]');
+  staircase(): Locator {
+    return this.card.getByRole('img', { name: /^Una escalera de doce escalones/ });
   }
 
   libraryLink(): Locator {
     return this.page.getByRole('link', { name: 'Explorá la biblioteca' });
   }
 
-  sidebarCompleted(): Locator {
-    return this.page.locator('#sidebar-completed');
-  }
-
-  sidebarPercent(): Locator {
-    return this.page.locator('#sidebar-percent');
+  footerCompleted(): Locator {
+    return this.page.locator('#progress-completed');
   }
 
   async focusMain(): Promise<void> {

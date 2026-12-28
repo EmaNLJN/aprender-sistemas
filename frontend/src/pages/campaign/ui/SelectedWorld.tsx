@@ -10,9 +10,9 @@ interface SelectedWorldProps {
 }
 
 const STAGE_LABELS: Record<WorldState, string> = {
-  complete: 'MUNDO COMPLETADO',
-  available: 'TU EXPEDICIÓN',
-  locked: 'PRÓXIMA FRONTERA',
+  complete: 'Mundo completado',
+  available: 'Tu expedición',
+  locked: 'Próxima frontera',
 };
 
 const SelectedWorld = ({ world, sectionRef, titleRef, children }: SelectedWorldProps) => (
@@ -24,12 +24,12 @@ const SelectedWorld = ({ world, sectionRef, titleRef, children }: SelectedWorldP
   >
     <div className="quest-world-head">
       <div>
-        <span className="eyebrow">
-          {`${LEVEL_LABELS[world.level]} / ${STAGE_LABELS[worldState(world)]}`}
-        </span>
-        <h2 id="quest-world-title" tabIndex={-1} ref={titleRef}>
+        <h2 id="quest-world-title" className="section-title" tabIndex={-1} ref={titleRef}>
           {world.title}
         </h2>
+        <span className="quest-stage">
+          {`${LEVEL_LABELS[world.level]} / ${STAGE_LABELS[worldState(world)]}`}
+        </span>
         <p>{world.subtitle}</p>
       </div>
       <span className="world-score">
@@ -37,7 +37,6 @@ const SelectedWorld = ({ world, sectionRef, titleRef, children }: SelectedWorldP
         <small>{`/ ${world.maxScore} XP`}</small>
       </span>
     </div>
-    <p className="world-story">{world.story}</p>
     <div className="concept-chips">
       {world.concepts?.map((concept) => (
         <span key={concept}>{concept}</span>
