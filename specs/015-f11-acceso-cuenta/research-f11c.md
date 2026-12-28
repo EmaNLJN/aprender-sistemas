@@ -152,3 +152,11 @@ Los demás son de la spec: «¿Te olvidaste la contraseña?», «Recuperá tu co
 - **Nada corrió.** El `AccessScreen` final y el `LoginForm` de la base se comparan en T054.
 - **C3c no está implementada.** Sus respuestas salen de su contrato, que confirma los supuestos de la spec. T054 comprueba la ruta y los textos en el código real.
 - **El correo real:** el enlace que llega por correo lo prueba a mano el quickstart de F11c, con Mailpit si el usuario da el permiso de su descarga (16,1 MiB, C3c-3).
+
+## Línea base de la implementación (2026-12-28)
+
+Sobre `master`, `bfc724c`, con C3c y F11a entregadas:
+
+- **Las firmas** de `LoginForm`, `AccessScreen` y el doble son las del plan, con dos piezas comunes que llegaron después: `SubmitButton` y `useSubmitFailure`. `ForgotPasswordForm` las usa en lugar de `useRetryCountdown` y `showFailure`.
+- **El peso** ya no es el largo de `dist/index.html`, sino lo que el navegador baja para arrancar, que mide `qa/build-check.ts`: de 1 434 418 a 1 436 467 caracteres, 2 049 más (R42 admitía 5 000).
+- **El correo real** se probó contra el stack con Mailpit: el pedido, el correo, el enlace, la contraseña nueva y el ingreso. Un email sin cuenta muestra el mismo texto y no recibe nada. Con `MAIL_MAILER=log` y `MAIL_REQUIRED=true` no hay botón.

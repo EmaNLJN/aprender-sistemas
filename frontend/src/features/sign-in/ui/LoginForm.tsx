@@ -29,6 +29,7 @@ interface LoginFormProps {
   readonly notice: string | null;
   readonly passwordResetByMail: boolean;
   onSignedIn(user: PublishedUser): void;
+  onForgotPassword(email: string): void;
 }
 
 const VISIBLE_FIELDS = ['email', 'password'] as const;
@@ -39,6 +40,7 @@ const LoginForm = ({
   notice,
   passwordResetByMail,
   onSignedIn,
+  onForgotPassword,
 }: LoginFormProps) => {
   const client = useApiClient();
   const rememberId = useId();
@@ -48,6 +50,7 @@ const LoginForm = ({
     handleSubmit,
     setError,
     setFocus,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     criteriaMode: 'all',
@@ -117,7 +120,15 @@ const LoginForm = ({
           busy={isSubmitting}
           waiting={waiting}
         />
-        {passwordResetByMail ? null : (
+        {passwordResetByMail ? (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => onForgotPassword(getValues('email'))}
+          >
+            ¿Te olvidaste la contraseña?
+          </button>
+        ) : (
           <p className="form-hint">
             ¿Te olvidaste la contraseña? Pedile un enlace nuevo a quien administra el taller.
           </p>

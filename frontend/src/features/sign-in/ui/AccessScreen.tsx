@@ -3,6 +3,7 @@ import { useStore } from 'zustand';
 import { sessionStore, type PublishedUser } from '../../../entities/session';
 import type { AccessRequest } from '../model/access-request';
 import { EXPIRED_NOTICE, PASSWORD_CHANGED } from './access-texts';
+import ForgotPasswordForm from './ForgotPasswordForm';
 import InvitationScreen from './InvitationScreen';
 import LoginForm from './LoginForm';
 import PrivacyReacceptance from './PrivacyReacceptance';
@@ -16,6 +17,7 @@ interface AccessScreenProps {
 
 type Screen =
   | { readonly kind: 'login'; readonly email: string; readonly notice: string | null }
+  | { readonly kind: 'forgot'; readonly email: string }
   | { readonly kind: 'invitation'; readonly token: string }
   | { readonly kind: 'reset'; readonly token: string; readonly email: string | null }
   | { readonly kind: 'privacy'; readonly account: PublishedUser };
@@ -72,6 +74,14 @@ const AccessScreen = ({ request, onFinish, reloadDocument }: AccessScreenProps) 
           reloadDocument={reloadDocument}
         />
       );
+    case 'forgot':
+      return (
+        <ForgotPasswordForm
+          headingLevel={level}
+          initialEmail={screen.email}
+          onBack={(email) => setScreen(loginScreen(null, email))}
+        />
+      );
     case 'login':
       return (
         <LoginForm
@@ -80,6 +90,7 @@ const AccessScreen = ({ request, onFinish, reloadDocument }: AccessScreenProps) 
           notice={screen.notice}
           passwordResetByMail={passwordResetByMail}
           onSignedIn={signedIn}
+          onForgotPassword={(email) => setScreen({ kind: 'forgot', email })}
         />
       );
   }

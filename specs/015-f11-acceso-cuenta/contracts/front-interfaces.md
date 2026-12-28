@@ -272,6 +272,8 @@ export function signOut(dependencies: SignOutDependencies): Promise<SignOutOutco
 AccessGate: { requests: AccessRequests; setShellInert(inert: boolean): void; reloadDocument(): void }
 ```
 
+F11c suma `requestResetLink`, la prop `onForgotPassword` de `LoginForm` y la pantalla `ForgotPasswordForm`, que `AccessScreen` muestra con el estado `forgot` ([forgot-password-f11c.md](./forgot-password-f11c.md)).
+
 `AccessGate` lee del `sessionStore` la cuenta y `features.passwordReset`, y al terminar un pedido llama a `sessionStore.getState().applyUser(user)` antes de `requests.finish(user)`. `signOut` vive acá y no en `pages/account` porque lo usan las dos: «Salir» de «Tu cuenta» y «Salir» de la reaceptación del aviso.
 
 **«Pedir el ingreso»** (R1 del clarify; FR-006):
@@ -394,6 +396,7 @@ export type ApiHandler = (call: ApiCall) => ApiReply | Promise<ApiReply>;
 export class ApiDouble {
   account: PublishedAccount | null;
   signInAccount: PublishedAccount;
+  features: SessionFeatures;
   contentVersion: string; // la de build/curriculum.meta.json; la usan la sesión y las 17 porciones
   readonly calls: ApiCall[];
   static install(page: Page, context: BrowserContext, baseURL: string, account: PublishedAccount | null): Promise<ApiDouble>;
@@ -413,7 +416,7 @@ interface Fixtures { api: ApiDouble /* automático */; access: AccessPage; accou
 
 | Ruta | Respuesta |
 | --- | --- |
-| `GET /api/session` | 200 `{user: account, features: {passwordReset: false, registration: false}, contentVersion: api.contentVersion, catalogs: []}`, con `Cache-Control: no-store` |
+| `GET /api/session` | 200 `{user: account, features: api.features, contentVersion: api.contentVersion, catalogs: []}`, con `Cache-Control: no-store` |
 | Las 17 porciones de A3 | 304 si `If-None-Match` es su `ETag`; si no, 200 con los bytes del generador. Siempre con `ETag`, `Content-Version: api.contentVersion` y `Cache-Control: private, no-cache` |
 | `POST /api/auth/login` | 200 `{data: signInAccount}`; la sesión pasa a `signInAccount` y la cookie rota |
 | `POST /api/auth/logout` | 204; la sesión pasa a `null` y la cookie rota |
