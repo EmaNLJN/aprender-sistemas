@@ -7,35 +7,62 @@
   display: none;
 }
 .account-entry-button {
-  border: 1px solid #cccfc2;
-  border-radius: 30px;
-  background: transparent;
-  padding: 6px 14px;
-  font-size: 12px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
   white-space: nowrap;
 }
-.account-identity {
-  color: var(--ink);
-  font-weight: 550;
+@media (max-width: 1099px) {
+  .topbar[data-menu='open'] .account-entry-button {
+    width: 100%;
+    min-height: 54px;
+    margin-top: 8px;
+    background: var(--color-sage);
+    font-size: var(--text-body);
+  }
+}
+.account-dialog .dialog-content .account-identity {
+  margin-bottom: 16px;
+  color: var(--color-ink);
+  font-weight: var(--font-weight-700);
   overflow-wrap: anywhere;
 }
-.account-links {
+.account-links,
+.account-actions {
+  display: grid;
+  gap: 8px;
+}
+.account-links .text-button,
+.account-actions .text-button {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-field);
+  background: var(--color-sage);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-700);
+  text-decoration: none;
+}
+.account-links .text-button:hover,
+.account-actions .text-button:hover {
+  background: var(--color-track);
 }
 .account-sign-out {
   display: grid;
   gap: 12px;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--color-sage);
+}
+.account-sign-out > .button {
+  justify-self: start;
 }
 @media (max-width: 590px) {
-  .account-entry-button {
-    padding: 4px 10px;
-    font-size: 11px;
-  }
   .account-dialog {
     width: 100%;
     max-width: none;
@@ -46,10 +73,7 @@
   }
 }
 .account-actions {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  margin-top: 20px;
+  margin-top: 8px;
 }
 .account-subdialog {
   width: min(520px, calc(100% - 32px));
@@ -78,7 +102,7 @@
 .import-report-list {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--text-label);
   overflow-wrap: anywhere;
 }
 @media (max-width: 590px) {
@@ -96,7 +120,7 @@
   gap: 10px;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--color-sage);
 }
 .account-shared-computer p {
   margin: 0;
@@ -118,10 +142,9 @@
 .import-result-notice .dialog-content {
   padding: 20px;
 }
-.import-result-notice .dialog-content h2 {
+.import-result-notice .dialog-content > h2 {
   margin-bottom: 8px;
-  font-size: 20px;
-  letter-spacing: normal;
+  font-size: var(--text-lead);
 }
 .sign-out-choice {
   display: grid;
@@ -137,10 +160,9 @@
   flex-wrap: wrap;
   gap: 4px 8px;
   margin: 0;
-  font-size: 13px;
 }
 .account-progress dt {
-  font-weight: 550;
+  font-weight: var(--font-weight-700);
 }
 .account-progress dt::after {
   content: ':';

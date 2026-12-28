@@ -1,9 +1,8 @@
 .sync-notices {
   display: grid;
   gap: 10px;
-  max-width: 1330px;
-  margin: auto;
-  padding: 44px 52px 0;
+  padding: 16px max(var(--spacing-gutter), (100% - var(--container-main)) / 2 + var(--spacing-gutter));
+  background: var(--sky-top);
 }
 .sync-notices:empty {
   display: block;
@@ -13,18 +12,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--accent);
-  border-radius: 8px;
-  background: var(--surface);
+  gap: 12px 20px;
+  padding: 16px 22px;
+  border-radius: var(--radius-field);
+  background: var(--color-white);
 }
 .sync-notice p {
   flex: 1 1 320px;
   min-width: 0;
   margin: 0;
-  line-height: 1.5;
+  color: var(--color-ink);
   overflow-wrap: anywhere;
 }
 .sync-notice-actions {
@@ -35,17 +32,33 @@
 }
 .sync-notice-question {
   flex-basis: 100%;
-  font-weight: 550;
+  font-weight: var(--font-weight-700);
 }
-@media (max-width: 1150px) {
-  .sync-notices {
-    padding: 34px 32px 0;
-  }
+/* The screens of the start stand where the view will: they bring their own sky and margins. */
+main > :is([data-content-gate], [data-progress-stage], [data-session-gate], [data-boot]) {
+  min-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: var(--spacing-section) var(--spacing-gutter);
+  border: 0;
+  background: linear-gradient(var(--sky-top), var(--sky-middle) 58%, var(--sky-bottom));
+  text-align: center;
+}
+main > :is([data-content-gate], [data-boot]) h2 {
+  margin: 0;
+  font-size: var(--text-heading-2);
+  text-wrap: balance;
+}
+main > :is([data-content-gate], [data-progress-stage], [data-session-gate], [data-boot]) p {
+  max-width: 52ch;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lead);
 }
 @media (max-width: 590px) {
-  .sync-notices {
-    padding: 29px 20px 0;
-  }
   .sync-notice p {
     flex-basis: 100%;
   }

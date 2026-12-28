@@ -27,7 +27,7 @@ const AccountDialog = ({ account, administers, onClose, reloadDocument }: Accoun
     <>
       <dialog
         ref={dialogRef}
-        className="account-dialog"
+        className="account-dialog form-dialog"
         aria-labelledby={titleId}
         onClose={onClose}
       >

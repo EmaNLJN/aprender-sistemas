@@ -7,63 +7,161 @@
 .form-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  align-content: start;
+  gap: 8px;
+}
+.form-field > .field-label {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-700);
 }
 .form-control {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 .form-input {
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
-  padding: 11px 13px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 16px;
+  min-height: 54px;
+  padding: 0 20px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-body);
+}
+textarea.form-input {
+  padding-top: 14px;
+  padding-bottom: 14px;
 }
 .form-input[aria-invalid='true'] {
-  border-color: #a83928;
+  border-color: #a5303b;
 }
+.form-control:has(.form-reveal) .form-input {
+  padding-right: 108px;
+}
+.form-field .form-hint,
 .form-hint {
   margin: 0;
-  font-size: 12px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
 }
 .form-errors {
   margin: 0;
-  padding-left: 18px;
-  color: #a83928;
-  font-size: 13px;
+  padding: 0;
+  list-style: none;
+  color: #a5303b;
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
 }
 .form-check {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: 44px;
 }
-.form-reveal {
-  flex: 0 0 auto;
+.form-check input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+.form-check label {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 0;
+}
+.form-check .text-button {
+  flex-basis: 100%;
+  min-height: 44px;
+  padding-left: 34px;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-700);
+}
+.form-control .form-reveal {
+  position: absolute;
+  right: 6px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
+  text-decoration: none;
 }
 .form-server-error {
-  padding: 12px 14px;
-  border: 1px solid #a83928;
-  border-radius: 4px;
-  background: var(--accent-soft);
+  padding: 16px 20px;
+  border-radius: var(--radius-field);
+  background: var(--paint-rose-top);
 }
 .form-server-error:focus {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--color-accent);
   outline-offset: 4px;
 }
 .form-server-error p {
-  margin: 0 0 6px;
-  color: var(--ink);
-  font-size: 13px;
+  margin: 0;
+  color: #7d1f29;
+  font-weight: var(--font-weight-600);
+}
+.form-server-error p + p {
+  margin-top: 6px;
+}
+.form-server-error > .button,
+.form-server-error > .form-actions {
+  margin-top: 12px;
 }
 .form-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+/* The dialogs of the access, the account and the administration share this look. */
+.form-dialog {
+  border: 0;
+  border-radius: var(--radius-card);
+}
+.form-dialog .dialog-content > h2,
+.form-dialog .dialog-top > h2 {
+  margin: 0 0 18px;
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.form-dialog .dialog-content p {
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+.form-dialog .dialog-content .form-hint,
+.form-dialog .dialog-content .form-field .form-hint {
+  font-size: var(--text-label);
+}
+.form-dialog .dialog-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.form-dialog .dialog-top > h2 {
+  min-width: 0;
+}
+.form-dialog .close-dialog {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--color-sage);
+  font-size: var(--text-heading-3);
+  line-height: 1;
+}
+@media (max-width: 590px) {
+  .form-dialog {
+    border-radius: 0;
+  }
 }

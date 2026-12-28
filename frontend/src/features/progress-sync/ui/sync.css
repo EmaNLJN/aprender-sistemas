@@ -19,9 +19,6 @@
     display: none;
   }
 }
-.sidebar-bottom .account-status {
-  margin-top: 6px;
-}
 .status-dot.account-status-dot--pending {
   background: var(--muted);
 }
