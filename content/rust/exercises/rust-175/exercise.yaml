@@ -1,0 +1,44 @@
+title: 'El cajón que no existía'
+kind: reparar
+intro: 'Si tu cajón está ocupado, la solución más simple es usar el siguiente que esté libre. Para buscar se hace el mismo camino: vas al cajón que te toca y, si hay otra cosa, probás el siguiente. Esta función lo hace casi bien, y a veces se corta.'
+why: 'Los cajones están en ronda: después del último viene el primero. Con 5 cajones, los lugares van del 0 al 4, y el siguiente del 4 es el 0. Ya conocés una cuenta que nunca se pasa del último lugar.'
+objective: 'En la tabla, un 0 es un cajón vacío: por eso ninguna clave es 0. Repará la función para que entregue cuántos cajones se abren hasta encontrar la clave o, si no está, hasta dar con uno vacío. Siempre hay al menos uno vacío.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan las tres pruebas.'
+  - 'Buscá a mano el 9 en [9, 24, 0, 0, 14]. ¿Qué cajón le toca? ¿Cuál debería abrirse después?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Está en el siguiente'
+    expression: 'abiertos(&[9, 24, 0, 0, 14], 9) == 2'
+    why: 'Le toca el 4, que tiene otra cosa. Está en el 0, el siguiente.'
+    failure: 'Seguí el valor de lugar a mano. ¿Existe el cajón que se quiere abrir en la segunda vuelta?'
+  - id: t2
+    label: 'Está dos más allá'
+    expression: 'abiertos(&[9, 24, 0, 0, 14], 24) == 3'
+    why: 'Se abren el 4, el 0 y el 1.'
+    failure: 'Después de dar la vuelta hay que seguir de a uno: 4, 0, 1…'
+  - id: t3
+    label: 'No está'
+    expression: 'abiertos(&[7, 3, 0, 11], 15) == 4'
+    why: 'Son 4 cajones. Se abren el 3, el 0, el 1 y el 2, que está vacío.'
+    failure: 'No todas las tablas miden lo mismo: esta tiene 4 cajones. Y un cajón vacío quiere decir que la clave no está.'
+hints:
+  - 'Con 5 cajones, ¿qué número tendría que venir después del 4?'
+  - 'El resto de dividir por la cantidad de cajones va siempre del 0 al último lugar. Van paréntesis en la suma: sin ellos, el % se hace antes.'
+  - 'La línea queda lugar = (lugar + 1) % tabla.len();'
+review:
+  success: 'Encontraste la clave abriendo unos pocos cajones, sin mirar la tabla entera. Y con % armaste una ronda: sirve también para relojes, turnos y cualquier cosa que vuelva a empezar.'
+  pitfall: 'Poner lugar = 0 no lo arregla: si el 0 también está ocupado, se abre siempre el mismo.'
+transfer: '¿Qué pasaría si la tabla estuviera llena y la clave no estuviera? Seguí el while a mano antes de probarlo.'
+prediction:
+  question: 'Una tabla tiene 8 cajones. A una clave le toca el 6, y el 6 y el 7 tienen otra cosa. ¿Cuál se abre después?'
+  options:
+    - 'El 0'
+    - 'El 8'
+    - 'El 5'
+  answer: 0
+  explanation: 'Los lugares van del 0 al 7, en ronda: después del 7 viene el 0.'
+sources:
+  - title: 'The Rust Book · Las cuentas, con el resto'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

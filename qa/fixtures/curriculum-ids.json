@@ -1375,6 +1375,46 @@
     "go-172": {
       "language": "go",
       "title": "Dos canastos hacen una cola"
+    },
+    "rust-173": {
+      "language": "rust",
+      "title": "Las figuritas repetidas"
+    },
+    "rust-174": {
+      "language": "rust",
+      "title": "Un cajón según el último dígito"
+    },
+    "rust-175": {
+      "language": "rust",
+      "title": "El cajón que no existía"
+    },
+    "rust-176": {
+      "language": "rust",
+      "title": "La mudanza"
+    },
+    "rust-177": {
+      "language": "rust",
+      "title": "¿Tu hash reparte bien?"
+    },
+    "go-173": {
+      "language": "go",
+      "title": "¿Quién vino hoy?"
+    },
+    "go-174": {
+      "language": "go",
+      "title": "Los casilleros del gimnasio"
+    },
+    "go-175": {
+      "language": "go",
+      "title": "Más allá del último casillero"
+    },
+    "go-176": {
+      "language": "go",
+      "title": "Un vestuario más grande"
+    },
+    "go-177": {
+      "language": "go",
+      "title": "El casillero más lleno"
     }
   },
   "worlds": {

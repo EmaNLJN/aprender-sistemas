@@ -485,3 +485,15 @@ essentials:
       - go-170
       - go-171
       - go-172
+  - topicId: go-essentials-diy-hashing
+    topic: DIY · Hashing
+    minutes: 8
+    sources:
+      - title: Blog de Go · Los mapas de Go
+        url: https://go.dev/blog/maps
+    exercises:
+      - go-173
+      - go-174
+      - go-175
+      - go-176
+      - go-177

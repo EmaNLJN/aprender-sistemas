@@ -1,0 +1,43 @@
+title: 'Un cajón según el último dígito'
+intro: 'Un lugar para cada documento serían cien millones de lugares. Para guardar unos pocos alcanza con diez cajones, si tenés una cuenta que diga cuál le toca a cada uno. A esa cuenta se la llama función hash. La más simple: el último dígito.'
+why: 'documento % 10 es el resto de dividir por 10, que es justo el último dígito: 47 % 10 vale 7. El resultado va siempre del 0 al 9, así que sirve como lugar. Y como hay más documentos que cajones, a veces a dos les toca el mismo: eso es un choque.'
+objective: 'Hay 10 cajones. A cada documento le toca el de su último dígito. Entregá cuántos documentos encontraron su cajón ya usado por otro.'
+instructions:
+  - 'usado ya está creada: diez cajones sin usar. choques es la cuenta que vas a entregar.'
+  - 'Reemplazá la línea de todo!(…) por un for. En cada vuelta, creá cajon con la cuenta del último dígito, mirá si ya está usado, y después marcalo.'
+  - 'Después de la llave que cierra el for, entregá choques.'
+tests:
+  - id: t1
+    label: 'Ningún choque'
+    expression: 'choques(&[31, 48, 57]) == 0'
+    why: 'Les tocan los cajones 1, 8 y 7.'
+    failure: 'El cajón es el del último dígito, no el del documento entero. Y primero se mira si está usado, y después se marca.'
+  - id: t2
+    label: 'Todos al mismo'
+    expression: 'choques(&[21, 31, 41]) == 2'
+    why: 'Los tres terminan en 1. El primero lo encuentra libre, y los otros dos, no.'
+    failure: 'Los tres van al mismo cajón: el primero lo deja marcado, y los otros dos lo encuentran usado.'
+  - id: t3
+    label: 'Mezclados'
+    expression: 'choques(&[15, 22, 35, 12, 9, 45]) == 3'
+    why: 'Chocan el 35, el 12 y el 45.'
+    failure: 'Un choque es encontrar el cajón usado por cualquiera de los anteriores, no sólo por el último.'
+hints:
+  - '¿Qué cajón le toca al 35? ¿Quién lo usó antes?'
+  - 'Es el álbum de figuritas otra vez, con una cuenta en el medio.'
+  - 'Adentro del for van let cajon = documentos[i] % 10; después if usado[cajon] { choques = choques + 1; } y al final usado[cajon] = true;'
+review:
+  success: 'Escribiste tu primera función hash: convierte un número enorme en un lugar chico. Los choques no son un error, son inevitables. Con 23 personas, por ejemplo, lo más probable ya es que dos cumplan años el mismo día.'
+  pitfall: 'Si un documento termina en 0, le toca el cajón 0. Es un cajón como cualquier otro.'
+transfer: '¿Qué harías con quien encuentra su cajón usado? Pensá dos maneras distintas de que igual tenga dónde ir.'
+prediction:
+  question: '¿Cuánto vale 1283 % 10?'
+  options:
+    - '3'
+    - '12'
+    - '128'
+  answer: 0
+  explanation: 'Es lo que sobra al dividir por 10: el último dígito.'
+sources:
+  - title: 'The Rust Book · Las cuentas, con el resto'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

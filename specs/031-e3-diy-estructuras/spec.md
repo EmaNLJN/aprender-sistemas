@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-28
 
-**Estado**: diseño aprobado por el usuario el 2026-12-28; en curso, tema por tema
+**Estado**: diseño aprobado por el usuario el 2026-12-28. Los cuatro temas de la tabla, entregados
 
 **Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su recorrido de una etapa, sus compuertas, lo que nunca cambia y sus criterios de revisión, salvo lo que dice «En qué se aparta de E2».
 
@@ -21,7 +21,7 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 | DIY · Listas (`158` a `162`) | Un valor por su lugar, desde 0 | Recorrerla; un error que el compilador no ve; el mejor hasta ahora | Buscar uno por uno y contar cuánto costó |
 | DIY · Pilas (`163` a `167`) | Meter cada plato abajo y volver a poner todos | Apilar arriba; un error por reparar; cerrar en el orden contrario al de abrir | Agrandar la caja al doble, contando las copias |
 | DIY · Colas (`168` a `172`) | Todos dan un paso cuando sale uno | Un cartel que dice quién sigue; un error por reparar; la ronda | Una cola con dos pilas, y su costo por persona |
-| DIY · Hashing | El guardarropas sin números | Un cajón según el último dígito, y qué pasa si dos caen en el mismo | Mudarse a una tabla más grande y medir si el hash reparte bien |
+| DIY · Hashing (`173` a `177`) | De buscar uno por uno, que ya midió Listas, a un lugar para cada número | Un cajón según el resto, y qué pasa si dos caen en el mismo; un error por reparar | Mudarse a una tabla más grande y medir si el hash reparte bien |
 
 ## Caminos considerados
 
@@ -31,10 +31,10 @@ Cuatro temas de cinco ejercicios por lenguaje, 40 en total, al final de la secci
 
 ## En qué se aparta de E2
 
-- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Colas suma `to_vec` y el rango que no empieza en 0 en Rust, y `[n:]` en Go. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
+- **Usa colecciones.** Listas presenta `&[T]` y `usize` en Rust, y `[]T` y `range` sobre una lista en Go. Pilas suma `Vec` con `push` y `pop` en Rust, y `append` y `[:n]` en Go. Colas suma `to_vec` y el rango que no empieza en 0 en Rust, y `[n:]` en Go. Hashing suma `vec![x; n]` en Rust y `make` en Go, escribir en un lugar de la lista y el resto con `%`. Inicial las aplica después. Siguen afuera los structs, los métodos propios, `Option`, los punteros y los genéricos.
 - **Rust presenta el `if` sin `else` como paso.** Hasta «Repetir» sólo lo usaba Go. «DIY · Listas» lo explica donde aparece.
 - **Un `reparar` puede compilar.** Si el error típico de la estructura no lo ve el compilador (pasarse por uno, o sumar el lugar en vez del valor), el inicial compila y falla sus pruebas, y la consigna enseña a seguir los valores a mano.
-- **El `pitfall` no cuenta la solución,** porque el laboratorio lo muestra antes de la primera ejecución.
+- **En un `reparar`, ni el `pitfall` ni los mensajes de falla cuentan la solución.** El laboratorio muestra el `pitfall` antes de la primera ejecución, y después abre los mensajes de todas las pruebas que fallan.
 - **Cada mensaje de falla se comprueba** con el error de alumno que describe: la prueba tiene que fallar con ese error, y el texto no dice qué valor entregó la función, porque el taller no lo muestra.
 
 ## Queda fuera
