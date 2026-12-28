@@ -181,6 +181,7 @@
 .usage-id {
   color: var(--muted);
   font-weight: 400;
+  white-space: nowrap;
 }
 .usage-rate,
 .usage-distribution li,

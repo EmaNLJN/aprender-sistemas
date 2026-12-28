@@ -321,4 +321,4 @@ Sobre `master`, `e136a10`, con F12a, F12b, F10b y C5 entregadas:
   - **«Laboratorio · Rust · sin nivel»**: C5 parte cada catálogo por nivel, y la fila sin nivel parecía el catálogo entero.
   - **El formulario de las ejecuciones** explica qué código pide, marca el rechazado en su campo y manda lo escrito junto con el estado.
 - **Contra el stack,** con 40 alumnos y 15 000 intentos sintéticos (`stats:synthesize`), las tres vistas dicen lo que dice el servidor. Un año por día se dibuja en unos 2 s, y los 314 ejercicios, en medio segundo.
-- **El peso** de arranque: de 1 440 937 a 1 487 875 caracteres. Lo que queda bajo el tope no alcanza para F14b sin otra decisión.
+- **El peso** de arranque: de 1 440 937 a 1 487 894 caracteres. Lo que queda bajo el tope no alcanza para F14b sin otra decisión.
