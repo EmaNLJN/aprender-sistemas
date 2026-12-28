@@ -1,0 +1,44 @@
+title: 'Dos páginas cambiadas de lugar'
+kind: reparar
+intro: 'Este programa sube nivel por nivel hasta la raíz, y anda. El problema está en cómo junta de a dos. Alguien encuadernó el libro con dos páginas cambiadas de lugar, y la raíz quedó igual: nadie se enteró.'
+why: 'La raíz tiene que cambiar si cambia cualquier cosa: una página, o el lugar de una página. Para eso, por lo menos, Juntar(a, b) tiene que dar algo distinto que Juntar(b, a), y también que otro par que se le parezca, como 2 y 6 frente a 3 y 4.'
+objective: 'Repará la función Juntar para que la raíz cambie cuando cambian de lugar las dos páginas de un par, o dos pares enteros.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Calculá a mano Juntar(1, 2) y Juntar(2, 1). ¿Y Juntar(2, 6) y Juntar(3, 4)?'
+  - 'Cambiá una sola línea, la de Juntar. La función Raiz está bien.'
+tests:
+  - id: t1
+    label: 'Cambia una página'
+    expression: 'Raiz([]int{1, 2, 3, 4}) != Raiz([]int{1, 2, 3, 5}) && Raiz([]int{9}) == 9'
+    why: 'La última pasó de 4 a 5. Y con una sola página, la raíz es su huella.'
+    failure: 'Si cambia una página, tiene que cambiar la raíz. ¿Tu cuenta usa las dos huellas?'
+  - id: t2
+    label: 'Dos cambian de lugar'
+    expression: 'Raiz([]int{1, 2, 3, 4}) != Raiz([]int{2, 1, 3, 4}) && Raiz([]int{1, 2, 3, 4}) != Raiz([]int{3, 4, 1, 2})'
+    why: 'Son las mismas páginas en otro orden: el libro no se puede leer.'
+    failure: 'Hacé la cuenta de Juntar con 1 y 2, y después con 2 y 1. ¿Qué da cada una?'
+  - id: t3
+    label: 'Pares que se parecen'
+    expression: 'Raiz([]int{2, 6}) != Raiz([]int{3, 4}) && Raiz([]int{1, 2, 3, 4}) != Raiz([]int{2, 1, 4, 3})'
+    why: '2 y 6 no son 3 y 4, aunque multiplicados den lo mismo.'
+    failure: 'Compará lo que da Juntar con 2 y 6, y con 3 y 4. ¿Alcanza para distinguirlos?'
+hints:
+  - '¿Qué tienen en común 1 * 2 y 2 * 1?'
+  - 'Hay que darle más peso a una de las dos, como hacía la cuenta de «Un número para todo un libro».'
+  - 'La línea queda return (a*31 + b) % 1009'
+review:
+  success: 'Una multiplicación de las dos no mira el orden. Ahora la primera de cada par pesa más que la segunda, y la raíz se entera. Nuestra cuenta es de juguete, y todavía se le escapan algunos cambios. A las de verdad, como SHA-256, nadie les encontró uno.'
+  pitfall: 'Que cambie una página y cambie la raíz no prueba que la cuenta sea buena. También hay que probar con las mismas páginas en otro orden. Encuadernarlas mal es fácil.'
+transfer: 'Con la cuenta reparada, calculá la raíz de 1, 2, 3, 4 y la de 1, 3, 2, 4. ¿Qué pasa? ¿Por qué el 2 y el 3 pesan lo mismo?'
+prediction:
+  question: '¿Cuál de estas cuentas da lo mismo si se cambian de lugar a y b?'
+  options:
+    - 'a / b'
+    - 'a * b'
+    - 'a - b'
+  answer: 1
+  explanation: 'En una multiplicación, el orden no importa. En las otras dos, sí.'
+sources:
+  - title: 'A Tour of Go · Funciones'
+    url: https://go.dev/tour/basics/4

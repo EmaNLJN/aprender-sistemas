@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-28
 
-**Estado**: diseño aprobado por el usuario el 2026-12-28. Los cuatro primeros temas, entregados; de los árboles, Árbol binario, Árbol de búsqueda, Balancear, Skip list, B-Tree y Tries
+**Estado**: diseño aprobado por el usuario el 2026-12-28. Los cuatro primeros temas, entregados; de los árboles, Árbol binario, Árbol de búsqueda, Balancear, Skip list, B-Tree, Tries y Merkle
 
 **Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su recorrido de una etapa, sus compuertas, lo que nunca cambia y sus criterios de revisión, salvo lo que dice «En qué se aparta de E2».
 
@@ -28,6 +28,7 @@ Cada tema tiene cinco ejercicios por lenguaje. Van al final de la sección `esse
 | DIY · Skip list (`193` a `197`) | Combinar un camino rápido y uno lento | No pasarse, un error por reparar; repartir los atajos con una moneda | Buscar con tres niveles, y medir todos los viajes |
 | DIY · B-Tree y B+Tree (`198` a `202`) | Contar cajones o páginas, no pasos | Cuántos niveles hacen falta; por cuál seguir, un error por reparar | Partir uno lleno, y traer todo lo que hay entre dos valores |
 | DIY · Tries (`203` a `207`) | Letras en común al principio de dos palabras | Guardar el principio una sola vez; una palabra o sólo su principio, un error por reparar | Autocompletar, y juntar las letras que no dan a elegir |
+| DIY · Merkle (`208` a `212`) | La huella de unos datos | Juntar huellas de a dos; dos pedazos cambiados de lugar, un error por reparar | Comprobar un solo pedazo, y encontrar cuál es distinto |
 
 ## Caminos considerados
 

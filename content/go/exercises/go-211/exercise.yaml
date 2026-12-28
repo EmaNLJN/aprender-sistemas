@@ -1,0 +1,43 @@
+title: 'Una página sola'
+intro: 'Alguien que no conocés te vende una página suelta de un libro antiguo. Vos sólo tenés la raíz, que publicó la biblioteca. ¿Cómo sabés que la página es auténtica, sin tener las demás? Te da también unas pocas huellas: las que hacen falta para llegar a la raíz.'
+why: 'Para subir un nivel sólo te falta la huella de la pareja. Con 12, 40, 7 y 31, arriba quedan 412 y 248, y la raíz es 912. Para comprobar el 7 te dan dos: el 31, que es su pareja, y el 412, que es la pareja del nivel de arriba. En un libro de 1000 páginas alcanza con 10. Si al final te da la raíz publicada, la página es auténtica.'
+objective: 'Entregá true si se llega a la raíz, y false si no. huella es la de la página que te ofrecen, calculada por vos; lugar, su número, contando desde 0; vecinas, las que te dieron, la pareja de cada nivel, de abajo hacia arriba; y raiz, la que publicó la biblioteca.'
+instructions:
+  - 'actual empieza siendo la huella de la página, y tiene que terminar siendo la de arriba de todo.'
+  - 'El código inicial pone siempre a la vecina a la derecha. Eso vale si el lugar es par. Si es impar, la vecina está a la izquierda, y va primera.'
+  - 'Después de juntar subiste un nivel, y ahí se cuenta otra vez desde 0: del 0 y el 1 sale el 0; del 2 y el 3, el 1. Por eso tu lugar pasa a ser la mitad, sin restar nada.'
+tests:
+  - id: t1
+    label: 'La página 2, y una falsa'
+    expression: 'Comprobar(7, 2, []int{31, 412}, 912) && !Comprobar(8, 2, []int{31, 412}, 912)'
+    why: 'La huella buena es 7. Se junta con el 31, que está a su derecha, y eso, con 412, que está a la izquierda.'
+    failure: 'Anotá actual y lugar en cada vuelta. ¿En la segunda, el lugar es par o impar?'
+  - id: t2
+    label: 'La página 1'
+    expression: 'Comprobar(40, 1, []int{12, 248}, 912)'
+    why: 'Está en un lugar impar: el 12 va primero.'
+    failure: 'Juntar(40, 12) y Juntar(12, 40) no dan lo mismo. ¿Cuál de las dos está a la izquierda? ¿Y cuánto vale lugar en la segunda vuelta?'
+  - id: t3
+    label: 'Una de ocho'
+    expression: 'Comprobar(3, 6, []int{20, 334, 912}, 397) && !Comprobar(3, 7, []int{20, 334, 912}, 397)'
+    why: 'La página 6 necesita tres vecinas. Con la misma página en el lugar 7, no se llega a la raíz.'
+    failure: 'Después de subir, el 6 pasa a ser el 3, y después, el 1. ¿Estás dividiendo el lugar en cada vuelta?'
+hints:
+  - 'Dibujá el árbol de cuatro páginas y marcá el camino de la 2 hasta la raíz. ¿Qué huella te falta en cada paso?'
+  - 'lugar%2 == 0 dice si es par. Después del if, lugar pasa a ser lugar / 2.'
+  - 'Va if lugar%2 == 0 { actual = Juntar(actual, vecina) } else { actual = Juntar(vecina, actual) } y después lugar = lugar / 2, con cada parte en su línea.'
+review:
+  success: 'Comprobaste una página sin ver las demás. Es lo que hacen las billeteras livianas de Bitcoin: no guardan todas las transacciones, y con unas pocas huellas comprueban que la tuya está.'
+  pitfall: 'La raíz tiene que venir de alguien en quien confíes. Si te la da la misma persona que te vende la página, puede inventar las dos cosas.'
+transfer: '¿Cuántas huellas harían falta para comprobar una página entre un millón? ¿Y entre dos millones?'
+prediction:
+  question: 'Hay 8 páginas. ¿Cuántas vecinas hacen falta para comprobar una?'
+  options:
+    - '3'
+    - '7'
+    - '8'
+  answer: 0
+  explanation: 'Una por nivel: de 8 a 4, de 4 a 2 y de 2 a 1.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol de Merkle'
+    url: https://xlinux.nist.gov/dads/HTML/MerkleTree.html

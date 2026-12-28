@@ -1,0 +1,43 @@
+title: 'La huella de un archivo'
+intro: 'Bajaste una película de internet. ¿Cómo sabés si llegó entera, sin un solo error? Compararla con la original no sirve: habría que bajarla otra vez. Lo que se compara es su huella: un número corto que sale de hacer una cuenta con todos sus datos. Quien la publica da la suya, y vos calculás la de tu copia.'
+why: 'La cuenta va juntando los datos de a uno. Empieza en 7. En cada paso multiplica lo que lleva por 31, le suma el dato, y se queda con el resto de dividir por 1009, para que no crezca sin fin. Con los datos 5 y 8: 7 * 31 + 5 es 222, y 222 * 31 + 8 es 6890, que deja 836 de resto.'
+objective: 'Entregá la huella de los datos. Una lista vacía tiene huella 7.'
+instructions:
+  - 'huella empieza en 7, y va cambiando con cada dato.'
+  - 'Reemplazá la línea de todo!(…): multiplicá la huella por 31, sumale el dato i y quedate con el resto de dividir por 1009.'
+  - 'El resto se toma al final de la cuenta completa: hacen falta paréntesis.'
+tests:
+  - id: t1
+    label: 'Tres datos'
+    expression: 'huella(&[5, 8, 2]) == 693'
+    why: 'Después del 5 vale 222, después del 8, 836, y después del 2, 693.'
+    failure: 'Hacé la cuenta en un papel, un dato por vez. ¿Usás la huella del paso anterior, o empezás siempre de 7?'
+  - id: t2
+    label: 'Los mismos, en otro orden'
+    expression: 'huella(&[8, 5, 2]) != huella(&[5, 8, 2]) && huella(&[8, 5, 2]) == 456'
+    why: 'Son los mismos números, y es otro archivo: la huella tiene que cambiar.'
+    failure: 'Si sólo se sumaran los datos, el orden daría lo mismo. ¿Multiplicás antes de sumar?'
+  - id: t3
+    label: 'Vacía, y un poco más larga'
+    expression: 'huella(&[]) == 7 && huella(&[12, 40, 7, 31, 9, 55, 3, 20]) == 501 && huella(&[1000]) == 208'
+    why: 'Sin datos no hay ninguna vuelta. Con ocho, son ocho. Y con un dato grande, el resto se toma después de sumarlo.'
+    failure: '¿Tomás el resto en cada vuelta, después de sumar? ¿Y recorrés todos los datos?'
+hints:
+  - 'Con el primer dato, 5: ¿cuánto es 7 * 31 + 5?'
+  - 'Es una sola línea, y huella aparece a los dos lados del igual.'
+  - 'Va huella = (huella * 31 + datos[i]) % 1009;'
+review:
+  success: 'Los mismos datos dan siempre la misma huella, y casi cualquier cambio la cambia. La nuestra es de juguete: hay sólo 1009 posibles, así que dos archivos distintos pueden coincidir. Las de verdad, como SHA-256, tienen tantas que nadie encontró dos archivos con la misma. También es una función hash, como la que elegía el cajón en «DIY · Hashing».'
+  pitfall: 'La huella no guarda los datos: no se puede volver atrás y recuperar la película. Sirve para comprobar, no para guardar.'
+transfer: 'Buscá dos listas distintas de un solo dato que tengan la misma huella. Pista: ¿qué pasa con el 1 y el 1010?'
+prediction:
+  question: 'Dos archivos tienen huellas distintas. ¿Qué se puede asegurar?'
+  options:
+    - 'Que son distintos'
+    - 'Que son iguales'
+    - 'Nada'
+  answer: 0
+  explanation: 'Los mismos datos dan siempre la misma huella. Si las huellas no coinciden, algo cambió.'
+sources:
+  - title: 'The Rust Book · Las cuentas entre enteros'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

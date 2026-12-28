@@ -1,0 +1,43 @@
+title: 'De a dos'
+intro: 'La película viene en pedazos, y cada uno tiene su huella. Con una sola huella de todo, si algo falla no sabés qué pedazo volver a bajar. Con una lista de miles de huellas, para comprobar un pedazo habría que bajar la lista entera. Hay algo en el medio: juntarlas de a dos, y las que salen, otra vez de a dos.'
+why: 'Es el torneo de «Que se juegue el torneo», con huellas en lugar de equipos: de cada par sale una sola, que depende de las dos. Si queda una sin pareja, se junta con ella misma. Este ejercicio hace un solo nivel.'
+objective: 'Entregá las huellas del nivel de arriba, en orden. Siempre llegan dos o más.'
+instructions:
+  - 'juntar ya está hecha: de dos huellas hace una, con la misma cuenta de antes. No la cambies.'
+  - 'i es la primera de cada par. El while avanza de a dos.'
+  - 'Reemplazá la línea de todo!(…): si existe la siguiente, juntá las dos. Si no, juntá la huella i con ella misma.'
+tests:
+  - id: t1
+    label: 'Dos pares'
+    expression: 'subir(&[12, 40, 7, 31]) == [412, 248]'
+    why: 'Se juntan la primera con la segunda, y la tercera con la cuarta.'
+    failure: 'Marcá los pares con un círculo. ¿Cada huella está en un solo par? ¿Cuál de las dos va primero?'
+  - id: t2
+    label: 'Una sin pareja'
+    expression: 'subir(&[12, 40, 7]) == [412, 224]'
+    why: 'El 7 se queda solo, y se junta con él mismo.'
+    failure: 'Con tres huellas, la siguiente de la última no existe. ¿Preguntás antes de mirarla? ¿Y con quién se junta la que queda sola?'
+  - id: t3
+    label: 'Ocho'
+    expression: 'subir(&[12, 40, 7, 31, 9, 55, 3, 20]) == [412, 248, 334, 113]'
+    why: 'De ocho salen cuatro.'
+    failure: 'De cada par sale una. ¿Guardás una por vuelta?'
+hints:
+  - '¿Cuántas huellas salen de cuatro? ¿Y de cinco?'
+  - 'Es un if con else, y en los dos caminos se guarda algo en arriba.'
+  - 'Va if i + 1 < huellas.len() { arriba.push(juntar(huellas[i], huellas[i + 1])); } else { arriba.push(juntar(huellas[i], huellas[i])); }'
+review:
+  success: 'Si se repite hasta que quede una sola, esa última depende de todas las demás. Se llama raíz, y el árbol entero, árbol de Merkle, por Ralph Merkle, que lo inventó en 1979.'
+  pitfall: 'juntar(a, b) y juntar(b, a) no dan lo mismo. El orden de cada par importa, igual que importa el orden de los pedazos de la película.'
+transfer: 'Si cambia un solo pedazo de una película de ocho, ¿cuántas huellas hay que volver a calcular hasta llegar a la raíz?'
+prediction:
+  question: 'Llegan 5 huellas. ¿Cuántas quedan en el nivel de arriba?'
+  options:
+    - '2'
+    - '3'
+    - '5'
+  answer: 1
+  explanation: 'Dos pares, y la quinta, que se junta con ella misma.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol de Merkle'
+    url: https://xlinux.nist.gov/dads/HTML/MerkleTree.html

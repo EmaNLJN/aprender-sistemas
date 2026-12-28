@@ -1,0 +1,43 @@
+title: '¿Qué pedazo cambió?'
+intro: 'Tenés la película en dos computadoras, y las raíces no coinciden: algún pedazo es distinto. ¿Cuál? Comparar los miles de pedazos sería lento. Pero cada computadora tiene su árbol completo, y las huellas te van diciendo por dónde seguir.'
+why: 'Los dos árboles están guardados como en «Que se juegue el torneo»: la raíz en el lugar 0, y abajo del lugar i, el 2 * i + 1 y el 2 * i + 2. Al final, las huellas de los pedazos. Si las de la izquierda coinciden, todo ese lado está bien, y no hay que mirarlo: el cambio está a la derecha.'
+objective: 'Hay 2, 4, 8 o más pedazos, siempre el doble, y uno solo es distinto. Entregá dos cosas juntas: qué número de pedazo es, contando desde 0, y cuántas veces comparaste.'
+instructions:
+  - 'lugar empieza en la raíz. El while baja mientras haya algo más abajo.'
+  - 'Reemplazá la línea de todo!(…): compará en los dos árboles la huella de abajo a la izquierda. Si son distintas, bajá por ahí. Si no, por la derecha. Fijate que lugar cambie en los dos caminos: si en uno no cambia, el while no termina nunca.'
+  - 'Cada vuelta es una comparación: sumala. Los pedazos empiezan en el lugar mio.len() / 2, así que el número de pedazo ya sale de esa resta.'
+tests:
+  - id: t1
+    label: 'Cuatro pedazos'
+    expression: 'distinto(&[912, 412, 248, 12, 40, 7, 31], &[943, 412, 279, 12, 40, 8, 31]) == (2, 2)'
+    why: 'El pedazo 2 cambió de 7 a 8. Se comparó una vez por nivel.'
+    failure: 'Marcá en los dos árboles las huellas que no coinciden. Forman un camino desde la raíz. ¿A qué pedazo llega? ¿Sumás una comparación en cada vuelta?'
+  - id: t2
+    label: 'Ocho pedazos'
+    expression: 'distinto(&[397, 912, 377, 412, 248, 334, 113, 12, 40, 7, 31, 9, 55, 3, 20], &[428, 912, 408, 412, 248, 335, 113, 12, 40, 7, 31, 9, 56, 3, 20]) == (5, 3)'
+    why: 'El pedazo 5 cambió de 55 a 56. Con ocho pedazos alcanza con tres comparaciones.'
+    failure: 'Si las huellas de la izquierda coinciden, el cambio está del otro lado. ¿Bajás para el lado correcto?'
+  - id: t3
+    label: 'El primero de todos'
+    expression: 'distinto(&[397, 912, 377, 412, 248, 334, 113, 12, 40, 7, 31, 9, 55, 3, 20], &[927, 864, 377, 443, 248, 334, 113, 13, 40, 7, 31, 9, 55, 3, 20]) == (0, 3)'
+    why: 'Siempre a la izquierda, tres veces.'
+    failure: 'Si las huellas de la izquierda no coinciden, hay que bajar por ahí.'
+hints:
+  - 'Es la misma bajada que en «¿Dónde va?», con otra pregunta para elegir el lado.'
+  - 'Es un if con else, y después del if se suma una comparación.'
+  - 'Va if mio[2 * lugar + 1] != otro[2 * lugar + 1] { lugar = 2 * lugar + 1; } else { lugar = 2 * lugar + 2; } y después comparaciones = comparaciones + 1;'
+review:
+  success: 'Entre ocho pedazos encontraste el distinto con tres comparaciones. Entre un millón serían 20. Así se ponen de acuerdo dos servidores que guardan la misma información sin mandarse todo, y así sabe Git qué carpetas cambiaron y cuáles puede saltearse.'
+  pitfall: 'Mirar sólo la izquierda alcanza porque hay un único pedazo distinto. Si pudiera haber varios, los dos lados podrían tener cambios, y habría que mirar los dos.'
+transfer: '¿Cómo cambiarías la función para encontrar todos los pedazos distintos? Una pila, como en «La cueva que se bifurca», ayuda.'
+prediction:
+  question: 'Las huellas de la izquierda coinciden, y las raíces no. ¿Dónde está el cambio?'
+  options:
+    - 'A la izquierda'
+    - 'A la derecha'
+    - 'No se puede saber'
+  answer: 1
+  explanation: 'Si la izquierda está bien y la raíz es otra, lo que cambió está del otro lado.'
+sources:
+  - title: 'The Rust Book · Dos datos juntos: tuplas'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

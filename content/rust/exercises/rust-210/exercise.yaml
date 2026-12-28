@@ -1,0 +1,44 @@
+title: 'La raíz que no se dio cuenta'
+kind: reparar
+intro: 'Este programa sube nivel por nivel hasta la raíz, y anda. El problema está en cómo junta de a dos. Alguien cambió de lugar dos pedazos de la película, y la raíz quedó igual: nadie se enteró.'
+why: 'La raíz tiene que cambiar si cambia cualquier cosa: un pedazo, o el lugar de un pedazo. Para eso, por lo menos, juntar(a, b) tiene que dar algo distinto que juntar(b, a), y también que otro par que se le parezca, como 1 y 4 frente a 2 y 3.'
+objective: 'Repará la función juntar para que la raíz cambie cuando cambian de lugar los dos pedazos de un par, o dos pares enteros.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Calculá a mano juntar(1, 2) y juntar(2, 1). ¿Y juntar(1, 4) y juntar(2, 3)?'
+  - 'Cambiá una sola línea, la de juntar. La función raiz está bien.'
+tests:
+  - id: t1
+    label: 'Cambia un pedazo'
+    expression: 'raiz(&[1, 2, 3, 4]) != raiz(&[1, 2, 3, 5]) && raiz(&[9]) == 9'
+    why: 'El último pasó de 4 a 5. Y con un solo pedazo, la raíz es su huella.'
+    failure: 'Si cambia un pedazo, tiene que cambiar la raíz. ¿Tu cuenta usa las dos huellas?'
+  - id: t2
+    label: 'Dos cambian de lugar'
+    expression: 'raiz(&[1, 2, 3, 4]) != raiz(&[2, 1, 3, 4]) && raiz(&[1, 2, 3, 4]) != raiz(&[3, 4, 1, 2])'
+    why: 'Son los mismos pedazos en otro orden: es otra película.'
+    failure: 'Hacé la cuenta de juntar con 1 y 2, y después con 2 y 1. ¿Qué da cada una?'
+  - id: t3
+    label: 'Pares que se parecen'
+    expression: 'raiz(&[1, 4]) != raiz(&[2, 3]) && raiz(&[1, 2, 3, 4]) != raiz(&[2, 1, 4, 3])'
+    why: '1 y 4 no son 2 y 3, aunque sumen lo mismo.'
+    failure: 'Compará lo que da juntar con 1 y 4, y con 2 y 3. ¿Alcanza para distinguirlos?'
+hints:
+  - '¿Qué tienen en común 1 + 2 y 2 + 1?'
+  - 'Hay que darle más peso a una de las dos, como hacía la cuenta de «La huella de un archivo».'
+  - 'La línea queda (a * 31 + b) % 1009'
+review:
+  success: 'Una suma no mira el orden. Ahora la primera de cada par pesa más que la segunda, y la raíz se entera. Nuestra cuenta es de juguete, y todavía se le escapan algunos cambios. A las de verdad, como SHA-256, nadie les encontró uno.'
+  pitfall: 'Que cambie un pedazo y cambie la raíz no prueba que la cuenta sea buena. También hay que probar con los mismos pedazos en otro orden. Cambiarlos de lugar es lo primero que intentaría un tramposo.'
+transfer: 'Con la cuenta reparada, calculá la raíz de 1, 2, 3, 4 y la de 1, 3, 2, 4. ¿Qué pasa? ¿Por qué el 2 y el 3 pesan lo mismo?'
+prediction:
+  question: '¿Cuál de estas cuentas da lo mismo si se cambian de lugar a y b?'
+  options:
+    - 'a / b'
+    - 'a + b'
+    - 'a - b'
+  answer: 1
+  explanation: 'En una suma, el orden no importa. En las otras dos, sí.'
+sources:
+  - title: 'The Rust Book · Funciones'
+    url: https://doc.rust-lang.org/book/ch03-03-how-functions-work.html
