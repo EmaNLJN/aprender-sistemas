@@ -62,7 +62,8 @@ const SystemsPage = ({
     tabsRef.current
       ?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
       ?.focus({ preventScroll: true });
-    tabsRef.current?.scrollIntoView({ block: 'start' });
+    // The browser drops an animated scroll that starts while another one is still settling.
+    tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
   return (
