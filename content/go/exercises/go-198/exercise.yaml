@@ -1,0 +1,43 @@
+title: 'De a una página'
+intro: 'Una tienda guarda sus productos en una base de datos: una fila por producto, y los datos, en el disco. El disco guarda todo, aunque apagues la computadora; la memoria, sólo lo que está usando. Leer del disco es muchísimo más lento que mirar algo que ya está en la memoria.'
+why: 'Por eso la computadora nunca trae una fila sola: trae una página entera, con muchas filas juntas. Es como ir al depósito y volver con la caja completa en lugar de un solo producto. De ahora en más no vamos a contar pasos, sino páginas leídas.'
+objective: 'Entregá cuántas páginas hacen falta para guardar todas las filas. Si la última queda a medio llenar, también cuenta.'
+instructions:
+  - 'filas es la cantidad total, y porPagina, cuántas entran en cada una. Las dos son mayores que 0.'
+  - 'La barra divide y tira lo que sobra: 17 / 5 vale 3. El signo % da justo lo que sobra: 17 % 5 vale 2.'
+  - 'El código inicial se olvida de las que sobran. Cambialo: si sobra alguna, hace falta una página más.'
+tests:
+  - id: t1
+    label: 'Queda una a medio llenar'
+    expression: 'Paginas(9, 4) == 3'
+    why: 'Dos páginas llenas, con 8 filas, y una con la que sobra.'
+    failure: 'Repartí las 9 filas en un papel, de a 4. ¿Dónde va la última?'
+  - id: t2
+    label: 'Entran justas'
+    expression: 'Paginas(12, 4) == 3'
+    why: 'Tres páginas llenas, y no sobra ninguna fila.'
+    failure: 'Si no sobra ninguna fila, no hace falta una página más.'
+  - id: t3
+    label: 'Un millón, y sólo cuatro'
+    expression: 'Paginas(1000000, 100) == 10000 && Paginas(4, 100) == 1'
+    why: 'Un millón de filas llenan 10000 páginas. Y cuatro filas ya necesitan una.'
+    failure: 'Con 4 filas y páginas de 100, la división da 0 y sobran 4. ¿Cuántas páginas hacen falta para esas 4?'
+hints:
+  - '¿Qué te dice filas % porPagina cuando entran justas?'
+  - 'Un if alcanza: si sobra algo, se entrega la división más uno. Si no, la división sola.'
+  - 'Va if filas%porPagina != 0 { return filas/porPagina + 1 }, con cada parte en su línea, antes del return que ya está.'
+review:
+  success: 'Para encontrar una fila sin ninguna ayuda habría que leer las páginas de a una: hasta 10000. Con la búsqueda por la mitad, unas 14. Los ejercicios que siguen lo hacen con 3.'
+  pitfall: 'Sumar siempre uno parece que anda, porque casi siempre sobra algo. Falla justo cuando las filas entran exactas.'
+transfer: '¿Qué conviene más, páginas de 10 filas o de 1000? Pensá en los dos costos: ir a buscar la página y mirar adentro.'
+prediction:
+  question: '¿Cuánto vale 11 % 4?'
+  options:
+    - '2'
+    - '3'
+    - '7'
+  answer: 1
+  explanation: 'En 11 entran dos veces 4, que son 8, y sobran 3.'
+sources:
+  - title: 'Especificación de Go · Las cuentas entre enteros'
+    url: https://go.dev/ref/spec#Arithmetic_operators

@@ -1,0 +1,43 @@
+title: 'Todas las fichas entre dos'
+intro: 'Te piden todas las fichas del 20 al 50. Con el índice encontrás el cajón donde está el 20. ¿Y después? Volver arriba por cada una sería un desperdicio: están una al lado de la otra, en los cajones de abajo.'
+why: 'Por eso, en un B+Tree, cada cajón de abajo anota cuál es el siguiente en orden. siguiente[i] es el lugar del que viene después del i. Un 0 quiere decir que no hay más: el cajón 0 es el primero, y nunca viene después de otro. El siguiente no siempre es el de al lado: cuando un cajón se parte, la mitad nueva va a parar a donde haya lugar.'
+objective: 'Te dan dos números, desde y hasta. Entregá dos cosas juntas: las fichas que van de uno al otro, incluidos los dos, y cuántos cajones abriste.'
+instructions:
+  - 'primero es el cajón que encontró el índice, y cajon, el que estás mirando, ya contado en abiertos. fichas son las que tiene adentro, y ultima, la más alta de esas.'
+  - 'Reemplazá la línea de todo!(…). Primero, un for que recorra las fichas de ese cajón y guarde en encontradas las que estén entre desde y hasta.'
+  - 'Después, decidí si hay que seguir: hay_mas vale true sólo si ultima es menor que hasta y existe un cajón siguiente.'
+tests:
+  - id: t1
+    label: 'Tres cajones'
+    expression: 'entre(&[vec![10, 20], vec![50, 60, 70], vec![30, 40]], &[2, 0, 1], 0, 20, 50) == (vec![20, 30, 40, 50], 3)'
+    why: 'Del cajón 0 se pasa al 2, y del 2 al 1.'
+    failure: '¿En qué cajón está el 50? ¿Llegaste hasta ahí? ¿El 10 y el 60 están entre los pedidos?'
+  - id: t2
+    label: 'Hay que saber parar'
+    expression: 'entre(&[vec![10, 20], vec![50, 60, 70], vec![30, 40]], &[2, 0, 1], 0, 20, 40) == (vec![20, 30, 40], 2) && entre(&[vec![10, 20], vec![50, 60, 70], vec![30, 40]], &[2, 0, 1], 0, 20, 35) == (vec![20, 30], 2)'
+    why: 'La última del cajón 2 es el 40: tanto para llegar a 40 como a 35, ya está todo, y no hace falta abrir otro.'
+    failure: 'Las fichas pueden estar bien y sobrar un cajón abierto. ¿Seguís cuando la última del cajón ya llegó a hasta, o lo pasó?'
+  - id: t3
+    label: 'No hay más cajones'
+    expression: 'entre(&[vec![10, 20], vec![50, 60, 70], vec![30, 40]], &[2, 0, 1], 1, 60, 99) == (vec![60, 70], 1)'
+    why: 'El cajón 1 es el último: siguiente[1] es 0.'
+    failure: 'Un 0 en siguiente quiere decir que no hay más, no que sigue el cajón 0.'
+hints:
+  - 'Hacelo a mano con el dibujo de los tres cajones y una flecha de cada uno al siguiente.'
+  - 'El for lleva adentro un if con &&. La última línea no necesita if: guarda en hay_mas el resultado de una condición.'
+  - 'Va for i in 0..fichas.len() { if fichas[i] >= desde && fichas[i] <= hasta { encontradas.push(fichas[i]); } } y después hay_mas = ultima < hasta && siguiente[cajon] != 0;'
+review:
+  success: 'Para traer cuatro fichas abriste tres cajones, y ninguno de más. Es lo que hace una base de datos cuando le pedís las ventas de una semana. MySQL usa un B+Tree para sus tablas, y ahí guarda este taller tu progreso si entraste con una cuenta.'
+  pitfall: 'cajon es un lugar, y cajones[cajon], lo que hay ahí: una lista de fichas. El número de cajón no dice nada sobre las fichas que tiene.'
+transfer: 'Si pidieras las fichas de mayor a menor, ¿qué más tendría que anotar cada cajón?'
+prediction:
+  question: 'siguiente es [2, 0, 1]. Empezás en el cajón 0. ¿En qué orden se recorren?'
+  options:
+    - '0, 1 y 2'
+    - '0, 2 y 1'
+    - '0, 2 y se termina'
+  answer: 1
+  explanation: 'Después del 0 viene el 2, y después del 2, el 1. siguiente[1] es 0: no hay más.'
+sources:
+  - title: 'Manual de MySQL · Cómo se guarda un índice'
+    url: https://dev.mysql.com/doc/refman/9.7/en/innodb-physical-structure.html

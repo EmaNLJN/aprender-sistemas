@@ -195,3 +195,34 @@ export const skipList: Scene = (stage) => {
   stage.person([4.1, 0.65, 2.86], 0.75, RED);
   stage.flag([7.55, 0.6, 4.05], 1.2, FLAG_RED);
 };
+
+// An archive of three floors: whoever looks for a file opens one drawer on each, the lit ones.
+export const bTree: Scene = (stage) => {
+  const drawer = (x: number, y: number, z: number, paint: Paint, lit: boolean) => {
+    const panel = (left: number, low: number, width: number, height: number, fill: string) =>
+      stage.face(
+        [
+          [x + left, y, z + low],
+          [x + left + width, y, z + low],
+          [x + left + width, y, z + low + height],
+          [x + left, y, z + low + height],
+        ],
+        fill,
+      );
+    panel(0.1, 0.18, 1.1, 0.85, lit ? LAMP : paint.top);
+    panel(0.42, 0.56, 0.46, 0.12, paint.right);
+  };
+  const floor = (count: number, x: number, z: number, depth: number, lit: number, paint: Paint) => {
+    const back = (2.6 - depth) / 2;
+    stage.box([x, back, z], [count * 1.3, depth, 1.2], paint);
+    stage.box([x - 0.08, back - 0.08, z + 1.2], [count * 1.3 + 0.16, depth + 0.16, 0.14], paint);
+    for (let index = 0; index < count; index += 1)
+      drawer(x + index * 1.3, back + depth, z, paint, index === lit);
+  };
+  stage.island([-0.8, -0.7], [8.1, 4.9], PAINT.cream, 2.2);
+  floor(5, 0, 0, 2.6, 3, PAINT.sky);
+  floor(3, 1.3, 1.34, 1.9, 1, PAINT.mint);
+  floor(1, 2.6, 2.68, 1.2, 0, PAINT.rose);
+  stage.flag([3.25, 1.3, 4.02], 1.2, FLAG_GOLD);
+  stage.person([1.9, 3.5, 0], 0.9, PURPLE);
+};

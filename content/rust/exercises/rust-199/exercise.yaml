@@ -1,0 +1,43 @@
+title: 'Un índice del índice'
+intro: 'Para no abrir 10000 cajones, alguien arma un índice: una ficha por cajón, que dice con qué número empieza. Esas fichas del índice también se guardan en cajones, así que se les puede hacer otro índice. Y a ese, otro, hasta que quede un solo cajón arriba de todo.'
+why: 'Es un árbol, y muy ancho: de cada cajón del índice no salen dos caminos, sino muchos. Se llama B-Tree. Este es un B+Tree: todas las fichas están en el nivel de abajo, y arriba sólo hay índices. Para llegar a una ficha se abre un cajón por nivel: el de arriba te dice cuál abrir en el que sigue, y así hasta abajo.'
+objective: 'Entregá cuántos niveles de cajones hay, contando el de las fichas y el que quedó solo arriba de todo.'
+instructions:
+  - 'Arriba de tu función está cajones, la de «Abrir un cajón cuesta», ya hecha. No la cambies.'
+  - 'cuantos empieza con los cajones del nivel de abajo, y niveles, en 1.'
+  - 'Reemplazá la línea de todo!(…) por un while: mientras haya más de un cajón, hace falta un nivel más. En ese nivel nuevo hay una ficha por cada cajón del de abajo. Fijate que cuantos cambie en cada vuelta: si no, el while no termina nunca.'
+tests:
+  - id: t1
+    label: 'Tres niveles'
+    expression: 'niveles(20, 4) == 3'
+    why: 'Las 20 fichas ocupan 5 cajones. El índice tiene 5 fichas, que ocupan 2, y el de más arriba, 2 fichas, que entran en uno.'
+    failure: 'Los 5 cajones de abajo son 5 fichas en el índice. ¿Cuántos cajones ocupan? ¿Y el índice de esos?'
+  - id: t2
+    label: 'Uno solo'
+    expression: 'niveles(4, 4) == 1'
+    why: 'Todas las fichas entran en un cajón: no hace falta ningún índice.'
+    failure: 'Con un solo cajón ya terminaste. ¿Tu while se detiene ahí?'
+  - id: t3
+    label: 'Un millón de fichas'
+    expression: 'niveles(1000000, 100) == 3 && niveles(1000001, 100) == 4'
+    why: 'Un millón ocupa 10000 cajones, el índice, 100, y el de más arriba, 1. Con una ficha más ya no entran en tres niveles.'
+    failure: 'Anotá los cajones de cada nivel, hasta que quede uno. ¿Usás la función cajones para no olvidarte del que queda a medio llenar?'
+hints:
+  - 'Con 100 fichas por cajón, 10000 cajones son 10000 fichas en el índice. ¿Cuántos cajones ocupan?'
+  - 'En cada vuelta cambian dos cosas: cuantos pasa a ser los cajones del nivel nuevo, y niveles suma uno.'
+  - 'Va while cuantos > 1 { cuantos = cajones(cuantos, por_cajon); niveles = niveles + 1; }'
+review:
+  success: 'Entre un millón de fichas, se llega a cualquiera abriendo 3 cajones. Un árbol binario bien balanceado necesitaría unos 20 pasos, y cada paso podría ser un cajón distinto. Por eso las bases de datos usan árboles anchos.'
+  pitfall: 'El while tiene que terminar en 1, no en 0. El índice de un solo cajón es otro cajón: si seguís, no se acaba nunca.'
+transfer: 'Una página de verdad puede tener lugar para unas 500 entradas del índice. ¿A cuántas fichas se llega con 3 niveles? ¿Y con 4?'
+prediction:
+  question: 'Un nivel tiene 7 cajones. ¿Cuántas fichas tiene el índice de ese nivel?'
+  options:
+    - '1'
+    - '7'
+    - 'Depende de cuántas fichas haya en cada cajón'
+  answer: 1
+  explanation: 'El índice tiene una ficha por cajón.'
+sources:
+  - title: 'The Rust Book · Funciones'
+    url: https://doc.rust-lang.org/book/ch03-03-how-functions-work.html

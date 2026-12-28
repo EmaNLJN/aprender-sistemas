@@ -1575,6 +1575,46 @@
     "go-197": {
       "language": "go",
       "title": "El peor viaje"
+    },
+    "rust-198": {
+      "language": "rust",
+      "title": "Abrir un cajón cuesta"
+    },
+    "rust-199": {
+      "language": "rust",
+      "title": "Un índice del índice"
+    },
+    "rust-200": {
+      "language": "rust",
+      "title": "¿En cuál de los cajones?"
+    },
+    "rust-201": {
+      "language": "rust",
+      "title": "Un cajón lleno"
+    },
+    "rust-202": {
+      "language": "rust",
+      "title": "Todas las fichas entre dos"
+    },
+    "go-198": {
+      "language": "go",
+      "title": "De a una página"
+    },
+    "go-199": {
+      "language": "go",
+      "title": "¿Cuántas lecturas?"
+    },
+    "go-200": {
+      "language": "go",
+      "title": "¿A qué página voy?"
+    },
+    "go-201": {
+      "language": "go",
+      "title": "Una página llena"
+    },
+    "go-202": {
+      "language": "go",
+      "title": "Todos los precios entre dos"
     }
   },
   "worlds": {

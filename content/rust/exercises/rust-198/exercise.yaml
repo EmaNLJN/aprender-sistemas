@@ -1,0 +1,43 @@
+title: 'Abrir un cajón cuesta'
+intro: 'En un archivo hay miles de fichas numeradas, en orden, guardadas en cajones iguales. Ir hasta un cajón y abrirlo lleva tiempo. Mirar las fichas que están adentro, una vez abierto, casi nada.'
+why: 'A una computadora le pasa lo mismo. El disco guarda todo, aunque la apagues; la memoria, sólo lo que está usando. Leer algo del disco es muchísimo más lento que mirar algo que ya está en la memoria. Por eso nunca trae un dato solo: trae una página entera, con muchos juntos. De ahora en más no vamos a contar pasos, sino cajones abiertos.'
+objective: 'Entregá cuántos cajones hacen falta para guardar todas las fichas. Si el último queda a medio llenar, también cuenta.'
+instructions:
+  - 'fichas es la cantidad total, y por_cajon, cuántas entran en cada uno. Las dos son mayores que 0.'
+  - 'La barra divide y tira lo que sobra: 17 / 5 vale 3. El signo % da justo lo que sobra: 17 % 5 vale 2.'
+  - 'Reemplazá la línea de todo!(…): si no sobra ninguna, alcanza con la división. Si sobra alguna, hace falta un cajón más.'
+tests:
+  - id: t1
+    label: 'Queda uno a medio llenar'
+    expression: 'cajones(9, 4) == 3'
+    why: 'Dos cajones llenos, con 8 fichas, y uno con la que sobra.'
+    failure: 'Repartí las 9 fichas en un papel, de a 4. ¿Dónde va la última?'
+  - id: t2
+    label: 'Entran justas'
+    expression: 'cajones(12, 4) == 3'
+    why: 'Tres cajones llenos, y no sobra ninguna.'
+    failure: 'Si no sobra ninguna ficha, no hace falta un cajón más.'
+  - id: t3
+    label: 'Un millón, y sólo cuatro'
+    expression: 'cajones(1000000, 100) == 10000 && cajones(4, 100) == 1'
+    why: 'Un millón de fichas llenan 10000 cajones. Y cuatro fichas ya necesitan uno.'
+    failure: 'Con 4 fichas y cajones de 100, la división da 0 y sobran 4. ¿Cuántos cajones hacen falta para esas 4?'
+hints:
+  - '¿Qué te dice fichas % por_cajon cuando entran justas?'
+  - 'Es un if con else, y en los dos caminos está la división.'
+  - 'Va if fichas % por_cajon == 0 { fichas / por_cajon } else { fichas / por_cajon + 1 }'
+review:
+  success: 'Para encontrar una ficha sin ninguna ayuda habría que abrir los cajones de a uno: hasta 10000. Con la búsqueda por la mitad, unos 14. Los ejercicios que siguen lo hacen con 3.'
+  pitfall: 'Sumar siempre uno parece que anda, porque casi siempre sobra algo. Falla justo cuando las fichas entran exactas.'
+transfer: '¿Qué conviene más, cajones de 10 fichas o de 1000? Pensá en los dos costos: ir hasta el cajón y buscar adentro.'
+prediction:
+  question: '¿Cuánto vale 11 % 4?'
+  options:
+    - '2'
+    - '3'
+    - '7'
+  answer: 1
+  explanation: 'En 11 entran dos veces 4, que son 8, y sobran 3.'
+sources:
+  - title: 'The Rust Book · Las cuentas entre enteros'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html
