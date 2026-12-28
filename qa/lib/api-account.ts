@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { request, type IncomingMessage } from 'node:http';
 import { compose } from './running-stack.ts';
 
+export { compose };
+
 export interface CheckAccount {
   email: string;
   cookie: string;
