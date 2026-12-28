@@ -1,3 +1,4 @@
+import { worldSceneFor } from '../../../../entities/campaign';
 import type { Point, Scene } from '../../../../shared/ui/miniature';
 import * as blocks from './building-blocks';
 import * as steps from './first-steps';
@@ -59,6 +60,16 @@ const BOARD = picture(machines.board, 'rose', [300, 140], 42);
 const BEACON = picture(machines.beacon, 'night', [240, 225], 38);
 const PARKING = picture(machines.parkingLot, 'mint', [260, 140], 38);
 const COMPUTER = picture(machines.computer, 'lilac');
+
+// The missions of the campaign happen in its worlds.
+const world = (index: number, sky: Sky): TopicPicture => {
+  const { scene, origin, unit } = worldSceneFor(index);
+  return picture(scene, sky, origin, unit);
+};
+const STATION = world(0, 'rose');
+const HARBOUR = world(1, 'lilac');
+const ARCHIVE = world(2, 'mint');
+const CORE = world(3, 'night');
 
 const PLAY = {
   'play-transforms': MOULD,
@@ -122,10 +133,10 @@ const RUST = {
   'rust-sequence-puzzles': COLUMNS,
   'rust-parsing-puzzles': GATE,
   'rust-system-puzzles': LEDGER,
-  'rust-quest-robot': FACTORY,
-  'rust-quest-signal': ANTENNA,
-  'rust-quest-routes': ISLETS,
-  'rust-quest-machine': COMPUTER,
+  'rust-quest-robot': STATION,
+  'rust-quest-signal': HARBOUR,
+  'rust-quest-routes': ARCHIVE,
+  'rust-quest-machine': CORE,
 };
 
 const GO = {
@@ -149,10 +160,10 @@ const GO = {
   'go-data-puzzles': COLUMNS,
   'go-state-machines': GATE,
   'go-streaming': CONVEYOR,
-  'go-rover-quests': FACTORY,
-  'go-packet-quests': ANTENNA,
-  'go-graph-quests': ISLETS,
-  'go-resilience-quests': COMPUTER,
+  'go-rover-quests': STATION,
+  'go-packet-quests': HARBOUR,
+  'go-graph-quests': ARCHIVE,
+  'go-resilience-quests': CORE,
 };
 
 const PICTURES: Readonly<Record<string, TopicPicture>> = { ...PLAY, ...SHARED, ...RUST, ...GO };
