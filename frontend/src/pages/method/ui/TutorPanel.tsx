@@ -22,17 +22,17 @@ const TutorPanel = ({ store, notify }: TutorPanelProps) => {
     notify(COPY_NOTICE[await copyWithFallback(tutorPrompt(store.getProgress()), target)]);
   };
   return (
-    <section className="method-panel notes-panel">
-      <h2>Un tutor que te haga pensar.</h2>
+    <section className="method-section">
+      <h2 className="section-title">Un tutor que te haga pensar</h2>
       <p>
         Copiá este pedido en tu asistente. Context7 aporta documentación; el asistente acompaña con
         preguntas. El acceso a Context7 depende de las herramientas de ese asistente.
       </p>
-      <blockquote className="tutor-prompt" id="tutor-prompt" ref={promptRef}>
+      <blockquote className="method-prompt" id="tutor-prompt" ref={promptRef}>
         {tutorPrompt(store.getProgress())}
       </blockquote>
       <button className="button secondary" onClick={() => void copy()}>
-        Copiar pedido para mi tutor <span aria-hidden="true">↗</span>
+        Copiar pedido para mi tutor
       </button>
     </section>
   );

@@ -425,7 +425,7 @@ test('with a 401 and another account signing in, reloads the document without de
   await expect(method.journalHeading('Rust')).toBeVisible();
   await expect(method.learnedNote).toHaveValue('');
   await expect(method.nextNote).toHaveValue('');
-  await expect(page.locator('#sidebar-completed')).toHaveText('0 de 12');
+  await expect(page.locator('#progress-completed')).toHaveText('0 de 12');
   const after = await browserKeys(storage);
   expect(spaceOf(after, ADMIN.id)).toEqual([]);
   expect(after).toEqual(before);
@@ -555,7 +555,7 @@ for (const [view, eyebrow] of [
     release();
     await expect(shell.toast).toHaveText(RESET_DONE);
     await expectProgressDeleted(storage);
-    await expect(page.locator('#sidebar-language')).toHaveText('RUST');
+    await expect(page.locator('#progress-language')).toHaveText('Tu recorrido de Rust');
     await expect(shell.body).toHaveAttribute('data-language', 'rust');
     await expect(main).toContainText(new RegExp(`${eyebrow} Rust`, 'i'));
     await expect(main).toBeFocused();

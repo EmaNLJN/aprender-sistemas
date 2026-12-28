@@ -84,7 +84,7 @@ test.describe('importing', () => {
       await expect(shell.toast).toHaveText(IMPORTED);
       await expect(method.journalHeading('Rust')).toBeVisible();
       await expect(method.learnedNote).toHaveValue('Entendí ownership con un ejemplo propio.');
-      await expect(page.locator('#sidebar-completed')).toHaveText('2 de 12');
+      await expect(page.locator('#progress-completed')).toHaveText('2 de 12');
       const stored = await storage.snapshot();
       const route = JSON.parse(stored['taller-learning-v1'] ?? 'null') as { completed: string[] };
       expect(route.completed).toEqual(['rust-first-session', 'rust-ownership']);
@@ -152,8 +152,8 @@ test.describe('the backups', () => {
       `campaña · ${CAMPAIGN_BACKUP} · 0.0 KB`,
     );
     const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
-    expect(headings.indexOf('Respaldos de seguridad.')).toBeLessThan(
-      headings.indexOf('Tu progreso te pertenece.'),
+    expect(headings.indexOf('Respaldos de seguridad')).toBeLessThan(
+      headings.indexOf('Tu progreso te pertenece'),
     );
     const writesBefore = (await storage.writes()).length;
     const download = page.waitForEvent('download');
@@ -196,8 +196,8 @@ test.describe('the backups', () => {
 
   test('does not show the panel without slots', async ({ shell, page }) => {
     await shell.goto(urls.view('metodo'));
-    await expect(page.getByRole('heading', { name: 'Tu progreso te pertenece.' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Respaldos de seguridad.' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Tu progreso te pertenece' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Respaldos de seguridad' })).toHaveCount(0);
   });
 });
 

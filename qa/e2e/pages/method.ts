@@ -21,7 +21,7 @@ export class MethodPage {
   }
 
   journalHeading(language: 'Rust' | 'Go'): Locator {
-    return this.page.getByRole('heading', { name: `Tu bitácora de ${language}.`, exact: true });
+    return this.page.getByRole('heading', { name: `Tu cuaderno de ${language}`, exact: true });
   }
 
   button(name: string): Locator {

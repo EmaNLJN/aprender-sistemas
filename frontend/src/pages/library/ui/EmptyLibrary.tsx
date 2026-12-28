@@ -6,7 +6,7 @@ interface EmptyLibraryProps {
 }
 
 const EmptyLibrary = ({ onClear, clearButtonRef }: EmptyLibraryProps) => (
-  <div className="empty-state">
+  <div className="library-empty">
     <h2>Ningún recurso con esos filtros.</h2>
     <p>Probá otro término o volvé a ver la biblioteca completa.</p>
     <button ref={clearButtonRef} className="button secondary" onClick={onClear}>

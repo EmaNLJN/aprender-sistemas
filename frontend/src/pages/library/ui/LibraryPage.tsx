@@ -3,13 +3,16 @@ import { flushSync } from 'react-dom';
 import { useQueryStates } from 'nuqs';
 import { useStore } from 'zustand';
 import { routeStore, type GuideResource } from '../../../entities/guide';
+import { Miniature } from '../../../shared/ui/miniature';
+import { PageHero } from '../../../shared/ui/page-hero';
 import { filterResources } from '../model/filter-resources';
 import { focusAfterToggle } from '../model/focus-after-toggle';
 import { resultsLabel } from '../model/resource-labels';
 import { libraryFilterOptions, libraryFilterParsers } from '../model/library-query';
 import EmptyLibrary from './EmptyLibrary';
 import LibraryFiltersBar from './LibraryFiltersBar';
-import ResourceCard from './ResourceCard';
+import ResourceRow from './ResourceRow';
+import { shelfScene } from './shelf-scene';
 
 interface LibraryPageProps {
   resources: GuideResource[];
@@ -54,56 +57,54 @@ const LibraryPage = ({ resources }: LibraryPageProps) => {
   };
 
   return (
-    <>
-      <div className="page-heading">
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          {' RECURSOS CON INTENCIÓN'}
+    <div className="library-page">
+      <PageHero
+        title="Tu propio estante"
+        lead="Cursos, libros y proyectos que valen la pena. Guardá los que quieras tener a mano."
+        picture={
+          <Miniature
+            scene={shelfScene}
+            origin={[250, 210]}
+            unit={52}
+            viewBox="0 -10 640 520"
+            label="Una fila de libros de colores, y una persona sentada sobre una pila"
+          />
+        }
+      />
+      <div className="page-body">
+        <LibraryFiltersBar
+          filters={filters}
+          searchRef={searchRef}
+          onChange={(change) => void setFilters(change)}
+        />
+        <p id="resource-results-label" className="library-results" role="status" aria-live="polite">
+          {resultsLabel(visible.length, resources.length)}
+        </p>
+        <div id="resource-grid">
+          {visible.length > 0 ? (
+            <ul className="library-list">
+              {visible.map((resource) => (
+                <li key={resource.id}>
+                  <ResourceRow
+                    resource={resource}
+                    isFavorite={favorites.includes(resource.id)}
+                    onToggleFavorite={toggleFavorite}
+                    registerFavoriteButton={registerFavoriteButton}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyLibrary onClear={clearFilters} clearButtonRef={clearButtonRef} />
+          )}
         </div>
-        <h1>
-          Una biblioteca.
-          <br />
-          <em>Tu propia ruta.</em>
-        </h1>
-        <p>
-          Todo lo que revisamos, en un lugar. Elegí según lo que necesitás hoy; guardá tus favoritos
-          para volver sin buscar de nuevo.
+        <p className="library-notice">
+          Accesos y modalidades revisados el 2 de octubre de 2026. Los recursos externos necesitan
+          conexión y pueden cambiar. Los precios no se fijan aquí: revisá las condiciones de cada
+          sitio.
         </p>
       </div>
-      <LibraryFiltersBar
-        filters={filters}
-        searchRef={searchRef}
-        onChange={(change) => void setFilters(change)}
-      />
-      <p
-        id="resource-results-label"
-        className="resource-results-label"
-        role="status"
-        aria-live="polite"
-      >
-        {resultsLabel(visible.length, resources.length)}
-      </p>
-      <div id="resource-grid" className="resource-grid">
-        {visible.length > 0 ? (
-          visible.map((resource) => (
-            <ResourceCard
-              key={resource.id}
-              resource={resource}
-              isFavorite={favorites.includes(resource.id)}
-              onToggleFavorite={toggleFavorite}
-              registerFavoriteButton={registerFavoriteButton}
-            />
-          ))
-        ) : (
-          <EmptyLibrary onClear={clearFilters} clearButtonRef={clearButtonRef} />
-        )}
-      </div>
-      <p className="resource-notice">
-        Accesos y modalidades revisados el 2 de octubre de 2026. Los recursos externos necesitan
-        conexión y pueden cambiar. Los precios no se fijan aquí: revisá las condiciones de cada
-        sitio.
-      </p>
-    </>
+    </div>
   );
 };
 
