@@ -1,0 +1,43 @@
+title: 'Cuando todo llega en orden'
+intro: 'Con los mismos números se pueden armar árboles muy distintos: depende del orden en que llegan. Vas a contar cuántas preguntas cuesta armar cada uno, y a descubrir cuándo un árbol de búsqueda deja de servir.'
+why: 'Cada vez que un número nuevo se cruza con otro, pregunta si es menor o mayor. Eso cuenta como una pregunta. El primero no pregunta nada, porque el árbol está vacío. El segundo pregunta una vez. ¿Y los demás? Depende de cuántos haya en su camino.'
+objective: 'Entregá cuántas preguntas se hicieron en total para agregar todos los números, en el orden en que llegan. No hay repetidos, y todos son mayores que 0.'
+instructions:
+  - 'El primer for toma un número por vez. Después de tu parte, el código ya alarga la lista y guarda el número.'
+  - 'El código inicial guarda todo en el lugar 0. Donde está el comentario, escribí la bajada completa: un for que siga mientras el lugar exista y no esté vacío.'
+  - 'En cada vuelta pasan dos cosas: preguntas suma uno, y lugar baja a la izquierda o a la derecha.'
+tests:
+  - id: t1
+    label: 'Llegan mezclados'
+    expression: 'Preguntas([]int{4, 6, 2, 7, 5, 3, 1}) == 10'
+    why: 'El 4 no pregunta, el 6 y el 2 preguntan una vez, y los otros cuatro, dos: 0 + 2 + 8.'
+    failure: 'Dibujá el árbol a medida que llegan los números, y anotá al lado de cada uno con cuántos se cruza. Cuando llega el primero, la lista no tiene ningún lugar: antes de mirar uno, fijate si existe. Y si existe y está vacío, ahí se frena, sin preguntar.'
+  - id: t2
+    label: 'Llegan de menor a mayor'
+    expression: 'Preguntas([]int{1, 2, 3, 4, 5, 6, 7}) == 21'
+    why: 'Cada uno se cruza con todos los anteriores: 0 + 1 + 2 + 3 + 4 + 5 + 6.'
+    failure: 'El 3 se cruza con el 1 y con el 2. ¿Cada número baja hasta encontrar un lugar vacío?'
+  - id: t3
+    label: 'Llegan de mayor a menor'
+    expression: 'Preguntas([]int{40, 30, 20, 10}) == 6'
+    why: 'Es lo mismo hacia el otro lado: 0 + 1 + 2 + 3.'
+    failure: 'El 30 es menor que el 40, así que va a la izquierda. Revisá que se cuente una pregunta en los dos caminos.'
+hints:
+  - 'Copiá la idea de «Los carteles de la biblioteca». ¿Qué preguntas del for hacen falta ahora, si no hay repetidos?'
+  - 'Adentro del for va la cuenta, y después el if con else de siempre.'
+  - 'Va for lugar < len(arbol) && arbol[lugar] != 0 { y adentro preguntas = preguntas + 1, y después if numero < arbol[lugar] { lugar = 2*lugar + 1 } else { lugar = 2*lugar + 2 }, con cada parte en su línea.'
+review:
+  success: 'Los mismos siete números: 10 preguntas en el mejor de los casos, y 21 si llegan en orden. Con mil números serían 7987 en el mejor de los casos, y 499500 si llegan en orden. Ordenados, el árbol es una fila disfrazada.'
+  pitfall: 'Un árbol de búsqueda no es rápido por ser un árbol: es rápido si los caminos son cortos. Y que los datos lleguen ordenados no es raro. Pasa con las fechas y con los números de factura.'
+transfer: '¿En qué orden tendrían que llegar los números del 1 al 15 para hacer la menor cantidad de preguntas? Empezá pensando cuál conviene que quede arriba de todo.'
+prediction:
+  question: 'Llegan el 10, el 20 y el 30, en ese orden. ¿Con cuántos se cruza el 30?'
+  options:
+    - 'Con ninguno'
+    - 'Con uno'
+    - 'Con dos'
+  answer: 2
+  explanation: 'Primero con el 10, y baja a la derecha. Ahí encuentra al 20, y vuelve a bajar.'
+sources:
+  - title: 'Paquete builtin de Go · append'
+    url: https://pkg.go.dev/builtin#append

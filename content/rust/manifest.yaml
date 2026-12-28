@@ -498,3 +498,15 @@ essentials:
       - rust-180
       - rust-181
       - rust-182
+  - topicId: rust-essentials-diy-search-tree
+    topic: DIY · Árbol de búsqueda
+    minutes: 8
+    sources:
+      - title: Biblioteca de Rust · binary_search
+        url: https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search
+    exercises:
+      - rust-183
+      - rust-184
+      - rust-185
+      - rust-186
+      - rust-187

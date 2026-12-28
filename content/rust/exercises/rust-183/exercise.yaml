@@ -1,0 +1,43 @@
+title: 'Más alto, más bajo'
+intro: 'Alguien piensa un número del 1 al 100 y vos lo tenés que adivinar. A cada intento te contesta «más alto», «más bajo» o «ese». Podrías decir el 1, el 2, el 3, y así hasta acertar. Hay una forma mucho mejor: decir siempre el del medio.'
+why: 'Decís el 50 y te contestan «más alto». Con una sola respuesta descartaste cincuenta números: quedan del 51 al 100. Ahora decís el del medio de esos, y otra vez se va la mitad. Con desde y hasta anotás entre qué números puede estar el secreto.'
+objective: 'Entregá en qué intento adivinás el secreto, diciendo siempre el del medio. Si acertás de entrada, es el intento 1.'
+instructions:
+  - 'digo es el número que decís en cada intento. El while termina cuando acertás. También se corta a los 100 intentos: así, si algo sale mal, el programa no queda dando vueltas para siempre.'
+  - 'Reemplazá la línea de todo!(…): si te quedaste corto, cambiá desde, y si te pasaste, cambiá hasta.'
+  - 'El número que acabás de decir ya no puede ser. Dejalo afuera del rango.'
+tests:
+  - id: t1
+    label: 'El primero que decís'
+    expression: 'intentos(50) == 1'
+    why: 'La mitad entre 1 y 100, sin decimales, es 50: acertás de entrada.'
+    failure: 'Para el 50 no hace falta ninguna vuelta. El while ya viene bien: revisá que sólo hayas cambiado la línea de todo!(…).'
+  - id: t2
+    label: 'El más alto'
+    expression: 'intentos(100) == 7'
+    why: 'Decís 50, 75, 88, 94, 97, 99 y 100.'
+    failure: 'Si digo es más chico que el secreto, el secreto está más arriba. ¿Cuál de los dos números del rango tiene que cambiar? ¿Y el que acabás de decir queda afuera?'
+  - id: t3
+    label: 'Uno del medio'
+    expression: 'intentos(37) == 3'
+    why: 'Decís 50, 25 y 37: primero te pasás, y después te quedás corto.'
+    failure: 'La respuesta puede cambiar de lado en cada intento. Anotá en un papel desde, hasta y digo en cada vuelta. ¿El número que ya dijiste sigue adentro del rango?'
+hints:
+  - 'Jugalo a mano con el 100. Después de decir el 50, ¿desde qué número y hasta qué número puede estar?'
+  - 'Es un if con else: en un camino cambia desde, y en el otro, hasta.'
+  - 'Va if digo < secreto { desde = digo + 1; } else { hasta = digo - 1; }'
+review:
+  success: 'Nunca hacen falta más de 7 intentos para 100 números. Y si fueran 200, alcanzaría con 8: el doble de números cuesta un solo intento más. A esta forma de buscar se la llama búsqueda binaria.'
+  pitfall: 'Descartar la mitad sólo se puede porque los números están en orden. Si no lo estuvieran, «más alto» no te diría para qué lado seguir.'
+transfer: 'Entre 1 y 1600, ¿cuántos intentos harían falta como mucho? Pensalo duplicando desde 100, y después cambiá hasta y comprobalo.'
+prediction:
+  question: 'Decís el 50 y te contestan «más bajo». ¿Cuántos números quedan posibles?'
+  options:
+    - '49'
+    - '50'
+    - '99'
+  answer: 0
+  explanation: 'Quedan del 1 al 49: el 50 ya lo dijiste.'
+sources:
+  - title: 'The Rust Book · if, else y while'
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html

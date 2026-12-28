@@ -1,0 +1,43 @@
+title: '¿Dónde va?'
+intro: 'En «Más alto, más bajo» la primera pregunta era siempre la misma: el 50. La segunda dependía de la respuesta. Si dibujás todas las preguntas posibles, con el 50 arriba, te queda un árbol.'
+why: 'La regla es una sola: a la izquierda de cada número van los menores, y a la derecha, los mayores. Se llama árbol de búsqueda. Lo guardamos en una lista, como la cueva: del lugar i se baja al 2 * i + 1, a la izquierda, o al 2 * i + 2, a la derecha. Un 0 quiere decir que ahí no hay nada, así que los números empiezan en 1.'
+objective: 'Entregá el lugar de la lista donde está el número. Si no está, entregá el lugar vacío donde tendría que ir, aunque caiga después del final de la lista.'
+instructions:
+  - 'lugar empieza en 0, arriba de todo. El while ya pregunta tres cosas: si ese lugar existe, si hay algo y si no es el número que buscás.'
+  - 'Reemplazá la línea de todo!(…): compará numero con lo que hay en ese lugar, y bajá a la izquierda o a la derecha.'
+  - 'Fijate que lugar cambie en los dos caminos. Si en uno no cambia, el while no termina nunca.'
+tests:
+  - id: t1
+    label: 'Está en el árbol'
+    expression: 'donde_va(&[50, 30, 70, 20, 40, 60, 80], 40) == 4'
+    why: 'El 40 es menor que 50 y mayor que 30: izquierda, y después derecha.'
+    failure: 'Dibujá el árbol con el 50 arriba, y marcá el camino hasta el 40. ¿A qué lugar de la lista corresponde cada paso?'
+  - id: t2
+    label: 'No está, y hay un hueco'
+    expression: 'donde_va(&[50, 30, 70, 20, 40, 0, 80], 60) == 5'
+    why: 'El 60 es mayor que 50 y menor que 70. En el lugar 5 hay un 0: está vacío.'
+    failure: 'El 60 va a la izquierda del 70. ¿Qué cuenta te lleva del lugar 2 al de su izquierda?'
+  - id: t3
+    label: 'No está, y va después del final'
+    expression: 'donde_va(&[50, 30, 70], 80) == 6'
+    why: 'El 80 es mayor que 50 y mayor que 70. La lista termina en el lugar 2, y le toca el 6.'
+    failure: 'El 80 va a la derecha del 70. ¿Qué cuenta te lleva del lugar 2 al de su derecha?'
+hints:
+  - 'Hacé el camino del 40 con el dedo. En cada número, ¿qué comparás para elegir el lado?'
+  - 'Es un if con else. En los dos caminos cambia lugar, con las cuentas de la cueva.'
+  - 'Va if numero < arbol[lugar] { lugar = 2 * lugar + 1; } else { lugar = 2 * lugar + 2; }'
+review:
+  success: 'La misma bajada sirve para dos cosas: encontrar un número, o saber dónde ponerlo. Y en cada paso se descarta todo lo que cuelga del otro lado, sin mirarlo.'
+  pitfall: 'Lo que se compara es el número que hay en el lugar, no el lugar. Si te confundís y escribís numero < lugar, Rust no compila: uno es un i32, y el otro, un usize.'
+transfer: '¿Dónde está siempre el número más chico de un árbol de búsqueda? ¿Y el más grande? Pensá qué camino hay que seguir, sin comparar nada.'
+prediction:
+  question: 'El árbol es [50, 30, 70] y buscás el 60. Después de mirar el 50, ¿a qué lugar vas?'
+  options:
+    - 'Al 1'
+    - 'Al 2'
+    - 'Al 5'
+  answer: 1
+  explanation: '60 es mayor que 50, así que va a la derecha: 2 * 0 + 2 es 2. Ahí está el 70.'
+sources:
+  - title: 'Biblioteca de Rust · BTreeMap'
+    url: https://doc.rust-lang.org/std/collections/struct.BTreeMap.html

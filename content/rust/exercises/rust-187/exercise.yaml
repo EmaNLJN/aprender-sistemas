@@ -1,0 +1,43 @@
+title: 'Un árbol con forma de fila'
+intro: 'Con los mismos números se pueden armar árboles muy distintos: depende del orden en que llegan. Vas a medir cuántos pisos tiene cada uno, y a descubrir cuándo un árbol de búsqueda deja de servir.'
+why: 'El número que está arriba de todo ocupa el piso 1, los dos de abajo, el piso 2, y así. Buscar un número cuesta tantas preguntas como pisos haya que bajar. Con pocos pisos, buscar es barato. ¿Y si llega todo ordenado?'
+objective: 'Entregá cuántos pisos tiene el árbol después de agregar todos los números, en el orden en que llegan. No hay repetidos, y todos son mayores que 0.'
+instructions:
+  - 'El for toma un número por vez, y el código ya alarga la lista, guarda el número y se acuerda del piso más hondo.'
+  - 'Reemplazá la línea de todo!(…) por la bajada completa: un while que siga mientras el lugar exista y no esté vacío.'
+  - 'En cada vuelta pasan dos cosas: lugar baja a la izquierda o a la derecha, y piso suma uno.'
+tests:
+  - id: t1
+    label: 'Llegan mezclados'
+    expression: 'pisos(&[4, 6, 2, 7, 5, 3, 1]) == 3'
+    why: 'El 4 queda arriba, el 6 y el 2 en el piso 2, y los otros cuatro, en el 3.'
+    failure: 'Dibujá el árbol a medida que llegan los números. Cada vez que uno baja, piso tiene que sumar uno. Cuando llega el primero, la lista no tiene ningún lugar: antes de mirar uno, preguntá si existe. Y si existe y está vacío, ahí se frena.'
+  - id: t2
+    label: 'Llegan de menor a mayor'
+    expression: 'pisos(&[1, 2, 3, 4, 5, 6, 7]) == 7'
+    why: 'Cada uno es mayor que todos los anteriores: siempre a la derecha, siempre un piso más abajo.'
+    failure: 'El 2 va a la derecha del 1, y el 3, a la derecha del 2. ¿Cada número baja hasta encontrar un lugar vacío?'
+  - id: t3
+    label: 'Llegan de mayor a menor'
+    expression: 'pisos(&[40, 30, 20, 10]) == 4'
+    why: 'Es lo mismo hacia el otro lado: siempre a la izquierda.'
+    failure: 'El 30 es menor que el 40, así que va a la izquierda. Revisá que los dos caminos del if sumen un piso.'
+hints:
+  - 'Copiá la idea de «¿Dónde va?». ¿Qué preguntas del while hacen falta ahora, si no hay repetidos?'
+  - 'Adentro del while va el if con else de siempre, y después, afuera del if, la cuenta del piso.'
+  - 'Va while lugar < arbol.len() && arbol[lugar] != 0 { if llegadas[i] < arbol[lugar] { lugar = 2 * lugar + 1; } else { lugar = 2 * lugar + 2; } piso = piso + 1; }'
+review:
+  success: 'Los mismos siete números: 3 pisos en el mejor de los casos, y 7 si llegan en orden. Ordenados, el árbol es una fila disfrazada, y buscar vuelve a ser preguntar uno por uno.'
+  pitfall: 'Un árbol de búsqueda no es rápido por ser un árbol: es rápido si tiene pocos pisos. Y que los datos lleguen ordenados no es raro. Pasa con las fechas y con los números de factura.'
+transfer: '¿En qué orden tendrían que llegar los números del 1 al 15 para entrar en 4 pisos? Y otra: con siete números en orden, la lista ocupa 127 lugares, casi todos vacíos. ¿Cuántos ocuparía con ocho?'
+prediction:
+  question: 'Llegan el 10, el 20 y el 30, en ese orden. ¿Dónde queda el 30?'
+  options:
+    - 'A la derecha del 10, al lado del 20'
+    - 'A la derecha del 20'
+    - 'Arriba de todo'
+  answer: 1
+  explanation: 'Baja a la derecha del 10, encuentra al 20, y como es mayor, baja a su derecha.'
+sources:
+  - title: 'Biblioteca de Rust · BTreeMap'
+    url: https://doc.rust-lang.org/std/collections/struct.BTreeMap.html

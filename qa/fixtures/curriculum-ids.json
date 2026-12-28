@@ -1455,6 +1455,46 @@
     "go-182": {
       "language": "go",
       "title": "El pasaje más barato, siempre arriba"
+    },
+    "rust-183": {
+      "language": "rust",
+      "title": "Más alto, más bajo"
+    },
+    "rust-184": {
+      "language": "rust",
+      "title": "La lista de la puerta"
+    },
+    "rust-185": {
+      "language": "rust",
+      "title": "¿Dónde va?"
+    },
+    "rust-186": {
+      "language": "rust",
+      "title": "Uno más en el árbol"
+    },
+    "rust-187": {
+      "language": "rust",
+      "title": "Un árbol con forma de fila"
+    },
+    "go-183": {
+      "language": "go",
+      "title": "La palabra en el diccionario"
+    },
+    "go-184": {
+      "language": "go",
+      "title": "La casa de la cuadra"
+    },
+    "go-185": {
+      "language": "go",
+      "title": "Los carteles de la biblioteca"
+    },
+    "go-186": {
+      "language": "go",
+      "title": "La agenda que se ordena sola"
+    },
+    "go-187": {
+      "language": "go",
+      "title": "Cuando todo llega en orden"
     }
   },
   "worlds": {

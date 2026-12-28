@@ -1,0 +1,43 @@
+title: 'La agenda que se ordena sola'
+intro: 'Un árbol de búsqueda sirve para cualquier cosa que se pueda ordenar, no sólo para números. Vas a anotar contactos en una agenda por orden alfabético. En una lista ordenada habría que correr a todos los que siguen para hacer espacio. En el árbol no se mueve nadie: el nombre baja hasta un lugar vacío, y se queda ahí.'
+why: 'En Go, los textos también se comparan con <: "ana" < "beto" da true, porque la a viene antes que la b. Usá siempre minúsculas, sin tildes ni ñ: esas letras no quedan en el orden del abecedario. El lugar vacío es un texto sin letras, "". Y si el lugar que le toca al nombre todavía no existe, hay que alargar la lista con lugares vacíos hasta que exista.'
+objective: 'Entregá la agenda después de anotar el nombre. Los que ya estaban no se mueven.'
+instructions:
+  - 'El primer for baja como en «Los carteles de la biblioteca»: cuando termina, lugar es donde va el nombre.'
+  - 'El código inicial entrega la agenda como estaba. Donde está el comentario, agregá un for que ponga lugares vacíos al final hasta que ese lugar exista.'
+  - 'Después de la llave que cierra ese for, guardá el nombre en su lugar.'
+tests:
+  - id: t1
+    label: 'El primer contacto'
+    expression: 'fmt.Sprintf("%q", Anotar([]string{}, "luz")) == `["luz"]`'
+    why: 'La agenda estaba vacía: luz queda arriba de todo.'
+    failure: 'En una lista vacía, el lugar 0 no existe hasta que agregás algo. ¿Cuántos lugares hacen falta?'
+  - id: t2
+    label: 'Faltan lugares'
+    expression: 'fmt.Sprintf("%q", Anotar([]string{"luz", "eva", "raul"}, "pia")) == `["luz" "eva" "raul" "" "" "pia"]`'
+    why: 'pia va después de luz y antes de raul: es el lugar 5. El 3 y el 4 quedan vacíos. En la prueba, %q muestra cada nombre entre comillas, para que esos lugares se vean.'
+    failure: 'La lista tenía 3 lugares y ahora necesita 6. Contá cuántas veces hay que agregar un lugar vacío, y después dónde se guarda pia.'
+  - id: t3
+    label: 'Ya había un hueco'
+    expression: 'fmt.Sprintf("%q", Anotar([]string{"luz", "eva", "raul", "", "", "pia"}, "ana")) == `["luz" "eva" "raul" "ana" "" "pia"]`'
+    why: 'ana va antes de luz y antes de eva: es el lugar 3, que existe y está vacío.'
+    failure: 'El lugar 3 ya existe: no hay que alargar la lista, y ana no va al final.'
+hints:
+  - '¿Cuánto tiene que medir la lista para que exista el lugar 5?'
+  - 'El for sigue mientras la lista sea demasiado corta. Con el largo igual a lugar, todavía falta uno.'
+  - 'Va for len(agenda) <= lugar { agenda = append(agenda, "") }, con cada parte en su línea, y después agenda[lugar] = nombre'
+review:
+  success: 'Anotaste sin mover a nadie, y la agenda sigue cumpliendo la regla. La lista no queda en orden alfabético: el orden está en el árbol. Si el nombre ya estaba, tampoco pasa nada: la bajada termina en ese mismo lugar, y se escribe lo que ya había.'
+  pitfall: 'append agrega siempre al final de la lista, y el final de la lista casi nunca es el lugar que le toca al nombre. Por eso son dos pasos.'
+transfer: '¿Qué pasa si anotás "Ana", con mayúscula, en la agenda que ya tiene a "ana"? Probalo con un caso extra. Para la computadora, todas las mayúsculas van antes que las minúsculas.'
+prediction:
+  question: '¿Cuánto da "eva" < "ema"?'
+  options:
+    - 'true'
+    - 'false'
+    - 'No compila'
+  answer: 1
+  explanation: 'La primera letra es la misma, así que decide la segunda: la v viene después de la m.'
+sources:
+  - title: 'Especificación de Go · Comparaciones'
+    url: https://go.dev/ref/spec#Comparison_operators

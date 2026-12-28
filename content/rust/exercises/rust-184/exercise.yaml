@@ -1,0 +1,44 @@
+title: 'La lista de la puerta'
+kind: reparar
+intro: 'En la puerta de una fiesta hay una lista con los números de las entradas vendidas, de menor a mayor. Quien controla no la lee entera: mira la del medio y descarta una mitad, como en «Más alto, más bajo». Esta función quiere hacer lo mismo. Compila, y a veces deja afuera a alguien que pagó.'
+why: 'desde es el primer lugar que falta mirar. hasta es el primer lugar que ya quedó afuera: no se mira. Por eso el while sigue mientras desde sea menor que hasta. Si los dos valen lo mismo, no queda ningún lugar. Ojo: en «Más alto, más bajo», el número de hasta todavía podía ser. Acá ya quedó afuera.'
+objective: 'Repará la función para que entregue true si ese número está en la lista, y false si no está. La lista viene ordenada, y puede estar vacía.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la búsqueda del 40 en la primera prueba. Anotá desde, hasta y medio en cada vuelta. ¿Qué lugares quedan por mirar en cada una?'
+  - 'Cambiá una sola línea. La condición del while está bien: si la cambiás, puede no terminar nunca.'
+tests:
+  - id: t1
+    label: 'La última de la lista'
+    expression: 'vendida(&[3, 8, 15, 22, 40], 40) == true'
+    why: 'El 40 está en el lugar 4, el último.'
+    failure: '¿En qué lugar está el 40? ¿Estuvo alguna vez entre los que quedaban por mirar?'
+  - id: t2
+    label: 'Una que no se vendió'
+    expression: 'vendida(&[3, 8, 15, 22, 40], 10) == false'
+    why: 'El 10 iría entre el 8 y el 15, y no está.'
+    failure: 'Sólo se entrega true si en algún lugar había exactamente ese número.'
+  - id: t3
+    label: 'Todavía no se vendió ninguna'
+    expression: 'vendida(&[], 7) == false'
+    why: 'En una lista vacía no hay nada que mirar.'
+    failure: 'Con la lista vacía, ¿qué cuenta hace la función antes de llegar al while?'
+hints:
+  - '¿Cuánto vale hasta antes de empezar? ¿Ese lugar se mira o no se mira?'
+  - 'Al empezar no hay ningún lugar descartado. El primero que queda afuera es el que le sigue al último.'
+  - 'La línea queda let mut hasta = entradas.len();'
+review:
+  success: 'Encontraste uno de los errores más comunes de la búsqueda binaria: marcar un rango con el final afuera, y empezar como si estuviera adentro. Con 5 entradas parece un detalle. Con un millón, se mirarían unas 20 en lugar de todas, y alguien que pagó se quedaría afuera igual.'
+  pitfall: 'Que encuentre cuatro de las cinco no quiere decir que ande. En una búsqueda, probá con cada número de la lista, con uno que no esté, y también con la lista vacía.'
+transfer: '¿Qué pasa si la lista no está ordenada? Armá una con las mismas entradas mezcladas y buscá una que sí esté. ¿La encuentra siempre?'
+prediction:
+  question: 'desde vale 3 y hasta vale 5. ¿Qué lugares quedan por mirar?'
+  options:
+    - 'Sólo el 4'
+    - 'El 3 y el 4'
+    - 'El 3, el 4 y el 5'
+  answer: 1
+  explanation: 'desde entra en la búsqueda, y hasta es el primero que queda afuera.'
+sources:
+  - title: 'Biblioteca de Rust · binary_search'
+    url: https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search

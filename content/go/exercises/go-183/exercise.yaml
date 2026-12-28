@@ -1,0 +1,43 @@
+title: 'La palabra en el diccionario'
+intro: 'Tenés un diccionario de papel de 200 páginas y buscás una palabra. Nadie empieza por la página 1: lo abrís por la mitad, mirás si te pasaste o te quedaste corto, y te olvidás de la otra mitad.'
+why: 'Lo abrís en la 100 y tu palabra va después. Con una sola mirada descartaste cien páginas: quedan de la 101 a la 200. Ahora abrís por la mitad de esas, y otra vez se va la mitad. Con desde y hasta anotás entre qué páginas puede estar.'
+objective: 'Tu palabra está en una página. Entregá en qué apertura la encontrás, abriendo siempre por la mitad. Si está en la primera página que abrís, es la apertura 1.'
+instructions:
+  - 'abro es la página que mirás en cada apertura. El for termina cuando es la tuya. También se corta a las 200 aperturas: así, si algo sale mal, el programa no queda dando vueltas para siempre.'
+  - 'El código inicial abre siempre la misma página. Donde está el comentario, achicá el rango: si te quedaste corto, cambiá desde, y si te pasaste, cambiá hasta.'
+  - 'La página que acabás de mirar ya no puede ser. Dejala afuera del rango.'
+tests:
+  - id: t1
+    label: 'La página del medio'
+    expression: 'Aperturas(100) == 1'
+    why: 'La mitad entre 1 y 200, sin decimales, es 100: la encontrás de entrada.'
+    failure: 'Para la página 100 no hace falta ninguna vuelta. El for ya viene bien: revisá que sólo hayas agregado lo tuyo donde estaba el comentario.'
+  - id: t2
+    label: 'La última página'
+    expression: 'Aperturas(200) == 8'
+    why: 'Abrís la 100, la 150, la 175, la 188, la 194, la 197, la 199 y la 200.'
+    failure: 'Si abriste antes de tu página, tenés que ir más adelante. ¿Cuál de los dos números del rango tiene que cambiar? ¿Y la que acabás de mirar queda afuera?'
+  - id: t3
+    label: 'Una del medio'
+    expression: 'Aperturas(137) == 4'
+    why: 'Abrís la 100, la 150, la 125 y la 137: te quedás corto, te pasás y te volvés a quedar corto.'
+    failure: 'El lado puede cambiar en cada apertura. Anotá en un papel desde, hasta y abro en cada vuelta. ¿La página que ya miraste sigue adentro del rango?'
+hints:
+  - 'Hacelo a mano con la página 200. Después de abrir en la 100, ¿desde qué página y hasta qué página puede estar?'
+  - 'Es un if con else: en un camino cambia desde, y en el otro, hasta.'
+  - 'Va if abro < pagina { desde = abro + 1 } else { hasta = abro - 1 }, con cada parte en su línea.'
+review:
+  success: 'Nunca hacen falta más de 8 aperturas para 200 páginas. Con 400 alcanzaría con 9: el doble de páginas cuesta una sola apertura más. A esta forma de buscar se la llama búsqueda binaria.'
+  pitfall: 'Descartar la mitad sólo se puede porque las palabras están en orden. En un diccionario desordenado, abrir por la mitad no te diría nada.'
+transfer: '¿Cuántas aperturas harían falta, como mucho, en una enciclopedia de 3200 páginas? Pensalo duplicando desde 200, y después cambiá hasta y comprobalo.'
+prediction:
+  question: 'Abrís en la 100 y tu palabra va antes. ¿Cuántas páginas quedan posibles?'
+  options:
+    - '99'
+    - '100'
+    - '101'
+  answer: 0
+  explanation: 'Quedan de la 1 a la 99: la 100 ya la miraste.'
+sources:
+  - title: 'Paquete sort de Go · Search'
+    url: https://pkg.go.dev/sort#Search

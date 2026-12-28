@@ -1,0 +1,44 @@
+title: 'La casa de la cuadra'
+kind: reparar
+intro: 'En una cuadra, los números de las casas van de menor a mayor. Quien reparte la correspondencia no camina la cuadra entera: mira la casa del medio y descarta una mitad, como con el diccionario. Esta función quiere hacer lo mismo. Compila, y algunas cartas vuelven sin entregar.'
+why: 'desde es el primer lugar que falta mirar. hasta es el primer lugar que ya quedó afuera: no se mira. Por eso el for sigue mientras desde sea menor que hasta. Si los dos valen lo mismo, no queda ninguna casa. Ojo: en «La palabra en el diccionario», la página de hasta todavía podía ser. Acá ya quedó afuera.'
+objective: 'Repará la función para que entregue en qué lugar de la lista está la casa, contando desde 0. Si no está, tiene que entregar -1.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la búsqueda de la casa 20 en la primera prueba. Anotá desde, hasta y medio en cada vuelta. ¿En qué vuelta queda afuera el lugar de la casa 20? ¿Alguien lo miró?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Una de la primera mitad'
+    expression: 'Lugar([]int{10, 20, 30, 40, 50}, 20) == 1'
+    why: 'La casa 20 está en el lugar 1.'
+    failure: 'Primero se mira el lugar 2, que tiene la casa 30. Después de eso, ¿qué lugares tendrían que seguir en juego?'
+  - id: t2
+    label: 'Una de la segunda mitad'
+    expression: 'Lugar([]int{10, 20, 30, 40, 50}, 40) == 3'
+    why: 'La casa 40 está en el lugar 3.'
+    failure: 'Se mira la casa 30, y después la 50. ¿Qué lugar queda entre las dos?'
+  - id: t3
+    label: 'Una casa que no existe'
+    expression: 'Lugar([]int{10, 20, 30, 40, 50}, 60) == -1'
+    why: 'La cuadra termina en la casa 50.'
+    failure: 'Si se descartaron todos los lugares y la casa no apareció, se entrega -1. Y ningún lugar que se mire puede caer afuera de la lista.'
+hints:
+  - 'Cuando te pasás, el lugar medio ya no sirve. ¿Y el que está justo antes de medio, lo miraste?'
+  - 'hasta es el primer lugar que queda afuera. Si medio es el que descartás, ¿cuánto tiene que valer hasta?'
+  - 'La línea queda hasta = medio'
+review:
+  success: 'Encontraste uno de los errores más comunes de la búsqueda binaria. Las dos formas de marcar un rango existen, con el final adentro o con el final afuera. Lo que no se puede es mezclarlas.'
+  pitfall: 'Que encuentre la del medio y la primera no quiere decir que ande. En una búsqueda, probá con cada casa de la lista, y también con una que no esté.'
+transfer: '¿Qué pasa si la lista no está ordenada? Armá una con las mismas casas mezcladas y buscá una que sí esté. ¿La encuentra siempre?'
+prediction:
+  question: 'desde vale 3 y hasta vale 5. ¿Qué lugares quedan por mirar?'
+  options:
+    - 'Sólo el 4'
+    - 'El 3 y el 4'
+    - 'El 3, el 4 y el 5'
+  answer: 1
+  explanation: 'desde entra en la búsqueda, y hasta es el primero que queda afuera.'
+sources:
+  - title: 'Paquete slices de Go · BinarySearch'
+    url: https://pkg.go.dev/slices#BinarySearch
