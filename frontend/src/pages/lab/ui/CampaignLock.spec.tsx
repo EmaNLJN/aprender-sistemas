@@ -21,7 +21,7 @@ describe('CampaignLock', () => {
       'Verificá las pruebas de «Repará el contador inmutable» (rust-02).',
       'Verificá las pruebas de «Elegí una ruta con if» (rust-06).',
     ]);
-    expect(screen.getByRole('link', { name: 'Ver mi mapa →' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Ver mi mapa' })).toHaveAttribute(
       'href',
       '?mundo=rust-world-1#campana',
     );
@@ -38,6 +38,6 @@ describe('CampaignLock', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: 'Ver mi mapa →' })).toHaveAttribute('href', '#campana');
+    expect(screen.getByRole('link', { name: 'Ver mi mapa' })).toHaveAttribute('href', '#campana');
   });
 });

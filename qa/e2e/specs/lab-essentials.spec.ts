@@ -27,7 +27,7 @@ test.describe('Essentials in the lab', () => {
     await expect(lab.levelButton('Esenciales')).toHaveAttribute('aria-pressed', 'true');
     await expect(lab.filterStatus()).toHaveText(`${count} desafíos visibles.`);
     await expect(lab.exerciseNodes()).toHaveCount(count);
-    await expect(page.locator('.topic-index').first()).toHaveText('01');
+    await expect(page.locator('.lab-map-topic-number').first()).toHaveText('01');
     await expect(lab.exerciseNodes().first()).toHaveText('01');
     await expect(lab.exerciseNodes().last()).toHaveText(String(count).padStart(2, '0'));
   });

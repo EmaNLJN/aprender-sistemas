@@ -1,1 +1,345 @@
-/* The map of the laboratory. */
+.lab-map-today strong {
+  font-weight: var(--font-weight-800);
+}
+.lab-map-kicker {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
+}
+.lab-map-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+}
+.lab-map-metrics strong {
+  color: var(--color-ink);
+  font-weight: var(--font-weight-800);
+}
+.lab-map-warning {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border-radius: var(--radius-field);
+  background: var(--paint-sun-top);
+}
+.lab-map-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-map-levels button {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+}
+.lab-map-levels button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+.lab-map-levels strong {
+  font-weight: var(--font-weight-600);
+}
+.lab-map-levels small {
+  margin-left: 8px;
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-500);
+}
+.lab-map-note {
+  max-width: 68ch;
+  margin: 14px 0 0;
+  font-size: var(--text-label);
+}
+.lab-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px 24px;
+  margin-top: 34px;
+}
+.lab-map-toolbar h2 {
+  flex: 1 1 220px;
+}
+.lab-map-controls {
+  display: flex;
+  flex: 1 1 640px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lab-map-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.lab-map-controls [aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+.lab-map-status {
+  margin: 18px 0 4px;
+  font-size: var(--text-label);
+}
+.lab-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+}
+.lab-map-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lab-map-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-green);
+}
+.lab-map-dot.is-due {
+  background: var(--color-accent);
+}
+.lab-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(316px, 100%), 1fr));
+  align-items: start;
+  gap: 20px 10px;
+  margin: 20px -8px 0;
+}
+/* The padding leaves room for the focus outlines, which content-visibility would clip. */
+.lab-map-card {
+  min-width: 0;
+  padding: 8px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 540px;
+}
+.lab-map-frame {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-card);
+}
+.lab-map-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 14px;
+}
+.lab-map-card-head h3 {
+  margin: 0;
+  font-size: var(--text-heading-3);
+  font-weight: var(--font-weight-700);
+  letter-spacing: -0.01em;
+}
+.lab-map-progress {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-600);
+}
+.lab-map-progress.is-started {
+  color: var(--color-accent-dark);
+}
+.lab-map-topic {
+  margin: 2px 0 12px;
+  font-size: var(--text-label);
+}
+.lab-map-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lab-map-node {
+  position: relative;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
+}
+.lab-map-node:hover {
+  background: var(--color-accent-soft);
+}
+.lab-map-node.is-complete {
+  background: var(--color-green);
+  color: var(--color-white);
+}
+.lab-map-node.is-current {
+  box-shadow: 0 0 0 3px var(--color-ink);
+}
+.lab-map-node.is-due::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.lab-map-titles {
+  margin: 10px 0 0;
+  font-size: var(--text-label);
+}
+.lab-map-surprise {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-height: 260px;
+  margin: 8px;
+  padding: 30px;
+  border-radius: var(--radius-card);
+  background: var(--paint-lilac-top);
+}
+.lab-map-surprise strong {
+  font-size: 26px;
+  font-weight: var(--font-weight-800);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.lab-map-surprise p {
+  margin: 0 0 8px;
+}
+.lab-map-empty {
+  grid-column: 1 / -1;
+  padding: 40px 20px;
+  text-align: center;
+}
+.lab-map-campaign {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: var(--spacing-section);
+  padding: 24px 30px;
+  border-radius: var(--radius-card);
+  background: var(--paint-sun-top);
+}
+.lab-map-campaign p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+.lab-map-campaign strong {
+  color: var(--color-ink);
+}
+.lab-map-loop {
+  margin-top: var(--spacing-section);
+}
+.lab-map-loop-lead {
+  max-width: 60ch;
+  font-size: var(--text-lead);
+}
+.lab-map-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 20px 32px;
+}
+.lab-map-steps p {
+  margin: 4px 0 0;
+}
+.lab-map-section {
+  margin-top: var(--spacing-section);
+}
+.lab-map-section > p {
+  max-width: 68ch;
+}
+.lab-map-section > h2 {
+  margin-bottom: 14px;
+}
+.lab-map-sources,
+.lab-map-missions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  align-items: start;
+  gap: 24px 26px;
+  margin-top: 26px;
+}
+.lab-map-sources h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-heading-3);
+}
+.lab-map-sources a,
+.lab-map-mission a,
+.lab-map-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.lab-map-sources p {
+  margin: 0;
+}
+.lab-map-missions {
+  gap: 12px;
+}
+.lab-map-mission {
+  padding: 18px 22px;
+  border-radius: var(--radius-field);
+  background: var(--color-sage);
+}
+.lab-map-mission summary {
+  min-height: 44px;
+  margin-left: 20px;
+  cursor: pointer;
+}
+.lab-map-mission summary strong {
+  display: block;
+  font-size: var(--text-heading-3);
+}
+.lab-map-mission summary small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+}
+.lab-map-mission p {
+  margin: 12px 0 0;
+}
+.lab-map-notes {
+  margin-top: 24px;
+}
+.lab-map-notes > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: var(--font-weight-700);
+  cursor: pointer;
+}
+.lab-map-notes p {
+  max-width: 68ch;
+}
+.lab-map-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.lab-map-lock {
+  max-width: 760px;
+}
+.lab-map-lock h1 {
+  font-size: var(--text-heading-1);
+  text-wrap: balance;
+}
+.lab-map-lock ul {
+  margin: 24px 0;
+  padding: 20px 20px 20px 40px;
+  border-radius: var(--radius-card);
+  background: var(--paint-lilac-top);
+}

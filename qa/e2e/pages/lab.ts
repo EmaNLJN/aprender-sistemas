@@ -92,20 +92,12 @@ export class LabPage {
     return this.page.getByRole('button', { name: /^← Volver al/ });
   }
 
-  mapEyebrow(): Locator {
-    return this.page.locator('.lab-intro .eyebrow');
-  }
-
-  mapStamp(): Locator {
-    return this.page.getByLabel(/^\d+ desafíos en (Rust|Go)$/);
-  }
-
   mapMetrics(): Locator {
-    return this.page.locator('.lab-metrics');
+    return this.page.locator('.lab-map-metrics');
   }
 
   todayChallenge(): Locator {
-    return this.page.locator('.lab-continue');
+    return this.page.locator('.lab-map-today');
   }
 
   levelButton(label: string): Locator {
@@ -123,7 +115,7 @@ export class LabPage {
   }
 
   surpriseButton(): Locator {
-    return this.page.getByRole('button', { name: 'Sorprendeme ↗' });
+    return this.page.getByRole('button', { name: 'Sorprendeme' });
   }
 
   searchBox(): Locator {
@@ -139,7 +131,7 @@ export class LabPage {
   }
 
   exerciseNodes(): Locator {
-    return this.page.locator('.challenge-node');
+    return this.page.locator('.lab-map-node');
   }
 
   emptyMapHeading(): Locator {
@@ -154,7 +146,7 @@ export class LabPage {
   }
 
   storageWarning(): Locator {
-    return this.page.locator('.lab-storage-warning');
+    return this.page.locator('.lab-map-warning');
   }
 
   predictionOption(text: string): Locator {
