@@ -1,0 +1,43 @@
+title: Tres precios para el cine
+intro: 'Con if y else hay dos caminos. Cuando hacen falta más, se encadenan: else if agrega otra condición en el medio, y el else del final se queda con todo lo demás.'
+why: 'Go prueba las condiciones en orden y toma el primer camino que da true. Si llegó a un else if, ya sabe que la condición de arriba dio false: no hace falta volver a preguntarla.'
+objective: Los menores de 12 pagan 500; desde los 65 se paga 400, y el resto paga 800. Entregá el precio de la entrada.
+instructions:
+  - El código inicial resuelve dos de los tres precios. ¿Cuál falta?
+  - Agregá un else if entre los dos caminos, con su condición y su return.
+  - Antes de ejecutar, seguí con el dedo el camino de alguien de 65 años.
+tests:
+  - id: t1
+    label: Los chicos
+    expression: Entrada(8) == 500 && Entrada(11) == 500
+    why: La prueba usa && para pedir los dos casos a la vez.
+    failure: 'Hasta los 11 se paga 500: dejá ese camino primero.'
+  - id: t2
+    label: El resto
+    expression: Entrada(12) == 800 && Entrada(64) == 800
+    why: 12 y 64 son los dos bordes del precio común.
+    failure: 'De 12 a 64 se paga 800: revisá los límites de tus condiciones.'
+  - id: t3
+    label: Desde los 65
+    expression: Entrada(65) == 400 && Entrada(90) == 400
+    why: 65 ya está incluido.
+    failure: Desde los 65, incluidos, se paga 400.
+hints:
+  - Falta el precio de los más grandes. ¿Qué edad los separa del resto?
+  - 'El camino nuevo va en el medio, después de la llave que cierra el if: else if, una condición y sus llaves.'
+  - La condición es edad >= 65, y adentro va return 400.
+review:
+  success: Repartiste todas las edades en tres precios, sin dejar ninguna afuera.
+  pitfall: En Go, else va en el mismo renglón que la llave que cierra el camino anterior. Si lo bajás al siguiente, no compila.
+transfer: Los miércoles todos pagan 400. ¿Qué dato nuevo necesita la función, y en qué lugar iría esa condición?
+prediction:
+  question: Con if n < 5 { return 1 } else if n < 8 { return 2 } else { return 3 }, ¿qué entrega si n vale 6?
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 6 no es menor que 5, así que se prueba la segunda condición. 6 es menor que 8, y se toma ese camino.
+sources:
+  - title: A Tour of Go · if y else
+    url: https://go.dev/tour/flowcontrol/7

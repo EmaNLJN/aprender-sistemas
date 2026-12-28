@@ -1,0 +1,43 @@
+title: ¿Me alcanza la plata?
+intro: 'Hasta acá las funciones entregaban números y textos. Hay otro tipo, bool, que tiene sólo dos valores: true, verdadero, y false, falso. Es la respuesta a una pregunta de sí o no.'
+why: 'Las preguntas se escriben comparando: < es «menor que» y >, «mayor que». Con un = al lado, <= y >= incluyen también el caso en que son iguales. El == de las pruebas es otra comparación: por eso cada una se aprueba o no. Y != pregunta si son distintos.'
+objective: Recibí cuánta plata hay y cuánto cuesta algo. Entregá true si alcanza para comprarlo y false si no.
+instructions:
+  - 'Leé la firma: entran dos números y sale un bool.'
+  - Reemplazá la línea de todo!(…) por una comparación entre los dos datos, sin punto y coma.
+  - Pensá qué pasa cuando la plata es justo lo que cuesta. ¿Alcanza?
+tests:
+  - id: t1
+    label: Sobra plata
+    expression: alcanza(90, 60) == true
+    why: Con 90 se puede pagar algo de 60.
+    failure: Cuando hay más plata que precio, la comparación tiene que dar true.
+  - id: t2
+    label: Lo justo
+    expression: alcanza(75, 75) == true
+    why: Si es exactamente lo que cuesta, alcanza.
+    failure: 'Cuando los dos valen lo mismo también alcanza: revisá si tu comparación incluye ese caso.'
+  - id: t3
+    label: Falta plata
+    expression: alcanza(20, 60) == false
+    why: Con 20 no se paga algo de 60.
+    failure: Entregá el resultado de comparar los dos datos, no una respuesta fija.
+hints:
+  - ¿Cuándo dirías que la plata alcanza? Tu respuesta ya es una comparación.
+  - La plata tiene que ser mayor que el precio, o igual.
+  - Escribí plata >= precio, sin punto y coma.
+review:
+  success: Escribiste una pregunta y entregaste la respuesta como un bool. Con eso, un programa puede decidir.
+  pitfall: 'El = va a la derecha del signo: <= compila y =< no.'
+transfer: 'Escribí la pregunta contraria: una función que diga si falta plata. ¿Qué responde cuando es justo lo que cuesta?'
+prediction:
+  question: ¿Qué da 5 < 5?
+  options:
+    - 'true'
+    - 'false'
+    - '5'
+  answer: 1
+  explanation: < pregunta si el primero es menor, y 5 no es menor que 5. Para incluir ese caso está <=.
+sources:
+  - title: The Rust Book · El tipo bool
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html#the-boolean-type

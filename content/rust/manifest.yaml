@@ -414,3 +414,15 @@ essentials:
       - rust-145
       - rust-146
       - rust-147
+  - topicId: rust-essentials-decisions
+    topic: Decidir
+    minutes: 6
+    sources:
+      - title: The Rust Book · Control de flujo
+        url: https://doc.rust-lang.org/book/ch03-05-control-flow.html
+    exercises:
+      - rust-148
+      - rust-149
+      - rust-150
+      - rust-151
+      - rust-152

@@ -1,0 +1,44 @@
+title: La multa de la biblioteca
+kind: reparar
+intro: 'if elige según una condición: si da true, el programa entra en sus llaves. Esta función cobra 50 pesos cuando un libro vuelve tarde, y no compila.'
+why: 'En Rust, un if también entrega un valor: la última línea del camino que se tomó. El otro camino se escribe con else y vale cuando la condición da false. Si la firma promete un i32, tiene que haber uno en cada camino.'
+objective: 'Repará la función: 50 pesos de multa si hubo al menos un día de demora, y 0 si el libro volvió a tiempo.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada y leé la primera línea del error: `if` may be missing an `else` clause, a este if le puede faltar un else.'
+  - Leé la firma y seguí con el dedo a quien devolvió el libro a tiempo. ¿Qué recibe?
+  - 'Agregá el camino que falta, con la misma forma que el otro: unas llaves con un valor adentro.'
+tests:
+  - id: t1
+    label: Tres días tarde
+    expression: multa(3) == 50
+    why: 'La multa es fija: no depende de cuántos días pasaron.'
+    failure: Dejá los 50 en el camino de quien se demoró.
+  - id: t2
+    label: A tiempo
+    expression: multa(0) == 0
+    why: Sin demora no hay multa.
+    failure: 'Quien devuelve a tiempo no paga nada: revisá qué entrega el camino nuevo.'
+  - id: t3
+    label: Un solo día
+    expression: multa(1) == 50
+    why: Con un día de demora ya corresponde la multa.
+    failure: 'La condición estaba bien: más de 0 días.'
+hints:
+  - ¿Cuánto paga quien devuelve el libro a tiempo? El programa todavía no lo dice.
+  - El camino nuevo empieza con else, justo después de la llave que cierra el if.
+  - Después de esa llave, agregá else { 0 }.
+review:
+  success: 'Completaste una decisión: ahora hay una respuesta por cada camino.'
+  pitfall: El valor de cada camino va sin punto y coma. Si lo lleva, ese camino no entrega nada y la función no compila.
+transfer: Ahora la multa es de 50 por cada día de demora. ¿Qué cambia? ¿Sigue haciendo falta el if?
+prediction:
+  question: ¿Qué entrega if 3 > 5 { 10 } else { 20 }?
+  options:
+    - '10'
+    - '20'
+    - Primero 10 y después 20
+  answer: 1
+  explanation: 3 > 5 da false, así que se toma el camino del else. El otro ni se ejecuta.
+sources:
+  - title: The Rust Book · Expresiones if
+    url: https://doc.rust-lang.org/book/ch03-05-control-flow.html#if-expressions

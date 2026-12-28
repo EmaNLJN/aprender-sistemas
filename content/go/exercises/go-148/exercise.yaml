@@ -1,0 +1,43 @@
+title: ¿Todavía es de madrugada?
+intro: 'Hay preguntas que se contestan con sí o no: ¿está lloviendo?, ¿ya empezó? Para esas respuestas, Go tiene el tipo bool, con dos valores: true, verdadero, y false, falso.'
+why: 'Una comparación entrega un bool. < pregunta «¿es menor?» y >, «¿es mayor?»; <= y >= incluyen también el caso en que son iguales. El == de las pruebas es otra comparación: por eso cada una se aprueba o no. Y != pregunta si son distintos.'
+objective: La madrugada termina a las 6. Recibí la hora, de 0 a 23, y entregá true si todavía es de madrugada.
+instructions:
+  - 'Leé la firma: entra un int y sale un bool.'
+  - Cambiá false por una comparación que use hora.
+  - «Termina a las 6», ¿incluye las 6 en punto? Mirá la segunda prueba.
+tests:
+  - id: t1
+    label: Las tres
+    expression: DeMadrugada(3) == true
+    why: 3 es menor que 6.
+    failure: 'A las 3 es de madrugada: la comparación tiene que dar true.'
+  - id: t2
+    label: Las seis en punto
+    expression: DeMadrugada(6) == false
+    why: '6 no es menor que 6: ya terminó.'
+    failure: A las 6 ya terminó. La respuesta tiene que salir de comparar hora, sin incluir al 6.
+  - id: t3
+    label: Las cinco
+    expression: DeMadrugada(5) == true
+    why: 5 es la última hora de la madrugada.
+    failure: 'Hasta las 5 es de madrugada: el límite es 6.'
+hints:
+  - ¿Qué hora separa la madrugada del resto del día?
+  - Compará hora con ese número, preguntando si es menor.
+  - La línea completa es return hora < 6.
+review:
+  success: Escribiste una pregunta, y la función entrega la respuesta.
+  pitfall: '"true", con comillas, es un texto. El bool se escribe true, sin nada alrededor.'
+transfer: La noche empieza a las 19. Escribí una función que pregunte si ya es de noche. ¿Qué responde a las 19 en punto?
+prediction:
+  question: Si n vale 8, ¿qué da n <= 8?
+  options:
+    - 'true'
+    - 'false'
+    - '8'
+  answer: 0
+  explanation: <= pregunta si es menor o igual, y 8 es igual a 8. Con <, habría dado false.
+sources:
+  - title: Especificación de Go · Comparaciones
+    url: https://go.dev/ref/spec#Comparison_operators
