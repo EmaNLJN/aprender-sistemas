@@ -1,4 +1,5 @@
 import { Factory } from 'fishery';
+import { adminUserBodyFactory, type AdminUserBody } from './admin.factory';
 
 export interface OutcomeBody {
   passed: number;
@@ -322,3 +323,126 @@ export function statsBody<T>(data: T, period: Partial<PeriodBody> = {}): StatsBo
 export function runsBody(runs: RunBody[], nextCursor: string | null = null): RunsBody {
   return { data: runs, meta: { nextCursor, retentionDays: 14 } };
 }
+
+export interface StudentRowBody {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  lastActivityAt: string | null;
+  solved: SplitBody;
+  attempts: { lastWeek: number; lastMonth: number };
+  lastAttemptAt: string | null;
+}
+
+export interface BreakdownBody {
+  attempts: OutcomeBody;
+  operations: OperationBody;
+  importedAttempts: number;
+}
+
+export interface ExerciseRowBody {
+  exerciseId: string;
+  state: string;
+  solvedAt: string | null;
+  serverSolvedAt: string | null;
+  attemptCount: number;
+  lastAttemptAt: string | null;
+  lastOutcome: string | null;
+  assisted: boolean;
+  solutionSeen: boolean;
+  hintsRevealed: number | null;
+  predictionAnswered: boolean;
+  predictionCorrect: boolean;
+  confidence: string | null;
+  reviewDueAt: string | null;
+}
+
+export interface StudentDetailBody {
+  account: AdminUserBody;
+  progress: { epoch: number; resetAt: string | null; lastActivityAt: string | null };
+  imports: { importedAt: string; source: string; epoch: number }[];
+  solvedByCatalog: { catalog: string; language: string; server: number; imported: number }[];
+  attempts: { inPeriod: BreakdownBody; total: BreakdownBody };
+  activity: { start: string; attempts: number }[];
+  quota: {
+    active: number;
+    lastMinute: number;
+    lastDay: number;
+    sandboxMs: number;
+    limits: { active: number; perMinute: number; perDay: number; sandboxMinutes: number };
+  };
+  exercises: ExerciseRowBody[];
+  campaign: {
+    checkpoints: { worldId: string; answered: boolean; passed: boolean; passedAt: string | null }[];
+    sealedExercises: number;
+  };
+  workshops: {
+    workshopId: string;
+    language: string;
+    codeSealed: boolean;
+    predictionAnswered: boolean;
+    predictionCorrect: boolean;
+    stepsMarked: number;
+    objectivesObserved: number;
+  }[];
+  route: { steps: number; milestones: number; favorites: number; quizAnswered: number };
+}
+
+function breakdown(): BreakdownBody {
+  return {
+    attempts: { ...NO_OUTCOMES },
+    operations: { infraError: 0, canceled: 0 },
+    importedAttempts: 0,
+  };
+}
+
+export const studentRowFactory = Factory.define<StudentRowBody>(({ sequence }) => ({
+  id: 200 + sequence,
+  name: `Alumno ${sequence}`,
+  email: `alumno${sequence}@x.com`,
+  role: 'student',
+  status: 'active',
+  lastActivityAt: null,
+  solved: { server: 0, imported: 0 },
+  attempts: { lastWeek: 0, lastMonth: 0 },
+  lastAttemptAt: null,
+}));
+
+export const exerciseRowFactory = Factory.define<ExerciseRowBody>(() => ({
+  exerciseId: 'rust-01',
+  state: 'started',
+  solvedAt: null,
+  serverSolvedAt: null,
+  attemptCount: 0,
+  lastAttemptAt: null,
+  lastOutcome: null,
+  assisted: false,
+  solutionSeen: false,
+  hintsRevealed: null,
+  predictionAnswered: false,
+  predictionCorrect: false,
+  confidence: null,
+  reviewDueAt: null,
+}));
+
+export const studentDetailFactory = Factory.define<StudentDetailBody>(() => ({
+  account: adminUserBodyFactory.build({ id: 12, name: 'Ana Pérez', email: 'ana@x.com' }),
+  progress: { epoch: 1, resetAt: null, lastActivityAt: null },
+  imports: [],
+  solvedByCatalog: [],
+  attempts: { inPeriod: breakdown(), total: breakdown() },
+  activity: [],
+  quota: {
+    active: 0,
+    lastMinute: 0,
+    lastDay: 0,
+    sandboxMs: 0,
+    limits: { active: 1, perMinute: 10, perDay: 300, sandboxMinutes: 30 },
+  },
+  exercises: [],
+  campaign: { checkpoints: [], sealedExercises: 0 },
+  workshops: [],
+  route: { steps: 0, milestones: 0, favorites: 0, quizAnswered: 0 },
+}));
