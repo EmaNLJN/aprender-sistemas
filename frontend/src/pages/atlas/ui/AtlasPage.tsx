@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Miniature } from '../../../shared/ui/miniature';
+import { PageHero } from '../../../shared/ui/page-hero';
 import type { AtlasConcept, AtlasLanguage } from '../model/types';
 import {
   clearFilters,
@@ -13,6 +15,7 @@ import { filterConcepts } from '../model/filter-concepts';
 import AtlasFilters from './AtlasFilters';
 import ConceptDetail from './ConceptDetail';
 import ConceptIndex from './ConceptIndex';
+import { roomsScene } from './rooms-scene';
 
 interface AtlasPageProps {
   entries: AtlasConcept[];
@@ -61,78 +64,73 @@ const AtlasPage = ({ entries, initialSession, language, onSessionChange }: Atlas
 
   return (
     <section className="atlas-shell" aria-labelledby="atlas-title">
-      <header className="atlas-heading">
-        <div>
-          <p className="eyebrow">
-            <span className="eyebrow-line" />
-            ATLAS DEL LENGUAJE · {languageName.toUpperCase()}
-          </p>
-          <h1 id="atlas-title">
-            Entender el <em>porqué.</em>
-          </h1>
-          <p>
-            Un mapa para conectar las ideas. Explorá un concepto, leé su razonamiento y poné a
-            prueba tu intuición antes de llevarlo al código.
-          </p>
-        </div>
-        <div className="atlas-stamp" aria-label={`${entries.length} conceptos de ${languageName}`}>
-          <span className="atlas-stamp-symbol" aria-hidden="true">
-            {language === 'rust' ? '&' : '*'}
-          </span>
-          <strong>{entries.length} conceptos</strong>
-          <span>DE LA SINTAXIS AL DISEÑO</span>
-        </div>
-      </header>
-
-      <AtlasFilters
-        filters={session}
-        categories={categories}
-        searchInputRef={searchInputRef}
-        onQueryChange={(query) => updateSession((current) => setQuery(current, query))}
-        onCategoryChange={(category) => updateSession((current) => setCategory(current, category))}
-        onLevelChange={(level) => updateSession((current) => setLevel(current, level))}
-        onClear={resetFilters}
+      <PageHero
+        title={<span id="atlas-title">Un cuarto por idea</span>}
+        lead={`El Atlas explica el porqué de cada parte de ${languageName}. Entrá al cuarto que necesites.`}
+        picture={
+          <Miniature
+            scene={roomsScene}
+            origin={[300, 190]}
+            unit={50}
+            viewBox="0 -10 640 500"
+            label="Seis cuartos sin techo, cada uno de un color"
+          />
+        }
       />
-
-      <p id="atlas-results" className="atlas-results" role="status" aria-live="polite">
-        {filtered.length} de {entries.length} conceptos · {languageName}
-      </p>
-      <div className="atlas-layout">
-        <ConceptIndex
-          concepts={entries}
-          filtered={filtered}
-          selectedId={selectedEntry?.id}
-          language={language}
-          onSelect={chooseConcept}
-        />
-        <div id="atlas-detail" className="atlas-detail">
-          {selectedEntry ? (
-            <ConceptDetail
-              entry={selectedEntry}
-              language={language}
-              position={selectedIndex}
-              total={filtered.length}
-              session={session}
-              headingRef={headingRef}
-              onChange={updateSession}
-              onNavigate={navigate}
+      <div className="page-body">
+        <div className="atlas-layout">
+          <div className="atlas-side">
+            <AtlasFilters
+              filters={session}
+              categories={categories}
+              searchInputRef={searchInputRef}
+              onQueryChange={(query) => updateSession((current) => setQuery(current, query))}
+              onCategoryChange={(category) =>
+                updateSession((current) => setCategory(current, category))
+              }
+              onLevelChange={(level) => updateSession((current) => setLevel(current, level))}
+              onClear={resetFilters}
             />
-          ) : (
-            <section className="atlas-empty">
-              <span aria-hidden="true">∅</span>
-              <h2>No encontré esa combinación.</h2>
-              <p>Probá otra palabra o ampliá el nivel y el área para volver a explorar.</p>
-              <button type="button" className="button secondary" onClick={resetFilters}>
-                Mostrar todos los conceptos
-              </button>
-            </section>
-          )}
+
+            <p id="atlas-results" className="atlas-results" role="status" aria-live="polite">
+              {filtered.length} de {entries.length} conceptos · {languageName}
+            </p>
+            <ConceptIndex
+              concepts={entries}
+              filtered={filtered}
+              selectedId={selectedEntry?.id}
+              language={language}
+              onSelect={chooseConcept}
+            />
+          </div>
+          <div id="atlas-detail" className="atlas-detail">
+            {selectedEntry ? (
+              <ConceptDetail
+                entry={selectedEntry}
+                language={language}
+                position={selectedIndex}
+                total={filtered.length}
+                session={session}
+                headingRef={headingRef}
+                onChange={updateSession}
+                onNavigate={navigate}
+              />
+            ) : (
+              <section className="atlas-empty">
+                <h2>No encontré esa combinación.</h2>
+                <p>Probá otra palabra o ampliá el nivel y el área para volver a explorar.</p>
+                <button type="button" className="button secondary" onClick={resetFilters}>
+                  Mostrar todos los conceptos
+                </button>
+              </section>
+            )}
+          </div>
         </div>
+        <p className="atlas-session-note">
+          Las respuestas de este atlas se mantienen durante esta visita. Al recargar la página se
+          reinician; tu progreso del laboratorio se guarda por separado.
+        </p>
       </div>
-      <p className="atlas-session-note">
-        Las respuestas de este atlas se mantienen durante esta visita. Al recargar la página se
-        reinician; tu progreso del laboratorio se guarda por separado.
-      </p>
     </section>
   );
 };

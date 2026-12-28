@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveCatalogFilter } from '../model/systems-session';
 import { initProbeEngine, workshopFactory } from '../model/systems-page.factory';
 import { workshopViews } from '../model/workshop-views';
 import SystemsCatalog from './SystemsCatalog';
+
+const PROBE_TITLES = /^(Una sonda de prueba|Un registro previo)$/;
 
 function seedCatalog() {
   initProbeEngine([
@@ -40,7 +42,44 @@ describe('SystemsCatalog', () => {
     ).toHaveAttribute('max', '2');
   });
 
-  it('writes each hero pill as a single text node', () => {
+  it('lists each workshop under the heading of its family', () => {
+    render(
+      <SystemsCatalog
+        language="rust"
+        workshops={seedCatalog()}
+        returnFocusTo={null}
+        onOpen={vi.fn()}
+      />,
+    );
+
+    const infra = screen.getByRole('region', { name: 'Datos e infraestructura' });
+    expect(within(infra).getByRole('heading', { level: 4 })).toHaveTextContent(
+      'Un registro previo',
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Gráficos, álgebra y juegos' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers from the top the first workshop that still lacks a seal', async () => {
+    const user = userEvent.setup();
+    const onOpen = vi.fn();
+    const workshops = seedCatalog();
+    render(
+      <SystemsCatalog
+        language="rust"
+        workshops={[{ ...workshops[0], completed: true }, workshops[1]]}
+        returnFocusTo={null}
+        onOpen={onOpen}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Seguir con «Un registro previo»' }));
+
+    expect(onOpen).toHaveBeenCalledWith('wal');
+  });
+
+  it('writes each summary pill as a single text node', () => {
     const { container } = render(
       <SystemsCatalog
         language="rust"
@@ -50,12 +89,12 @@ describe('SystemsCatalog', () => {
       />,
     );
 
-    const pills = container.querySelectorAll('.sys-pills span');
+    const pills = container.querySelectorAll('.sys-pills li');
     expect(pills).toHaveLength(3);
     pills.forEach((pill) => expect(pill.childNodes).toHaveLength(1));
   });
 
-  it('writes the card and progress texts as single text nodes', () => {
+  it('writes the row and progress texts as single text nodes', () => {
     const { container } = render(
       <SystemsCatalog
         language="rust"
@@ -66,7 +105,7 @@ describe('SystemsCatalog', () => {
     );
 
     const texts = container.querySelectorAll(
-      '.sys-card-top span:not(.sys-card-symbol), .sys-overview-progress strong, .sys-overview-progress span',
+      '.sys-row-meta, .sys-overview-progress strong, .sys-overview-progress span',
     );
     expect(texts).toHaveLength(4);
     texts.forEach((text) => expect(text.childNodes).toHaveLength(1));
@@ -92,7 +131,7 @@ describe('SystemsCatalog', () => {
     );
     expect(screen.getByRole('button', { name: 'Datos e infraestructura' })).toHaveFocus();
     expect(counter).toHaveTextContent('1 talleres para explorar');
-    expect(screen.getAllByRole('button', { name: 'Explorar →' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: PROBE_TITLES })).toHaveLength(1);
   });
 
   it('shows the empty state and «Ver todos los talleres» clears the filter and focuses the search box', async () => {
@@ -112,7 +151,7 @@ describe('SystemsCatalog', () => {
 
     expect(screen.getByRole('searchbox', { name: 'Buscar talleres de sistemas' })).toHaveValue('');
     expect(screen.getByRole('searchbox', { name: 'Buscar talleres de sistemas' })).toHaveFocus();
-    expect(screen.getAllByRole('button', { name: 'Explorar →' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: PROBE_TITLES })).toHaveLength(2);
   });
 
   it('keeps the family and the search across mounts', async () => {
@@ -162,12 +201,12 @@ describe('SystemsCatalog', () => {
       />,
     );
 
-    await user.click(screen.getAllByRole('button', { name: 'Explorar →' })[1]);
+    await user.click(screen.getAllByRole('button', { name: PROBE_TITLES })[1]);
 
     expect(onOpen).toHaveBeenCalledWith('wal');
   });
 
-  it('focuses «Explorar →» of the workshop it returns from', () => {
+  it('focuses the row button of the workshop it returns from', () => {
     render(
       <SystemsCatalog
         language="rust"
@@ -177,7 +216,7 @@ describe('SystemsCatalog', () => {
       />,
     );
 
-    expect(screen.getAllByRole('button', { name: 'Explorar →' })[1]).toHaveFocus();
+    expect(screen.getAllByRole('button', { name: PROBE_TITLES })[1]).toHaveFocus();
   });
 
   it('focuses the search box when the session filter hides the workshop it returns from', () => {

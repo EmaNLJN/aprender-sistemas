@@ -31,7 +31,6 @@ const AtlasFilters = ({
       <label className="atlas-search">
         <span className="atlas-field-label">Buscar una idea</span>
         <span className="atlas-search-field">
-          <span aria-hidden="true">⌕</span>
           <input
             ref={searchInputRef}
             id="atlas-search"
@@ -76,7 +75,7 @@ const AtlasFilters = ({
         ))}
       </div>
       <button type="button" className="atlas-reset" onClick={onClear}>
-        Limpiar filtros ↺
+        Limpiar filtros
       </button>
     </div>
   </>

@@ -41,7 +41,7 @@ const ShipPart = ({ workshop, language, notify, downloadKit }: ShipPartProps) =>
     <>
       <section className="sys-project-intro">
         <div>
-          <span className="eyebrow">UNA PIEZA QUE PODÉS LLEVARTE</span>
+          <p className="sys-kicker">Una pieza que podés llevarte</p>
           <h2>Del experimento al proyecto.</h2>
           <p>
             Descargá un kit con tu borrador actual, tres tests, una solución separada para consultar
@@ -53,7 +53,7 @@ const ShipPart = ({ workshop, language, notify, downloadKit }: ShipPartProps) =>
           </p>
         </div>
         <button className="button" onClick={download}>
-          Descargar kit {languageName} ↓
+          Descargar kit {languageName}
         </button>
       </section>
       <div className="sys-real-uses">
@@ -105,7 +105,7 @@ const ShipPart = ({ workshop, language, notify, downloadKit }: ShipPartProps) =>
           onChange={(event) => saveNote(event.target.value)}
         />
       </label>
-      <p id="sys-note-status" className="note-state">
+      <p id="sys-note-status" className="sys-note-status">
         {noteStatus}
       </p>
       <Checkpoint workshop={workshop} language={language} notify={notify} />

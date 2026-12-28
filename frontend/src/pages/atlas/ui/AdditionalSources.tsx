@@ -10,7 +10,7 @@ const AdditionalSources = ({ sources }: AdditionalSourcesProps) => {
 
   return (
     <div className="atlas-more-sources">
-      <span className="atlas-block-kicker">PARA ESPECIALIZARTE</span>
+      <span className="atlas-block-kicker">Para especializarte</span>
       {sources.map((source) => (
         <a
           className="atlas-source"
@@ -19,7 +19,7 @@ const AdditionalSources = ({ sources }: AdditionalSourcesProps) => {
           rel="noopener noreferrer"
           key={source.url}
         >
-          {source.title} ↗
+          {source.title}
         </a>
       ))}
     </div>

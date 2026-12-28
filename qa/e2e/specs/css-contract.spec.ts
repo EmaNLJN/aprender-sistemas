@@ -280,36 +280,30 @@ test.describe('R8 · .navigation a:last-child (campaign.css, at 650 px; lab.css,
   }
 });
 
-test.describe('R9 · .lab-empty (lab.css, used by Systems)', () => {
+test.describe('R9 · .sys-empty (systems.css)', () => {
   test('the empty state of the catalog', async ({ shell, systems, page }) => {
     await shell.goto(urls.workshop('rust'));
     await systems.search().fill('zzzz');
     await expect(systems.emptyCatalog()).toBeVisible();
 
     expect(
-      await computedStyle(page.locator('.lab-empty'), [
-        'grid-column-start',
-        'grid-column-end',
+      await computedStyle(page.locator('.sys-empty'), [
         'text-align',
         'padding',
         'border-top-style',
-        'border-top-width',
         'border-top-left-radius',
       ]),
     ).toEqual({
-      'grid-column-start': '1',
-      'grid-column-end': '-1',
       'text-align': 'center',
-      padding: '40px',
-      'border-top-style': 'dashed',
-      'border-top-width': '1px',
-      'border-top-left-radius': '5px',
+      padding: '40px 24px',
+      'border-top-style': 'none',
+      'border-top-left-radius': '26px',
     });
-    expect(await computedStyle(page.locator('.lab-empty h2'), ['font-size'])).toEqual({
-      'font-size': '23px',
+    expect(await computedStyle(page.locator('.sys-empty h2'), ['font-size'])).toEqual({
+      'font-size': '22px',
     });
-    expect(await computedStyle(page.locator('.lab-empty p'), ['font-size'])).toEqual({
-      'font-size': '12px',
+    expect(await computedStyle(page.locator('.sys-empty p'), ['font-size'])).toEqual({
+      'font-size': '17px',
     });
   });
 });

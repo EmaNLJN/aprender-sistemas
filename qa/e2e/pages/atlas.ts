@@ -8,6 +8,6 @@ export class AtlasPage {
   }
 
   labLink(): Locator {
-    return this.page.getByRole('link', { name: 'Ir al laboratorio' });
+    return this.page.getByRole('link', { name: 'Probarlo en el laboratorio' });
   }
 }

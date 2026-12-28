@@ -21,9 +21,7 @@ const ConceptQuiz = ({ concept, answer, onAnswer, onRetry }: ConceptQuizProps) =
 
   return (
     <section className="atlas-quiz" aria-labelledby="atlas-quiz-title">
-      <div className="atlas-block-kicker">
-        <span aria-hidden="true">?</span>ANTES DE SEGUIR
-      </div>
+      <div className="atlas-block-kicker">Antes de seguir</div>
       <h3 id="atlas-quiz-title">{quiz.question}</h3>
       <div className="atlas-quiz-options" role="group" aria-label="Elegí tu predicción">
         {quiz.options.map((option, index) => {
@@ -38,9 +36,6 @@ const ConceptQuiz = ({ concept, answer, onAnswer, onRetry }: ConceptQuizProps) =
               onClick={(event) => onAnswer(index, event.currentTarget)}
               key={option}
             >
-              <span className="atlas-answer-letter" aria-hidden="true">
-                {String.fromCharCode(65 + index)}
-              </span>
               <span>{option}</span>
             </button>
           );
@@ -60,7 +55,7 @@ const ConceptQuiz = ({ concept, answer, onAnswer, onRetry }: ConceptQuizProps) =
               {quiz.explanation}
             </p>
             <button type="button" className="atlas-reset" onClick={retryAndFocusFirstOption}>
-              Volver a pensar la pregunta ↺
+              Volver a pensar la pregunta
             </button>
           </>
         ) : (
