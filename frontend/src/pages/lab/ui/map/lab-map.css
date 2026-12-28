@@ -64,11 +64,11 @@
   margin-top: 34px;
 }
 .lab-map-toolbar h2 {
-  flex: 1 1 320px;
+  flex: 1 1 220px;
 }
 .lab-map-controls {
   display: flex;
-  flex: 1 1 380px;
+  flex: 1 1 640px;
   flex-wrap: wrap;
   gap: 10px;
 }
@@ -297,6 +297,7 @@
 }
 .lab-map-mission summary {
   min-height: 44px;
+  margin-left: 20px;
   cursor: pointer;
 }
 .lab-map-mission summary strong {

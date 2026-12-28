@@ -1,7 +1,7 @@
 import type { Exercise } from '../../../../entities/exercise';
 import { Miniature, type Point } from '../../../../shared/ui/miniature';
 import { PageHero } from '../../../../shared/ui/page-hero';
-import { listTowers } from './list-towers';
+import { lists } from '../scenes/structures';
 
 const ORIGIN: Point = [300, 250];
 
@@ -22,7 +22,7 @@ const MapHero = ({ today, started, onOpen }: MapHeroProps) => (
       </span>
     }
     picture={
-      <Miniature scene={listTowers} origin={ORIGIN} unit={66} viewBox="34 -70 830 850" floating />
+      <Miniature scene={lists} origin={ORIGIN} unit={66} viewBox="34 -70 830 850" floating />
     }
   >
     <button className="button" onClick={() => today && onOpen(today.id)}>
