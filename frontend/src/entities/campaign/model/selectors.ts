@@ -8,8 +8,6 @@ const RANKS = [
   'Arquitecto',
   'Maestro del taller',
 ] as const;
-const WORLD_SYMBOLS = ['⌘', '◈', '⌁', '✳'] as const;
-
 export type WorldState = 'complete' | 'available' | 'locked';
 export type MissionTypeLabel = 'Desafío final' | 'Reparación · lings' | 'Kata' | 'Entrenamiento';
 export const MISSION_FILTERS = [
@@ -35,14 +33,6 @@ const WORLD_STATE_NAMES: Record<WorldState, string> = {
 
 export function rankName(completedWorlds: number): string | undefined {
   return RANKS[completedWorlds];
-}
-
-export function rankSymbol(completedWorlds: number): string {
-  return WORLD_SYMBOLS[Math.min(completedWorlds, WORLD_SYMBOLS.length - 1)];
-}
-
-export function worldSymbol(index: number): string | undefined {
-  return WORLD_SYMBOLS[index];
 }
 
 export function worldState(world: Pick<DerivedWorld, 'completed' | 'unlocked'>): WorldState {

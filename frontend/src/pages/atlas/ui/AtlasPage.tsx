@@ -72,7 +72,7 @@ const AtlasPage = ({ entries, initialSession, language, onSessionChange }: Atlas
             scene={roomsScene}
             origin={[300, 190]}
             unit={50}
-            viewBox="0 -10 640 500"
+            viewBox="0 -10 640 590"
             label="Seis cuartos sin techo, cada uno de un color"
           />
         }

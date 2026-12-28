@@ -2,7 +2,6 @@ import {
   trackSteps,
   type GuideData,
   type GuideLanguage,
-  type GuideModule,
   type GuideResource,
   type GuideStep,
 } from '../../../entities/guide';
@@ -19,22 +18,6 @@ const LANGUAGE_NAMES: Record<GuideLanguage, string> = { rust: 'Rust', go: 'Go' }
 
 export function languageName(language: GuideLanguage): string {
   return LANGUAGE_NAMES[language];
-}
-
-export function defaultOpenModule(
-  modules: readonly GuideModule[],
-  completed: readonly string[],
-): number {
-  const firstPending = modules.findIndex((module) =>
-    module.steps.some((step) => !completed.includes(step.id)),
-  );
-  return firstPending === -1 ? modules.length - 1 : firstPending;
-}
-
-export function nextStepLabel(steps: readonly GuideStep[], next: GuideStep | undefined): string {
-  if (!next) return 'TU SIGUIENTE EXPERIMENTO';
-  const position = String(steps.indexOf(next) + 1).padStart(2, '0');
-  return `TU PRÓXIMO PASO · ${position} / ${steps.length}`;
 }
 
 export function findStep(guide: GuideData, stepId: string): GuideStep | undefined {

@@ -33,11 +33,9 @@ export {
   matchesMissionFilter,
   missionTypeLabel,
   rankName,
-  rankSymbol,
   worldMapStatus,
   worldState,
   worldStateName,
-  worldSymbol,
 } from './model/selectors';
 export type {
   CampaignCounts,

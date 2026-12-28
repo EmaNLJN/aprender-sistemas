@@ -6,11 +6,9 @@ import {
   matchesMissionFilter,
   missionTypeLabel,
   rankName,
-  rankSymbol,
   worldMapStatus,
   worldState,
   worldStateName,
-  worldSymbol,
 } from '..';
 
 function handmadeWorld(): { missionIds: string[]; challengeIds: string[] } {
@@ -29,18 +27,6 @@ describe('rankName', () => {
       'Arquitecto',
       'Maestro del taller',
     ]);
-  });
-});
-
-describe('rankSymbol', () => {
-  it('uses the symbol of each world and keeps the last one for the top rank', () => {
-    expect([0, 1, 2, 3, 4].map(rankSymbol)).toEqual(['⌘', '◈', '⌁', '✳', '✳']);
-  });
-});
-
-describe('worldSymbol', () => {
-  it('gives each of the four worlds its symbol', () => {
-    expect([0, 1, 2, 3].map(worldSymbol)).toEqual(['⌘', '◈', '⌁', '✳']);
   });
 });
 
