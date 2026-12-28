@@ -1,9 +1,9 @@
-import { levelOf, type Exercise } from '../../../../entities/exercise';
-import type { ExerciseLevelId } from '../../../../shared/config/levels';
+import { sectionOf, type Exercise, type SectionId } from '../../../../entities/exercise';
 import type { LevelFilter } from '../../model/map-selectors';
 
-const LEVELS: readonly (readonly [ExerciseLevelId, string, string])[] = [
+const LEVELS: readonly (readonly [SectionId, string, string])[] = [
   ['essentials', 'Esenciales', 'Tus primeros pasos'],
+  ['diy', 'DIY', 'Construilo vos, de cero'],
   ['beginner', 'Inicial', 'Entendé las piezas'],
   ['medium', 'Intermedio', 'Conectá las ideas'],
   ['advanced', 'Avanzado', 'Elegí con criterio'],
@@ -27,7 +27,7 @@ const LevelTabs = ({ exercises, level, onLevel }: LevelTabsProps) => (
         <button key={id} aria-pressed={level === id} onClick={() => onLevel(id)}>
           <strong>
             {title}
-            <small>{exercises.filter((exercise) => levelOf(exercise) === id).length}</small>
+            <small>{exercises.filter((exercise) => sectionOf(exercise) === id).length}</small>
           </strong>
           <span>{subtitle}</span>
         </button>

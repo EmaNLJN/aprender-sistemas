@@ -12,11 +12,19 @@ const exercises = [
     level: 'essentials',
     title: 'Uno',
   },
+  {
+    id: 'rust-158',
+    topicId: 'rust-essentials-diy-lists',
+    topic: 'DIY · Listas',
+    stage: 54,
+    level: 'essentials',
+    title: 'Tres',
+  },
   { id: 'rust-01', topicId: 'b', topic: 'Expresiones', stage: 1, title: 'Dos' },
 ] as unknown as Exercise[];
 
 describe('TopicGrid', () => {
-  it('numbers the Essentials topic 01 with its level, and keeps the stage of the others', () => {
+  it('numbers the Essentials and the DIY topics from 01, and keeps the stage of the others', () => {
     render(
       <TopicGrid
         exercises={exercises}
@@ -34,7 +42,9 @@ describe('TopicGrid', () => {
     expect(cards[0]?.querySelector('.topic-index')).toHaveTextContent('01');
     expect(cards[0]?.querySelector('.topic-level')).toHaveTextContent('Esenciales');
     expect(cards[1]?.querySelector('.topic-index')).toHaveTextContent('01');
-    expect(cards[1]?.querySelector('.topic-level')).toHaveTextContent('Inicial');
+    expect(cards[1]?.querySelector('.topic-level')).toHaveTextContent('Construilo vos');
+    expect(cards[2]?.querySelector('.topic-index')).toHaveTextContent('01');
+    expect(cards[2]?.querySelector('.topic-level')).toHaveTextContent('Inicial');
     expect(screen.getByRole('button', { name: 'Uno' })).toHaveTextContent('01');
   });
 });

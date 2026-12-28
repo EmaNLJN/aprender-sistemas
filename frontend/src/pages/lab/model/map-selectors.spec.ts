@@ -13,7 +13,17 @@ import {
 const NOW = 5000;
 
 function exercise(id: string, stage: number, title = id, level?: Exercise['level']): Exercise {
-  return { id, stage, level, title, topic: 'Tema', intro: '', why: '' } as unknown as Exercise;
+  const topicId = 'tema';
+  return {
+    id,
+    stage,
+    level,
+    title,
+    topicId,
+    topic: 'Tema',
+    intro: '',
+    why: '',
+  } as unknown as Exercise;
 }
 
 const FIRST = exercise('r-1', 1, 'Energía del reactor');
@@ -153,6 +163,36 @@ describe('exerciseNumber', () => {
       exercise('rust-137', 27),
     ];
     expect(list.map((item) => exerciseNumber(item, list))).toEqual(['01', '02', '01', '137']);
+  });
+});
+
+const DIY: Exercise = {
+  ...exercise('r-2-0', 54, 'Tu lugar en la fila', 'essentials'),
+  topicId: 'rust-essentials-diy-lists',
+};
+const WITH_DIY = [ESSENTIAL, ESSENTIAL_NEXT, DIY, ...EXERCISES];
+
+describe('DIY, a section of its own', () => {
+  const visible = (level: MapFilters['level']) =>
+    WITH_DIY.filter((item) => matchesMapFilters(item, {}, { ...NO_FILTERS, level }, NOW)).map(
+      (item) => item.id,
+    );
+
+  it('shows its exercises in DIY, and no longer in Essentials', () => {
+    expect(visible('diy')).toEqual(['r-2-0']);
+    expect(visible('essentials')).toEqual(['r-0', 'r-00']);
+  });
+
+  it('numbers its topics and its exercises from one', () => {
+    expect(topicNumber(DIY, WITH_DIY)).toBe(1);
+    expect(exerciseNumber(DIY, WITH_DIY)).toBe('01');
+    expect(exerciseNumber(ESSENTIAL_NEXT, WITH_DIY)).toBe('02');
+  });
+
+  it('comes after Essentials for whoever starts, and is left out for whoever is beyond', () => {
+    const essentialsSolved = { 'r-0': { solvedAt: 10 }, 'r-00': { solvedAt: 10 } };
+    expect(todayChallenge(WITH_DIY, essentialsSolved, NO_FILTERS, NOW)?.id).toBe('r-2-0');
+    expect(todayChallenge(WITH_DIY, RECORDS, NO_FILTERS, NOW)?.id).toBe('r-4');
   });
 });
 

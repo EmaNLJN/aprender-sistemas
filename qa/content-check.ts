@@ -206,6 +206,11 @@ for (const language of ['rust', 'go'] as const) {
       `${ex.id}: Essentials stages follow the last one`,
     );
     assert.equal(ex.level, 'essentials', `${ex.id}: the level is fixed by the section`);
+    assert.equal(
+      ex.topic.startsWith('DIY · '),
+      ex.topicId.includes('-essentials-diy-'),
+      `${ex.id}: the DIY tab takes its topics by their topicId`,
+    );
     checkExercise(ex);
   }
   console.log(`${language}: ${essentials.length} Essentials exercises PASS.`);

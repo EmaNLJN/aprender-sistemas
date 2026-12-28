@@ -16,6 +16,8 @@ export {
   normalizeCustomTest,
   practicePointsOf,
 } from './model/selectors';
+export { SECTION_LABELS, sectionOf } from './model/section';
+export type { SectionId } from './model/section';
 export {
   CONFIDENCE_DAYS,
   DAY_MS,

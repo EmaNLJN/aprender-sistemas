@@ -1,5 +1,10 @@
-import { isDueForReview, isSolved, levelOf, type Exercise } from '../../../../entities/exercise';
-import { EXERCISE_LEVEL_LABELS } from '../../../../shared/config/levels';
+import {
+  SECTION_LABELS,
+  isDueForReview,
+  isSolved,
+  sectionOf,
+  type Exercise,
+} from '../../../../entities/exercise';
 import { exerciseNumber, topicNumber, type LabRecords } from '../../model/map-selectors';
 
 interface TopicGridProps {
@@ -66,7 +71,7 @@ const TopicGrid = ({
     const solvedTotal = total.filter((exercise) => isSolved(records[exercise.id])).length;
     return (
       <article className="topic-card" key={topic}>
-        <span className="topic-level">{EXERCISE_LEVEL_LABELS[levelOf(first)]}</span>
+        <span className="topic-level">{SECTION_LABELS[sectionOf(first)]}</span>
         <div className="topic-head">
           <span className="topic-index">
             {String(topicNumber(first, exercises)).padStart(2, '0')}
