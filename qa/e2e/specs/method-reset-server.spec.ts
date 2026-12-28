@@ -535,11 +535,11 @@ for (const item of BEFORE_THE_RESET) {
   });
 }
 
-for (const [view, eyebrow] of [
-  ['recorrido', 'Tu taller de'],
-  ['laboratorio', 'Laboratorio ·'],
+for (const [view, inLanguage] of [
+  ['recorrido', (language: string) => `${language} · `],
+  ['laboratorio', (language: string) => `desafíos en ${language}`],
 ] as const) {
-  test(`going Back to #${view} with the reset sent deletes on the 200 and leaves the view in the language of the sidebar`, async ({
+  test(`going Back to #${view} with the reset sent deletes on the 200 and leaves the view in the language of the footer`, async ({
     shell,
     method,
     storage,
@@ -549,7 +549,7 @@ for (const [view, eyebrow] of [
     const release = holdRoute(api, RESET, RESET_REPLY);
     const main = page.locator('#main');
     await shell.goto(urls.view(view));
-    await expect(main).toContainText(new RegExp(`${eyebrow} Go`, 'i'));
+    await expect(main).toContainText(inLanguage('Go'));
     await shell.openFromMenu('metodo');
     await confirmAndGoBack(method, api, RESET);
     release();
@@ -557,7 +557,7 @@ for (const [view, eyebrow] of [
     await expectProgressDeleted(storage);
     await expect(page.locator('#progress-language')).toHaveText('Tu recorrido de Rust');
     await expect(shell.body).toHaveAttribute('data-language', 'rust');
-    await expect(main).toContainText(new RegExp(`${eyebrow} Rust`, 'i'));
+    await expect(main).toContainText(inLanguage('Rust'));
     await expect(main).toBeFocused();
   });
 }
