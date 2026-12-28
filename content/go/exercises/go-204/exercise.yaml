@@ -1,0 +1,43 @@
+title: 'Compartir el principio'
+intro: '«pan», «papa» y «pato» suman 11 letras. Pero las tres empiezan con «pa». Si se escriben en un árbol, donde cada paso es una letra, el principio que comparten se escribe una sola vez.'
+why: 'Ese árbol se llama trie. El nombre viene de retrieval, que en inglés quiere decir recuperar. Con las palabras en orden alfabético, las que empiezan igual quedan una al lado de la otra. Entonces cada palabra sólo agrega al árbol las letras que no comparte con la anterior.'
+objective: 'Te dan una lista de palabras en orden alfabético, sin repetidas. Entregá cuántas letras tiene el árbol que las guarda a todas.'
+instructions:
+  - 'Arriba de tu función está EnComun, la de «Empiezan igual», ya hecha. No la cambies.'
+  - 'letras empieza con todas las de la primera palabra, porque todavía no hay con quién compartir.'
+  - 'El código inicial suma todas las letras de las demás, como si nadie compartiera nada. Cambiá esa línea: a cada palabra se la compara con la anterior, palabras[i-1].'
+tests:
+  - id: t1
+    label: 'Tres que comparten'
+    expression: 'LetrasDelArbol([]string{"pan", "papa", "pato"}) == 7'
+    why: '«pan» pone 3 letras. «papa» comparte «pa», y agrega 2. «pato» también comparte «pa», y agrega otras 2.'
+    failure: 'Dibujá el árbol empezando por la p, y contá las letras. ¿Cuántas agrega cada palabra nueva?'
+  - id: t2
+    label: 'Una sola'
+    expression: 'LetrasDelArbol([]string{"pan"}) == 3'
+    why: 'No hay con quién compartir.'
+    failure: 'Con una sola palabra, el for no da ninguna vuelta.'
+  - id: t3
+    label: 'Nada en común, y cada vez más'
+    expression: 'LetrasDelArbol([]string{"pan", "sal"}) == 6 && LetrasDelArbol([]string{"pan", "papa", "papel"}) == 7'
+    why: '«pan» y «sal» no comparten nada: 3 y 3. En el otro árbol, «papel» comparte «pap» con «papa», y agrega sólo la e y la l.'
+    failure: 'De cada palabra se suman las letras que no estaban. ¿Cuántas de «papel» ya las había puesto «papa»?'
+hints:
+  - '¿Cuántas letras tiene la palabra, y cuántas de esas ya estaban?'
+  - 'A letras se le suma el largo de la palabra, menos lo que comparte con la anterior.'
+  - 'La línea queda letras = letras + len(palabras[i]) - EnComun(palabras[i-1], palabras[i])'
+review:
+  success: 'De 11 letras quedaron 7. Con tres palabras es poco. Con un diccionario entero, donde cientos de palabras empiezan igual, es mucho. Y si cada letra anota cuáles cuelgan de ella, buscar una palabra cuesta tantos pasos como letras tiene, sin importar cuántas palabras haya.'
+  pitfall: 'Comparar sólo con la anterior alcanza porque están en orden alfabético. Con las palabras mezcladas, la que comparte más podría estar en cualquier lado.'
+transfer: '¿Y si no estuvieran en orden? Contá a mano con «pan», «sal» y «papa», en ese orden. ¿Qué cuenta de más la función?'
+prediction:
+  question: 'Después de «pan» llega «pana». ¿Cuántas letras agrega al árbol?'
+  options:
+    - '1'
+    - '3'
+    - '4'
+  answer: 0
+  explanation: 'Comparte «pan» entero, y agrega la última a.'
+sources:
+  - title: 'A Tour of Go · Funciones'
+    url: https://go.dev/tour/basics/4

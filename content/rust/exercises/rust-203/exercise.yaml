@@ -1,0 +1,43 @@
+title: '¿Cuánto tienen en común?'
+intro: 'Escribís «so» en el teléfono y te ofrece «sol», «sopa» y «solo». ¿Cómo las encuentra tan rápido entre miles de palabras? La pista está en que todas empiezan igual. Antes de armar nada, hay que saber medir eso.'
+why: 'Una palabra es una lista de letras. En Rust, una letra sola va entre comillas simples, ''s'', y su tipo es char. La palabra te llega separada en letras, [''s'', ''o'', ''l''], porque a un texto como "sol" Rust no te deja pedirle la letra de un lugar. Dos letras se comparan con ==.'
+objective: 'Entregá cuántas letras tienen en común dos palabras al principio. Se deja de contar en la primera que es distinta.'
+instructions:
+  - 'i empieza en 0, y al final vale la cantidad de letras iguales.'
+  - 'Reemplazá la línea de todo!(…) por un while que avance mientras las dos letras del lugar i sean iguales. La comparación va en la condición, no en un if adentro: si i no cambia, no termina nunca.'
+  - 'Las palabras pueden tener distinto largo. Antes de mirar una letra, preguntá si ese lugar existe en las dos.'
+tests:
+  - id: t1
+    label: 'Dos letras iguales'
+    expression: "en_comun(&['s', 'o', 'l'], &['s', 'o', 'p', 'a']) == 2"
+    why: 'Las dos primeras son iguales, y la tercera, no: una tiene la l, y la otra, la p.'
+    failure: 'Escribí una palabra debajo de la otra. ¿En qué lugar aparece la primera diferencia?'
+  - id: t2
+    label: 'Una adentro de la otra'
+    expression: "en_comun(&['s', 'o', 'l'], &['s', 'o', 'l', 'e', 's']) == 3 && en_comun(&['s', 'o', 'l', 'e', 's'], &['s', 'o', 'l']) == 3"
+    why: 'Se termina la más corta, y todas sus letras coinciden.'
+    failure: 'Una de las dos se termina antes. ¿Preguntás por el largo de las dos antes de mirar la letra, con < y no con <=?'
+  - id: t3
+    label: 'Lo que viene después no cuenta'
+    expression: "en_comun(&['c', 'a', 's', 'a'], &['m', 'a', 's', 'a']) == 0 && en_comun(&['s', 'a', 'l'], &['s', 'o', 'l']) == 1"
+    why: 'En «casa» y «masa», la primera letra ya es distinta. En «sal» y «sol», la segunda. Lo que sigue no cuenta.'
+    failure: 'Terminan igual, pero acá sólo importa el principio. ¿Te detenés en la primera diferencia, esté donde esté?'
+hints:
+  - 'Compará «sol» y «sopa» con el dedo, letra por letra. ¿Qué tres cosas preguntás antes de avanzar?'
+  - 'Las tres preguntas van unidas con &&, y los largos se preguntan primero.'
+  - 'Va while i < una.len() && i < otra.len() && una[i] == otra[i] { i = i + 1; }'
+review:
+  success: 'Cuanto más tienen en común dos palabras, más se puede ahorrar: no hace falta escribir dos veces el mismo principio. En el ejercicio que sigue vas a medir cuánto.'
+  pitfall: 'El orden de las preguntas importa. Si se mira la letra antes de saber si existe, el programa se corta cuando una palabra se termina.'
+transfer: '¿Y si quisieras saber cuántas letras tienen en común al final, como «casa» y «masa»? ¿Desde dónde habría que empezar?'
+prediction:
+  question: '¿Cuántas letras tienen en común al principio «pato» y «pasto»?'
+  options:
+    - '1'
+    - '2'
+    - '4'
+  answer: 1
+  explanation: 'La p y la a. En el tercer lugar, una tiene la t, y la otra, la s.'
+sources:
+  - title: 'The Rust Book · Las letras'
+    url: https://doc.rust-lang.org/book/ch03-02-data-types.html

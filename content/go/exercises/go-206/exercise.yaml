@@ -1,0 +1,43 @@
+title: '¿Cuántos puede ofrecer?'
+intro: 'Ahora sí: alguien escribió «pa», y el buscador quiere saber cuántos productos puede ofrecerle. Son todos los que cuelgan de esa a. No importa si están una letra más abajo o diez.'
+why: 'Otra vez padre y fin, con otro árbol: el de «pan», «papa» y «pato». Los lugares 1 a 7 son p, a, n, p, a, t, o. Una letra cuelga de «pa» si su padre es esa a, y también si su padre ya colgaba de ella. Como cada letra está en la lista después que su padre, alcanza con recorrerla una vez.'
+objective: 'desde es el lugar de la última letra que se escribió. Entregá cuántas palabras empiezan así, contando la que se escribió si también está guardada.'
+instructions:
+  - 'adentro[i] dice si la letra del lugar i es la última que se escribió o cuelga de ella. Al empezar, sólo el lugar desde está en true.'
+  - 'El código inicial cuenta todas las palabras que vienen después en la lista, cuelguen o no. Agregá antes un if: si el padre de i está adentro, i también.'
+  - 'Y cambiá el que ya está: se cuenta sólo si i está adentro y ahí termina una palabra.'
+tests:
+  - id: t1
+    label: 'Escribió «pap»'
+    expression: 'CuantosQuedan([]int{0, 0, 1, 2, 2, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}, 4) == 1'
+    why: 'Sólo «papa». Esa p está en el lugar 4.'
+    failure: '«pato» viene después en la lista, y no cuelga de esa p. ¿Tu if pregunta si está adentro?'
+  - id: t2
+    label: 'Escribió «pa», o nada'
+    expression: 'CuantosQuedan([]int{0, 0, 1, 2, 2, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}, 2) == 3 && CuantosQuedan([]int{0, 0, 1, 2, 2, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}, 0) == 3'
+    why: 'Las tres palabras empiezan con «pa». Y antes de escribir, desde es 0: valen todas.'
+    failure: 'La última letra de «pato» no cuelga directo de la a: cuelga de la t. ¿Tu primer if la alcanza? Y con desde en 0, ¿marcás la que cuelga del 0?'
+  - id: t3
+    label: 'La que se escribió también vale'
+    expression: 'CuantosQuedan([]int{0, 0, 1, 2, 2, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}, 3) == 1 && CuantosQuedan([]int{0, 0, 1, 2, 3, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}, 3) == 2'
+    why: '«pan» no tiene nada debajo, y está guardada. En el segundo árbol, con «pan», «panal» y «pato», escribió «pan»: valen «pan» y «panal».'
+    failure: 'La última letra escrita también puede ser el final de una palabra. ¿La estás contando? Y «papa» y «pato» vienen después en la lista, pero no cuelgan de la n de «pan».'
+hints:
+  - 'Marcá en el dibujo todo lo que cuelga de la a. ¿Cómo supiste que la última letra de «pato» va?'
+  - 'Son dos if, uno después del otro. El segundo usa lo que marcó el primero.'
+  - 'Va if adentro[padre[i]] { adentro[i] = true } y después if adentro[i] && fin[i] { cuantos = cuantos + 1 }, con cada parte en su línea.'
+review:
+  success: 'Eso es autocompletar. Un trie de verdad anota en cada letra cuáles cuelgan de ella, así va directo y no mira las demás. Por eso el buscador contesta antes de que termines de escribir.'
+  pitfall: 'Los dos if van en ese orden. Si primero se cuenta y después se marca, cada letra se cuenta antes de saber si está adentro.'
+transfer: 'El buscador no te ofrece todos, sino los que más se venden. ¿Qué más tendría que guardar el árbol para elegirlos?'
+prediction:
+  question: 'En el árbol de «pan», «papa» y «pato», alguien escribió «pat». ¿Cuántos productos le puede ofrecer?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 0
+  explanation: 'Sólo «pato» empieza con «pat».'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Trie'
+    url: https://xlinux.nist.gov/dads/HTML/trie.html

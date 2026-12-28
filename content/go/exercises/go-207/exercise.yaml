@@ -1,0 +1,43 @@
+title: 'Caminos sin desvíos'
+intro: 'En el árbol de «pan», «papa» y «pato», después de la t viene una sola letra más. Ahí no hay nada que elegir. ¿Para qué gastar dos lugares? Se pueden juntar en uno solo que diga «to».'
+why: 'Un lugar tiene que quedar si ahí se elige entre dos caminos o más, o si ahí termina una palabra. Los demás se juntan con el que sigue. A ese árbol, más bajo y con menos lugares, se lo llama radix tree. Hay una versión famosa que se llama Patricia, y es de 1968.'
+objective: 'Entregá cuántos lugares quedan después de juntar, sin contar el 0.'
+instructions:
+  - 'hijos[i] ya dice cuántas letras cuelgan directo del lugar i, sin contar las que vienen más abajo. La cuenta la hace el primer for.'
+  - 'El código inicial deja sólo los lugares donde termina una palabra. Cambiá esa condición.'
+  - 'Un lugar queda si termina una palabra o si tiene más de un hijo. Con una de las dos alcanza.'
+tests:
+  - id: t1
+    label: 'Tres palabras'
+    expression: 'Quedan([]int{0, 0, 1, 2, 2, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}) == 4'
+    why: 'Eran 7. Se juntan la p con la primera a, la p del medio de «papa» con su a, y la t de «pato» con la letra que sigue.'
+    failure: 'La primera a queda porque ahí se elige. Las otras tres, la última de cada palabra, porque ahí terminan.'
+  - id: t2
+    label: 'Una palabra adentro de otra'
+    expression: 'Quedan([]int{0, 0, 1, 2, 3, 4, 2, 6}, []bool{false, false, false, true, false, true, false, true}) == 4 && Quedan([]int{0, 0, 1, 2, 3, 4, 3, 6}, []bool{false, false, false, true, false, true, false, true}) == 3'
+    why: 'En «pan», «panal» y «pato» quedan cuatro letras: a, n, l y la última de «pato». En «pan», «panal» y «panes», tres: n, l y s.'
+    failure: 'Si se juntara la n de pan con lo que sigue, ¿cómo se sabría que «pan» está guardada? Y en «pan», «panal» y «panes», la n cumple las dos razones: ¿la contás una sola vez?'
+  - id: t3
+    label: 'Una sola, y dos que no comparten nada'
+    expression: 'Quedan([]int{0, 0, 1, 2}, []bool{false, false, false, true}) == 1 && Quedan([]int{0, 0, 1, 2, 0, 4, 5}, []bool{false, false, false, true, false, false, true}) == 2'
+    why: '«pan» entera entra en un solo lugar. «pan» y «sal», en dos.'
+    failure: 'En «pan» no hay nada que elegir hasta el final. Y el lugar 0 no se cuenta, aunque de ahí salgan dos palabras.'
+hints:
+  - 'Tachá en el dibujo las letras que no dan a elegir ni terminan una palabra. ¿Cuántas quedan?'
+  - 'Falta la otra razón para quedarse, unida con ||.'
+  - 'La línea queda if fin[i] || hijos[i] > 1 {'
+review:
+  success: 'De 7 lugares quedaron 4, y con palabras largas la diferencia es enorme. Linux usa un árbol de esta familia para decidir por dónde mandar cada paquete de internet, y Ethereum, para guardar sus cuentas.'
+  pitfall: 'Tener un solo hijo no alcanza para juntarse: si ahí termina una palabra, ese lugar tiene que quedar. Es el mismo cuidado de «El buscador que se apura».'
+transfer: 'Guardaste mil direcciones, y todas empiezan con «https://». ¿Cuántos lugares ocupa ese principio en un trie común? ¿Y después de juntar?'
+prediction:
+  question: 'La t de «pato» tiene un solo hijo y no termina ninguna palabra. ¿Qué pasa con ella?'
+  options:
+    - 'Queda'
+    - 'Se junta con la que sigue'
+    - 'Se borra, y «pato» se pierde'
+  answer: 1
+  explanation: 'No se pierde nada: el lugar pasa a decir «to».'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol Patricia'
+    url: https://xlinux.nist.gov/dads/HTML/patriciatree.html

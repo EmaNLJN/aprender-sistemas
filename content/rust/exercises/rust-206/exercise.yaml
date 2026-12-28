@@ -1,0 +1,43 @@
+title: 'El teclado que adivina'
+intro: 'Ahora sí: escribiste «so», y el teclado quiere saber cuántas palabras puede ofrecerte. Son todas las que cuelgan de esa letra o. No importa si están una letra más abajo o diez.'
+why: 'Otra vez padre y fin, con otro árbol: el de «sal», «sol» y «sopa». Los lugares 1 a 7 son s, a, l, o, l, p, a. Una letra cuelga de «so» si su padre es esa letra o, y también si su padre ya colgaba de ella. Como cada letra está en la lista después que su padre, alcanza con recorrerla una vez.'
+objective: 'desde es el lugar de la última letra que escribiste. Entregá cuántas palabras empiezan así, contando la que escribiste si también está guardada.'
+instructions:
+  - 'adentro[i] dice si la letra del lugar i es la última que escribiste o cuelga de ella. Al empezar, sólo el lugar desde está en true.'
+  - 'Reemplazá la línea de todo!(…) por dos if. El primero: si el padre de i está adentro, i también.'
+  - 'El segundo: si i está adentro y ahí termina una palabra, es una más.'
+tests:
+  - id: t1
+    label: 'Escribiste «so»'
+    expression: 'completan(&[0, 0, 1, 2, 1, 4, 4, 6], &[false, false, false, true, false, true, false, true], 4) == 2'
+    why: 'Son «sol» y «sopa». La letra o está en el lugar 4.'
+    failure: 'La a de «sopa» no cuelga directo de la letra o: cuelga de la p. ¿Tu primer if la alcanza?'
+  - id: t2
+    label: 'Sólo la s, o nada'
+    expression: 'completan(&[0, 0, 1, 2, 1, 4, 4, 6], &[false, false, false, true, false, true, false, true], 1) == 3 && completan(&[0, 0, 1, 2, 1, 4, 4, 6], &[false, false, false, true, false, true, false, true], 0) == 3'
+    why: 'Las tres palabras empiezan con s. Y antes de escribir, desde es 0: valen todas.'
+    failure: 'De la s cuelgan las otras seis letras. ¿Se marcaron todas como adentro? Y con desde en 0, ¿marcás la que cuelga del 0?'
+  - id: t3
+    label: 'La que escribiste también vale'
+    expression: 'completan(&[0, 0, 1, 2, 1, 4, 4, 6], &[false, false, false, true, false, true, false, true], 3) == 1 && completan(&[0, 0, 1, 2, 3, 4, 2, 6], &[false, false, false, true, false, true, false, true], 3) == 2'
+    why: '«sal» no tiene nada debajo, y está guardada. En el segundo árbol, con «pan», «panal» y «pato», escribiste «pan»: valen «pan» y «panal».'
+    failure: 'La última letra escrita también puede ser el final de una palabra. ¿La estás contando? Y «sol» y «sopa» vienen después en la lista, pero no cuelgan de la l de «sal».'
+hints:
+  - 'Marcá en el dibujo todo lo que cuelga de la letra o. ¿Cómo supiste que la a de «sopa» va?'
+  - 'Son dos if, uno después del otro. El segundo usa lo que marcó el primero.'
+  - 'Va if adentro[padre[i]] { adentro[i] = true; } y después if adentro[i] && fin[i] { cuantas = cuantas + 1; }'
+review:
+  success: 'Eso es autocompletar. Un trie de verdad anota en cada letra cuáles cuelgan de ella, así va directo y no mira las demás. Por eso el teclado contesta antes de que termines de escribir.'
+  pitfall: 'Los dos if van en ese orden. Si primero se cuenta y después se marca, cada letra se cuenta antes de saber si está adentro.'
+transfer: 'El teclado no te ofrece todas, sino las que más usás. ¿Qué más tendría que guardar el árbol para elegirlas?'
+prediction:
+  question: 'En el árbol de «sal», «sol» y «sopa», escribiste «sa». ¿Cuántas palabras te puede ofrecer?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 0
+  explanation: 'Sólo «sal» empieza con «sa».'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Trie'
+    url: https://xlinux.nist.gov/dads/HTML/trie.html

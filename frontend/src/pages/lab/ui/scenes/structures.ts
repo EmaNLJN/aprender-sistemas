@@ -226,3 +226,28 @@ export const bTree: Scene = (stage) => {
   stage.flag([3.25, 1.3, 4.02], 1.2, FLAG_GOLD);
   stage.person([1.9, 3.5, 0], 0.9, PURPLE);
 };
+
+// «sol» and «sopa» share their beginning: the path forks after it, and a dome marks each word.
+export const trie: Scene = (stage) => {
+  const letter = (x: number, y: number, text: string, paint: Paint) => {
+    stage.box([x, y, 0], [1.35, 1.35, 1.25], paint);
+    stage.box([x - 0.06, y - 0.06, 1.25], [1.47, 1.47, 0.12], paint);
+    stage.sign('left', [x + 0.68, y + 1.35, 0.35], text, 0.85);
+  };
+  const path = (x: number, y: number, width: number, depth: number) =>
+    stage.box([x, y, 0], [width, depth, 0.22], PAINT.sun);
+  stage.island([-0.7, -0.7], [9.3, 6.7], PAINT.cream, 2.4);
+  letter(0, 1.6, 'S', PAINT.lilac);
+  path(1.35, 2.05, 0.85, 0.5);
+  path(4.1, 0.45, 0.6, 0.5);
+  letter(4.7, 0, 'L', PAINT.mint);
+  stage.dome([5.38, 0.68, 1.37], 0.42, PAINT.brick);
+  path(3.6, 0.45, 0.5, 4.3);
+  letter(2.2, 1.6, 'O', PAINT.lilac);
+  path(4.1, 4.25, 0.6, 0.5);
+  letter(4.7, 3.9, 'P', PAINT.sky);
+  path(6.05, 4.35, 0.65, 0.5);
+  letter(6.7, 3.9, 'A', PAINT.sky);
+  stage.dome([7.38, 4.58, 1.37], 0.42, PAINT.brick);
+  stage.person([0.7, 2.25, 1.37], 0.8, BLUE);
+};

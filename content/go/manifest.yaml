@@ -557,3 +557,15 @@ essentials:
       - go-200
       - go-201
       - go-202
+  - topicId: go-essentials-diy-tries
+    topic: DIY · Tries
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Trie
+        url: https://xlinux.nist.gov/dads/HTML/trie.html
+    exercises:
+      - go-203
+      - go-204
+      - go-205
+      - go-206
+      - go-207
