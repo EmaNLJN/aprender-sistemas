@@ -72,8 +72,9 @@ punta a punta contra el `dist/index.html` construido (`npm run test:e2e` despué
 con el navegador que baja `npm run test:e2e:install`; no forma parte de `npm test`, porque la imagen
 web no tiene navegador).
 
-Vite empaqueta la aplicación y los estilos en un solo módulo y una sola hoja de
-`dist/assets/`, que enlaza `dist/index.html`. El HTML no lleva código en línea y no funciona con
+Vite empaqueta la aplicación en dos módulos de `dist/assets/`, el del arranque y el de la
+administración, que sólo baja un admin (ADR 0011), y los estilos en una sola hoja; `dist/index.html`
+enlaza el arranque y la hoja. El HTML no lleva código en línea y no funciona con
 `file://`: lo sirve Nginx, que pone el nonce de la política (ADR 0009). El currículo
 no sale en el build: llega de la API, y el navegador guarda la última copia en IndexedDB.
 `build/curriculum.json` sale de `content/` con `npm run curriculum`, que corre antes de

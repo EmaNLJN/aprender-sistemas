@@ -92,7 +92,7 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   definí el framework y el build objetivo, organizá componentes por funcionalidad
   y avanzá por vistas verificables. Conservá contenido, modelos, runner y progreso
   mediante contratos explícitos; adaptá los checks al build nuevo.
-- La salida es `dist/index.html`, un módulo y una hoja con huella en `dist/assets/`, y los dos avisos de licencia; el contenido llega de la API (A3). El HTML no lleva `<script>` ni `<style>` en línea: la política no los admite (`qa/csp-guard-check.ts`).
+- La salida es `dist/index.html`, dos módulos y una hoja con huella en `dist/assets/`, y los dos avisos de licencia; el contenido llega de la API (A3). El segundo módulo es la administración: `app/account/use-admin-code.ts` la pide con `import()` al abrirla, y nada más nombra `pages/admin`, salvo su hoja (ADR 0011; lo cuida la regla R7 de `qa/seams-guard-check.ts`). El HTML no lleva `<script>` ni `<style>` en línea: la política no los admite (`qa/csp-guard-check.ts`).
   Otro asset nuevo sigue el camino de los avisos: Docker, Nginx, QA y README. Un framework no exige compilar Rust/Go en el host.
 - Preferí comandos y rutas portables entre Linux y macOS. Los comentarios siguen la regla de
   «Convenciones» en `AGENTS.md`.

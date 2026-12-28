@@ -52,6 +52,15 @@ const STATELESS_ENTRIES: readonly string[] = [
 
 const APP_CONTENT_DIRECTORY = 'frontend/src/app/content';
 
+// The administration travels apart (ADR 0011): what else names it would bring it back to the start.
+const ADMIN_DIRECTORY = 'frontend/src/pages/admin';
+const ADMIN_ENTRIES: Readonly<Record<string, string>> = {
+  'frontend/src/app/account/use-admin-code.ts': ADMIN_DIRECTORY,
+  'frontend/src/app/main.tsx': `${ADMIN_DIRECTORY}/ui/admin.css`,
+};
+const TYPE_STATEMENT = /^\s*(?:import|export)\s+type\s[^;]*;/gm;
+const RELATIVE_SPECIFIER = /['"](\.[^'"\n]+)['"]/g;
+
 const IMPORT_PATTERN =
   /^\s*import\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm;
 
@@ -194,6 +203,15 @@ function appContentViolations(file: string, imports: ImportStatement[]): string[
     .map(() => `R5 ${file}: imports app/content, and only app/ may read getContent()`);
 }
 
+function administrationViolations(file: string, text: string): string[] {
+  if (!file.startsWith('frontend/src/') || file.startsWith(`${ADMIN_DIRECTORY}/`)) return [];
+  return [...text.replace(TYPE_STATEMENT, '').matchAll(RELATIVE_SPECIFIER)]
+    .map(([, specifier = '']) => path.posix.join(path.posix.dirname(file), specifier))
+    .filter((target) => target === ADMIN_DIRECTORY || target.startsWith(`${ADMIN_DIRECTORY}/`))
+    .filter((target) => target !== ADMIN_ENTRIES[file])
+    .map((target) => `R7 ${file}: reaches ${target}, and the administration is downloaded apart`);
+}
+
 export function findViolations(sources: Readonly<Record<string, string>>): string[] {
   return Object.entries(sources)
     .filter(([file]) => isProductionFile(file))
@@ -207,6 +225,7 @@ export function findViolations(sources: Readonly<Record<string, string>>): strin
         ...deepSliceImportViolations(file, imports),
         ...curriculumViolations(file, imports),
         ...appContentViolations(file, imports),
+        ...administrationViolations(file, text),
       ];
     });
 }

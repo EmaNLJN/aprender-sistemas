@@ -39,8 +39,7 @@ export default defineConfig({
     cssCodeSplit: false,
     rolldownOptions: {
       output: {
-        codeSplitting: false,
-        banner: reactLicenseBanner,
+        banner: (chunk) => (chunk.isEntry ? reactLicenseBanner : ''),
         comments: { legal: true },
       },
     },

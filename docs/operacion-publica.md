@@ -118,6 +118,8 @@ Hace una copia de la base, y recién si salió bien aplica los cambios. Si las m
 
 El sitio se corta unos 2 segundos mientras se reemplazan los servicios. Cuando cambia la configuración de la base, son unos 4 segundos más. Hacelo a una hora tranquila.
 
+Si un admin tenía el taller abierto desde antes, al entrar a la administración puede ver «No pudimos abrir la administración. Recargá la página: puede que el taller se haya actualizado.». Con «Recargar» queda al día.
+
 ## Ver cómo está
 
 ```sh
