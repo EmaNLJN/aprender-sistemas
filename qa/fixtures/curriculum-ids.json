@@ -1655,6 +1655,46 @@
     "go-207": {
       "language": "go",
       "title": "Caminos sin desvíos"
+    },
+    "rust-208": {
+      "language": "rust",
+      "title": "La huella de un archivo"
+    },
+    "rust-209": {
+      "language": "rust",
+      "title": "De a dos"
+    },
+    "rust-210": {
+      "language": "rust",
+      "title": "La raíz que no se dio cuenta"
+    },
+    "rust-211": {
+      "language": "rust",
+      "title": "Comprobar un solo pedazo"
+    },
+    "rust-212": {
+      "language": "rust",
+      "title": "¿Qué pedazo cambió?"
+    },
+    "go-208": {
+      "language": "go",
+      "title": "Un número para todo un libro"
+    },
+    "go-209": {
+      "language": "go",
+      "title": "Juntar las huellas de a dos"
+    },
+    "go-210": {
+      "language": "go",
+      "title": "Dos páginas cambiadas de lugar"
+    },
+    "go-211": {
+      "language": "go",
+      "title": "Una página sola"
+    },
+    "go-212": {
+      "language": "go",
+      "title": "¿En qué página está la diferencia?"
     }
   },
   "worlds": {

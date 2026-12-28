@@ -32,6 +32,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const MERKLE = picture(structures.merkle, 'lilac', [235, 165], 33);
 const TRIE = picture(structures.trie, 'mint', [235, 165], 33);
 const BALANCE = picture(structures.balance, 'sun', [205, 205], 36);
 
@@ -103,6 +104,7 @@ const SHARED = {
   'essentials-diy-skip-list': SKIP_LIST,
   'essentials-diy-b-tree': B_TREE,
   'essentials-diy-tries': TRIE,
+  'essentials-diy-merkle': MERKLE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

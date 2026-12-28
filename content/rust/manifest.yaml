@@ -558,3 +558,15 @@ essentials:
       - rust-205
       - rust-206
       - rust-207
+  - topicId: rust-essentials-diy-merkle
+    topic: DIY · Merkle
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Árbol de Merkle
+        url: https://xlinux.nist.gov/dads/HTML/MerkleTree.html
+    exercises:
+      - rust-208
+      - rust-209
+      - rust-210
+      - rust-211
+      - rust-212

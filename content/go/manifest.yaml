@@ -569,3 +569,15 @@ essentials:
       - go-205
       - go-206
       - go-207
+  - topicId: go-essentials-diy-merkle
+    topic: DIY · Merkle
+    minutes: 8
+    sources:
+      - title: Diccionario de algoritmos del NIST · Árbol de Merkle
+        url: https://xlinux.nist.gov/dads/HTML/MerkleTree.html
+    exercises:
+      - go-208
+      - go-209
+      - go-210
+      - go-211
+      - go-212

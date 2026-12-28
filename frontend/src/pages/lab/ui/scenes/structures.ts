@@ -251,3 +251,18 @@ export const trie: Scene = (stage) => {
   stage.dome([7.38, 4.58, 1.37], 0.42, PAINT.brick);
   stage.person([0.7, 2.25, 1.37], 0.8, BLUE);
 };
+
+// Each block rests on the two it was made from. One of the pieces below changed, and the change reaches the top.
+export const merkle: Scene = (stage) => {
+  const block = (x: number, z: number, width: number, paint: Paint) =>
+    stage.box([x, 1.2, z], [width, 2.2, 1.15], paint);
+  stage.island([-0.8, -0.2], [9.2, 5], PAINT.cream, 2.4);
+  [PAINT.sky, PAINT.sky, PAINT.brick, PAINT.sky].forEach((paint, i) =>
+    block(i * 1.9, 0, 1.7, paint),
+  );
+  block(0.4, 1.15, 2.8, PAINT.lilac);
+  block(4.2, 1.15, 2.8, PAINT.brick);
+  block(1.9, 2.3, 3.7, PAINT.brick);
+  stage.dome([3.75, 2.3, 3.45], 0.55, PAINT.sun);
+  stage.person([1.2, 4.1, 0], 0.9, BLUE);
+};

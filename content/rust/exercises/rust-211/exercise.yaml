@@ -1,0 +1,43 @@
+title: 'Comprobar un solo pedazo'
+intro: 'Alguien que no conocés te manda un pedazo de la película. Vos sólo tenés la raíz, que sacaste de un lugar en el que confiás. ¿Cómo sabés que ese pedazo es bueno, sin tener los demás? Te manda también unas pocas huellas: las que hacen falta para llegar a la raíz.'
+why: 'Para subir un nivel sólo te falta la huella de la pareja. Con 12, 40, 7 y 31, arriba quedan 412 y 248, y la raíz es 912. Para comprobar el 7 te mandan dos: el 31, que es su pareja, y el 412, que es la pareja del nivel de arriba. En una película de 1000 pedazos alcanza con 10. Si al final te da la raíz que tenías, el pedazo es bueno.'
+objective: 'Entregá true si se llega a la raíz, y false si no. huella es la del pedazo que te llegó, calculada por vos; pedazo, su número, contando desde 0; vecinas, las que te mandaron, la pareja de cada nivel, de abajo hacia arriba; y raiz, la que ya tenías.'
+instructions:
+  - 'actual empieza siendo la huella del pedazo, y tiene que terminar siendo la de arriba de todo. lugar empieza siendo su número.'
+  - 'Reemplazá la línea de todo!(…): si el lugar es par, la vecina está a la derecha, y va segunda. Si es impar, está a la izquierda, y va primera.'
+  - 'Después de juntar subiste un nivel, y ahí se cuenta otra vez desde 0: del 0 y el 1 sale el 0; del 2 y el 3, el 1. Por eso tu lugar pasa a ser la mitad, sin restar nada.'
+tests:
+  - id: t1
+    label: 'El pedazo 2, y uno falso'
+    expression: 'comprobar(7, 2, &[31, 412], 912) && !comprobar(8, 2, &[31, 412], 912)'
+    why: 'La huella buena es 7. Se junta con el 31, que está a su derecha, y eso, con 412, que está a la izquierda.'
+    failure: 'Anotá actual y lugar en cada vuelta. ¿En la segunda, el lugar es par o impar?'
+  - id: t2
+    label: 'El pedazo 1'
+    expression: 'comprobar(40, 1, &[12, 248], 912)'
+    why: 'Está en un lugar impar: el 12 va primero.'
+    failure: 'juntar(40, 12) y juntar(12, 40) no dan lo mismo. ¿Cuál de las dos está a la izquierda? ¿Y cuánto vale lugar en la segunda vuelta?'
+  - id: t3
+    label: 'Uno de ocho'
+    expression: 'comprobar(3, 6, &[20, 334, 912], 397) && !comprobar(3, 7, &[20, 334, 912], 397)'
+    why: 'El pedazo 6 necesita tres vecinas. Con el mismo pedazo en el lugar 7, no se llega a la raíz.'
+    failure: 'Después de subir, el 6 pasa a ser el 3, y después, el 1. ¿Estás dividiendo el lugar en cada vuelta?'
+hints:
+  - 'Dibujá el árbol de cuatro pedazos y marcá el camino del 2 hasta la raíz. ¿Qué huella te falta en cada paso?'
+  - 'lugar % 2 == 0 dice si es par. Después del if, lugar pasa a ser lugar / 2.'
+  - 'Va if lugar % 2 == 0 { actual = juntar(actual, vecinas[i]); } else { actual = juntar(vecinas[i], actual); } y después lugar = lugar / 2;'
+review:
+  success: 'Comprobaste un pedazo sin ver los demás. Es lo que hacen las billeteras livianas de Bitcoin: no guardan todas las transacciones, y con unas pocas huellas comprueban que la tuya está.'
+  pitfall: 'La raíz tiene que venir de alguien en quien confíes. Si te la manda la misma persona que te manda el pedazo, puede inventar las dos cosas.'
+transfer: '¿Cuántas huellas harían falta para comprobar un pedazo entre un millón? ¿Y entre dos millones?'
+prediction:
+  question: 'Hay 8 pedazos. ¿Cuántas vecinas hacen falta para comprobar uno?'
+  options:
+    - '3'
+    - '7'
+    - '8'
+  answer: 0
+  explanation: 'Una por nivel: de 8 a 4, de 4 a 2 y de 2 a 1.'
+sources:
+  - title: 'Diccionario de algoritmos del NIST · Árbol de Merkle'
+    url: https://xlinux.nist.gov/dads/HTML/MerkleTree.html

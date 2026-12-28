@@ -1,0 +1,43 @@
+title: '¿En qué página está la diferencia?'
+intro: 'Dos bibliotecas tienen el mismo libro, y las raíces no coinciden: alguna página es distinta. ¿Cuál? Comparar los miles de páginas sería lento. Pero cada biblioteca tiene su árbol completo, y las huellas te van diciendo por dónde seguir.'
+why: 'Los dos árboles están guardados como en «Las ventas de cada zona»: la raíz en el lugar 0, y abajo del lugar i, el 2*i+1 y el 2*i+2. Al final, las huellas de las páginas. Si las de la izquierda coinciden, todo ese lado está bien, y no hay que mirarlo: el cambio está a la derecha.'
+objective: 'Hay 2, 4, 8 o más páginas, siempre el doble, y una sola es distinta. Entregá dos cosas: qué número de página es, contando desde 0, y cuántas veces comparaste.'
+instructions:
+  - 'lugar empieza en la raíz. El for baja mientras haya algo más abajo.'
+  - 'El código inicial baja siempre por la izquierda. Agregá la pregunta: si en los dos árboles la huella de abajo a la izquierda es la misma, hay que bajar por la derecha. Fijate que lugar cambie en los dos caminos: si en uno no cambia, el for no termina nunca.'
+  - 'Cada vuelta es una comparación, y ya está sumada. Las páginas empiezan en el lugar len(mio)/2, así que el número de página ya sale de esa resta.'
+tests:
+  - id: t1
+    label: 'Cuatro páginas'
+    expression: 'fmt.Sprint(Distinta([]int{912, 412, 248, 12, 40, 7, 31}, []int{943, 412, 279, 12, 40, 8, 31})) == "2 2"'
+    why: 'La página 2 cambió de 7 a 8. Se comparó una vez por nivel.'
+    failure: 'Marcá en los dos árboles las huellas que no coinciden. Forman un camino desde la raíz. ¿A qué página llega?'
+  - id: t2
+    label: 'Ocho páginas'
+    expression: 'fmt.Sprint(Distinta([]int{397, 912, 377, 412, 248, 334, 113, 12, 40, 7, 31, 9, 55, 3, 20}, []int{428, 912, 408, 412, 248, 335, 113, 12, 40, 7, 31, 9, 56, 3, 20})) == "5 3"'
+    why: 'La página 5 cambió de 55 a 56. Con ocho páginas alcanza con tres comparaciones.'
+    failure: 'Si las huellas de la izquierda coinciden, el cambio está del otro lado. ¿Bajás para el lado correcto?'
+  - id: t3
+    label: 'La primera de todas'
+    expression: 'fmt.Sprint(Distinta([]int{397, 912, 377, 412, 248, 334, 113, 12, 40, 7, 31, 9, 55, 3, 20}, []int{927, 864, 377, 443, 248, 334, 113, 13, 40, 7, 31, 9, 55, 3, 20})) == "0 3"'
+    why: 'Siempre a la izquierda, tres veces.'
+    failure: 'Si las huellas de la izquierda no coinciden, hay que bajar por ahí.'
+hints:
+  - 'Es la misma bajada que en «Los carteles de la biblioteca», con otra pregunta para elegir el lado.'
+  - 'Es un if con else: distintas, a la izquierda; iguales, a la derecha.'
+  - 'Va if mio[2*lugar+1] != otro[2*lugar+1] { lugar = 2*lugar + 1 } else { lugar = 2*lugar + 2 }, con cada parte en su línea.'
+review:
+  success: 'Entre ocho páginas encontraste la distinta con tres comparaciones. Entre un millón serían 20. Así se ponen de acuerdo dos servidores que guardan la misma información sin mandarse todo, y así sabe Git qué carpetas cambiaron y cuáles puede saltearse.'
+  pitfall: 'Mirar sólo la izquierda alcanza porque hay una única página distinta. Si pudiera haber varias, los dos lados podrían tener cambios, y habría que mirar los dos.'
+transfer: '¿Cómo cambiarías la función para encontrar todas las páginas distintas? Una pila, como en «Carpetas adentro de carpetas», ayuda.'
+prediction:
+  question: 'Las huellas de la izquierda coinciden, y las raíces no. ¿Dónde está el cambio?'
+  options:
+    - 'A la izquierda'
+    - 'A la derecha'
+    - 'No se puede saber'
+  answer: 1
+  explanation: 'Si la izquierda está bien y la raíz es otra, lo que cambió está del otro lado.'
+sources:
+  - title: 'A Tour of Go · Entregar dos resultados'
+    url: https://go.dev/tour/basics/6

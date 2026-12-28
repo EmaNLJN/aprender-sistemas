@@ -1,0 +1,43 @@
+title: 'Un número para todo un libro'
+intro: 'Una biblioteca manda la copia de un libro a otra ciudad, página por página. ¿Cómo saben allá si llegó sin errores? Leerlo entero por teléfono llevaría días. Lo que se dicen es su huella: un número corto que sale de hacer una cuenta con todas las páginas. Acá cada página ya es un número.'
+why: 'La cuenta va juntando los datos de a uno. Empieza en 7. En cada paso multiplica lo que lleva por 31, le suma el dato, y se queda con el resto de dividir por 1009, para que no crezca sin fin. Con los datos 5 y 8: 7 * 31 + 5 es 222, y 222 * 31 + 8 es 6890, que deja 836 de resto.'
+objective: 'Entregá la huella de los datos. Una lista vacía tiene huella 7.'
+instructions:
+  - 'huella empieza en 7, y va cambiando con cada dato.'
+  - 'El código inicial sólo suma. Cambiá esa línea: multiplicá la huella por 31, sumale el dato y quedate con el resto de dividir por 1009.'
+  - 'El resto se toma al final de la cuenta completa: hacen falta paréntesis.'
+tests:
+  - id: t1
+    label: 'Tres datos'
+    expression: 'Huella([]int{5, 8, 2}) == 693'
+    why: 'Después del 5 vale 222, después del 8, 836, y después del 2, 693.'
+    failure: 'Hacé la cuenta en un papel, un dato por vez. ¿Usás la huella del paso anterior, o empezás siempre de 7?'
+  - id: t2
+    label: 'Los mismos, en otro orden'
+    expression: 'Huella([]int{8, 5, 2}) != Huella([]int{5, 8, 2}) && Huella([]int{8, 5, 2}) == 456'
+    why: 'Son las mismas páginas desordenadas: la huella tiene que cambiar.'
+    failure: 'Si sólo se suman los datos, el orden da lo mismo. ¿Multiplicás antes de sumar?'
+  - id: t3
+    label: 'Vacía, y un poco más larga'
+    expression: 'Huella([]int{}) == 7 && Huella([]int{12, 40, 7, 31, 9, 55, 3, 20}) == 501 && Huella([]int{1000}) == 208 && Huella(make([]int, 100)) == 909'
+    why: 'Sin datos no hay ninguna vuelta. Con ocho, son ocho. Con un dato grande, el resto se toma después de sumarlo. Y con cien ceros, si no se toma en cada vuelta, el número crece hasta que no entra.'
+    failure: '¿Tomás el resto en cada vuelta, después de sumar? ¿Y recorrés todos los datos?'
+hints:
+  - 'Con el primer dato, 5: ¿cuánto es 7 * 31 + 5?'
+  - 'Es una sola línea, y huella aparece a los dos lados del igual.'
+  - 'La línea queda huella = (huella*31 + dato) % 1009'
+review:
+  success: 'Los mismos datos dan siempre la misma huella, y casi cualquier cambio la cambia. La nuestra es de juguete: hay sólo 1009 posibles, así que dos libros distintos pueden coincidir. Las de verdad, como SHA-256, tienen tantas que nadie encontró dos archivos con la misma. También es una función hash, como la que elegía el cajón en «DIY · Hashing».'
+  pitfall: 'La huella no guarda los datos: no se puede volver atrás y recuperar el libro. Sirve para comprobar, no para guardar.'
+transfer: 'Buscá dos listas distintas de un solo dato que tengan la misma huella. Pista: ¿qué pasa con el 1 y el 1010?'
+prediction:
+  question: 'Dos libros tienen huellas distintas. ¿Qué se puede asegurar?'
+  options:
+    - 'Que son distintos'
+    - 'Que son iguales'
+    - 'Nada'
+  answer: 0
+  explanation: 'Los mismos datos dan siempre la misma huella. Si las huellas no coinciden, algo cambió.'
+sources:
+  - title: 'Paquete crypto/sha256 de Go'
+    url: https://pkg.go.dev/crypto/sha256
