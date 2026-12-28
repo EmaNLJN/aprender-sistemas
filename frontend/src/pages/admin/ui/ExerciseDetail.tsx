@@ -3,6 +3,7 @@ import { countNoun, formatCount } from '../model/usage-format';
 import {
   CONFIDENCE_KEYS,
   CONFIDENCE_LABELS,
+  NOTHING_TO_SHOW,
   SOURCE_CURRENT,
   SOURCE_HISTORY,
 } from '../model/usage-labels';
@@ -54,17 +55,23 @@ const ExerciseDetail = ({ exercise, onBack }: ExerciseDetailProps) => {
       <div className="usage-block">
         <h4>Predicción</h4>
         <p className="usage-note">{`Fuente: ${SOURCE_CURRENT}.`}</p>
-        <RateCell
-          numerator={prediction.correct}
-          n={prediction.answered}
-          label={`Acierto de la predicción de ${name}`}
-        />
-        <Distribution
-          owner="exercise"
-          ownerId={exercise.exerciseId}
-          spread={prediction}
-          label={`Opciones elegidas en la predicción de ${name}`}
-        />
+        {prediction.answered === 0 ? (
+          <p className="usage-note">{NOTHING_TO_SHOW}</p>
+        ) : (
+          <>
+            <RateCell
+              numerator={prediction.correct}
+              n={prediction.answered}
+              label={`Acierto de la predicción de ${name}`}
+            />
+            <Distribution
+              owner="exercise"
+              ownerId={exercise.exerciseId}
+              spread={prediction}
+              label={`Opciones elegidas en la predicción de ${name}`}
+            />
+          </>
+        )}
       </div>
       <StatsTable
         title="Autoevaluación"

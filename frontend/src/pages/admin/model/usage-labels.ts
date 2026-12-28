@@ -113,6 +113,7 @@ export const REJECTIONS_NOTE =
   'No cuenta los pedidos rechazados por la cuota o por la cola llena: no quedan registrados.';
 export const SMALL_SAMPLE_MARK = 'Muestra chica';
 export const NO_DATA_NAME = 'sin datos';
+export const NOTHING_TO_SHOW = 'No hay datos para mostrar.';
 export const RETIRED_MARK = 'Retirado';
 export const UPDATING = 'Actualizando…';
 

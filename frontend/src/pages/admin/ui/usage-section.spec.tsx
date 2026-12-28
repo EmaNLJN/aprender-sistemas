@@ -106,7 +106,7 @@ describe('«Uso del taller» in the administration', () => {
     expect(exercises).toHaveFocus();
     expect(routed.callsTo(OVERVIEW)[0]?.signal?.aborted).toBe(true);
     pending.resolve({ status: 200, json: OVERVIEW_BODY });
-    expect(await screen.findByRole('table', { name: 'Catálogos' })).toBeInTheDocument();
+    expect(await screen.findByRole('table', { name: 'Ejercicios' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'En el período' })).toBeNull();
   });
 

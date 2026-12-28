@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { NOTHING_TO_SHOW } from '../model/usage-labels';
 
 export interface StatsColumn<R> {
   readonly header: string;
@@ -29,36 +30,40 @@ const StatsTable = <R,>({
     <div className="usage-block">
       <h4 id={titleId}>{title}</h4>
       {note === undefined ? null : <p className="usage-note">{note}</p>}
-      <div
-        className="admin-table-scroll"
-        role="region"
-        tabIndex={0}
-        aria-labelledby={titleId}
-        aria-busy={busy}
-      >
-        <table aria-labelledby={titleId}>
-          <thead>
-            <tr>
-              <th scope="col">{rowHeader.header}</th>
-              {columns.map((column) => (
-                <th key={column.header} scope="col">
-                  {column.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={rowKey(row)}>
-                <th scope="row">{rowHeader.cell(row)}</th>
+      {rows.length === 0 ? (
+        <p className="usage-note">{NOTHING_TO_SHOW}</p>
+      ) : (
+        <div
+          className="admin-table-scroll"
+          role="region"
+          tabIndex={0}
+          aria-labelledby={titleId}
+          aria-busy={busy}
+        >
+          <table aria-labelledby={titleId}>
+            <thead>
+              <tr>
+                <th scope="col">{rowHeader.header}</th>
                 {columns.map((column) => (
-                  <td key={column.header}>{column.cell(row)}</td>
+                  <th key={column.header} scope="col">
+                    {column.header}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={rowKey(row)}>
+                  <th scope="row">{rowHeader.cell(row)}</th>
+                  {columns.map((column) => (
+                    <td key={column.header}>{column.cell(row)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };

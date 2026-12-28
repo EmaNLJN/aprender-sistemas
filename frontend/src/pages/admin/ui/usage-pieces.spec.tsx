@@ -78,6 +78,21 @@ describe('a table of figures', () => {
     expect(screen.getByText('Fuente: Estado actual.')).toBeInTheDocument();
   });
 
+  it('says that there is nothing to show instead of drawing a table without rows', () => {
+    render(
+      <StatsTable
+        title="Pistas reveladas"
+        rows={[]}
+        rowKey={String}
+        rowHeader={{ header: 'Pistas', cell: String }}
+        columns={[]}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Pistas reveladas' })).toBeInTheDocument();
+    expect(screen.getByText('No hay datos para mostrar.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
   it('lists figures with their source', () => {
     render(
       <Figures

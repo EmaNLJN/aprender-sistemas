@@ -116,6 +116,10 @@
   display: grid;
   gap: 20px;
 }
+
+.usage-view > .button {
+  justify-self: start;
+}
 .usage-view[hidden] {
   display: none;
 }
