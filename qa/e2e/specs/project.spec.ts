@@ -38,7 +38,8 @@ const DROPPED_NOTICE =
   'Se descartó 1 registro del recorrido que esta versión no reconoce; se conservó una copia en taller-learning-v1:respaldo.';
 
 function counterText(done: number): string {
-  return `PROYECTO PERSONAL · ${done} / 5 HITOS`;
+  const floors = done === 1 ? 'piso construido' : 'pisos construidos';
+  return `${done} ${floors}, ${5 - done} por hacer`;
 }
 
 function routeProgress(language: Language, milestones: string[]): string {

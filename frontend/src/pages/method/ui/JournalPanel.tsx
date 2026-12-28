@@ -15,11 +15,11 @@ const JournalPanel = ({ store }: JournalPanelProps) => {
     setNoteState(noteStateAfterWrite(writeNote(store, field, event.target.value)));
   };
   return (
-    <section className="method-panel notes-panel">
-      <h2>{`Tu bitácora de ${languageName(progress.language)}.`}</h2>
-      <div className="notes-grid">
+    <section className="method-section">
+      <h2 className="section-title">{`Tu cuaderno de ${languageName(progress.language)}`}</h2>
+      <div className="method-notes">
         <label>
-          <span className="field-label">Lo que entendí / lo que todavía me cuesta</span>
+          <span className="method-field-label">Lo que entendí / lo que todavía me cuesta</span>
           <textarea
             id="note-learned"
             maxLength={20000}
@@ -29,7 +29,7 @@ const JournalPanel = ({ store }: JournalPanelProps) => {
           />
         </label>
         <label>
-          <span className="field-label">La próxima vez voy a…</span>
+          <span className="method-field-label">La próxima vez voy a…</span>
           <textarea
             id="note-next"
             maxLength={20000}
@@ -39,7 +39,7 @@ const JournalPanel = ({ store }: JournalPanelProps) => {
           />
         </label>
       </div>
-      <p id="note-state" className="note-state">
+      <p id="note-state" className="method-note-state">
         {noteState}
       </p>
     </section>

@@ -17,14 +17,14 @@ const BackupsPanel = ({ progressBackup, notify }: BackupsPanelProps) => {
     notify('Respaldo descargado.');
   };
   return (
-    <section className="method-panel notes-panel">
-      <h2>Respaldos de seguridad.</h2>
+    <section className="method-section">
+      <h2 className="section-title">Respaldos de seguridad</h2>
       <p>
         Cuando esta versión no pudo leer parte de tu progreso, guardó acá el texto original.
         Descargalo antes de borrar los datos del navegador; «Borrar mi progreso» también los
         elimina.
       </p>
-      <ul className="source-list">
+      <ul className="method-list">
         {backups.map(({ area, key, text }) => (
           <li key={key}>
             <strong>{area}</strong>

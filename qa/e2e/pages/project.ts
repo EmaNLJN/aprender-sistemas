@@ -9,9 +9,12 @@ export class ProjectPage {
 
   constructor(readonly page: Page) {
     this.intro = page.getByText(/^Un pequeño almacén clave-valor en /);
-    this.counter = page.getByText(/^PROYECTO PERSONAL · \d \/ 5 HITOS$/);
+    this.counter = page
+      .getByRole('main')
+      .locator('strong')
+      .getByText(/^\d pisos? construidos?, \d por hacer$/);
     this.terminal = page.locator('#main pre.terminal');
-    this.milestoneHeadings = page.getByRole('article').getByRole('heading', { level: 2 });
+    this.milestoneHeadings = page.getByRole('article').getByRole('heading', { level: 3 });
     this.libraryLink = page.getByRole('link', { name: 'Encontralos en la biblioteca' });
   }
 

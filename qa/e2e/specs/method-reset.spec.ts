@@ -96,9 +96,9 @@ test.describe('Borrar todo', () => {
     expect(JSON.parse(stored['taller-learning-v1'] ?? 'null')).toEqual(BLANK_ROUTE);
     await expect(method.journalHeading('Rust')).toBeVisible();
     await expect(method.learnedNote).toHaveValue('');
-    await expect(page.getByRole('heading', { name: 'Respaldos de seguridad.' })).toHaveCount(0);
-    await expect(page.locator('#sidebar-language')).toHaveText('RUST');
-    await expect(page.locator('#sidebar-completed')).toHaveText('0 de 12');
+    await expect(page.getByRole('heading', { name: 'Respaldos de seguridad' })).toHaveCount(0);
+    await expect(page.locator('#progress-language')).toHaveText('Tu recorrido de Rust');
+    await expect(page.locator('#progress-completed')).toHaveText('0 de 12');
     await expect(page.locator('body')).toHaveAttribute('data-language', 'rust');
   });
 

@@ -104,6 +104,17 @@ const titles = () =>
     .map((article) => within(article).getByRole('heading', { level: 2 }).textContent);
 
 describe('what the library shows', () => {
+  it('opens with its title and the drawing of its shelf', async () => {
+    await renderLibrary();
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tu propio estante');
+    expect(
+      screen.getByRole('img', {
+        name: 'Una fila de libros de colores, y una persona sentada sobre una pila',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('lists the resources in the received order and counts them', async () => {
     await renderLibrary();
 
@@ -128,9 +139,9 @@ describe('what the library shows', () => {
     await renderLibrary();
     const card = screen.getAllByRole('article')[0];
 
-    expect(within(card).getByText('Rust')).toHaveClass('pill', 'accent');
-    expect(within(card).getByText('Gratis')).toHaveClass('pill');
-    expect(within(card).getByText('Elegido para vos')).toHaveClass('pill', 'accent');
+    expect(within(card).getByText('Rust')).toBeInTheDocument();
+    expect(within(card).getByText('Gratis')).toBeInTheDocument();
+    expect(within(card).getByText('Elegido para vos')).toHaveClass('library-featured');
     expect(
       within(card).getByRole('button', {
         name: 'Guardar en favoritos: 100 Exercises to Learn Rust',
@@ -140,8 +151,8 @@ describe('what the library shows', () => {
     expect(link).toHaveAttribute('href', RUST_EXERCISES.url);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(within(screen.getAllByRole('article')[2]).getByText('Go + Rust')).toHaveClass('pill');
-    expect(within(card).getByText('Motivo de prueba.')).toHaveClass('resource-fit');
+    expect(within(screen.getAllByRole('article')[2]).getByText('Go + Rust')).toBeInTheDocument();
+    expect(within(card).getByText('Motivo de prueba.')).toHaveClass('library-fit');
     expect(within(card).getByText('Antes de empezar').closest('details')).toHaveTextContent(
       'Advertencia de prueba.',
     );
