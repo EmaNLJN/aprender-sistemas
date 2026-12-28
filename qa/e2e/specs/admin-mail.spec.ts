@@ -30,6 +30,7 @@ const SENT = invitation({
   sentAt: '2026-10-05T15:30:00.000Z',
 });
 const ON_ITS_WAY = invitation({ id: 10, email: 'eva@x.com', delivery: 'email' });
+const LONG_EMAIL = 'maria.de.los.angeles.fernandez.etcheverry@universidad.example';
 const RESET_ANA = 'Mandarle un enlace para elegir contraseña a Ana Pérez';
 const TOO_MANY = adminError('too_many_requests');
 
@@ -67,11 +68,14 @@ test.describe('without mail', () => {
     await expect(admin.actions(/Ana Pérez/).getByRole('button')).toHaveCount(3);
     await expect(admin.region.getByRole('button', { name: /Mandarle un enlace/ })).toHaveCount(0);
     await admin.openSection('Invitaciones');
+    await expect(admin.button('Reenviar la invitación de beto@x.com')).toBeVisible();
     await expect(admin.inviteForm().getByLabel('Entrega', { exact: true })).toHaveCount(0);
     await expect(
       admin.region.getByRole('button', { name: /por correo|Pasar a enlace/ }),
     ).toHaveCount(0);
-    await expect(admin.button('Reenviar la invitación de beto@x.com')).toBeVisible();
+    await expect(admin.row(/beto@x\.com/)).toContainText(
+      'No salió: generá un enlace con «Reenviar».',
+    );
     await expect(admin.region).toContainText(
       'El taller todavía no manda correos: copiá cada enlace y entregáselo a su persona.',
     );
@@ -305,6 +309,55 @@ test.describe('with mail', () => {
     ).toBeDisabled();
     await expect(admin.notice('Le mandamos')).toHaveCount(0);
   });
+
+  for (const width of [320, 390]) {
+    test(`fits a long email in the confirmations and the notices at ${width} px`, async ({
+      admin,
+      api,
+      shell,
+      page,
+    }) => {
+      const fits = (target: Locator): Promise<boolean> =>
+        target.evaluate((element) => element.scrollWidth <= element.clientWidth);
+      api.on('GET /api/admin/users', () => ({
+        status: 200,
+        json: pageOf([OWN_ROW, adminUser({ id: 20, name: 'María', email: LONG_EMAIL })]),
+      }));
+      api.on('GET /api/admin/invitations', () => ({
+        status: 200,
+        json: pageOf([invitation({ id: 11, email: LONG_EMAIL, delivery: 'email' })]),
+      }));
+      api.on('POST /api/admin/users/20/password-reset', () => ({ status: 202 }));
+      api.on('POST /api/admin/invitations/11/resend', () => ({
+        status: 200,
+        json: {
+          data: {
+            id: 11,
+            email: LONG_EMAIL,
+            role: 'student',
+            delivery: 'email',
+            expiresAt: EXPIRES_AT,
+          },
+        },
+      }));
+      await page.setViewportSize({ width, height: 800 });
+      await shell.goto(urls.view('recorrido'));
+      await admin.open();
+      await admin.button('Mandarle un enlace para elegir contraseña a María').click();
+      const reset = admin.dialog('¿Mandarle a María un enlace para elegir contraseña?');
+      expect(await fits(reset)).toBe(true);
+      await reset.getByRole('button', { name: 'Mandar el enlace', exact: true }).click();
+      await expect(admin.notice(`Le mandamos un enlace a ${LONG_EMAIL}.`)).toBeVisible();
+      expect(await fits(admin.region)).toBe(true);
+      await admin.openSection('Invitaciones');
+      await admin.button(`Reenviar por correo la invitación de ${LONG_EMAIL}`).click();
+      const resend = admin.dialog(`¿Reenviar por correo la invitación de ${LONG_EMAIL}?`);
+      expect(await fits(resend)).toBe(true);
+      await resend.getByRole('button', { name: 'Reenviar por correo', exact: true }).click();
+      await expect(admin.notice(`Reenviamos la invitación de ${LONG_EMAIL}.`)).toBeVisible();
+      expect(await fits(admin.region)).toBe(true);
+    });
+  }
 
   test('sends the reset link with the keyboard only, and at 320 px the page does not scroll sideways', async ({
     admin,

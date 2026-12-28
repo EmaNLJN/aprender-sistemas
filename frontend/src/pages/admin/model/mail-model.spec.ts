@@ -99,14 +99,14 @@ describe('the texts of the mail', () => {
 
   it('says whether a mail went out, did not go out or is still on its way', () => {
     const byMail = { delivery: 'email', sentAt: null, sendFailedAt: null } as const;
-    expect(mailStatusText({ ...byMail, delivery: 'link' })).toBeNull();
-    expect(mailStatusText({ ...byMail, sendFailedAt: '2026-10-06T12:00:00.000Z' })).toBe(
-      'No salió: reenviala o pasala a enlace.',
-    );
-    expect(mailStatusText({ ...byMail, sentAt: '2026-10-05T15:30:00.000Z' })).toMatch(
+    const notSent = { ...byMail, sendFailedAt: '2026-10-06T12:00:00.000Z' };
+    expect(mailStatusText({ ...byMail, delivery: 'link' }, true)).toBeNull();
+    expect(mailStatusText(notSent, true)).toBe('No salió: reenviala o pasala a enlace.');
+    expect(mailStatusText(notSent, false)).toBe('No salió: generá un enlace con «Reenviar».');
+    expect(mailStatusText({ ...byMail, sentAt: '2026-10-05T15:30:00.000Z' }, true)).toMatch(
       /^Entregada al proveedor el 5 de octubre de 2026 a las .+\.$/,
     );
-    expect(mailStatusText(byMail)).toBe(
+    expect(mailStatusText(byMail, true)).toBe(
       'Por correo, en camino. Si no sale en 24 horas, lo vas a ver acá.',
     );
   });

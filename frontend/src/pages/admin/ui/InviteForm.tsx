@@ -43,6 +43,18 @@ function emailFieldsOf(failure: ApiFailure): string[] {
   return failure.kind === 'response' ? Object.keys(failure.fieldErrors).filter(isEmailsField) : [];
 }
 
+function valuesAfter(
+  { role, delivery }: InviteValues,
+  entries: readonly InviteEntry[],
+): InviteValues {
+  const stopped = entries.filter(({ result }) => result === 'rate_limited');
+  return {
+    emails: stopped.map(({ email }) => email).join('\n'),
+    role: stopped.length === 0 ? 'student' : role,
+    delivery,
+  };
+}
+
 const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
   const client = useApiClient();
   const mailAvailable = useStore(sessionStore, selectMailAvailable);
@@ -62,12 +74,13 @@ const InviteForm = ({ adminId, onSend }: InviteFormProps) => {
     defaultValues: { emails: '', role: 'student', delivery: 'email' },
   });
 
-  const submit = ({ emails, role, delivery }: InviteValues): void => {
+  const submit = (values: InviteValues): void => {
     setFailure(null);
-    const sent = splitEmails(emails);
+    const { role, delivery } = values;
+    const sent = splitEmails(values.emails);
     const send: SendInvitations = async () => {
       const invited = await invite(client, adminId, sent, role, mailAvailable ? delivery : 'link');
-      if (invited.ok) reset();
+      if (invited.ok) reset(valuesAfter(values, invited.value));
       return invited;
     };
     const reportFailure = (failure: ApiFailure): void => {

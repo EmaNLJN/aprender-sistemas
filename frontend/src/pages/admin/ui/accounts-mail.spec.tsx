@@ -52,6 +52,9 @@ describe('the reset link of a student', () => {
     const dialog = screen.getByRole('dialog', {
       name: '¿Mandarle a Ana Pérez un enlace para elegir contraseña?',
     });
+    expect(dialog).toHaveTextContent(
+      'Le llega por correo a ana@x.com y vence en 60 minutos. Hasta que elija otra, su contraseña de ahora sigue valiendo.',
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Mandar el enlace' }));
     expect(calls[1]).toMatchObject({ method: 'POST', path: '/api/admin/users/12/password-reset' });
     expect(calls[1]?.headers['x-taller-user']).toBe('1');
@@ -71,6 +74,36 @@ describe('the reset link of a student', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Podés volver a intentar en 45 segundos.');
     expect(screen.getByRole('button', { name: 'Mandar el enlace' })).toBeDisabled();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    { status: 504 },
+    { status: 500, json: { message: 'Algo salió mal.', code: 'server_error' } },
+  ])('says that the link may have gone out when its answer is lost: $status', async (lost) => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      lost,
+      { status: 200, json: pageBody([ANA]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: RESET }));
+    await user.click(screen.getByRole('button', { name: 'Mandar el enlace' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Puede que el enlace haya salido igual. Si mandás otro, el anterior deja de valer.',
+    );
+    expect(alert).not.toHaveTextContent('volvimos a pedir la lista');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('says that the account is gone on a 404', async () => {
+    const { user } = renderSection([
+      { status: 200, json: pageBody([ANA]) },
+      { status: 404, json: { message: 'No encontramos lo que buscabas.', code: 'not_found' } },
+      { status: 200, json: pageBody([]) },
+    ]);
+    await user.click(await screen.findByRole('button', { name: RESET }));
+    await user.click(screen.getByRole('button', { name: 'Mandar el enlace' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esa cuenta ya no existe.');
   });
 
   it('explains a 422 of the server and asks for the page again', async () => {

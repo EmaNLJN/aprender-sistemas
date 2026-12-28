@@ -44,11 +44,12 @@ interface AdminPageProps {
 ```ts
 // pages/admin/model/react-to-failure.ts
 export const MAYBE_DONE: string; // «Puede que se haya hecho igual: volvimos a pedir la lista…»
-export function unconfirmedIfLost(failure: ApiFailure): ApiFailure;
+export const MAYBE_SENT: string; // «Puede que el enlace haya salido igual…»
+export function unconfirmedIfLost(failure: ApiFailure, doubt?: string): ApiFailure;
 export function staleList(failure: ApiFailure): boolean; // también red, respuesta ilegible y 5xx
 ```
 
-- **Una respuesta perdida.** `changeUser`, `deleteUser`, `resendInvitation` y `revokeInvitation` marcan con `unconfirmedIfLost` una falla de red, ilegible o 5xx, y `reactionTo` le suma `MAYBE_DONE`. Las listas y `invite` no la marcan.
+- **Una respuesta perdida.** `changeUser`, `deleteUser`, `resendInvitation`, `resendByEmail`, `revokeInvitation` y `sendPasswordReset` marcan con `unconfirmedIfLost` una falla de red, ilegible o 5xx, y `reactionTo` le suma `MAYBE_DONE` o, para el enlace de recuperación, `MAYBE_SENT`. Las listas y `invite` no la marcan.
 - **La confirmación de una cuenta** empieza con «{nombre} · {email}» (`userActionTexts`).
 - **El foco de una lista.** Si lo que tenía el foco desaparece o queda deshabilitado, `ListView` lo lleva al `h3` de su `.admin-section`.
 - **Mientras carga** una lista que ya tiene filas, `ListView` lo dice y las acciones de las filas quedan con `aria-disabled`.

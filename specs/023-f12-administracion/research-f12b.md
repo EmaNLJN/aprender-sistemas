@@ -271,5 +271,9 @@ Sobre `master`, `c6af4d4`, con C3c, F12a, F10b y F11c entregadas:
 - **Lo que el plan no preveía:**
   - F12a agregó «Puede que se haya hecho igual» ante todo 5xx. Para `mail_unavailable` es falso, porque el servidor lo rechaza antes de empezar: `mayHaveHappened` ya no lo cuenta;
   - dos textos nombraban el botón «Reenviar», que con correo no existe. Con correo nombran los que hay (`linksWarning` y `entryText`);
-  - la entrega sale del formulario sólo si hay correo al enviar. Si no, el pedido lleva `delivery: "link"`, aunque el correo se haya apagado con la página abierta;
+  - el pedido lleva la entrega elegida sólo si la sesión dice que hay correo; si no, `delivery: "link"`. Si el correo se apaga con la página abierta, sigue saliendo por correo, y el 503 ofrece el enlace;
+  - F12a vaciaba el formulario después de un lote. Con correo quedan los emails que frenó el tope, con su rol, y la entrega elegida no vuelve sola a «Por correo»;
+  - la respuesta perdida de la recuperación tiene su propio texto (`MAYBE_SENT`), porque la lista no muestra si el enlace salió;
+  - una invitación que no salió, en un taller que dejó de mandar correos, nombra el botón que hay (`NOT_SENT_WITHOUT_MAIL`);
+  - un email largo ensanchaba la página en el celular, en los avisos y en las confirmaciones: `admin.css` lo corta;
   - `invitations-table.spec.tsx` nació después del plan y construye una invitación entera: suma los tres campos nuevos y `mailAvailable`, sin tocar lo que comprueba.

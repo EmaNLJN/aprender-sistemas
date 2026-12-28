@@ -17,4 +17,9 @@ describe('mayHaveHappened', () => {
     expect(mayHaveHappened(response(422, 'auth_failed', 'No.'))).toBe(false);
     expect(mayHaveHappened({ kind: 'signed-out' })).toBe(false);
   });
+
+  it('trusts a workshop that says it cannot send mail, which refuses before it starts', () => {
+    expect(mayHaveHappened(response(503, 'mail_unavailable', 'No.'))).toBe(false);
+    expect(mayHaveHappened(response(503, 'queue_full', 'No.'))).toBe(true);
+  });
 });

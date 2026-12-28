@@ -46,7 +46,7 @@ const InvitationsTable = ({
       </thead>
       <tbody>
         {invitations.map((invitation) => {
-          const mailStatus = mailStatusText(invitation);
+          const mailStatus = mailStatusText(invitation, mailAvailable);
           return (
             <tr key={invitation.id}>
               <th scope="row">

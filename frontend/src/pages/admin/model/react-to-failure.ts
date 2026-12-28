@@ -10,6 +10,9 @@ export const USE_A_LINK = 'Usá un enlace para copiar.';
 export const MAYBE_DONE =
   'Puede que se haya hecho igual: volvimos a pedir la lista para que veas cómo quedó.';
 
+export const MAYBE_SENT =
+  'Puede que el enlace haya salido igual. Si mandás otro, el anterior deja de valer.';
+
 export type FailureReaction =
   | { readonly kind: 'sign-in' }
   | { readonly kind: 'reload' }
@@ -19,8 +22,14 @@ const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
 const PASSWORD_REQUIRED = 423;
 
-export function unconfirmedIfLost(failure: ApiFailure): ApiFailure {
-  return mayHaveHappened(failure) ? Object.assign({}, failure, { unconfirmed: true }) : failure;
+export function unconfirmedIfLost(failure: ApiFailure, doubt?: string): ApiFailure {
+  if (!mayHaveHappened(failure)) return failure;
+  return Object.assign({}, failure, { unconfirmed: true, doubt });
+}
+
+function doubtOf(failure: ApiFailure): string | null {
+  if (!('unconfirmed' in failure)) return null;
+  return 'doubt' in failure && typeof failure.doubt === 'string' ? failure.doubt : MAYBE_DONE;
 }
 
 export function needsPassword(failure: ApiFailure): boolean {
@@ -68,7 +77,8 @@ export function reactionTo(
   withoutMail: string = USE_A_LINK,
 ): FailureReaction {
   const reaction = reactionToAnswer(failure, notFoundMessage, visibleFields, withoutMail);
-  if (reaction.kind !== 'show' || !('unconfirmed' in failure)) return reaction;
-  const generalMessages = [...reaction.description.generalMessages, MAYBE_DONE];
+  const doubt = doubtOf(failure);
+  if (reaction.kind !== 'show' || doubt === null) return reaction;
+  const generalMessages = [...reaction.description.generalMessages, doubt];
   return { kind: 'show', description: { ...reaction.description, generalMessages } };
 }

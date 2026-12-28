@@ -10,7 +10,7 @@ import {
   parseMailedInvitation,
   parsePage,
 } from '../model/parse-admin';
-import { unconfirmedIfLost } from '../model/react-to-failure';
+import { MAYBE_SENT, unconfirmedIfLost } from '../model/react-to-failure';
 import type {
   AdminInvitation,
   AdminOutcome,
@@ -39,9 +39,13 @@ function dataOf<T>(parse: (value: unknown) => T | null): (body: unknown) => T | 
   return (body) => (isPlainObject(body) ? parse(body.data) : null);
 }
 
-function decodeChange<T>(result: ApiResult, parse: (body: unknown) => T | null): AdminOutcome<T> {
+function decodeChange<T>(
+  result: ApiResult,
+  parse: (body: unknown) => T | null,
+  doubt?: string,
+): AdminOutcome<T> {
   const outcome = decode(result, parse);
-  return outcome.ok ? outcome : { ok: false, failure: unconfirmedIfLost(outcome.failure) };
+  return outcome.ok ? outcome : { ok: false, failure: unconfirmedIfLost(outcome.failure, doubt) };
 }
 
 function accepted(): true {
@@ -149,7 +153,7 @@ export async function sendPasswordReset(
 ): Promise<AdminOutcome<true>> {
   const path = `/api/admin/users/${userId}/password-reset`;
   const result = await client.send('POST', path, undefined, { asUser: adminId });
-  return decode(result, accepted);
+  return decodeChange(result, accepted, MAYBE_SENT);
 }
 
 export async function revokeInvitation(
