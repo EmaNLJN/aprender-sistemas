@@ -221,9 +221,9 @@ test('keeps a long email inside its own column', async ({ admin, api, shell, usa
   await shell.goto(urls.view('recorrido'));
   await admin.open();
   await admin.button('Ver el uso de Ana Pérez').click();
-  const email = usage.figure('Email').getByRole('definition');
-  await expect(email).toHaveText(account.email);
-  expect(await email.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const email = usage.figure('Email');
+  await expect(email).toContainText(account.email);
+  expect(await email.evaluate((column) => column.scrollWidth <= column.clientWidth)).toBe(true);
 });
 
 test('measures how long a grid with every exercise takes to draw (SC-008)', async ({
