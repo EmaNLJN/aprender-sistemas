@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../fixtures';
-import { exerciseCount } from '../lib/built-curriculum';
 import { frozenProgress } from '../lib/curriculum';
 import { documentWasReloaded, markDocument } from '../lib/document-marker';
 import { urls, type View } from '../lib/urls';
@@ -28,7 +27,7 @@ const EXPORT_KEYS = [
 const START = new Date('2026-10-28T08:00:00-03:00');
 const PAUSE = new Date('2026-10-28T09:00:00-03:00');
 
-test.describe('the sidebar', () => {
+test.describe('the progress in the footer', () => {
   test('marking the first step updates the route progress without reloading', async ({
     shell,
     page,
@@ -41,25 +40,11 @@ test.describe('the sidebar', () => {
       .first()
       .check();
 
-    await expect(shell.sidebarText('RECORRIDO GUIADO · RUST')).toBeVisible();
-    await expect(shell.sidebarText('1 de 12')).toBeVisible();
-    await expect(shell.sidebarText('8%')).toBeVisible();
+    await expect(shell.footerText('Tu recorrido de Rust')).toBeVisible();
+    await expect(shell.footerText('1 de 12')).toBeVisible();
     await expect(shell.progressBar).toHaveJSProperty('value', 1);
     await expect(shell.progressBar).toHaveJSProperty('max', 12);
     expect(await documentWasReloaded(page)).toBe(false);
-  });
-
-  test('the menu shows the counts of today', async ({ shell }) => {
-    await shell.goto(urls.view('recorrido'));
-
-    await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña 4');
-    await expect(shell.menuLink('sistemas')).toHaveAccessibleName('Sistemas 25');
-    const exercises = exerciseCount('rust') + exerciseCount('go');
-    await expect(shell.menuLink('laboratorio')).toHaveAccessibleName(`Laboratorio ${exercises}`);
-    await expect(shell.menuLink('biblioteca')).toHaveAccessibleName('Biblioteca 15');
-
-    await shell.switchLanguage('go');
-    await expect(shell.menuLink('campana')).toHaveAccessibleName('Campaña 4');
   });
 
   test('«Exportar mi progreso» downloads the copy of today from every view and announces it', async ({
@@ -100,7 +85,7 @@ test.describe('the sidebar', () => {
       .check();
 
     await expect(shell.saveStatus('Exportá para conservar tu avance')).toBeVisible();
-    await expect(shell.sidebarText('1 de 12')).toBeVisible();
+    await expect(shell.footerText('1 de 12')).toBeVisible();
   });
 });
 

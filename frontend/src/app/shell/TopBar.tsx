@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Route } from '../../shared/config/url-grammar';
 import NavigationMenu from './NavigationMenu';
 
@@ -10,21 +10,27 @@ interface TopBarProps {
 
 const TopBar = ({ view, languageSwitch, accountEntryRef }: TopBarProps) => {
   const [open, setOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
-  function closeWithEscape(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || !open) return;
-    setOpen(false);
-    menuButton.current?.focus();
-  }
+  useEffect(() => {
+    if (!open) return undefined;
+    function closeWithEscape(event: KeyboardEvent): void {
+      // A dialog that opened over the menu closes first.
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]') !== null) return;
+      setOpen(false);
+      menuButtonRef.current?.focus();
+    }
+    document.addEventListener('keydown', closeWithEscape);
+    return () => document.removeEventListener('keydown', closeWithEscape);
+  }, [open]);
 
   return (
-    <header className="topbar" data-menu={open ? 'open' : 'closed'} onKeyDown={closeWithEscape}>
+    <header className="topbar" data-menu={open ? 'open' : 'closed'}>
       <a className="brand" href="#recorrido" aria-label="Taller, inicio">
         taller
       </a>
       <button
-        ref={menuButton}
+        ref={menuButtonRef}
         className="menu-button"
         aria-expanded={open}
         aria-controls="topbar-menu"
