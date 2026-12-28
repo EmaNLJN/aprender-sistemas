@@ -19,7 +19,7 @@ describe('MissionContext', () => {
       />,
     );
 
-    expect(screen.getByRole('link')).toHaveTextContent(`← ${hostileTitle}`);
+    expect(screen.getByRole('link')).toHaveTextContent(hostileTitle);
     expect(container.querySelector('b')).toBeNull();
   });
 

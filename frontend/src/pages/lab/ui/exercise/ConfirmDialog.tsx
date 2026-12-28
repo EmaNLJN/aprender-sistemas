@@ -37,7 +37,7 @@ const ConfirmDialog = ({ confirmation, onDone }: ConfirmDialogProps) => {
   return createPortal(
     <dialog
       id="lab-confirm-dialog"
-      className="lab-modal"
+      className="exercise-dialog"
       aria-labelledby="lab-confirm-title"
       ref={dialogRef}
       onClose={onDone}

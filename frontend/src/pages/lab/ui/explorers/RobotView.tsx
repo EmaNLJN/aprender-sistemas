@@ -75,7 +75,7 @@ interface RobotViewProps {
 const RobotView = ({ state, info, button }: RobotViewProps) => (
   <>
     <div className="qx-heading">
-      <span className="small-label">EXPLORADOR · ESTADOS Y DECISIONES</span>
+      <p className="exercise-kicker">Explorador · estados y decisiones</p>
       <h3>Un paso. Una decisión.</h3>
       <p>
         Llegá a la baliza con cuatro movimientos. Los bordes son paredes: chocar no cambia la
@@ -97,19 +97,19 @@ const RobotView = ({ state, info, button }: RobotViewProps) => (
         </div>
         <p className="qx-grid-caption">Norte ↑ · Este → · Coordenadas (x,y)</p>
         <div className="qx-direction-pad" role="group" aria-label="Mover el robot un paso">
-          {button('move-N', '↑ N', {
+          {button('move-N', 'Norte', {
             className: 'qx-north',
             ariaLabel: 'Ir al norte: sumar uno a y',
           })}
-          {button('move-O', '← O', {
+          {button('move-O', 'Oeste', {
             className: 'qx-west',
             ariaLabel: 'Ir al oeste: restar uno a x',
           })}
-          {button('move-S', '↓ S', {
+          {button('move-S', 'Sur', {
             className: 'qx-south',
             ariaLabel: 'Ir al sur: restar uno a y',
           })}
-          {button('move-E', 'E →', {
+          {button('move-E', 'Este', {
             className: 'qx-east',
             ariaLabel: 'Ir al este: sumar uno a x',
           })}

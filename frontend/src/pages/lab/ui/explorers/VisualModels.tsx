@@ -35,13 +35,13 @@ interface ModelProps {
 export const OwnershipModel = ({ visual, onSessionChange }: ModelProps) => {
   const operation = visual.ownership;
   return (
-    <section className="lab-explorer">
+    <section className="lab-explorer exercise-explorer">
       <h3>Mové la idea, no solo el código.</h3>
       <p>
         Modelo conceptual: un String llamado origen. Probá cada operación y mirá quién puede usar
         sus datos.
       </p>
-      <div className="explorer-actions" role="group" aria-label="Operación de ownership">
+      <div className="exercise-explorer-actions" role="group" aria-label="Operación de ownership">
         {OWNERSHIP_OPERATIONS.map(([id, label]) => (
           <button
             key={id}
@@ -53,29 +53,29 @@ export const OwnershipModel = ({ visual, onSessionChange }: ModelProps) => {
         ))}
       </div>
       <div id="lab-memory-visual">
-        <div className="memory-diagram">
+        <div className="exercise-memory">
           <div>
-            <div className={`memory-binding ${operation === 'move' ? 'moved' : ''}`}>
+            <div className={`exercise-binding ${operation === 'move' ? 'moved' : ''}`}>
               origen<span>{operation === 'move' ? 'ya movido' : 'dueño'}</span>
             </div>
             {operation !== 'create' && (
-              <div className="memory-binding memory-copy">
+              <div className="exercise-binding">
                 {operation === 'borrow' ? 'referencia' : 'destino'}
                 <span>{operation === 'borrow' ? '&String · lectura' : 'dueño'}</span>
               </div>
             )}
           </div>
-          <div className="memory-arrow" aria-hidden="true">
+          <div className="exercise-memory-arrow" aria-hidden="true">
             →
           </div>
           <div>
-            <div className="memory-value">"hola"</div>
+            <div className="exercise-value">"hola"</div>
             {operation === 'clone' && (
-              <div className="memory-value memory-copy">"hola" · copia</div>
+              <div className="exercise-value">"hola" · copia</div>
             )}
           </div>
         </div>
-        <div className="explorer-explanation" role="status">
+        <div className="exercise-explanation" role="status">
           {OWNERSHIP_EXPLANATIONS[operation]}
         </div>
       </div>
@@ -89,43 +89,43 @@ export const SliceModel = ({ visual, onSessionChange }: ModelProps) => {
   const original = [10, visual.sliceOriginal, 30];
   const view = [visual.sliceView, 30];
   return (
-    <section className="lab-explorer">
+    <section className="lab-explorer exercise-explorer">
       <h3>Dos slices, ¿los mismos datos?</h3>
       <p>
         Modelo conceptual: vista := original[1:]. Cambiá un valor o hacé una copia independiente
         antes de modificarlo.
       </p>
-      <div className="explorer-actions">
+      <div className="exercise-explorer-actions">
         <button aria-pressed={visual.sliceCopied} onClick={() => onSessionChange(toggleSliceCopy)}>
           {visual.sliceCopied ? 'Volver a compartir' : 'Copia independiente'}
         </button>
         <button onClick={() => onSessionChange(changeSliceView)}>vista[0] += 1</button>
-        <button onClick={() => onSessionChange(resetSlices)}>Reiniciar ↺</button>
+        <button onClick={() => onSessionChange(resetSlices)}>Reiniciar</button>
       </div>
       <div id="lab-slice-visual">
-        <div className="slice-row">
-          <span className="slice-label">original</span>
+        <div className="exercise-slice-row">
+          <span className="exercise-slice-label">original</span>
           {original.map((value, index) => (
             <span
               key={SLICE_CELLS[index]}
-              className={`slice-cell ${index > 0 && !visual.sliceCopied ? 'shared' : ''}`}
+              className={`exercise-slice-cell ${index > 0 && !visual.sliceCopied ? 'shared' : ''}`}
             >
               {value}
             </span>
           ))}
         </div>
-        <div className="slice-row">
-          <span className="slice-label">vista</span>
+        <div className="exercise-slice-row">
+          <span className="exercise-slice-label">vista</span>
           {view.map((value, index) => (
             <span
               key={SLICE_CELLS[index]}
-              className={`slice-cell ${visual.sliceCopied ? 'independent' : 'shared'}`}
+              className={`exercise-slice-cell ${visual.sliceCopied ? 'independent' : 'shared'}`}
             >
               {value}
             </span>
           ))}
         </div>
-        <div className="explorer-explanation" role="status">
+        <div className="exercise-explanation" role="status">
           {visual.sliceCopied
             ? 'La copia tiene su propio arreglo de respaldo. Cambiar un elemento de vista ya no cambia original. El slice y los datos que referencia son cosas distintas.'
             : 'Los dos slices comparten parte del arreglo de respaldo. Modificar vista[0] cambia el mismo elemento que original[1]. Crear otro slice no copió los elementos.'}
@@ -146,15 +146,15 @@ export const FlowModel = ({
     ['Resultado', exercise.tests[0].why],
   ];
   return (
-    <section className="lab-explorer">
+    <section className="lab-explorer exercise-explorer">
       <h3>Seguí el razonamiento.</h3>
       <p>
         Usá este pequeño recorrido para conectar una entrada con la decisión que toma tu programa.
       </p>
       <div id="lab-flow">
-        <div className="flow-steps">
+        <div className="exercise-flow">
           {steps.map(([label, text], index) => (
-            <div key={label} className={`flow-step ${visual.flow === index ? 'active' : ''}`}>
+            <div key={label} className={`exercise-flow-step ${visual.flow === index ? 'active' : ''}`}>
               <span>{`0${index + 1}`}</span>
               <div>
                 <strong>{label}</strong>
@@ -169,9 +169,9 @@ export const FlowModel = ({
           ))}
         </div>
       </div>
-      <div className="explorer-actions">
+      <div className="exercise-explorer-actions">
         <button onClick={() => onSessionChange(advanceFlow)}>
-          {visual.flow < 2 ? 'Siguiente paso →' : 'Volver al inicio ↺'}
+          {visual.flow < 2 ? 'Siguiente paso' : 'Volver al inicio'}
         </button>
       </div>
     </section>

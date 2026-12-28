@@ -1,12 +1,19 @@
 import type { Exercise, LabResultV1 } from '../../../../entities/exercise';
 import { testStatusOf, type TestStatus } from '../../model/test-status';
 
-const INDICATORS: Readonly<Record<TestStatus, string>> = { passed: '✓', failed: '×', pending: '○' };
+const SHOWN: Readonly<Record<TestStatus, string>> = { passed: 'pasa', failed: 'no pasa', pending: '' };
 const SPOKEN: Readonly<Record<TestStatus, string>> = {
   passed: 'superado',
   failed: 'falló',
   pending: 'sin resultado',
 };
+
+const TestDoor = () => (
+  <svg className="exercise-door" viewBox="0 0 26 30" width="26" height="30" aria-hidden="true">
+    <path className="exercise-door-frame" d="M1 30V13a12 12 0 0 1 24 0v17Z" />
+    <path className="exercise-door-inside" d="M5 30V14a8 8 0 0 1 16 0v16Z" />
+  </svg>
+);
 
 interface TestListProps {
   exercise: Exercise;
@@ -18,32 +25,33 @@ interface TestListProps {
 
 const TestList = ({ exercise, result, openIds, onToggle, onVariant }: TestListProps) => (
   <>
-    <p className="test-suite-label">
+    <p className="exercise-note">
       {`${exercise.tests.length} casos · abrí cada uno para ver su condición`}
     </p>
-    <div className="test-list">
+    <div className="exercise-tests">
       {exercise.tests.map((test) => {
         const status = testStatusOf(test.id, result);
         return (
           <details
             key={test.id}
-            className={`test-case ${status}`}
+            className={`exercise-test ${status}`}
             open={openIds.includes(test.id)}
             onToggle={(event) => onToggle(test.id, event.currentTarget.open)}
           >
             <summary>
-              <span className="test-indicator" aria-hidden="true">
-                {INDICATORS[status]}
-              </span>
+              <TestDoor />
               <span>
                 {test.label}
                 <span className="sr-only">{` — ${SPOKEN[status]}`}</span>
               </span>
+              <span className="exercise-test-state" aria-hidden="true">
+                {SHOWN[status]}
+              </span>
             </summary>
-            <div className="test-explanation">
+            <div className="exercise-test-why">
               <strong>Por qué lo probamos:</strong>
               {` ${test.why}`}
-              <span className="test-condition-label">Debe evaluar a true:</span>
+              <span className="exercise-test-label">Debe evaluar a true:</span>
               <code>{test.expression}</code>
               {status === 'failed' && (
                 <>
@@ -51,8 +59,8 @@ const TestList = ({ exercise, result, openIds, onToggle, onVariant }: TestListPr
                   {` ${test.failure}`}
                 </>
               )}
-              <button className="text-button test-variant" onClick={() => onVariant(test.id)}>
-                Inventar una variante ↗
+              <button className="button small secondary" onClick={() => onVariant(test.id)}>
+                Inventar una variante
               </button>
             </div>
           </details>

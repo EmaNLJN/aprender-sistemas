@@ -34,23 +34,18 @@ interface ReflectPhaseProps {
 const ReflectStatus = ({ exercise, record }: Pick<ReflectPhaseProps, 'exercise' | 'record'>) => (
   <div id="lab-reflect-status" role="status">
     {isReflectionSolved(exercise, record) ? (
-      <div className="lab-achievement">
-        <span className="achievement-icon" aria-hidden="true">
-          ✳
-        </span>
-        <div>
-          <strong>
-            {record.assisted === true
-              ? 'Lo exploraste con una solución de apoyo.'
-              : 'Lo hiciste funcionar. Ahora hacelo tuyo.'}
-          </strong>
-          <p>
-            {`Los ${exercise.tests.length} casos pasaron. La comprensión se afianza cuando podés explicarlo y resolver una variante.`}
-          </p>
-        </div>
+      <div className="exercise-box exercise-box-mint">
+        <strong>
+          {record.assisted === true
+            ? 'Lo exploraste con una solución de apoyo.'
+            : 'Lo hiciste funcionar. Ahora hacelo tuyo.'}
+        </strong>
+        <p>
+          {`Los ${exercise.tests.length} casos pasaron. La comprensión se afianza cuando podés explicarlo y resolver una variante.`}
+        </p>
       </div>
     ) : (
-      <div className="coach-callout">
+      <div className="exercise-box exercise-box-sun">
         Podés reflexionar en cualquier momento. Para verificar este código, volvé a Experimentá y
         ejecutá las pruebas.
       </div>
@@ -99,17 +94,17 @@ const ReflectPhase = ({
   return (
     <>
       <ReflectStatus exercise={exercise} record={record} />
-      <div className="reflect-layout">
-        <section className="reflect-panel">
+      <div className="exercise-reflect">
+        <section>
           <h2>¿Cómo se lo explicarías a alguien?</h2>
           <p>
             Contá qué cambiaste, por qué funciona y qué caso podría romper una solución ingenua.
             Podés usar un ejemplo propio.
           </p>
           <label>
-            <span className="field-label">Tu explicación, en tus palabras</span>
+            <span className="exercise-field-label">Tu explicación, en tus palabras</span>
             <textarea
-              className="reflection-input"
+              className="exercise-textarea"
               id="lab-reflection"
               name="reflexion"
               autoComplete="off"
@@ -119,10 +114,10 @@ const ReflectPhase = ({
               onChange={(event) => writeReflection(event.target.value)}
             />
           </label>
-          <p id="lab-reflection-status" className="note-state">
+          <p id="lab-reflection-status" className="exercise-note">
             {typedStatus ?? drawnReflectionStatus(record)}
           </p>
-          <details className="lab-reasoning">
+          <details className="exercise-fold">
             <summary>Contrastar con el razonamiento del revisor</summary>
             <p>{exercise.review.success}</p>
             <p>
@@ -130,20 +125,20 @@ const ReflectPhase = ({
               {` ${exercise.review.pitfall}`}
             </p>
           </details>
-          <div className="transfer-card">
+          <div className="exercise-box exercise-box-lilac">
             <h3>Ahora cambiá una condición.</h3>
             <p>{exercise.transfer}</p>
-            <button className="button small secondary" onClick={() => onPhase('code')}>
-              Volver al editor ↗
+            <button className="button small" onClick={() => onPhase('code')}>
+              Volver al editor
             </button>
           </div>
         </section>
-        <section className="reflect-panel">
+        <section>
           <h2>¿Cuándo querés volver a esto?</h2>
           <p>
             Esta es tu autoevaluación. Elegí con honestidad: pedir más práctica también es avanzar.
           </p>
-          <div className="confidence-options">
+          <div className="exercise-confidence">
             {CONFIDENCE_OPTIONS.map(([id, title, description]) => (
               <button key={id} aria-pressed={view.confidence === id} onClick={() => assess(id)}>
                 {title}
@@ -152,17 +147,17 @@ const ReflectPhase = ({
             ))}
           </div>
           {view.reviewAt ? (
-            <p className="note-state">
+            <p className="exercise-note">
               {`Próximo repaso: ${new Date(view.reviewAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}. No enviamos notificaciones.`}
             </p>
           ) : null}
           <ConceptSources sources={exercise.sources} />
         </section>
       </div>
-      <div className="lab-phase-footer">
+      <div className="exercise-footer">
         <p>Podés volver a cualquier ejercicio. Las soluciones y las notas quedan guardadas.</p>
         <button className="button" onClick={onNext}>
-          {`${isLast ? lastLabel : 'Siguiente experimento'} →`}
+          {isLast ? lastLabel : 'Siguiente experimento'}
         </button>
       </div>
     </>

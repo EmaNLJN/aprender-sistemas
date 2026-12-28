@@ -79,7 +79,7 @@ const RunningReview = ({ runner }: Pick<ReviewProps, 'runner'>) => {
         El compilador está revisando el programa. Después ejecutamos los casos del ejercicio y
         conectamos cada resultado con el concepto.
       </p>
-      <p className="runner-status busy">
+      <p className="exercise-running">
         <span className="lab-spinner" aria-hidden="true" />{' '}
         <span id="lab-run-line" aria-live="off">
           {line}
@@ -88,10 +88,14 @@ const RunningReview = ({ runner }: Pick<ReviewProps, 'runner'>) => {
       <p id="lab-run-announcement" className="sr-only">
         {announcement}
       </p>
-      <p id="lab-run-delay" className="coach-callout" hidden={delayNotice === null}>
+      <p
+        id="lab-run-delay"
+        className="exercise-box exercise-box-sun"
+        hidden={delayNotice === null}
+      >
         {delayNotice}
       </p>
-      <button className="text-button" onClick={() => runner.cancel()}>
+      <button className="exercise-quiet" onClick={() => runner.cancel()}>
         Cancelar ejecución
       </button>
     </>
@@ -109,18 +113,20 @@ const PendingReview = ({
   cases: CasePanels;
 }) => (
   <>
-    <h3>{stale ? 'El código cambió. Revisémoslo.' : '¿Qué queremos comprobar?'}</h3>
-    <p>
-      {stale
-        ? 'Los resultados anteriores corresponden a otra versión. Ejecutá de nuevo para comprobar estos cambios.'
-        : exercise.review.pitfall}
-    </p>
     <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
-    <div className="coach-callout">
+    <div className="exercise-box exercise-box-lilac">
+      <h3>{stale ? 'El código cambió. Revisémoslo.' : '¿Qué queremos comprobar?'}</h3>
+      <p>
+        {stale
+          ? 'Los resultados anteriores corresponden a otra versión. Ejecutá de nuevo para comprobar estos cambios.'
+          : exercise.review.pitfall}
+      </p>
+    </div>
+    <div className="exercise-box exercise-box-sun">
       <strong>Mientras escribís:</strong>{' '}
       <span id="lab-live-hint">{liveHint(draftOf(exercise, record), exercise)}</span>
     </div>
-    <p className="coach-scope">
+    <p className="exercise-note coach-scope">
       La revisión combina diagnósticos reales y explicaciones preparadas para este desafío. Las
       pruebas cubren estos casos; no garantizan todo comportamiento posible.
     </p>
@@ -134,15 +140,17 @@ const TransportReview = ({
   onVariant,
 }: Pick<ReviewProps, 'exercise' | 'onVariant'> & { message: string; cases: CasePanels }) => (
   <>
-    <h3 className="coach-warning">No pude ejecutar esta vez.</h3>
-    <p>
-      {message || 'No llegó una respuesta del compilador. Revisá la conexión y probá de nuevo.'}
-    </p>
-    <div className="coach-callout">
-      Tu código sigue guardado. No se aprobaron ni desaprobaron pruebas sin ejecutarlas. Podés
-      seguir con las pistas y volver a ejecutar en un rato.
-    </div>
     <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
+    <div className="exercise-box exercise-box-rose">
+      <h3>No pude ejecutar esta vez.</h3>
+      <p>
+        {message || 'No llegó una respuesta del compilador. Revisá la conexión y probá de nuevo.'}
+      </p>
+      <p>
+        Tu código sigue guardado. No se aprobaron ni desaprobaron pruebas sin ejecutarlas. Podés
+        seguir con las pistas y volver a ejecutar en un rato.
+      </p>
+    </div>
   </>
 );
 
@@ -153,9 +161,9 @@ function customStatus(result: LabResultV1): string {
 
 const CustomResult = ({ result }: { result: LabResultV1 }) =>
   result.customTest ? (
-    <div className="coach-callout">
+    <div className="exercise-box exercise-box-lilac">
       <strong>{`Tu caso extra: ${customStatus(result)}`}</strong>
-      <code className="custom-expression">{result.customTest}</code>
+      <code className="exercise-expression">{result.customTest}</code>
       <p>
         Este experimento es independiente de los tres casos del taller. Un caso extra fallido es
         información nueva: revisá tanto tu expectativa como la implementación.
@@ -207,36 +215,38 @@ const FinishedReview = ({
   const sync = currentProgressSync();
   return (
     <>
-      <h3 className={complete ? 'coach-success' : 'coach-warning'}>{heading}</h3>
-      <p>{detail}</p>
-      {review.kind === 'error' && (
-        <div className="coach-callout">
-          <strong>Probá esto:</strong>
-          {` ${review.diagnosis.action}`}
-        </div>
-      )}
       <TestList exercise={exercise} result={result} {...cases} onVariant={onVariant} />
+      <div className={`exercise-box exercise-box-${complete ? 'mint' : 'rose'}`}>
+        <h3>{heading}</h3>
+        <p>{detail}</p>
+        {review.kind === 'error' && (
+          <p>
+            <strong>Probá esto:</strong>
+            {` ${review.diagnosis.action}`}
+          </p>
+        )}
+        {complete && (
+          <>
+            <p>
+              <strong>Una pregunta más:</strong>
+              {` ${exercise.transfer}`}
+            </p>
+            <button className="button small" onClick={() => onPhase('reflect')}>
+              Explicar lo que aprendí
+            </button>
+          </>
+        )}
+      </div>
       <CustomResult result={result} />
-      {complete && (
-        <>
-          <div className="coach-callout">
-            <strong>Una pregunta más:</strong>
-            {` ${exercise.transfer}`}
-          </div>
-          <button className="button small secondary" onClick={() => onPhase('reflect')}>
-            Explicar lo que aprendí →
-          </button>
-        </>
-      )}
       <details
-        className="compiler-output"
+        className="exercise-fold exercise-output"
         open={outputOpen}
         onToggle={(event) => onOutputToggle(event.currentTarget.open)}
       >
         <summary>Ver la salida del compilador y del programa</summary>
         <pre>{preformatted((result.stderr || '') + '\n' + (result.stdout || ''))}</pre>
       </details>
-      <p className="coach-scope">
+      <p className="exercise-note coach-scope">
         {assisted && 'Práctica con solución de apoyo. '}
         {sync && <AttemptsLine sync={sync} exerciseId={exercise.id} attemptId={result.attemptId} />}
         {`Revisar es parte de aprender. La aprobación corresponde a estos ${exercise.tests.length} casos, no a una revisión completa de diseño.`}
