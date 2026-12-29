@@ -1,0 +1,51 @@
+title: 'La peluquería, entera'
+imports:
+  - bufio
+  - errors
+  - io
+  - maps
+  - slices
+  - strconv
+  - strings
+intro: 'Último paso: juntar todo. Ya tenés quien entiende las órdenes, quien cuida la agenda y quien la muestra. Falta el que está en el medio: recibe una orden, se la pasa a quien corresponde, y contesta. Es poco código, y es el que convierte cinco pedazos en un programa.'
+why: 'Un programa grande se entiende si cada parte hace una sola cosa. Fijate cómo quedan: Entender no sabe de turnos, Agenda no sabe de textos raros, y Atender no sabe de ninguna de las dos cosas. Sólo las presenta. Si mañana la agenda va en una página de internet, cambia nada más que esta parte.'
+objective: 'Escribí Cumplir: hace lo que pide una orden, y entrega el error, si lo hay. Al anotar contesta "anotado: 10 hs, Ana". Al borrar, "borrado: 10 hs". Con "ver" muestra la planilla.'
+instructions:
+  - 'Atender ya está: lee, entiende, y si algo sale mal, muestra el motivo y sigue. Miralo antes de empezar. Borrar es nueva, y también está hecha.'
+  - 'El código inicial de Cumplir sólo sabe mostrar la planilla.'
+  - 'Un switch orden.Accion con tres case. Al anotar y al borrar, primero se le pide a la agenda, y si entrega un error, se lo entrega sin contestar nada más.'
+tests:
+  - id: t1
+    label: 'Un lunes'
+    expression: 'Charla("anotar 10 Ana María\nanotar 9 Beto\nborrar 10\nver\n") == "anotado: 10 hs, Ana María\nanotado: 9 hs, Beto\nborrado: 10 hs\n9 hs: Beto\nquedan 8 libres\n"'
+    why: 'Cuatro órdenes, y cuatro respuestas.'
+    failure: '¿Cada orden contesta lo suyo, y termina con un salto de línea?'
+  - id: t2
+    label: 'Con tropiezos'
+    expression: 'Charla("anotar 10 Ana\nanotar 10 Beto\nanotar 20 Caro\nborrar 11\nborrar 10\nbailar\nver\n") == "anotado: 10 hs, Ana\na las 10: ya está ocupado\na las 20: está cerrado\na las 11: no hay nadie\nborrado: 10 hs\nno entiendo: bailar\nquedan 9 libres\n"'
+    why: 'Ningún error corta la charla.'
+    failure: '¿Contestás «anotado» sólo cuando se pudo? ¿Entregás el error de la agenda?'
+  - id: t3
+    label: 'Chau'
+    expression: 'Charla("ver\nchau\nver\n") == "quedan 9 libres\n¡hasta mañana!\n" && Charla("") == ""'
+    why: 'Lo que viene después de «chau» no se lee. Eso ya anda.'
+    failure: 'De «chau» se ocupa Atender.'
+hints:
+  - '¿Quién hace cada cosa? Uní con flechas las órdenes y los pedazos que ya tenés.'
+  - 'case "anotar": if err := agenda.Anotar(orden.Hora, orden.Nombre); err != nil { return err }, y después, la respuesta.'
+  - 'La respuesta: _, err := fmt.Fprintf(salida, "anotado: %d hs, %s\n", orden.Hora, orden.Nombre), y return err. El de borrar es igual, con agenda.Borrar y "borrado: %d hs\n"'
+review:
+  success: 'Terminaste. Es un programa de verdad: textos, números, listas, mapas, tipos propios, errores, contratos, lectura y escritura. Hace trece temas no sabías escribir ninguno de estos renglones.'
+  pitfall: 'El que atiende no debería tomar decisiones sobre la agenda. Si te encontrás preguntando ahí si la hora está ocupada, esa pregunta va en otro lado.'
+transfer: 'Llevátelo a tu computadora: go mod init peluqueria, un archivo que empiece con package main y sus import, este código, y en main, Atender(os.Stdin, os.Stdout). ¿Qué orden le agregarías primero?'
+prediction:
+  question: 'La persona escribe algo que no se entiende. ¿Qué tiene que hacer el programa?'
+  options:
+    - 'Cortarse'
+    - 'Avisar, y seguir escuchando'
+    - 'Quedarse callado'
+  answer: 1
+  explanation: 'Un error de quien escribe es parte de la charla.'
+sources:
+  - title: 'Go · Cómo escribir un programa'
+    url: https://go.dev/doc/code

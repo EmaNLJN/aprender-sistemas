@@ -1,0 +1,43 @@
+title: 'La contraseña estaba bien'
+kind: reparar
+intro: 'Un club secreto pide una contraseña en la puerta: «mate amargo». La persona la escribe perfecta, y aprieta Enter. «Contraseña equivocada.» Prueba de nuevo, letra por letra. «Contraseña equivocada.» La mira en la pantalla: es ésa. No hay ninguna diferencia. Ninguna que se vea.'
+why: 'read_line lee lo que hay hasta el final del renglón, y lo agrega a un String que le prestás para cambiar. Lo que se escribe con el teclado llega así: tal cual, con todo lo que se tocó. Para ver qué hay de verdad en un texto está {linea:?}, que lo muestra con comillas y sin esconder nada.'
+objective: 'Repará la función, para que quien escribe bien la contraseña pueda pasar.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La contraseña está bien escrita en el programa, y también en las pruebas. Mirá con qué termina cada una.'
+  - '¿Qué tecla se toca al final, que no es parte de la contraseña?'
+tests:
+  - id: t1
+    label: 'Con Enter'
+    expression: 'puede_pasar("mate amargo\n".as_bytes()).unwrap() == true'
+    why: '\n es lo que deja el Enter.'
+    failure: '¿Qué recibe la comparación, además de las letras?'
+  - id: t2
+    label: 'Con el Enter de Windows'
+    expression: 'puede_pasar("mate amargo\r\n".as_bytes()).unwrap() == true && puede_pasar("mate dulce\r\n".as_bytes()).unwrap() == false'
+    why: 'Windows deja dos caracteres: \r y \n.'
+    failure: '¿Tu arreglo sirve para los dos tipos de Enter?'
+  - id: t3
+    label: 'Sin Enter, y equivocada'
+    expression: 'puede_pasar("mate amargo".as_bytes()).unwrap() == true && puede_pasar("mate dulce\n".as_bytes()).unwrap() == false && puede_pasar("no sé si mate amargo o dulce\n".as_bytes()).unwrap() == false && puede_pasar("mate amargo no\n".as_bytes()).unwrap() == false'
+    why: 'La primera termina sin Enter, y las otras tres no son. Eso ya anda.'
+    failure: '¿Pasa la correcta sin ningún Enter? ¿Queda afuera todo lo demás?'
+hints:
+  - 'Agregá println!("{linea:?}"); antes de la última línea, y mirá la salida del programa.'
+  - 'trim() saca espacios de las dos puntas, y los saltos de línea cuentan como espacios. trim_end() saca sólo los del final.'
+  - 'La última línea queda Ok(linea.trim_end() == "mate amargo")'
+review:
+  success: 'Le pasa a todo el mundo, la primera vez que lee del teclado. Desde hoy, cuando dos textos iguales no sean iguales, vas a mirar lo que no se ve.'
+  pitfall: 'Un arreglo que anda sólo con tu teclado cambia un problema por otro. No todas las computadoras terminan los renglones igual.'
+transfer: 'lines(), en cambio, ya entrega los renglones sin el salto. ¿Por qué convendrá que read_line lo deje?'
+prediction:
+  question: 'Un texto se ve igual a otro en la pantalla. ¿Son iguales?'
+  options:
+    - 'Sí'
+    - 'No siempre'
+  answer: 1
+  explanation: 'Hay caracteres que no se ven.'
+sources:
+  - title: 'Rust · read_line'
+    url: https://doc.rust-lang.org/std/io/trait.BufRead.html#method.read_line

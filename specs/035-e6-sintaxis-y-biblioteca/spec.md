@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: lista de temas aprobada por el usuario el 2026-12-29. Entregados: los temas 1 a 8, de «Jugar con textos» a «Funciones que se pasan».
+**Estado**: lista de temas aprobada por el usuario el 2026-12-29. Entregados: los temas 1 a 13, de «Jugar con textos» a «Un programa entero».
 
 **Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen sus compuertas, lo que nunca cambia y sus criterios de revisión, con los apartes de [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) sobre los `reparar` y los mensajes de falla.
 
@@ -26,14 +26,11 @@ Son temas de cinco ejercicios por lenguaje, como los de los DIY, y cada uno va d
 | Una cosa, o la otra (`363` a `367`) | Un tipo con una lista fija de valores | Decidir mirando más de una cosa; un error por reparar: un caso nuevo que nadie decidió en Rust, y un valor vacío peligroso en Go | Opciones con datos y máquinas de estados |
 | Cuando algo sale mal (`368` a `372`) | Entregar un error que explica | Pasarlo con contexto; un error por reparar: abrir sin mirar en Rust, y no reconocer un error envuelto en Go | Errores con nombre y datos, que dicen qué renglón está mal |
 | Funciones que se pasan (`373` a `377`) | Darle una regla a una función que cuenta | Recibir una función y usarla; un error por reparar: una variable que desaparece en Rust, y una cuenta compartida sin querer en Go | Ordenar con varios criterios; insistir en Rust y cerrar pase lo que pase en Go |
-
-Los que siguen suman su fila al entregarse:
-
-1. **La cinta transportadora:** iteradores: `map`, `filter` y `fold` en Rust; `range` sobre funciones en Go.
-2. **Un contrato para muchos:** traits en Rust, interfaces en Go, y genéricos.
-3. **Leer, escribir y medir el tiempo:** `Read` y `Write` en Rust; `io`, `bufio`, `json` y `time` en Go.
-4. **Varias cosas a la vez:** threads y canales en Rust; goroutines, canales y `select` en Go.
-5. **Un programa entero:** una agenda que entiende órdenes, con todo lo anterior.
+| La cinta transportadora (`378` a `382`) | Pasar por una lista sin escribir el recorrido | Encadenar pasos; un error por reparar: una cinta que nadie mueve en Rust, y una que no sabe parar en Go | Numerar, saltear, cortar y resumir en Rust; colar y cortar cintas sin fin en Go |
+| Un contrato para muchos (`383` a `387`) | Dos tipos distintos que cumplen el mismo contrato | Los contratos de la biblioteca; un error por reparar: un orden que nadie revisó en Rust, y un método que fmt no encuentra en Go | Funciones para cualquier tipo, y tipos distintos en una misma lista |
+| Leer, escribir y medir el tiempo (`388` a `392`) | Escribir en el lugar que elige quien llama | Leer de a un renglón; un error por reparar: el Enter que quedó pegado en Rust, y un tiempo sin unidad en Go | Medir y conversar en Rust; el calendario y JSON en Go |
+| Varias cosas a la vez (`393` a `397`) | Poner a trabajar a otro, y esperarlo | Repartir entre varios; un error por reparar: un dato que se fue con el hilo en Rust, y una cuenta que no esperó en Go | Canales, y un dato compartido bajo llave |
+| Un programa entero (`398` a `402`) | Entender una orden, o decir que no se entendió | Los datos y sus reglas; un error por reparar: el número que nadie había probado en Rust, y los nombres de dos palabras en Go | Mostrar, y juntar las partes en un programa que conversa |
 
 ## Qué es propio de estos temas
 

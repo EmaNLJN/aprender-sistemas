@@ -1,0 +1,44 @@
+title: '¿Cuánto falta para mi cumpleaños?'
+imports:
+  - time
+intro: 'Hoy es 10 de marzo, y cumplís el 25. Quince días: fácil. Hoy es 30 de diciembre, y cumplís el 2 de enero. Con los dedos se puede, y para un programa es más difícil: hay meses de 28, de 30 y de 31, años bisiestos, y un año que termina en el medio.'
+why: 'Un time.Time es un momento del calendario. time.Date arma uno, con el año, el mes, el día, la hora y el lugar. hoy.Year() es el año. a.Before(b) contesta si a viene antes. Y b.Sub(a) da cuánto hay entre los dos, como una duración: con .Hours() se la pasa a horas.'
+objective: 'Entregá cuántos días faltan para el próximo cumpleaños. Si es hoy, faltan 0. Si este año ya pasó, es el del año que viene.'
+instructions:
+  - 'hoy es siempre la medianoche del día, en UTC, que es una hora igual para todo el mundo.'
+  - 'El código inicial arma el cumpleaños de este año, y no lo usa para contar.'
+  - 'Si la fecha de cumple es anterior a la de hoy, hay que armarla de nuevo con hoy.Year()+1. Después, las horas entre los dos, dividido 24. int(…) lo convierte en entero.'
+tests:
+  - id: t1
+    label: 'Este año'
+    expression: 'DiasPara(time.Date(2027, time.March, 10, 0, 0, 0, 0, time.UTC), time.March, 25) == 15 && DiasPara(time.Date(2028, time.February, 27, 0, 0, 0, 0, time.UTC), time.March, 1) == 3'
+    why: '2028 es bisiesto: hay un 29 de febrero en el medio.'
+    failure: '¿Contás los días que hay entre las dos fechas?'
+  - id: t2
+    label: 'El año que viene'
+    expression: 'DiasPara(time.Date(2027, time.December, 30, 0, 0, 0, 0, time.UTC), time.January, 2) == 3 && DiasPara(time.Date(2027, time.March, 26, 0, 0, 0, 0, time.UTC), time.March, 25) == 365'
+    why: 'Si fue ayer, falta un año entero.'
+    failure: '¿Qué hacés si el de este año ya pasó?'
+  - id: t3
+    label: '¡Es hoy!'
+    expression: 'DiasPara(time.Date(2027, time.July, 9, 0, 0, 0, 0, time.UTC), time.July, 9) == 0'
+    why: 'No falta nada. Eso ya anda.'
+    failure: 'El día del cumpleaños no es «antes que hoy».'
+hints:
+  - '¿Cuál es la fecha del próximo? Hay dos posibilidades, y hoy decide.'
+  - 'if cumple.Before(hoy) { cumple = time.Date(hoy.Year()+1, mes, dia, 0, 0, 0, 0, time.UTC) }'
+  - 'Después, return int(cumple.Sub(hoy).Hours() / 24)'
+review:
+  success: 'Le dejaste el calendario a time, que sabe de bisiestos y de meses cortos. Nadie que haya intentado hacerlo a mano quiere volver a intentarlo.'
+  pitfall: 'En muchos países hay días de 23 y de 25 horas, cuando se cambia la hora. Dividir por 24 da bien porque acá todo está en UTC, que no cambia nunca.'
+transfer: '¿Qué contesta tu función para alguien que nació un 29 de febrero? Probalo en un año común.'
+prediction:
+  question: 'Hoy es 26 de marzo, y alguien cumple el 25. ¿Cuál es su próximo cumpleaños?'
+  options:
+    - 'El de este año'
+    - 'El del año que viene'
+  answer: 1
+  explanation: 'El de este año fue ayer.'
+sources:
+  - title: 'Go · El paquete time'
+    url: https://pkg.go.dev/time

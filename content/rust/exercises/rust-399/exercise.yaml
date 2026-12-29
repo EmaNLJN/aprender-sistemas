@@ -1,0 +1,42 @@
+title: 'La lista que no se repite'
+intro: 'Segundo paso: la lista. Si alguien agrega pan, y ya había pan, no hace falta anotarlo de nuevo. Pero si el pan estaba tachado, porque ya lo compraron, y lo vuelven a pedir, es que se terminó otra vez: hay que destacharlo. Una lista de verdad sabe estas cosas.'
+why: 'Los datos y sus reglas van juntos: un struct con sus métodos. Para cambiar las cosas que están adentro de una lista, el for tiene que pedirlas prestadas para cambiar: for cosa in &mut self.cosas. En cada vuelta, cosa es una de la lista, y no una copia.'
+objective: 'Escribí los dos métodos. agregar entrega true si la lista cambió, y false si ya estaba y hacía falta. faltan entrega cuántas no están tachadas.'
+instructions:
+  - 'nueva ya está hecha. "Pan" y "pan" son la misma cosa: comparalas en minúsculas. Queda como se escribió la primera vez.'
+  - 'Reemplazá las dos líneas de todo!(…). En agregar, primero buscá si ya está. Si no apareció, se agrega al final.'
+  - 'Si está, hay dos casos. Tachada: se destacha, y return true. Sin tachar: return false.'
+tests:
+  - id: t1
+    label: 'Dos distintas, y una repetida'
+    expression: '{ let mut lista = Lista::nueva(); lista.agregar("Pan") && lista.agregar("yerba") && !lista.agregar("pan") && lista.cosas.len() == 2 && lista.faltan() == 2 && lista.cosas[0].nombre == "Pan" }'
+    why: 'El pan ya estaba, y queda como se escribió la primera vez.'
+    failure: '¿Buscás antes de agregar? ¿Comparás en minúsculas, sin cambiar lo que guardás?'
+  - id: t2
+    label: 'Se terminó otra vez'
+    expression: '{ let mut lista = Lista::nueva(); lista.agregar("pan"); lista.agregar("queso"); lista.cosas[0].tachada = true; let antes = lista.faltan(); let cambio = lista.agregar("pan"); antes == 1 && cambio && lista.faltan() == 2 && lista.cosas.len() == 2 }'
+    why: 'Estaba tachado, y vuelve a hacer falta. No se anota dos veces.'
+    failure: '¿Qué hacés si la encontrás, y está tachada? ¿faltan() entrega cuántas no están tachadas?'
+  - id: t3
+    label: 'Recién empezada'
+    expression: '{ let lista = Lista::nueva(); lista.faltan() == 0 && lista.cosas.is_empty() }'
+    why: 'No falta nada, porque nadie pidió nada.'
+    failure: 'Una lista nueva empieza sin nada.'
+hints:
+  - '¿Cuáles son los tres casos posibles cuando alguien agrega algo?'
+  - 'for cosa in &mut self.cosas { if cosa.nombre.to_lowercase() == nombre.to_lowercase() { … } }. Adentro: if cosa.tachada { cosa.tachada = false; return true; } return false;'
+  - 'Después del for, self.cosas.push(Cosa { nombre: nombre.to_string(), tachada: false }); true. Y faltan es self.cosas.iter().filter(|cosa| !cosa.tachada).count()'
+review:
+  success: 'La regla vive en un solo lugar. Ningún otro pedazo del programa puede anotar pan dos veces, ni aunque quiera.'
+  pitfall: 'Con for cosa in &self.cosas, sin el mut, se puede buscar, y no se puede destachar: es un préstamo para mirar.'
+transfer: '¿Qué harías con «pan» y «panes»? ¿Vale la pena que el programa se dé cuenta?'
+prediction:
+  question: 'El pan está en la lista, tachado, y alguien lo agrega. ¿Cuántas veces tiene que aparecer?'
+  options:
+    - 'Una'
+    - 'Dos'
+  answer: 0
+  explanation: 'Es el mismo, y vuelve a hacer falta.'
+sources:
+  - title: 'The Rust Book · Métodos'
+    url: https://doc.rust-lang.org/book/ch05-03-method-syntax.html

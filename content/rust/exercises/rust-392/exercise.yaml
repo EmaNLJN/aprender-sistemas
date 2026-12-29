@@ -1,0 +1,43 @@
+title: 'Adiviná el número'
+intro: 'Pensé un número. Vos decís uno, y yo contesto «más», «menos» o «¡ganaste!». Es el primer juego que programa mucha gente, y tiene todo: lee lo que escribe la persona, decide, contesta, y sabe cuándo terminar.'
+why: 'Un programa que conversa tiene una entrada y una salida. Si las recibe, se puede jugar con el teclado y la pantalla, y también se puede probar con una partida escrita de antemano, como acá. return Ok(…) en el medio de un for termina la función, y lo que quedó sin leer, queda.'
+objective: 'Leé un número por renglón, y contestá cada uno en su propio renglón: "más" si hay que decir uno más grande, "menos" si hay que decir uno más chico, y "¡ganaste!" si es. Si no es un número, contestá "eso no es un número". Al ganar, o cuando no queda nada por leer, entregá cuántos intentos hubo.'
+instructions:
+  - 'Lo que no es un número no cuenta como intento. Después de ganar no se lee más.'
+  - 'Reemplazá la línea de todo!(…): una cuenta que empieza en 0, un for por los renglones de entrada, y al final, la cuenta adentro de un Ok.'
+  - 'Adentro del for, abrí el renglón con ?, y usá un match con lo que entrega linea.trim().parse::<i32>(). En el caso de Err, la respuesta es una sola. En el de Ok(numero) hay que sumar el intento, y después elegir entre las tres con if y else if. Como son varios pasos, van entre llaves: Ok(numero) => { … }.'
+tests:
+  - id: t1
+    label: 'Tres intentos'
+    expression: '{ let mut pantalla = vec![]; let intentos = jugar(7, "5\n9\n7\n".as_bytes(), &mut pantalla).unwrap(); intentos == 3 && String::from_utf8(pantalla) == Ok("más\nmenos\n¡ganaste!\n".to_string()) }'
+    why: 'El número es el 7. Con 5, hay que ir más arriba.'
+    failure: '¿Comparás en el sentido correcto? ¿Contás cada intento?'
+  - id: t2
+    label: 'Letras, y uno de más'
+    expression: '{ let mut pantalla = vec![]; let intentos = jugar(4, "cuatro\n4\n1\n".as_bytes(), &mut pantalla).unwrap(); intentos == 1 && String::from_utf8(pantalla) == Ok("eso no es un número\n¡ganaste!\n".to_string()) }'
+    why: '«cuatro» no cuenta. Y el 1 llega cuando el juego ya terminó.'
+    failure: '¿Terminás apenas ganan? ¿Contás sólo los que son números?'
+  - id: t3
+    label: 'Se fue sin ganar'
+    expression: '{ let mut pantalla = vec![]; let intentos = jugar(100, "1\n2\n".as_bytes(), &mut pantalla).unwrap(); intentos == 2 && String::from_utf8(pantalla) == Ok("más\nmás\n".to_string()) }'
+    why: 'Se acabaron los renglones.'
+    failure: '¿Qué entregás si nunca acierta?'
+hints:
+  - 'Jugá una partida en un papel, y anotá qué decidís con cada renglón.'
+  - 'El renglón: let linea = linea?;. Las respuestas: writeln!(salida, "más")?;, y las otras iguales.'
+  - 'En Ok(numero): intentos = intentos + 1; if numero == secreto { writeln!(salida, "¡ganaste!")?; return Ok(intentos); } else if numero < secreto { writeln!(salida, "más")?; } else { writeln!(salida, "menos")?; }'
+review:
+  success: 'Hiciste un juego entero. Con el teclado y la pantalla se usa igual, sin cambiarle una letra: jugar(7, io::stdin().lock(), &mut io::stdout()).'
+  pitfall: 'Leer del teclado y contestar con println!, adentro de la función, también andaría, y no habría manera de probarla sin sentarse a jugar cada vez.'
+transfer: '¿Cuántos intentos hacen falta, como mucho, para un número entre 1 y 100? ¿Cuál conviene decir primero?'
+prediction:
+  question: 'El número es 40, y alguien dice 55. ¿Qué hay que contestar?'
+  options:
+    - 'más'
+    - 'menos'
+    - '¡ganaste!'
+  answer: 1
+  explanation: 'Hay que decir uno más chico.'
+sources:
+  - title: 'The Rust Book · El juego de adivinar'
+    url: https://doc.rust-lang.org/book/ch02-00-guessing-game-tutorial.html

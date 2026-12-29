@@ -1,0 +1,44 @@
+title: '«Tachame la cero»'
+kind: reparar
+intro: 'Tercer paso: tachar. La persona ve la lista numerada desde el 1, y dice qué número ya compró. Todo andaba perfecto, hasta que se lo prestaste a tu sobrino. A los tres minutos lo había roto. No tocó el código: sólo escribió una orden que a nadie se le había ocurrido.'
+why: 'Para la persona, la lista empieza en 1. Para Rust, en 0. Por eso, en algún lugar hay que restar uno. Un usize es un entero que no puede ser negativo, y ésa es justamente la gracia de usarlo para contar lugares. ¿Qué pasa si una cuenta quiere llevarlo más abajo?'
+objective: 'Repará tachar, para que ningún número pueda cortar el programa.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas. El programa se corta en el medio.'
+  - 'El control que está sirve, y le falta la mitad. Con una lista de tres, ¿cuáles son todos los números que se pueden tachar?'
+  - '¿Cuál es el número más chico que puede traer un usize?'
+tests:
+  - id: t1
+    label: 'La cero'
+    expression: '{ let mut lista = lista_de(&["pan", "yerba"]); lista.tachar(0) == Err("no hay una 0".to_string()) }'
+    why: 'Es un pedido raro, y merece una respuesta, no un corte.'
+    failure: '¿Qué control pasa el 0, que no debería pasar?'
+  - id: t2
+    label: 'La cero, en una lista vacía'
+    expression: '{ let mut vacia = lista_de(&[]); let mut llena = lista_de(&["té"]); vacia.tachar(0).is_err() && llena.tachar(0).is_err() && !llena.cosas[0].tachada && llena.tachar(1) == Ok("té".to_string()) }'
+    why: 'Después de un pedido raro, la lista sigue andando igual.'
+    failure: 'Un pedido que no se puede cumplir no tiene que cambiar nada.'
+  - id: t3
+    label: 'Las de siempre'
+    expression: '{ let mut lista = lista_de(&["pan", "yerba", "queso"]); lista.tachar(2) == Ok("yerba".to_string()) && lista.cosas[1].tachada && !lista.cosas[0].tachada && lista.tachar(3) == Ok("queso".to_string()) && lista.tachar(4) == Err("no hay una 4".to_string()) }'
+    why: 'Del 1 al 3 hay, y la 4 no existe. Eso ya anda.'
+    failure: 'El número que dice la persona empieza en 1.'
+hints:
+  - 'Hacé la cuenta que hace el programa, con el número 0.'
+  - 'Los números buenos van desde 1 hasta la cantidad. Hay que rechazar a los que quedan afuera de las dos puntas.'
+  - 'La condición queda if numero == 0 || numero > self.cosas.len() {'
+review:
+  success: 'Los bordes son dos. Cuando un programa anda mucho tiempo y de golpe se corta, suele ser porque alguien, por fin, pisó el otro borde.'
+  pitfall: 'Tu sobrino no hizo nada malo. Lo que puede escribir una persona es cualquier cosa, y un programa que la recibe tiene que estar preparado.'
+transfer: '¿Qué otras órdenes raras se te ocurren? Escribí tres, y mirá qué contesta tu programa.'
+prediction:
+  question: 'La persona dice «tachá la 2». ¿En qué lugar la busca Rust?'
+  options:
+    - 'En el 1'
+    - 'En el 2'
+    - 'En el 3'
+  answer: 0
+  explanation: 'La primera de la persona es la 0 de Rust.'
+sources:
+  - title: 'The Rust Book · Panic'
+    url: https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html

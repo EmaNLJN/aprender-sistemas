@@ -1,0 +1,45 @@
+title: 'El asiento 7, para ocho personas'
+imports:
+  - sync
+  - time
+intro: 'Es el estreno, y ocho personas tocan el asiento 7 en el mismo segundo. El programa le pregunta a cada una: ¿está libre? Sí, está libre. A las ocho. Las ocho pagan. Cuando se apagan las luces, hay una sentada, y siete paradas al lado, con la entrada en la mano.'
+why: 'sync.Mutex es una llave, y hay una sola. Lock() espera a que esté libre, y te la da: nadie más pasa por un Lock hasta que la devuelvas con Unlock(). Lo que ocurre entre los dos ocurre de a uno. Y para no olvidarse de devolverla, ya conocés la herramienta: defer.'
+objective: 'Arreglá Reservar para que cada asiento sea de una sola persona. Y escribí Libres, que cuenta los asientos sin nombre.'
+instructions:
+  - 'asientos es una lista de largo fijo, [10]string: van del 0 al 9, y uno libre tiene un texto vacío.'
+  - 'El código inicial de Reservar está bien para una persona sola. Con varias a la vez, todas pasan por el if antes de que la primera termine de pagar.'
+  - 's.llave.Lock() va antes de preguntar. ¿Hasta cuándo hace falta tenerla? En Libres también: alguien podría estar reservando mientras contás.'
+tests:
+  - id: t1
+    label: 'Ocho para el 7'
+    expression: 'func() bool { sala := &Sala{}; contentas := Estreno(sala, 7, 8); return contentas == 1 && sala.Libres() == 9 }()'
+    why: 'Una sola lo consigue, y quedan nueve.'
+    failure: '¿Tenés la llave desde que preguntás hasta que anotás el nombre?'
+  - id: t2
+    label: 'Dos asientos, y uno repetido'
+    expression: 'func() bool { sala := &Sala{}; a := Estreno(sala, 0, 5); b := Estreno(sala, 9, 5); c := Estreno(sala, 0, 3); return a == 1 && b == 1 && c == 0 && sala.Libres() == 8 }() && func() bool { sala := &Sala{}; sala.llave.Lock(); listo := make(chan int, 1); go func() { listo <- sala.Libres() }(); select { case <-listo: return false; case <-time.After(50 * time.Millisecond): sala.llave.Unlock(); return <-listo == 10 } }()'
+    why: 'El asiento 0 se vuelve a pedir cuando ya es de alguien. Al final, otro tiene la llave, y Libres la tiene que esperar.'
+    failure: '¿Devolvés la llave también cuando está ocupado? ¿Libres mira los diez, con la llave en la mano?'
+  - id: t3
+    label: 'De a uno'
+    expression: 'func() bool { sala := &Sala{}; return sala.Reservar(3, "Ana") && !sala.Reservar(3, "Beto") && sala.asientos[3] == "Ana" && sala.Reservar(4, "Beto") }()'
+    why: 'Sin apuro, y en fila. Eso ya anda.'
+    failure: 'El asiento se queda con el primer nombre.'
+hints:
+  - 'Entre «¿está libre?» y «anotá mi nombre», ¿qué puede hacer otra persona?'
+  - 'Las dos primeras líneas de cada método: s.llave.Lock() y defer s.llave.Unlock().'
+  - 'Libres, después de la llave: una cuenta, un for _, nombre := range s.asientos, y sumar uno cuando nombre == ""'
+review:
+  success: 'Preguntar y hacer tienen que ser una sola cosa, sin que nadie se meta en el medio. Es el error más famoso de los programas que hacen varias cosas a la vez.'
+  pitfall: 'Si Reservar llamara a Libres con la llave en la mano, se quedaría esperando una llave que tiene ella misma. Para siempre: en Go, la llave no reconoce a su dueño.'
+transfer: 'Mientras alguien paga, los demás esperan, aunque quieran otro asiento. ¿Cómo reservarías primero, para pagar después sin hacer esperar a nadie?'
+prediction:
+  question: 'Ocho personas preguntan a la vez si el asiento está libre, y lo está. ¿Cuántas escuchan que sí?'
+  options:
+    - 'Una'
+    - 'Las ocho'
+  answer: 1
+  explanation: 'Todavía no lo tomó nadie. El problema viene después.'
+sources:
+  - title: 'A Tour of Go · Mutex'
+    url: https://go.dev/tour/concurrency/9

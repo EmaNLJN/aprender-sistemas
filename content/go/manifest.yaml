@@ -1001,3 +1001,39 @@ essentials:
       - go-385
       - go-386
       - go-387
+  - topicId: go-essentials-input-output
+    topic: Leer, escribir y medir el tiempo
+    minutes: 8
+    sources:
+      - title: Go · io.Writer
+        url: https://pkg.go.dev/io#Writer
+    exercises:
+      - go-388
+      - go-389
+      - go-390
+      - go-391
+      - go-392
+  - topicId: go-essentials-concurrency
+    topic: Varias cosas a la vez
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Goroutines
+        url: https://go.dev/tour/concurrency/1
+    exercises:
+      - go-393
+      - go-394
+      - go-395
+      - go-396
+      - go-397
+  - topicId: go-essentials-whole-program
+    topic: Un programa entero
+    minutes: 8
+    sources:
+      - title: Go · bufio.Scanner
+        url: https://pkg.go.dev/bufio#Scanner
+    exercises:
+      - go-398
+      - go-399
+      - go-400
+      - go-401
+      - go-402

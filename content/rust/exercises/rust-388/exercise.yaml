@@ -1,0 +1,43 @@
+title: 'El mismo recibo, en pantalla y en papel'
+intro: 'Un negocio imprime recibos. A veces van a la pantalla. A veces, a la impresora. A veces se guardan en un archivo. El texto es siempre el mismo: sería raro escribir tres funciones, una para cada lugar. Mejor una sola, que reciba el lugar.'
+why: 'Write es un contrato: lo cumple cualquier lugar donde se pueda escribir. writeln!(salida, …) es el write! de «El precio que sabe mostrarse», con un salto de línea al final. Como escribir puede fallar, entrega un Result, y va con un signo de pregunta. io::Result<()> es un Result con el error ya elegido. Y () quiere decir «nada»: si salió bien, no hay ningún dato que entregar.'
+objective: 'Escribí el recibo en salida: un renglón como "Cliente: Ana", y otro como "Total: $500". Si algo falla, entregá el error.'
+instructions:
+  - 'En las pruebas, el lugar es una lista vacía: ahí van a parar los bytes del texto, y después se los mira.'
+  - 'Reemplazá la línea de todo!(…) por dos writeln!, uno por renglón. Cada uno termina con ?;'
+  - 'La última línea es Ok(()): salió bien, y no hay nada más que decir.'
+tests:
+  - id: t1
+    label: 'Un recibo'
+    expression: '{ let mut papel = vec![]; recibo(&mut papel, "Ana", 500).is_ok() && papel == "Cliente: Ana\nTotal: $500\n".as_bytes() }'
+    why: 'as_bytes() son los bytes de un texto.'
+    failure: '¿Los dos renglones van en salida, y no en la pantalla? ¿Cada uno termina con su salto?'
+  - id: t2
+    label: 'Dos en la misma hoja'
+    expression: '{ let mut papel = vec![]; let bien = recibo(&mut papel, "Beto", 20).is_ok() && recibo(&mut papel, "Caro", 7).is_ok(); bien && String::from_utf8(papel) == Ok("Cliente: Beto\nTotal: $20\nCliente: Caro\nTotal: $7\n".to_string()) }'
+    why: 'El segundo sigue donde terminó el primero.'
+    failure: '¿Escribís los datos que recibe la función?'
+  - id: t3
+    label: 'No entra'
+    expression: '{ let mut papelito = [0u8; 9]; let mut casi = [0u8; 20]; recibo(&mut papelito.as_mut_slice(), "Dani", 1).is_err() && recibo(&mut casi.as_mut_slice(), "Dani", 1).is_err() }'
+    why: 'Dos papelitos: en uno entran nueve bytes, y en el otro, veinte. El recibo no entra en ninguno, y hay que avisar.'
+    failure: '¿Cada writeln! lleva su signo de pregunta?'
+hints:
+  - '¿Qué cambia entre mostrar algo en la pantalla y guardarlo en un archivo?'
+  - 'La primera línea es writeln!(salida, "Cliente: {cliente}")?;'
+  - 'La segunda, writeln!(salida, "Total: ${total}")?; y al final, Ok(())'
+review:
+  success: 'La misma función sirve para la pantalla, para un archivo y para una prueba. Por eso los programas bien hechos reciben el lugar donde escribir.'
+  pitfall: 'Con unwrap en lugar de ?, un disco lleno cortaría el programa. Con ?, se entera quien llamó, y puede avisar o probar en otro lado.'
+transfer: '¿Cómo la usarías para escribir en la pantalla? Buscá std::io::stdout().'
+prediction:
+  question: 'Una función entrega io::Result<()>, y salió bien. ¿Qué trae adentro?'
+  options:
+    - 'El texto escrito'
+    - 'Cuántos renglones hizo'
+    - 'Nada'
+  answer: 2
+  explanation: 'Sólo importa si se pudo.'
+sources:
+  - title: 'Rust · Write'
+    url: https://doc.rust-lang.org/std/io/trait.Write.html

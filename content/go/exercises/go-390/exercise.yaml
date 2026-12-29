@@ -1,0 +1,45 @@
+title: 'El huevo duro que salió crudo'
+kind: reparar
+imports:
+  - time
+intro: 'Un huevo duro lleva diez minutos. Pusiste el temporizador de la aplicación en 10, lo metiste en el agua, y sonó. En ese mismo instante. Probaste con 30, y lo mismo. La aplicación dice que esperó lo que le pediste.'
+why: 'Un time.Duration es un tiempo que dura algo, y por dentro es un entero. time.Duration(x) convierte un número en una duración. Pero un número solo no dice de qué es: diez pueden ser segundos, horas o años. Go cuenta siempre en la unidad más chica que conoce.'
+objective: 'Repará Espera, para que 10 sean diez minutos.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - '%v muestra una duración con su unidad. ¿Qué dice el aviso, cuando le piden 10? Podés verlo con fmt.Println.'
+  - 'El paquete time tiene nombres para las unidades más comunes: time.Second, time.Hour…'
+tests:
+  - id: t1
+    label: 'Diez minutos'
+    expression: 'Espera(10).Minutes() == 10'
+    why: 'Una duración sabe decir cuántos minutos tiene.'
+    failure: '¿De qué unidad son los 10 de tu función?'
+  - id: t2
+    label: 'El aviso'
+    expression: 'Aviso(90) == "sacá el huevo en 1h30m0s"'
+    why: 'Noventa minutos: un huevo muy, muy duro.'
+    failure: 'Aviso está bien: muestra lo que entrega Espera.'
+  - id: t3
+    label: 'Nada'
+    expression: 'Espera(0) == 0 && Aviso(0) == "sacá el huevo en 0s"'
+    why: 'Cero es cero en cualquier unidad. Eso ya anda.'
+    failure: 'Sin minutos no hay espera.'
+hints:
+  - 'Go mide las duraciones en nanosegundos: en un segundo hay mil millones. ¿Cuánto son 10?'
+  - 'Las unidades son duraciones: time.Hour es una hora. Una duración se puede multiplicar por otra que cuente cuántas.'
+  - 'Va return time.Duration(minutos) * time.Minute'
+review:
+  success: 'Los errores de unidades son caros: una sonda que iba a Marte se perdió porque un programa hablaba en libras, y otro, en newtons.'
+  pitfall: 'time.Sleep(10) también compila, y duerme diez de lo mismo. Cuando el número está escrito en el código, Go lo convierte solo, y no dice nada.'
+transfer: '¿Por qué Go no deja escribir minutos * time.Minute, si minutos es un int?'
+prediction:
+  question: 'Alguien te dice «falta 5». ¿Qué le preguntás?'
+  options:
+    - '¿Cinco qué?'
+    - 'Nada, está claro'
+  answer: 0
+  explanation: 'Un tiempo sin unidad no dice cuánto es.'
+sources:
+  - title: 'Go · time.Duration'
+    url: https://pkg.go.dev/time#Duration

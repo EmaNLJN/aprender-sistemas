@@ -1,0 +1,42 @@
+title: 'Mostrame cómo va'
+intro: 'Cuarto paso: mostrar. Una lista guardada en la memoria no le sirve a nadie en el pasillo de los lácteos. Hace falta verla numerada, con una marca en lo que ya está en el changuito, y abajo, cuánto falta.'
+why: 'Ya sabés enseñarle a un tipo a mostrarse: con Display. Lo que no hiciste es escribir varios renglones: se puede llamar a writeln! muchas veces sobre el mismo f, y cada uno sigue donde terminó el anterior. Como cada uno puede fallar, va con su signo de pregunta. El último, sin punto y coma, es el resultado.'
+objective: 'Mostrá un renglón por cosa, como "1. [x] pan" si está tachada, y "2. [ ] yerba" si no. Al final, "faltan 1 de 2", sin salto de línea. Si no hay ninguna, sólo "la lista está vacía".'
+instructions:
+  - 'Entre los corchetes va una x, o un espacio. faltan() es la que ya escribiste.'
+  - 'Reemplazá la línea de todo!(…). Primero, el caso de la lista vacía, con return write!(…);. Después, un for con enumerate().'
+  - 'La marca se elige con un if que entrega un texto: let marca = if cosa.tachada { "x" } else { " " };. Cada renglón es un writeln! con ?;, y el del final, un write! sin nada.'
+tests:
+  - id: t1
+    label: 'Dos cosas'
+    expression: 'lista_de(&[("pan", true), ("yerba", false)]).to_string() == "1. [x] pan\n2. [ ] yerba\nfaltan 1 de 2"'
+    why: 'Una ya está en el changuito.'
+    failure: '¿Los números empiezan en 1? ¿La marca es la que corresponde?'
+  - id: t2
+    label: 'Todo listo'
+    expression: 'lista_de(&[("té", true), ("miel", true), ("sal", true)]).to_string() == "1. [x] té\n2. [x] miel\n3. [x] sal\nfaltan 0 de 3"'
+    why: 'Se puede ir a la caja.'
+    failure: '¿Usás faltan(), y el total de cosas?'
+  - id: t3
+    label: 'Vacía'
+    expression: 'lista_de(&[]).to_string() == "la lista está vacía" && format!("<{}>", lista_de(&[("ajo", false)])) == "<1. [ ] ajo\nfaltan 1 de 1>"'
+    why: 'Sin cosas no hay renglones, ni cuenta.'
+    failure: '¿Qué mostrás si no hay ninguna? ¿Sobra un salto de línea al final?'
+hints:
+  - 'Escribí en un papel cómo se tiene que ver, con tres cosas.'
+  - 'El renglón: writeln!(f, "{}. [{marca}] {}", lugar + 1, cosa.nombre)?;'
+  - 'Al final: write!(f, "faltan {} de {}", self.faltan(), self.cosas.len())'
+review:
+  success: 'La lista sabe mostrarse, y no sabe dónde. Le da igual que sea una pantalla, un archivo o una prueba.'
+  pitfall: 'Una lista vacía que muestra «faltan 0 de 0» es correcta, y suena a que ya compraste todo. El caso vacío casi siempre merece su propia frase.'
+transfer: '¿Cómo mostrarías primero lo que falta, y al final lo tachado, sin cambiarles el número?'
+prediction:
+  question: 'Se escriben tres writeln! seguidos sobre el mismo lugar. ¿Qué queda?'
+  options:
+    - 'Sólo el último'
+    - 'Tres renglones'
+  answer: 1
+  explanation: 'Cada uno sigue donde terminó el anterior.'
+sources:
+  - title: 'Rust · Display'
+    url: https://doc.rust-lang.org/std/fmt/trait.Display.html

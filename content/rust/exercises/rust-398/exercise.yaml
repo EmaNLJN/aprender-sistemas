@@ -1,0 +1,43 @@
+title: '¿Qué me estás pidiendo?'
+intro: 'Vas a hacer un programa entero: una lista del súper que obedece órdenes. Son cinco pasos, y cada ejercicio es uno. El primero es entender. La persona escribe «agregar yerba», «tachar 2» o «ver», y el programa tiene que saber qué le están pidiendo, o decir que no entendió.'
+why: 'Una orden es una cosa o la otra, con sus propios datos: un enum. split_once corta un texto en la primera aparición de otro, y entrega un Option con las dos mitades. Si no hay ningún espacio, no hay nada que cortar: con unwrap_or se elige qué usar en ese caso. Acá, la palabra entera, y un resto vacío.'
+objective: 'Entregá la orden. Si "agregar" no dice qué, o la palabra no es ninguna de las tres, entregá Err("no entiendo: …") con el texto completo, sin espacios en las puntas. Si "tachar" no trae un número, Err("¿qué número tacho?").'
+instructions:
+  - 'Los dos cortes ya están: palabra es lo primero que se escribió, y resto, lo demás.'
+  - 'Reemplazá la línea de todo!(…) por un match palabra { … } con cuatro renglones.'
+  - 'Una condición en un renglón va con if, como en la pizza: "agregar" if !resto.is_empty() => …. Para tachar, otro match, sobre resto.parse().'
+tests:
+  - id: t1
+    label: 'Las tres órdenes'
+    expression: 'entender("agregar yerba") == Ok(Orden::Agregar("yerba".to_string())) && entender("tachar 2") == Ok(Orden::Tachar(2)) && entender(" ver ") == Ok(Orden::Ver)'
+    why: 'Con espacios de más también se entiende.'
+    failure: '¿Cada palabra arma su opción?'
+  - id: t2
+    label: 'Varias palabras'
+    expression: 'entender("agregar   dulce de leche") == Ok(Orden::Agregar("dulce de leche".to_string())) && entender("agregar ver") == Ok(Orden::Agregar("ver".to_string()))'
+    why: 'Se corta en el primer espacio, y el resto queda junto.'
+    failure: '¿Usás el resto completo?'
+  - id: t3
+    label: 'No se entiende'
+    expression: 'entender("bailar un tango") == Err("no entiendo: bailar un tango".to_string()) && entender("agregar ") == Err("no entiendo: agregar".to_string()) && entender("tachar el pan") == Err("¿qué número tacho?".to_string()) && entender("tachar") == Err("¿qué número tacho?".to_string())'
+    why: 'Cada problema, con su mensaje.'
+    failure: '¿Qué pasa cuando falta el dato? ¿Y cuando no es un número?'
+hints:
+  - 'Escribí en un papel cuatro cosas que podría escribir alguien, y qué orden es cada una.'
+  - '"ver" => Ok(Orden::Ver), y "agregar" if !resto.is_empty() => Ok(Orden::Agregar(resto.to_string())),'
+  - '"tachar" => match resto.parse() { Ok(numero) => Ok(Orden::Tachar(numero)), Err(_) => Err("¿qué número tacho?".to_string()) }, y al final, _ => Err(format!("no entiendo: {texto}"))'
+review:
+  success: 'De acá en adelante, el resto del programa no ve textos: ve órdenes. Todo lo raro que puede escribir una persona se resolvió en un solo lugar.'
+  pitfall: 'El renglón con if tiene que ir antes que el del guion bajo. Y si la condición no se cumple, el match sigue probando con los de abajo: por eso «agregar» solo termina en «no entiendo».'
+transfer: '¿Cómo harías para que también entienda «AGREGAR yerba» y «+ yerba»?'
+prediction:
+  question: 'Se corta "agregar dulce de leche" en el primer espacio. ¿Qué queda en la segunda mitad?'
+  options:
+    - 'dulce'
+    - 'dulce de leche'
+    - 'leche'
+  answer: 1
+  explanation: 'Todo lo que viene después de ese espacio.'
+sources:
+  - title: 'Rust · split_once'
+    url: https://doc.rust-lang.org/std/primitive.str.html#method.split_once

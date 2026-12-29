@@ -1,0 +1,43 @@
+title: 'El cuaderno que se llevó el ayudante'
+kind: reparar
+intro: 'En un puesto de la feria, un ayudante suma las ventas del cuaderno mientras vos atendés. Querés contar cuántas fueron. Buscás el cuaderno sobre el mostrador. No está. Lo tiene él, y se fue a sumar a la otra punta de la feria.'
+why: 'Con move, un hilo se lleva lo que usa. El Vec de ventas pasa a ser suyo, y desde esa línea ya no es tuyo. Rust no espera a que el programa ande para avisar: revisa quién tiene cada cosa antes de compilar.'
+objective: 'Repará la función, para que entregue cuántas ventas hubo, y el total.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: no compila, y eso es lo que hay que arreglar.'
+  - 'Abrí «Ver la salida del compilador y del programa», y leé el error. value moved into closure marca dónde se fue el cuaderno. value borrowed here after move, dónde lo buscaste después.'
+  - 'No hace falta copiar el cuaderno, ni escribir nada nuevo.'
+tests:
+  - id: t1
+    label: 'Tres ventas'
+    expression: 'resumen(vec![100, 50, 7]) == "3 ventas, 157 en total"'
+    why: 'La cuenta es tuya, y la suma, del ayudante.'
+    failure: '¿El texto lleva las dos cosas, en ese orden?'
+  - id: t2
+    label: 'Una sola'
+    expression: 'resumen(vec![9]) == "1 ventas, 9 en total"'
+    why: 'La frase es siempre la misma.'
+    failure: '¿La cantidad es la del cuaderno?'
+  - id: t3
+    label: 'Un día sin gente'
+    expression: 'resumen(vec![]) == "0 ventas, 0 en total"'
+    why: 'El cuaderno vacío también se suma.'
+    failure: 'Sin ventas, las dos cuentas dan 0.'
+hints:
+  - '¿En qué momento el cuaderno todavía es tuyo?'
+  - 'Lo que necesitás del cuaderno lo podés averiguar antes de dárselo al ayudante.'
+  - 'La línea let cuantas = ventas.len(); va antes que la de thread::spawn'
+review:
+  success: 'No hizo falta una copia: alcanzó con preguntar a tiempo. Muchos errores de este tipo se arreglan cambiando el orden.'
+  pitfall: 'ventas.clone() también compila. Con tres ventas no se nota. Con tres millones, estarías copiando todo el cuaderno para contar los renglones.'
+transfer: '¿Cómo harías para que el ayudante te devuelva el cuaderno cuando termina?'
+prediction:
+  question: 'Le das tu único cuaderno a alguien, y se va. ¿Podés leerlo?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Hasta que vuelva, no.'
+sources:
+  - title: 'The Rust Book · Mover a un hilo'
+    url: https://doc.rust-lang.org/book/ch16-01-threads.html#using-move-closures-with-threads

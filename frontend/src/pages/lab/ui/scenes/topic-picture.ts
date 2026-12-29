@@ -34,6 +34,11 @@ const ELEVATOR = picture(language.elevator, 'lilac', [260, 285], 34);
 const CROSSROADS = picture(language.crossroads, 'mint', [265, 235], 36);
 const HEIGHT_GATE = picture(language.heightGate, 'rose', [265, 250], 36);
 const RULE_MACHINE = picture(language.ruleMachine, 'sun', [260, 225], 37);
+const STATION_BELT = picture(language.stationBelt, 'sun', [265, 220], 37);
+const SOCKETS = picture(language.sockets, 'lilac', [260, 225], 37);
+const LETTER_DESK = picture(language.letterDesk, 'mint', [260, 235], 37);
+const KITCHEN = picture(language.kitchen, 'sun', [265, 225], 37);
+const SMALL_SHOP = picture(language.smallShop, 'mint', [260, 255], 36);
 const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
 const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
@@ -137,6 +142,11 @@ const SHARED = {
   'essentials-choices': CROSSROADS,
   'essentials-errors': HEIGHT_GATE,
   'essentials-functions': RULE_MACHINE,
+  'essentials-iterators': STATION_BELT,
+  'essentials-contracts': SOCKETS,
+  'essentials-input-output': LETTER_DESK,
+  'essentials-concurrency': KITCHEN,
+  'essentials-whole-program': SMALL_SHOP,
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

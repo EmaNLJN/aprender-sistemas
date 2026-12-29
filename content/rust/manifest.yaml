@@ -990,3 +990,39 @@ essentials:
       - rust-385
       - rust-386
       - rust-387
+  - topicId: rust-essentials-input-output
+    topic: Leer, escribir y medir el tiempo
+    minutes: 8
+    sources:
+      - title: Rust · Write
+        url: https://doc.rust-lang.org/std/io/trait.Write.html
+    exercises:
+      - rust-388
+      - rust-389
+      - rust-390
+      - rust-391
+      - rust-392
+  - topicId: rust-essentials-concurrency
+    topic: Varias cosas a la vez
+    minutes: 8
+    sources:
+      - title: The Rust Book · Hilos
+        url: https://doc.rust-lang.org/book/ch16-01-threads.html
+    exercises:
+      - rust-393
+      - rust-394
+      - rust-395
+      - rust-396
+      - rust-397
+  - topicId: rust-essentials-whole-program
+    topic: Un programa entero
+    minutes: 8
+    sources:
+      - title: The Rust Book · Un programa entero
+        url: https://doc.rust-lang.org/book/ch12-00-an-io-project.html
+    exercises:
+      - rust-398
+      - rust-399
+      - rust-400
+      - rust-401
+      - rust-402

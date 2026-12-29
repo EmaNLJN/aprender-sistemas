@@ -1,0 +1,44 @@
+title: 'La agenda que cuida los turnos'
+imports:
+  - errors
+intro: 'Segundo paso: la agenda. La peluquería abre a las 9, y el último turno es a las 17. En cada hora entra una sola persona. Si alguien pide las 10, y ya están dadas, hay que decirle que no, y por qué. El cuaderno de papel aceptaba cualquier cosa: por eso los sábados había dos personas en la misma silla.'
+why: 'Los datos y sus reglas van juntos: un struct con sus métodos. Cada motivo de rechazo tiene nombre, ErrCerrado y ErrOcupado, para que quien llame pueda reconocerlo. Y con %w se los envuelve, para agregar la hora sin perderlos. Todo esto ya lo usaste, por separado.'
+objective: 'Escribí Anotar. Si la hora está fuera del horario, entregá un error como "a las 20: está cerrado". Si ya tiene dueño, "a las 10: ya está ocupado". Los dos llevan adentro su error con nombre. Si está libre, anotá a la persona, y entregá nil.'
+instructions:
+  - 'El código inicial anota a cualquiera en cualquier hora, encima de quien esté.'
+  - 'Son dos controles, y van antes de tocar el mapa. fmt.Errorf("a las %d: %w", hora, …) arma cada error.'
+  - 'Para saber si una hora tiene dueño: _, ocupado := a.Turnos[hora].'
+tests:
+  - id: t1
+    label: 'Las diez, dos veces'
+    expression: 'func() bool { a := Nueva(); primero := a.Anotar(10, "Ana"); segundo := a.Anotar(10, "Beto"); return primero == nil && errors.Is(segundo, ErrOcupado) && segundo.Error() == "a las 10: ya está ocupado" && a.Turnos[10] == "Ana" }()'
+    why: 'Ana llegó primero, y el turno sigue siendo suyo.'
+    failure: '¿Revisás si la hora tiene dueño antes de anotar? ¿El error lleva adentro a ErrOcupado?'
+  - id: t2
+    label: 'Fuera de hora'
+    expression: 'func() bool { a := Nueva(); tarde := a.Anotar(18, "Caro"); temprano := a.Anotar(8, "Dani"); return errors.Is(tarde, ErrCerrado) && errors.Is(temprano, ErrCerrado) && tarde.Error() == "a las 18: está cerrado" && len(a.Turnos) == 0 }()'
+    why: 'El último turno es a las 17, y a las 8 todavía no abrió.'
+    failure: '¿Mirás los dos extremos del horario? ¿El error lleva adentro a ErrCerrado?'
+  - id: t3
+    label: 'Los dos extremos'
+    expression: 'func() bool { a := Nueva(); return a.Anotar(9, "Ema") == nil && a.Anotar(17, "Fede") == nil && a.Turnos[9] == "Ema" && a.Turnos[17] == "Fede" }()'
+    why: 'A las 9 y a las 17 se puede. Eso ya anda.'
+    failure: 'El primer turno y el último también valen.'
+hints:
+  - '¿En qué orden conviene hacer las preguntas?'
+  - 'if hora < 9 || hora > 17 { return fmt.Errorf("a las %d: %w", hora, ErrCerrado) }'
+  - 'El segundo: if _, ocupado := a.Turnos[hora]; ocupado { return fmt.Errorf("a las %d: %w", hora, ErrOcupado) }. Después, a.Turnos[hora] = nombre y return nil'
+review:
+  success: 'La regla vive en un solo lugar. Ningún otro pedazo del programa puede sentar a dos personas en la misma silla, si pasa por Anotar.'
+  pitfall: 'Preguntar con a.Turnos[hora] != "" casi anda. Si alguien se anotara con un nombre vacío, la hora parecería libre, y no lo estaría.'
+transfer: '¿Qué cambiarías para que cada turno dure media hora?'
+prediction:
+  question: 'Alguien pide las 20. ¿Puede haber ya otra persona a esa hora?'
+  options:
+    - 'Sí'
+    - 'No, si todos pasaron por Anotar'
+  answer: 1
+  explanation: 'La agenda no deja que nadie se anote a esa hora.'
+sources:
+  - title: 'Go · Trabajar con errores'
+    url: https://go.dev/blog/go1.13-errors

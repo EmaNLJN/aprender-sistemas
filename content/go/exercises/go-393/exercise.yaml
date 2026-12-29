@@ -1,0 +1,45 @@
+title: 'Cebar mate y atender el teléfono'
+imports:
+  - time
+intro: 'Hay cosas que se hacen de a una: no se puede leer dos libros a la vez. Y otras que sí: mientras se calienta el agua, atendés el teléfono. Un programa que espera el agua sin hacer nada más está perdiendo el tiempo.'
+why: 'go delante de una llamada la pone a andar aparte, y el programa sigue sin esperarla. Eso es una goroutine. ¿Y cómo se sabe qué contestó? Con un canal, que es un tubo: respuesta <- 5 manda un 5 por ahí, y <-respuesta espera a que llegue algo, y lo entrega. make(chan int) crea uno para enteros.'
+objective: 'Hacé los dos trabajos a la vez, y entregá la suma de lo que contestaron.'
+instructions:
+  - 'El código inicial los hace uno después del otro.'
+  - 'Poné uno solo en una goroutine: go func() { respuesta <- uno() }(). Los paréntesis del final son para llamarla. El otro lo hacés vos, sin go.'
+  - 'Después, esperá lo que llegue por el canal, y sumalo.'
+tests:
+  - id: t1
+    label: 'Dos amigos'
+    expression: 'func() bool { uno, otro := Amigos(); return ALaVez(uno, otro) == 17 }()'
+    why: 'Cada uno espera al otro medio segundo. Si van en fila, no se encuentran nunca.'
+    failure: '¿Uno de los dos arranca sin que el otro lo espere?'
+  - id: t2
+    label: 'Se encuentran en cualquier orden'
+    expression: 'func() bool { uno, otro := Amigos(); return ALaVez(otro, uno) == 17 }()'
+    why: 'Los mismos, al revés.'
+    failure: '¿Los dos trabajos están andando al mismo tiempo?'
+  - id: t3
+    label: 'Dos cuentas'
+    expression: 'ALaVez(func() int { return 2 }, func() int { return 40 }) == 42'
+    why: 'Estos no se necesitan. Eso ya anda.'
+    failure: 'El resultado es la suma de los dos.'
+hints:
+  - '¿Cuál de los dos trabajos vas a hacer vos?'
+  - 'Primero, respuesta := make(chan int). Después, la goroutine.'
+  - 'Siguen mio := otro() y return <-respuesta + mio'
+review:
+  success: 'Hiciste que un programa haga dos cosas a la vez. En Go es tan barato que hay programas con cien mil goroutines andando.'
+  pitfall: 'Si esperás el canal antes de hacer lo tuyo, con dos cuentas el resultado es el mismo, y no ganaste nada: estás mirando el agua.'
+transfer: '¿Cómo lo harías con tres trabajos? ¿Hacen falta tres canales?'
+prediction:
+  question: 'Dos trabajos van a la vez, y tardan 10 y 25 minutos. ¿Cuánto tardan los dos?'
+  options:
+    - '10 minutos'
+    - '25 minutos'
+    - '35 minutos'
+  answer: 1
+  explanation: 'Hay que esperar al más lento, y sólo a ése.'
+sources:
+  - title: 'A Tour of Go · Goroutines'
+    url: https://go.dev/tour/concurrency/1

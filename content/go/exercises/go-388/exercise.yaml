@@ -1,0 +1,46 @@
+title: 'La pizarra del bar'
+imports:
+  - io
+  - strings
+intro: 'En el bar hay una pizarra en la vereda con el menú del día. El mismo menú va en la pantalla de adentro, y en la página de internet. El texto es siempre el mismo: sería raro escribir tres funciones, una para cada lugar. Mejor una sola, que reciba el lugar.'
+why: 'io.Writer es un contrato: lo cumple cualquier lugar donde se pueda escribir. Ya usaste uno: fmt.Fprintf(&informe, …) escribía en un strings.Builder. Ahora el lugar lo elige quien llama. Fprintf entrega dos cosas, cuántos bytes escribió, y un error, porque escribir también puede fallar.'
+objective: 'Escribí en salida un renglón con el plato y su precio, como "guiso: $4500", terminado con un salto de línea. Entregá el error de escribir, si lo hubo.'
+instructions:
+  - 'El código inicial escribe sólo el plato, y nunca se entera de si algo falló.'
+  - 'La cantidad de bytes no hace falta: se tira con un guion bajo. El error, sí.'
+  - 'Si no hubo ningún problema, ese error ya es nil: se lo puede entregar tal como llega.'
+tests:
+  - id: t1
+    label: 'En la pizarra'
+    expression: 'func() bool { var pizarra strings.Builder; err := Anotar(&pizarra, "guiso", 4500); err2 := Anotar(&pizarra, "flan", 1200); return err == nil && err2 == nil && pizarra.String() == "guiso: $4500\nflan: $1200\n" }()'
+    why: 'Dos platos, uno abajo del otro.'
+    failure: '¿El renglón lleva el precio, y termina con el salto de línea?'
+  - id: t2
+    label: 'Un lugar cerrado'
+    expression: 'func() bool { leer, escribir := io.Pipe(); leer.Close(); return Anotar(escribir, "locro", 5000) != nil }()'
+    why: 'io.Pipe es un caño con dos puntas. Con la de leer cerrada, escribir en la otra falla.'
+    failure: '¿Mirás el error que entrega Fprintf?'
+  - id: t3
+    label: 'En ningún lado'
+    expression: 'Anotar(io.Discard, "milanesa", 6000) == nil'
+    why: 'io.Discard acepta todo, y lo tira. Eso ya anda.'
+    failure: 'Si se pudo escribir, el error es nil.'
+hints:
+  - '¿Qué cambia entre escribir en una pizarra y en una pantalla?'
+  - 'El molde es "%s: $%d\n".'
+  - 'Va _, err := fmt.Fprintf(salida, "%s: $%d\n", plato, precio), y después return err'
+review:
+  success: 'La misma función sirve para la pantalla, para un archivo y para una prueba. Por eso los programas bien hechos reciben el lugar donde escribir.'
+  pitfall: 'Go deja ignorar el error de Fprintf sin quejarse. Con una pantalla casi nunca importa. Con un archivo en un disco lleno, se pierden datos, y nadie se entera.'
+transfer: '¿Cómo la usarías para escribir en la pantalla? Buscá os.Stdout.'
+prediction:
+  question: 'Una función pide un io.Writer. ¿Qué se le puede pasar?'
+  options:
+    - 'Sólo la pantalla'
+    - 'Cualquier lugar donde se pueda escribir'
+    - 'Un texto'
+  answer: 1
+  explanation: 'El contrato es lo único que importa.'
+sources:
+  - title: 'Go · io.Writer'
+    url: https://pkg.go.dev/io#Writer

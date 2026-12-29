@@ -1,0 +1,48 @@
+title: 'El turno de Ana María'
+kind: reparar
+imports:
+  - errors
+  - strconv
+  - strings
+intro: 'Tercer paso: usarlo de verdad. Las pruebas pasaban todas, y la peluquería empezó a usar el programa un lunes. El martes, Ana María llamó para sacar turno. El programa contestó que no entendía. Tampoco entendió a Juan Cruz, ni a la señora de la Fuente.'
+why: 'Quien escribió la función probó con Ana, con Beto y con Caro. Las palabras del texto llegan en una lista: la primera es la orden, la segunda, la hora. ¿Y qué es lo demás?'
+objective: 'Repará LeerPedido, para que un nombre pueda tener todas las palabras que haga falta.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Son dos lugares. Si arreglás uno solo, el programa deja de quejarse, y anota mal.'
+  - 'Un pedido sin nombre tiene que seguir siendo un error.'
+tests:
+  - id: t1
+    label: 'Ana María'
+    expression: 'func() bool { p, err := LeerPedido("anotar 11 Ana María"); return err == nil && p == Pedido{11, "Ana María"} }()'
+    why: 'El nombre completo, con su espacio.'
+    failure: '¿Se acepta un nombre de dos palabras? ¿Queda entero?'
+  - id: t2
+    label: 'La señora de la Fuente'
+    expression: 'func() bool { p, err := LeerPedido("anotar 9  Inés   de la Fuente"); _, err2 := LeerPedido("anotar once Ana María"); return err == nil && p == Pedido{9, "Inés de la Fuente"} && err2 != nil && err2.Error() == "la hora tiene que ser un número" }()'
+    why: 'Cuatro palabras, y espacios de más.'
+    failure: '¿Las palabras del nombre quedan separadas por un solo espacio?'
+  - id: t3
+    label: 'Los de siempre'
+    expression: 'func() bool { p, err := LeerPedido("anotar 10 Ana"); _, err2 := LeerPedido("anotar 10"); return err == nil && p == Pedido{10, "Ana"} && err2 != nil && err2.Error() == "no entiendo: anotar 10" }()'
+    why: 'Una sola palabra, y ninguna. Eso ya anda.'
+    failure: 'Sin nombre no hay turno.'
+hints:
+  - '¿Cuántas palabras tiene un pedido, como mínimo? ¿Y como máximo?'
+  - 'El control es por los que tienen de menos: if len(partes) < 3. Con dos puntos se puede pedir un pedazo de una lista, y strings.Join vuelve a unir palabras.'
+  - 'El nombre es strings.Join(partes[2:], " ")'
+review:
+  success: 'Los nombres de la gente son uno de los lugares donde más se equivocan los programas: hay de una palabra, de siete, con apóstrofos y sin apellido.'
+  pitfall: 'Las pruebas decían la verdad: con esos nombres, andaba. Una prueba contesta sólo lo que se le pregunta.'
+transfer: '¿Qué otros datos de una persona no son como uno se los imagina? Pensá en direcciones, en teléfonos y en edades.'
+prediction:
+  question: '¿Cuántas palabras tiene el nombre de una persona?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Depende'
+  answer: 2
+  explanation: 'Un programa no puede suponerlo.'
+sources:
+  - title: 'Go · strings.Join'
+    url: https://pkg.go.dev/strings#Join

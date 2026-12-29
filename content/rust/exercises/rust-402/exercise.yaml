@@ -1,0 +1,43 @@
+title: 'La lista del súper, entera'
+intro: 'Último paso: juntar todo. Ya tenés quien entiende las órdenes, quien cuida la lista y quien la muestra. Falta el que está en el medio: lee lo que escribe la persona, se lo pasa a quien corresponde, y contesta. Es poco código, y es el que convierte cinco pedazos en un programa.'
+why: 'Un programa grande se entiende si cada parte hace una sola cosa. Fijate cómo quedan: entender no sabe de listas, Lista no sabe de textos raros, y atender no sabe de ninguna de las dos cosas. Sólo las presenta. Si mañana la lista va en una página de internet, cambia nada más que esta parte.'
+objective: 'Escribí atender: por cada renglón, una respuesta. "anotado: pan", o "ya estaba: pan" si la lista no cambió. "tachado: pan". La lista entera, con "ver". Si algo no se puede, el motivo. Con "chau", "¡buenas compras!", y se termina.'
+instructions:
+  - 'Hay una orden nueva, Chau, y entender ya la conoce. Todo lo demás es lo que armaste en los cuatro ejercicios anteriores.'
+  - 'Reemplazá la línea de todo!(…). Hace falta una lista vacía, Lista::nueva(), y un for por los renglones, como en «Adiviná el número».'
+  - 'Adentro, un match entender(&linea) con un renglón por cada Ok(Orden::…), y uno para Err(motivo). Cada respuesta es un writeln!(salida, …)?. tachar entrega un Result, así que pide otro match.'
+tests:
+  - id: t1
+    label: 'Una compra'
+    expression: 'charla("agregar pan\nagregar yerba\ntachar 1\nver\n") == "anotado: pan\nanotado: yerba\ntachado: pan\n1. [x] pan\n2. [ ] yerba\nfaltan 1 de 2\n"'
+    why: 'Cuatro órdenes, y cuatro respuestas.'
+    failure: '¿Cada orden contesta lo suyo, y termina con un salto de línea?'
+  - id: t2
+    label: 'Con tropiezos'
+    expression: 'charla("ver\nagregar Pan\nagregar pan\ntachar 0\ntachar pan\nbailar\n") == "la lista está vacía\nanotado: Pan\nya estaba: pan\nno hay una 0\n¿qué número tacho?\nno entiendo: bailar\n"'
+    why: 'Ningún error corta la charla.'
+    failure: '¿Mostrás el motivo de cada problema, y seguís?'
+  - id: t3
+    label: 'Chau'
+    expression: 'charla("agregar té\nchau\nagregar café\n") == "anotado: té\n¡buenas compras!\n" && charla("") == ""'
+    why: 'Lo que viene después de «chau» no se lee.'
+    failure: '¿Terminás apenas se despide?'
+hints:
+  - '¿Quién contesta cada cosa? Uní con flechas las órdenes y los pedazos que ya tenés.'
+  - 'El de agregar: Ok(Orden::Agregar(nombre)) => { if lista.agregar(&nombre) { writeln!(salida, "anotado: {nombre}")?; } else { writeln!(salida, "ya estaba: {nombre}")?; } }. El de ver: writeln!(salida, "{lista}")?'
+  - 'El de tachar: match lista.tachar(numero) { Ok(nombre) => writeln!(salida, "tachado: {nombre}")?, Err(motivo) => writeln!(salida, "{motivo}")? }. El de chau: writeln!(salida, "¡buenas compras!")?; return Ok(());. Al final de todo, Ok(())'
+review:
+  success: 'Terminaste. Es un programa de verdad: textos, números, listas, tipos propios, errores, cintas, contratos, lectura y escritura. Hace trece temas no sabías escribir ninguno de estos renglones.'
+  pitfall: 'El que atiende no debería tomar decisiones sobre la lista. Si te encontrás buscando ahí adentro si el pan ya estaba, esa pregunta va en otro lado.'
+transfer: 'Llevátelo a tu computadora: cargo new, este código, y en main, atender(io::stdin().lock(), &mut io::stdout()). ¿Qué orden le agregarías primero?'
+prediction:
+  question: 'La persona escribe algo que no se entiende. ¿Qué tiene que hacer el programa?'
+  options:
+    - 'Cortarse'
+    - 'Avisar, y seguir escuchando'
+    - 'Quedarse callado'
+  answer: 1
+  explanation: 'Un error de quien escribe es parte de la charla.'
+sources:
+  - title: 'The Rust Book · Un programa entero'
+    url: https://doc.rust-lang.org/book/ch12-00-an-io-project.html

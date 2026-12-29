@@ -1,0 +1,42 @@
+title: 'La última entrada del recital'
+intro: 'Queda una entrada, y ocho personas tocan «Comprar» en el mismo segundo. El programa le pregunta a cada una: ¿quedan? Sí, queda una. A las ocho. Las ocho pagan. En la puerta del recital hay siete personas con una entrada que no existe, y muchas ganas de hablar con alguien.'
+why: 'Un Mutex guarda un dato bajo llave. quedan.lock() espera a que la llave esté libre, y te la da: nadie más entra hasta que la devuelvas. Entrega un Result, por si alguien se cortó con la llave en la mano; acá alcanza con unwrap(). Adentro viene algo que se usa como un préstamo para cambiar: *libres es el número. La llave se devuelve sola, cuando la variable que la tiene desaparece, al final de su bloque.'
+objective: 'Escribí comprar: si quedan entradas, pagá, descontá una, y entregá true. Si no, entregá false sin pagar. Nadie puede llevarse una entrada que no existe.'
+instructions:
+  - 'pagar es una función que recibís: no lleva datos, y se la llama con pagar(). estreno ya está hecha.'
+  - 'Reemplazá la línea de todo!(…). Pedí la llave una sola vez, y guardala en una variable con mut: let mut libres = quedan.lock().unwrap();'
+  - 'Mientras esa variable viva, la llave es tuya. ¿Desde cuándo, y hasta cuándo, la necesitás?'
+tests:
+  - id: t1
+    label: 'Ocho para una'
+    expression: 'estreno(1, 8) == (1, 0, 1)'
+    why: 'Una sola persona se la lleva, quedan 0, y hubo un solo pago.'
+    failure: '¿Tenés la llave desde que preguntás hasta que descontás?'
+  - id: t2
+    label: 'Ocho para tres'
+    expression: 'estreno(3, 8) == (3, 0, 3) && estreno(0, 4) == (0, 0, 0)'
+    why: 'Tres se la llevan. Y si no había, nadie paga.'
+    failure: '¿Descontás una por cada venta? ¿Alguien paga sin llevarse nada?'
+  - id: t3
+    label: 'Alcanza para todos'
+    expression: 'estreno(10, 4) == (4, 6, 4)'
+    why: 'Sobran seis.'
+    failure: '¿Entregás true a los que compraron? ¿Pagó cada uno, y una sola vez?'
+hints:
+  - 'Entre «¿quedan?» y «descontá una», ¿qué puede hacer otra persona, si la dejás entrar?'
+  - 'if *libres > 0 { … } con la llave en la mano, de principio a fin.'
+  - 'Adentro del if: pagar(); *libres = *libres - 1; return true;. Al final, false'
+review:
+  success: 'Preguntar y hacer tienen que ser una sola cosa, sin que nadie se meta en el medio. Es el error más famoso de los programas que hacen varias cosas a la vez.'
+  pitfall: 'Pedir la llave dos veces, una para preguntar y otra para descontar, parece más amable con los demás. Es exactamente el error: en el medio entran los otros siete.'
+transfer: 'Mientras alguien paga, los demás esperan con la llave cerrada. ¿Cómo reservarías la entrada primero, para pagar después sin hacer esperar a nadie?'
+prediction:
+  question: 'Ocho personas preguntan a la vez si queda una entrada, y hay una. ¿Cuántas escuchan que sí?'
+  options:
+    - 'Una'
+    - 'Las ocho'
+  answer: 1
+  explanation: 'Todavía no la compró nadie. El problema viene después.'
+sources:
+  - title: 'The Rust Book · Mutex'
+    url: https://doc.rust-lang.org/book/ch16-03-shared-state.html
