@@ -1,0 +1,43 @@
+title: 'El mapa también vive en la memoria'
+intro: '¿Dónde está guardado el mapa? En la memoria, como todo lo demás. Entonces, para leer un casillero, la MMU tiene que ir antes a otro, a preguntar dónde está. Es como llamar a información para pedir un teléfono, y después llamar.'
+why: 'La MMU tiene un registro que dice en qué casillero empieza el mapa: se llama base. Acá cada renglón ocupa un solo casillero, así que el de la página 2 está dos casilleros más adelante. Ahí lee el marco, lo junta con el lugar, y recién entonces lee lo que el programa quería. Para poder seguirlo a mano, acá las páginas tienen 16 casilleros, así que el lugar son 4 cables. Un marco 0 quiere decir que la página no está.'
+objective: 'Entregá lo que hay guardado en esa dirección del programa, o -1 si su página no está.'
+instructions:
+  - 'memoria es toda la memoria de verdad: los mapas, y lo que guardan los programas. base es dónde empieza el mapa de este programa.'
+  - 'El código inicial va directo a la dirección, sin traducir.'
+  - 'Son dos lecturas de memoria. La primera trae el marco. La segunda, el dato: el marco corrido 4 lugares, junto con los últimos 4 cables de la dirección.'
+tests:
+  - id: t1
+    label: 'Dos lecturas'
+    expression: 'LeerCon(Preparar(), 16, 5) == 153 && LeerCon(Preparar(), 16, 20) == 136'
+    why: 'La página 0 está en el marco 3, que empieza en el casillero 48. La 1, en el 2, que empieza en el 32.'
+    failure: '¿De dónde sale el marco? ¿Y qué se junta con él?'
+  - id: t2
+    label: 'Otro mapa, y una que no está'
+    expression: 'LeerCon(Preparar(), 24, 4) == 136 && LeerCon(Preparar(), 16, 40) == -1 && LeerCon(Preparar(), 24, 20) == -1'
+    why: 'El mapa del segundo programa empieza en el casillero 24. Su página 0 también está en el marco 2.'
+    failure: '¿Empezás a buscar desde base? ¿Y mirás si el marco es 0 antes de la segunda lectura?'
+  - id: t3
+    label: 'En su mismo lugar'
+    expression: 'LeerCon(Preparar(), 16, 50) == 150'
+    why: 'La página 3 está justo en el marco 3. Eso ya anda.'
+    failure: 'A veces la dirección y el casillero coinciden, por casualidad.'
+hints:
+  - '¿En qué casillero está el renglón de la página 1, si el mapa empieza en el 16?'
+  - 'marco := memoria[base+direccion>>4] es la primera lectura. En Go, primero se corre y después se suma.'
+  - 'Después van if marco == 0 { return -1 } y return memoria[marco<<4|direccion&15]'
+review:
+  success: 'Ese registro existe: en una PC se llama CR3, y cambiar de programa es, en el fondo, cambiar ese número. Con una sola orden, todas las direcciones pasan a querer decir otra cosa.'
+  pitfall: 'Cada lectura del programa se convirtió en dos. Si no se hiciera nada más, la computadora andaría a la mitad de su velocidad. Más adelante vas a ver cómo se arregla.'
+transfer: '¿Qué pasaría si un programa pudiera escribir en los casilleros donde está su propio mapa?'
+prediction:
+  question: 'El mapa empieza en el casillero 100. ¿Dónde está el renglón de la página 7?'
+  options:
+    - 'En el 7'
+    - 'En el 107'
+    - 'En el 700'
+  answer: 1
+  explanation: 'Siete casilleros después del comienzo.'
+sources:
+  - title: 'Wikipedia · La unidad que traduce direcciones'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

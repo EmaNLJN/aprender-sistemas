@@ -773,3 +773,111 @@ essentials:
       - go-290
       - go-291
       - go-292
+  - topicId: go-essentials-diy-address-translation
+    topic: DIY · Traducir una dirección
+    minutes: 8
+    sources:
+      - title: Wikipedia · La unidad que traduce direcciones
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - go-293
+      - go-294
+      - go-295
+      - go-296
+      - go-297
+  - topicId: go-essentials-diy-page-levels
+    topic: DIY · Un mapa de cuatro pisos
+    minutes: 8
+    sources:
+      - title: Entender la paginación de 64 bits, paso a paso
+        url: https://zolutal.github.io/understanding-paging
+    exercises:
+      - go-298
+      - go-299
+      - go-300
+      - go-301
+      - go-302
+  - topicId: go-essentials-diy-tlb
+    topic: DIY · Recordar lo buscado
+    minutes: 8
+    sources:
+      - title: Wikipedia · La memoria de traducciones (TLB)
+        url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer
+    exercises:
+      - go-303
+      - go-304
+      - go-305
+      - go-306
+      - go-307
+  - topicId: go-essentials-diy-page-faults
+    topic: DIY · Permisos y fallas
+    minutes: 8
+    sources:
+      - title: Wikipedia · Proteger la memoria
+        url: https://en.wikipedia.org/wiki/Memory_protection
+    exercises:
+      - go-308
+      - go-309
+      - go-310
+      - go-311
+      - go-312
+  - topicId: go-essentials-diy-virtual-memory
+    topic: DIY · Memoria virtual
+    minutes: 8
+    sources:
+      - title: Wikipedia · Memoria virtual
+        url: https://en.wikipedia.org/wiki/Virtual_memory
+    exercises:
+      - go-313
+      - go-314
+      - go-315
+      - go-316
+      - go-317
+  - topicId: go-essentials-diy-page-replacement
+    topic: DIY · ¿A quién sacar?
+    minutes: 8
+    sources:
+      - title: Wikipedia · A qué página sacar
+        url: https://en.wikipedia.org/wiki/Page_replacement_algorithm
+    exercises:
+      - go-318
+      - go-319
+      - go-320
+      - go-321
+      - go-322
+  - topicId: go-essentials-diy-memory-allocation
+    topic: DIY · Repartir la memoria
+    minutes: 8
+    sources:
+      - title: Wikipedia · Repartir la memoria
+        url: https://en.wikipedia.org/wiki/Memory_management
+    exercises:
+      - go-323
+      - go-324
+      - go-325
+      - go-326
+      - go-327
+  - topicId: go-essentials-diy-virtual-machines
+    topic: DIY · Una computadora adentro de otra
+    minutes: 8
+    sources:
+      - title: Wikipedia · Una computadora de mentira
+        url: https://en.wikipedia.org/wiki/Virtual_machine
+    exercises:
+      - go-328
+      - go-329
+      - go-330
+      - go-331
+      - go-332
+  - topicId: go-essentials-diy-complete-mmu
+    topic: DIY · La MMU completa
+    minutes: 8
+    sources:
+      - title: Wikipedia · La MMU
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - go-333
+      - go-334
+      - go-335
+      - go-336
+      - go-337

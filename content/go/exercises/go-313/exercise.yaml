@@ -1,0 +1,42 @@
+title: 'La pizza se pagó una sola vez'
+intro: 'Cuatro amigos comen una pizza, y cada uno cuenta después: «comí pizza, salió doce mil». Si sumás lo que dicen los cuatro, la cena costó cuarenta y ocho mil. Pero hubo una sola pizza. Con la memoria pasa igual: si sumás lo que dice usar cada programa, a veces da más de lo que tiene la computadora.'
+why: 'Casi todos los programas usan las mismas partes: las que dibujan letras, las que abren archivos. Sería un desperdicio tener una copia por programa. El kernel las trae una vez, y pone el mismo marco en el mapa de todos. Cada uno la ve en su memoria, y es la misma.'
+objective: 'Entregá cuántos marcos ocupan entre todos los programas.'
+instructions:
+  - 'mapas tiene una lista por programa: el marco de cada una de sus páginas. Un 0 es que esa página no está en ningún marco, y no ocupa nada.'
+  - 'El código inicial suma lo que dice cada uno: cuenta varias veces lo que comparten.'
+  - 'Un marco se cuenta la primera vez que aparece. Para acordarse sirve un map. Se arma con vistos := map[int]bool{}, y si no se arma, anotar corta el programa. vistos[marco] vale false hasta que hacés vistos[marco] = true.'
+tests:
+  - id: t1
+    label: 'Comparten'
+    expression: 'CuantosMarcos([][]int{{4, 5}, {4, 6}, {4, 7}}) == 4 && CuantosMarcos([][]int{{9, 9}, {9}}) == 1'
+    why: 'El 4 está en los tres mapas. En el segundo ejemplo hay un solo marco, tres veces.'
+    failure: '¿Te acordás de los marcos que ya contaste, también los de otros programas?'
+  - id: t2
+    label: 'Páginas que no están'
+    expression: 'CuantosMarcos([][]int{{0, 3, 0}, {0, 3, 8}}) == 2 && CuantosMarcos([][]int{{0, 0}}) == 0'
+    why: 'El 0 quiere decir que la página no está en la memoria.'
+    failure: '¿Contás una sola vez el 3, que está en los dos mapas? ¿Y salteás los 0?'
+  - id: t3
+    label: 'No comparten'
+    expression: 'CuantosMarcos([][]int{{1, 2}, {3}}) == 3 && CuantosMarcos([][]int{}) == 0'
+    why: 'Cada uno usa los suyos. Eso ya anda.'
+    failure: 'Si no comparten nada, la suma está bien.'
+hints:
+  - '¿Cuándo es la primera vez que aparece un marco?'
+  - 'vistos := map[int]bool{} va antes de los dos for: tiene que servir para todos los programas.'
+  - 'Adentro va if marco != 0 && !vistos[marco] { vistos[marco] = true; cuantos++ }, en líneas separadas'
+review:
+  success: 'Por eso no hay que asustarse al sumar lo que dice usar cada programa. Linux ofrece otra cuenta, que reparte cada marco compartido entre los que lo usan: si son cuatro, un cuarto para cada uno. Ésa sí se puede sumar.'
+  pitfall: 'Un marco compartido no se puede devolver cuando se cierra uno de los programas: los demás lo siguen usando. Hay que saber cuántos quedan, y soltarlo con el último.'
+transfer: '¿Qué pasaría si uno de los programas quisiera cambiar algo en una página compartida?'
+prediction:
+  question: 'Tres programas usan la misma página de una biblioteca. ¿Cuántos marcos ocupa?'
+  options:
+    - 'Uno'
+    - 'Tres'
+  answer: 0
+  explanation: 'El mismo marco aparece en los tres mapas.'
+sources:
+  - title: 'Wikipedia · Memoria compartida'
+    url: https://en.wikipedia.org/wiki/Shared_memory

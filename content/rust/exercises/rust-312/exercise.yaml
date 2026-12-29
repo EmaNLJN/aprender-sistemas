@@ -1,0 +1,43 @@
+title: 'El juez de las fallas'
+intro: 'Suena el timbre 14, y el programa queda congelado en el medio de una orden. El kernel tiene que decidir su destino en un instante. ¿Le consigue una página, y sigue como si nada? ¿Le hace una copia? ¿O lo cierra? Esa decisión pasa millones de veces por día en tu computadora.'
+why: 'El kernel tiene anotado lo que le prometió al programa, en zonas: de tal casa a tal otra, y si se puede escribir. Con eso y la falla alcanza para decidir. Si la dirección no es de ninguna zona, o quiere escribir donde no se puede, se cierra. Si estaba prometida y la página no está, se trae. Y si está, es de una zona donde se puede escribir, y aun así falló, es porque la comparte con otro: hay que darle su propia copia.'
+objective: 'Entregá qué hacer con la falla: "cerrar", "traer" o "copiar".'
+instructions:
+  - 'zonas es lo prometido: zona.desde es su primera casa, y zona.hasta, la primera que ya no es suya. escribe dice si quería escribir, y estaba, si la página estaba en la memoria.'
+  - 'Reemplazá la línea de todo!(…). Primero buscá la zona de la dirección. Si ninguna la tiene, la respuesta es "cerrar".'
+  - 'Cuando la encontraste, el orden de las preguntas importa: antes de traer una página, fijate que el pedido estuviera permitido.'
+tests:
+  - id: t1
+    label: 'Traer, o copiar'
+    expression: 'juzgar(&prometido(), 1500, false, false) == "traer" && juzgar(&prometido(), 6000, true, false) == "traer" && juzgar(&prometido(), 6000, true, true) == "copiar"'
+    why: 'Las dos primeras estaban prometidas. La última está en la memoria, compartida.'
+    failure: '¿Distinguís si la página estaba o no? ¿Y mirás todas las zonas, no sólo la primera?'
+  - id: t2
+    label: 'Cerrar'
+    expression: 'juzgar(&prometido(), 1500, true, false) == "cerrar" && juzgar(&prometido(), 1500, true, true) == "cerrar" && juzgar(&prometido(), 3000, false, false) == "cerrar"'
+    why: 'No se escribe en el código, esté o no en la memoria. Y la 3000 nadie se la prometió.'
+    failure: '¿Preguntás por el permiso antes que por la página?'
+  - id: t3
+    label: 'Las puntas'
+    expression: 'juzgar(&prometido(), 1000, false, false) == "traer" && juzgar(&prometido(), 2000, false, false) == "cerrar" && juzgar(&prometido(), 8999, true, false) == "traer" && juzgar(&prometido(), 9000, true, false) == "cerrar"'
+    why: 'La primera casa de una zona es de ella. La que dice hasta, ya no.'
+    failure: '¿Incluís desde, y dejás afuera hasta?'
+hints:
+  - '¿Qué tres cosas pueden hacer que se cierre el programa? ¿Cuántas se saben sin mirar la memoria?'
+  - 'if direccion >= zona.desde && direccion < zona.hasta encuentra la zona, adentro de un for.'
+  - 'Adentro de ese if van if escribe && !zona.se_escribe { return "cerrar"; } if !estaba { return "traer"; } return "copiar"; y después del for, "cerrar"'
+review:
+  success: 'Es el corazón de un kernel moderno: abrir un programa, pedir memoria, copiar un proceso entero y leer un archivo grande terminan todos acá. Lo que en la pantalla aparece como «el programa dejó de funcionar» es, casi siempre, la palabra "cerrar" de esta función.'
+  pitfall: 'Si se trae la página antes de mirar el permiso, se lee el disco para nada: el programa repite la orden, vuelve a fallar, y recién ahí se lo cierra.'
+transfer: '¿Qué agregarías para una página que está guardada en el disco, y no en la memoria?'
+prediction:
+  question: 'Un programa quiere leer una casa que nadie le prometió. ¿Qué hace el kernel?'
+  options:
+    - 'Le trae una página'
+    - 'Lo cierra'
+    - 'Le hace una copia'
+  answer: 1
+  explanation: 'No hay nada que traer: el programa se equivocó.'
+sources:
+  - title: 'Wikipedia · Cuando falla una página'
+    url: https://en.wikipedia.org/wiki/Page_fault

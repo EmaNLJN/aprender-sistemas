@@ -1,0 +1,43 @@
+title: 'Cada mitad conoce a la otra'
+intro: 'Partís un papel por la mitad, y cada una se la lleva alguien. Años después, para armarlo de nuevo, ¿cómo encontrás la otra mitad? Si los papeles se cortan siempre por el medio, no hace falta buscarla. Con saber dónde está la tuya, y cuánto mide, alcanza para saber dónde está la otra.'
+why: 'Un pedazo de 16 casas se parte en dos de 8: uno empieza en la 0, y el otro, en la 8. El de la 0 y el de la 8 son compañeros. Las dos direcciones son iguales, salvo por un cable: justo el que vale lo que miden. Entonces, con ^, que cambia un cable y deja los demás, cada uno encuentra al otro. Si los dos están libres, vuelven a ser uno del doble. Y ese, quizás, también tiene a su compañero libre.'
+objective: 'Escribí soltar: agrega un bloque a los libres, uniéndolo con su compañero todas las veces que se pueda. Entregá el bloque que quedó.'
+instructions:
+  - 'Cada bloque son dos números: (casa, largo). El largo es siempre una medida de la pastelería: 1, 2, 4, 8… Con bloque.0 leés la casa, y con bloque.1, el largo.'
+  - 'El compañero de un bloque empieza en casa ^ largo, y mide lo mismo. Sólo se unen si está libre con ese mismo largo: si está partido, hay que esperar.'
+  - 'Al unirlos, el nuevo empieza en la casa más chica de las dos, y mide el doble. libres.contains(&x) dice si está, y libres.retain(|otro| *otro != x) lo saca. Cuando el compañero ya no esté, agregá tu bloque a libres, y listo.'
+tests:
+  - id: t1
+    label: 'Una cadena'
+    expression: '{ let mut libres = vec![(8, 8), (4, 4), (2, 2)]; soltar(&mut libres, 0, 2) == (0, 16) && libres == [(0, 16)] }'
+    why: 'El de 2 encuentra al de la 2. Juntos son uno de 4, que encuentra al de la 4, y así.'
+    failure: '¿Volvés a buscar compañero después de cada unión?'
+  - id: t2
+    label: 'No es cualquier vecino'
+    expression: '{ let mut libres = vec![(8, 4), (16, 8)]; soltar(&mut libres, 4, 4) == (4, 4) && libres.len() == 3 && soltar(&mut libres, 12, 4) == (8, 8) && libres.contains(&(4, 4)) && libres.contains(&(16, 8)) && libres.len() == 3 }'
+    why: 'El de la 4 toca al de la 8, y no es su compañero: su compañero es el de la 0. El de la 12 sí lo es.'
+    failure: '¿Usás la dirección y el largo para calcular quién es, en vez de mirar quién está al lado?'
+  - id: t3
+    label: 'El compañero está partido'
+    expression: '{ let mut libres = vec![(8, 4)]; soltar(&mut libres, 0, 8) == (0, 8) && soltar(&mut libres, 12, 4) == (0, 16) && libres == [(0, 16)] }'
+    why: 'Al principio, la mitad de la 8 está cortada, y una parte sigue ocupada.'
+    failure: '¿El compañero tiene que medir lo mismo para poder unirse? Y al unirlos, ¿dónde empieza el bloque nuevo?'
+hints:
+  - 'Es un «mientras»: mientras el compañero esté libre, unir. ¿Qué cambia en cada vuelta?'
+  - 'let mut bloque = (casa, largo); y while libres.contains(&(bloque.0 ^ bloque.1, bloque.1)) { … }. Adentro, primero sacalo de la lista.'
+  - 'Van let otra = bloque.0 ^ bloque.1; libres.retain(|otro| *otro != (otra, bloque.1)); if otra < bloque.0 { bloque.0 = otra; } bloque.1 = bloque.1 * 2; y después del while, libres.push(bloque); bloque'
+review:
+  success: 'Este reparto tiene más de sesenta años, y Linux lo usa para los marcos. En inglés, los compañeros se llaman buddies. Un kernel no recorre la lista para saber si el compañero está libre: tiene un dato por marco, y lo mira de una vez.'
+  pitfall: 'Dos bloques pueden estar libres, medir lo mismo y tocarse, y no ser compañeros. Da bronca, porque juntos servirían. Es el precio de poder encontrar al otro con una sola cuenta.'
+transfer: '¿Quién es el compañero del bloque que empieza en la casa 24, si mide 8? ¿Y si midiera 4?'
+prediction:
+  question: 'Un bloque de 4 empieza en la casa 12. ¿Cuánto vale 12 ^ 4?'
+  options:
+    - '8'
+    - '16'
+    - '3'
+  answer: 0
+  explanation: '12 es 8 más 4. Al cambiar el cable de 4, queda 8.'
+sources:
+  - title: 'Wikipedia · Repartir de a mitades'
+    url: https://en.wikipedia.org/wiki/Buddy_memory_allocation

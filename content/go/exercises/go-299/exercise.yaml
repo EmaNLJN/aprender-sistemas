@@ -1,0 +1,42 @@
+title: 'El mapa que adelgazó'
+intro: 'Un mapa entero pesa 512 GB, y un programa usa unas pocas páginas. ¿Cuánto pesa el mapa si se escriben sólo las tablas que hacen falta? Hiciste la primera cuenta en «¿Cuánto pesa el mapa?». Ahora viene la segunda, y la diferencia es un escándalo.'
+why: 'Con cuatro pisos, la tabla de arriba está siempre. En los otros tres se escribe una tabla sólo si alguna página pasa por ella. Dos páginas usan la misma tabla del último piso si están en el mismo grupo de 512: página 0 y página 511, sí; la 511 y la 512, no. En el piso que sigue, los grupos son de 512 veces 512, y así.'
+objective: 'Entregá cuántas tablas hacen falta en total para un programa que usa esas páginas.'
+instructions:
+  - 'paginas son los números de las páginas que usa, ordenados de menor a mayor.'
+  - 'Grupos ya está hecha: dice en cuántos grupos distintos caen las páginas, si se corren esos cables a la derecha. Con 9, en cuántos grupos de 512.'
+  - 'El código inicial cuenta sólo la tabla de arriba. Faltan las de los otros tres pisos: ¿cuántos cables hay que correr en cada uno?'
+tests:
+  - id: t1
+    label: 'Dos vecinas, y dos lejanas'
+    expression: 'TablasNecesarias([]int{0, 511}) == 4 && TablasNecesarias([]int{0, 512}) == 5'
+    why: 'Las primeras comparten las cuatro tablas. Las otras se separan en el último piso.'
+    failure: '¿Cuántos cables hay que correr para que la 0 y la 511 queden en el mismo grupo?'
+  - id: t2
+    label: 'Las dos puntas'
+    expression: 'TablasNecesarias([]int{0, 68719476735}) == 7 && TablasNecesarias([]int{0, 1, 2, 600, 300000}) == 7'
+    why: 'La primera y la última página que existen no comparten más que la tabla de arriba.'
+    failure: '¿Sumás los tres pisos, y no sólo el último?'
+  - id: t3
+    label: 'Ninguna página'
+    expression: 'TablasNecesarias([]int{}) == 1'
+    why: 'La tabla de arriba está siempre. Eso ya anda.'
+    failure: 'Sin páginas no hace falta ninguna otra.'
+hints:
+  - 'Una tabla del último piso lleva 512 páginas. ¿Y una del piso que sigue?'
+  - 'Son tres pisos: corriendo 9, 18 y 27 cables.'
+  - 'Va return 1 + Grupos(paginas, 9) + Grupos(paginas, 18) + Grupos(paginas, 27)'
+review:
+  success: 'Cinco páginas, y el mapa pasa de 512 GB a 28 KB. Es la misma idea de los tries que hiciste en «Tries»: se escriben sólo los caminos que alguien usa. Por eso tu computadora puede tener cientos de programas abiertos.'
+  pitfall: 'Un programa que reparte sus datos por todos lados, una página acá y otra allá, necesita casi tres tablas por cada página. El mapa termina pesando más que los datos.'
+transfer: '¿Cuántas tablas necesita un programa que usa 1 GB seguido? ¿Qué parte de ese GB es el mapa?'
+prediction:
+  question: 'Las páginas 1000 y 1001, ¿usan la misma tabla del último piso?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 0
+  explanation: 'Las dos están en el grupo que va de la 512 a la 1023.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

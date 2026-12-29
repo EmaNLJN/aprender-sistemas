@@ -1,0 +1,44 @@
+title: 'El traductor del traductor'
+kind: reparar
+intro: 'Tenés una carta en japonés, y un diccionario de japonés a francés. No sabés francés, así que al lado tenés otro, de francés a español. Parece el doble de trabajo. Pero hay una trampa: las indicaciones para usar el primer diccionario también están en francés.'
+why: 'El mapa del invitado tiene varios pisos de tablas. Para leer cada piso, el procesador necesita saber dónde está esa tabla de verdad. Pero lo único que tiene es una dirección del invitado, y ésa hay que traducirla con el mapa de la anfitriona, que también tiene varios pisos. Y cuando termina, falta traducir la dirección final. Alguien escribió la cuenta, y le da muy poco.'
+objective: 'Repará la función: entrega cuántas lecturas de memoria hacen falta para traducir una dirección.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'invitado y anfitrion son la cantidad de pisos de cada mapa. Leer una tabla es una lectura. Una traducción completa con el mapa de la anfitriona son anfitrion lecturas.'
+  - 'Hacelo en papel con 2 pisos adentro y 3 afuera, anotando cada lectura: antes de leer cada tabla del invitado, hay que averiguar dónde está. Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Una PC de verdad'
+    expression: 'lecturas(4, 4) == 24 && lecturas(5, 5) == 35'
+    why: 'Cuatro pisos adentro, y cuatro afuera. Sin máquina virtual serían 4.'
+    failure: '¿Cuántas lecturas cuesta averiguar dónde está cada tabla del invitado?'
+  - id: t2
+    label: 'En papel'
+    expression: 'lecturas(2, 3) == 11 && lecturas(3, 2) == 11 && lecturas(1, 1) == 3'
+    why: 'Dos tablas adentro, y tres pisos afuera.'
+    failure: 'En tu papel, ¿cuántas lecturas hiciste antes de leer la primera tabla del invitado?'
+  - id: t3
+    label: 'Sin anfitriona'
+    expression: 'lecturas(4, 0) == 4 && lecturas(2, 0) == 2 && lecturas(0, 3) == 3'
+    why: 'Una computadora común lee una tabla por piso. Eso ya anda.'
+    failure: 'Si no hay segundo mapa, no hay nada que agregar.'
+hints:
+  - 'Contá las lecturas de un solo piso del invitado: averiguar dónde está la tabla, y leerla.'
+  - 'El for da una vuelta por cada piso del invitado. ¿Cuántas lecturas tiene que sumar cada vuelta?'
+  - 'La línea queda total = total + anfitrion + 1;'
+review:
+  success: 'Por eso la TLB vale oro en una máquina virtual: recuerda el resultado final, y ahorra las veinticuatro. Y por eso también ahí se usan tanto las páginas grandes: cada piso que se saltea ahorra cinco lecturas, y no una.'
+  pitfall: 'Las cuentas que dan «un poco menos de lo que mide la realidad» son las más difíciles de corregir, porque parecen razonables.'
+transfer: '¿Cuántas lecturas harían falta si la anfitriona usara páginas de 2 MB, y se salteara un piso?'
+prediction:
+  question: 'Una computadora sin máquinas virtuales tiene un mapa de cuatro pisos. ¿Cuántas tablas lee para traducir?'
+  options:
+    - 'Una'
+    - 'Cuatro'
+    - 'Dieciséis'
+  answer: 1
+  explanation: 'Una por piso.'
+sources:
+  - title: 'Wikipedia · Traducir dos veces'
+    url: https://en.wikipedia.org/wiki/Second_Level_Address_Translation

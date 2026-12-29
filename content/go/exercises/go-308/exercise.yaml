@@ -1,0 +1,43 @@
+title: 'La receta plastificada y el pizarrón'
+intro: 'En una cocina hay dos cosas en la pared. La receta, plastificada: se lee y se sigue, y nadie la puede cambiar. Y un pizarrón, donde cualquiera anota y borra, y que nadie obedece. Si alguien pudiera escribir en la receta, un día la cocina haría cualquier cosa.'
+why: 'Un programa tiene partes distintas, y a cada una le conviene un permiso distinto. Son tres cables: el de 4 deja leer, el de 2, escribir, y el de 1, ejecutar. El código se lee y se ejecuta. Los textos fijos sólo se leen. Los datos y la pila se leen y se escriben. Y hay una regla de oro: nada se puede escribir y ejecutar a la vez, porque así entraban los virus.'
+objective: 'Entregá los permisos que le tocan a cada parte del programa. Si la parte no existe, ninguno.'
+instructions:
+  - 'parte puede ser "código", "textos", "datos" o "pila".'
+  - 'El código inicial le da todos los permisos a todo.'
+  - 'Sumá los cables que hacen falta en cada caso. Un switch con un case por parte lo deja claro: case "datos", "pila": sirve para dos juntas.'
+tests:
+  - id: t1
+    label: 'Cada parte, lo suyo'
+    expression: 'PermisosDe("código") == 5 && PermisosDe("textos") == 4 && PermisosDe("datos") == 6 && PermisosDe("pila") == 6'
+    why: 'El 5 es 4 más 1: leer y ejecutar. El 6 es 4 más 2.'
+    failure: '¿Qué se hace con cada parte mientras el programa corre?'
+  - id: t2
+    label: 'Lo que no existe'
+    expression: 'PermisosDe("otra") == 0 && PermisosDe("") == 0'
+    why: 'Si no se sabe qué es, no se le da nada.'
+    failure: '¿Qué permiso recibe una parte desconocida?'
+  - id: t3
+    label: 'Todas se pueden leer'
+    expression: 'PermisosDe("código")&4 != 0 && PermisosDe("textos")&4 != 0 && PermisosDe("datos")&4 != 0 && PermisosDe("pila")&4 != 0'
+    why: 'Sin leer, no sirven para nada. Eso ya anda.'
+    failure: 'El cable de 4 va en las cuatro.'
+hints:
+  - '¿Cuál de las cuatro se ejecuta? ¿Cuáles cambian mientras el programa corre?'
+  - 'switch parte { case "código": return 5 … } y al final, return 0.'
+  - 'Van case "código": return 5, case "textos": return 4, case "datos", "pila": return 6 y, después del switch, return 0'
+review:
+  success: 'El archivo de cualquier programa trae esta tabla adentro, y el kernel la usa al abrirlo. En Linux la podés ver de un programa que está corriendo: cada renglón trae, después de las direcciones, letras como r-x o rw-, que son estos mismos cables.'
+  pitfall: 'Dar permisos de más no rompe nada, y por eso cuesta notarlo. El programa anda perfecto. El día que alguien lo ataca, esa página de más es la puerta.'
+transfer: '¿Por qué conviene que los textos fijos no se puedan ejecutar, si nadie los va a ejecutar nunca?'
+prediction:
+  question: '¿Cuál de estos permisos rompe la regla de oro?'
+  options:
+    - 'Leer y ejecutar'
+    - 'Leer y escribir'
+    - 'Escribir y ejecutar'
+  answer: 2
+  explanation: 'Se podrían cambiar las órdenes, y después obedecerlas.'
+sources:
+  - title: 'Wikipedia · Escribir o ejecutar, no las dos'
+    url: https://en.wikipedia.org/wiki/W%5EX

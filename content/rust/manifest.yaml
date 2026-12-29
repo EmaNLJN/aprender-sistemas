@@ -762,3 +762,111 @@ essentials:
       - rust-290
       - rust-291
       - rust-292
+  - topicId: rust-essentials-diy-address-translation
+    topic: DIY · Traducir una dirección
+    minutes: 8
+    sources:
+      - title: Wikipedia · La unidad que traduce direcciones
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - rust-293
+      - rust-294
+      - rust-295
+      - rust-296
+      - rust-297
+  - topicId: rust-essentials-diy-page-levels
+    topic: DIY · Un mapa de cuatro pisos
+    minutes: 8
+    sources:
+      - title: Entender la paginación de 64 bits, paso a paso
+        url: https://zolutal.github.io/understanding-paging
+    exercises:
+      - rust-298
+      - rust-299
+      - rust-300
+      - rust-301
+      - rust-302
+  - topicId: rust-essentials-diy-tlb
+    topic: DIY · Recordar lo buscado
+    minutes: 8
+    sources:
+      - title: Wikipedia · La memoria de traducciones (TLB)
+        url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer
+    exercises:
+      - rust-303
+      - rust-304
+      - rust-305
+      - rust-306
+      - rust-307
+  - topicId: rust-essentials-diy-page-faults
+    topic: DIY · Permisos y fallas
+    minutes: 8
+    sources:
+      - title: Wikipedia · Proteger la memoria
+        url: https://en.wikipedia.org/wiki/Memory_protection
+    exercises:
+      - rust-308
+      - rust-309
+      - rust-310
+      - rust-311
+      - rust-312
+  - topicId: rust-essentials-diy-virtual-memory
+    topic: DIY · Memoria virtual
+    minutes: 8
+    sources:
+      - title: Wikipedia · Memoria virtual
+        url: https://en.wikipedia.org/wiki/Virtual_memory
+    exercises:
+      - rust-313
+      - rust-314
+      - rust-315
+      - rust-316
+      - rust-317
+  - topicId: rust-essentials-diy-page-replacement
+    topic: DIY · ¿A quién sacar?
+    minutes: 8
+    sources:
+      - title: Wikipedia · A qué página sacar
+        url: https://en.wikipedia.org/wiki/Page_replacement_algorithm
+    exercises:
+      - rust-318
+      - rust-319
+      - rust-320
+      - rust-321
+      - rust-322
+  - topicId: rust-essentials-diy-memory-allocation
+    topic: DIY · Repartir la memoria
+    minutes: 8
+    sources:
+      - title: Wikipedia · Repartir la memoria
+        url: https://en.wikipedia.org/wiki/Memory_management
+    exercises:
+      - rust-323
+      - rust-324
+      - rust-325
+      - rust-326
+      - rust-327
+  - topicId: rust-essentials-diy-virtual-machines
+    topic: DIY · Una computadora adentro de otra
+    minutes: 8
+    sources:
+      - title: Wikipedia · Una computadora de mentira
+        url: https://en.wikipedia.org/wiki/Virtual_machine
+    exercises:
+      - rust-328
+      - rust-329
+      - rust-330
+      - rust-331
+      - rust-332
+  - topicId: rust-essentials-diy-complete-mmu
+    topic: DIY · La MMU completa
+    minutes: 8
+    sources:
+      - title: Wikipedia · La MMU
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - rust-333
+      - rust-334
+      - rust-335
+      - rust-336
+      - rust-337

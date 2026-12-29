@@ -1,0 +1,43 @@
+title: 'Cuatro viajes para una sola carta'
+intro: 'Para entregar una carta, el cartero va primero a una oficina que le dice a qué oficina ir. En ésa le dicen otra, y otra más, y recién ahí le dan la dirección. Fueron cuatro viajes para entregar una carta, que es el quinto. La MMU trabaja así cada vez que no se acuerda del camino.'
+why: 'Las tablas viven en la memoria, como todo. Para poder seguirlo a mano, acá cada una ocupa 4 casilleros, y se elige con 2 cables; las páginas son de 16. Son dos pisos de tablas: la dirección tiene 2 cables para el primero, 2 para el segundo y 4 para el lugar. El renglón del primer piso dice en qué casillero empieza la otra tabla, y el del segundo, en qué casillero empieza el marco. Un 0 corta el camino.'
+objective: 'Entregá lo que hay guardado en esa dirección y cuántas veces se leyó la memoria. Si el camino se corta, entregá -1 y las lecturas que se hicieron.'
+instructions:
+  - 'base es el casillero donde empieza la tabla del primer piso. Cada memoria[…] que uses es una lectura. En 0b01_10_0101, los guiones bajos sólo separan, para leerlo mejor.'
+  - 'El código inicial se rinde después de la primera lectura.'
+  - 'Para el primer piso, el renglón es direccion >> 6 & 3, y para el segundo, direccion >> 4 & 3. Al final, el dato está en el marco más el lugar.'
+tests:
+  - id: t1
+    label: 'El camino completo'
+    expression: 'func() bool { dato, lecturas := LeerContando(MemoriaChica(), 16, 0b01_10_0101); return dato == 153 && lecturas == 3 }()'
+    why: 'Lee el casillero 17, que lo manda a la tabla del 24. Lee el 26, que dice 48. Y ahí, el 53.'
+    failure: '¿De dónde sale la segunda tabla? ¿Y contás también la lectura del dato?'
+  - id: t2
+    label: 'Se corta en el segundo'
+    expression: 'func() bool { dato, lecturas := LeerContando(MemoriaChica(), 16, 0b01_00_0000); otro, dos := LeerContando(MemoriaChica(), 16, 0b10_11_0001); return dato == -1 && lecturas == 2 && otro == 133 && dos == 3 }()'
+    why: 'La primera se corta en la segunda tabla. La otra pasa por la del casillero 28.'
+    failure: '¿Mirás el 0 en los dos pisos? ¿Con cuántas lecturas?'
+  - id: t3
+    label: 'Se corta en el primero'
+    expression: 'func() bool { dato, lecturas := LeerContando(MemoriaChica(), 16, 0b11_00_0000); return dato == -1 && lecturas == 1 }()'
+    why: 'La primera tabla ya dice que no hay nada. Eso ya anda.'
+    failure: 'Una lectura alcanza para saber que no está.'
+hints:
+  - '¿Qué casilleros se leen, en orden, para 0b01_10_0101?'
+  - 'tabla := memoria[base+(direccion>>6&3)] es la primera lectura.'
+  - 'Después van if tabla == 0 { return -1, 1 }, marco := memoria[tabla+(direccion>>4&3)], if marco == 0 { return -1, 2 } y return memoria[marco+(direccion&15)], 3'
+review:
+  success: 'En una PC son cuatro pisos: cinco lecturas en lugar de una. Si nadie hiciera nada, todo andaría cinco veces más lento. La solución es recordar los caminos ya recorridos, y es el próximo tema.'
+  pitfall: 'Contar las lecturas es la única forma de ver el costo. El resultado es el mismo con dos pisos o con diez, y el programa no se entera de por qué tarda.'
+transfer: '¿Qué pasaría si dos renglones del primer piso mandaran a la misma tabla?'
+prediction:
+  question: 'Con cuatro pisos, ¿cuántas veces se lee la memoria para traer un dato, si no se recuerda nada?'
+  options:
+    - '1'
+    - '4'
+    - '5'
+  answer: 2
+  explanation: 'Cuatro para el camino, y una para el dato.'
+sources:
+  - title: 'Entender la paginación de 64 bits, paso a paso'
+    url: https://zolutal.github.io/understanding-paging

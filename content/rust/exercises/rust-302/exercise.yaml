@@ -1,0 +1,43 @@
+title: 'El atajo de las páginas grandes'
+intro: 'Un juego usa un giga de memoria, todo seguido. Con páginas de 4096 son cientos de miles de renglones, y cuatro lecturas para cada uno. ¿Y si un renglón del tercer piso pudiera decir «no sigas: todo lo que hay de acá para abajo está junto, y empieza en tal lado»? Puede.'
+why: 'Cada renglón tiene un cable más: es_pagina. Si está apagado, destino es el número de la próxima tabla. Si está prendido, el recorrido terminó, y destino es el marco. Pero cuanto más arriba se corta, más grande es la página, porque los cables que no se usaron para elegir pasan a ser parte del lugar. Cortando en el último piso, el lugar son 4 cables; en el del medio, 6; y en el de arriba, 8.'
+objective: 'Entregá en qué casa de la memoria de verdad está la dirección, o None si el camino se corta.'
+instructions:
+  - 'Los marcos se cuentan de a páginas de ese tamaño: el marco 5 de las de 64 casas empieza en la 320.'
+  - 'El for ya está hecho: corrimiento vale 8, 6 y 4. Es cuánto se corre en ese piso, y también cuántos cables tiene el lugar si el recorrido termina ahí.'
+  - 'Reemplazá la línea de todo!(…). Son tres casos: es una página, no hay nada, o hay que seguir en otra tabla.'
+tests:
+  - id: t1
+    label: 'Hasta el fondo'
+    expression: 'traducir_torre(&torre(), 0b01_00_01_0011) == Some(147) && traducir_torre(&torre(), 0b01_00_11_0011) == Some(3)'
+    why: 'Pasa por las tres tablas. El marco 9 empieza en la casa 144. En la otra es el marco 0, que también existe.'
+    failure: 'Si no es una página, ¿a qué tabla se sigue? Y si es una, ¿puede estar en el marco 0?'
+  - id: t2
+    label: 'El atajo'
+    expression: 'traducir_torre(&torre(), 0b01_01_10_0001) == Some(353) && traducir_torre(&torre(), 0b10_11_00_0101) == Some(965)'
+    why: 'En la primera, el lugar son 6 cables: 0b100001. En la segunda, 8: 0b11000101.'
+    failure: '¿Cuántos cables tiene el lugar cuando se corta antes?'
+  - id: t3
+    label: 'No hay nada'
+    expression: 'traducir_torre(&torre(), 0b00_10_00_0000) == None && traducir_torre(&torre(), 0b01_10_00_0000) == None && traducir_torre(&torre(), 0b01_00_00_0000) == None'
+    why: 'Cada una se corta en un piso distinto. En la primera, el camino termina en el renglón 0 de arriba.'
+    failure: 'Un renglón vacío no es una página, y su destino es 0.'
+hints:
+  - 'Si el recorrido termina corriendo 6 lugares, ¿qué parte de la dirección queda sin usar?'
+  - 'let lugar = direccion & ((1 << corrimiento) - 1); sirve para cualquier piso.'
+  - 'Va let renglon = tablas[actual][direccion >> corrimiento & 3]; if renglon.es_pagina { return Some(renglon.destino << corrimiento | direccion & ((1 << corrimiento) - 1)); } if renglon.destino == 0 { return None; } actual = renglon.destino;'
+review:
+  success: 'En una PC, cortando en el tercer piso se consiguen páginas de 2 MB, y en el segundo, de 1 GB. Las bases de datos y los juegos las piden a propósito. Si hiciste el kit «Tu kernel», las tuyas eran de 2 MB.'
+  pitfall: 'Una página grande tiene que empezar en un múltiplo de su tamaño, y estar toda libre. Después de un rato de uso, encontrar 2 MB seguidos sin nadie adentro puede ser imposible.'
+transfer: 'Si un programa usa sólo 100 casas, ¿le darías una página de 2 MB? ¿Qué se gana y qué se pierde?'
+prediction:
+  question: 'Con páginas de 64 casas, ¿en qué casa empieza el marco 2?'
+  options:
+    - 'En la 2'
+    - 'En la 64'
+    - 'En la 128'
+  answer: 2
+  explanation: 'Antes hay dos marcos, de 64 casas cada uno.'
+sources:
+  - title: 'Wikipedia · Páginas, y de qué tamaño'
+    url: https://en.wikipedia.org/wiki/Page_(computer_memory)

@@ -1,0 +1,43 @@
+title: 'Libro, capítulo, página y renglón'
+intro: '«Tomo 2, capítulo 5, página 1, renglón 30.» Con cuatro números chicos se señala una línea entre millones, y nadie necesita una lista de todas las líneas de la biblioteca. Las direcciones de una PC de 64 bits están hechas así, con los cuatro números pegados.'
+why: 'Un mapa con un renglón por página pesaría 512 GB por programa. La solución es partirlo en tablas chicas, de 512 renglones cada una, en cuatro pisos: cada tabla dice dónde está la del piso siguiente. En cada piso hace falta elegir un renglón entre 512, y para eso se usan 9 cables de la dirección. Debajo de todos quedan 12, que son el lugar adentro de la página.'
+objective: 'Entregá qué renglón hay que mirar en ese piso.'
+instructions:
+  - 'Los pisos se cuentan desde arriba: el 1 es donde empieza el recorrido, y el 4, el último. Los 9 cables del último están justo encima de los 12 del lugar.'
+  - 'El código inicial sirve sólo para el piso 4.'
+  - 'Cada piso está 9 cables más arriba que el que le sigue. ¿Cuántos lugares hay que correr en el piso 3? ¿Y en el 1?'
+tests:
+  - id: t1
+    label: 'Los de más arriba'
+    expression: 'RenglonDe(2097152, 3) == 1 && RenglonDe(1073741824, 2) == 1 && RenglonDe(549755813888, 1) == 1'
+    why: '2097152 son 512 páginas: pasa un renglón entero en el piso 3.'
+    failure: '¿Cuántos lugares corrés de más, por cada piso?'
+  - id: t2
+    label: 'Una dirección cualquiera'
+    expression: 'RenglonDe(140231694950691, 1) == 255 && RenglonDe(140231694950691, 2) == 40 && RenglonDe(140231694950691, 3) == 482 && RenglonDe(140231694950691, 4) == 466'
+    why: 'Es una dirección típica de un programa en Linux.'
+    failure: '¿Dejás pasar 9 cables, y ninguno más?'
+  - id: t3
+    label: 'El último piso'
+    expression: 'RenglonDe(4096, 4) == 1 && RenglonDe(2097151, 4) == 511 && RenglonDe(4095, 4) == 0'
+    why: '4095 no sale de la página 0. Eso ya anda.'
+    failure: 'Con el piso 4 hay que correr sólo los 12 cables del lugar.'
+hints:
+  - 'Para el piso 4 se corren 12 lugares, y para el 3, 21. ¿Y para el 2?'
+  - '12 + 9*(4-piso) es cuánto hay que correr.'
+  - 'Va return direccion >> (12 + 9*(4-piso)) & 511'
+review:
+  success: 'Así está hecha la dirección de cualquier programa: cuatro números de 9 cables, y 12 para el lugar. Cada tabla ocupa 4096 casilleros: 512 renglones de 8. Justo una página. Nada es casualidad.'
+  pitfall: 'Son 48 cables, y la dirección tiene 64. Los 16 de arriba no eligen nada, y el procesador exige que sean iguales al más alto de los 48. Si no, falla.'
+transfer: 'Con un quinto piso de 9 cables, ¿cuánta memoria más se podría señalar?'
+prediction:
+  question: 'Con 9 cables, ¿cuántos renglones distintos se pueden elegir?'
+  options:
+    - '9'
+    - '512'
+    - '4096'
+  answer: 1
+  explanation: '1 << 9.'
+sources:
+  - title: 'Entender la paginación de 64 bits, paso a paso'
+    url: https://zolutal.github.io/understanding-paging

@@ -1,0 +1,43 @@
+title: 'Pregunte en el piso que sigue'
+intro: 'Vas a hacer un trámite. En el primer piso te mandan a una oficina del segundo. Ahí, a una del tercero. Y ahí te dicen, por fin, dónde está lo que buscás. Si en alguna te dicen «acá no es», se terminó el paseo. La MMU hace ese recorrido por vos, millones de veces por segundo.'
+why: 'Para poder seguirlo a mano, acá cada tabla tiene 4 renglones, así que se elige con 2 cables, y las páginas son de 16 casas. Una dirección tiene, de arriba hacia abajo, 2 cables para el primer piso, 2 para el segundo, 2 para el tercero y 4 para el lugar. El renglón de los dos primeros pisos dice en qué tabla seguir. El del tercero, el marco. Un 0 quiere decir que por ahí no hay nada.'
+objective: 'Entregá en qué casa de la memoria de verdad está la dirección, o None si el camino se corta.'
+instructions:
+  - 'tablas[0] es la del primer piso, y tablas[3][1], el renglón 1 de la tabla 3. En 0b01_10_11_0101, los guiones bajos sólo separan, para leerlo mejor.'
+  - 'El for ya está hecho: corrimiento vale 8, 6 y 4, que es cuánto hay que correr la dirección en cada piso.'
+  - 'Reemplazá la línea de todo!(…): elegí el renglón, mirá si es 0, y pasá a lo que dice. Al terminar el for, actual es el marco: juntalo con el lugar, que ya está escrito.'
+tests:
+  - id: t1
+    label: 'El camino completo'
+    expression: 'recorrer(&EDIFICIO, 0b01_10_11_0101) == Some(117) && recorrer(&EDIFICIO, 0b01_10_00_0000) == Some(144)'
+    why: 'Del renglón 1 se pasa a la tabla 2. De su renglón 2, a la 3. Ahí están los marcos 7 y 9.'
+    failure: '¿Pasás de una tabla a la que dice el renglón? ¿Y elegís con los cables de ese piso?'
+  - id: t2
+    label: 'Se corta'
+    expression: 'recorrer(&EDIFICIO, 0b11_01_10_0000) == None && recorrer(&EDIFICIO, 0b01_00_01_0000) == None && recorrer(&EDIFICIO, 0b01_10_01_0000) == None'
+    why: 'Cada una se corta en un piso distinto. En las dos primeras, los cables que siguen podrían llevar a otro lado.'
+    failure: '¿Mirás el 0 en cada piso, antes de seguir?'
+  - id: t3
+    label: 'Otra rama'
+    expression: 'recorrer(&EDIFICIO, 0b10_00_10_1111) == Some(95) && recorrer(&EDIFICIO, 0b10_00_10_0000) == Some(80)'
+    why: 'Esta vez se pasa por las tablas 1 y 4.'
+    failure: 'El recorrido empieza siempre en la tabla 0.'
+hints:
+  - 'Para 0b01_10_11_0101, ¿qué renglón se elige en cada piso?'
+  - 'let siguiente = tablas[actual][direccion >> corrimiento & 3]; es el renglón.'
+  - 'Va let siguiente = tablas[actual][direccion >> corrimiento & 3]; después if siguiente == 0 { return None; } y al final actual = siguiente;'
+review:
+  success: 'En inglés se llama page walk, caminar la tabla. Con cuatro pisos son cuatro lecturas de memoria antes de leer lo que el programa quería. Es el precio de un mapa que casi no ocupa nada.'
+  pitfall: 'El 0 sirve para decir «no hay» porque la tabla 0 es la del primer piso, y nadie manda para atrás. Hay que elegir bien ese número: si el marco 0 se pudiera usar, no habría cómo distinguirlo.'
+transfer: 'Si el camino se corta en el segundo piso, ¿cuántas páginas seguidas son las que no existen?'
+prediction:
+  question: 'El camino se corta en el primer piso. ¿Cuántas tablas se leyeron?'
+  options:
+    - 'Una'
+    - 'Tres'
+    - 'Ninguna'
+  answer: 0
+  explanation: 'La primera, que dijo que por ahí no hay nada.'
+sources:
+  - title: 'Entender la paginación de 64 bits, paso a paso'
+    url: https://zolutal.github.io/understanding-paging

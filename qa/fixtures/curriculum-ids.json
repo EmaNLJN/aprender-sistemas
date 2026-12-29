@@ -2335,6 +2335,366 @@
     "go-292": {
       "language": "go",
       "title": "Amigos en común"
+    },
+    "rust-293": {
+      "language": "rust",
+      "title": "Cuadra 48, puerta 15"
+    },
+    "rust-294": {
+      "language": "rust",
+      "title": "Un pie en cada baldosa"
+    },
+    "rust-295": {
+      "language": "rust",
+      "title": "Todos en la primera casa"
+    },
+    "rust-296": {
+      "language": "rust",
+      "title": "¿Cajas grandes o chicas?"
+    },
+    "rust-297": {
+      "language": "rust",
+      "title": "Doce cables de regalo"
+    },
+    "go-293": {
+      "language": "go",
+      "title": "Fila 12, butaca 4"
+    },
+    "go-294": {
+      "language": "go",
+      "title": "¿Cuántas veces cruzaste la calle?"
+    },
+    "go-295": {
+      "language": "go",
+      "title": "Todas las cartas a la misma cuadra"
+    },
+    "go-296": {
+      "language": "go",
+      "title": "¿Cuánto pesa el mapa?"
+    },
+    "go-297": {
+      "language": "go",
+      "title": "El mapa también vive en la memoria"
+    },
+    "rust-298": {
+      "language": "rust",
+      "title": "País, zona, central y teléfono"
+    },
+    "rust-299": {
+      "language": "rust",
+      "title": "Pregunte en el piso que sigue"
+    },
+    "rust-300": {
+      "language": "rust",
+      "title": "Llamó a otro país"
+    },
+    "rust-301": {
+      "language": "rust",
+      "title": "Abrir una oficina cuando hace falta"
+    },
+    "rust-302": {
+      "language": "rust",
+      "title": "El atajo de las páginas grandes"
+    },
+    "go-298": {
+      "language": "go",
+      "title": "Libro, capítulo, página y renglón"
+    },
+    "go-299": {
+      "language": "go",
+      "title": "El mapa que adelgazó"
+    },
+    "go-300": {
+      "language": "go",
+      "title": "Se mudó uno, y demolieron el edificio"
+    },
+    "go-301": {
+      "language": "go",
+      "title": "Cuatro viajes para una sola carta"
+    },
+    "go-302": {
+      "language": "go",
+      "title": "La mitad del mapa es de todos"
+    },
+    "rust-303": {
+      "language": "rust",
+      "title": "El papelito pegado en la heladera"
+    },
+    "rust-304": {
+      "language": "rust",
+      "title": "Un gancho para cada llave"
+    },
+    "rust-305": {
+      "language": "rust",
+      "title": "Me atendió el mozo de la otra mesa"
+    },
+    "rust-306": {
+      "language": "rust",
+      "title": "Un ratito cada uno"
+    },
+    "rust-307": {
+      "language": "rust",
+      "title": "Avisales a todos que nos mudamos"
+    },
+    "go-303": {
+      "language": "go",
+      "title": "Acordarse de una sola cosa"
+    },
+    "go-304": {
+      "language": "go",
+      "title": "El más viejo se va primero"
+    },
+    "go-305": {
+      "language": "go",
+      "title": "Te dije que no había nadie"
+    },
+    "go-306": {
+      "language": "go",
+      "title": "La que más se extraña"
+    },
+    "go-307": {
+      "language": "go",
+      "title": "Una etiqueta en cada vianda"
+    },
+    "rust-308": {
+      "language": "rust",
+      "title": "El buzón que ejecutaba cartas"
+    },
+    "rust-309": {
+      "language": "rust",
+      "title": "La multa dice por qué"
+    },
+    "rust-310": {
+      "language": "rust",
+      "title": "Entró por la puerta del fondo"
+    },
+    "rust-311": {
+      "language": "rust",
+      "title": "La nieve recién caída"
+    },
+    "rust-312": {
+      "language": "rust",
+      "title": "El juez de las fallas"
+    },
+    "go-308": {
+      "language": "go",
+      "title": "La receta plastificada y el pizarrón"
+    },
+    "go-309": {
+      "language": "go",
+      "title": "Guantes para tocar lo ajeno"
+    },
+    "go-310": {
+      "language": "go",
+      "title": "La alarma que sonaba para uno solo"
+    },
+    "go-311": {
+      "language": "go",
+      "title": "Guardar sólo lo que cambió"
+    },
+    "go-312": {
+      "language": "go",
+      "title": "La aduana"
+    },
+    "rust-313": {
+      "language": "rust",
+      "title": "Reservaste un estadio, y fueron tres"
+    },
+    "rust-314": {
+      "language": "rust",
+      "title": "El escalón que cruje"
+    },
+    "rust-315": {
+      "language": "rust",
+      "title": "La ventana al archivo"
+    },
+    "rust-316": {
+      "language": "rust",
+      "title": "La baulera del edificio"
+    },
+    "rust-317": {
+      "language": "rust",
+      "title": "Más memoria de la que hay"
+    },
+    "go-313": {
+      "language": "go",
+      "title": "La pizza se pagó una sola vez"
+    },
+    "go-314": {
+      "language": "go",
+      "title": "Nadie llama al sodero por un vaso"
+    },
+    "go-315": {
+      "language": "go",
+      "title": "La dirección de nadie"
+    },
+    "go-316": {
+      "language": "go",
+      "title": "¿El original, o una fotocopia?"
+    },
+    "go-317": {
+      "language": "go",
+      "title": "La bibliotecaria que adivina"
+    },
+    "rust-318": {
+      "language": "rust",
+      "title": "La remera del fondo del cajón"
+    },
+    "rust-319": {
+      "language": "rust",
+      "title": "El teléfono lleno de fotos"
+    },
+    "rust-320": {
+      "language": "rust",
+      "title": "Echaron al cliente de siempre"
+    },
+    "rust-321": {
+      "language": "rust",
+      "title": "Más lugar, y peor"
+    },
+    "rust-322": {
+      "language": "rust",
+      "title": "Ocho a comer en una mesa para cuatro"
+    },
+    "go-318": {
+      "language": "go",
+      "title": "El plato que nadie pide"
+    },
+    "go-319": {
+      "language": "go",
+      "title": "Si supieras el futuro"
+    },
+    "go-320": {
+      "language": "go",
+      "title": "El asiento con una campera"
+    },
+    "go-321": {
+      "language": "go",
+      "title": "Lo de ayer vale la mitad"
+    },
+    "go-322": {
+      "language": "go",
+      "title": "Socios e invitados"
+    },
+    "rust-323": {
+      "language": "rust",
+      "title": "Una sábana en la soga"
+    },
+    "rust-324": {
+      "language": "rust",
+      "title": "Tortas de ocho, de dieciséis y de treinta y dos"
+    },
+    "rust-325": {
+      "language": "rust",
+      "title": "Terrenos linderos"
+    },
+    "rust-326": {
+      "language": "rust",
+      "title": "Cada mitad conoce a la otra"
+    },
+    "rust-327": {
+      "language": "rust",
+      "title": "La torta entera, otra vez"
+    },
+    "go-323": {
+      "language": "go",
+      "title": "Los tuppers de la abuela"
+    },
+    "go-324": {
+      "language": "go",
+      "title": "Quedan diez asientos, y no entran cuatro"
+    },
+    "go-325": {
+      "language": "go",
+      "title": "Dos familias en la misma habitación"
+    },
+    "go-326": {
+      "language": "go",
+      "title": "¡Córranse al fondo!"
+    },
+    "go-327": {
+      "language": "go",
+      "title": "Un cajoncito para cada tornillo"
+    },
+    "rust-328": {
+      "language": "rust",
+      "title": "Un mapa adentro de otro mapa"
+    },
+    "rust-329": {
+      "language": "rust",
+      "title": "¿Lo arreglo yo, o llamo al consorcio?"
+    },
+    "rust-330": {
+      "language": "rust",
+      "title": "El traductor del traductor"
+    },
+    "rust-331": {
+      "language": "rust",
+      "title": "El simulador de vuelo"
+    },
+    "rust-332": {
+      "language": "rust",
+      "title": "Un turno adentro de otro turno"
+    },
+    "go-328": {
+      "language": "go",
+      "title": "Todos tienen una habitación 101"
+    },
+    "go-329": {
+      "language": "go",
+      "title": "Anotá el camino entero"
+    },
+    "go-330": {
+      "language": "go",
+      "title": "La llave del vecino"
+    },
+    "go-331": {
+      "language": "go",
+      "title": "Un globo adentro de la valija"
+    },
+    "go-332": {
+      "language": "go",
+      "title": "Mudarse sin apagar la luz"
+    },
+    "rust-333": {
+      "language": "rust",
+      "title": "Sí, o el motivo"
+    },
+    "rust-334": {
+      "language": "rust",
+      "title": "Preparar el escenario"
+    },
+    "rust-335": {
+      "language": "rust",
+      "title": "Publicaron el aviso demasiado pronto"
+    },
+    "rust-336": {
+      "language": "rust",
+      "title": "El último se queda con el original"
+    },
+    "rust-337": {
+      "language": "rust",
+      "title": "La MMU, entera"
+    },
+    "go-333": {
+      "language": "go",
+      "title": "La obra que se levanta sola"
+    },
+    "go-334": {
+      "language": "go",
+      "title": "El ascensor que a veces frena antes"
+    },
+    "go-335": {
+      "language": "go",
+      "title": "El trabajo que no se guardó"
+    },
+    "go-336": {
+      "language": "go",
+      "title": "La mudanza bien hecha"
+    },
+    "go-337": {
+      "language": "go",
+      "title": "Todos los mundos, una sola memoria"
     }
   },
   "worlds": {

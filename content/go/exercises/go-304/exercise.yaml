@@ -1,0 +1,43 @@
+title: 'El más viejo se va primero'
+intro: 'En un estante entran tres libros. Compraste uno nuevo, y hay que sacar alguno. La regla más simple: se va el que hace más tiempo que está, sin mirar si es el que leés todas las noches. No hay que pensar, y nadie discute.'
+why: 'La TLB tiene pocos lugares. Si la página que se busca está anotada, es un acierto. Si no, es un fallo, que no es lo mismo que una falla: sólo hay que ir al mapa, y anotarla. Pero cuando está llena, para anotar una nueva, alguna se tiene que ir. Si se va siempre la que llegó primero, alcanza con una fila: las nuevas entran al final, y las que se van salen del principio. Es lo mismo que ir pasando el turno por los lugares, uno por uno: en inglés lo vas a ver como FIFO, y como round robin.'
+objective: 'Pedí una página: entregá true si estaba anotada. Si no estaba, anotala al final, sacá a la más vieja si no hay lugar, y entregá false.'
+instructions:
+  - 'a.Paginas es la fila, de la más vieja a la más nueva, y a.Lugares, cuántas entran.'
+  - 'El código inicial busca bien, y nunca anota nada.'
+  - 'Un acierto no cambia la fila: estar en uso no la salva. Después de agregar al final, ¿cuándo sobra una?'
+tests:
+  - id: t1
+    label: 'Entran tres, o una'
+    expression: 'func() bool { a := &Agenda{Lugares: 3}; Pedir(a, 7); Pedir(a, 8); Pedir(a, 9); b := &Agenda{Lugares: 1}; Pedir(b, 7); Pedir(b, 8); return Pedir(a, 7) && Pedir(a, 9) && len(a.Paginas) == 3 && len(b.Paginas) == 1 }()'
+    why: 'Las tres primeras son fallos. Después, están anotadas. En la otra entra una sola.'
+    failure: '¿Anotás la página cuando no estaba? ¿Y mirás cuántas entran?'
+  - id: t2
+    label: 'Llega una cuarta'
+    expression: 'func() bool { a := &Agenda{Lugares: 3}; for _, pagina := range []int{7, 8, 9, 7, 5} { Pedir(a, pagina) }; return fmt.Sprint(a.Paginas) == "[8 9 5]" && !Pedir(a, 7) && fmt.Sprint(a.Paginas) == "[9 5 7]" }()'
+    why: 'La 7 se usó hace un momento, y se va igual: era la más vieja.'
+    failure: '¿Sacás la primera de la fila? ¿Y un acierto deja la fila como estaba?'
+  - id: t3
+    label: 'La primera vez'
+    expression: 'func() bool { a := &Agenda{Lugares: 3}; b := &Agenda{Paginas: []int{4}, Lugares: 3}; return !Pedir(a, 7) && Pedir(b, 4) }()'
+    why: 'Si no está anotada es un fallo, y si está, un acierto. Eso ya anda.'
+    failure: 'Primero se busca, y después se decide.'
+hints:
+  - 'La fila es 7, 8, 9, y llega la 5. ¿Cómo queda?'
+  - 'a.Paginas = append(a.Paginas, pagina) la agrega al final.'
+  - 'Después del for van a.Paginas = append(a.Paginas, pagina), después if len(a.Paginas) > a.Lugares { a.Paginas = a.Paginas[1:] } y return false'
+review:
+  success: 'En un circuito no se mueve ninguna fila: hay una aguja que señala qué lugar toca, y avanza en cada reemplazo. Da el mismo resultado, y alcanza con recordar un número chiquito. Muchos procesadores hacen justo eso.'
+  pitfall: 'La página que más se usa se va igual, cuando le toca. Vuelve enseguida, y saca a otra. Con un programa que da vueltas por cuatro páginas, y tres lugares, no acierta nunca.'
+transfer: '¿Qué cambiarías para que una página que se usa mucho no se vaya?'
+prediction:
+  question: 'En una fila de tres están la 1, la 2 y la 3, en ese orden. Se pide la 1, y después la 4. ¿Quién se va?'
+  options:
+    - 'La 1'
+    - 'La 2'
+    - 'La 3'
+  answer: 0
+  explanation: 'Es la que llegó primero, aunque se acabe de usar.'
+sources:
+  - title: 'Wikipedia · A quién reemplazar'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

@@ -1,0 +1,43 @@
+title: 'Los tuppers de la abuela'
+intro: 'La abuela tiene tuppers todos iguales. Cuando necesita uno, agarra el que está arriba de la pila de limpios. Si no hay ninguno, saca uno nuevo de la bolsa. Cuando se lo devuelven, lo lava, y va a la pila. Nunca busca nada, y nunca mide si entra: son todos iguales.'
+why: 'Repartir memoria es fácil cuando todos los pedazos miden lo mismo. Alcanza con recordar cuáles están libres, y dar cualquiera. Conviene dar el último que volvió: seguro que el procesador todavía lo tiene a mano. Así reparte un kernel los marcos, y casi todas las cosas que crea a cada rato.'
+objective: 'Escribí las dos funciones. Pedir entrega el número de un tupper. Soltar lo devuelve.'
+instructions:
+  - 'a.Limpios es la pila de los que volvieron: el de más arriba está al final. a.Nuevos es cuántos salieron de la bolsa, y también el número del próximo: el primero es el 0.'
+  - 'El código inicial siempre saca uno nuevo, y no guarda los que vuelven.'
+  - 'Sacá uno nuevo sólo si no hay ningún limpio. Al dar un limpio, tiene que salir de la pila.'
+tests:
+  - id: t1
+    label: 'Reusar'
+    expression: 'func() bool { a := &Alacena{}; Pedir(a); Pedir(a); Soltar(a, 0); return Pedir(a) == 0 && Pedir(a) == 2 && a.Nuevos == 3 }()'
+    why: 'Vuelve el 0, y se lo vuelve a dar. Después no queda ninguno limpio.'
+    failure: '¿Mirás primero si hay limpios? ¿Lo sacás de la pila al darlo?'
+  - id: t2
+    label: 'El último que volvió'
+    expression: 'func() bool { a := &Alacena{}; Pedir(a); Pedir(a); Pedir(a); Soltar(a, 1); Soltar(a, 0); Soltar(a, 2); return Pedir(a) == 2 && Pedir(a) == 0 && Pedir(a) == 1 && Pedir(a) == 3 && len(a.Limpios) == 0 }()'
+    why: 'Vuelven el 1, el 0 y el 2. Se dan de arriba para abajo.'
+    failure: '¿Das el del final de la lista? ¿Y con la pila vacía?'
+  - id: t3
+    label: 'Todos nuevos'
+    expression: 'func() bool { a := &Alacena{}; return Pedir(a) == 0 && Pedir(a) == 1 && Pedir(a) == 2 && a.Nuevos == 3 }()'
+    why: 'Nadie devolvió nada. Eso ya anda.'
+    failure: 'Sin limpios, salen de la bolsa: 0, 1, 2.'
+hints:
+  - 'Es una pila: se agrega al final, y se saca del final.'
+  - 'if len(a.Limpios) > 0 { … } va al principio de Pedir. El último está en len(a.Limpios) - 1.'
+  - 'Adentro del if van ultimo := len(a.Limpios) - 1, numero := a.Limpios[ultimo], a.Limpios = a.Limpios[:ultimo] y return numero. En Soltar, a.Limpios = append(a.Limpios, numero)'
+review:
+  success: 'Los kernels tienen una pila así para cada tipo de cosa que crean seguido: una para los programas, otra para los archivos abiertos. La idea se publicó en 1994, para un sistema llamado Solaris, y la copiaron todos.'
+  pitfall: 'La abuela lava los tuppers. La memoria que vuelve no la lavó nadie: conserva lo que escribió el dueño anterior. Si el próximo cuenta con que está vacío, se va a llevar una sorpresa.'
+transfer: '¿Qué harías si un día sobran quinientos tuppers limpios, y nadie los pide?'
+prediction:
+  question: 'Volvieron el 4 y después el 7. Alguien pide uno. ¿Cuál le toca?'
+  options:
+    - 'El 4'
+    - 'El 7'
+    - 'Uno nuevo'
+  answer: 1
+  explanation: 'El último que volvió está arriba de la pila.'
+sources:
+  - title: 'Wikipedia · La lista de los libres'
+    url: https://en.wikipedia.org/wiki/Free_list

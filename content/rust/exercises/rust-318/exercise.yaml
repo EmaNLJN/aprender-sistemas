@@ -1,0 +1,42 @@
+title: 'La remera del fondo del cajón'
+intro: 'El cajón está lleno, y compraste una remera. Alguna se tiene que ir. No hace falta pensarlo mucho: la que está en el fondo, la que no te ponés desde hace dos veranos. Si no la usaste en todo ese tiempo, es difícil que la necesites mañana.'
+why: 'Cuando no quedan marcos libres, para traer una página hay que sacar otra. Una buena manera de elegir es mirar para atrás: la que hace más tiempo que no se usa, seguramente tampoco se use ahora. No siempre acierta, pero acierta muchísimo, porque los programas suelen dar vueltas sobre lo mismo.'
+objective: 'Entregá el marco que hay que vaciar: el que tiene la página que hace más que no se usa.'
+instructions:
+  - 'ultima_vez tiene un número por marco: a qué hora se usó por última vez la página que tiene. Las horas van creciendo: un número más grande es más reciente. Siempre hay al menos un marco.'
+  - 'Reemplazá la línea de todo!(…). Lo que se entrega es el número del marco, y no la hora.'
+  - 'Si hay dos con la misma hora, elegí el primero.'
+tests:
+  - id: t1
+    label: 'El del fondo'
+    expression: 'a_quien_sacar(&[50, 20, 90, 60]) == 1 && a_quien_sacar(&[9, 8, 7, 6]) == 3'
+    why: 'La hora 20 es la más vieja del primer ejemplo.'
+    failure: '¿La más vieja es la hora más chica, o la más grande?'
+  - id: t2
+    label: 'Un empate'
+    expression: 'a_quien_sacar(&[7000, 5000, 5000]) == 1 && a_quien_sacar(&[30, 10, 10, 40]) == 1 && a_quien_sacar(&[5, 5]) == 0'
+    why: 'Dos marcos con la misma hora: va el primero.'
+    failure: '¿Cambiás de candidato cuando la hora es igual?'
+  - id: t3
+    label: 'Un solo marco'
+    expression: 'a_quien_sacar(&[7]) == 0 && a_quien_sacar(&[1, 2, 3]) == 0'
+    why: 'Si hay uno solo, no hay nada que elegir.'
+    failure: 'El primero también puede ser el elegido.'
+hints:
+  - 'Buscar el más chico de una lista ya lo hiciste. ¿Qué hay que recordar, el valor o el lugar?'
+  - 'let mut elegido = 0; y después se compara cada uno con ultima_vez[elegido].'
+  - 'for marco in 0..ultima_vez.len() { if ultima_vez[marco] < ultima_vez[elegido] { elegido = marco; } } y al final elegido'
+review:
+  success: 'En inglés se llama LRU, por «el que se usó hace más tiempo». Lo vas a encontrar en todos lados: en el navegador, para las páginas que ya visitaste, y en las bases de datos, para lo que tienen a mano.'
+  pitfall: 'Anotar la hora en cada acceso a la memoria sería carísimo: habría que escribir un número cada vez que se lee otro. Por eso ningún kernel hace esto tal cual. Lo que hacen es parecerse, gastando mucho menos.'
+transfer: 'Un programa recorre una lista enorme, de punta a punta, una y otra vez. ¿Cuándo va a volver a usar la página que hace más que no usa?'
+prediction:
+  question: 'Son las 100. Una página se usó a las 90, y otra, a las 40. ¿Cuál se va?'
+  options:
+    - 'La de las 90'
+    - 'La de las 40'
+  answer: 1
+  explanation: 'Hace 60 que nadie la usa. A la otra, hace 10.'
+sources:
+  - title: 'Wikipedia · A qué página sacar'
+    url: https://en.wikipedia.org/wiki/Page_replacement_algorithm

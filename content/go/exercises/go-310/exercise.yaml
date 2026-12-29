@@ -1,0 +1,44 @@
+title: 'La alarma que sonaba para uno solo'
+kind: reparar
+intro: 'En una casa hay una alarma para «entró alguien por la ventana». La probaron con un ladrón que entra por la ventana, de día y sin mochila: suena. El primer ladrón de verdad entró por la ventana, de noche y con mochila. No sonó.'
+why: 'Cuando una página falla, el procesador deja una nota. Es un número, y cada cable contesta una pregunta por separado. El de 1: ¿la página estaba? El de 2: ¿quería escribir? El de 4: ¿fue un programa? Acá el 4 no es «leer», como en los permisos: es quién fue. Un 6 es 4 más 2: un programa quiso escribir en una página que no estaba. Varias preguntas pueden contestarse que sí al mismo tiempo.'
+objective: 'Repará las dos funciones para que contesten bien con cualquier nota.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La nota 7 es la de un programa que quiso escribir en una página del kernel. ¿Qué contesta QuisoEscribir con un 7? ¿Qué tendría que contestar?'
+  - 'Las dos tienen el mismo problema, y se arreglan igual.'
+tests:
+  - id: t1
+    label: 'Quería escribir'
+    expression: 'QuisoEscribir(7) == true && QuisoEscribir(6) == true && QuisoEscribir(39) == true && QuisoEscribir(5) == false'
+    why: 'El 5 es un programa que quiso leer. El 39 es 32 más 7: el cable de 32 cuenta otra cosa.'
+    failure: '¿Se contesta que sí también cuando hay otros cables prendidos?'
+  - id: t2
+    label: 'Fue un programa'
+    expression: 'FueUnPrograma(7) == true && FueUnPrograma(5) == true && FueUnPrograma(20) == true && FueUnPrograma(17) == false'
+    why: 'El 20 es 16 más 4, y el 17, 16 más 1. El cable de 16 cuenta otra cosa.'
+    failure: '¿Qué cable contesta esa pregunta? ¿Importan los demás?'
+  - id: t3
+    label: 'Una sola respuesta'
+    expression: 'QuisoEscribir(2) == true && QuisoEscribir(0) == false && FueUnPrograma(4) == true && FueUnPrograma(0) == false'
+    why: 'Hay un solo cable prendido, o ninguno. Eso ya anda.'
+    failure: 'Con un cable solo, la nota es justo ese número.'
+hints:
+  - '¿Qué cables tiene prendidos el 7?'
+  - 'Para mirar un cable sin que molesten los demás hace falta una plantilla.'
+  - 'Van return nota&2 != 0 y return nota&4 != 0'
+review:
+  success: 'Con esas preguntas, el kernel decide qué hacer. Si la página no estaba, la trae, y el programa sigue como si nada. Si estaba, y no se podía, lo cierra. Es el mensaje que alguna vez viste como «violación de segmento».'
+  pitfall: 'Las pruebas que uno escribe primero tienen siempre un solo cable prendido, porque son las más fáciles de imaginar. Pero un programa que quiere escribir nunca deja un 2: deja un 6 o un 7.'
+transfer: '¿Cómo se vería un switch con todas las notas posibles? ¿Por qué conviene preguntar cable por cable?'
+prediction:
+  question: '¿Qué cables tiene prendidos una nota de 5?'
+  options:
+    - 'El de 5'
+    - 'Los de 4 y 1'
+    - 'Los de 4 y 2'
+  answer: 1
+  explanation: '4 más 1.'
+sources:
+  - title: 'Wikipedia · Cuando falla una página'
+    url: https://en.wikipedia.org/wiki/Page_fault

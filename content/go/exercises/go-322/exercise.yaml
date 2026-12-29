@@ -1,0 +1,42 @@
+title: 'Socios e invitados'
+intro: 'Un club de barrio funciona tranquilo, con sus socios de siempre. Un sábado llega un micro con cien turistas. Miran un rato, y no vuelven nunca más. Si para hacerles lugar echaran a los que hace más que no vienen, el lunes el club estaría vacío. Por eso hay dos listas.'
+why: 'Buscar una palabra en un archivo enorme trae miles de páginas que se usan una sola vez. Si la memoria trata a todas igual, esa búsqueda barre con lo que usabas de verdad, y después todo anda lento. La solución: una página nueva entra como invitada. Recién si se usa una segunda vez, se hace socia. Los que están de paso sólo les sacan el lugar a otros invitados.'
+objective: 'Escribí Usar: el programa usa una página. Entrega true si ya estaba en alguna de las dos listas.'
+instructions:
+  - 'Las dos listas van de la que hace más que no se usa, al principio, a la más reciente, al final. Sacar ya está hecha: quedan, estaba := Sacar(c.Socios, pagina).'
+  - 'El código inicial trata a todas como invitadas.'
+  - 'Son tres casos. Uno: es socia, y pasa al final de los socios. Dos: es invitada, y pasa al final de los socios; si así sobra un socio, el primero vuelve a ser invitado, al final de esa lista. Tres: es nueva, y entra al final de los invitados; si sobra uno, el primero se va. Si usás Sacar dos veces con los mismos nombres, la segunda va con = y no con :=, porque ya existen.'
+tests:
+  - id: t1
+    label: 'El micro de turistas'
+    expression: 'func() bool { c := Fundar(3, 2); Usar(c, 1); segunda := Usar(c, 1); for turista := 10; turista < 30; turista++ { Usar(c, turista) }; return segunda && Usar(c, 1) && fmt.Sprint(c.Socios) == "[1]" && fmt.Sprint(c.Invitados) == "[27 28 29]" }()'
+    why: 'La 1 se usó dos veces. Después llegan veinte de paso, y la 1 sigue ahí.'
+    failure: '¿Se hace socia la que se usa por segunda vez? ¿Los de paso tocan la lista de socios?'
+  - id: t2
+    label: 'Un socio de más'
+    expression: 'func() bool { c := Fundar(3, 2); for _, pagina := range []int{1, 1, 2, 2, 1, 3, 3} { Usar(c, pagina) }; return fmt.Sprint(c.Socios) == "[1 3]" && fmt.Sprint(c.Invitados) == "[2]" && !Usar(c, 8) && Usar(c, 2) && fmt.Sprint(c.Socios) == "[3 2]" && fmt.Sprint(c.Invitados) == "[8 1]" }()'
+    why: 'Entran dos socios. La 1 volvió a usarse después que la 2, así que la que sobra es la 2. Después llega la 8, y la 2 vuelve a ser socia.'
+    failure: '¿Pasa al final la socia que se vuelve a usar? ¿Vuelve a invitados la que sobra?'
+  - id: t3
+    label: 'Todas nuevas'
+    expression: 'func() bool { c := Fundar(2, 2); return !Usar(c, 5) && !Usar(c, 6) && !Usar(c, 7) && fmt.Sprint(c.Invitados) == "[6 7]" && len(c.Socios) == 0 && !Usar(c, 5) }()'
+    why: 'Tres invitadas, y entran dos. Eso ya anda.'
+    failure: 'Una nueva nunca entra directo como socia.'
+hints:
+  - '¿En qué orden conviene preguntar? ¿Qué queda, si no es socia ni invitada?'
+  - 'El primer caso: quedan, estaba := Sacar(c.Socios, pagina), y if estaba { c.Socios = append(quedan, pagina); return true }, en líneas separadas.'
+  - 'El segundo: quedan, estaba = Sacar(c.Invitados, pagina) y, si estaba, c.Invitados = quedan, c.Socios = append(c.Socios, pagina), y si len(c.Socios) > c.LugaresSocios, c.Invitados = append(c.Invitados, c.Socios[0]) y c.Socios = c.Socios[1:]. El tercero ya está en el código inicial'
+review:
+  success: 'Linux tiene justo estas dos listas desde hace décadas, con los nombres inactiva y activa. Hoy puede ir más lejos, con varias generaciones en lugar de dos. Muchas bases de datos hacen lo mismo, por la misma razón: un informe que lee todo, una vez por mes.'
+  pitfall: 'El reparto entre las dos listas también hay que decidirlo. Con pocos lugares para invitados, una página se va antes de tener su segunda oportunidad, y nadie llega a socio.'
+transfer: '¿Qué pasa con un programa que usa cada página exactamente dos veces, una detrás de la otra, y nunca más?'
+prediction:
+  question: 'Una página nueva se usa por primera vez. ¿A qué lista va?'
+  options:
+    - 'A los socios'
+    - 'A los invitados'
+  answer: 1
+  explanation: 'Todavía no se sabe si va a volver.'
+sources:
+  - title: 'Wikipedia · Maneras de elegir qué se va'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

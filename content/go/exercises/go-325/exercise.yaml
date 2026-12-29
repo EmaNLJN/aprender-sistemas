@@ -1,0 +1,44 @@
+title: 'Dos familias en la misma habitación'
+kind: reparar
+intro: 'Un huésped se va del hotel, y avisa en recepción. Diez minutos después, por las dudas, llama por teléfono y avisa otra vez. Esa noche, dos familias abren la misma puerta con sus llaves. Cada una tiene su papel, y los dos están en regla.'
+why: 'Quien reparte memoria lleva una lista de lo que está libre. Un programa puede equivocarse, y soltar dos veces lo mismo. Es un error de lo más común, y de los más peligrosos. Si nadie se da cuenta, dos partes del programa terminan escribiendo en el mismo lugar, convencidas de que es suyo.'
+objective: 'Repará Salir para que una habitación no se pueda dar a dos familias a la vez.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'h.Llaves son las habitaciones libres: Entrar da la última de la lista. h.Ocupada dice, por habitación, si hay alguien.'
+  - 'Seguí a mano la primera prueba, y escribí h.Llaves después de cada paso. ¿Qué tiene de raro esa lista? Hay que agregar algo al comienzo de Salir.'
+tests:
+  - id: t1
+    label: 'Avisó dos veces'
+    expression: 'func() bool { h := Abrir(); a := Entrar(h); b := Entrar(h); Salir(h, a); Salir(h, a); c := Entrar(h); d := Entrar(h); return b == 1 && c == 0 && d == 2 && len(h.Llaves) == 0 }()'
+    why: 'Entraron dos familias. Una se fue, y avisó dos veces. Después entran otras dos.'
+    failure: '¿Cuántas llaves tiene que haber en la lista después de los dos avisos?'
+  - id: t2
+    label: 'Avisó quien nunca entró'
+    expression: 'func() bool { h := Abrir(); Salir(h, 2); return len(h.Llaves) == 3 && Entrar(h) == 0 && Entrar(h) == 1 && Entrar(h) == 2 && Entrar(h) == -1 }()'
+    why: 'La habitación 2 estaba libre desde el principio.'
+    failure: 'En un hotel de tres habitaciones, ¿cuántas familias pueden entrar?'
+  - id: t3
+    label: 'Entrar y salir'
+    expression: 'func() bool { h := Abrir(); a := Entrar(h); b := Entrar(h); Salir(h, a); return b == 1 && Entrar(h) == 0 && Entrar(h) == 2 && Entrar(h) == -1 }()'
+    why: 'Cada uno avisa una sola vez. Eso ya anda.'
+    failure: 'La habitación que se libera se vuelve a dar.'
+hints:
+  - '¿Qué se sabe de la habitación en el momento en que avisan por segunda vez?'
+  - 'h.Ocupada[habitacion] ya vale false. No hay nada que soltar.'
+  - 'Al comienzo va if !h.Ocupada[habitacion] { return }'
+review:
+  success: 'En C, este error se llama double free. Muchos ataques famosos empezaron así: el atacante consigue que su dato y uno importante queden en el mismo lugar. En Go no lo podés cometer con tus variables, porque nadie las suelta a mano. Con las listas de cosas para reusar que armás vos, sí.'
+  pitfall: 'La falla no aparece en la línea que se equivocó. Aparece mucho después, en otra parte del programa, cuando alguien encuentra su dato cambiado. Por eso cuesta tanto encontrarla.'
+transfer: '¿Y si entre los dos avisos entró otra familia en esa habitación? ¿Alcanza tu arreglo?'
+prediction:
+  question: 'Un hotel tiene tres habitaciones, y está vacío. ¿Cuántas llaves tiene que haber en la lista de libres?'
+  options:
+    - 'Una'
+    - 'Tres'
+    - 'Depende de cuánta gente pasó'
+  answer: 1
+  explanation: 'Una por habitación, siempre.'
+sources:
+  - title: 'Wikipedia · Errores con la memoria'
+    url: https://en.wikipedia.org/wiki/Memory_safety

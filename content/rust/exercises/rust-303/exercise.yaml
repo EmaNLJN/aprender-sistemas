@@ -1,0 +1,43 @@
+title: 'El papelito pegado en la heladera'
+intro: '¿Cuántas veces buscaste el mismo teléfono en la guía? Una sola, si sos de anotarlo en un papelito. La próxima vez mirás primero el papelito, y casi siempre está. La MMU recorre cuatro tablas para encontrar una página, así que tiene el suyo: chiquito, y rapidísimo.'
+why: 'Ese papelito es una lista corta de recuerdos: esta página está en aquel marco. Antes de recorrer el mapa, la MMU mira ahí. Si la página está, se llama acierto, y se ahorró el paseo. Si no está, se llama fallo: hay que recorrer el mapa, y después anotar lo que se encontró. Un fallo no es una falla: la página puede estar perfecta, sólo que la MMU no se acordaba. Como los programas vuelven una y otra vez a las mismas páginas, casi todos son aciertos.'
+objective: 'Buscá la página entre los recuerdos. Entregá su marco si está, o None si hay que ir a buscarla al mapa.'
+instructions:
+  - 'recuerdos es la lista. Cada uno tiene dos datos: recuerdo.pagina y recuerdo.marco.'
+  - 'Reemplazá la línea de todo!(…). Recorré la lista con for recuerdo in recuerdos.'
+  - 'Lo que se compara es la página, y lo que se entrega es el marco.'
+tests:
+  - id: t1
+    label: 'Aciertos'
+    expression: 'buscar(&papelito(), 5) == Some(9) && buscar(&papelito(), 2) == Some(5)'
+    why: 'La página 5 está en el marco 9. Y la 2, en el marco 5.'
+    failure: '¿Comparás la página, y no el marco? ¿Mirás toda la lista?'
+  - id: t2
+    label: 'Fallos'
+    expression: 'buscar(&papelito(), 9) == None && buscar(&papelito(), 1) == None'
+    why: 'Hay un marco 9 y un marco 1, pero ninguna página con esos números.'
+    failure: 'Que un número aparezca en la lista no alcanza: tiene que ser una página.'
+  - id: t3
+    label: 'Un papelito vacío'
+    expression: 'buscar(&[], 0) == None'
+    why: 'Recién se prendió la computadora, y no hay nada anotado.'
+    failure: 'Con la lista vacía no hay nada que entregar.'
+hints:
+  - '¿Qué tiene que pasar para saber que la página no está?'
+  - 'if recuerdo.pagina == pagina { return Some(recuerdo.marco); } va adentro del for.'
+  - 'Va for recuerdo in recuerdos { if recuerdo.pagina == pagina { return Some(recuerdo.marco); } } y al final None'
+review:
+  success: 'Se llama TLB, y es de las partes más importantes de un procesador, aunque casi nadie la conozca. Tiene lugar para unos pocos miles de páginas, y acierta más de noventa y nueve veces de cada cien. Sin ella, todo andaría varias veces más lento.'
+  pitfall: 'La TLB de verdad no recorre la lista de a uno: mira varios recuerdos a la vez, con un circuito para cada uno. Por eso es tan chica: cada lugar cuesta caro.'
+transfer: 'Si un programa usa más páginas de las que entran en el papelito, ¿qué le pasa?'
+prediction:
+  question: 'La página está en el papelito. ¿Cuántas tablas del mapa hay que leer?'
+  options:
+    - 'Ninguna'
+    - 'Una'
+    - 'Cuatro'
+  answer: 0
+  explanation: 'Para eso está el papelito.'
+sources:
+  - title: 'Wikipedia · La memoria de traducciones (TLB)'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

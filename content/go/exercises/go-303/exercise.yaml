@@ -1,0 +1,43 @@
+title: 'Acordarse de una sola cosa'
+intro: 'Con cuatro pisos de tablas, traer un dato cuesta cinco lecturas de memoria. Cinco. Todo andaría cinco veces más lento. ¿Cuánto se gana si la MMU se acuerda de una sola cosa: de la última página que buscó? Vas a ver que muchísimo, y casi gratis.'
+why: 'Si la dirección está en la misma página que la anterior, el marco ya se sabe, y alcanza con una lectura: la del dato. Si cambió de página, hay que recorrer las cuatro tablas, y después leer el dato: cinco. Los programas suelen leer casilleros vecinos, uno atrás del otro, así que casi siempre están en la misma página.'
+objective: 'Entregá cuántas lecturas de memoria cuesta leer esas direcciones, si la MMU recuerda sólo la última página.'
+instructions:
+  - 'Las páginas son de 4096. direcciones son las lecturas, en orden, y al principio la MMU no recuerda nada.'
+  - 'El código inicial recorre las tablas siempre.'
+  - 'Guardá la página de la última lectura en una variable, y comparala con la de ahora. Para empezar, sirve un número que no pueda ser una página, como -1.'
+tests:
+  - id: t1
+    label: 'Vecinas'
+    expression: 'LecturasTotales([]int{0, 8, 16, 24}) == 8 && LecturasTotales([]int{4096, 4097, 0}) == 11 && LecturasTotales([]int{4095, 4096}) == 10'
+    why: 'La primera cuesta 5, y las otras tres, 1 cada una. La 4095 y la 4096 son vecinas, y están en páginas distintas.'
+    failure: '¿Cobrás 1 cuando la página es la misma que la anterior?'
+  - id: t2
+    label: 'Saltando'
+    expression: 'LecturasTotales([]int{0, 4096, 0, 4096}) == 20 && LecturasTotales([]int{5000, 5001, 100, 5002}) == 16'
+    why: 'Va y viene entre dos páginas, y sólo se acuerda de una.'
+    failure: '¿Actualizás la página que recordás en cada lectura?'
+  - id: t3
+    label: 'Una, o ninguna'
+    expression: 'LecturasTotales([]int{77}) == 5 && LecturasTotales([]int{}) == 0'
+    why: 'La primera vez no hay nada que recordar. Eso ya anda.'
+    failure: 'La primera lectura siempre recorre las tablas.'
+hints:
+  - '¿Cuánto cuesta leer 4096 casilleros seguidos de la misma página?'
+  - 'if direccion>>12 == ultima { total = total + 1 } es el caso barato.'
+  - 'Va total := 0 y ultima := -1; en el for, if direccion>>12 == ultima { total = total + 1 } else { total = total + 5; ultima = direccion >> 12 }; y al final return total'
+review:
+  success: 'Leer una página entera, casillero por casillero, pasa de 20480 lecturas a 4100. La MMU de verdad no se acuerda de una página, sino de unas dos mil, y acierta más de noventa y nueve veces de cada cien. Esa memoria se llama TLB.'
+  pitfall: 'Los números de este ejercicio suponen que nada más ayuda. Un procesador de verdad guarda además los datos que leyó hace poco, así que la diferencia es otra, pero siempre está.'
+transfer: '¿Qué pasa si un programa lee un casillero de cada página, saltando de 4096 en 4096?'
+prediction:
+  question: 'La MMU recuerda la página 3. Se lee otra dirección de la página 3. ¿Cuántas lecturas de memoria cuesta?'
+  options:
+    - '1'
+    - '4'
+    - '5'
+  answer: 0
+  explanation: 'Sólo la del dato.'
+sources:
+  - title: 'Wikipedia · La memoria de traducciones (TLB)'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

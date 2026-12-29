@@ -1,0 +1,42 @@
+title: '¿Lo arreglo yo, o llamo al consorcio?'
+intro: 'Se rompe algo en tu departamento. Si es una canilla, la arreglás vos. Si es el caño que pasa por adentro de la pared, es del edificio, y hay que llamar al consorcio. Las dos veces lo único que viste fue agua en el piso. Antes de llamar a alguien, hay que averiguar de quién es el problema.'
+why: 'Con dos mapas, una página puede faltar en cualquiera de los dos. Si falta en el del invitado, el problema es de adentro: su kernel la atiende como siempre, y la anfitriona ni se entera. Si el invitado la tiene, pero falta en el otro, el problema es de afuera. El kernel invitado no puede hacer nada, y ni siquiera se tiene que enterar.'
+objective: 'Decí quién atiende la falla: "el invitado", "el anfitrión" o "nadie", si no falta nada.'
+instructions:
+  - 'Los dos mapas tienen Option: None es que falta. Las posiciones del segundo son los marcos del invitado, y no sus páginas.'
+  - 'Reemplazá la línea de todo!(…). El orden importa: sin el marco del invitado, no se sabe qué buscar en el segundo mapa.'
+  - 'if let Some(marco) = invitado[pagina] { … } entra sólo si está, y te da el marco.'
+tests:
+  - id: t1
+    label: 'De quién es'
+    expression: 'quien_atiende(&[Some(1), None], &[Some(4), Some(5)], 1) == "el invitado" && quien_atiende(&[Some(1), None], &[Some(4), None], 0) == "el anfitrión"'
+    why: 'En el primero falta en el mapa de adentro. En el segundo, en el de afuera.'
+    failure: '¿Mirás primero el mapa del invitado?'
+  - id: t2
+    label: 'Con el marco, no con la página'
+    expression: 'quien_atiende(&[Some(2), Some(0)], &[Some(4), None, Some(6)], 1) == "nadie" && quien_atiende(&[Some(2), Some(0)], &[None, Some(3), Some(6)], 1) == "el anfitrión"'
+    why: 'La página 1 está en el marco 0 del invitado.'
+    failure: '¿Con qué número buscás en el segundo mapa?'
+  - id: t3
+    label: 'Falta en los dos'
+    expression: 'quien_atiende(&[None], &[None], 0) == "el invitado" && quien_atiende(&[Some(0)], &[Some(9)], 0) == "nadie"'
+    why: 'Si falta adentro, primero lo arregla el de adentro. Después se verá.'
+    failure: 'Hasta que el invitado no le dé un marco, el anfitrión no tiene nada que buscar.'
+hints:
+  - 'Hay tres respuestas. ¿Cuál se sabe con mirar un solo mapa?'
+  - 'if let Some(marco) = invitado[pagina] { if anfitrion[marco].is_none() { return "el anfitrión"; } return "nadie"; }'
+  - 'Después del if let va "el invitado"'
+review:
+  success: 'Gracias a esto, una máquina virtual que dice tener 64 GB puede arrancar sin gastarlos. La anfitriona se los promete, y consigue cada marco recién cuando el invitado lo toca. Es la promesa de memoria, dos veces.'
+  pitfall: 'Cuando la anfitriona está atendiendo su falla, la máquina de adentro está congelada, y el reloj de afuera sigue. Desde adentro se ve como un salto raro en el tiempo, sin ninguna explicación.'
+transfer: '¿Puede pasar que la misma orden falle dos veces seguidas, una para cada kernel?'
+prediction:
+  question: 'El invitado le dio un marco a la página, y la anfitriona todavía no. ¿Quién la atiende?'
+  options:
+    - 'El invitado'
+    - 'La anfitriona'
+  answer: 1
+  explanation: 'El de adentro ya hizo su parte.'
+sources:
+  - title: 'Wikipedia · Traducir dos veces'
+    url: https://en.wikipedia.org/wiki/Second_Level_Address_Translation

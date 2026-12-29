@@ -1,0 +1,43 @@
+title: 'La nieve recién caída'
+intro: 'Una mañana de nieve, con mirar el patio alcanza para saber quién pasó. Nadie tuvo que anotar nada: las pisadas quedan solas. Y si después barrés, vas a poder ver quién pasa a partir de ahora. La MMU le deja pisadas al kernel en cada página.'
+why: 'En cada renglón hay dos cables que prende el procesador, solo, sin preguntar. El de 32 se prende cuando alguien usa la página, para leer o para escribir. El de 64, sólo cuando alguien la escribe. El procesador los prende, y nunca los apaga: eso le toca al kernel, cuando quiere empezar a mirar de nuevo.'
+objective: 'Escribí las dos funciones. usar deja en el renglón las pisadas de un acceso. barrer apaga las dos pisadas, y entrega true si la página había sido escrita.'
+instructions:
+  - 'renglon llega prestado para cambiarlo: *renglon es el número. escribe vale true si el acceso es para escribir.'
+  - 'Prender y apagar cables ya lo hiciste en «Bits». Los demás cables del renglón no se tocan.'
+  - 'En barrer hay que mirar antes de apagar. Los dos juntos son 32 más 64: 96.'
+tests:
+  - id: t1
+    label: 'Pisadas'
+    expression: '{ let mut a = 0x7007; usar(&mut a, false); let mut b = 0x7007; usar(&mut b, true); a == 0x7027 && b == 0x7067 }'
+    why: '0x20 es 32, y 0x40, 64. Escribir también es usar.'
+    failure: '¿Prendés el de 32 en los dos casos?'
+  - id: t2
+    label: 'Barrer'
+    expression: '{ let mut a = 0x7067; let mut b = 0x7027; barrer(&mut a) == true && barrer(&mut b) == false && a == 0x7007 && b == 0x7007 }'
+    why: 'La segunda se leyó, y nadie la escribió.'
+    failure: '¿Mirás el cable de 64 antes de apagarlo? ¿Y los demás quedan como estaban?'
+  - id: t3
+    label: 'Escribir, y después leer'
+    expression: '{ let mut a = 0x7007; usar(&mut a, true); usar(&mut a, true); usar(&mut a, false); usar(&mut a, false); let antes = a; let primera = barrer(&mut a); antes == 0x7067 && primera && !barrer(&mut a) && a == 0x7007 }'
+    why: 'Leer después no borra la pisada de haber escrito. Barrer dos veces, la segunda no encuentra nada.'
+    failure: 'Un acceso agrega pisadas, y nunca saca.'
+hints:
+  - '¿Qué cables cambian al leer? ¿Y al escribir?'
+  - '*renglon = *renglon | 32; va siempre. El de 64, sólo si escribe.'
+  - 'En usar: *renglon = *renglon | 32; if escribe { *renglon = *renglon | 64; } En barrer: let escrita = *renglon & 64 != 0; *renglon = *renglon & !96; escrita'
+review:
+  success: 'Con esas dos pisadas, el kernel elige a quién sacar de la memoria. Si nadie la usó desde la última barrida, es buena candidata. Y si nadie la escribió, sale gratis: la copia del disco sigue sirviendo.'
+  pitfall: 'Si el kernel apaga la pisada y la TLB todavía recuerda la página, el procesador puede no volver a prenderla. La página parece abandonada, y el programa la está usando.'
+transfer: '¿Cómo usarías estas pisadas para averiguar cuánta memoria usa de verdad un programa?'
+prediction:
+  question: 'Una página se leyó cien veces, y nunca se escribió. ¿Qué cables quedaron prendidos?'
+  options:
+    - 'Sólo el de 32'
+    - 'Sólo el de 64'
+    - 'Los dos'
+  answer: 0
+  explanation: 'El de 64 es sólo para las que se escriben.'
+sources:
+  - title: 'Wikipedia · El cable que dice si cambió'
+    url: https://en.wikipedia.org/wiki/Dirty_bit

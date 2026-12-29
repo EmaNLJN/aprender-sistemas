@@ -1,0 +1,43 @@
+title: 'La torta entera, otra vez'
+intro: 'Queda una torta de dieciséis porciones, y alguien quiere dos. La cortás al medio: ocho y ocho. Una mitad, al medio: cuatro y cuatro. Otra vez: dos y dos. Le das una de dos. Sobre la mesa quedan una de ocho, una de cuatro y una de dos. Ahora falta que, cuando te devuelvan todo, vuelva a haber una torta entera.'
+why: 'Es la mitad que faltaba para tener un repartidor completo. Soltar une a los compañeros. Pedir hace lo contrario: elige un bloque libre donde el pedido entre, y lo parte al medio hasta que quede justo. Conviene partir el más chico que alcance, y guardar enteros los grandes, para quien pida mucho.'
+objective: 'Escribí pedir: entrega la casa donde empieza un bloque del largo pedido, o None si no hay ninguno que alcance.'
+instructions:
+  - 'Cada bloque libre es (casa, largo). largo es siempre 1, 2, 4, 8… y los libres también. soltar ya está hecha.'
+  - 'Primero, buscá entre los libres el más chico de los que alcanzan. Ojo: el primero de la lista puede no alcanzar. Si hay varios iguales, va el que está antes. Sacalo de la lista.'
+  - 'Después, mientras sea más grande que el pedido, partilo: te quedás con la primera mitad, y la segunda va al final de la lista de libres. Cada vuelta tiene que achicarlo, o no termina nunca.'
+tests:
+  - id: t1
+    label: 'Cortar'
+    expression: '{ let mut libres = vec![(0, 16)]; pedir(&mut libres, 2) == Some(0) && libres == [(8, 8), (4, 4), (2, 2)] && pedir(&mut libres, 4) == Some(4) && libres == [(8, 8), (2, 2)] }'
+    why: 'Se corta tres veces, y sobran una de 8, una de 4 y una de 2. El segundo pedido encuentra una justa.'
+    failure: '¿Guardás la segunda mitad en cada corte? ¿Se corta sólo cuando hace falta?'
+  - id: t2
+    label: 'El más chico que alcance'
+    expression: '{ let mut libres = vec![(64, 2), (0, 32), (48, 8), (40, 8)]; pedir(&mut libres, 4) == Some(48) && libres == [(64, 2), (0, 32), (40, 8), (52, 4)] && pedir(&mut libres, 64) == None && libres.len() == 4 }'
+    why: 'El de 2 no alcanza, y el de 32 es demasiado. Hay dos de 8.'
+    failure: '¿Buscás en toda la lista antes de elegir? ¿Qué pasa si ninguno alcanza?'
+  - id: t3
+    label: 'Todo vuelve'
+    expression: '{ let mut libres = vec![(0, 64)]; let a = pedir(&mut libres, 8); let b = pedir(&mut libres, 16); let c = pedir(&mut libres, 1); soltar(&mut libres, b.unwrap(), 16); soltar(&mut libres, a.unwrap(), 8); soltar(&mut libres, c.unwrap(), 1); a == Some(0) && b == Some(16) && c == Some(8) && libres == [(0, 64)] }'
+    why: 'Tres pedidos, y las tres devoluciones, en otro orden. unwrap saca el número de adentro del Some.'
+    failure: 'Si se guardaron todas las mitades, al final tiene que quedar un solo bloque.'
+hints:
+  - 'Son dos partes separadas: elegir, y cortar. ¿Qué necesitás recordar de la primera para hacer la segunda?'
+  - 'let mut mejor: Option<(usize, usize)> = None; se complica. Más simple: let mut mejor = (0, usize::MAX); y, si al final mejor.1 sigue siendo usize::MAX, no alcanzó ninguno.'
+  - 'Para elegir: for i in 0..libres.len() { if libres[i].1 >= largo && libres[i].1 < mejor.1 { mejor = libres[i]; } }. Después de sacarlo con retain, while mejor.1 > largo { mejor.1 = mejor.1 / 2; libres.push((mejor.0 + mejor.1, mejor.1)); } y Some(mejor.0)'
+review:
+  success: 'Con estas dos funciones, el kernel les da marcos a todos: a los programas, a los mapas de páginas y a él mismo. Arriba de esto, otro repartidor corta los marcos en pedacitos, para los pedidos chicos.'
+  pitfall: 'Si algún pedazo no vuelve nunca, su compañero queda solo, y el compañero del que habrían formado, también. Un pedacito de 1 olvidado alcanza para que nunca más haya un bloque entero.'
+transfer: '¿Qué pasa si alguien suelta un bloque con un largo equivocado? ¿Cómo podría darse cuenta el kernel?'
+prediction:
+  question: 'Hay un bloque libre de 8, y piden 2. ¿Cuántas veces hay que cortar?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Cuatro'
+  answer: 1
+  explanation: 'De 8 a 4, y de 4 a 2.'
+sources:
+  - title: 'Wikipedia · Repartir de a mitades'
+    url: https://en.wikipedia.org/wiki/Buddy_memory_allocation

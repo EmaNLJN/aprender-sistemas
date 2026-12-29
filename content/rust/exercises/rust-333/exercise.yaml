@@ -1,0 +1,43 @@
+title: 'Sí, o el motivo'
+intro: 'Hay dos maneras de decir que no. «No se puede», y te das media vuelta. O «no se puede, porque falta la firma», y ya sabés qué hacer. La MMU siempre contesta de la segunda manera. Este es el primer paso para armarla entera: traducir, revisar los permisos, y explicar cada no.'
+why: 'Ya caminaste las tablas, ya juntaste los permisos de cada piso, y ya leíste la nota de una falla. Acá va todo en una sola pasada, como en el procesador. Para la respuesta hay un tipo nuevo, Result. Es como un Option que, cuando no hay nada, cuenta por qué: Ok(casa) si salió bien, y Err(nota) si no. En Result<usize, usize>, el primer tipo es el de Ok, y el segundo, el de Err.'
+objective: 'Traducí una dirección de un programa. Entregá Ok con la casa de verdad, o Err con la nota de la falla.'
+instructions:
+  - 'Son dos pisos de cuatro renglones, y páginas de 16 casas: el renglón de arriba está en direccion >> 6 & 3, el de abajo, en direccion >> 4 & 3, y el lugar es direccion & 15. Se empieza por tablas[0].'
+  - 'Un renglón es un número: sus cuatro cables de abajo son permisos (1 si está, 2 si se escribe, 4 si es para programas), y renglon >> 4 dice adónde lleva: la tabla que sigue, o el marco.'
+  - 'La nota junta tres cables: 1 si la página estaba, 2 si quería escribir, y 4 porque es un programa: ése va siempre. Los permisos valen sólo si están en los dos pisos.'
+tests:
+  - id: t1
+    label: 'Se puede'
+    expression: 'traducir(&TORRE, 5, true) == Ok(69) && traducir(&TORRE, 26, false) == Ok(90) && traducir(&TORRE, 66, false) == Ok(114)'
+    why: 'La 5 lleva al marco 4: 4 por 16, más 5. La 66 pasa por la otra tabla.'
+    failure: '¿Buscás el renglón de cada piso con sus dos cables? ¿Sumás el lugar al final?'
+  - id: t2
+    label: 'No está'
+    expression: 'traducir(&TORRE, 32, false) == Err(4) && traducir(&TORRE, 32, true) == Err(6) && traducir(&TORRE, 130, false) == Err(4)'
+    why: 'La 32 falta en el piso de abajo. La 130, en el de arriba, aunque su renglón tenga otros cables prendidos.'
+    failure: 'Si no estaba, el cable de 1 de la nota queda apagado.'
+  - id: t3
+    label: 'Está, y no se puede'
+    expression: 'traducir(&TORRE, 26, true) == Err(7) && traducir(&TORRE, 50, false) == Err(5) && traducir(&TORRE, 50, true) == Err(7) && traducir(&TORRE, 66, true) == Err(7)'
+    why: 'La 50 es del kernel. La 66 se puede escribir según el piso de abajo, y no según el de arriba.'
+    failure: '¿Juntás los permisos de los dos pisos? ¿Mirás también el de 4? ¿Y la nota lleva el cable de 1, porque la página estaba?'
+hints:
+  - 'Conviene armar la nota al principio, con lo que ya se sabe, y agregarle el cable de 1 más tarde.'
+  - 'let mut nota = 4; if escribe { nota = nota | 2; } let mut permisos = 7; let mut actual = 0; y después for corrimiento in [6, 4] { … }.'
+  - 'Adentro: let renglon = tablas[actual][direccion >> corrimiento & 3]; if renglon & 1 == 0 { return Err(nota); } permisos = permisos & renglon; actual = renglon >> 4;. Al salir, if permisos & 4 == 0 || escribe && permisos & 2 == 0 { return Err(nota | 1); } y Ok(actual * 16 + (direccion & 15))'
+review:
+  success: 'Eso es una MMU sin memoria: con sólo esto ya funcionaría, y sería lentísima. Una de verdad hace lo mismo con cuatro pisos y páginas de 4096, en un puñado de pasos.'
+  pitfall: 'Si la página no está, sus otros cables no quieren decir nada: el kernel los usa para anotar lo que quiera. Revisar los permisos antes de saber si está es leer un papel que no era para vos.'
+transfer: '¿Qué cambiarías para que también la pueda usar el kernel, que puede leer sus propias páginas?'
+prediction:
+  question: 'Un programa quiso leer una página que no estaba. ¿Qué nota deja?'
+  options:
+    - '4'
+    - '5'
+    - '6'
+  answer: 0
+  explanation: 'Sólo el cable de «fue un programa».'
+sources:
+  - title: 'Wikipedia · La MMU'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

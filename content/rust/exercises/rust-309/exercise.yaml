@@ -1,0 +1,43 @@
+title: 'La multa dice por qué'
+intro: 'Volvés al auto y hay una multa en el parabrisas. No dice sólo «multa»: tiene casilleros marcados. Mal estacionado, de noche, frente a un garaje. Cuando una página falla, el procesador también deja una nota, y con ella el kernel decide si te perdona.'
+why: 'La nota es un número, y cada cable contesta una pregunta. El de 1: ¿la página estaba? Si está prendido, estaba, pero eso no se podía hacer. Si está apagado, ni siquiera estaba. El de 2: ¿quería escribir? Apagado es que quería leer. El de 4: ¿fue un programa? Apagado es que fue el kernel. Un 6 es 4 más 2: un programa quiso escribir en una página que no estaba.'
+objective: 'Entregá qué pasó, en palabras.'
+instructions:
+  - 'nota es el número que dejó el procesador. Puede traer otros cables prendidos, que acá no importan.'
+  - 'Hay cuatro respuestas posibles: "error del kernel", "traer la página", "no se puede escribir" y "no se puede leer".'
+  - 'Si fue el kernel, es "error del kernel", sea lo que sea. Si fue un programa, primero mirá si la página estaba: si no, hay que traerla. Si estaba, la respuesta depende de qué quería hacer.'
+tests:
+  - id: t1
+    label: 'Un programa'
+    expression: 'explicar(4) == "traer la página" && explicar(6) == "traer la página" && explicar(7) == "no se puede escribir" && explicar(5) == "no se puede leer"'
+    why: 'El 7 es un programa que quiso escribir en una página del kernel: estaba, y no era para él.'
+    failure: '¿Mirás primero si la página estaba?'
+  - id: t2
+    label: 'El kernel'
+    expression: 'explicar(0) == "error del kernel" && explicar(2) == "error del kernel" && explicar(3) == "error del kernel"'
+    why: 'Sin el cable de 4, no hay nadie a quien cerrar.'
+    failure: '¿Preguntás quién fue antes que todo lo demás?'
+  - id: t3
+    label: 'Con más cables'
+    expression: 'explicar(0b100101) == "no se puede leer" && explicar(0b100111) == "no se puede escribir" && explicar(0b10100) == "traer la página" && explicar(0b10000) == "error del kernel"'
+    why: 'Los cables de 16 y de 32 cuentan otras cosas. Las tres preguntas siguen igual.'
+    failure: '¿Mirás cada cable por separado, o comparás el número entero?'
+hints:
+  - '¿Qué cables tiene prendidos el 7? ¿Qué contesta cada uno?'
+  - 'if nota & 4 == 0 { return "error del kernel"; } es la primera pregunta.'
+  - 'Después van if nota & 1 == 0 { return "traer la página"; } if nota & 2 != 0 { return "no se puede escribir"; } y al final "no se puede leer"'
+review:
+  success: 'Es la nota de verdad de una PC: el número que queda en la pila cuando suena el timbre 14. Al lado, en un registro, queda la dirección. Con esas dos cosas, el kernel sabe todo lo que hace falta.'
+  pitfall: '«Falló una página» suena a error, y casi nunca lo es. Un programa recién abierto falla miles de veces en su primer segundo, y cada falla es una página que se trae.'
+transfer: '¿Qué más tendría que mirar el kernel antes de traer la página? ¿Alcanza con que haya sido un programa?'
+prediction:
+  question: 'El kernel quiso leer una página que no estaba. ¿Qué nota deja el procesador?'
+  options:
+    - '0'
+    - '1'
+    - '4'
+  answer: 0
+  explanation: 'No estaba, quería leer, y fue el kernel: ningún cable prendido.'
+sources:
+  - title: 'Wikipedia · Cuando falla una página'
+    url: https://en.wikipedia.org/wiki/Page_fault

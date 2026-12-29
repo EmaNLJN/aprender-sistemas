@@ -1,0 +1,44 @@
+title: 'Todas las cartas a la misma cuadra'
+kind: reparar
+intro: 'En una calle nueva, el cartero deja todas las cartas en la primera cuadra. No se equivoca de puerta: la 5, la 12 y la 30 llegan a la puerta que corresponde, pero siempre en esa cuadra. Algo anda mal en cómo averigua la cuadra.'
+why: 'Para traducir una dirección se parte en dos, se cambia la página por su marco, y se vuelven a juntar las partes. El lugar no cambia. Para juntar se usa |, que prende los cables que están prendidos en cualquiera de los dos números. El marco se corre para dejarle sitio al lugar, y | los une sin que se toquen.'
+objective: 'Repará la función para que cada dirección use el marco de su página.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'mapa[2] es el marco de la página 2. 4095 es la plantilla con los doce cables del lugar.'
+  - 'Seguí a mano la dirección 8200. ¿Cuántas veces se la divide por 2 para sacar la página? ¿Cuántas harían falta? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'La página 2'
+    expression: 'TraducirCon([]int{2, 9, 4}, 8200) == 16392'
+    why: '8200 es el casillero 8 de la página 2, que está en el marco 4.'
+    failure: '¿Qué página da la primera línea, para esta dirección?'
+  - id: t2
+    label: 'La página 1'
+    expression: 'TraducirCon([]int{2, 9, 4}, 4100) == 36868 && TraducirCon([]int{2, 9, 4}, 8191) == 40959'
+    why: '4100 y 8191 son de la página 1, que está en el marco 9.'
+    failure: 'El lugar está bien. ¿De qué renglón del mapa sale el marco?'
+  - id: t3
+    label: 'La página 0'
+    expression: 'TraducirCon([]int{2, 9, 4}, 77) == 8269 && TraducirCon([]int{5}, 0) == 20480'
+    why: 'El marco 2 empieza en 8192. Eso ya anda.'
+    failure: 'Con la página 0 no se nota.'
+hints:
+  - 'Al correr un número un lugar, se divide por 2. ¿Qué pasa si se lo corre 4096 lugares?'
+  - '4096 es cuántos casilleros tiene una página. ¿Cuántos cables hacen falta para contarlos?'
+  - 'La línea queda pagina := direccion >> 12'
+review:
+  success: 'Dividir por 4096 y correr 4096 lugares suenan parecido, y no lo son. El 12 es cuántos cables, y el 4096, cuántos casilleros. En un kernel, los dos números tienen nombre propio, para no confundirlos nunca.'
+  pitfall: 'El programa compila y anda, y los primeros 4096 casilleros están perfectos. El error se ve recién cuando el programa crece y usa su segunda página.'
+transfer: '¿Qué tendría que hacer la función si la página no está en el mapa?'
+prediction:
+  question: 'Las páginas son de 4096 casilleros. ¿En qué página está el casillero 8200?'
+  options:
+    - 'En la 0'
+    - 'En la 2'
+    - 'En la 8'
+  answer: 1
+  explanation: 'Antes hay dos páginas enteras, y sobran 8 casilleros.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation

@@ -1,0 +1,43 @@
+title: 'La baulera del edificio'
+intro: 'El departamento es chico, y no entra todo. Los esquíes van a la baulera del sótano, y te anotás en qué estante quedaron. En invierno bajás, los buscás, y el estante queda libre para otro. La memoria tiene su baulera: un pedazo del disco.'
+why: 'Cuando no hay más marcos, el kernel puede llevar al disco una página que nadie usa, y darle su marco a otra. Tiene que acordarse en qué lugar la dejó. No le hace falta un papel aparte: en un renglón con el cable de 1 apagado, la MMU no mira ninguno de los otros. El kernel anota el lugar ahí mismo.'
+objective: 'Escribí las dos funciones. guardar deja un dato en el primer lugar libre del disco, y entrega cuál fue. traer se lleva el dato de un lugar, y lo deja libre.'
+instructions:
+  - 'disco tiene un Option por lugar: None es que está libre. Cada dato representa una página entera.'
+  - 'guardar entrega None si no queda ningún lugar. traer entrega None si en ese lugar no había nada.'
+  - 'Para recorrer los lugares por número: for lugar in 0..disco.len(). En traer, copiá el dato antes de vaciar el lugar.'
+tests:
+  - id: t1
+    label: 'Guardar'
+    expression: '{ let mut d = [Some(7), None, None]; guardar(&mut d, 40) == Some(1) && guardar(&mut d, 41) == Some(2) && guardar(&mut d, 42) == None && d == [Some(7), Some(40), Some(41)] }'
+    why: 'El primer lugar ya estaba ocupado. El tercer dato no entra.'
+    failure: '¿Buscás el primero libre, sin pisar los ocupados? ¿Y si no hay?'
+  - id: t2
+    label: 'Traer'
+    expression: '{ let mut d = [Some(7), Some(40), None]; traer(&mut d, 1) == Some(40) && traer(&mut d, 1) == None && traer(&mut d, 2) == None && d == [Some(7), None, None] }'
+    why: 'La segunda vez, en el lugar 1 ya no hay nada.'
+    failure: '¿Queda libre el lugar después de traer?'
+  - id: t3
+    label: 'Ir y venir'
+    expression: '{ let mut d = [None, None]; guardar(&mut d, 5); guardar(&mut d, 6); let vuelve = traer(&mut d, 0); vuelve == Some(5) && guardar(&mut d, 8) == Some(0) && traer(&mut d, 1) == Some(6) && traer(&mut d, 0) == Some(8) }'
+    why: 'El lugar que se liberó se vuelve a usar.'
+    failure: 'Cada dato tiene que volver tal como se fue.'
+hints:
+  - '¿Cómo se pregunta si un lugar está libre? ¿Cómo se lo ocupa?'
+  - 'En guardar, adentro del for: if disco[lugar].is_none() { disco[lugar] = Some(dato); return Some(lugar); } y después del for, None.'
+  - 'En traer van let dato = disco[lugar]; disco[lugar] = None; dato'
+review:
+  success: 'Se la llama swap, y en Windows es un archivo de paginación. En los teléfonos la baulera suele estar en la propia memoria: las páginas se guardan comprimidas, porque el disco se gasta.'
+  pitfall: 'Si el dato vuelve y el lugar no se libera, no se nota al principio. Pasan las horas, la baulera se llena de cosas que ya volvieron, y un día no entra nada más.'
+transfer: 'Una página volvió del disco, y nadie la cambió. ¿Convendría dejar la copia del disco un rato más? ¿Para qué serviría?'
+prediction:
+  question: 'Una página está en el disco. ¿Qué dice su renglón?'
+  options:
+    - 'Que está, y en qué marco'
+    - 'Que no está, y en qué lugar del disco quedó'
+    - 'Nada: se borra el renglón'
+  answer: 1
+  explanation: 'La MMU ve que no está, y falla. El kernel lee el resto.'
+sources:
+  - title: 'Wikipedia · Páginas en el disco'
+    url: https://en.wikipedia.org/wiki/Memory_paging

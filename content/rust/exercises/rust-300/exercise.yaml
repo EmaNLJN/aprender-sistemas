@@ -1,0 +1,44 @@
+title: 'Llamó a otro país'
+kind: reparar
+intro: 'Marcás el número de tu tía, con todas las cifras bien, y atiende alguien que habla en otro idioma. Las cifras están todas, y sin embargo algo eligió mal el país. A esta función le pasa lo mismo con las direcciones.'
+why: 'Recorrer el mapa es siempre igual: en cada piso se usan unos cables de la dirección para elegir un renglón, y ese renglón dice a dónde seguir. Acá las tablas tienen 4 renglones, y las páginas, 16 casas. De arriba hacia abajo, la dirección tiene 2 cables para el primer piso, 2 para el segundo, y 4 para el lugar.'
+objective: 'Repará la función para que cada piso use sus propios cables.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'PISOS son dos tablas y una más: la 0 es la del primer piso, y la 1 y la 2, las del segundo. Un 0 en un renglón quiere decir que no hay nada.'
+  - 'Seguí a mano 0b01_10_0011. ¿Qué renglón del primer piso tendría que elegir? ¿Cuál elige? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Renglón 1, y después el 2'
+    expression: 'marco_de(&PISOS, 0b01_10_0011) == Some(99) && marco_de(&PISOS, 0b01_10_0000) == Some(96)'
+    why: 'El renglón 1 del primer piso manda a la tabla 1. El 2 de ésa es el marco 6.'
+    failure: '¿Con qué cables elige el renglón en el primer piso?'
+  - id: t2
+    label: 'Por la otra tabla'
+    expression: 'marco_de(&PISOS, 0b10_01_0000) == Some(48) && marco_de(&PISOS, 0b10_00_0000) == None'
+    why: 'El renglón 2 manda a la tabla 2. En ésa, el 1 es el marco 3, y en el 0 no hay nada.'
+    failure: '¿Qué renglón elige en la tabla 0? ¿Y a qué tabla lo manda?'
+  - id: t3
+    label: 'Igual para los dos lados'
+    expression: 'marco_de(&PISOS, 0b01_01_0101) == Some(133) && marco_de(&PISOS, 0b10_10_0000) == Some(64)'
+    why: 'Los dos pisos eligen el mismo renglón, así que el orden no se nota. Eso ya anda.'
+    failure: 'El lugar adentro de la página está bien.'
+hints:
+  - '¿Cuántos lugares hay que correr la dirección para que queden abajo los cables del primer piso?'
+  - 'El for pasa por los pisos en orden: primero el de arriba.'
+  - 'La línea queda for corrimiento in [6, 4] {'
+review:
+  success: 'Es el mismo error que leer una fecha con el mes y el día cambiados: los dos números son válidos, y sólo a veces se nota. En una tabla de verdad, el programa terminaría usando un marco de cualquiera.'
+  pitfall: 'Entrega un marco que existe, y es de otra página. No falla nada: el programa lee lo de otro lugar, y sigue.'
+transfer: '¿Qué direcciones tendrías que probar para estar seguro de que el orden está bien?'
+prediction:
+  question: 'Una dirección es 0b11_00_0000, con 2 cables por piso y 4 para el lugar. ¿Qué renglón se elige en el primer piso?'
+  options:
+    - 'El 0'
+    - 'El 3'
+    - 'El 11'
+  answer: 1
+  explanation: '0b11 es 3.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

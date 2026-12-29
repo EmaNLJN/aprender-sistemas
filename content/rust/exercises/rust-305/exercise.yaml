@@ -1,0 +1,44 @@
+title: 'Me atendió el mozo de la otra mesa'
+kind: reparar
+intro: 'Un programa lee su primera página, y encuentra las fotos de otro. Nadie rompió ninguna pared: el mapa del programa está perfecto. Pero la MMU no lo miró. Se acordaba de dónde estaba la página 0, y no se dio cuenta de que ahora está atendiendo a otro.'
+why: 'La página 0 existe en todos los programas, y en cada uno está en un marco distinto. Los recuerdos dicen «la página 0 está en el marco 3», y no dicen de quién. Mientras corre el mismo programa, sirven. Cuando el kernel cambia de programa, le da a la MMU el mapa del nuevo.'
+objective: 'Repará cambiar_de_programa para que cada programa llegue siempre a sus propios marcos.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'traducir está bien: mira los recuerdos, y si no encuentra la página, va al mapa y la anota. Cada recuerdo son dos números: la página y su marco.'
+  - 'Seguí a mano qué queda en recuerdos antes y después de cambiar. Agregá una sola línea.'
+tests:
+  - id: t1
+    label: 'El segundo programa'
+    expression: '{ let mut m = encender(); traducir(&mut m, 0); traducir(&mut m, 1); cambiar_de_programa(&mut m, vec![5, 6]); traducir(&mut m, 0) == 5 && traducir(&mut m, 1) == 6 }'
+    why: 'El primer programa usó sus dos páginas. En el mapa nuevo están en los marcos 5 y 6.'
+    failure: '¿De dónde sale el marco que se entrega después del cambio?'
+  - id: t2
+    label: 'Ida y vuelta'
+    expression: '{ let mut m = encender(); traducir(&mut m, 1); cambiar_de_programa(&mut m, vec![5, 6]); let otro = traducir(&mut m, 1); cambiar_de_programa(&mut m, vec![3, 8]); otro == 6 && traducir(&mut m, 1) == 8 }'
+    why: 'Al volver, el primero encuentra lo suyo.'
+    failure: 'Cada vez que se cambia, lo que se sabía era del que se fue.'
+  - id: t3
+    label: 'Sin nada anotado'
+    expression: '{ let mut m = encender(); cambiar_de_programa(&mut m, vec![5, 6]); let primera = traducir(&mut m, 0); m.mapa[0] = 9; primera == 5 && traducir(&mut m, 0) == 5 }'
+    why: 'El primer programa no había usado ninguna página. Después de la primera búsqueda, la MMU contesta lo que recuerda, aunque el mapa cambie. Eso ya anda.'
+    failure: 'El mapa nuevo tiene que quedar puesto, y la MMU tiene que seguir recordando.'
+hints:
+  - '¿Qué recuerdos del programa anterior le sirven al nuevo?'
+  - 'Una lista se vacía con clear().'
+  - 'La línea que falta es mmu.recuerdos.clear();'
+review:
+  success: 'En una PC, cambiar el registro del mapa vacía la TLB sola, sin que nadie se lo pida, salvo que el kernel les ponga una etiqueta a los recuerdos. Por eso cambiar de programa cuesta más de lo que parece: el que entra arranca sin recordar nada, y sus primeras lecturas son todas lentas.'
+  pitfall: 'Con un solo programa no falla nunca. Y con dos, sólo si usan el mismo número de página, como acá, donde los dos usan la 0 y la 1.'
+transfer: '¿Cómo harías para no tener que olvidarse de todo en cada cambio?'
+prediction:
+  question: 'Dos programas usan la página 0. ¿Están en el mismo marco?'
+  options:
+    - 'Siempre'
+    - 'Casi nunca'
+    - 'Nunca puede pasar'
+  answer: 1
+  explanation: 'Cada uno tiene su mapa. Podrían compartir uno, si el kernel quiere.'
+sources:
+  - title: 'OSDev · La TLB'
+    url: https://wiki.osdev.org/TLB

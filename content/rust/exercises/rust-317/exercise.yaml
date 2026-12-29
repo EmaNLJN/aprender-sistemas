@@ -1,0 +1,43 @@
+title: 'Más memoria de la que hay'
+intro: 'Un mago tiene una mesa donde entran dos cartas, y te muestra cinco. Pedís una, y ahí está. Pedís otra, y también. Nunca ves que, cada vez que mirás para otro lado, guarda una en la manga y saca la que pediste. Vas a escribir la manga del kernel.'
+why: 'Esta máquina tiene menos marcos que páginas, y el programa no se entera. Cada página tiene su lugar fijo en el disco: la página 3, en disco[3]. Cuando el programa usa una que no está en la memoria, el kernel elige un marco, lleva al disco lo que había ahí, y trae la que hace falta. Para elegir, va por turno: el marco 0, el 1, y así, dando la vuelta.'
+objective: 'Escribí ubicar: entrega el marco donde está la página. Si no está en ninguno, primero la trae.'
+instructions:
+  - 'm.mapa[pagina] es el marco de cada página, y m.ocupante[marco], la página que hay en cada marco. Los dos son Option, y siempre tienen que decir lo mismo.'
+  - 'Si la página ya está, no hay nada que mover: entregá su marco, y no cambies el turno.'
+  - 'Si no está, son cuatro pasos, sobre el marco del turno. Uno: si había una página, llevar su dato al disco, y anotar en el mapa que ya no está. Dos: traer del disco el dato de la nueva. Tres: anotarla en el mapa y como ocupante. Cuatro: pasar el turno al marco siguiente, y del último, al 0.'
+tests:
+  - id: t1
+    label: 'Cinco páginas en dos marcos'
+    expression: '{ let mut m = encender(5, 2); for i in 0..5 { escribir(&mut m, i, i as u32 + 10); } leer(&mut m, 0) == 10 && leer(&mut m, 1) == 11 && leer(&mut m, 2) == 12 && leer(&mut m, 3) == 13 && leer(&mut m, 4) == 14 }'
+    why: 'El programa escribió cinco datos distintos, y los quiere de vuelta.'
+    failure: '¿Llevás al disco lo que había en el marco? ¿Avisás en el mapa que esa página se fue?'
+  - id: t2
+    label: 'La que ya está no se mueve'
+    expression: '{ let mut m = encender(3, 2); escribir(&mut m, 0, 5); escribir(&mut m, 1, 6); escribir(&mut m, 0, 7); leer(&mut m, 1) == 6 && leer(&mut m, 0) == 7 && m.turno == 0 && m.mapa == [Some(0), Some(1), None] && m.disco == [0, 0, 0] }'
+    why: 'Dos páginas, dos marcos: nadie tiene que ir al disco.'
+    failure: 'Si la página está en la memoria, el disco tiene un dato viejo.'
+  - id: t3
+    label: 'El mapa y los ocupantes'
+    expression: '{ let mut m = encender(4, 2); ubicar(&mut m, 0); ubicar(&mut m, 1); ubicar(&mut m, 2) == 0 && m.mapa == [None, Some(1), Some(0), None] && m.ocupante == [Some(2), Some(1)] && m.turno == 1 && ubicar(&mut m, 0) == 1 && m.ocupante == [Some(2), Some(0)] && m.turno == 0 }'
+    why: 'La página 2 le saca el marco a la 0. Después, la 0 se lo saca a la 1.'
+    failure: '¿Cambian juntos el mapa y los ocupantes? ¿El turno da la vuelta?'
+hints:
+  - '¿Qué tiene que pasar con la página que estaba antes, para que se la pueda encontrar después?'
+  - 'if let Some(marco) = m.mapa[pagina] { return marco; } resuelve la que ya está. Después, let marco = m.turno;'
+  - 'Van if let Some(vieja) = m.ocupante[marco] { m.disco[vieja] = m.memoria[marco]; m.mapa[vieja] = None; } m.memoria[marco] = m.disco[pagina]; m.mapa[pagina] = Some(marco); m.ocupante[marco] = Some(pagina); m.turno = (marco + 1) % m.ocupante.len(); marco'
+review:
+  success: 'Eso es memoria virtual, entera. Tu computadora lo está haciendo ahora mismo, con miles de millones de casas y cientos de programas que se creen solos. Las dos piezas que faltan son elegir mejor a quién sacar, y no ir al disco cuando la copia de allá todavía sirve.'
+  pitfall: 'El error más caro es sacar la página y olvidarse del mapa. El programa la sigue leyendo en el mismo marco, y encuentra datos de otra. No falla nada: simplemente, los números están mal.'
+transfer: '¿Qué pasa si el programa usa tres páginas, una y otra vez, con dos marcos? ¿Cuántos viajes al disco hace?'
+prediction:
+  question: 'Hay dos marcos, y el programa usa las páginas 0, 1 y 2, en ese orden. ¿Cuál se queda sin lugar?'
+  options:
+    - 'La 0'
+    - 'La 1'
+    - 'La 2'
+  answer: 0
+  explanation: 'El turno vuelve al marco 0, y ahí estaba la página 0.'
+sources:
+  - title: 'Wikipedia · Memoria virtual'
+    url: https://en.wikipedia.org/wiki/Virtual_memory

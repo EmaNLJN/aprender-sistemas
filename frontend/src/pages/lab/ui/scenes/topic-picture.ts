@@ -3,6 +3,7 @@ import type { Point, Scene } from '../../../../shared/ui/miniature';
 import * as blocks from './building-blocks';
 import * as steps from './first-steps';
 import * as machines from './machines';
+import * as memory from './memory';
 import * as structures from './structures';
 
 export type Sky = 'rose' | 'blue' | 'sun' | 'lilac' | 'mint' | 'night';
@@ -32,6 +33,15 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const WHOLE_MACHINE = picture(memory.wholeMachine, 'rose', [265, 235], 30);
+const SCREENS = picture(memory.nestedScreens, 'night', [255, 235], 35);
+const CAKE = picture(memory.cakeInHalves, 'lilac', [255, 215], 37);
+const BAR = picture(memory.fullBar, 'sun', [245, 195], 32);
+const STADIUM = picture(memory.emptyStadium, 'mint', [265, 215], 31);
+const CUSTOMS = picture(memory.customsGate, 'blue', [245, 200], 33);
+const FRIDGE = picture(memory.fridgeNotes, 'mint', [250, 215], 34);
+const FOUR_FLOORS = picture(structures.fourFloors, 'sun', [265, 245], 31);
+const THEATRE = picture(structures.theatre, 'blue', [265, 185], 33);
 const WORKBENCH = picture(structures.workbench, 'mint', [245, 200], 33);
 const SWITCHBOARD = picture(structures.switchboard, 'lilac', [225, 185], 33);
 const ROUND_OF_TURNS = picture(structures.roundOfTurns, 'blue', [250, 190], 33);
@@ -137,6 +147,15 @@ const SHARED = {
   'essentials-diy-scheduling': ROUND_OF_TURNS,
   'essentials-diy-bits': SWITCHBOARD,
   'essentials-diy-bit-tricks': WORKBENCH,
+  'essentials-diy-address-translation': THEATRE,
+  'essentials-diy-page-levels': FOUR_FLOORS,
+  'essentials-diy-tlb': FRIDGE,
+  'essentials-diy-page-faults': CUSTOMS,
+  'essentials-diy-virtual-memory': STADIUM,
+  'essentials-diy-page-replacement': BAR,
+  'essentials-diy-memory-allocation': CAKE,
+  'essentials-diy-virtual-machines': SCREENS,
+  'essentials-diy-complete-mmu': WHOLE_MACHINE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

@@ -1,0 +1,43 @@
+title: 'El buzón que ejecutaba cartas'
+intro: 'Durante años, el truco para entrar a una computadora ajena fue siempre el mismo. Le mandabas a un programa un texto larguísimo, y adentro del texto iban órdenes. El programa lo guardaba en la memoria, tropezaba, y el procesador se ponía a ejecutar tu carta. La defensa es una regla de una línea.'
+why: 'La regla dice: una página se puede escribir, o se puede ejecutar, pero nunca las dos cosas. Donde llegan datos de afuera, no se ejecuta. Donde hay órdenes, no se escribe. En el renglón de la página, el cable de 1 dice si está, y el de 2, si se puede escribir. Para ejecutar es al revés: el cable 63, el de más arriba, prendido, lo prohíbe.'
+objective: 'Entregá true si la página es peligrosa: está, se puede escribir y también ejecutar.'
+instructions:
+  - 'renglon es un número de 64 cables. El cable 63 se mira corriéndolo todo hasta abajo: renglon >> 63 da 1 si está prendido, y 0 si no.'
+  - 'Reemplazá la línea de todo!(…). Son tres condiciones, y tienen que darse las tres.'
+  - 'Ojo con la tercera: que se pueda ejecutar es que ese cable esté apagado.'
+tests:
+  - id: t1
+    label: 'Las tres a la vez'
+    expression: 'es_peligrosa(0b11) == true && es_peligrosa(0b11 | 1 << 63) == false'
+    why: 'La primera se puede escribir, y nada prohíbe ejecutarla. La segunda tiene prendido el cable que lo prohíbe.'
+    failure: '¿Qué quiere decir que el cable 63 esté prendido?'
+  - id: t2
+    label: 'Falta una'
+    expression: 'es_peligrosa(0b01) == false && es_peligrosa(0b10) == false && es_peligrosa(0) == false'
+    why: 'La primera no se puede escribir. La segunda ni siquiera está.'
+    failure: '¿Tienen que darse las tres, o alcanza con una?'
+  - id: t3
+    label: 'Con otros cables'
+    expression: 'es_peligrosa(0x9063) == true && es_peligrosa(0b11 | 1 << 62) == true && es_peligrosa(0x7005) == false && es_peligrosa(0x8000000000007067) == false'
+    why: 'El marco y los demás permisos no cambian la respuesta.'
+    failure: '¿Mirás cada cable por separado, sin comparar el número entero?'
+hints:
+  - '¿Qué tiene que valer renglon >> 63 para que se pueda ejecutar?'
+  - 'renglon & 2 != 0 dice si se puede escribir.'
+  - 'Va renglon & 1 != 0 && renglon & 2 != 0 && renglon >> 63 == 0'
+review:
+  success: 'Los sistemas la aplican desde hace unos veinte años, y en algunos ni siquiera se puede pedir una página con las dos cosas. Un navegador, que fabrica órdenes sobre la marcha, tiene que hacerlo en dos pasos: escribe, cambia el permiso, y recién ahí ejecuta.'
+  pitfall: 'La regla no arregla el tropiezo del programa: sólo evita que la carta se ejecute. Los atacantes aprendieron a usar pedacitos de órdenes que ya estaban ahí. La defensa que sigue es que cada vez estén en otro lugar.'
+transfer: '¿Qué permisos le pondrías a la página donde un programa guarda las contraseñas mientras las usa?'
+prediction:
+  question: 'Una página guarda las órdenes de un programa. ¿Qué conviene que se pueda hacer con ella?'
+  options:
+    - 'Leerla y ejecutarla'
+    - 'Leerla, escribirla y ejecutarla'
+    - 'Sólo escribirla'
+  answer: 0
+  explanation: 'Nadie tiene que cambiar las órdenes mientras el programa corre.'
+sources:
+  - title: 'Wikipedia · Escribir o ejecutar, no las dos'
+    url: https://en.wikipedia.org/wiki/W%5EX

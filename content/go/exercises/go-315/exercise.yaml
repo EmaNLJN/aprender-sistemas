@@ -1,0 +1,44 @@
+title: 'La dirección de nadie'
+kind: reparar
+intro: 'Un sobre sin dirección no se entrega. Pero ¿qué hace el cartero con uno que dice «tercer piso», y nada más? No vive nadie ahí: falta el edificio. Es el mismo error, y se ve distinto. Los programas mandan sobres así todos los días.'
+why: 'Un puntero nil, por dentro, vale 0. Para que seguirlo sea siempre un error, el kernel no le da a nadie la página 0. Y los datos de un struct, que se llaman campos, están uno detrás del otro: si p apunta al casillero 1000, p.Edad puede estar en el 1024. Cuando un programa falla, el kernel sabe en qué casillero quiso leer. Con eso se puede adivinar si el culpable fue un puntero nil.'
+objective: 'Repará la función: tiene que contestar true si la falla parece de un puntero nil.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'p es nil, así que vale 0, y el programa pide p.Edad. ¿En qué casillero falla?'
+  - 'Acordate de cuántos casilleros tiene una página. Desde la página 1 en adelante, ya puede haber algo de verdad.'
+tests:
+  - id: t1
+    label: 'Un campo de nadie'
+    expression: 'FueUnNil(24) == true && FueUnNil(8) == true'
+    why: 'Son dos campos: uno está 24 casilleros después del comienzo, y el otro, 8.'
+    failure: '¿Qué casillero se pide cuando p vale 0, y el campo no es el primero?'
+  - id: t2
+    label: 'Hasta dónde'
+    expression: 'FueUnNil(4095) == true && FueUnNil(4096) == false && FueUnNil(900000) == false'
+    why: 'El 4096 es el primer casillero de la página 1.'
+    failure: '¿Dónde termina la página que no es de nadie?'
+  - id: t3
+    label: 'El primer campo'
+    expression: 'FueUnNil(0) == true && FueUnNil(5000) == false'
+    why: 'El primer campo está justo en el comienzo. Eso ya anda.'
+    failure: 'Seguir un puntero nil siempre falla.'
+hints:
+  - '¿Qué casilleros forman la página 0?'
+  - 'No alcanza con preguntar por un casillero: hay que preguntar por todos los de esa página.'
+  - 'Va return direccion < 4096'
+review:
+  success: 'Es lo que hace Go de verdad. Cuando tu programa muere con nil pointer dereference, más abajo dice algo como addr=0x18. Es 24, escrito en base 16: el puntero era nil, y el campo que quisiste leer está 24 casilleros más allá. Si la dirección es más grande, Go escribe otro mensaje.'
+  pitfall: 'Con un struct enorme, o el elemento un millón de una lista vacía, la cuenta cae mucho más allá de la página 0. Ahí ya puede haber memoria de verdad. Por eso Go revisa los índices antes de usarlos, y los punteros a cosas muy grandes también.'
+transfer: 'El mensaje de un programa dice addr=0x0. ¿Qué campo quiso leer?'
+prediction:
+  question: 'p apunta al casillero 1000, y p.Edad está en el 1024. Si p apuntara al 2000, ¿dónde estaría p.Edad?'
+  options:
+    - 'En el 1024'
+    - 'En el 2024'
+    - 'En el 2000'
+  answer: 1
+  explanation: 'El campo queda siempre a la misma distancia del comienzo.'
+sources:
+  - title: 'Wikipedia · El puntero que no apunta a nada'
+    url: https://en.wikipedia.org/wiki/Null_pointer

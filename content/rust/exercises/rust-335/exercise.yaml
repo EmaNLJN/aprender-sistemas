@@ -1,0 +1,44 @@
+title: 'Publicaron el aviso demasiado pronto'
+kind: reparar
+intro: 'Tres amigos alquilan una casa. Uno consigue trabajo en otra ciudad, y se va. El dueño lo ve salir con las valijas, y publica el aviso: «se alquila». Al otro día llega una familia con sus muebles, abre la puerta, y encuentra a los otros dos desayunando.'
+why: 'Cuando un programa se cierra, hay que devolver sus marcos, para que los use otro. Pero algunos son compartidos: el mismo marco está en el mapa de varios programas. Por eso el kernel lleva una cuenta por marco: cuántos lo están usando. Esta computadora anda bien durante horas. Después, un programa empieza a encontrar datos de otro.'
+objective: 'Repará la función cerrar: cuando se cierra un programa, tienen que quedar libres los marcos que ya no usa nadie, y ningún otro.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Cada renglón de k.mapas[programa] lleva el marco en renglon >> 4, y el cable de 1 dice si está. k.cuentas[marco] es cuántos programas lo usan, y k.libres, los que se pueden volver a dar.'
+  - 'Seguí a mano la primera prueba, y anotá las cuentas y los libres después de cada vuelta.'
+tests:
+  - id: t1
+    label: 'Uno se queda'
+    expression: '{ let mut k = tres_programas(); cerrar(&mut k, 0); k.libres == [1] && k.cuentas == [0, 0, 1, 1, 1] && k.mapas == [vec![0, 0], vec![0x37, 0x25], vec![0x47, 0]] }'
+    why: 'Se cierra el programa 0. El marco 1 era sólo suyo, y el 2 lo comparte con el programa 1.'
+    failure: '¿Quedó en la lista de libres algún marco que todavía aparece en el mapa de otro programa?'
+  - id: t2
+    label: 'Se van los dos'
+    expression: '{ let mut k = tres_programas(); cerrar(&mut k, 1); cerrar(&mut k, 0); k.libres == [3, 1, 2] && k.cuentas == [0, 0, 0, 0, 1] }'
+    why: 'Primero se cierra el 1, y después el 0. Entre los dos usaban tres marcos.'
+    failure: '¿Hay algún marco dos veces en la lista? ¿Cuándo tendría que haber entrado cada uno?'
+  - id: t3
+    label: 'No comparte nada'
+    expression: '{ let mut k = tres_programas(); cerrar(&mut k, 2); k.libres == [4] && k.cuentas == [0, 1, 2, 1, 0] && k.mapas[2] == [0, 0] }'
+    why: 'El programa 2 tiene un marco propio, y una página que no está. Eso ya anda.'
+    failure: 'Un marco que era de un solo programa queda libre cuando ese programa se cierra.'
+hints:
+  - 'Un marco compartido, ¿en qué momento deja de usarlo todo el mundo?'
+  - 'La cuenta ya se actualiza bien. Lo que falta es mirarla.'
+  - 'La línea del push va adentro de if k.cuentas[marco] == 0 { … }'
+review:
+  success: 'Las bibliotecas que usan casi todos los programas están en decenas de mapas a la vez. Abrís y cerrás cien programas por día, y ese marco sigue ahí, con su cuenta que sube y baja. Recién cuando llega a 0, el kernel lo puede dar.'
+  pitfall: 'Este error no hace ruido cuando ocurre. El marco se entrega de nuevo recién más tarde, y hasta entonces el otro programa sigue leyendo sus datos, intactos. Cuando algo falla, el que se cerró ya no está para echarle la culpa.'
+transfer: '¿Qué pasa si alguien se olvida de restar uno al cerrar? ¿Es más grave, o menos, que este error?'
+prediction:
+  question: 'Un marco lo usan tres programas. Se cierra uno. ¿Cuánto dice su cuenta?'
+  options:
+    - '0'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Quedan dos usándolo.'
+sources:
+  - title: 'Wikipedia · Contar cuántos lo usan'
+    url: https://en.wikipedia.org/wiki/Reference_counting

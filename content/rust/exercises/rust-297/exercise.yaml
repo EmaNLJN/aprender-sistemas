@@ -1,0 +1,43 @@
+title: 'Doce cables de regalo'
+intro: 'Un renglón del mapa tiene que decir dos cosas: en qué marco está la página, y si se puede usar. Uno pensaría en dos números. Pero hay un lugar escondido adentro del primero, que sobra siempre, y ahí entra todo lo demás.'
+why: 'Los marcos empiezan siempre en un múltiplo de 4096: 4096, 8192, 12288. Entonces los últimos 12 cables de esa dirección están siempre apagados. Son doce cables gratis, y la MMU los usa para los permisos. El de 1 dice si la página está. Un 12295 es 12288 más 7: la página está en el marco que empieza en 12288, y tiene prendidos los cables de 4, 2 y 1.'
+objective: 'Traducí la dirección usando la tabla. Entregá None si la página no tiene renglón, o si su renglón dice que no está.'
+instructions:
+  - 'tabla[2] es el renglón de la página 2, con las dos cosas en un solo número.'
+  - 'Reemplazá la línea de todo!(…). Son dos motivos para entregar None. Después, separá el comienzo del marco de los permisos. Para elegir un renglón de la lista, la página va con as usize.'
+  - 'Para quedarte con el comienzo, corré los permisos afuera y volvé: renglon >> 12 << 12 deja los últimos 12 cables apagados.'
+tests:
+  - id: t1
+    label: 'Una que está'
+    expression: 'ir_a(&[12295, 24577], 100) == Some(12388) && ir_a(&[12295, 24577], 5000) == Some(25480)'
+    why: 'El segundo renglón es 24576 más 1.'
+    failure: '¿Sacaste los permisos antes de juntar el marco con el lugar?'
+  - id: t2
+    label: 'Las que no están'
+    expression: 'ir_a(&[12295, 20486], 5000) == None && ir_a(&[12295], 5000) == None && ir_a(&[0], 0) == None'
+    why: '20486 es 20480 más 6: el cable de 1 está apagado. Y en la segunda, la tabla tiene un solo renglón.'
+    failure: '¿Mirás el cable de 1, y no si el número es 0? ¿Y que el renglón exista?'
+  - id: t3
+    label: 'Todos los permisos juntos'
+    expression: 'ir_a(&[16383], 5) == Some(12293) && ir_a(&[8193, 4097], 4096) == Some(4096)'
+    why: '16383 es 12288 más los doce cables de permisos. Ninguno se puede colar en la dirección.'
+    failure: 'Los permisos no son parte de la dirección: ¿qué pasa si están todos prendidos?'
+hints:
+  - '¿Qué número queda si a 12295 le apagás los últimos 12 cables?'
+  - 'renglon & 1 == 0 dice que la página no está. direccion & 4095 es el lugar.'
+  - 'Va let pagina = (direccion >> 12) as usize; después if pagina >= tabla.len() || tabla[pagina] & 1 == 0 { return None; } y al final Some((tabla[pagina] >> 12 << 12) | (direccion & 4095))'
+review:
+  success: 'Así es, casi cable por cable, un renglón de verdad en una PC. Arriba de todo hay unos pocos permisos más. Guardar datos en los cables que sobran se hace en todas partes: es gratis, y no hay que leer la memoria dos veces.'
+  pitfall: 'Si te olvidás de sacar los permisos, el error es chiquito: la dirección queda corrida unas pocas casas. Es mucho más difícil de encontrar que uno grande, porque a veces lo que hay ahí se parece.'
+transfer: 'En una PC de 64 bits, los renglones son de 64 cables. Si la memoria llega hasta 52, ¿cuántos cables más quedan libres, y dónde?'
+prediction:
+  question: 'Un marco empieza en 8192, y la página tiene prendidos los permisos de 1 y 2. ¿Qué dice el renglón?'
+  options:
+    - '8192'
+    - '8195'
+    - '8194'
+  answer: 1
+  explanation: '8192 más 1 y más 2.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

@@ -1,0 +1,44 @@
+title: 'La llave del vecino'
+kind: reparar
+intro: 'El portero recibe un paquete para «el señor García». Busca en la lista el departamento de García: el 5. Con ese número va al tablero de llaves, para saber si hay alguien. Un portero nuevo, a veces, se equivoca de llave. Lo raro es que en su edificio de antes no se equivocó nunca.'
+why: 'En una máquina virtual, el mapa de adentro dice en qué marco está cada página, y el de afuera, si ese marco está en la memoria de verdad. Cuando algo falla, hay que saber quién lo arregla. Si falta en el de adentro, el kernel invitado. Si falta en el de afuera, el anfitrión. Si no falta en ninguno, nadie.'
+objective: 'Repará la función para que diga siempre quién tiene que atender: "invitado", "anfitrión" o "nadie".'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'invitado[pagina] es un marco del invitado, o -1 si falta. El segundo mapa tiene un lugar por marco del invitado: true si está en la memoria de verdad.'
+  - 'Seguí a mano la primera prueba, diciendo en voz alta qué es cada número: ¿una página, o un marco? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Página y marco'
+    expression: 'QuienAtiende([]int{2, 0, 1}, []bool{true, true, false}, 0) == "anfitrión" && QuienAtiende([]int{2, 0, 1}, []bool{true, true, false}, 2) == "nadie"'
+    why: 'La página 0 está en el marco 2. La página 2, en el marco 1.'
+    failure: '¿Qué número corresponde a cada lugar del segundo mapa?'
+  - id: t2
+    label: 'Dos páginas, un marco'
+    expression: 'QuienAtiende([]int{1, 1, -1}, []bool{true, false, true}, 0) == "anfitrión" && QuienAtiende([]int{1, 1, -1}, []bool{true, false, true}, 1) == "anfitrión"'
+    why: 'Las dos primeras páginas usan el mismo marco, así que les pasa lo mismo.'
+    failure: 'Si dos páginas comparten el marco, ¿puede ser distinta la respuesta?'
+  - id: t3
+    label: 'Coinciden'
+    expression: 'QuienAtiende([]int{0, 1, -1}, []bool{true, false, true}, 0) == "nadie" && QuienAtiende([]int{0, 1, -1}, []bool{true, false, true}, 1) == "anfitrión" && QuienAtiende([]int{0, 1, -1}, []bool{true, false, true}, 2) == "invitado"'
+    why: 'Cada página está en el marco de su mismo número. Eso ya anda.'
+    failure: 'Si falta adentro, lo arregla el invitado.'
+hints:
+  - 'La función usa el mismo número para buscar en los dos mapas.'
+  - 'marco se calcula, se compara con -1, y no se usa más. ¿Para qué servía?'
+  - 'La línea queda if !anfitrion[marco] {'
+review:
+  success: 'Confundir dos números que se escriben igual es un error eterno. Una vez se perdió una sonda en Marte porque un equipo mandaba números en una unidad, y otro los leía en otra. Por eso conviene que el nombre de cada variable diga qué es: una página, o un marco.'
+  pitfall: 'Los ejemplos que uno inventa para probar suelen ser prolijos: la 0 con el 0, la 1 con el 1. Son los peores ejemplos posibles, porque esconden justo este tipo de confusión.'
+transfer: 'En Go podés declarar type Pagina int y type Marco int. Probalo: ¿deja de compilar anfitrion[pagina]? ¿Y pagina == marco?'
+prediction:
+  question: 'La página 3 está en el marco 7 del invitado, y el 7 no está en la memoria de verdad. ¿Quién atiende?'
+  options:
+    - 'El invitado'
+    - 'El anfitrión'
+    - 'Nadie'
+  answer: 1
+  explanation: 'El invitado ya hizo su parte: le dio un marco.'
+sources:
+  - title: 'Wikipedia · Traducir dos veces'
+    url: https://en.wikipedia.org/wiki/Second_Level_Address_Translation

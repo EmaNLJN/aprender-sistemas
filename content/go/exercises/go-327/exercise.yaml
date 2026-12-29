@@ -1,0 +1,43 @@
+title: 'Un cajoncito para cada tornillo'
+intro: 'En una ferretería de las buenas hay una pared de cajoncitos: tornillos chicos, medianos, grandes. Pedís uno, y el ferretero va derecho al cajón. Si se acabaron los chicos, abre una caja cerrada, y llena el cajón entero. Nunca se pone a buscar entre todos mezclados.'
+why: 'Los pedidos de un programa son casi todos chiquitos, y de tamaños parecidos. Entonces se eligen unas pocas medidas, y se lleva una fila de cajas libres por medida. Cada pedido va a la medida más chica donde entra. Cuando una fila se queda vacía, se le pide al kernel una página entera, y se la corta en cajas de esa medida.'
+objective: 'Escribí las dos funciones. QueMedida entrega en qué lugar de f.Medidas está la medida más chica donde entra un pedido, o -1 si no entra en ninguna. Pedir entrega la dirección de una caja libre, o -1.'
+instructions:
+  - 'f.Medidas son los tamaños, de menor a mayor. f.Libres tiene una lista por medida, en el mismo orden: las direcciones de sus cajas libres. f.Paginas es cuántas páginas de 4096 se pidieron hasta ahora: la próxima empieza en f.Paginas*4096.'
+  - 'Pedir da la primera caja de la fila, y la saca. Si la fila está vacía, antes la llena.'
+  - 'Llenar es cortar una página: la primera caja empieza donde empieza la página, la que sigue, una medida más allá, y así hasta el final. Contá la página una sola vez, después del for: si la contás adentro, el final se corre en cada vuelta, y no termina nunca. Si el pedido no entra en ninguna medida, no pidas nada.'
+tests:
+  - id: t1
+    label: 'Cortar una página'
+    expression: 'func() bool { f := Abrir(); a := Pedir(f, 10); b := Pedir(f, 16); return a == 0 && b == 16 && f.Paginas == 1 && len(f.Libres[0]) == 254 && Pedir(f, 17) == 4096 && f.Paginas == 2 && len(f.Libres[1]) == 15 }()'
+    why: 'En una página entran 256 cajas de 16, y 16 de 256. El 17 ya necesita la medida siguiente.'
+    failure: '¿Se corta la página entera de una vez? ¿Cada medida tiene su propia página?'
+  - id: t2
+    label: 'Se acaban, y vuelven'
+    expression: 'func() bool { f := Abrir(); for i := 0; i < 4; i++ { Pedir(f, 1000) }; quinta := Pedir(f, 1000); Soltar(f, 1024, 1000); for i := 0; i < 3; i++ { Pedir(f, 1000) }; return quinta == 4096 && f.Paginas == 2 && Pedir(f, 1000) == 1024 && f.Paginas == 2 }()'
+    why: 'Entran cuatro de 1024 por página. La quinta necesita otra. La que se devuelve se reusa cuando le toca.'
+    failure: '¿Pedís una página sólo cuando la fila está vacía?'
+  - id: t3
+    label: 'Demasiado grande'
+    expression: 'func() bool { f := Abrir(); return QueMedida(f, 5000) == -1 && Pedir(f, 5000) == -1 && f.Paginas == 0 }()'
+    why: 'No hay cajón para eso. Eso ya anda.'
+    failure: 'Si no entra en ninguna, no se corta ninguna página.'
+hints:
+  - '¿En qué medida entra un pedido de 16? ¿Y uno de 17?'
+  - 'En QueMedida: for i, medida := range f.Medidas { if largo <= medida { return i } } y después, return -1.'
+  - 'En Pedir, después de i := QueMedida(f, largo) y de salir si es -1: si len(f.Libres[i]) == 0, va for d := f.Paginas * 4096; d < (f.Paginas+1)*4096; d = d + f.Medidas[i] { f.Libres[i] = append(f.Libres[i], d) } y f.Paginas++. Al final, direccion := f.Libres[i][0], f.Libres[i] = f.Libres[i][1:] y return direccion'
+review:
+  success: 'Así reparte Go la memoria de tus programas: tiene unas setenta medidas, de 8 casilleros a 32 768, y lo más grande se lo pide directo a quien reparte páginas. Casi siempre que hacés append y la lista crece, pasa por acá.'
+  pitfall: 'En cada caja sobra un poco: un pedido de 17 en una de 256 desperdicia casi todo. Con muchas medidas se desperdicia menos, y quedan más filas a medio usar. Las setenta de Go salen de una cuenta: que casi nunca sobre más de una octava parte.'
+transfer: '¿Cómo sabría Soltar de qué medida es una caja, si no le dijeran el largo? ¿Qué tienen en común todas las cajas de una misma página?'
+prediction:
+  question: 'Las medidas son 16, 256 y 1024. Piden 300. ¿En cuál va?'
+  options:
+    - 'En la de 256'
+    - 'En la de 1024'
+    - 'En ninguna'
+  answer: 1
+  explanation: 'En la de 256 no entra.'
+sources:
+  - title: 'Wikipedia · Cajas del mismo tamaño'
+    url: https://en.wikipedia.org/wiki/Slab_allocation

@@ -1,0 +1,43 @@
+title: 'Lo de ayer vale la mitad'
+intro: '¿Quién es el mejor delantero hoy? Si contás todos los goles de su vida, gana uno que se retiró. Si contás sólo los del último partido, gana cualquiera. Lo razonable es algo intermedio: los de este año valen enteros, los del año pasado la mitad, los del anterior un cuarto.'
+why: 'Contar cuántas veces se usó cada página tiene ese problema: lo viejo pesa para siempre. Hay un truco precioso, con ocho cables por página. Cada tanto, el kernel corre todos los cables un lugar hacia abajo, y si la página se usó en ese rato, prende el de arriba. El número que queda cuenta la historia: lo reciente, arriba, pesa mucho. Lo viejo va bajando, hasta que se cae.'
+objective: 'Escribí Envejecer: hace pasar un rato para todas las páginas.'
+instructions:
+  - 'historia tiene un número de ocho cables por página. El de arriba es el de 128. usada[i] vale true si la página i se usó en este rato.'
+  - 'El código inicial cuenta usos, y no se olvida nunca.'
+  - 'Son tres pasos por página: correr un lugar hacia abajo, prender el de 128 si se usó, y dejar usada[i] en false, para empezar a mirar el rato que sigue.'
+tests:
+  - id: t1
+    label: 'Tres ratos'
+    expression: 'func() bool { h := []int{0, 0}; Envejecer(h, []bool{true, false}); Envejecer(h, []bool{false, true}); primero := fmt.Sprint(h) == "[64 128]"; Envejecer(h, []bool{true, false}); return primero && fmt.Sprint(h) == "[160 64]" }()'
+    why: 'La página 0 se usó en el primer rato y en el tercero: 128 más 32.'
+    failure: '¿Corrés los cables de todas, también de las que no se usaron?'
+  - id: t2
+    label: 'Lo reciente gana'
+    expression: 'func() bool { h := []int{0, 255}; u := []bool{true, false}; Envejecer(h, u); return h[0] == 128 && h[1] == 127 && !u[0] && !u[1] }()'
+    why: 'Una se usó ocho ratos seguidos, y en éste no. La otra, sólo en éste.'
+    failure: '¿Prendés el cable después de correr? ¿Dejás usada[i] en false para el próximo rato?'
+  - id: t3
+    label: 'Nadie usó nada'
+    expression: 'func() bool { h := []int{0, 0, 0}; Envejecer(h, []bool{false, false, false}); return fmt.Sprint(h) == "[0 0 0]" }()'
+    why: 'Nunca se usaron. Eso ya anda.'
+    failure: 'Sin usos, la historia sigue vacía.'
+hints:
+  - 'Correr un lugar hacia abajo es dividir por dos: lo de ayer vale la mitad.'
+  - 'historia[i] = historia[i] >> 1 va primero, siempre.'
+  - 'Después van if usada[i] { historia[i] = historia[i] | 128 } y usada[i] = false'
+review:
+  success: 'Para elegir a quién sacar, se busca el número más chico. Es casi tan bueno como anotar la hora exacta de cada uso, y cuesta ocho cables por página y una pasada de vez en cuando. La misma cuenta sirve para saber qué está de moda en una red social.'
+  pitfall: 'Ocho cables recuerdan ocho ratos. Una página que se usó hace nueve y otra que no se usó nunca tienen el mismo número: 0. Para recordar más, hacen falta más cables, o ratos más largos.'
+transfer: '¿Qué cambiarías para que lo viejo se olvide más despacio?'
+prediction:
+  question: 'Una página vale 128. Pasan dos ratos, y nadie la usa. ¿Cuánto vale?'
+  options:
+    - '128'
+    - '32'
+    - '0'
+  answer: 1
+  explanation: '128, 64, 32: cada rato, la mitad.'
+sources:
+  - title: 'Wikipedia · Maneras de elegir qué se va'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

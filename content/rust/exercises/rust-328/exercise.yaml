@@ -1,0 +1,43 @@
+title: 'Un mapa adentro de otro mapa'
+intro: 'En un juego hay una computadora sobre un escritorio, y podés jugar en ella. Para el muñeco, esa computadora es de verdad. Tiene pantalla, teclado y memoria. Vos sabés que su memoria es un pedacito de la tuya. ¿Y si tu computadora también estuviera sobre el escritorio de alguien?'
+why: 'Una máquina virtual es una computadora hecha con un programa. A la de adentro se le dice invitada, y a la de afuera, anfitriona. El kernel invitado arma sus mapas como siempre, y cree que sus marcos son reales. No lo son: para la anfitriona son números, que hay que buscar en otro mapa. Una dirección se traduce dos veces.'
+objective: 'Entregá la casa de verdad, en la memoria de la anfitriona.'
+instructions:
+  - 'invitado[pagina] es el marco que cree usar el kernel de adentro. anfitrion[marco] es el marco de verdad donde está. Cada página tiene 4096 casas.'
+  - 'Reemplazá la línea de todo!(…). El lugar adentro de la página no cambia nunca, ni con dos mapas.'
+  - 'La primera traducción da un marco del invitado. Con ese número se busca en el segundo mapa.'
+tests:
+  - id: t1
+    label: 'Dos traducciones'
+    expression: 'casa_de_verdad(&[2, 0], &[7, 5, 9], 10) == 36874 && casa_de_verdad(&[2, 0], &[7, 5, 9], 4106) == 28682'
+    why: 'La página 0 va al marco 2 del invitado, que de verdad es el 9: 9 por 4096, más 10.'
+    failure: '¿Buscás en el segundo mapa con lo que te dio el primero?'
+  - id: t2
+    label: 'La misma casa'
+    expression: 'casa_de_verdad(&[1, 1], &[3, 4], 5) == 16389 && casa_de_verdad(&[1, 1], &[3, 4], 4101) == 16389'
+    why: 'Dos páginas del invitado usan el mismo marco.'
+    failure: '¿El lugar adentro de la página es el resto de dividir por 4096?'
+  - id: t3
+    label: 'Todo derecho'
+    expression: 'casa_de_verdad(&[0], &[0], 4095) == 4095 && casa_de_verdad(&[0], &[0], 0) == 0'
+    why: 'Con los dos mapas en 0, la casa es la misma.'
+    failure: 'Sólo cambia el marco, y nunca el lugar.'
+hints:
+  - '¿Cuántas veces hay que buscar en un mapa? ¿Con qué número cada vez?'
+  - 'let pagina = direccion / 4096; y let lugar = direccion % 4096;'
+  - 'Van let marco = invitado[pagina]; y anfitrion[marco] * 4096 + lugar'
+review:
+  success: 'Casi todo internet funciona así. Cuando alguien «alquila un servidor», le dan una máquina virtual, y en la misma computadora hay otras veinte de gente que no conoce. Cada una cree que está sola.'
+  pitfall: 'El kernel invitado nunca ve el segundo mapa. Si le preguntás en qué marco está algo, te contesta con seguridad un número que es mentira.'
+transfer: 'Una máquina virtual puede tener otra adentro. ¿Cuántas traducciones harían falta ahí?'
+prediction:
+  question: 'El mapa del invitado dice marco 3. El del anfitrión, en el 3, dice 8. ¿En qué marco está de verdad?'
+  options:
+    - 'En el 3'
+    - 'En el 8'
+    - 'En el 11'
+  answer: 1
+  explanation: 'El 3 es lo que cree el invitado. El 8 es el real.'
+sources:
+  - title: 'Wikipedia · Una computadora de mentira'
+    url: https://en.wikipedia.org/wiki/Virtual_machine

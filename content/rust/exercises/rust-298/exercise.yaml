@@ -1,0 +1,43 @@
+title: 'País, zona, central y teléfono'
+intro: 'Un número de teléfono internacional no se busca en una lista de ocho mil millones. Las primeras cifras dicen el país; las que siguen, la zona; después, la central, y al final, el teléfono. Cada parte achica muchísimo lo que falta buscar. Con las direcciones de una PC de 64 bits se hace lo mismo.'
+why: 'Un mapa con un renglón por página pesaría 512 GB por programa. La solución es partirlo en tablas chicas, de 512 renglones cada una, en cuatro pisos. La tabla de arriba dice dónde está la del segundo piso; ésa, dónde está la del tercero, y así. En cada piso hace falta elegir un renglón entre 512, y para eso se usan 9 cables de la dirección.'
+objective: 'Entregá los cuatro números de renglón, desde el piso de arriba hasta el de abajo.'
+instructions:
+  - 'Los 12 cables de abajo son el lugar adentro de la página. Encima van, de a 9, los del último piso, los del tercero, los del segundo y los del primero.'
+  - 'Reemplazá la línea de todo!(…). Son cuatro datos adentro de un número, como en «La plantilla»: correr, y dejar pasar 9 cables.'
+  - 'Nueve cables prendidos son 511. ¿Cuántos lugares hay que correr para que queden abajo los del último piso? ¿Y los del que está arriba de ése?'
+tests:
+  - id: t1
+    label: 'Uno por piso'
+    expression: 'renglones(4096) == [0, 0, 0, 1] && renglones(2097152) == [0, 0, 1, 0] && renglones(1073741824) == [0, 1, 0, 0] && renglones(549755813888) == [1, 0, 0, 0]'
+    why: '4096 es la página 1. 2097152 son 512 páginas, y es el renglón 1 del tercer piso.'
+    failure: '¿Empezás a contar después de los 12 cables del lugar? ¿Y van en orden, de arriba hacia abajo?'
+  - id: t2
+    label: 'Una dirección cualquiera'
+    expression: 'renglones(140231694950691) == [255, 40, 482, 466] && renglones(4095) == [0, 0, 0, 0]'
+    why: 'Es una dirección típica de un programa en Linux. Y 4095 no sale de la página 0.'
+    failure: '¿Dejás pasar 9 cables en cada piso, y ninguno más?'
+  - id: t3
+    label: 'Todos prendidos'
+    expression: 'renglones(u64::MAX) == [511, 511, 511, 511]'
+    why: 'Es el número más grande de 64 cables. Los 16 de arriba no eligen ningún renglón.'
+    failure: 'El renglón más grande de una tabla es el 511.'
+hints:
+  - '¿Cuántos cables hay debajo de los del último piso? ¿Y debajo de los del tercero?'
+  - 'El último es direccion >> 12 & 511, y el que está arriba, direccion >> 21 & 511.'
+  - 'Va [direccion >> 39 & 511, direccion >> 30 & 511, direccion >> 21 & 511, direccion >> 12 & 511]'
+review:
+  success: 'Así está hecha la dirección de cualquier programa en una PC de 64 bits: cuatro números de 9 cables, y 12 para el lugar. Cada tabla ocupa 4096 casas: 512 renglones de 8. Justo una página. Nada es casualidad.'
+  pitfall: 'Son 48 cables, y la dirección tiene 64. Los 16 de arriba no eligen nada, y el procesador exige que sean iguales al más alto de los 48. Si no, falla: así nadie esconde datos ahí, y se pueden usar más adelante.'
+transfer: 'Con un quinto piso de 9 cables, ¿cuánta memoria más se podría señalar?'
+prediction:
+  question: 'Con 9 cables, ¿cuántos renglones distintos se pueden elegir?'
+  options:
+    - '9'
+    - '512'
+    - '4096'
+  answer: 1
+  explanation: '1 << 9.'
+sources:
+  - title: 'Entender la paginación de 64 bits, paso a paso'
+    url: https://zolutal.github.io/understanding-paging

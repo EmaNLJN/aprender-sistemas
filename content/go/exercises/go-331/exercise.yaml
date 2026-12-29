@@ -1,0 +1,43 @@
+title: 'Un globo adentro de la valija'
+intro: 'Le prestaste una valija a tu hermano, y necesitás un poco de lugar. No la podés abrir: es privada. Pero antes de dársela dejaste adentro un globo desinflado, con una manguerita para afuera. Soplás, y tu hermano, desde adentro, acomoda su ropa para hacerle sitio. Ese lugar ahora es tuyo.'
+why: 'Quien maneja las máquinas virtuales ve cuántos marcos tiene cada una, pero no sabe cuáles está usando de verdad. El que sabe es el kernel invitado. Entonces adentro de cada máquina corre un programita, el globo. Cuando se infla, le pide marcos a su kernel, como cualquier programa, y no los usa para nada. El de afuera ya sabe que ésos los puede dar a otra máquina.'
+objective: 'Escribí las dos funciones. Inflar consigue marcos para el globo, y entrega cuántos consiguió. Desinflar los devuelve, y entrega cuántos devolvió.'
+instructions:
+  - 'm.Libres son los marcos que la máquina no usa. m.Globo, los que tiene el globo. m.Reserva es cuántos libres hay que dejarle siempre, para que no se ahogue.'
+  - 'El código inicial no mueve ningún marco.'
+  - 'Los marcos no aparecen ni desaparecen: lo que se suma de un lado se resta del otro. Si piden más de lo que se puede, se mueve lo que se pueda.'
+tests:
+  - id: t1
+    label: 'Inflar'
+    expression: 'func() bool { m := &Maquina{Libres: 100, Reserva: 20}; return Inflar(m, 30) == 30 && m.Libres == 70 && m.Globo == 30 && Inflar(m, 90) == 50 && m.Libres == 20 && m.Globo == 80 }()'
+    why: 'La segunda vez piden 90, y hay que dejar 20.'
+    failure: '¿Cuántos se pueden sacar sin tocar la reserva?'
+  - id: t2
+    label: 'Desinflar'
+    expression: 'func() bool { m := &Maquina{Libres: 5, Globo: 40, Reserva: 10}; devueltos := Desinflar(m, 15); return devueltos == 15 && m.Libres == 20 && m.Globo == 25 && Desinflar(m, 100) == 25 && m.Globo == 0 && m.Libres == 45 }()'
+    why: 'No se puede devolver más de lo que tiene el globo.'
+    failure: '¿Vuelven a estar libres los que salen del globo?'
+  - id: t3
+    label: 'No hay de dónde'
+    expression: 'func() bool { m := &Maquina{Libres: 5, Reserva: 10}; return Inflar(m, 3) == 0 && Desinflar(m, 3) == 0 && m.Libres == 5 && m.Globo == 0 }()'
+    why: 'La máquina ya tiene menos que su reserva, y el globo está vacío. Eso ya anda.'
+    failure: 'Si no hay de dónde sacar, no se mueve nada. Ojo con las cantidades negativas.'
+hints:
+  - '¿Cuánto es lo máximo que se puede mover en cada caso?'
+  - 'En Inflar, puede := m.Libres - m.Reserva. Si da menos de 0, es 0. Si es más de lo que piden, alcanza con lo que piden.'
+  - 'Van if puede < 0 { puede = 0 }, if puede > piden { puede = piden }, m.Libres = m.Libres - puede, m.Globo = m.Globo + puede y return puede. Desinflar es igual, empezando con puede := m.Globo, y moviendo para el otro lado'
+review:
+  success: 'Lo contaron en 2002 los que hacían VMware, y hoy lo usan casi todos. Gracias al globo, un servidor puede tener máquinas que suman más memoria que la que hay, y mover lo que sobra de una a otra, minuto a minuto.'
+  pitfall: 'El globo le pide marcos a un kernel que cree que todo está bien. Si se infla de más, el invitado empieza a mandar páginas al disco para hacerle lugar, y la máquina se arrastra. Desde adentro parece un programa que consume muchísimo, y no hace nada.'
+transfer: '¿Qué pasa si una máquina decide no colaborar, y saca el globo? ¿Qué le queda al de afuera?'
+prediction:
+  question: 'Una máquina tiene 50 marcos libres, y hay que dejarle 40. Le piden 30. ¿Cuántos puede dar?'
+  options:
+    - '30'
+    - '10'
+    - '20'
+  answer: 1
+  explanation: '50 menos 40.'
+sources:
+  - title: 'Wikipedia · Quien maneja las máquinas'
+    url: https://en.wikipedia.org/wiki/Hypervisor

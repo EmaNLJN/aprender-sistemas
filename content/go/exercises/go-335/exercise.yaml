@@ -1,0 +1,43 @@
+title: 'El trabajo que no se guardó'
+kind: reparar
+intro: 'Abrís un documento, lo leés un rato, y después le cambiás una palabra. A la noche, el programa guarda los que cambiaron. Al día siguiente, tu palabra no está. Probás de nuevo, y esta vez escribís apenas lo abrís: se guarda. ¿Qué diferencia hay entre los dos días?'
+why: 'Cuando un programa escribe en una página, la MMU prende el cable de 64 en su renglón, y así el kernel sabe que tiene que guardarla. Para no ir al mapa cada vez, la MMU también tiene sus recuerdos. Las dos cosas, por separado, andan perfecto.'
+objective: 'Repará Usar para que el mapa cuente siempre la verdad sobre qué páginas se escribieron.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'El marco está en renglon>>8, y el cable de 64 dice si la escribieron. m.Caminatas cuenta cuántas veces se fue al mapa: ir de más es lento, y también está mal.'
+  - 'Seguí a mano la primera prueba. ¿Qué dicen el mapa y el recuerdo después de leer? ¿Y después de escribir? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Leer, y después escribir'
+    expression: 'func() bool { m := Encender(); Usar(m, 1, false); Usar(m, 1, true); return m.Mapa[1] == 0x547 && m.Mapa[0] == 0x207 && PorGuardar(m) == 1 }()'
+    why: '0x47 es 64 más 7: los permisos, y el cable de la escritura.'
+    failure: '¿Qué queda en el mapa si la página ya se había leído antes?'
+  - id: t2
+    label: 'Un rato de trabajo'
+    expression: 'func() bool { m := Encender(); for i := 0; i < 3; i++ { Usar(m, i, false) }; for i := 0; i < 10; i++ { Usar(m, 0, true); Usar(m, 2, true) }; marco := Usar(m, 2, false); return PorGuardar(m) == 2 && m.Caminatas == 5 && marco == 9 }()'
+    why: 'Se leen tres, y se escribe en dos, diez veces en cada una.'
+    failure: '¿Cuántas veces hace falta ir al mapa por cada página, como mucho?'
+  - id: t3
+    label: 'Escribir de entrada'
+    expression: 'func() bool { m := Encender(); Usar(m, 0, true); Usar(m, 0, false); Usar(m, 1, false); Usar(m, 1, false); marca := m.Mapa[0]; pendientes := PorGuardar(m); m.Mapa[0] = 0x207; Usar(m, 0, true); return marca == 0x247 && pendientes == 1 && m.Caminatas == 2 }()'
+    why: 'La primera vez que se usa la página, ya es para escribir. Al final alguien cambia el mapa sin avisar, y la MMU se sigue fiando de su recuerdo. Eso ya anda.'
+    failure: '¿En cuál de los usos se va al mapa sin que haga falta?'
+hints:
+  - 'Hay un caso en el que el recuerdo existe, y no alcanza. ¿Cuál?'
+  - 'El recuerdo guarda el renglón entero, con el cable de 64. Si está apagado, y quieren escribir, el mapa todavía no se enteró.'
+  - 'La línea queda if !anotado || (escribe && renglon&64 == 0) {'
+review:
+  success: 'Los procesadores hacen exactamente esto: si recuerdan la página sin la marca, y alguien escribe, vuelven a caminar el mapa sólo para dejarla. Pasa una vez por página, y después no molesta más.'
+  pitfall: 'Dos piezas que andan bien pueden andar mal juntas. Las pruebas de cada una pasaban. Hacía falta una prueba que usara las dos, en un orden que a nadie se le había ocurrido.'
+transfer: 'Cuando el kernel guarda la página y apaga el cable de 64 en el mapa, ¿qué tiene que hacer con el recuerdo?'
+prediction:
+  question: 'La MMU recuerda una página. ¿Va a mirar el mapa la próxima vez que un programa la lea?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Para eso se acuerda: para no ir.'
+sources:
+  - title: 'Wikipedia · Lo que recuerda la MMU'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

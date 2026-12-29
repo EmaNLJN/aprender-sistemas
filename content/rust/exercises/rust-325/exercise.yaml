@@ -1,0 +1,43 @@
+title: 'Terrenos linderos'
+kind: reparar
+intro: 'En un barrio hay terrenos baldíos, uno al lado del otro, anotados por separado. Alguien quiere hacer una cancha, y le dicen que no hay ninguno tan grande. Si anotaran los linderos como uno solo, la cancha entraría. El municipio lo empezó a hacer. Y ahora, cada tanto, desaparece un pedazo de barrio.'
+why: 'Cuando un programa suelta un pedazo de memoria, queda un hueco. Si el de al lado también está libre, son en realidad un solo hueco más grande, y hay que anotarlo así. Si no, con el tiempo la memoria queda hecha migas: mucho lugar libre, en pedacitos que no le sirven a nadie.'
+objective: 'Repará la función: entrega los mismos huecos, uniendo los que se tocan.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'huecos viene ordenado por casa. Un hueco se toca con el siguiente si termina justo donde empieza el otro: casa + largo es la primera casa después del hueco. La línea que empieza con #[derive permite copiar huecos y compararlos: dejala como está.'
+  - 'La suma de los largos tiene que ser la misma antes y después: juntar no crea ni pierde lugar. Seguí a mano la primera prueba, y anotá juntos después de cada vuelta. Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Tres linderos'
+    expression: 'juntar(&[Hueco { casa: 0, largo: 10 }, Hueco { casa: 10, largo: 5 }, Hueco { casa: 15, largo: 2 }]) == [Hueco { casa: 0, largo: 17 }]'
+    why: 'Miden 10, 5 y 2, y cada uno empieza donde termina el anterior.'
+    failure: '¿Cuánto tiene que medir el hueco, si sumás los largos de los tres?'
+  - id: t2
+    label: 'Dos grupos'
+    expression: 'juntar(&[Hueco { casa: 0, largo: 4 }, Hueco { casa: 4, largo: 4 }, Hueco { casa: 20, largo: 1 }, Hueco { casa: 21, largo: 2 }, Hueco { casa: 23, largo: 3 }, Hueco { casa: 26, largo: 4 }]) == [Hueco { casa: 0, largo: 8 }, Hueco { casa: 20, largo: 10 }]'
+    why: 'Entre la casa 8 y la 20 hay algo ocupado. Después de la 20 vienen cuatro seguidos.'
+    failure: '¿Se conserva la suma de los largos de cada grupo?'
+  - id: t3
+    label: 'De a dos'
+    expression: 'juntar(&[Hueco { casa: 3, largo: 2 }, Hueco { casa: 5, largo: 6 }, Hueco { casa: 12, largo: 1 }]) == [Hueco { casa: 3, largo: 8 }, Hueco { casa: 12, largo: 1 }] && juntar(&[]) == []'
+    why: 'Se tocan los dos primeros. El tercero, por una casa, no. Eso ya anda.'
+    failure: 'Un solo par de linderos da un hueco con la suma de los dos.'
+hints:
+  - 'Con dos linderos anda, y con tres no. ¿Qué cambia en la tercera vuelta?'
+  - 'juntos[ultimo] es el hueco que se viene armando. ¿Cuánto mide, después de haber juntado los dos primeros?'
+  - 'La línea queda juntos[ultimo].largo = juntos[ultimo].largo + huecos[i].largo;'
+review:
+  success: 'Los programas largos, como un servidor que está prendido meses, viven o mueren por esto. Si los huecos no se juntan bien, un día piden un pedazo grande, y no hay, aunque la mitad de la memoria esté libre.'
+  pitfall: 'El lugar que se pierde al juntar mal no lo reclama nadie. No falla nada, no aparece ningún mensaje: la memoria libre es cada vez menos, y nadie la está usando.'
+transfer: '¿Cómo harías para juntar un hueco con sus vecinos apenas se suelta, sin recorrer toda la lista?'
+prediction:
+  question: 'Un hueco empieza en la casa 100, y mide 20. Otro empieza en la 121. ¿Se tocan?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'El primero ocupa hasta la 119. En el medio queda la 120.'
+sources:
+  - title: 'Wikipedia · Lugar libre que no sirve'
+    url: https://en.wikipedia.org/wiki/Fragmentation_(computing)

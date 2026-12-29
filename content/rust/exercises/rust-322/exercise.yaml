@@ -1,0 +1,43 @@
+title: 'Ocho a comer en una mesa para cuatro'
+intro: 'En una mesa chica quieren comer ocho personas. No entran los platos: para que uno corte la carne hay que levantar el plato de otro. A los cinco minutos, todos están pasando platos, y no come nadie. ¿Qué harías? No hace falta más mesa. Que coman cuatro, y después los otros cuatro.'
+why: 'Cada programa necesita tener a mano unas cuantas páginas: las que está usando en este rato. Si entran, vuela. Si falta una sola, vive yendo al disco. Cuando a todos les faltan, el disco trabaja sin parar, y no avanza nadie: la computadora se ahoga. La salida es que algunos esperen, y que los demás tengan todo lo que necesitan.'
+objective: 'Escribí las dos funciones. cuantas_necesita cuenta las páginas distintas entre los últimos usos de un programa. cuantos_corren cuenta cuántos programas pueden correr a la vez.'
+instructions:
+  - 'usos son las páginas que usó, en orden, y rato, cuántos usos hay que mirar, contando desde el final. comienzo ya está hecha: entrega el lugar donde empieza ese último rato.'
+  - '&usos[lugar..] es la parte de usos que va desde ese lugar hasta el final, y se recorre como cualquier lista.'
+  - 'En cuantos_corren, pasá por los programas en orden. Si lo que necesita uno entra en los marcos que quedan, corre, y los ocupa. Si no entra, espera, y se sigue con el próximo, que quizás necesite menos. Cada programa usa sus propias páginas, aunque los números se repitan.'
+tests:
+  - id: t1
+    label: 'El último rato'
+    expression: 'cuantas_necesita(&[1, 2, 1, 3, 3, 3], 3) == 1 && cuantas_necesita(&[1, 2, 1, 3, 3, 3], 4) == 2 && cuantas_necesita(&[1, 2, 1, 3, 3, 3], 50) == 3 && cuantas_necesita(&[], 5) == 0'
+    why: 'Los últimos tres usos son de la misma página. Con cuatro, entra también la 1.'
+    failure: '¿Mirás sólo el último rato? ¿Contás cada página una sola vez?'
+  - id: t2
+    label: 'El que no entra, espera'
+    expression: 'cuantos_corren(&[vec![1, 2, 1, 2], vec![5, 6, 7, 8], vec![9, 9, 9, 9]], 4, 4) == 2 && cuantos_corren(&[vec![5, 6, 7, 8], vec![1, 2, 1, 2], vec![9, 9, 9, 9]], 4, 4) == 1 && cuantos_corren(&[vec![1, 2], vec![1, 2]], 4, 3) == 1'
+    why: 'Necesitan 2, 4 y 1. Con cuatro marcos, el del medio espera. Si el que necesita 4 llega primero, no entra nadie más. En el último ejemplo, los números se repiten, y las páginas son distintas.'
+    failure: '¿Seguís con los demás cuando uno no entra? ¿Restás los marcos que ya se ocuparon?'
+  - id: t3
+    label: 'Todo depende del rato'
+    expression: 'cuantos_corren(&[vec![1, 2, 3, 4, 4, 4], vec![1, 2, 3, 3, 3, 3]], 3, 2) == 2 && cuantos_corren(&[vec![1, 2, 3, 4, 4, 4], vec![1, 2, 3, 3, 3, 3]], 6, 2) == 0'
+    why: 'Son los mismos programas. En el último rato necesitan poco, y en todo el recorrido, mucho.'
+    failure: '¿Le pasás el rato a cuantas_necesita?'
+hints:
+  - 'Contar distintas ya lo hiciste en «Reservaste un estadio». Acá sólo cambia dónde se empieza a mirar.'
+  - 'for pagina in &usos[comienzo(usos, rato)..] { … } y adentro, la lista con contains y push.'
+  - 'En cuantos_corren van let mut quedan = marcos; y, por programa, let necesita = cuantas_necesita(programa, rato); if necesita <= quedan { quedan = quedan - necesita; cuantos = cuantos + 1; }'
+review:
+  success: 'En inglés, ahogarse así se dice thrashing. Si alguna vez una computadora se te quedó dura con el disco sonando sin parar, era esto. La idea de medir lo que un programa necesita en un rato es de 1968, y sigue en los kernels de hoy.'
+  pitfall: 'La reacción natural empeora todo. El kernel ve el procesador casi quieto, porque todos esperan al disco, y piensa que hay lugar para otro programa más. Lo abre, y se ahogan más.'
+transfer: '¿Qué rato elegirías? ¿Qué pasa si es muy corto? ¿Y si es larguísimo?'
+prediction:
+  question: 'Un programa usó las páginas 4, 4, 9 y 4. ¿Cuántas necesita tener a mano?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Cuatro'
+  answer: 1
+  explanation: 'La 4 y la 9: se cuentan distintas.'
+sources:
+  - title: 'Wikipedia · Lo que un programa necesita cerca'
+    url: https://en.wikipedia.org/wiki/Working_set

@@ -1,0 +1,42 @@
+title: 'El teléfono lleno de fotos'
+intro: '«No queda espacio». Hay que borrar algo, y rápido. Las fotos que ya están en la nube se borran sin pensar. Las otras, antes hay que subirlas, y tarda. Y las que estuviste mirando hoy, mejor dejarlas. Con dos preguntas por foto alcanza para decidir.'
+why: 'El kernel tiene las mismas dos preguntas, y la MMU se las contesta en el renglón de cada página. El cable de 32 está prendido si alguien la usó hace poco. El de 64, si la cambiaron, y entonces hay que guardarla en el disco antes de sacarla. Cada tanto, el kernel apaga todos los de 32, para volver a mirar quién usa qué. Los de 64 no los apaga sin guardar antes: perdería los cambios.'
+objective: 'Entregá el marco que conviene vaciar.'
+instructions:
+  - 'renglones tiene el renglón de la página de cada marco. Siempre hay al menos uno.'
+  - 'Que se haya usado hace poco pesa más que tener que guardarla. Así que el orden, de la que más conviene sacar a la que menos, es: sin usar y sin cambios; sin usar y con cambios; usada y sin cambios; usada y con cambios.'
+  - 'Una manera cómoda: darle puntos a cada página, y elegir la de menos. Si empatan, la primera. Los otros cables del renglón no importan.'
+tests:
+  - id: t1
+    label: 'De a pares'
+    expression: 'la_mas_barata(&[96, 32, 64, 0]) == 3 && la_mas_barata(&[96, 32, 64]) == 2 && la_mas_barata(&[96, 32]) == 1'
+    why: 'El 96 tiene los dos cables. En el segundo ejemplo hay que elegir entre una usada y una con cambios.'
+    failure: '¿Cuánto pesa cada pregunta? ¿Cuál es más importante?'
+  - id: t2
+    label: 'Con permisos'
+    expression: 'la_mas_barata(&[0x9067, 0x3047, 0x5027]) == 1 && la_mas_barata(&[0x1027, 0x8005, 0x2001]) == 1'
+    why: 'Los renglones de verdad traen un marco y permisos. El 0x47 tiene el cable de 64.'
+    failure: '¿Mirás sólo los cables de 32 y de 64?'
+  - id: t3
+    label: 'Todas iguales'
+    expression: 'la_mas_barata(&[32, 32, 32]) == 0 && la_mas_barata(&[7]) == 0 && la_mas_barata(&[96, 64, 64]) == 1'
+    why: 'Con los mismos puntos, va la primera.'
+    failure: '¿Cambiás de candidata sólo si la nueva tiene menos puntos?'
+hints:
+  - '¿Cuántos puntos por haber sido usada, y cuántos por tener cambios, para que quede ese orden?'
+  - '2 por usada y 1 por cambiada dan 0, 1, 2 y 3. let mut puntos = 0; if renglon & 32 != 0 { puntos = puntos + 2; }'
+  - 'Conviene llevar let mut elegido = 0; y let mut menos = 4; antes del for. Adentro, después de contar los puntos: if puntos < menos { menos = puntos; elegido = marco; }'
+review:
+  success: 'Es una de las maneras más viejas y baratas de elegir, y todavía se usa: no hay que anotar horas, sólo apagar unos cables de vez en cuando. Los kernels de hoy también prefieren sacar primero las páginas sin cambios.'
+  pitfall: '¿Cada cuánto conviene apagar los cables de 32? Si es muy seguido, todas parecen abandonadas. Si es muy de vez en cuando, todas parecen usadas. En los dos casos, los cables dejan de decir algo.'
+transfer: 'Una página se cambió, y hace mucho que no se usa. ¿Convendría guardarla en el disco antes de que haga falta el lugar?'
+prediction:
+  question: 'Una foto que miraste hoy ya está en la nube. Otra, que no mirás hace un año, no. Si haberla mirado hace poco pesa más que todo lo demás, ¿cuál se va?'
+  options:
+    - 'La de hoy'
+    - 'La de hace un año'
+  answer: 1
+  explanation: 'Hay que subirla antes, y conviene igual.'
+sources:
+  - title: 'Wikipedia · A qué página sacar'
+    url: https://en.wikipedia.org/wiki/Page_replacement_algorithm
