@@ -3,6 +3,7 @@ import {
   LAMP,
   PAINT,
   type Paint,
+  type Point,
   type Scene,
   type Stage,
 } from '../../../../shared/ui/miniature';
@@ -288,49 +289,60 @@ export const blockchain: Scene = (stage) => {
   stage.person([2.9, 5.7, 0], 0.9, BLUE);
 };
 
+function house(stage: Stage, x: number, paint: Paint, inside: string, number?: number): void {
+  const [end, middle] = [x + 1.8, x + 0.9];
+  const [front, eaves, ridge] = [1.7, 1.75, 2.55];
+  const slope = (edge: number, fill: string) =>
+    stage.face(
+      [
+        [edge, 0, eaves],
+        [edge, front, eaves],
+        [middle, front, ridge],
+        [middle, 0, ridge],
+      ],
+      fill,
+    );
+  stage.box([x, 0, 0], [1.8, front, eaves], paint);
+  slope(x, PAINT.brick.top);
+  slope(end, PAINT.brick.right);
+  stage.face(
+    [
+      [x, front, eaves],
+      [end, front, eaves],
+      [middle, front, ridge],
+    ],
+    paint.left,
+  );
+  stage.door('left', [x + 0.95, front, 0], [0.7, 1.25], paint.top, inside);
+  if (number !== undefined) stage.sign('left', [x + 0.5, front, 0.65], String(number), 0.8);
+}
+
+const paving = (stage: Stage, [x, y]: Point, [width, depth]: Point) =>
+  stage.box([x, y, 0], [width, depth, 0.08], PAINT.sun);
+
 // Memory is a street of numbered houses. The paper in house 1 sends you to house 3.
 export const street: Scene = (stage) => {
-  const house = (index: number, paint: Paint, inside: string) => {
-    const x = index * 2.3;
-    const [end, middle] = [x + 1.8, x + 0.9];
-    const [back, front, eaves, ridge] = [0, 1.7, 1.75, 2.55];
-    stage.box([x, back, 0], [1.8, front - back, eaves], paint);
-    stage.face(
-      [
-        [x, back, eaves],
-        [x, front, eaves],
-        [middle, front, ridge],
-        [middle, back, ridge],
-      ],
-      PAINT.brick.top,
-    );
-    stage.face(
-      [
-        [end, back, eaves],
-        [end, front, eaves],
-        [middle, front, ridge],
-        [middle, back, ridge],
-      ],
-      PAINT.brick.right,
-    );
-    stage.face(
-      [
-        [x, front, eaves],
-        [end, front, eaves],
-        [middle, front, ridge],
-      ],
-      paint.left,
-    );
-    stage.door('left', [x + 0.95, front, 0], [0.7, 1.25], paint.top, inside);
-    stage.sign('left', [x + 0.5, front, 0.65], String(index), 0.8);
-  };
-  const paving = (x: number, y: number, width: number, depth: number) =>
-    stage.box([x, y, 0], [width, depth, 0.08], PAINT.sun);
   stage.island([-0.7, -0.6], [10.1, 5], PAINT.cream, 2.4);
-  [PAINT.mint, PAINT.lilac, PAINT.sky].forEach((paint, index) => house(index, paint, DARKNESS));
-  house(3, PAINT.rose, LAMP);
-  paving(3.4, 1.8, 0.4, 1);
-  paving(3.4, 2.8, 5, 0.4);
-  paving(8, 1.8, 0.4, 1);
+  [PAINT.mint, PAINT.lilac, PAINT.sky].forEach((paint, index) =>
+    house(stage, index * 2.3, paint, DARKNESS, index),
+  );
+  house(stage, 6.9, PAINT.rose, LAMP, 3);
+  paving(stage, [3.4, 1.8], [0.4, 1]);
+  paving(stage, [3.4, 2.8], [5, 0.4]);
+  paving(stage, [8, 1.8], [0.4, 1]);
   stage.person([5.6, 3, 0.08], 0.85, BLUE);
+};
+
+// Two people hold the address of the same house: what one changes there, the other sees.
+export const sharedHouse: Scene = (stage) => {
+  stage.island([-1.2, -0.6], [8.6, 6.2], PAINT.cream, 2.4);
+  house(stage, 2.2, PAINT.mint, LAMP);
+  paving(stage, [3.3, 1.8], [0.4, 1.1]);
+  paving(stage, [0.2, 2.9], [6.6, 0.4]);
+  paving(stage, [0.2, 3.3], [0.4, 1]);
+  paving(stage, [6.4, 3.3], [0.4, 1]);
+  stage.box([-0.3, 4.3, 0], [1.4, 1, 0.3], PAINT.lilac);
+  stage.person([0.4, 4.8, 0.3], 1, BLUE);
+  stage.box([5.9, 4.3, 0], [1.4, 1, 0.3], PAINT.rose);
+  stage.person([6.6, 4.8, 0.3], 1, GREEN);
 };

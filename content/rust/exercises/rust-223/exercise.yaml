@@ -1,0 +1,43 @@
+title: 'Las dos bibliotecas'
+intro: 'Una persona se muda con otra, y juntan sus libros. Los que ya estaban en el estante ni se mueven: sólo cambia de quién son. En Rust, una lista funciona igual. Tiene un solo dueño, y cuando se la da a otro, deja de ser suya.'
+why: 'Un Vec es una ficha chica: guarda la dirección donde están sus números, y cuántos son. Al escribir let otra = lista; cambia de manos esa ficha, y los números no se copian. Por eso es rápido. Y por eso Rust ya no deja usar lista: los números tienen un solo dueño, que ahora es otra. A eso se le dice mover.'
+objective: 'mios y tuyos son dos listas de libros, cada libro con su número. Entregá una sola lista, con los míos primero y los tuyos después.'
+instructions:
+  - 'La firma dice Vec<i32>, sin &. Quien llama no presta sus listas: las da. Ahora son de la función.'
+  - 'Reemplazá la línea de todo!(…): creá estante con let mut, y dale la lista mios. No hace falta copiar ningún número.'
+  - 'Después, con un for, agregá al final de estante cada número de tuyos. La última línea ya entrega la lista.'
+tests:
+  - id: t1
+    label: 'Dos bibliotecas'
+    expression: 'juntar_libros(vec![1, 2], vec![3, 4]) == [1, 2, 3, 4]'
+    why: 'Primero los míos, después los tuyos.'
+    failure: '¿Agregaste los de tuyos al final de los míos, en orden?'
+  - id: t2
+    label: 'Alguien sin libros'
+    expression: 'juntar_libros(vec![], vec![5]) == [5] && juntar_libros(vec![6], vec![]) == [6]'
+    why: 'Una de las dos listas puede estar vacía.'
+    failure: 'Con una lista vacía, el for no tiene que dar ninguna vuelta.'
+  - id: t3
+    label: 'Sin copiar los míos'
+    expression: '{ let mios = vec![8, 9]; let antes = mios.as_ptr(); let juntos = juntar_libros(mios, vec![]); juntos == [8, 9] && juntos.as_ptr() == antes }'
+    why: 'as_ptr entrega la dirección del primer número. Es la misma antes y después: nadie movió los libros, sólo cambió el dueño.'
+    failure: 'Si las otras dos pasan, los números quedaron en otras casas: se copiaron. ¿Y si estante empieza siendo la lista mios?'
+hints:
+  - '¿Qué lista ya tiene la mitad del trabajo hecho?'
+  - 'let mut estante = mios; mueve la lista. No copia los números.'
+  - 'Va let mut estante = mios; y después for i in 0..tuyos.len() { estante.push(tuyos[i]); }'
+review:
+  success: 'La lista mios no se copió: cambió de dueño. Si a push le falta espacio, los números pueden mudarse, como en «La caja que crece». Cuando una lista se queda sin dueño, Rust devuelve sus casas para que las use otro. Como el dueño es siempre uno, nunca se devuelven dos veces ni se usan después.'
+  pitfall: 'Con un número no pasa: let b = a; lo copia, y a se puede seguir usando. Un número entra entero en la variable. De un Vec entra sólo la ficha, y si Rust la copiara, los mismos números tendrían dos dueños.'
+transfer: '¿Qué pasa si después de juntar_libros(mios, tuyos) tratás de usar mios? Probalo, y leé el error entero: dice en qué línea dejó de ser tuya.'
+prediction:
+  question: 'lista es un Vec con un millón de números. ¿Cuántos se copian al escribir let otra = lista;?'
+  options:
+    - 'Ninguno'
+    - 'Uno'
+    - 'Un millón'
+  answer: 0
+  explanation: 'Sólo cambia de manos la ficha con la dirección. Los números se quedan donde estaban.'
+sources:
+  - title: 'The Rust Book · Qué es la propiedad'
+    url: https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html

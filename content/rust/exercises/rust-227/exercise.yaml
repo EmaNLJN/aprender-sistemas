@@ -1,0 +1,43 @@
+title: 'El recorrido del cartero'
+intro: 'Un cartero no reparte en el orden de la calle: en cada casa le dicen a cuál tiene que ir después. En la última le dicen que ya está. ¿Cuántas cartas lleva en total? Hay que seguir el recorrido para saberlo.'
+why: 'Acá se junta todo. Cada Casa es una ficha con sus cartas y con siguiente, que dice a qué lugar de la lista ir. Es un Option, porque después de la última no hay ninguna. while let Some(i) = actual se lee así: mientras el sobre traiga algo, llamá i a lo que trae y hacé esto. Cuando es None, se termina.'
+objective: 'calle son todas las casas, y primera, por dónde empieza el recorrido. Entregá cuántas cartas lleva para las casas del recorrido.'
+instructions:
+  - 'total y actual ya están creados. actual es el sobre con el lugar de la casa que toca ahora.'
+  - 'Reemplazá la línea de todo!(…) por un while let que siga mientras actual traiga un lugar.'
+  - 'Adentro son dos pasos: sumar las cartas de esa casa, y que actual pase a ser la siguiente. Si actual no cambia, el while no termina nunca.'
+tests:
+  - id: t1
+    label: 'Dos casas'
+    expression: 'recorrer(&[Casa { cartas: 5, siguiente: None }, Casa { cartas: 2, siguiente: Some(0) }], Some(1)) == 7'
+    why: 'Empieza en la 1, sigue en la 0 y termina.'
+    failure: '¿Sumaste la casa donde empieza y también la que sigue?'
+  - id: t2
+    label: 'Hay casas que no tocan'
+    expression: 'recorrer(&[Casa { cartas: 1, siguiente: Some(3) }, Casa { cartas: 100, siguiente: None }, Casa { cartas: 4, siguiente: None }, Casa { cartas: 2, siguiente: Some(2) }], Some(0)) == 7'
+    why: 'El recorrido es 0, 3, 2. La casa 1 no está, y sus 100 cartas no cuentan.'
+    failure: 'No hay que sumar toda la calle, sino ir de casa en casa por siguiente.'
+  - id: t3
+    label: 'Sin recorrido, y una sola'
+    expression: 'recorrer(&[Casa { cartas: 9, siguiente: None }], None) == 0 && recorrer(&[Casa { cartas: 9, siguiente: None }], Some(0)) == 9'
+    why: 'Si primera es None, hoy no se reparte. Si la única casa no tiene siguiente, igual se suma.'
+    failure: 'Una casa sin siguiente es la última, y sus cartas cuentan. ¿Sumás antes de pasar a la que sigue?'
+hints:
+  - '¿Cuándo se termina el recorrido?'
+  - 'Con el lugar en la mano, la ficha es calle[i], y sus datos, calle[i].cartas y calle[i].siguiente.'
+  - 'Va while let Some(i) = actual { total = total + calle[i].cartas; actual = calle[i].siguiente; }'
+review:
+  success: 'Recorriste una lista enlazada: cada dato dice cuál es el que sigue. Acá los enlaces son lugares de una lista, una forma muy usada en los juegos y en el propio compilador de Rust. En el tema que viene, cada ficha va a ser la dueña de la siguiente.'
+  pitfall: 'Si una casa manda a otra por la que ya pasaste, el recorrido no termina nunca. Rust no lo puede ver: para él, es un número como cualquier otro.'
+transfer: '¿Cómo te darías cuenta de que el recorrido da vueltas, sin quedarte atrapado?'
+prediction:
+  question: 'Una casa tiene siguiente: None. ¿Qué quiere decir?'
+  options:
+    - 'Que la casa está vacía'
+    - 'Que es la última'
+    - 'Que hay un error'
+  answer: 1
+  explanation: 'Después de ella no hay ninguna más. Sus cartas se reparten igual.'
+sources:
+  - title: 'The Rust Book · while let'
+    url: https://doc.rust-lang.org/book/ch19-01-all-the-places-for-patterns.html

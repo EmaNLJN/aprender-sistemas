@@ -1,0 +1,43 @@
+title: 'Un tren, vagón por vagón'
+intro: 'Un tren no guarda en ningún lado la lista de sus vagones. Cada uno está enganchado al que le sigue, y el último no tiene a nadie atrás. ¿Cuántos pasajeros viajan? Hay que caminar el tren entero para saberlo.'
+why: 'Acá se junta todo. Cada Vagon es una ficha con sus pasajeros y con Siguiente, que es la dirección de otra ficha igual. En el último es nil, porque atrás no hay ninguno. Con v en la mano, v.Siguiente es a dónde ir después.'
+objective: 'Recibís primero, la dirección del vagón de adelante. Entregá cuántos pasajeros viajan en todo el tren. Si no hay tren, porque primero es nil, entregá 0.'
+instructions:
+  - 'v es la dirección del vagón donde estás parado. Al empezar, es el primero.'
+  - 'El código inicial cuenta un solo vagón. Cambialo para que siga mientras haya vagón: mientras v no sea nil.'
+  - 'Adentro son dos pasos: sumar los pasajeros, y que v pase a ser el siguiente. Si v no cambia, el for no termina nunca.'
+tests:
+  - id: t1
+    label: 'Tres vagones'
+    expression: 'func() bool { c := Vagon{Pasajeros: 4}; b := Vagon{Pasajeros: 10, Siguiente: &c}; a := Vagon{Pasajeros: 2, Siguiente: &b}; return Pasajeros(&a) == 16 }()'
+    why: 'La prueba arma el tren de atrás para adelante. Si no se dice nada de Siguiente, queda en nil.'
+    failure: '¿Sumaste el primero y también todos los que siguen?'
+  - id: t2
+    label: 'Uno solo, o ninguno'
+    expression: 'func() bool { a := Vagon{Pasajeros: 7}; return Pasajeros(&a) == 7 && Pasajeros(nil) == 0 }()'
+    why: 'Un vagón sin siguiente también es un tren. Y sin vagones no viaja nadie.'
+    failure: 'El último no tiene siguiente, y sus pasajeros cuentan. ¿Preguntás por v, o por v.Siguiente?'
+  - id: t3
+    label: 'Desde la mitad, y otra vez'
+    expression: 'func() bool { c := Vagon{Pasajeros: 4}; b := Vagon{Pasajeros: 10, Siguiente: &c}; a := Vagon{Pasajeros: 0, Siguiente: &b}; return Pasajeros(&b) == 14 && Pasajeros(&a) == 14 && Pasajeros(&a) == 14 }()'
+    why: 'Contar no cambia el tren: se puede empezar por cualquiera, y contar dos veces.'
+    failure: 'Un vagón vacío no es el final del tren. ¿Tu condición mira si hay vagón, y no si hay pasajeros?'
+hints:
+  - '¿Cuándo se termina el tren?'
+  - 'El if pregunta una vez. Hace falta preguntar en cada vagón.'
+  - 'Va for v != nil {, y adentro total = total + v.Pasajeros y v = v.Siguiente, con cada parte en su línea.'
+review:
+  success: 'Recorriste una lista enlazada: cada ficha dice dónde está la que sigue, y nadie tiene la lista completa. En el tema que viene la vas a construir vos: enganchar vagones, sacarlos y dar vuelta el tren entero.'
+  pitfall: 'Si el último vagón estuviera enganchado con el primero, el recorrido no terminaría nunca. Go no lo puede ver: para él, es una dirección como cualquier otra.'
+transfer: '¿Cómo te darías cuenta de que un tren da vueltas en círculo, sin quedarte atrapado?'
+prediction:
+  question: 'Un vagón tiene Siguiente en nil. ¿Qué quiere decir?'
+  options:
+    - 'Que está vacío'
+    - 'Que es el último'
+    - 'Que hay un error'
+  answer: 1
+  explanation: 'Atrás no hay ninguno más. Sus pasajeros viajan igual.'
+sources:
+  - title: 'A Tour of Go · Punteros a structs'
+    url: https://go.dev/tour/moretypes/4
