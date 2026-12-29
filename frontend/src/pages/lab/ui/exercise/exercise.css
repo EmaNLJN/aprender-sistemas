@@ -73,6 +73,179 @@
   fill: #1d6f62;
 }
 
+.exercise-glow {
+  fill: var(--miniature-lamp);
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.exercise-glow-on {
+  opacity: 0.75;
+}
+.exercise-touch {
+  fill: transparent;
+  cursor: pointer;
+}
+.exercise-bench {
+  margin: 0 clamp(16px, 2.6vw, 36px) 28px;
+  padding: 18px 20px 16px 24px;
+  border-radius: 34px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-toast);
+}
+.exercise-bench [role='status'] {
+  font-weight: var(--font-weight-700);
+}
+.exercise-bench-code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+.exercise-bench-actions,
+.exercise-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.exercise-bench-actions {
+  margin-top: 12px;
+}
+.exercise-bench-note {
+  margin-top: 10px;
+  color: var(--color-muted);
+}
+.exercise-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.exercise-choice > span {
+  margin-right: 4px;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-weight: var(--font-weight-700);
+}
+.exercise-choice button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+  font-weight: var(--font-weight-700);
+}
+.exercise-choice button[aria-pressed='true'] {
+  background: var(--paint-sun-top);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.exercise-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-sage);
+  font-weight: var(--font-weight-700);
+}
+.exercise-switch i {
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  background: var(--paint-mist-right);
+  transition: background 0.2s;
+}
+.exercise-switch i::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  transition: transform 0.2s;
+}
+.exercise-switch[aria-checked='true'] i {
+  background: var(--paint-sun-right);
+}
+.exercise-switch[aria-checked='true'] i::after {
+  transform: translateX(20px);
+}
+.exercise-notebook {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 6px;
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.exercise-notebook li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border-radius: var(--radius-field);
+  background: var(--color-sage);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  text-align: center;
+}
+.exercise-notebook li > span {
+  color: var(--color-muted);
+}
+.exercise-notebook:empty {
+  min-height: 38px;
+}
+.exercise-notebook + .exercise-notebook {
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exercise-switch i::after {
+    transition: none;
+  }
+}
+.exercise-notebook-inline li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  font-family: var(--font-sans);
+  text-align: left;
+}
+@media (max-width: 480px) {
+  .exercise-notebook {
+    grid-template-columns: repeat(var(--narrow), minmax(0, 1fr));
+  }
+}
+.exercise-notebook li.current {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+.exercise-notebook li[data-tone='lit'] {
+  background: var(--paint-sun-top);
+}
+.exercise-notebook li[data-tone='off'] {
+  background: var(--paint-rose-top);
+}
+.exercise-notebook-pair {
+  display: flex;
+  gap: 6px;
+}
+.exercise-notebook-pair i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+}
+.exercise-notebook-pair i[data-on='true'] {
+  background: var(--paint-sun-right);
+}
+
 .exercise-steps {
   min-width: 0;
   padding: 20px clamp(20px, 3.6vw, 52px) 48px;
@@ -89,6 +262,7 @@
     top: 0;
     height: 100vh;
     height: 100dvh;
+    overflow-y: auto;
     /* The top bar scrolls away: until then, the last strip of the scene is below the fold. */
     padding-bottom: var(--spacing-topbar);
   }
