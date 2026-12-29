@@ -1,0 +1,42 @@
+title: 'El último se queda con el original'
+intro: 'Tres hermanos tienen un solo libro de recetas, y se lo prestan. Uno quiere anotar en los márgenes, así que se hace una copia, y anota ahí. El segundo hace lo mismo. Queda uno, el tercero, que también quiere anotar. ¿Se tiene que hacer una copia? ¿Para quién dejaría el original?'
+why: 'Cuando un programa se duplica, el kernel no copia su memoria: los dos usan los mismos marcos, y a los dos se les saca el permiso de escribir. El primero que escribe, falla. El kernel sabe que esa página se podía escribir, así que no lo cierra: copia esa página sola. Cada marco lleva la cuenta de cuántos lo usan. Con esa cuenta se puede ahorrar la última copia.'
+objective: 'Un programa quiere escribir un dato en una casa de su página. Escribilo, copiando sólo si hace falta.'
+instructions:
+  - 'Para no complicar, cada programa tiene una sola página, de dos casas: la 0 y la 1. k.mapas[programa] es su renglón: el marco en renglon >> 4, y los permisos en los cables de abajo. El 2 es el de escribir. Lo que hay en un marco es k.memoria[marco].'
+  - 'Si el renglón deja escribir, se escribe y listo. Si no, hay que mirar k.cuentas[marco]: cuántos programas lo usan.'
+  - 'Si lo usan varios: sacá un marco de k.libres con pop, copiá ahí la página entera, y corregí las dos cuentas. Si es el único, no se copia nada. En los dos casos, el renglón queda apuntando al marco que corresponde, con los tres permisos: marco << 4 | 7. En las pruebas siempre hay un marco libre.'
+tests:
+  - id: t1
+    label: 'El primero copia'
+    expression: '{ let mut k = tres_iguales(); escribir(&mut k, 0, 1, 5); k.memoria == [[0, 0], [70, 80], [70, 5], [0, 0], [0, 0]] && k.mapas == [0x27, 0x15, 0x15] && k.cuentas == [0, 2, 1, 0, 0] && k.libres == [4, 3] }'
+    why: 'Se lleva el marco 2, con el 70 que ya había. Los otros dos siguen viendo el 70 y el 80.'
+    failure: '¿Copiás la página entera antes de escribir? ¿Bajás la cuenta del marco viejo, y arrancás la del nuevo?'
+  - id: t2
+    label: 'El último, no'
+    expression: '{ let mut k = tres_iguales(); escribir(&mut k, 0, 1, 5); escribir(&mut k, 1, 0, 6); escribir(&mut k, 2, 0, 7); k.memoria == [[0, 0], [7, 80], [70, 5], [6, 80], [0, 0]] && k.mapas == [0x27, 0x37, 0x17] && k.cuentas == [0, 1, 1, 1, 0] && k.libres == [4] }'
+    why: 'Los tres escriben. Se copia dos veces, y el tercero se queda con el marco 1.'
+    failure: '¿Qué hacés cuando la cuenta del marco es 1?'
+  - id: t3
+    label: 'La segunda vez'
+    expression: '{ let mut k = tres_iguales(); escribir(&mut k, 1, 0, 8); escribir(&mut k, 1, 1, 9); k.memoria == [[0, 0], [70, 80], [8, 9], [0, 0], [0, 0]] && k.cuentas == [0, 2, 1, 0, 0] && k.libres == [4, 3] }'
+    why: 'El programa ya tiene su copia, y vuelve a escribir.'
+    failure: 'Si el renglón ya deja escribir, no hay nada que copiar.'
+hints:
+  - 'Son tres situaciones, y al final las tres escriben un dato en un marco. ¿En cuál?'
+  - 'let mut marco = k.mapas[programa] >> 4; y todo lo demás va adentro de if k.mapas[programa] & 2 == 0 { … }. Al final, k.memoria[marco][casa] = dato;'
+  - 'Adentro: if k.cuentas[marco] > 1 { if let Some(nuevo) = k.libres.pop() { k.memoria[nuevo] = k.memoria[marco]; k.cuentas[marco] = k.cuentas[marco] - 1; k.cuentas[nuevo] = 1; marco = nuevo; } } y, después de ese if, k.mapas[programa] = marco << 4 | 7;'
+review:
+  success: 'Es la copia que pasa cada vez que abrís una terminal y escribís un comando. Hace unos años, un error famosísimo en esta parte de Linux, Dirty COW, dejaba que cualquiera escribiera en archivos que sólo podía leer. Estuvo ahí nueve años.'
+  pitfall: 'La cuenta y el renglón cambian juntos, o no cambian. Si dos programas fallan a la vez en dos núcleos, los dos pueden ver que la cuenta es 2, y copiar los dos: nadie se queda con el original, y ese marco se pierde.'
+transfer: '¿Qué tendría que pasar con la cuenta cuando un programa se cierra sin haber escrito nunca?'
+prediction:
+  question: 'Dos programas comparten un marco. Uno se cierra, y el otro quiere escribir. ¿Hay que copiar?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Es el único que queda: el marco es suyo.'
+sources:
+  - title: 'Wikipedia · Copiar al escribir'
+    url: https://en.wikipedia.org/wiki/Copy-on-write

@@ -1,0 +1,43 @@
+title: 'El ascensor que a veces frena antes'
+intro: 'En un edificio, el ascensor te deja en un piso, y ahí buscás tu puerta. Salvo en el piso doce: es un solo departamento enorme. Se abre la puerta del ascensor, y ya estás adentro. No hay pasillo, ni nada más que buscar.'
+why: 'Sigue la MMU por partes: ahora, traducir. El mapa vive en la memoria, y tiene dos pisos. Casi siempre hay que leer los dos. Pero un renglón de arriba puede tener prendido el cable de 8, y eso dice «no hay otra tabla: esto es todo una página grande». Mide lo mismo que las cuatro páginas a las que llevaría esa tabla: 64 casilleros.'
+objective: 'Traducí la dirección, y entregá el casillero de verdad, o -1 si la página no está.'
+instructions:
+  - 'Cada marco tiene 16 casilleros, y el marco f empieza en f<<4. raiz es el marco de la tabla de arriba. El renglón de arriba sale de direccion>>6, y el de abajo, de direccion>>4&3. Las direcciones van de 0 a 255.'
+  - 'Un renglón lleva el marco en renglon>>4. Abajo, el cable de 1 dice si está, y el de 8, si es una página grande. En «La aduana» usamos el de 8 para otra cosa.'
+  - 'Si es común, el lugar adentro de la página son los cuatro cables de abajo: direccion&15. Si es grande, el renglón dice en qué marco empieza, y el lugar son seis cables: direccion&63.'
+tests:
+  - id: t1
+    label: 'Dos pisos'
+    expression: 'Traducir(Edificio(), 1, 5) == 85 && Traducir(Edificio(), 1, 35) == 99 && Traducir(Edificio(), 1, 50) == -1 && Traducir(Edificio(), 1, 70) == -1 && Traducir(Edificio(), 2, 69) == 85'
+    why: 'La 5 pasa por la tabla del marco 3, y termina en el marco 5. La 50 falta abajo, y la 70, arriba, aunque sus renglones tengan otros cables. El último ejemplo usa el mapa de otro programa, que empieza en el marco 2.'
+    failure: '¿Empezás en el marco raiz? ¿Leés la segunda tabla donde dice la primera? ¿Mirás el cable de 1 en los dos pisos?'
+  - id: t2
+    label: 'La página grande'
+    expression: 'Traducir(Edificio(), 1, 128) == 128 && Traducir(Edificio(), 1, 130) == 130 && Traducir(Edificio(), 1, 191) == 191 && Traducir(Edificio(), 1, 192+40) == 128+40 && Traducir(Edificio(), 2, 5) == 69'
+    why: 'El renglón 2 de arriba lleva al marco 8, y el 3, al mismo. El lugar llega hasta 63. En el mapa del marco 2, la grande es la primera.'
+    failure: '¿Frenás en el primer piso cuando está el cable de 8? ¿Cuántos cables tiene el lugar?'
+  - id: t3
+    label: 'No hay nada'
+    expression: 'Traducir(make([]int, 64), 1, 5) == -1 && Traducir(make([]int, 64), 1, 255) == -1'
+    why: 'Un mapa lleno de ceros. Eso ya anda.'
+    failure: 'Sin el cable de 1, la página no está.'
+hints:
+  - '¿En qué casillero está el renglón de arriba, si la tabla empieza en raiz<<4?'
+  - 'arriba := casilleros[raiz<<4|direccion>>6]. Después vienen dos preguntas: ¿está?, y ¿es grande?'
+  - 'Van if arriba&1 == 0 { return -1 }, if arriba&8 != 0 { return arriba>>4<<4 | direccion&63 }, abajo := casilleros[arriba>>4<<4|direccion>>4&3], if abajo&1 == 0 { return -1 } y return abajo>>4<<4 | direccion&15'
+review:
+  success: 'En una PC, el mismo truco da páginas de 2 MB y de 1 GB. El kernel usa las grandes para él mismo, y tu programa también las puede recibir sin pedirlas, si su memoria es grande y pareja. Cada piso que se saltea es una lectura menos, en cada traducción.'
+  pitfall: 'Una página grande tiene que empezar en un marco que sea múltiplo de su tamaño: acá, de a cuatro marcos. Si empieza en cualquier lado, los cables del marco y los del lugar se pisan, y dos direcciones distintas caen en el mismo casillero.'
+transfer: '¿Qué tendría que hacer el kernel para sacar del medio una sola de las cuatro páginas que tapa una grande?'
+prediction:
+  question: 'El lugar adentro de una página común son 4 cables. En una que mide el cuádruple, ¿cuántos?'
+  options:
+    - '4'
+    - '6'
+    - '16'
+  answer: 1
+  explanation: 'Cada cable duplica: dos más es cuatro veces más grande.'
+sources:
+  - title: 'Wikipedia · El mapa de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

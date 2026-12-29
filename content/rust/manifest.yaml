@@ -858,3 +858,15 @@ essentials:
       - rust-330
       - rust-331
       - rust-332
+  - topicId: rust-essentials-diy-complete-mmu
+    topic: DIY · La MMU completa
+    minutes: 8
+    sources:
+      - title: Wikipedia · La MMU
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - rust-333
+      - rust-334
+      - rust-335
+      - rust-336
+      - rust-337

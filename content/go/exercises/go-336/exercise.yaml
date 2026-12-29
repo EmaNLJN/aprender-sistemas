@@ -1,0 +1,42 @@
+title: 'La mudanza bien hecha'
+intro: 'Te vas de un departamento alquilado. Hay que dar de baja la dirección, avisarle al cartero que ya no vivís ahí, llevarte lo que es tuyo, y recién al final entregar la llave. Si entregás la llave primero, el que llega se encuentra tus cosas, y recibe tus cartas.'
+why: 'Falta poco para la MMU completa. Ya sabés a quién sacar de la memoria. Ahora hay que sacarla bien, porque una página está anotada en varios lados: en el mapa, y en los recuerdos de la MMU. Y si cambió, su última versión está sólo en el marco. Si uno solo queda mal, el próximo dueño del marco va a sufrir las consecuencias.'
+objective: 'Sacá una página de la memoria, y dejá libre su marco.'
+instructions:
+  - 'Cada renglón de m.Mapa lleva el marco en renglon>>8, el cable de 1 si está, y el de 64 si cambió desde la última copia. Cada marco tiene un solo dato, en m.Memoria[marco].'
+  - 'El lugar de la página en el disco es m.Disco[pagina]. Si no cambió, esa copia ya sirve, y no hay que viajar. Si cambió, se guarda, y se cuenta en m.Viajes.'
+  - 'El renglón queda en 0, y la MMU se tiene que olvidar: delete(m.Recuerdos, pagina) borra una anotación de un map, y no pasa nada si no estaba. El marco va al final de m.Libres. Si la página no está en la memoria, no hay nada que hacer.'
+tests:
+  - id: t1
+    label: 'Una que cambió'
+    expression: 'func() bool { m := Encender(); Sacar(m, 0); _, recuerda := m.Recuerdos[0]; return m.Mapa[0] == 0 && !recuerda && m.Disco[0] == 50 && m.Viajes == 1 && fmt.Sprint(m.Libres) == "[1]" }()'
+    why: 'En el disco había un 5 viejo, y en la memoria, un 50.'
+    failure: '¿Pasaste por los cuatro lugares: el mapa, los recuerdos, el disco y los libres?'
+  - id: t2
+    label: 'Una que no cambió'
+    expression: 'func() bool { m := Encender(); Sacar(m, 1); Sacar(m, 2); _, recuerda := m.Recuerdos[1]; _, otra := m.Recuerdos[0]; return m.Viajes == 1 && !recuerda && otra && fmt.Sprint(m.Mapa) == "[327 0 0 576]" && fmt.Sprint(m.Disco) == "[5 60 70 80]" && fmt.Sprint(m.Libres) == "[2 3]" }()'
+    why: 'La 1 sale sin viajar al disco. La 2 tiene la marca, así que se guarda, y la MMU no se acordaba de ella. 327 es 0x147, y 576, 0x240.'
+    failure: '¿Viajás sólo si hace falta? ¿Olvidás sólo la que sale?'
+  - id: t3
+    label: 'La que ya no estaba'
+    expression: 'func() bool { m := Encender(); Sacar(m, 3); return m.Viajes == 0 && len(m.Libres) == 0 && len(m.Recuerdos) == 2 && m.Disco[3] == 80 }()'
+    why: 'La página 3 está en el disco desde antes. Eso ya anda.'
+    failure: 'Sin el cable de 1, no hay ningún marco que devolver.'
+hints:
+  - 'Guardá el renglón en una variable antes de tocar nada: después vas a necesitar el marco y el cable de 64.'
+  - 'renglon := m.Mapa[pagina] y if renglon&1 == 0 { return } van primero.'
+  - 'Después van m.Mapa[pagina] = 0, delete(m.Recuerdos, pagina), marco := renglon >> 8, if renglon&64 != 0 { m.Disco[pagina] = m.Memoria[marco]; m.Viajes++ } en líneas separadas, y m.Libres = append(m.Libres, marco)'
+review:
+  success: 'El orden importa, aunque acá las pruebas no lo puedan ver. Primero se borra del mapa y de los recuerdos, para que nadie pueda escribir más. Después se guarda. Y al final se entrega el marco. Al revés, un cambio de último momento se pierde.'
+  pitfall: 'Cuando algo está anotado en cuatro lugares, tarde o temprano alguien agrega un quinto, y se olvida de avisar acá. Los kernels tienen una sola función para esto, y todo el mundo pasa por ella.'
+transfer: '¿Qué cambia si la página la comparten dos programas? ¿En cuántos mapas está anotada?'
+prediction:
+  question: 'Una página no cambió desde que se trajo del disco. ¿Hay que guardarla antes de sacarla?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'La copia del disco es igual.'
+sources:
+  - title: 'Wikipedia · Páginas en el disco'
+    url: https://en.wikipedia.org/wiki/Memory_paging

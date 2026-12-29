@@ -1,0 +1,42 @@
+title: 'La obra que se levanta sola'
+intro: 'En una obra no se construyen todos los pisos por las dudas. Llega un inquilino para el tercero, y si el tercero no está, se levanta. Llega otro para el mismo piso, y ya está hecho. ¿De dónde salen los ladrillos? Del mismo terreno donde está la obra.'
+why: 'Es el primer paso para armar una MMU entera. El mapa tiene dos pisos, y sus tablas viven en la misma memoria que describen: cada tabla ocupa un marco. Al principio hay una sola, la de arriba, vacía. Cuando se anota una página, puede faltar la tabla de abajo. Entonces se pide un marco, y se la crea en el momento.'
+objective: 'Anotá un renglón en el mapa, y creá la tabla que haga falta. Entregá false si no quedaba lugar para crearla.'
+instructions:
+  - 'Cada marco tiene 16 casilleros: el marco f empieza en f<<4. Cada tabla tiene cuatro renglones, al comienzo de su marco. La de arriba está en m.Raiz.'
+  - 'Para la página, el renglón de arriba es pagina>>2, y el de abajo, pagina&3. Un renglón de arriba en 0 quiere decir que esa tabla no existe todavía.'
+  - 'PedirMarco ya está hecha. El renglón que lleva a una tabla nueva es tabla<<4 | 7: dónde está, y con los tres permisos. Si no hay marco, no anotes nada.'
+tests:
+  - id: t1
+    label: 'Levantar un piso'
+    expression: 'func() bool { m := Encender([]int{4, 6}); ok := Anotar(m, 6, 0x27); return ok && m.Casilleros[17] == 0x47 && m.Casilleros[66] == 0x27 && m.Casilleros[64] == 0 && len(m.Libres) == 1 }() && func() bool { m := Encender([]int{5}); m.Raiz = 3; return Anotar(m, 6, 0x27) && m.Casilleros[49] == 0x57 && m.Casilleros[82] == 0x27 }()'
+    why: 'La página 6 es el renglón 1 de arriba, y el 2 de abajo. La tabla nueva va al marco 4, que empieza en el 64. En el segundo ejemplo, el mapa empieza en el marco 3.'
+    failure: '¿Anotás en la tabla de arriba dónde quedó la nueva? ¿Usás los cables correctos en cada piso?'
+  - id: t2
+    label: 'El piso ya estaba'
+    expression: 'func() bool { m := Encender([]int{4, 6}); Anotar(m, 0, 0x27); Anotar(m, 3, 0x35); Anotar(m, 12, 0x57); Anotar(m, 0, 0); return m.Casilleros[16] == 0x47 && m.Casilleros[64] == 0 && m.Casilleros[67] == 0x35 && m.Casilleros[19] == 0x67 && m.Casilleros[96] == 0x57 && len(m.Libres) == 0 }()'
+    why: 'Las páginas 0 y 3 comparten la tabla. La 12 necesita otra. Después se borra la 0.'
+    failure: '¿Creás la tabla sólo si no estaba?'
+  - id: t3
+    label: 'Sin ladrillos'
+    expression: 'func() bool { m := Encender([]int{}); return !Anotar(m, 5, 0x27) && m.Casilleros[17] == 0 && m.Casilleros[0] == 0 }()'
+    why: 'No queda ningún marco para la tabla. Eso ya anda.'
+    failure: 'Si no se pudo crear, el mapa tiene que quedar como estaba.'
+hints:
+  - '¿En qué casillero está el renglón de arriba? ¿Y, cuando ya sabés cuál es la tabla, el de abajo?'
+  - 'arriba := m.Raiz<<4 | pagina>>2 es el casillero. if m.Casilleros[arriba] == 0 { … } crea la tabla.'
+  - 'Adentro: nueva := PedirMarco(m), if nueva == 0 { return false } y m.Casilleros[arriba] = nueva<<4 | 7. Después, siempre: tabla := m.Casilleros[arriba] >> 4, m.Casilleros[tabla<<4|pagina&3] = renglon y return true'
+review:
+  success: 'Un kernel de verdad lo hace con cuatro pisos, así que anotar una página puede crear hasta tres tablas. El mapa crece sólo donde hace falta, y por eso no pesa los 512 GB que pesaría entero.'
+  pitfall: 'PedirMarco limpia el marco antes de darlo. Si no lo hiciera, cada resto del dueño anterior sería un renglón que lleva a cualquier lado, y la MMU le creería.'
+transfer: '¿Cuándo se podría devolver el marco de una tabla? ¿Quién se daría cuenta?'
+prediction:
+  question: 'Hay una tabla de arriba, y ninguna de abajo. Se anotan las páginas 4, 5 y 6. Con cuatro renglones por tabla, ¿cuántas tablas nuevas se crean?'
+  options:
+    - 'Una'
+    - 'Tres'
+  answer: 0
+  explanation: 'La 4, la 5 y la 6 caen en el mismo renglón de arriba.'
+sources:
+  - title: 'Wikipedia · El mapa de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

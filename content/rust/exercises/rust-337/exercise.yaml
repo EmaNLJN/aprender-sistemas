@@ -1,0 +1,43 @@
+title: 'La MMU, entera'
+intro: 'Empezaste con una compuerta que decía sí o no. Después vinieron los números, una máquina que obedecía, el kernel, los cables, los mapas de cuatro pisos. Sobre la mesa están todas las piezas. Falta una sola función, la que las llama en el orden justo. Va a correr por cada letra que lea un programa.'
+why: 'Un programa pide una dirección, y pasa esto. La MMU busca la página entre sus recuerdos. Si no está, camina el mapa. Si en el mapa tampoco está, falla, y el kernel decide si la consigue. Si la consiguió, se mira el mapa otra vez, y ahora sí. Se anota el recuerdo. Y siempre, venga de donde venga el renglón, se revisan los permisos.'
+objective: 'Escribí ubicar: entrega la casa de verdad, o None si hay que cerrar el programa.'
+instructions:
+  - 'Las páginas son de 16 casas: la página es direccion >> 4, y el lugar, direccion & 15. Un renglón lleva el marco en renglon >> 4, y abajo los permisos: 1 si está, 2 si se escribe, 4 si es para programas.'
+  - 'recordado, recordar y atender_falla ya están hechas: leé qué entrega cada una. Las direcciones de las pruebas siempre caen adentro del mapa.'
+  - 'Cada vez que la MMU no se acuerda y tiene que ir al mapa, sumá 1 a c.caminatas. Una sola, aunque en el medio haya una falla. Si se acuerda, el mapa ni se toca.'
+tests:
+  - id: t1
+    label: 'Un programa entero'
+    expression: '{ let mut c = encender(); let bien = escribir(&mut c, 5, 10) && escribir(&mut c, 37, 20) && escribir(&mut c, 6, 30); bien && leer(&mut c, 5) == Some(10) && leer(&mut c, 37) == Some(20) && leer(&mut c, 6) == Some(30) && leer(&mut c, 17) == Some(0) && c.mapa == [0x17, 0x25, 0x37, 0, 0x03] && c.memoria[21] == 10 }'
+    why: 'Tres páginas, tres marcos, y cada dato vuelve. La casa 5 del programa está de verdad en la 21.'
+    failure: '¿Volvés a mirar el mapa después de atender la falla? ¿Sumás el lugar adentro de la página?'
+  - id: t2
+    label: 'Lo que no se puede'
+    expression: '{ let mut c = encender(); let primera = escribir(&mut c, 17, 9); let lee = leer(&mut c, 17); let segunda = escribir(&mut c, 17, 9); !primera && lee == Some(0) && !segunda && leer(&mut c, 50) == None && !escribir(&mut c, 50, 1) && leer(&mut c, 64) == None && leer(&mut c, 17) == Some(0) && c.libres.len() == 3 && c.caminatas == 4 }'
+    why: 'La página 1 se lee, y no se escribe, ni la primera vez ni cuando la MMU ya se acuerda. La 50 es de una página que nadie prometió, y la 64, de una del kernel.'
+    failure: '¿Revisás los dos permisos, el de 2 y el de 4, también cuando el renglón sale de un recuerdo? ¿Qué hacés si el kernel dice que no?'
+  - id: t3
+    label: 'Los recuerdos'
+    expression: '{ let mut c = encender(); leer(&mut c, 0); leer(&mut c, 1); leer(&mut c, 15); let una = c.caminatas; leer(&mut c, 32); leer(&mut c, 3); let dos = c.caminatas; leer(&mut c, 16); leer(&mut c, 33); let tres = c.caminatas; leer(&mut c, 0); una == 1 && dos == 2 && tres == 3 && c.caminatas == 4 }'
+    why: 'Entran dos recuerdos, por turno. La página 1 le saca el lugar a la 0, y la 2 sigue ahí.'
+    failure: '¿Anotás el recuerdo sólo cuando no estaba? ¿Contás sólo cuando hubo que ir al mapa?'
+hints:
+  - 'Son tres preguntas, en orden: ¿me acuerdo?, ¿está en el mapa?, ¿se puede? ¿Cuál se hace siempre?'
+  - 'let pagina = direccion >> 4; let mut renglon = recordado(c, pagina); y todo el camino largo va adentro de if renglon == 0 { … }.'
+  - 'Adentro: c.caminatas = c.caminatas + 1; if c.mapa[pagina] & 1 == 0 && !atender_falla(c, pagina) { return None; } renglon = c.mapa[pagina]; recordar(c, pagina, renglon);. Afuera: if renglon & 4 == 0 || escribe && renglon & 2 == 0 { return None; } y Some((renglon >> 4) * 16 + (direccion & 15))'
+review:
+  success: 'Terminaste. No es un dibujo de una MMU: es una, con números chicos. Si cambiás 16 por 4096, y el mapa por cuatro pisos, es la de tu computadora. Cada vez que un programa lea una letra, vas a saber qué pasó en el medio.'
+  pitfall: 'La MMU de verdad hace todo esto sin ninguna orden. El kernel aparece sólo cuando falla, y de miles de millones de accesos por segundo, falla un puñado. Todo el truco está en que el camino largo casi no se use.'
+transfer: 'Elegí una pieza de los once temas que acá no esté, y agregala: el cable que avisa si la escribieron, sacar páginas al disco, o dos programas. ¿Dónde entra?'
+prediction:
+  question: 'La MMU se acuerda de una página, y el programa quiere escribir en ella. ¿Qué falta?'
+  options:
+    - 'Caminar el mapa'
+    - 'Revisar el permiso'
+    - 'Pedirle un marco al kernel'
+  answer: 1
+  explanation: 'El recuerdo dice dónde está. Que se pueda escribir es otra pregunta.'
+sources:
+  - title: 'Wikipedia · La MMU'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

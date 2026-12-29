@@ -1,5 +1,5 @@
-import { LAMP, PAINT, type Scene } from '../../../../shared/ui/miniature';
-import { BLUE, GREEN, PURPLE, RED, YELLOW } from './looks';
+import { DARKNESS, LAMP, PAINT, type Scene } from '../../../../shared/ui/miniature';
+import { BLUE, FLAG_GOLD, GREEN, PURPLE, RED, YELLOW } from './looks';
 
 // The whole map is a wall of books; the note on the fridge has the page everybody asks for.
 export const fridgeNotes: Scene = (stage) => {
@@ -134,4 +134,27 @@ export const nestedScreens: Scene = (stage) => {
     stage.box([1.35 + key * 0.53, 3.5, 0.2], [0.4, 0.34, 0.12], key === 4 ? PAINT.sun : PAINT.mist);
   });
   stage.person([5.6, 3.3, 0], 1, BLUE);
+};
+
+// Everything the path built, in one place: the notes, the floors, the customs and the kernel on top.
+export const wholeMachine: Scene = (stage) => {
+  stage.island([-1.2, -1], [9, 7.4], PAINT.mint, 2.6);
+  stage.box([1.6, 0, 0], [3.8, 3, 3], PAINT.paper);
+  stage.box([1.4, -0.2, 3], [4.2, 3.4, 0.24], PAINT.brick);
+  stage.box([2.3, 0.5, 3.24], [2.4, 2, 1.7], PAINT.lilac);
+  stage.box([2.1, 0.3, 4.94], [2.8, 2.4, 0.22], PAINT.brick);
+  stage.flag([3.5, 1.45, 5.16], 1.6, FLAG_GOLD);
+  stage.door('left', [3.1, 2.5, 3.24], [0.8, 1.1], PAINT.lilac.top, LAMP);
+  stage.box([-0.4, 0.8, 0], [1.6, 1.8, 2.2], PAINT.sun);
+  stage.box([-0.55, 0.65, 2.2], [1.9, 2.1, 0.2], PAINT.cream);
+  stage.box([5.8, 0.8, 0], [1.6, 1.8, 2.2], PAINT.sky);
+  stage.box([5.65, 0.65, 2.2], [1.9, 2.1, 0.2], PAINT.cream);
+  stage.door('left', [0, 2.6, 0], [0.75, 1.3], PAINT.sun.top, LAMP);
+  stage.door('left', [6.2, 2.6, 0], [0.75, 1.3], PAINT.sky.top, LAMP);
+  [2, 3.1, 4.2].forEach((x, door) => {
+    stage.door('left', [x, 3, 0], [0.8, 1.6], PAINT.paper.top, door === 1 ? LAMP : DARKNESS);
+  });
+  stage.person([1.4, 4.4, 0], 0.9, RED);
+  stage.person([3.5, 4.7, 0], 0.9, BLUE);
+  stage.person([5.6, 4.4, 0], 0.9, GREEN);
 };

@@ -1,0 +1,42 @@
+title: 'Todos los mundos, una sola memoria'
+intro: 'Hace mucho, una compuerta decía sí o no. Después vinieron los números, una máquina, el kernel, los cables, los mapas, los recuerdos. Hoy se juntan. Dos programas van a usar la misma dirección al mismo tiempo, y cada uno va a encontrar lo suyo. Y habrá una página donde, si quieren, se pueden hablar.'
+why: 'Un programa pide una dirección, y pasa esto. La MMU busca la página entre sus recuerdos. Si no está, va al mapa del programa actual. Si ahí tampoco está, falla, y el kernel decide si la consigue. Si la consiguió, se mira el mapa otra vez. Se anota el recuerdo. Y siempre, venga de donde venga, se revisa el permiso. Al pasar a otro programa cambia el mapa, y los recuerdos del anterior no sirven más.'
+objective: 'Escribí las dos funciones. Cambiar pasa a otro programa. Ubicar entrega el casillero de verdad, o -1 si hay que cerrar el programa.'
+instructions:
+  - 'Las páginas son de 16 casilleros: la página es direccion>>4, y el lugar, direccion&15. Un renglón lleva el marco en renglon>>4, y abajo los permisos: 1 si está, y 2 si se escribe. Todas las páginas de esta historia son para programas.'
+  - 'El mapa del programa actual es c.Mapas[c.Actual]. AtenderFalla ya está hecha: entrega true si consiguió la página. Las direcciones de las pruebas siempre caen adentro del mapa.'
+  - 'Cada vez que la MMU no se acuerda y tiene que ir al mapa, sumá 1 a c.Caminatas: una sola, aunque en el medio haya una falla. Al cambiar de programa, los recuerdos empiezan de cero: map[int]int{}. Si se cambia al mismo que ya estaba, no hace falta olvidar nada.'
+tests:
+  - id: t1
+    label: 'Cada uno en su mundo'
+    expression: 'func() bool { c := Encender(); Escribir(c, 5, 10); Cambiar(c, 1); Escribir(c, 5, 20); Cambiar(c, 0); uno := Leer(c, 5); Cambiar(c, 1); otro := Leer(c, 5); return uno == 10 && otro == 20 && c.Memoria[37] == 10 && c.Memoria[53] == 20 && len(c.Libres) == 1 }()'
+    why: 'Los dos usan el casillero 5. De verdad, uno está en el 37, y el otro, en el 53.'
+    failure: '¿Mirás el mapa del programa actual? ¿Se olvidan los recuerdos al cambiar?'
+  - id: t2
+    label: 'La página compartida'
+    expression: 'func() bool { c := Encender(); Escribir(c, 40, 7); Cambiar(c, 1); lee := Leer(c, 40); escribe := Escribir(c, 40, 8); otraVez := Escribir(c, 17, 1); Cambiar(c, 0); return lee == 7 && !escribe && !otraVez && Leer(c, 40) == 7 && Leer(c, 20) == -1 && Leer(c, 20) == -1 && c.Caminatas == 6 }()'
+    why: 'Uno escribe, y el otro lee. El segundo no puede escribir ahí, ni en su página 1. Y la página 1 del primero no existe, aunque la pida dos veces.'
+    failure: '¿Revisás el permiso también cuando la MMU se acuerda? ¿Qué entregás si el kernel dice que no?'
+  - id: t3
+    label: 'Los recuerdos'
+    expression: 'func() bool { c := Encender(); for i := 0; i < 10; i++ { Leer(c, i) }; Cambiar(c, 0); Leer(c, 3); una := c.Caminatas; Leer(c, 33); Leer(c, 1); dos := c.Caminatas; Cambiar(c, 1); Leer(c, 1); return una == 1 && dos == 2 && c.Caminatas == 3 && c.Actual == 1 }()'
+    why: 'Once lecturas en la misma página, y una sola caminata. Después, otra página, y otro programa.'
+    failure: '¿Anotás el recuerdo? ¿Contás sólo cuando la MMU no se acordaba? ¿Cambiar al mismo programa borra algo?'
+hints:
+  - 'Son tres preguntas, en orden: ¿me acuerdo?, ¿está en el mapa?, ¿se puede? ¿Cuál se hace siempre?'
+  - 'En Cambiar, todo va adentro de if programa != c.Actual { … }. En Ubicar, renglon, anotado := c.Recuerdos[pagina], y el camino largo va adentro de if !anotado { … }.'
+  - 'El camino largo: c.Caminatas++, después if c.Mapas[c.Actual][pagina]&1 == 0 && !AtenderFalla(c, pagina) { return -1 }, renglon = c.Mapas[c.Actual][pagina] y c.Recuerdos[pagina] = renglon. Afuera: if escribe && renglon&2 == 0 { return -1 } y return renglon>>4<<4 | direccion&15'
+review:
+  success: 'Terminaste. Esto no es un dibujo de una MMU: es una, con números chicos. Cambiando 16 por 4096, y cada mapa por uno de cuatro pisos, es la de tu computadora. Ahora mismo está haciendo esto miles de millones de veces por segundo, para mostrarte esta frase.'
+  pitfall: 'Olvidar todo en cada cambio de programa es simple, y caro: el que llega empieza sin ningún recuerdo. Los procesadores de hoy le ponen a cada recuerdo una etiqueta con el programa. Ya sabés cómo se hace.'
+transfer: 'Elegí una pieza de los once temas que acá no esté, y agregala: el cable que avisa si la escribieron, sacar páginas al disco, o las etiquetas. ¿Dónde entra?'
+prediction:
+  question: 'Dos programas tienen una página en el mismo marco. Uno escribe ahí. ¿Lo ve el otro?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 0
+  explanation: 'Los dos mapas llevan al mismo lugar.'
+sources:
+  - title: 'Wikipedia · La MMU'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

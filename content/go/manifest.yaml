@@ -869,3 +869,15 @@ essentials:
       - go-330
       - go-331
       - go-332
+  - topicId: go-essentials-diy-complete-mmu
+    topic: DIY · La MMU completa
+    minutes: 8
+    sources:
+      - title: Wikipedia · La MMU
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - go-333
+      - go-334
+      - go-335
+      - go-336
+      - go-337

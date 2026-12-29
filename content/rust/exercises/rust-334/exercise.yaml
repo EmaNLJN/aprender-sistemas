@@ -1,0 +1,43 @@
+title: 'Preparar el escenario'
+intro: 'Antes de que se abra el telón, alguien recorrió el escenario con una planilla: acá la mesa, allá la escalera, esta puerta no se abre. Los actores todavía no llegaron. Cuando un programa se abre, el kernel hace esa recorrida. No trae nada a la memoria: anota qué habrá en cada página, y qué se podrá hacer ahí.'
+why: 'El archivo de un programa trae una lista de partes: el código, los textos fijos, los datos. Cada una dice en qué casa empieza, cuánto mide y qué permisos quiere. El kernel la pasa a páginas, y de paso desconfía: el archivo lo pudo haber escrito cualquiera.'
+objective: 'Entregá lo prometido en cada página: sus permisos, o 0 si ahí no hay nada. Si el archivo pide algo que no se puede, entregá None.'
+instructions:
+  - 'Las páginas son de 16 casas, y paginas es cuántas tiene el mundo del programa. Una parte puede empezar y terminar en el medio de una página: esa página se promete entera. largo es siempre 1 o más.'
+  - 'Los permisos son los que trae el archivo, y no los cables del renglón: 4 para leer, 2 para escribir y 1 para ejecutar. No se puede: escribir y ejecutar a la vez; salirse de las páginas que hay; y dos partes en la misma página.'
+  - 'La última casa de una parte es casa + largo - 1. Desde la página de la primera hasta la de la última, son todas suyas: primera..=ultima pasa por todas, hasta la última incluida.'
+tests:
+  - id: t1
+    label: 'Un programa normal'
+    expression: 'preparar(&[Parte { casa: 0, largo: 20, permisos: 5 }, Parte { casa: 40, largo: 8, permisos: 6 }, Parte { casa: 80, largo: 16, permisos: 6 }], 7) == Some(vec![5, 5, 6, 0, 0, 6, 0])'
+    why: '20 casas desde la 0 llegan hasta la 19: dos páginas. La última parte ocupa justo una.'
+    failure: '¿Llegás hasta la página de la última casa, sin pasarte?'
+  - id: t2
+    label: 'Un archivo sospechoso'
+    expression: 'preparar(&[Parte { casa: 0, largo: 4, permisos: 7 }], 4) == None && preparar(&[Parte { casa: 0, largo: 4, permisos: 3 }], 4) == None && preparar(&[Parte { casa: 60, largo: 5, permisos: 4 }], 4) == None && preparar(&[Parte { casa: 40, largo: 2, permisos: 6 }, Parte { casa: 16, largo: 48, permisos: 4 }], 4) == None'
+    why: 'Los dos primeros quieren escribir y ejecutar. El tercero se sale por una casa. En el último, las dos partes caen en la página 2.'
+    failure: '¿Revisás los tres motivos? ¿Y en todas las páginas de cada parte, también en las del medio?'
+  - id: t3
+    label: 'Casi sospechoso'
+    expression: 'preparar(&[Parte { casa: 60, largo: 4, permisos: 6 }, Parte { casa: 0, largo: 1, permisos: 5 }], 4) == Some(vec![5, 0, 0, 6]) && preparar(&[], 2) == Some(vec![0, 0])'
+    why: 'La primera termina justo en la última casa. Las partes pueden venir en cualquier orden.'
+    failure: 'Llegar hasta el borde no es pasarse.'
+hints:
+  - '¿Cómo pasás de una casa a su página? ¿Y de la última casa?'
+  - 'let mut prometido = vec![0; paginas]; y, por cada parte, let primera = parte.casa / 16; y let ultima = (parte.casa + parte.largo - 1) / 16;'
+  - 'Con if parte.permisos & 3 == 3 || ultima >= paginas { return None; } se van dos motivos. Después, for pagina in primera..=ultima { if prometido[pagina] != 0 { return None; } prometido[pagina] = parte.permisos; } y al final, Some(prometido)'
+review:
+  success: 'Esta función existe, con otro nombre, en todos los kernels: es la que corre cuando hacés doble clic en un ícono. El programa «abre» en milésimas de segundo porque acá se leyó apenas esta lista. Cada página va a llegar cuando falle.'
+  pitfall: 'Los números del archivo pueden ser enormes a propósito, para que casa + largo se pase del máximo. En C, la suma da la vuelta, y parece chica. Acá, con +, el programa se corta. Un kernel no se puede dar ninguno de los dos lujos: usa checked_add, que entrega None si no entra.'
+transfer: '¿Dónde dejarías la página trampa de la pila en este mundo? ¿Cómo la anotarías?'
+prediction:
+  question: 'Una parte empieza en la casa 10, y mide 10. ¿Cuántas páginas de 16 toca?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Diez'
+  answer: 1
+  explanation: 'Va de la 10 a la 19: la 16 ya es de la página 1.'
+sources:
+  - title: 'Wikipedia · Qué trae el archivo de un programa'
+    url: https://en.wikipedia.org/wiki/Executable_and_Linkable_Format

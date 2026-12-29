@@ -2655,6 +2655,46 @@
     "go-332": {
       "language": "go",
       "title": "Mudarse sin apagar la luz"
+    },
+    "rust-333": {
+      "language": "rust",
+      "title": "Sí, o el motivo"
+    },
+    "rust-334": {
+      "language": "rust",
+      "title": "Preparar el escenario"
+    },
+    "rust-335": {
+      "language": "rust",
+      "title": "Publicaron el aviso demasiado pronto"
+    },
+    "rust-336": {
+      "language": "rust",
+      "title": "El último se queda con el original"
+    },
+    "rust-337": {
+      "language": "rust",
+      "title": "La MMU, entera"
+    },
+    "go-333": {
+      "language": "go",
+      "title": "La obra que se levanta sola"
+    },
+    "go-334": {
+      "language": "go",
+      "title": "El ascensor que a veces frena antes"
+    },
+    "go-335": {
+      "language": "go",
+      "title": "El trabajo que no se guardó"
+    },
+    "go-336": {
+      "language": "go",
+      "title": "La mudanza bien hecha"
+    },
+    "go-337": {
+      "language": "go",
+      "title": "Todos los mundos, una sola memoria"
     }
   },
   "worlds": {
