@@ -87,6 +87,8 @@ describe('Moneybox', () => {
 
     expect(status()).toHaveTextContent('El programa ya se cortó. Hay que empezar de nuevo.');
     expect(listed()[1]).toBe('Beto: afuera');
+    await user.click(press('Caro'));
+    expect(status()).toHaveTextContent('El programa ya se cortó. Hay que empezar de nuevo.');
   });
 
   it('also stops with one person who did not leave before coming in again', async () => {
