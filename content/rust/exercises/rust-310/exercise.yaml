@@ -1,0 +1,43 @@
+title: 'Entró por la puerta del fondo'
+kind: reparar
+intro: 'Un edificio con seguridad en la entrada, en el ascensor y en la oficina. Para pasar hay que tener permiso en los tres lugares. Alguien sin permiso en la entrada llegó hasta el fondo, y nadie lo paró. El guardia sólo estaba mirando la última puerta.'
+why: 'El mapa tiene cuatro pisos, y los renglones de todos llevan permisos, no sólo el último. Así, con un solo cable de arriba, el kernel puede cerrar de golpe un pedazo enorme de memoria, sin tocar los miles de renglones de abajo. Para que algo esté permitido, tiene que estarlo en todos los pisos del camino.'
+objective: 'Repará la función para que entregue los permisos que valen de verdad para esa página.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'renglones son los del camino, desde el piso de arriba hasta el último. Los permisos son los tres cables de abajo: 1 si está, 2 si se escribe, 4 si es para programas. 0b111 es tener los tres.'
+  - 'Seguí a mano qué vale permisos después de cada piso. Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Cerrada en la entrada'
+    expression: 'permisos_que_valen(&[0b101, 0b111, 0b111, 0b111]) == 0b101 && permisos_que_valen(&[0b011, 0b111, 0b111, 0b111]) == 0b011'
+    why: 'En la primera, el piso de arriba no deja escribir. En la segunda, no deja pasar a los programas.'
+    failure: '¿Qué queda del permiso del primer piso cuando se llega al último?'
+  - id: t2
+    label: 'Cada piso cierra algo'
+    expression: 'permisos_que_valen(&[0b111, 0b101, 0b011, 0b111]) == 0b001 && permisos_que_valen(&[0b111, 0b000, 0b111, 0b111]) == 0 && permisos_que_valen(&[0b111, 0b101, 0b111]) == 0b101 && permisos_que_valen(&[0b101, 0b111, 0b101]) == 0b101'
+    why: 'Lo que se cerró en un piso no se vuelve a abrir más abajo.'
+    failure: 'Un permiso que falta en cualquier piso, ¿puede quedar prendido al final?'
+  - id: t3
+    label: 'Cerrada al final'
+    expression: 'permisos_que_valen(&[0b111, 0b111, 0b111, 0b101]) == 0b101 && permisos_que_valen(&[0b111, 0b111]) == 0b111'
+    why: 'Sólo el último piso cierra algo. Eso ya anda.'
+    failure: 'El último piso también cuenta.'
+hints:
+  - '¿Con qué manera de juntar un cable queda prendido sólo si lo está en los dos?'
+  - 'Lo que se junta es lo que se traía, con lo que dice este piso.'
+  - 'La línea queda permisos = permisos & *renglon;'
+review:
+  success: 'Es lo que hace la MMU mientras camina las tablas, sin que nadie se lo pida. Por eso los kernels suelen dejar abiertos los pisos de arriba, y poner los permisos de verdad en el último: es más fácil de entender.'
+  pitfall: 'El caso contrario también confunde: se le da permiso a una página en el último piso, y sigue fallando. El renglón de abajo está perfecto. El que falta es uno de más arriba.'
+transfer: '¿Cómo harías para que un programa no pueda escribir en 1 GB entero, cambiando un solo renglón?'
+prediction:
+  question: 'Tres puertas seguidas: la primera y la tercera están abiertas, y la segunda, cerrada. ¿Se llega al fondo?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Hay que pasar por todas.'
+sources:
+  - title: 'Wikipedia · Proteger la memoria'
+    url: https://en.wikipedia.org/wiki/Memory_protection

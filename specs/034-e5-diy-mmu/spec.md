@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits, Trucos con bits, Traducir una dirección, Un mapa de cuatro pisos y Recordar lo buscado
+**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits, Trucos con bits, Traducir una dirección, Un mapa de cuatro pisos, Recordar lo buscado y Permisos y fallas
 
 **Extiende a**: [`033-e4-diy-kernel`](../033-e4-diy-kernel/spec.md) y, a través de ella, [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -21,15 +21,15 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | DIY · Traducir una dirección (`293` a `297`) | Partir una dirección en página y lugar, y volver a juntarla | Una lectura que pisa dos páginas en Rust, y cuántas veces se cambia de página en Go; un error por reparar: una plantilla con un solo agujero, y un corrimiento de 4096 lugares | El tamaño de página y un renglón con sus permisos en Rust; cuánto pesa un mapa y leer a través de uno guardado en la memoria en Go |
 | DIY · Un mapa de cuatro pisos (`298` a `302`) | Los cuatro números que hay adentro de una dirección | Recorrer las tablas en Rust y contar cuántas hacen falta en Go; un error por reparar: los cables en el orden equivocado, y una tabla que se suelta con una vecina adentro | Armar el mapa sobre la marcha y las páginas grandes en Rust; contar las lecturas y compartir la mitad del kernel en Go |
 | DIY · Recordar lo buscado (`303` a `307`) | Buscar en unos pocos recuerdos, y cuánto se gana con uno solo | Un lugar para cada página en Rust, y sacar a la más vieja en Go; un error por reparar: los recuerdos de otro programa, y un «no está» que se anota | Reemplazar por turnos y avisarles a los demás núcleos en Rust; sacar a la que hace más que no se usa y etiquetar por programa en Go |
+| DIY · Permisos y fallas (`308` a `312`) | Qué páginas son peligrosas, y qué permiso necesita cada parte de un programa | Leer la nota de una falla en Rust, y el seguro del kernel en Go; un error por reparar: un permiso que falta en un piso de arriba, y comparar la nota entera | Las marcas de uso y el juez de las fallas en Rust; guardar sólo lo que cambió y la aduana de la MMU en Go |
 
 Los que siguen suman su fila al entregarse:
 
-1. **Permisos y fallas:** leer, escribir y ejecutar, y qué hacer con cada falla.
-2. **Memoria virtual:** el mundo de cada programa, reservar sin gastar, archivos en memoria, la pila que crece y el disco de repuesto.
-3. **¿A quién sacar?:** paginación, por llegada, por turnos y por uso, y qué pasa cuando la máquina no da más.
-4. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
-5. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
-6. **La MMU completa:** todo junto.
+1. **Memoria virtual:** el mundo de cada programa, reservar sin gastar, archivos en memoria, la pila que crece y el disco de repuesto.
+2. **¿A quién sacar?:** paginación, por llegada, por turnos y por uso, y qué pasa cuando la máquina no da más.
+3. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
+4. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
+5. **La MMU completa:** todo junto.
 
 ## Qué es propio de estos temas
 

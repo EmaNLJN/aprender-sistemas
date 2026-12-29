@@ -809,3 +809,15 @@ essentials:
       - go-305
       - go-306
       - go-307
+  - topicId: go-essentials-diy-page-faults
+    topic: DIY · Permisos y fallas
+    minutes: 8
+    sources:
+      - title: Wikipedia · Proteger la memoria
+        url: https://en.wikipedia.org/wiki/Memory_protection
+    exercises:
+      - go-308
+      - go-309
+      - go-310
+      - go-311
+      - go-312

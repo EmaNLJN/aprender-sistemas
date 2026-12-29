@@ -1,0 +1,43 @@
+title: 'Guardar sólo lo que cambió'
+intro: 'Tenés un álbum de mil fotos, y todas las noches hacés una copia. Retocaste tres. ¿Copiás las mil otra vez? Si cada foto tuviera un cartelito que se prende solo cuando alguien la cambia, alcanzaría con copiar las del cartelito, y apagarlos.'
+why: 'La MMU pone ese cartelito. En cada renglón del mapa hay un cable, el de 64, que el procesador prende cuando alguien escribe en la página. El kernel lo mira cuando tiene que guardar las páginas en el disco: si está apagado, la copia que ya había sirve. Escribir en el disco es lentísimo, así que ahorrarse una página es ahorrarse muchísimo. Antes de copiarla, apaga el cable, para poder enterarse del próximo cambio.'
+objective: 'Guardá en el disco las páginas que cambiaron, y entregá cuántas fueron.'
+instructions:
+  - 'renglones, memoria y disco tienen un lugar por página. memoria[i] es lo que tiene ahora, y disco[i], lo que se guardó la última vez.'
+  - 'El código inicial copia todo, y no apaga ningún cartelito.'
+  - 'Los demás cables del renglón son permisos: no los toques al apagar el de 64.'
+tests:
+  - id: t1
+    label: 'Sólo las que cambiaron'
+    expression: 'func() bool { r := []int{7, 71, 135, 67, 199}; d := []int{1, 2, 3, 4, 5}; n := GuardarCambios(r, []int{1, 20, 3, 40, 5}, d); return n == 3 && fmt.Sprint(d) == "[1 20 3 40 5]" && fmt.Sprint(r) == "[7 7 135 3 135]" }()'
+    why: '71 es 64 más 7, y 67 es 64 más 3. 135 es 128 más 7: el cable de 128 cuenta otra cosa. En la última escribieron lo mismo que había, y se guarda igual: el cable no lo sabe.'
+    failure: '¿Contás sólo las que tienen el cable prendido? ¿Y se lo apagás?'
+  - id: t2
+    label: 'Dos noches seguidas'
+    expression: 'func() bool { r := []int{71, 71}; d := []int{0, 0}; GuardarCambios(r, []int{5, 6}, d); r[1] = r[1] | 64; return GuardarCambios(r, []int{5, 9}, d) == 1 && fmt.Sprint(d) == "[5 9]" }()'
+    why: 'La segunda noche cambió una sola.'
+    failure: 'Si el cable no se apaga, la noche siguiente se vuelve a guardar lo mismo.'
+  - id: t3
+    label: 'Todas cambiaron'
+    expression: 'func() bool { d := []int{0, 0}; return GuardarCambios([]int{71, 71}, []int{8, 9}, d) == 2 && fmt.Sprint(d) == "[8 9]" }()'
+    why: 'Hay que guardar las dos. Eso ya anda.'
+    failure: 'Se copia lo que hay en la memoria.'
+hints:
+  - '¿Qué renglones tienen prendido el cable de 64?'
+  - 'if renglones[i]&64 != 0 { … } y adentro van tres cosas.'
+  - 'Adentro del if van renglones[i] = renglones[i] &^ 64, disco[i] = memoria[i] y cuantas++'
+review:
+  success: 'En inglés, a esas páginas se les dice sucias, y guardarlas es limpiarlas. Con esta idea se hace también la magia de mudar una máquina entera de una computadora a otra sin apagarla: se copia todo, después lo que cambió mientras tanto, y así, cada vez menos.'
+  pitfall: 'El orden importa. Si se apaga el cable después de copiar, y en el medio el programa escribió otra vez, ese cambio se pierde para siempre. Los kernels apagan primero, y copian después.'
+transfer: '¿Qué pasa con las páginas que cambiaron si se corta la luz antes de guardarlas?'
+prediction:
+  question: 'Una página se cambió diez veces desde la última copia. ¿Cuántas veces hay que guardarla?'
+  options:
+    - 'Una'
+    - 'Diez'
+    - 'Ninguna'
+  answer: 0
+  explanation: 'Alcanza con guardar cómo quedó.'
+sources:
+  - title: 'Wikipedia · El cable que dice si cambió'
+    url: https://en.wikipedia.org/wiki/Dirty_bit

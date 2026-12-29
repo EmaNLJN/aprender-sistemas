@@ -798,3 +798,15 @@ essentials:
       - rust-305
       - rust-306
       - rust-307
+  - topicId: rust-essentials-diy-page-faults
+    topic: DIY · Permisos y fallas
+    minutes: 8
+    sources:
+      - title: Wikipedia · Proteger la memoria
+        url: https://en.wikipedia.org/wiki/Memory_protection
+    exercises:
+      - rust-308
+      - rust-309
+      - rust-310
+      - rust-311
+      - rust-312

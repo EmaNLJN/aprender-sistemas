@@ -1,0 +1,43 @@
+title: 'La aduana'
+intro: 'Cada vez que un programa lee, escribe o ejecuta algo, pasa por una aduana. Miran sus papeles y los de la página. Si está todo en orden, pasa, y ni se entera. Si no, lo frenan, y le hacen una planilla con lo que quería hacer. Vas a escribir la aduana de la MMU.'
+why: 'Los papeles de la página son los cables de su renglón: 1 si está, 2 si se puede escribir, 4 si es para programas, y 8 si está prohibido ejecutarla (en una PC es el 63, y acá, uno más cómodo). Si algo no se puede, el procesador arma una nota para el kernel, también con cables: 1 si la página estaba, 2 si quería escribir, 4 si fue un programa, y 16 si quería ejecutar.'
+objective: 'Escribí las dos funciones. SePermite dice si el acceso pasa. Nota arma la nota que deja el procesador cuando no pasa.'
+instructions:
+  - 'a.Escribe, a.Ejecuta y a.Programa dicen qué quiere hacer, y quién. Un acceso que no escribe ni ejecuta es una lectura.'
+  - 'El código inicial deja pasar a todos.'
+  - 'En SePermite son cuatro motivos para decir que no. Si la página no está, no importa qué dicen sus otros cables. En Nota se empieza en 0, y se prenden cables de a uno.'
+tests:
+  - id: t1
+    label: 'Quién pasa'
+    expression: 'SePermite(7, Acceso{Escribe: true, Programa: true}) && !SePermite(1, Acceso{Escribe: true}) && !SePermite(3, Acceso{Programa: true}) && !SePermite(9, Acceso{Ejecuta: true}) && !SePermite(6, Acceso{})'
+    why: 'La segunda no se puede escribir, y la cuarta no se ejecuta: tampoco el kernel. La tercera es del kernel, y la pide un programa. Y la última no está, aunque tenga los demás permisos.'
+    failure: '¿Mirás los cuatro motivos? Con uno solo alcanza para no pasar.'
+  - id: t2
+    label: 'La nota'
+    expression: 'Nota(5, Acceso{Escribe: true, Programa: true}) == 7 && Nota(3, Acceso{Programa: true}) == 5 && Nota(15, Acceso{Ejecuta: true, Programa: true}) == 21 && Nota(6, Acceso{Escribe: true, Programa: true}) == 6 && Nota(0, Acceso{Escribe: true}) == 2'
+    why: 'La primera es 1 más 2 más 4. En la cuarta la página no estaba, así que el cable de 1 queda apagado.'
+    failure: '¿La nota cuenta lo que se quería hacer, y no los permisos de la página?'
+  - id: t3
+    label: 'El kernel, en lo suyo'
+    expression: 'SePermite(3, Acceso{Escribe: true}) && SePermite(1, Acceso{}) && SePermite(7, Acceso{}) && Nota(0, Acceso{}) == 0'
+    why: 'Puede usar las páginas que no son para programas. Eso ya anda.'
+    failure: 'El cable de 4 es una pregunta sólo para los programas.'
+hints:
+  - '¿Cuáles son los cuatro motivos para no dejar pasar?'
+  - 'En SePermite, un if por motivo: el primero es if renglon&1 == 0 { return false }.'
+  - 'Los otros tres son if a.Escribe && renglon&2 == 0, if a.Programa && renglon&4 == 0 y if a.Ejecuta && renglon&8 != 0. En Nota van nota := renglon & 1 y un if por cada cable: if a.Escribe { nota = nota | 2 }, y así con 4 y con 16'
+review:
+  success: 'Eso hace el procesador en cada acceso, sin una sola orden de tu programa, y en menos de lo que tarda una suma. Leíste la nota desde el lado del kernel, y ahora la escribiste desde el lado de la máquina.'
+  pitfall: 'Es fácil armar la nota con los permisos de la página, en lugar de con lo que el programa quería hacer. Se parecen, usan los mismos números, y son dos cosas distintas.'
+transfer: 'En el procesador de verdad, el seguro para el kernel de «Guantes para tocar lo ajeno» también se mira acá. ¿Dónde lo agregarías?'
+prediction:
+  question: 'Un programa quiere leer una página del kernel que está en memoria. ¿Qué nota deja?'
+  options:
+    - '1'
+    - '4'
+    - '5'
+  answer: 2
+  explanation: 'Estaba, y fue un programa: 1 más 4.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

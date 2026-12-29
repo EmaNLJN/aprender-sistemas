@@ -1,0 +1,42 @@
+title: 'Guantes para tocar lo ajeno'
+intro: 'En un museo, nadie toca los cuadros. Quien los cuida, a veces sí tiene que hacerlo: se pone los guantes, mueve el cuadro, y se los saca enseguida. Si anduviera todo el día con los guantes puestos, tarde o temprano apoyaría la mano donde no debe. El kernel hace lo mismo con la memoria de los programas.'
+why: 'El kernel puede tocar cualquier página. Eso es cómodo, y peligroso: por un error, podría creerle a un programa y leer algo que él preparó. Por eso los procesadores tienen un seguro. Mientras está puesto, si el kernel toca una página de un programa, falla. Para copiar algo a propósito, se abre el seguro, se copia, y se lo vuelve a cerrar.'
+objective: 'Copiá las primeras letras de la memoria del programa: cuantos dice cuántas. Si pide más de las que hay, no copies nada, y entregá una lista vacía.'
+instructions:
+  - 'p.Abierto dice si el seguro está abierto. LeerDelPrograma ya está hecha, y es la única manera de leer sus casilleros.'
+  - 'El código inicial lee sin abrir el seguro.'
+  - 'Sea cual sea el camino por el que se sale de la función, el seguro tiene que quedar cerrado.'
+tests:
+  - id: t1
+    label: 'Copiar'
+    expression: 'func() bool { p := &Procesador{}; copia := CopiarDelPrograma(p, []int{104, 111, 108, 97}, 3); return fmt.Sprint(copia) == "[104 111 108]" && p.Lecturas == 3 && p.Fallas == 0 && !p.Abierto }()'
+    why: 'Tres letras, sin ninguna falla, y el seguro cerrado al final.'
+    failure: '¿Abrís antes de leer? ¿Y cerrás al terminar?'
+  - id: t2
+    label: 'Pide de más'
+    expression: 'func() bool { p := &Procesador{}; copia := CopiarDelPrograma(p, []int{1, 2}, 5); cerrado := !p.Abierto; otra := CopiarDelPrograma(p, []int{1, 2}, 2); return len(copia) == 0 && cerrado && p.Fallas == 0 && len(otra) == 2 }()'
+    why: 'No hay cinco. La segunda vez pide dos, y se puede.'
+    failure: '¿Revisás la cantidad antes de copiar? ¿Queda cerrado también en ese caso?'
+  - id: t3
+    label: 'Nada'
+    expression: 'func() bool { p := &Procesador{}; return len(CopiarDelPrograma(p, []int{9}, 0)) == 0 && p.Fallas == 0 && !p.Abierto }()'
+    why: 'No hay nada que copiar. Eso ya anda.'
+    failure: 'Sin letras no hace falta tocar nada.'
+hints:
+  - '¿En qué momento exacto hace falta tener el seguro abierto?'
+  - 'p.Abierto = true justo antes del for, y p.Abierto = false justo después.'
+  - 'Primero va if cuantos > len(casilleros) { return []int{} }, después p.Abierto = true, el for que ya está, p.Abierto = false y return copia'
+review:
+  success: 'Los procesadores de PC lo tienen desde 2014, y se llama SMAP. En los kernels, sólo un puñado de funciones pueden abrir el seguro. Si aparece un error en cualquier otra, el procesador lo frena, en lugar de convertirse en un agujero.'
+  pitfall: 'Olvidarse de cerrar no rompe nada: todo sigue andando, y sin protección. Es el error perfecto, porque nadie lo ve.'
+transfer: '¿Qué harías si, en el medio de la copia, falla una página del programa que no está en memoria?'
+prediction:
+  question: 'El seguro está cerrado, y un programa lee su propia memoria. ¿Falla?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'El seguro es para el kernel. Los programas siempre pueden usar lo suyo.'
+sources:
+  - title: 'Wikipedia · Que el kernel no toque sin querer'
+    url: https://en.wikipedia.org/wiki/Supervisor_Mode_Access_Prevention

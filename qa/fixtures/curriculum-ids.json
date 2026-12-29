@@ -2455,6 +2455,46 @@
     "go-307": {
       "language": "go",
       "title": "Una etiqueta en cada vianda"
+    },
+    "rust-308": {
+      "language": "rust",
+      "title": "El buzón que ejecutaba cartas"
+    },
+    "rust-309": {
+      "language": "rust",
+      "title": "La multa dice por qué"
+    },
+    "rust-310": {
+      "language": "rust",
+      "title": "Entró por la puerta del fondo"
+    },
+    "rust-311": {
+      "language": "rust",
+      "title": "La nieve recién caída"
+    },
+    "rust-312": {
+      "language": "rust",
+      "title": "El juez de las fallas"
+    },
+    "go-308": {
+      "language": "go",
+      "title": "La receta plastificada y el pizarrón"
+    },
+    "go-309": {
+      "language": "go",
+      "title": "Guantes para tocar lo ajeno"
+    },
+    "go-310": {
+      "language": "go",
+      "title": "La alarma que sonaba para uno solo"
+    },
+    "go-311": {
+      "language": "go",
+      "title": "Guardar sólo lo que cambió"
+    },
+    "go-312": {
+      "language": "go",
+      "title": "La aduana"
     }
   },
   "worlds": {

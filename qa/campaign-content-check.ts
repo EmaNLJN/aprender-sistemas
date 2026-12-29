@@ -113,7 +113,7 @@ for (const language of languages) {
   allExercises.push(...content.essentials[language], ...core, ...quests);
 }
 for (const domain of SYSTEMS_DOMAINS) allExercises.push(...content.cores[domain]);
-assert.equal(allExercises.length, 614);
+assert.equal(allExercises.length, 624);
 const engine = loadCampaignEngine(context) as CampaignEngine;
 engine.init({ exercises: allExercises, worlds });
 for (const language of languages) {
@@ -131,4 +131,4 @@ for (const language of languages) {
     language + ': four worlds / 24 missions / 12 new challenges / 720 available XP PASS.',
   );
 }
-console.log('Eight real worlds integrated with 614 exercises PASS; no compiler requests made.');
+console.log('Eight real worlds integrated with 624 exercises PASS; no compiler requests made.');
