@@ -1,0 +1,44 @@
+title: 'La media sin pareja'
+kind: reparar
+intro: 'Sale la ropa del lavarropas: siete medias, tres pares y una sola. Las medias están mezcladas, y cada par tiene su número. Se puede encontrar a la que no tiene pareja mirando cada una una sola vez, sin anotar nada y sin ordenarlas. Este programa lo intenta, y entrega un número que no está en ninguna.'
+why: 'La función lleva un solo número, que empieza en 0, y va juntando con él el de cada media. La idea es que las dos de un par se anulen entre ellas: que después de pasar por las dos quede todo como si no hubieran estado. Entonces, al final, sólo queda la que vino sola.'
+objective: 'Repará la función para que entregue el número de la media que está una sola vez.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la lista 5, 3, 5, con los cables a la vista: 101, 011 y 101. ¿Qué queda después de cada una?'
+  - 'Cambiá una sola línea. Los pares están mezclados, así que la primera de un par y la segunda pueden no estar juntas.'
+tests:
+  - id: t1
+    label: 'Un par y una sola'
+    expression: 'sin_pareja(&[5, 3, 5]) == 3 && sin_pareja(&[8, 8, 1]) == 1'
+    why: 'El 5 está dos veces, y el 3, una.'
+    failure: '¿Las dos del par se anulan? ¿Qué queda prendido después de la segunda?'
+  - id: t2
+    label: 'Muchas, mezcladas'
+    expression: 'sin_pareja(&[12, 7, 9, 12, 200, 9, 7]) == 200 && sin_pareja(&[4, 1, 4, 1, 6]) == 6'
+    why: 'El orden no importa.'
+    failure: 'Después de pasar dos veces por el mismo número, tiene que quedar como antes.'
+  - id: t3
+    label: 'Una sola media'
+    expression: 'sin_pareja(&[7]) == 7'
+    why: 'No hay ningún par. Eso ya anda.'
+    failure: 'Empezando en 0, juntar uno tiene que dejar ese mismo.'
+hints:
+  - 'De las maneras de juntar que conocés, ¿cuál da 0 cuando los dos números son iguales?'
+  - 'El botón de un velador: tocarlo dos veces es como no tocarlo.'
+  - 'La línea queda junto = junto ^ media;'
+review:
+  success: 'Con ^, un número contra sí mismo da 0, y contra 0 queda igual. Además, no importa el orden. Con eso solo se guardan discos: se anota el ^ de todos, y si uno se rompe, se lo rehace con los que quedan.'
+  pitfall: 'La función da por hecho que hay una sola sin pareja. Si hubiera dos, entregaría una mezcla de las dos, y parecería una respuesta normal.'
+transfer: '¿Qué entrega si un número aparece tres veces?'
+prediction:
+  question: '¿Cuánto da 6 | 6?'
+  options:
+    - '0'
+    - '6'
+    - '12'
+  answer: 1
+  explanation: 'Lo que ya estaba prendido sigue prendido.'
+sources:
+  - title: 'Wikipedia · O exclusivo'
+    url: https://en.wikipedia.org/wiki/Exclusive_or

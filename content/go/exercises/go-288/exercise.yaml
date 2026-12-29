@@ -1,0 +1,43 @@
+title: 'Un candado que se abre con lo mismo que se cierra'
+intro: 'Querés mandarle un mensaje a una amiga sin que lo lea nadie más. Se ponen de acuerdo en una llave. Vos pasás el mensaje por una función, y queda ilegible. Ella lo pasa por la misma función, con la misma llave, y vuelve el original. No hace falta una función para cerrar y otra para abrir.'
+why: 'a ^ b prende los cables que son distintos en los dos números. Dicho de otro modo: donde la llave tiene un cable prendido, da vuelta el del mensaje, y donde lo tiene apagado, lo deja. Dar vuelta dos veces es como no hacer nada. Por eso, pasar dos veces por la misma llave devuelve el mensaje. Si la llave es más corta, se vuelve a empezar desde su comienzo.'
+objective: 'Entregá el mensaje cifrado: cada número, dado vuelta con el que le toca de la llave.'
+instructions:
+  - 'mensaje y llave son listas de números, uno por letra. No cambies la lista que llega: armá otra.'
+  - 'El código inicial devuelve el mensaje sin cifrar.'
+  - 'Para repetir la llave: i % len(llave) da la vuelta, como con los casilleros del gimnasio.'
+tests:
+  - id: t1
+    label: 'Cerrar'
+    expression: 'fmt.Sprint(Cifrar([]int{72, 79, 76, 65}, []int{5, 3})) == "[77 76 73 66]"'
+    why: 'Son las letras de HOLA. La primera y la tercera usan el 5, y las otras, el 3.'
+    failure: '¿La llave vuelve a empezar cuando se termina?'
+  - id: t2
+    label: 'Ilegible, y de vuelta'
+    expression: 'func() bool { m := []int{104, 111, 108, 97}; c := Cifrar(m, []int{42, 7, 19}); igual := m[0] == 104; return igual && c[0] != 104 && fmt.Sprint(Cifrar(c, []int{42, 7, 19})) == "[104 111 108 97]" }()'
+    why: 'Pasar dos veces por la misma llave devuelve el mensaje. Y el original no cambió.'
+    failure: '¿Armás una lista nueva, sin tocar la que llega?'
+  - id: t3
+    label: 'Una llave que no cierra'
+    expression: 'fmt.Sprint(Cifrar([]int{1, 2, 3}, []int{0})) == "[1 2 3]" && len(Cifrar([]int{}, []int{9})) == 0'
+    why: 'Con una llave de cables apagados no se da vuelta nada. Eso ya anda.'
+    failure: 'El resultado tiene tantos números como el mensaje.'
+hints:
+  - '¿Cuánto da 72 ^ 5? ¿Y ese resultado ^ 5?'
+  - 'mensaje[i] ^ llave[i%len(llave)] es la letra cifrada.'
+  - 'Va cifrado := []int{}, después for i := range mensaje { cifrado = append(cifrado, mensaje[i]^llave[i%len(llave)]) } y al final return cifrado'
+review:
+  success: 'Si la llave es tan larga como el mensaje, totalmente al azar, y se usa una sola vez, no la puede romper nadie, nunca: está demostrado. Los cifrados que protegen tu banco también terminan en un ^. Lo difícil es fabricar esa llave larguísima a partir de una corta.'
+  pitfall: 'Con una llave corta que se repite, esto es un juguete. Alcanza con saber una palabra del mensaje para averiguar la llave. No lo uses para guardar nada que te importe.'
+transfer: 'Si alguien tiene el mensaje original y el cifrado, ¿puede averiguar la llave? ¿Con qué cuenta?'
+prediction:
+  question: 'Un número pasa tres veces por la misma llave. ¿Cómo queda?'
+  options:
+    - 'Igual que el original'
+    - 'Cifrado'
+    - 'En 0'
+  answer: 1
+  explanation: 'Dos veces se anulan, y queda una.'
+sources:
+  - title: 'Wikipedia · Cifrar con o exclusivo'
+    url: https://en.wikipedia.org/wiki/XOR_cipher

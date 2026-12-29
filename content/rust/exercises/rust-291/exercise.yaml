@@ -1,0 +1,43 @@
+title: 'Sesenta y cuatro de un vistazo'
+intro: 'En «Un cable por marco» buscabas un lugar libre mirando cable por cable. Con dos millones de marcos, eso es lento. ¿Y si el procesador pudiera mirar 64 a la vez, y decir en un solo paso dónde está el primero libre? Puede. Sólo hay que preguntarle bien.'
+why: 'Los procesadores tienen una orden que cuenta cuántos cables apagados hay a la derecha del primero prendido. En Rust es n.trailing_zeros(): para 0b1000 da 3, que es justo el lugar de ese cable. Encuentra uno prendido, y acá los libres son los apagados. Hay que dar vuelta el número antes. Y si todos están ocupados, no vale la pena ni mirar: se pasa a los 64 que siguen.'
+objective: 'Entregá el número del primer lugar libre, o None si están todos ocupados.'
+instructions:
+  - 'Un u64 es como un u32, con 64 cables. Un cable prendido es un lugar ocupado. El primero lleva los lugares 0 a 63, y el segundo, del 64 al 127.'
+  - 'Reemplazá la línea de todo!(…) por un for que recorra los números, no los cables. u64::MAX es el que tiene los 64 prendidos.'
+  - 'trailing_zeros entrega un u32: con as usize lo podés sumar a los lugares de los números anteriores.'
+tests:
+  - id: t1
+    label: 'En el primero'
+    expression: 'primer_libre(&[0b0111, 0]) == Some(3) && primer_libre(&[0b1011]) == Some(2) && primer_libre(&[0]) == Some(0)'
+    why: 'En el segundo hay un hueco en el medio.'
+    failure: '¿Diste vuelta los cables antes de preguntar?'
+  - id: t2
+    label: 'Más adelante'
+    expression: 'primer_libre(&[u64::MAX, 0b11]) == Some(66) && primer_libre(&[u64::MAX, u64::MAX, 0]) == Some(128)'
+    why: 'El primer número está completo: son 64 lugares que ya pasaron.'
+    failure: '¿Cuántos lugares hay antes de los del segundo número?'
+  - id: t3
+    label: 'El último, y ninguno'
+    expression: 'primer_libre(&[u64::MAX >> 1]) == Some(63) && primer_libre(&[u64::MAX, u64::MAX]) == None'
+    why: 'El primero tiene prendidos todos menos el último.'
+    failure: '¿Qué entregás si ninguno tiene lugar?'
+hints:
+  - '¿Qué número queda si das vuelta 0b0111? ¿Cuál es su primer cable prendido?'
+  - '(!ocupados[i]).trailing_zeros() es el lugar adentro de ese número. Los paréntesis hacen falta.'
+  - 'Va for i in 0..ocupados.len() { if ocupados[i] != u64::MAX { return Some(i * 64 + (!ocupados[i]).trailing_zeros() as usize); } } y al final None'
+review:
+  success: 'Así buscan lugar libre muchos kernels, y así eligen a qué programa le toca. Un renglón de mil lugares se revisa en 16 pasos. No es que el programa sea más listo: es que le pregunta al procesador de a 64.'
+  pitfall: 'Al 0 no le queda ningún cable prendido que encontrar, y trailing_zeros contesta 64. Si no te fijás antes si está todo ocupado, entregás un lugar que no existe, o que es de otro.'
+transfer: '¿Cómo buscarías dos lugares libres seguidos?'
+prediction:
+  question: '¿Cuánto da trailing_zeros para 0b10100?'
+  options:
+    - '2'
+    - '3'
+    - '20'
+  answer: 0
+  explanation: 'A la derecha del primer prendido hay dos apagados.'
+sources:
+  - title: 'Wikipedia · Encontrar el primer cable'
+    url: https://en.wikipedia.org/wiki/Find_first_set

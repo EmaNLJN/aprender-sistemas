@@ -1,0 +1,43 @@
+title: '¿Dónde vi esta foto?'
+intro: 'Tenés una foto achicada, un poco más oscura que la original, y querés encontrar cuál era entre un millón. Compararlas punto por punto no sirve: ningún punto es igual. Los buscadores de imágenes lo resuelven con 64 cables por foto, y una cuenta que entra en un renglón.'
+why: 'De cada foto se guarda una huella: se la achica a 8 por 8 cuadraditos, y cada cable dice si ese cuadradito es más claro que el promedio. En «La huella de un archivo», cualquier cambio daba otra huella. Ésta cambia poco si la foto cambia poco. ¿Cuánto se parecen dos números? Con ^ quedan prendidos los cables distintos, y count_ones los cuenta. Con 0, las huellas son iguales. Con 32, no tienen nada que ver.'
+objective: 'Entregá en qué lugar de la lista está la foto más parecida a la buscada, o None si la lista está vacía.'
+instructions:
+  - 'fotos son las huellas. Si dos se parecen igual, va la primera.'
+  - '(a ^ b).count_ones() es cuántos cables tienen distintos. Entrega un u32.'
+  - 'Reemplazá la línea de todo!(…). Es buscar el menor: recordá cuál va ganando, y con cuántas diferencias.'
+tests:
+  - id: t1
+    label: 'La más cercana'
+    expression: 'mas_parecida(0b11110000, &[0b00001111, 0b11110011, 0b11100000]) == Some(2) && mas_parecida(7, &[0, 7, 6]) == Some(1)'
+    why: 'La tercera tiene un solo cable distinto, y la segunda, dos.'
+    failure: '¿Contás los cables distintos? Que un número esté cerca de otro no dice nada.'
+  - id: t2
+    label: 'Parecidas por igual'
+    expression: 'mas_parecida(0, &[1, 128, 3]) == Some(0) && mas_parecida(u64::MAX, &[0, 1, 0]) == Some(1)'
+    why: 'El 1 y el 128 tienen un cable distinto cada uno. Va la primera.'
+    failure: '¿Cambiás de ganadora sólo si la nueva es mejor?'
+  - id: t3
+    label: 'Sin fotos, y una sola'
+    expression: 'mas_parecida(5, &[]) == None && mas_parecida(0, &[u64::MAX]) == Some(0)'
+    why: 'Si hay una sola, es la más parecida, aunque sea totalmente distinta.'
+    failure: '¿Con qué número de diferencias empezás? Tiene que poder perder contra 64.'
+hints:
+  - 'Entre 0b1100 y 0b1010, ¿cuántos cables son distintos?'
+  - 'let mut menos = 65; sirve para empezar: ninguna foto puede tener 65 diferencias.'
+  - 'Antes, let mut mejor = None; y después un for con i; adentro, let distintos = (buscada ^ fotos[i]).count_ones(); if distintos < menos { menos = distintos; mejor = Some(i); } y al final mejor'
+review:
+  success: 'A esa cuenta se le dice distancia de Hamming, y está por todos lados: encuentra fotos robadas, canciones que suenan parecido y errores en lo que manda un satélite. Empezaste tachando cables, y ya estás buscando imágenes como un buscador.'
+  pitfall: 'Restar los números no sirve. El 127 y el 128 están pegados, y tienen los ocho cables distintos. El 0 y el 128 están lejos, y tienen uno.'
+transfer: 'Con un millón de fotos hay que hacer un millón de cuentas. ¿Se te ocurre cómo descartar muchas de entrada?'
+prediction:
+  question: '¿Cuántos cables distintos hay entre 0b1000 y 0b0111?'
+  options:
+    - '1'
+    - '4'
+    - '15'
+  answer: 1
+  explanation: 'Los cuatro son distintos, aunque sean el 8 y el 7.'
+sources:
+  - title: 'Wikipedia · Huellas que se parecen'
+    url: https://en.wikipedia.org/wiki/Perceptual_hashing

@@ -576,3 +576,22 @@ export const switchboard: Scene = (stage) => {
   });
   stage.person([2.6, 3.3, 0], 0.95, BLUE);
 };
+
+// A workbench full of tools: each trick has its own shape, and all of them are within reach.
+export const workbench: Scene = (stage) => {
+  stage.island([-1, -0.8], [8.2, 6], PAINT.rose, 2.4);
+  stage.box([0, 0, 0], [5.8, 0.3, 4], PAINT.paper);
+  [PAINT.sun, PAINT.mint, PAINT.lilac, PAINT.sky].forEach((paint, index) => {
+    const x = 0.45 + index * 1.35;
+    stage.box([x, 0.3, 3.3], [0.9, 0.16, 0.22], PAINT.night);
+    stage.box([x + 0.3, 0.3, 2 + (index % 2) * 0.3], [0.3, 0.2, 1.3 - (index % 2) * 0.3], paint);
+  });
+  stage.box([0.1, 1.1, 0], [0.3, 1.5, 1.3], PAINT.brick);
+  stage.box([5.2, 1.1, 0], [0.3, 1.5, 1.3], PAINT.brick);
+  stage.box([-0.1, 0.9, 1.3], [5.8, 1.9, 0.22], PAINT.cream);
+  [true, false, true, true].forEach((on, index) => {
+    stage.box([0.6 + index * 0.7, 1.5, 1.52], [0.55, 0.55, 0.4], on ? PAINT.sun : PAINT.mist);
+  });
+  stage.box([4, 1.4, 1.52], [0.8, 0.8, 0.75], PAINT.mint);
+  stage.person([3, 4, 0], 0.95, GREEN);
+};

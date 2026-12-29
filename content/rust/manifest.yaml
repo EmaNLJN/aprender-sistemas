@@ -750,3 +750,15 @@ essentials:
       - rust-285
       - rust-286
       - rust-287
+  - topicId: rust-essentials-diy-bit-tricks
+    topic: DIY · Trucos con bits
+    minutes: 8
+    sources:
+      - title: Wikipedia · Contar los cables prendidos
+        url: https://en.wikipedia.org/wiki/Hamming_weight
+    exercises:
+      - rust-288
+      - rust-289
+      - rust-290
+      - rust-291
+      - rust-292

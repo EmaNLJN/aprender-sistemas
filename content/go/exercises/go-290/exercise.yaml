@@ -1,0 +1,44 @@
+title: 'La foto de 16 millones de puntos de ancho'
+kind: reparar
+intro: 'Un programa abre una foto chiquita, de 1 punto de ancho, y dice que mide 16777216. No está rota: otro programa la abre perfecto. Los dos leen los mismos cuatro números del archivo, y entienden cosas distintas.'
+why: 'En un archivo, cada casillero guarda un número de 0 a 255, que son 8 cables. Para uno más grande se usan cuatro casilleros. Hay dos costumbres: poner primero la parte que más vale, como escribimos nosotros, o poner primero la que menos vale. Ninguna es mejor, pero hay que saber cuál usó el que escribió. Las fotos de este tipo ponen primero la que menos vale.'
+objective: 'Repará la función para que lea bien el ancho.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'partes tiene cuatro números, en el orden en que están en el archivo. partes[0] << 24 corre el primero 24 lugares: queda valiendo 16777216 veces más.'
+  - '0x12 es otra forma de escribir un número: cada cifra son 4 cables. Hacé a mano la segunda prueba, y seguí a dónde va a parar cada parte.'
+tests:
+  - id: t1
+    label: 'Uno de ancho'
+    expression: 'LeerAncho([]int{1, 0, 0, 0}) == 1 && LeerAncho([]int{0, 1, 0, 0}) == 256'
+    why: 'Son un 1 y un 256.'
+    failure: '¿Cuántos lugares corrés la primera parte?'
+  - id: t2
+    label: 'Las cuatro partes'
+    expression: 'LeerAncho([]int{0x78, 0x56, 0x34, 0x12}) == 0x12345678'
+    why: 'En el archivo están al revés de como lo escribimos nosotros.'
+    failure: '¿Cuál de las cuatro es la que más vale?'
+  - id: t3
+    label: 'Igual para los dos lados'
+    expression: 'LeerAncho([]int{0, 0, 0, 0}) == 0 && LeerAncho([]int{7, 9, 9, 7}) == 118032647'
+    why: 'Dado vuelta es lo mismo, así que el error no se nota. Eso ya anda.'
+    failure: 'Cada parte ocupa 8 cables, y no se pisa con las otras.'
+hints:
+  - 'Si la primera parte es la que menos vale, ¿cuántos lugares hay que correrla?'
+  - 'Los corrimientos van a ser 0, 8, 16 y 24, en ese orden.'
+  - 'La línea queda return partes[0] | partes[1]<<8 | partes[2]<<16 | partes[3]<<24'
+review:
+  success: 'Las dos costumbres tienen nombre: little endian, primero lo chico, y big endian, primero lo grande. Son por un cuento donde dos pueblos se pelean por qué punta del huevo hay que romper. Casi todos los procesadores usan la primera, y las redes, la segunda. Así que cada computadora del mundo está dando vuelta números todo el tiempo.'
+  pitfall: 'Con los números chicos el error es enorme, y se ve enseguida. Con los que se leen igual para los dos lados, no se ve nunca.'
+transfer: 'Si te dan un archivo desconocido, ¿cómo harías para adivinar cuál de las dos costumbres usa?'
+prediction:
+  question: 'Un archivo guarda primero la parte que menos vale. ¿Cómo queda el 256 en cuatro casilleros?'
+  options:
+    - '0, 0, 1, 0'
+    - '0, 1, 0, 0'
+    - '1, 0, 0, 0'
+  answer: 1
+  explanation: 'La segunda parte cuenta de a 256.'
+sources:
+  - title: 'Wikipedia · En qué orden van las partes de un número'
+    url: https://en.wikipedia.org/wiki/Endianness

@@ -1,0 +1,43 @@
+title: 'Todas las pizzas posibles'
+intro: 'Una pizzería ofrece tres agregados: aceitunas, jamón y huevo. ¿Cuántas pizzas distintas se pueden armar? Una sin nada, tres con uno, tres con dos y una con todo: ocho. Para recorrerlas todas sin olvidarse ninguna, no hace falta pensar. Alcanza con contar.'
+why: 'Con tres agregados, cada pizza se escribe con tres cables: prendido si lo lleva. 000 es la pizza sola, 101 lleva el primero y el tercero, y 111, todos. Son los números del 0 al 7, y contar de uno en uno pasa por todas las combinaciones, sin repetir. Con n agregados, son del 0 a uno menos que 1 << n.'
+objective: 'Entregá cuántas combinaciones se pueden pagar con la plata que hay, contando la que no lleva nada.'
+instructions:
+  - 'precios es lo que cuesta cada agregado, y plata, lo que hay para gastar.'
+  - 'El código inicial cuenta sólo la que no lleva nada.'
+  - 'Son dos for: uno recorre las combinaciones, y otro, los cables de cada una, para sumar los precios de los prendidos. Con pizza & (1 << i) != 0 sabés si lleva el agregado i.'
+tests:
+  - id: t1
+    label: 'Tres agregados'
+    expression: 'Combinaciones([]int{300, 200, 500}, 500) == 5 && Combinaciones([]int{300, 200, 500}, 1000) == 8'
+    why: 'Con 500 entran la sola, las tres de uno, y la que lleva 300 y 200.'
+    failure: '¿Pasás por las ocho? ¿Y sumás sólo los que lleva?'
+  - id: t2
+    label: 'Cuatro iguales'
+    expression: 'Combinaciones([]int{100, 100, 100, 100}, 200) == 11 && Combinaciones([]int{100, 100, 100, 100}, 400) == 16'
+    why: 'Con 200 son una sin nada, cuatro con uno y seis con dos. Con 400, todas.'
+    failure: '¿Cuántas combinaciones hay con cuatro agregados?'
+  - id: t3
+    label: 'Sin agregados, o sin plata'
+    expression: 'Combinaciones([]int{}, 50) == 1 && Combinaciones([]int{300, 200}, 0) == 1'
+    why: 'La pizza sola siempre se puede. Eso ya anda.'
+    failure: 'La que no lleva nada también se cuenta.'
+hints:
+  - '¿Qué lleva la pizza número 6, que es 110?'
+  - 'for pizza := 0; pizza < 1<<len(precios); pizza++ { … } pasa por todas.'
+  - 'Antes va cuantas := 0. Adentro van total := 0, un for i, precio := range precios que suma si pizza&(1<<i) != 0, y al final if total <= plata { cuantas++ }. Después de los dos for, return cuantas'
+review:
+  success: 'Así se prueban todas las combinaciones de cualquier cosa: qué llevar en la mochila, qué personas invitar, qué partes de un mensaje cambiar. Un solo número recorre todo.'
+  pitfall: 'Cada agregado nuevo duplica la cuenta. Con 20 son un millón, y se hace en un instante. Con 60, tardaría miles de años.'
+transfer: '¿Cómo recorrerías sólo las combinaciones que llevan exactamente dos agregados?'
+prediction:
+  question: 'Una heladería tiene 5 gustos. ¿Cuántas combinaciones hay, contando el vasito vacío?'
+  options:
+    - '10'
+    - '25'
+    - '32'
+  answer: 2
+  explanation: '1 << 5: cada gusto va o no va.'
+sources:
+  - title: 'Wikipedia · Todas las combinaciones'
+    url: https://en.wikipedia.org/wiki/Power_set
