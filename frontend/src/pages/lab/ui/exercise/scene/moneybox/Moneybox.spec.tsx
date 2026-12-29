@@ -64,6 +64,31 @@ describe('Moneybox', () => {
     expect(status()).toHaveTextContent('Beto entró a cambiar.');
   });
 
+  it('says where the person who is chosen is, and forgets the last answer', async () => {
+    const user = userEvent.setup();
+    render(<Moneybox />);
+    await go(user, 'Ana', LOOK);
+    await user.click(press('Beto'));
+    expect(status()).toHaveTextContent('Beto está afuera.');
+    await user.click(press('Ana'));
+
+    expect(status()).toHaveTextContent('Ana está mirando.');
+  });
+
+  it('lets nobody in after the program stopped', async () => {
+    const user = userEvent.setup();
+    render(<Moneybox />);
+    await go(user, 'Ana', CHANGE);
+    await user.click(press(LOOK));
+    expect(status()).toHaveTextContent(
+      'Ana quiso entrar a mirar, y todavía estaba cambiando: el programa se corta.',
+    );
+    await go(user, 'Beto', LOOK);
+
+    expect(status()).toHaveTextContent('El programa ya se cortó. Hay que empezar de nuevo.');
+    expect(listed()[1]).toBe('Beto: afuera');
+  });
+
   it('also stops with one person who did not leave before coming in again', async () => {
     const user = userEvent.setup();
     render(<Moneybox />);

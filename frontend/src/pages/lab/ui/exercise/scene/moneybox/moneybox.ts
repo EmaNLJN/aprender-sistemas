@@ -19,6 +19,12 @@ export const EMPTY_ROOM: Visits = {
 const OVER = 'El programa ya se cortó. Hay que empezar de nuevo.';
 const WISH = { mirando: 'mirar', cambiando: 'cambiar' } as const;
 
+// The last answer was for somebody else.
+export const turnTo = (visits: Visits, who: Visitor): Visits => ({
+  ...visits,
+  story: visits.cut ? OVER : `${who} está ${visits.places[who]}.`,
+});
+
 export function enter(visits: Visits, who: Visitor, place: 'mirando' | 'cambiando'): Visits {
   const { places, cut } = visits;
   if (cut) return { ...visits, story: OVER };

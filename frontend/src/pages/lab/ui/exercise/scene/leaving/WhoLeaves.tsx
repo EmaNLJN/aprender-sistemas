@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LEAVING_VIEW, whoLeaves } from '../../../scenes/play/leaving';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
+import { tally } from '../tally';
 import { FIRST_USE, ROOM, USES, bringNext, isOver, takeOut, type LeavingRule } from './who-leaves';
 
 const PLACES = Array.from({ length: ROOM }, (_, place) => place);
@@ -17,7 +17,7 @@ const WhoLeaves = ({ rule }: { rule: LeavingRule }) => {
     () => whoLeaves(pages, waiting ? USES[used] : null),
     [pages, waiting, used],
   );
-  const count = `Usó ${used} de ${USES.length}. ${trips === 1 ? 'Va' : 'Van'} ${counted(trips, 'viaje', 'viajes')} al disco.`;
+  const count = `Usó ${used} de ${USES.length}. ${tally(trips, 'viaje', 'viajes')} al disco.`;
 
   return (
     <>

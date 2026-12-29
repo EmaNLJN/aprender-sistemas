@@ -33,7 +33,7 @@ describe('OneOwner', () => {
     render(<OneOwner />);
     await user.click(press(LEND));
     expect(status()).toHaveTextContent(
-      'otra tiene la lista prestada. La dueña sigue siendo lista.',
+      'otra tiene la lista prestada. lista sigue siendo la dueña.',
     );
     await user.click(press('Usar lista'));
     expect(status()).toHaveTextContent('lista va a la casa 100, y encuentra 3, 8 y 5.');
@@ -43,6 +43,15 @@ describe('OneOwner', () => {
     );
 
     expect(listed()).toEqual(['lista: casa 100, 3 números', 'otra: prestada, de lista']);
+  });
+
+  it('gives the card back to its owner when it starts over', async () => {
+    const user = userEvent.setup();
+    render(<OneOwner />);
+    await user.click(press(MOVE));
+    await user.click(press('Empezar de nuevo'));
+
+    expect(listed()).toEqual(['lista: casa 100, 3 números', 'otra: todavía no existe']);
   });
 
   it('cannot give twice what it does not have', async () => {

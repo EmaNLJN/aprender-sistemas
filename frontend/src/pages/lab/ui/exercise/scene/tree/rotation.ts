@@ -11,7 +11,7 @@ export interface Rotated {
   readonly story: string;
 }
 
-const node = (value: number, left: Tree = null, right: Tree = null): TreeNode => ({
+export const node = (value: number, left: Tree = null, right: Tree = null): TreeNode => ({
   value,
   left,
   right,
@@ -36,7 +36,7 @@ export const TREES = [
 
 export const planted = (tree: TreeNode): Rotated => ({
   tree,
-  story: `El ${tree.value} está arriba de todo.`,
+  story: `El árbol es ${shapeOf(tree)}. El ${tree.value} está arriba de todo.`,
 });
 
 export function rotateRight(root: TreeNode): Rotated {

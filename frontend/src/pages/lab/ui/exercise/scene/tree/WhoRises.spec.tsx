@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import WhoRises from './WhoRises';
-import { bothSides, riseTo } from './who-rises';
+import { inOrder } from './rotation';
+import { SCORES, bothSides, riseTo } from './who-rises';
 
 const press = (name: string) => screen.getByRole('button', { name });
 const status = () => screen.getByRole('status');
@@ -29,18 +30,30 @@ describe('WhoRises', () => {
     expect(status()).toHaveTextContent(`Con el ${score} arriba, ${reason}. Se rompe el orden.`);
   });
 
-  it('says where each one ended up', async () => {
+  it('says who hangs from whom, before and after', async () => {
     const user = userEvent.setup();
     render(<WhoRises />);
-    expect(listed()).toEqual(['Menos: 5 15 25', 'arriba: –', 'Mas: 55 60 70 85']);
+    expect(status()).toHaveTextContent(
+      'Sacaron al 40, que estaba arriba y tenía a alguien de cada lado.',
+    );
+    expect(screen.getByRole('img')).toHaveAccessibleName(/con el lugar de arriba vacío/);
+    expect(listed()).toEqual(['Menos: 15(5,25)', 'arriba: –', 'Mas: 70(55(-,60),85)']);
     await user.click(press('55'));
 
-    expect(listed()).toEqual(['Menos: 5 15 25', 'arriba: 55', 'Mas: 60 70 85']);
+    expect(screen.getByRole('img')).toHaveAccessibleName(/con el 55 arriba/);
+    expect(listed()).toEqual(['Menos: 15(5,25)', 'arriba: 55', 'Mas: 70(60,85)']);
+  });
+
+  it('leaves both sides in order without the one that went up, whoever it is', () => {
+    for (const score of SCORES) {
+      const { less, more } = bothSides(score);
+      const rest = SCORES.filter((other) => other !== score);
+
+      expect([...inOrder(less), ...inOrder(more)]).toEqual(rest);
+    }
   });
 
   it('only accepts the two that are next to the one that left', () => {
-    const { less, more } = bothSides(null);
-
-    expect([...less, ...more].filter((score) => riseTo(score).keepsOrder)).toEqual([25, 55]);
+    expect(SCORES.filter((score) => riseTo(score).keepsOrder)).toEqual([25, 55]);
   });
 });

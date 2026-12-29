@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import PaperTrail from './PaperTrail';
-import { GO_TRAIL, RUST_TRAIL } from './paper-trail';
+import { GO_TRAIL, RUST_TRAIL, follow, startAt } from './paper-trail';
 
 const press = (name: string) => screen.getByRole('button', { name });
 const status = () => screen.getByRole('status');
@@ -31,9 +31,37 @@ describe('PaperTrail', () => {
     await user.click(press(FOLLOW));
 
     expect(status()).toHaveTextContent(
-      'No hay casa 9: la calle termina en la 7. Ese 9 no es un papel, es un dato.',
+      'No hay casa 9: la calle termina en la 7. Con un papel más, el programa se corta.',
     );
     expect(screen.getByText(/^Seguiste 1 papel\./)).toBeInTheDocument();
+  });
+
+  it('shows what is inside every house, and where you are', () => {
+    render(<PaperTrail trail={RUST_TRAIL} />);
+    const houses = screen.getAllByRole('listitem');
+
+    expect(houses.map((house) => house.textContent)).toEqual([
+      '0: 6',
+      '1: 4',
+      '2: 0',
+      '3: 7',
+      '4: 2',
+      '5: 9',
+      '6: 3',
+      '7: 5',
+    ]);
+  });
+
+  it('gets to an end from every place of both', () => {
+    for (const trail of [RUST_TRAIL, GO_TRAIL]) {
+      const ends = trail.doors.map((door) => {
+        let walk = startAt(trail, door);
+        for (let paper = 0; paper < trail.doors.length; paper += 1) walk = follow(trail, walk);
+        return follow(trail, walk).at === walk.at;
+      });
+
+      expect(ends).toEqual(trail.doors.map(() => true));
+    }
   });
 
   it('starts again from the house that is chosen', async () => {

@@ -6,7 +6,7 @@ export interface Trail {
   readonly startLegend: string;
   readonly picture: string;
   readonly question: string;
-  readonly arrive: (door: number, inside: number) => string;
+  readonly arrive: (inside: number) => string;
   readonly goTo: (door: number) => string;
   // Why there is nowhere to go from here, or nothing if the paper sends you to another place.
   readonly deadEnd: (door: number, inside: number) => string | null;
@@ -26,13 +26,13 @@ export const RUST_TRAIL: Trail = {
   first: 1,
   startLegend: 'Empezar en la casa',
   picture: 'Una calle con ocho casas numeradas, y alguien que va de una a otra',
-  question: '¿Cómo se sabe si un número es un papel, o lo que buscabas?',
-  arrive: (_, inside) => `Adentro hay un ${inside}.`,
+  question: 'Desde la casa 1, ¿cuántos papeles hay que seguir para leer un 7?',
+  arrive: (inside) => `Adentro hay un ${inside}.`,
   goTo: (door) => `la casa ${door}`,
   deadEnd: (_, inside) =>
     inside < STREET.length
       ? null
-      : `No hay casa ${inside}: la calle termina en la ${STREET.length - 1}. Ese ${inside} no es un papel, es un dato.`,
+      : `No hay casa ${inside}: la calle termina en la ${STREET.length - 1}. Con un papel más, el programa se corta.`,
 };
 
 // The box 0 is not used: a 0 means «nowhere».
@@ -45,7 +45,7 @@ export const GO_TRAIL: Trail = {
   startLegend: 'Empezar en el casillero',
   picture: 'Una búsqueda del tesoro en ocho casilleros numerados',
   question: '¿En cuál está el tesoro, según dónde empieces?',
-  arrive: (_, inside) =>
+  arrive: (inside) =>
     inside === 0 ? 'Su papel dice 0: el tesoro está acá.' : `Su papel dice ${inside}.`,
   goTo: (door) => `el casillero ${door}`,
   deadEnd: (door, inside) =>
@@ -56,7 +56,7 @@ export function startAt({ inside, arrive, goTo }: Trail, door: number): Walk {
   return {
     at: door,
     followed: 0,
-    story: `Estás en ${goTo(door)}. ${arrive(door, inside[door])}`,
+    story: `Estás en ${goTo(door)}. ${arrive(inside[door])}`,
   };
 }
 
@@ -68,6 +68,6 @@ export function follow(trail: Trail, walk: Walk): Walk {
   return {
     at: paper,
     followed: walk.followed + 1,
-    story: `El papel decía ${paper}: fuiste ${place}. ${trail.arrive(paper, trail.inside[paper])}`,
+    story: `El papel decía ${paper}: fuiste ${place}. ${trail.arrive(trail.inside[paper])}`,
   };
 }

@@ -3,7 +3,7 @@ import { Miniature } from '../../../../../../shared/ui/miniature';
 import { OWNERS_VIEW, oneOwner } from '../../../scenes/play/owners';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
-import { FIRST_OWNER, cardOf, give, use, type Name } from './one-owner';
+import { FIRST_OWNER, cardOf, give, ownerOf, use, type Name } from './one-owner';
 
 const NAMES: readonly Name[] = ['lista', 'otra'];
 
@@ -21,7 +21,7 @@ const OneOwner = () => {
       />
       <SceneBench
         status={story}
-        note="¿Quién puede usar la lista después de cada una?"
+        note="¿Quién puede usar la lista después de cada línea?"
         actions={
           <>
             <button
@@ -61,7 +61,7 @@ const OneOwner = () => {
             key: name,
             head: name,
             text: cardOf(state, name),
-            tone: cardOf(state, name).startsWith('casa') ? 'lit' : undefined,
+            tone: ownerOf(state) === name ? 'lit' : undefined,
           }))}
         />
       </SceneBench>

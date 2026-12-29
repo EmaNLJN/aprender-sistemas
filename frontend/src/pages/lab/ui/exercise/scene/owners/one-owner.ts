@@ -23,7 +23,7 @@ export function give(state: Ownership, deal: 'moved' | 'lent'): Ownership {
     story:
       deal === 'moved'
         ? 'La ficha pasó a otra. Los números siguen en el mismo lugar: no se copió ninguno.'
-        : 'otra tiene la lista prestada. La dueña sigue siendo lista.',
+        : 'otra tiene la lista prestada. lista sigue siendo la dueña.',
   };
 }
 
@@ -41,6 +41,9 @@ export function use(state: Ownership, name: Name): Ownership {
       state.deal === 'moved' ? visit : `otra mira la lista que le prestaron, y encuentra ${BOOKS}.`,
   };
 }
+
+// Who has the card, and so owns the numbers.
+export const ownerOf = ({ deal }: Ownership): Name => (deal === 'moved' ? 'otra' : 'lista');
 
 export function cardOf({ deal }: Ownership, name: Name): string {
   const card = `${PLACE}, ${NUMBERS.length} números`;

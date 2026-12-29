@@ -1,11 +1,12 @@
 import { counted } from '../../../../../../shared/lib/counted';
+import { joinWithAnd } from '../../../../../../shared/lib/join-with-and';
 import { WEIGHTS, isLit } from '../cables';
 
 export const WANTED = 0b10110010;
 
 function listOf(weights: readonly number[]): string {
   if (weights.length === 1) return `el de ${weights[0]}`;
-  return `los de ${weights.slice(0, -1).join(', ')} y ${weights[weights.length - 1]}`;
+  return `los de ${joinWithAnd(weights.map(String))}`;
 }
 
 export function compare(photo: number): string {

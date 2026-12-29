@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
-import { TREE_VIEW, standingTree } from '../../../scenes/play/tree';
+import { ROTATION_VIEW, standingTree } from '../../../scenes/play/tree';
 import Choice from '../Choice';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
@@ -21,7 +21,7 @@ const Rotation = () => {
     <>
       <Miniature
         scene={scene}
-        {...TREE_VIEW}
+        {...ROTATION_VIEW}
         label="Un árbol de cajas numeradas: la raíz arriba, y cada hijo un escalón más abajo"
       />
       <SceneBench
@@ -29,15 +29,15 @@ const Rotation = () => {
         note="¿Qué cambia al rotar, y qué no cambia nunca?"
         actions={
           <>
+            <button className="button" onClick={() => setRotated(rotateRight(tree))}>
+              Rotar a la derecha
+            </button>
             <Choice
-              legend="Árbol"
+              legend="Empezar con"
               options={TREES.map((option, value) => ({ value, label: shapeOf(option) }))}
               value={start}
               onChange={plant}
             />
-            <button className="button" onClick={() => setRotated(rotateRight(tree))}>
-              Rotar a la derecha
-            </button>
           </>
         }
       >

@@ -4,7 +4,7 @@ import { MONEYBOX_VIEW, moneybox } from '../../../scenes/play/moneybox';
 import Choice from '../Choice';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
-import { EMPTY_ROOM, VISITORS, enter, leave, type Visitor } from './moneybox';
+import { EMPTY_ROOM, VISITORS, enter, leave, turnTo, type Visitor } from './moneybox';
 
 const TONES = { afuera: undefined, mirando: 'lit', cambiando: 'off' } as const;
 
@@ -37,7 +37,10 @@ const Moneybox = () => {
               legend="Quién"
               options={VISITORS.map((value) => ({ value, label: value }))}
               value={who}
-              onChange={setWho}
+              onChange={(visitor) => {
+                setWho(visitor);
+                setVisits(turnTo(visits, visitor));
+              }}
             />
             <div className="exercise-keys" role="group" aria-label="Qué hace">
               <button

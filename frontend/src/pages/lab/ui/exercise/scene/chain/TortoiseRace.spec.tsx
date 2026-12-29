@@ -23,13 +23,15 @@ describe('TortoiseRace', () => {
     expect(status()).toHaveTextContent(
       'Después de la 6 no viene ninguna: la liebre llegó al final. La lista termina.',
     );
-    expect(press('Otra vez')).toBeInTheDocument();
+    await user.click(press('Otra vez'));
+    expect(status()).toHaveTextContent('La tortuga y la liebre salen de la 1.');
+    expect(press(STEP)).toHaveFocus();
   });
 
   it.each([
-    ['a la 4', 3, 4],
-    ['a la 1', 6, 1],
-  ])('makes them meet when the last one goes back %s', async (list, steps, meeting) => {
+    ['la 3', 4, 5],
+    ['la 1', 6, 1],
+  ])('makes them meet when %s comes after the last one', async (list, steps, meeting) => {
     const user = userEvent.setup();
     render(<TortoiseRace />);
     await user.click(press(list));
@@ -43,8 +45,10 @@ describe('TortoiseRace', () => {
     const user = userEvent.setup();
     render(<TortoiseRace />);
     await walk(user, 2);
-    await user.click(press('a la 1'));
+    await user.click(press('la 1'));
 
     expect(status()).toHaveTextContent('La tortuga y la liebre salen de la 1.');
+    expect(press('la 1')).toHaveAttribute('aria-pressed', 'true');
+    expect(press('ninguna')).toHaveAttribute('aria-pressed', 'false');
   });
 });

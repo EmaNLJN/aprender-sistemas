@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { TRAIL_VIEW, paperTrail } from '../../../scenes/play/trail';
+import KeyGroup from '../KeyGroup';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { follow, startAt, type Trail } from './paper-trail';
@@ -31,10 +32,7 @@ const PaperTrail = ({ trail }: { trail: Trail }) => {
             <button className="button" onClick={() => setWalk(follow(trail, walk))}>
               Seguir el papel
             </button>
-            <div className="exercise-keys" role="group" aria-label={trail.startLegend}>
-              <span className="exercise-legend" aria-hidden="true">
-                {trail.startLegend}
-              </span>
+            <KeyGroup legend={trail.startLegend}>
               {doors.map((door) => (
                 <button
                   key={door}
@@ -44,7 +42,7 @@ const PaperTrail = ({ trail }: { trail: Trail }) => {
                   {door}
                 </button>
               ))}
-            </div>
+            </KeyGroup>
           </>
         }
       >

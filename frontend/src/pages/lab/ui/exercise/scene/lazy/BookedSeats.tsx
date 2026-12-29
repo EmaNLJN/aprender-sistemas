@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { SEATS_VIEW, bookedSeats } from '../../../scenes/play/lazy';
+import KeyGroup from '../KeyGroup';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { BOOKED, CELLS, FIRST_BOOKING, writeIn } from './booked-seats';
@@ -22,10 +23,7 @@ const BookedSeats = () => {
         note={`Pidió ${BOOKED.length} páginas, y ${spent.length === 0 ? 'no gasta ninguna' : `gasta ${spent.length}`}.`}
         actions={
           <>
-            <div className="exercise-keys" role="group" aria-label="Escribir en la casa">
-              <span className="exercise-legend" aria-hidden="true">
-                Escribir en la casa
-              </span>
+            <KeyGroup legend="Escribir en la casa">
               {CELLS.map((cell) => (
                 <button
                   key={cell}
@@ -35,7 +33,7 @@ const BookedSeats = () => {
                   {cell}
                 </button>
               ))}
-            </div>
+            </KeyGroup>
             <button className="button secondary small" onClick={() => setBooking(FIRST_BOOKING)}>
               Empezar de nuevo
             </button>

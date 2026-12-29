@@ -67,6 +67,7 @@ export function tortoiseRace({ back, tortoise, hare }: RacePicture): Scene {
       stage.box([start, 2.6, 0], [0.5, 1, 0.06], PAINT.sun);
       stage.box([last + 0.35, 2.6, 0], [0.5, 1, 0.06], PAINT.sun);
     }
+    if (hare === null) hareAt(stage, last + 0.1, 0, 0);
     SONGS.forEach((song) => {
       const x = xOf(song);
       const here = song === tortoise || song === hare;
@@ -77,6 +78,5 @@ export function tortoiseRace({ back, tortoise, hare }: RacePicture): Scene {
     });
     stage.box([last + 1.45, 1, 0], [0.12, 0.12, 1.6], PAINT.night);
     stage.box([last + 1.45, 1, 1.2], [0.12, 0.8, 0.5], back === null ? PAINT.brick : PAINT.mist);
-    if (hare === null) hareAt(stage, last + 0.6, 3.3, 0);
   };
 }

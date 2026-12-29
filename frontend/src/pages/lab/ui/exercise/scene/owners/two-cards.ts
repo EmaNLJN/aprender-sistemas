@@ -19,18 +19,22 @@ export const FIRST_CARDS: Cards = {
   story: 'receta tiene una ficha: sus números empiezan en el casillero 100, y son 3.',
 };
 
-export const COPIED_CARD: Cards = {
-  ...FIRST_CARDS,
-  fresh: RECIPE,
+// What was already crossed out in the recipe stays: neither of these two repairs it.
+export const copyCard = ({ recipe }: Cards): Cards => ({
+  recipe,
+  fresh: recipe,
   shared: true,
+  crossed: 0,
   story: `Se copió la ficha, y no los números: las dos llevan al casillero ${RECIPE_PLACE}.`,
-};
+});
 
-export const OWN_PLACES: Cards = {
-  ...FIRST_CARDS,
-  fresh: [0, 0, 0],
+export const askForPlaces = ({ recipe }: Cards): Cards => ({
+  recipe,
+  fresh: recipe.map(() => 0),
+  shared: false,
+  crossed: 0,
   story: `nueva tiene tres lugares propios, desde el casillero ${OWN_PLACE}, y en todos hay un 0.`,
-};
+});
 
 // Writes in `nueva` the double of the next amount of the recipe.
 export function crossOut(cards: Cards): Cards {

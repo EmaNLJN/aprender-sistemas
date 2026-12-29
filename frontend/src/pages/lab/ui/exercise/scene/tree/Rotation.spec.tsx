@@ -26,6 +26,8 @@ describe('Rotation', () => {
     const user = userEvent.setup();
     render(<Rotation />);
     await user.click(press('8(4(2,-),9)'));
+    expect(status()).toHaveTextContent('El árbol es 8(4(2,-),9). El 8 está arriba de todo.');
+    expect(press('8(4(2,-),9)')).toHaveAttribute('aria-pressed', 'true');
     await user.click(press(ROTATE));
 
     expect(status()).toHaveTextContent('Subió el 4, y el 8 bajó a su derecha.');

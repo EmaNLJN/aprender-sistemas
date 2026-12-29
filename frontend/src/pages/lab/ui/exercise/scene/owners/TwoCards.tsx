@@ -3,7 +3,7 @@ import { Miniature } from '../../../../../../shared/ui/miniature';
 import { OWNERS_VIEW, twoCards } from '../../../scenes/play/owners';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
-import { COPIED_CARD, FIRST_CARDS, OWN_PLACES, crossOut } from './two-cards';
+import { FIRST_CARDS, askForPlaces, copyCard, crossOut } from './two-cards';
 
 const TwoCards = () => {
   const [cards, setCards] = useState(FIRST_CARDS);
@@ -22,14 +22,20 @@ const TwoCards = () => {
         note="¿Cuándo le cambia la receta a tu amiga?"
         actions={
           <>
-            <button className="button exercise-bench-code" onClick={() => setCards(COPIED_CARD)}>
+            <button
+              className="button exercise-bench-code"
+              onClick={() => setCards(copyCard(cards))}
+            >
               nueva := receta
             </button>
-            <button className="button" onClick={() => setCards(OWN_PLACES)}>
+            <button className="button" onClick={() => setCards(askForPlaces(cards))}>
               Pedir lugares nuevos
             </button>
             <button className="button secondary" onClick={() => setCards(crossOut(cards))}>
               Tachar en nueva
+            </button>
+            <button className="button secondary small" onClick={() => setCards(FIRST_CARDS)}>
+              Empezar de nuevo
             </button>
           </>
         }

@@ -55,13 +55,17 @@ describe('TwoCards', () => {
     expect(listed()[1]).toBe('nueva: 4 6 10');
   });
 
-  it('starts over with each way of making the new one', async () => {
+  it('does not repair the recipe by asking for new places later', async () => {
     const user = userEvent.setup();
     render(<TwoCards />);
     await user.click(press(COPY_CARD));
     await user.click(press(CHANGE));
     await user.click(press(NEW_PLACES));
+    expect(listed()).toEqual(['receta: 4 3 5', 'nueva: 0 0 0']);
+    await user.click(press(CHANGE));
+    expect(listed()).toEqual(['receta: 4 3 5', 'nueva: 8 0 0']);
 
-    expect(listed()).toEqual(['receta: 2 3 5', 'nueva: 0 0 0']);
+    await user.click(press('Empezar de nuevo'));
+    expect(listed()).toEqual(['receta: 2 3 5', 'nueva: todavía no existe']);
   });
 });
