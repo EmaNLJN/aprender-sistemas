@@ -702,3 +702,15 @@ essentials:
       - rust-265
       - rust-266
       - rust-267
+  - topicId: rust-essentials-diy-paging
+    topic: DIY · Cada uno en su mundo
+    minutes: 8
+    sources:
+      - title: OSDev · Paginación
+        url: https://wiki.osdev.org/X86_Paging
+    exercises:
+      - rust-268
+      - rust-269
+      - rust-270
+      - rust-271
+      - rust-272

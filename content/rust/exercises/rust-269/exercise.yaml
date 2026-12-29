@@ -1,0 +1,43 @@
+title: 'Tres preguntas en cada página'
+intro: 'El mapa no dice sólo dónde está cada página. También dice qué se puede hacer con ella. Hay páginas que no existen, otras que se pueden mirar y no cambiar, y otras que son del kernel: están en el mapa, y el programa no las puede ni mirar.'
+why: 'En el mapa de verdad, cada página lleva unos cables pegados a su marco, y tres importan más que los demás. El que vale 1 dice si la página está. El que vale 2, si se puede escribir en ella. Y el que vale 4, si la puede usar un programa, o sólo el kernel. Un 7 son los tres prendidos. Un 5 son el de 1 y el de 4: el programa la mira, y no la cambia.'
+objective: 'Entregá true si se puede usar la página, y false si el procesador tiene que frenar y avisar.'
+instructions:
+  - 'permisos % 2 da 1 si el cable de 1 está prendido, y 0 si no. Para los otros, antes se divide por lo que valen: permisos / 2 % 2, y permisos / 4 % 2.'
+  - 'escribe vale true si quiere cambiarla, y false si sólo quiere mirarla. ring es 0 para el kernel, y 3 para un programa.'
+  - 'Reemplazá la línea de todo!(…): son tres motivos para entregar false. Si no se da ninguno, true.'
+tests:
+  - id: t1
+    label: 'Un programa'
+    expression: 'se_puede_usar(7, true, 3) == true && se_puede_usar(5, true, 3) == false && se_puede_usar(5, false, 3) == true && se_puede_usar(3, false, 3) == false && se_puede_usar(131, false, 3) == false && se_puede_usar(135, true, 3) == true'
+    why: 'Con 7 puede todo. Con 5, sólo mirar. El 3 no tiene el cable de 4: es del kernel. El 131 es 128 más 3, y el 135, 128 más 7: los otros cables dicen otras cosas, y no cambian éstas.'
+    failure: '¿Mirás el cable de 2 sólo si quiere escribir? ¿Y el de 4, sólo si es un programa?'
+  - id: t2
+    label: 'El kernel'
+    expression: 'se_puede_usar(3, true, 0) == true && se_puede_usar(1, true, 0) == false && se_puede_usar(1, false, 0) == true'
+    why: 'El kernel no necesita el cable de 4. Pero si el de 2 está apagado, acá tampoco escribe.'
+    failure: 'El cable de 4 es una pregunta sólo para los programas.'
+  - id: t3
+    label: 'La página no está'
+    expression: 'se_puede_usar(6, false, 0) == false && se_puede_usar(0, false, 3) == false'
+    why: 'El 6 tiene los de 2 y 4, y le falta el de 1. Si no está, lo demás no importa.'
+    failure: 'El cable de 1 vale para todos, también para el kernel.'
+hints:
+  - '¿Qué cables tienen que estar prendidos para que un programa escriba?'
+  - 'if permisos % 2 == 0 { return false; } es el primero de los tres.'
+  - 'Van también if escribe && permisos / 2 % 2 == 0 { return false; } y if ring == 3 && permisos / 4 % 2 == 0 { return false; } y al final true'
+review:
+  success: 'Son los tres primeros cables de verdad en una PC. El kernel está en el mapa de todos los programas, con el cable de 4 apagado: por eso está siempre a mano cuando suena un timbre, y ningún programa lo puede tocar. Es la pared que separa a cada uno.'
+  pitfall: 'El kernel también puede equivocarse, y pisar algo que no debía. Por eso conviene que respete el cable de 2 aunque mande. Las PC arrancan sin hacerle caso en ring 0, y casi todos los kernels piden que sí.'
+transfer: '¿Qué permisos le darías a la página donde están las órdenes de un programa? ¿Y a la que guarda sus datos?'
+prediction:
+  question: 'Una página tiene permisos 5. ¿Qué puede hacer un programa?'
+  options:
+    - 'Nada'
+    - 'Mirarla'
+    - 'Mirarla y cambiarla'
+  answer: 1
+  explanation: '5 es 1 más 4: está, y es para programas. Falta el de 2.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

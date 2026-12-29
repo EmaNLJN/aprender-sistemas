@@ -1,0 +1,43 @@
+title: 'Un mapa de mapas'
+intro: 'Un mapa necesita un lugar por cada página, se use o no. En una computadora de 64 bits son tantas que el mapa solo no entraría en la memoria. Y casi todos los programas usan unas pocas. ¿Cómo se hace un mapa enorme, casi vacío, que no ocupe casi nada?'
+why: 'Con dos pisos. El de arriba es un índice: dice qué pedazos del mapa existen. Los de abajo son los pedazos, y se arman sólo los que hacen falta. Acá cada pedazo tiene 4 páginas: la 9 está en el pedazo 2, porque 9 dividido 4 da 2, y sobra 1, que es su lugar adentro. Un pedazo que nadie usa queda vacío.'
+objective: 'Entregá en qué marco está la página, o -1 si no está en el mapa.'
+instructions:
+  - 'mapas[2] es un pedazo, y mapas[2][1], el marco anotado en su lugar 1. Un pedazo que no se armó es una lista vacía.'
+  - 'El código inicial mira siempre en el primer pedazo.'
+  - 'Son dos motivos para entregar -1: el pedazo está más allá del índice, o está vacío.'
+tests:
+  - id: t1
+    label: 'En dos pedazos distintos'
+    expression: 'EnQueMarco([][]int{{10, 3, 7, 12}, {}, {5, 14, 2, 8}}, 9) == 14 && EnQueMarco([][]int{{10, 3, 7, 12}, {}, {5, 14, 2, 8}}, 8) == 5'
+    why: 'La 9 es la segunda página del pedazo 2.'
+    failure: '¿Usás la división para elegir el pedazo, y lo que sobra para el lugar?'
+  - id: t2
+    label: 'No está'
+    expression: 'EnQueMarco([][]int{{10, 3, 7, 12}, {}}, 6) == -1 && EnQueMarco([][]int{{10, 3, 7, 12}, {}}, 8) == -1'
+    why: 'La 6 es del pedazo 1, que está vacío. La 8 sería del 2, y el índice llega hasta el 1.'
+    failure: '¿Preguntás primero si el pedazo existe, y después si está vacío? Mirar uno que no está corta el programa.'
+  - id: t3
+    label: 'En el primero'
+    expression: 'EnQueMarco([][]int{{10, 3, 7, 12}}, 0) == 10 && EnQueMarco([][]int{{10, 3, 7, 12}}, 3) == 12'
+    why: 'Las páginas 0 a 3 son del pedazo 0. Eso ya anda.'
+    failure: 'Si esta falla, cambiaste algo de lo que ya estaba.'
+hints:
+  - '¿En qué pedazo está la página 14? ¿Y en qué lugar?'
+  - 'pedazo := pagina / 4 y lugar := pagina % 4 son las dos partes.'
+  - 'Van esas dos, después if pedazo >= len(mapas) || len(mapas[pedazo]) == 0 { return -1 } y al final return mapas[pedazo][lugar]'
+review:
+  success: 'Así es el mapa de una PC de 64 bits, con cuatro pisos y 512 lugares en cada pedazo. Un programa chiquito puede arreglarse con cuatro pedazos, uno por piso, en lugar de miles de millones de lugares. Es la misma idea del índice de un libro.'
+  pitfall: 'Cada piso que se agrega ahorra memoria, y cuesta una lectura más. Con cuatro pisos, tocar un casillero son cinco viajes a la memoria. Por eso el procesador recuerda las últimas que buscó.'
+transfer: 'Con tres pisos de 4 lugares, ¿a cuántas páginas se llega? ¿Cómo buscarías la 25?'
+prediction:
+  question: 'Los pedazos tienen 4 páginas. ¿En cuál está la página 7?'
+  options:
+    - 'En el 1'
+    - 'En el 3'
+    - 'En el 7'
+  answer: 0
+  explanation: '7 dividido 4 da 1, y sobran 3.'
+sources:
+  - title: 'Entender la paginación de 64 bits, paso a paso'
+    url: https://zolutal.github.io/understanding-paging

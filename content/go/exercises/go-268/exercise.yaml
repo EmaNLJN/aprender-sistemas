@@ -1,0 +1,43 @@
+title: '¿Es el mismo lugar?'
+intro: 'Dos programas abiertos guardan algo en la dirección 5000, los dos a la vez, y ninguno le pisa nada al otro. No es que tengan suerte: cada uno vive en su propio mundo, con sus casilleros numerados desde 0, y ninguno sabe dónde están de verdad.'
+why: 'La memoria se corta en partes iguales, de 4096 casilleros. En el mundo de un programa se llaman páginas, y en la memoria de verdad, marcos. Cada programa tiene un mapa, que dice en qué marco está cada una de sus páginas. La dirección 5000 es de la página 1, porque 5000 dividido 4096 da 1. Si en los dos mapas la página 1 lleva a marcos distintos, son dos lugares distintos.'
+objective: 'Entregá true si, para los dos programas, esa dirección lleva al mismo casillero de la memoria de verdad.'
+instructions:
+  - 'mapaA[1] es el marco donde está la página 1 del primer programa, y mapaB[1], el de la página 1 del segundo. El marco 5 no es el casillero 5: empieza en el 20480.'
+  - 'El código inicial supone que, si la dirección es la misma, el lugar también.'
+  - 'Averiguá en qué página está la dirección, y compará los marcos.'
+tests:
+  - id: t1
+    label: 'Cada uno en lo suyo'
+    expression: 'EsElMismo([]int{3, 5}, []int{7, 2}, 5000) == false'
+    why: 'La página 1 de uno está en el marco 5, y la del otro, en el 2.'
+    failure: '¿Qué dice cada mapa sobre la página de esa dirección?'
+  - id: t2
+    label: 'Una compartida, y otra no'
+    expression: 'EsElMismo([]int{3, 5}, []int{3, 2}, 100) == true && EsElMismo([]int{3, 5}, []int{3, 2}, 4095) == true && EsElMismo([]int{3, 5}, []int{3, 2}, 4096) == false && EsElMismo([]int{3, 5, 8}, []int{3, 5, 9}, 9000) == false'
+    why: 'Comparten el marco 3, que es la página 0 de los dos. La 4096 ya es de la página 1, y la 9000, de la 2.'
+    failure: '¿Buscás la página de la dirección, o mirás siempre la misma?'
+  - id: t3
+    label: 'Compartida'
+    expression: 'EsElMismo([]int{3, 5}, []int{7, 5}, 5000) == true'
+    why: 'Las dos páginas 1 están en el marco 5. Eso ya anda.'
+    failure: 'Si llevan al mismo marco, es el mismo casillero.'
+hints:
+  - '¿En qué página está la dirección 9000?'
+  - 'direccion / 4096 es la página.'
+  - 'Va pagina := direccion / 4096 y después return mapaA[pagina] == mapaB[pagina]'
+review:
+  success: 'Un número de casillero solo ya no alcanza: hace falta saber en el mundo de quién. Y como cada programa tiene su mapa, no hay ninguna dirección que lo lleve a lo de otro, salvo que el kernel quiera. Así comparten una misma copia de lo que usan todos.'
+  pitfall: 'El lugar adentro de la página no cambia: si los marcos son el mismo, el casillero también. Por eso alcanza con comparar los marcos.'
+transfer: '¿Dos direcciones distintas del mismo programa pueden llevar al mismo casillero? ¿Qué tendría que decir su mapa?'
+prediction:
+  question: 'Un programa usa la dirección 4100. ¿En qué página está?'
+  options:
+    - 'En la 0'
+    - 'En la 1'
+    - 'En la 4'
+  answer: 1
+  explanation: '4100 dividido 4096 da 1, y sobran 4.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

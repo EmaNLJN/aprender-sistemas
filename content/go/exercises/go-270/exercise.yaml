@@ -1,0 +1,44 @@
+title: 'La dirección vieja'
+kind: reparar
+intro: 'Un amigo se mudó, te pasó la dirección nueva, y la anotaste en la agenda. Pero esa noche, sin pensar, fuiste a la casa de antes. Al procesador le pasa lo mismo: el kernel cambió una página de lugar, el mapa está bien, y el programa sigue yendo al marco viejo.'
+why: 'Mirar el mapa tarda, así que el procesador se acuerda de lo que ya buscó. Recordado tiene un lugar por página, con -1 si todavía no la buscó. Es rápido, y tiene una trampa: nadie le avisa que el mapa cambió.'
+objective: 'Repará la función Mudar para que, después de mudar una página, Ubicar entregue el marco nuevo.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano: se ubica la página 0, se la muda, y se la ubica otra vez. ¿Qué hay en Mapa y qué hay en Recordado después de cada paso?'
+  - 'Agregá una sola línea, en Mudar. Ubicar está bien.'
+tests:
+  - id: t1
+    label: 'Mudar una que ya se usó'
+    expression: 'func() bool { m := &Memoria{Mapa: []int{5, 6}, Recordado: []int{-1, -1}}; antes := Ubicar(m, 0); Mudar(m, 0, 9); return antes == 5 && Ubicar(m, 0) == 9 }()'
+    why: 'Estaba en el marco 5, y ahora está en el 9.'
+    failure: 'La segunda vez que se ubica, ¿de dónde sale la respuesta?'
+  - id: t2
+    label: 'Dos mudanzas'
+    expression: 'func() bool { m := &Memoria{Mapa: []int{5, 6}, Recordado: []int{-1, -1}}; Ubicar(m, 1); Mudar(m, 1, 7); Ubicar(m, 1); Mudar(m, 1, 8); return Ubicar(m, 1) == 8 && Ubicar(m, 0) == 5 }()'
+    why: 'La página 1 se muda dos veces, y la 0 no se mueve.'
+    failure: 'Tiene que andar cada vez que se muda, no sólo la primera.'
+  - id: t3
+    label: 'Mudar antes de usarla'
+    expression: 'func() bool { m := &Memoria{Mapa: []int{5, 6}, Recordado: []int{-1, -1}}; Mudar(m, 0, 9); return Ubicar(m, 0) == 9 && Ubicar(m, 1) == 6 }()'
+    why: 'Todavía no se acordaba de nada. Eso ya anda.'
+    failure: 'La primera vez, la respuesta sale del mapa.'
+hints:
+  - '¿Qué tendría que olvidar el procesador?'
+  - 'Un -1 en Recordado quiere decir que hay que volver a mirar el mapa.'
+  - 'Va m.Recordado[pagina] = -1 después de cambiar el mapa'
+review:
+  success: 'Esa memoria del procesador se llama TLB, y hacerle olvidar una página es una orden reservada para el kernel. Quien escribe un kernel, cambia el mapa y ve que no pasó nada, ya sabe dónde mirar primero.'
+  pitfall: 'Si cada página se ubica una sola vez, este error no se ve. Un programa corto puede andar perfecto, y uno largo, volverse loco.'
+transfer: '¿Convendría olvidar todo de una vez, en lugar de una sola página? ¿Qué se gana y qué se pierde?'
+prediction:
+  question: 'El procesador recuerda que la página 3 está en el marco 8, y el mapa ahora dice 2. ¿A dónde va el programa?'
+  options:
+    - 'Al 2'
+    - 'Al 8'
+    - 'Falla'
+  answer: 1
+  explanation: 'Mientras lo recuerde, no vuelve a mirar el mapa.'
+sources:
+  - title: 'OSDev · La TLB'
+    url: https://wiki.osdev.org/TLB

@@ -509,3 +509,22 @@ export const bellTower: Scene = (stage) => {
   stage.box([-0.7, 2.1, 0.9], [1.3, 1.3, 0.18], PAINT.paper);
   stage.person([3.2, 4.2, 0], 0.9, BLUE);
 };
+
+// Two worlds that look the same, each on its own island, and one ground of plots that they share.
+export const twoWorlds: Scene = (stage) => {
+  const plots = [PAINT.rose, PAINT.paper, PAINT.sky, PAINT.sun, PAINT.paper, PAINT.mint];
+  const world = (x: number, y: number, paint: Paint) => {
+    stage.box([x, y, 2.5], [2.3, 2.1, 0.35], PAINT.mint);
+    stage.box([x + 0.55, y + 0.35, 2.85], [1.2, 1.1, 0.9], paint);
+    stage.box([x + 0.45, y + 0.25, 3.75], [1.4, 1.3, 0.18], PAINT.cream);
+    stage.door('left', [x + 0.85, y + 1.45, 2.85], [0.5, 0.7], paint.top, LAMP);
+  };
+  plots.forEach((paint, index) => {
+    stage.box([(index % 3) * 1.9, Math.floor(index / 3) * 1.9, 0], [1.7, 1.7, 0.3], paint);
+  });
+  stage.box([1, 0.9, 0.3], [0.16, 0.16, 2.2], PAINT.brick);
+  world(-0.3, -0.5, PAINT.lilac);
+  stage.box([4.6, 2.7, 0.3], [0.16, 0.16, 2.2], PAINT.brick);
+  world(3.5, 1.6, PAINT.lilac);
+  stage.person([1, 3.1, 0.3], 0.9, BLUE);
+};

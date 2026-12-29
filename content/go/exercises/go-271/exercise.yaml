@@ -1,0 +1,43 @@
+title: 'Copiar recién cuando hace falta'
+intro: 'Abrís un segundo navegador, igual al primero, y aparece al instante. ¿Copió toda su memoria tan rápido? No copió nada. Los dos usan los mismos marcos, y mientras ninguno escriba, nadie nota la diferencia. El problema llega cuando uno quiere cambiar algo.'
+why: 'Usan[0] dice cuántos programas comparten el marco 0. Si es uno solo, escribe ahí y listo. Si son más, el que quiere escribir necesita su propia copia: el kernel toma un marco libre, copia lo que había, y cambia el mapa de ese programa. El otro sigue con el de siempre, y no se entera.'
+objective: 'Agregá un texto al final de una página de un programa, sin que lo vean los demás que la comparten.'
+instructions:
+  - 'mapa es el mapa del programa que escribe: mapa[pagina] es su marco. m.Marcos son los textos que hay en cada marco, y m.Libres, los marcos sin usar.'
+  - 'El código inicial escribe siempre en el marco compartido, y lo ven todos.'
+  - 'Si m.Usan de ese marco es más que 1: tomá el primero de m.Libres y sacalo de ahí, copiá el texto, restá uno en el marco viejo, poné un 1 en el nuevo, y cambiá el mapa. Ojo: la variable marco todavía dice el viejo, y hay que cambiarla también. Después, escribir es igual para los dos casos.'
+tests:
+  - id: t1
+    label: 'El que escribe se lleva su copia'
+    expression: 'func() bool { m := Compartida("hola"); m.Usan[0] = 3; a := []int{0}; b := []int{-1, 0}; Agregar(m, b, 1, "!"); return m.Marcos[a[0]] == "hola" && m.Marcos[b[1]] == "hola!" && a[0] == 0 && b[1] == 1 && m.Usan[0] == 2 }()'
+    why: 'Lo comparten tres programas, y el que escribe lo tiene en su página 1. Los otros siguen viendo «hola», y él, «hola!», en el marco 1.'
+    failure: '¿Cambiaste el mapa del que escribe, en el lugar de esa página? ¿En qué marco escribís al final? ¿Y copiaste lo que había?'
+  - id: t2
+    label: 'Después, el otro ya está solo'
+    expression: 'func() bool { m := Compartida("hola"); a := []int{0}; b := []int{0}; Agregar(m, b, 0, "!"); Agregar(m, a, 0, "?"); Agregar(m, b, 0, "!"); return m.Marcos[0] == "hola?" && m.Marcos[1] == "hola!!" && fmt.Sprint(m.Usan) == "[1 1 0]" && fmt.Sprint(m.Libres) == "[2]" }()'
+    why: 'Una vez separados, cada uno escribe en lo suyo, y no hacen falta más copias.'
+    failure: '¿Actualizaste cuántos usan cada marco? ¿Y sacaste de Libres el que tomaste?'
+  - id: t3
+    label: 'Sin compartir'
+    expression: 'func() bool { m := &Memoria{Marcos: []string{"uno", ""}, Usan: []int{1, 0}, Libres: []int{1}}; a := []int{0}; Agregar(m, a, 0, "!"); return m.Marcos[0] == "uno!" && a[0] == 0 && len(m.Libres) == 1 }()'
+    why: 'Si lo usa uno solo, no hay nada que copiar. Eso ya anda.'
+    failure: 'Copiar cuando no hace falta gasta un marco.'
+hints:
+  - '¿Qué tiene que pasar antes de escribir, si el marco lo usan dos?'
+  - 'nuevo := m.Libres[0] y m.Libres = m.Libres[1:] toman un marco libre.'
+  - 'Adentro del if m.Usan[marco] > 1 van también m.Marcos[nuevo] = m.Marcos[marco], m.Usan[marco] = m.Usan[marco] - 1, m.Usan[nuevo] = 1, mapa[pagina] = nuevo y marco = nuevo'
+review:
+  success: 'Se llama copiar al escribir, y es uno de los mejores trucos de un kernel: prometer una copia, y hacerla sólo si alguien la necesita. Para enterarse, marca la página como de sólo lectura. El programa intenta escribir, falla, suena el timbre, y ahí se hace la copia.'
+  pitfall: 'Si te olvidás de restar uno en el marco viejo, el que quedó solo va a copiar también, sin necesidad. Nada falla, y se gasta memoria de más.'
+transfer: '¿Qué pasa cuando se cierra uno de los dos programas? ¿Cuándo se puede liberar un marco compartido?'
+prediction:
+  question: 'Tres programas comparten un marco, y uno escribe. ¿Cuántos siguen usando el de antes?'
+  options:
+    - 'Uno'
+    - 'Dos'
+    - 'Tres'
+  answer: 1
+  explanation: 'El que escribió se fue con su copia. Los otros dos siguen juntos.'
+sources:
+  - title: 'Wikipedia · Copiar al escribir'
+    url: https://en.wikipedia.org/wiki/Copy-on-write

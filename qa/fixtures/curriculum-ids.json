@@ -2135,6 +2135,46 @@
     "go-267": {
       "language": "go",
       "title": "El mostrador"
+    },
+    "rust-268": {
+      "language": "rust",
+      "title": "Dos programas, la misma casa"
+    },
+    "rust-269": {
+      "language": "rust",
+      "title": "Tres preguntas en cada página"
+    },
+    "rust-270": {
+      "language": "rust",
+      "title": "El juego que encontró tu contraseña"
+    },
+    "rust-271": {
+      "language": "rust",
+      "title": "Un cable por marco"
+    },
+    "rust-272": {
+      "language": "rust",
+      "title": "Prometer lo que no hay"
+    },
+    "go-268": {
+      "language": "go",
+      "title": "¿Es el mismo lugar?"
+    },
+    "go-269": {
+      "language": "go",
+      "title": "Un mapa de mapas"
+    },
+    "go-270": {
+      "language": "go",
+      "title": "La dirección vieja"
+    },
+    "go-271": {
+      "language": "go",
+      "title": "Copiar recién cuando hace falta"
+    },
+    "go-272": {
+      "language": "go",
+      "title": "La segunda oportunidad"
     }
   },
   "worlds": {
