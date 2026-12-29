@@ -1,0 +1,44 @@
+title: 'Nadie apaga la luz'
+kind: reparar
+intro: 'En una empresa, la jefa tiene la llave de cada persona de su equipo, y cada una tiene la llave de su jefa. Un día se van todos, y afuera no queda ninguna llave. Pero la luz queda prendida para siempre: la memoria no se libera nunca.'
+why: 'Una casa se desocupa cuando no quedan llaves. Acá la jefa espera a su equipo, y el equipo espera a su jefa: cada una guarda adentro una llave de la otra. Aunque afuera no quede nadie, las dos cuentas siguen en uno. ¿Hace falta que las dos sean dueñas?'
+objective: 'Repará el programa para que la memoria se libere cuando no queda nadie afuera, y que cada persona siga sabiendo quién es su jefa.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Weak<Persona> es una dirección que no cuenta como llave. Rc::downgrade(jefa) la da. upgrade() pregunta si la casa sigue ocupada: entrega Some con una llave, o None. Weak::new() es una que todavía no lleva a ningún lado.'
+  - 'Cambiá primero el tipo de jefa en el struct por RefCell<Weak<Persona>>, y ejecutá. El compilador te va a ir marcando los otros tres lugares; el último, una línea más abajo de donde está el problema.'
+tests:
+  - id: t1
+    label: 'Cuando se van, se libera'
+    expression: '{ let a = persona(1); let b = persona(2); contratar(&a, &b); let aviso = Rc::downgrade(&a); drop(a); let sola = jefa_de(&b) == None; drop(b); sola && aviso.upgrade().is_none() }'
+    why: 'Si se va la jefa, la otra persona se queda sin jefa. aviso es una dirección que no cuenta: si ya no hay nadie, entrega None.'
+    failure: 'Afuera no quedó nadie, y la casa sigue ocupada. ¿Quién guarda todavía una llave de la jefa?'
+  - id: t2
+    label: 'Cuántas llaves hay'
+    expression: '{ let a = persona(1); let b = persona(2); contratar(&a, &b); Rc::strong_count(&a) == 1 && Rc::strong_count(&b) == 2 }'
+    why: 'De la jefa hay una sola, la de afuera. De la otra persona hay dos: la de afuera y la que tiene su jefa.'
+    failure: '¿Quién tiene que ser dueña de quién? Alcanza con uno de los dos lados.'
+  - id: t3
+    label: 'Se siguen encontrando'
+    expression: '{ let a = persona(1); let b = persona(2); contratar(&a, &b); jefa_de(&b) == Some(1) && jefa_de(&a) == None && a.equipo.borrow().len() == 1 }'
+    why: 'La 2 sabe que su jefa es la 1. Y la 1 no tiene jefa. Eso ya anda.'
+    failure: '¿Sacaste la flecha hacia la jefa, en lugar de cambiarla? Cada persona tiene que seguir sabiendo quién es la suya.'
+hints:
+  - 'Dibujá las dos personas con sus llaves. ¿Cuál de las dos flechas podría ser sólo una dirección?'
+  - 'La jefa sigue siendo dueña de su equipo. La flecha de vuelta es la que no tiene que contar.'
+  - 'Son cuatro cambios: el tipo RefCell<Weak<Persona>>, RefCell::new(Weak::new()), Rc::downgrade(jefa) en lugar de Some(Rc::clone(jefa)), y .upgrade() en lugar de .clone()'
+review:
+  success: 'Hacia abajo, la jefa es dueña. Hacia arriba, sólo una dirección que no cuenta. Así se arma en Rust casi todo lo que apunta en los dos sentidos: un lado es dueño, y el otro sólo sabe dónde está.'
+  pitfall: 'Rust evita usar memoria ya liberada, pero no que quede memoria sin liberar. Esto compila, da bien todas las respuestas, y sólo se nota cuando el programa lleva días prendido.'
+transfer: '¿Y si la que se va primero es la otra persona, y la jefa sigue? ¿Se libera su memoria?'
+prediction:
+  question: 'a tiene una llave de b, y b, una de a. Afuera no queda ninguna. ¿Se libera la memoria?'
+  options:
+    - 'Sí, las dos'
+    - 'No, ninguna'
+    - 'Sólo la de a'
+  answer: 1
+  explanation: 'Cada una tiene la cuenta en uno por la llave que guarda la otra. Ninguna llega a cero.'
+sources:
+  - title: 'The Rust Book · Ciclos y Weak'
+    url: https://doc.rust-lang.org/book/ch15-06-reference-cycles.html

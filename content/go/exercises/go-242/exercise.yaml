@@ -1,0 +1,45 @@
+title: 'Sin red'
+imports:
+  - unsafe
+intro: 'En «Un punto de la foto» calculabas a mano en qué lugar de la memoria estaba cada dato. Go también deja hacerlo de verdad, con direcciones. Pero ahí no te cuida nadie, y el paquete que lo permite se llama justamente unsafe, inseguro.'
+why: 'Un *int32 no se puede mover: Go no deja sumarle nada a una dirección. unsafe.Pointer(p) la convierte en una dirección cruda, que ya no sabe a qué lleva. A esa, unsafe.Add le suma casilleros. De cerca, los casilleros de la memoria son chicos: en cada uno entra un número de 0 a 255, un byte. Un int32 es un número que se reparte en cuatro. Y (*int32)(cruda) la convierte de vuelta, para poder ir a mirar. Son tres pasos: soltar la red, moverse, y asegurarle a Go que ahí hay un int32.'
+objective: 'inicio es la dirección del primer número, y cuantos, cuántos hay seguidos. Entregá la suma.'
+instructions:
+  - 'cruda ya es la dirección del primero, sin red. El código inicial suma siempre el mismo.'
+  - 'El for pasa a ser for i := range cuantos {, para saber en qué vuelta estás. Adentro, calculá la dirección del que toca: hay que saltar i números, y cada uno ocupa 4 casilleros. unsafe.Add(cruda, 8) salta 8.'
+  - 'Convertila de vuelta con (*int32)(…), y poné un asterisco adelante de todo para ir a mirar.'
+tests:
+  - id: t1
+    label: 'Tres números'
+    expression: 'func() bool { n := []int32{3, 9, 4}; return SumarDesde(&n[0], 3) == 16 }()'
+    why: 'La prueba te da la dirección del primero, y cuántos hay.'
+    failure: '¿Cada vuelta mira un lugar distinto? ¿Cuántos casilleros hay que saltar para llegar al que sigue?'
+  - id: t2
+    label: 'Ni uno más'
+    expression: 'func() bool { n := []int32{3, 4, 99}; return SumarDesde(&n[0], 2) == 7 && SumarDesde(&n[0], 0) == 0 }()'
+    why: 'Sólo hay que mirar los dos primeros. El 99 está ahí, y no es asunto tuyo.'
+    failure: 'Nada te frena si te pasás. ¿Saltás de a 4 casilleros, y no de a 1 ni de a 8?'
+  - id: t3
+    label: 'Números grandes, desde la mitad'
+    expression: 'func() bool { n := []int32{7, 70000, -5, 300}; return SumarDesde(&n[1], 3) == 70295 }()'
+    why: 'Se puede empezar por cualquier dirección. 70000 usa tres de sus cuatro casilleros.'
+    failure: 'Si saltás mal, caés en la mitad de un número, y sale cualquier cosa.'
+hints:
+  - 'Si cada número ocupa 4 casilleros, ¿a cuántas está el del lugar 2?'
+  - 'unsafe.Add(cruda, i*4) es la dirección del lugar i.'
+  - 'El for queda for i := range cuantos {, y la línea de adentro, suma = suma + *(*int32)(unsafe.Add(cruda, i*4))'
+review:
+  success: 'Recorriste la memoria a mano, como lo hace por dentro una lista cuando escribís n[i]. La diferencia es que n[i] primero se fija si el lugar existe. Por eso Go lo hace por vos, y unsafe queda para casos muy contados, como hablar con otros lenguajes o con el sistema.'
+  pitfall: 'Si te pasás de cuantos no hay ningún error. Leés lo que haya: otro número, un pedazo de otra cosa, o algo que corta el programa. Puede andar mil veces y fallar la siguiente.'
+transfer: '¿Qué cambiarías para sumar una lista de int64? ¿Y qué pasa si te olvidás de cambiarlo?'
+prediction:
+  question: 'cruda es la dirección de un int32. ¿A qué número lleva unsafe.Add(cruda, 12), contando desde 0?'
+  options:
+    - 'Al 3'
+    - 'Al 4'
+    - 'Al 12'
+  answer: 0
+  explanation: 'Salta 12 casilleros, y cada número ocupa 4: son tres números.'
+sources:
+  - title: 'Go · Paquete unsafe'
+    url: https://pkg.go.dev/unsafe

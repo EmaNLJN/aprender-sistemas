@@ -1,0 +1,43 @@
+title: 'La alcancía compartida'
+intro: 'Varias personas tienen la llave de la misma alcancía, y todas pueden poner y sacar. Con Rc sólo se puede mirar. Hace falta alguien que cuide la puerta: que deje entrar a cambiar algo, pero de a una persona por vez.'
+why: 'RefCell es ese cuidador. borrow() pide entrar a mirar, y borrow_mut(), entrar a cambiar. Quien entra sale al terminar la línea, salvo que lo guardes en una variable. La regla es la de siempre: muchos mirando, o uno solo cambiando. La diferencia es cuándo se revisa. Con & y &mut lo hace el compilador. Con RefCell se revisa mientras el programa anda, y si alguien rompe la regla, se corta.'
+objective: 'Pasá monto de una alcancía a la otra y entregá true. Si en la primera no alcanza, no toques nada y entregá false. Pueden ser la misma alcancía.'
+instructions:
+  - 'Alcancia es un nombre corto para una llave de un número que se puede cambiar. *desde.borrow() es lo que hay adentro.'
+  - 'Reemplazá la línea de todo!(…). Primero preguntá si alcanza, y si no, return false;'
+  - 'Después sacá de una y poné en la otra, en dos líneas separadas: *desde.borrow_mut() -= monto; resta y guarda en un solo paso, y sale enseguida. Para sumar está +=.'
+tests:
+  - id: t1
+    label: 'De una a otra'
+    expression: '{ let a = alcancia(50); let b = alcancia(10); pasar(&a, &b, 20) && *a.borrow() == 30 && *b.borrow() == 30 }'
+    why: 'Salen 20 de la primera y entran 20 en la segunda.'
+    failure: '¿Sacaste de una lo mismo que pusiste en la otra? Si la cuenta está bien, ¿guardaste algún borrow() en una variable?'
+  - id: t2
+    label: 'No alcanza'
+    expression: '{ let a = alcancia(5); let b = alcancia(0); !pasar(&a, &b, 6) && *a.borrow() == 5 && *b.borrow() == 0 && pasar(&a, &b, 5) }'
+    why: 'Con 5 no se pueden pasar 6, pero sí 5.'
+    failure: 'Primero preguntá, y recién después cambiá algo. ¿Y si alcanza justo?'
+  - id: t3
+    label: 'La misma alcancía'
+    expression: '{ let a = alcancia(50); let b = Rc::clone(&a); pasar(&a, &b, 20) && *a.borrow() == 50 && !pasar(&a, &b, 60) }'
+    why: 'a y b son dos llaves de la misma. Sacar y poner deja todo igual, y con 50 no se pueden pasar 60.'
+    failure: 'Si el programa se corta, alguien pidió entrar a cambiar mientras otro seguía adentro. ¿Guardaste algún borrow_mut() en una variable?'
+hints:
+  - '¿Cuánto tiempo se queda adentro quien pide borrow_mut()? Hasta que termina la línea, si no lo guardás.'
+  - 'Son tres pasos: preguntar, sacar y poner. Cada uno entra y sale.'
+  - 'Va if *desde.borrow() < monto { return false; } después *desde.borrow_mut() -= monto; y *hacia.borrow_mut() += monto;'
+review:
+  success: 'Cada línea entró, hizo lo suyo y salió. Por eso anduvo también cuando las dos llaves eran de la misma alcancía. Rc y RefCell juntos son la forma de tener varios dueños que pueden cambiar algo.'
+  pitfall: '*desde.borrow_mut() = *desde.borrow() - monto; parece igual, y corta el programa: en la misma línea, alguien está mirando mientras otro quiere cambiar. El compilador no lo ve.'
+transfer: '¿Qué pasa si guardás let mut d = desde.borrow_mut(); y let mut h = hacia.borrow_mut(); al principio? ¿Con cuál de las pruebas falla?'
+prediction:
+  question: 'Alguien tiene un borrow() abierto, y otro pide borrow_mut(). ¿Qué pasa?'
+  options:
+    - 'Espera su turno'
+    - 'El programa se corta'
+    - 'Cambia igual'
+  answer: 1
+  explanation: 'RefCell no espera: si se rompe la regla, corta el programa en el acto.'
+sources:
+  - title: 'The Rust Book · RefCell'
+    url: https://doc.rust-lang.org/book/ch15-05-interior-mutability.html

@@ -1,0 +1,43 @@
+title: 'Desenganchar el del medio'
+intro: 'En una cadena, para sacar un eslabón había que caminar hasta el anterior. En este tren, cada vagón conoce a los dos: al que tiene atrás y al que tiene adelante. Con la llave de uno solo alcanza para sacarlo, esté donde esté, sin caminar nada.'
+why: 'Acá se junta todo. atras es una llave de verdad, Rc, porque cada vagón es dueño del que lleva. adelante es Weak, para que no se esperen entre los dos. Y los dos van en un RefCell, porque hay que cambiarlos. take() también existe en RefCell: se lleva lo que hay y deja vacío.'
+objective: 'Sacá el vagón del tren: el de adelante y el de atrás quedan enganchados entre ellos, y el que sacaste, solo.'
+instructions:
+  - 'Las dos primeras líneas ya sueltan al vagón. vecino_atras y vecino_adelante guardan a quiénes conocía.'
+  - 'Reemplazá la línea de todo!(…) por dos if let. El primero pregunta por &vecino_atras, con &, para mirarlo sin llevártelo: lo necesitás en el paso siguiente. Si hay alguien, lo que ese vagón guarda en adelante pasa a ser vecino_adelante.clone().'
+  - 'El segundo pregunta por vecino_adelante.upgrade(). Si hay alguien, lo que ese guarda en atras pasa a ser vecino_atras.'
+tests:
+  - id: t1
+    label: 'El del medio'
+    expression: '{ let t = tren(&[1, 2, 3]); desenganchar(&t[1]); hacia_atras(&t[0]) == [1, 3] && hacia_adelante(&t[2]) == [3, 1] }'
+    why: 'Yendo para atrás desde el 1 está el 3, y yendo para adelante desde el 3, el 1.'
+    failure: 'Hay dos enganches para rehacer, uno en cada sentido. ¿Cambiaste los dos?'
+  - id: t2
+    label: 'Las puntas'
+    expression: '{ let t = tren(&[1, 2, 3]); desenganchar(&t[0]); desenganchar(&t[2]); hacia_atras(&t[1]) == [2] && hacia_adelante(&t[1]) == [2] }'
+    why: 'Sin el primero y sin el último, el 2 queda solo.'
+    failure: 'El primero no tiene a nadie adelante, y el último, a nadie atrás. ¿Preguntás antes de usarlos?'
+  - id: t3
+    label: 'El que sacaste queda solo'
+    expression: '{ let t = tren(&[1, 2, 3]); desenganchar(&t[1]); hacia_atras(&t[1]) == [2] && hacia_adelante(&t[1]) == [2] && Rc::strong_count(&t[1]) == 1 }'
+    why: 'El 2 ya no conoce a nadie, y nadie tiene su llave, salvo la prueba.'
+    failure: '¿Quién sigue teniendo una llave del 2? El de adelante tiene que cambiarla por la del que venía atrás.'
+hints:
+  - 'Dibujá los tres vagones, y borrá las flechas del que se va. ¿A dónde tienen que ir ahora las de sus vecinos?'
+  - '*v.adelante.borrow_mut() = … cambia a quién conoce adelante el vagón v.'
+  - 'Va if let Some(v) = &vecino_atras { *v.adelante.borrow_mut() = vecino_adelante.clone(); } y después if let Some(v) = vecino_adelante.upgrade() { *v.atras.borrow_mut() = vecino_atras; }'
+review:
+  success: 'Sacaste un vagón sin recorrer el tren: cuesta lo mismo con diez que con un millón. Así funcionan las cachés, que todo el tiempo mueven al frente lo que se acaba de usar. Y combinaste dueños, direcciones que no cuentan y permisos para cambiar, que es todo lo que hay en este camino.'
+  pitfall: 'Es mucho trabajo para dos flechas, y Rust lo hace a propósito: cada pieza dice quién es dueño, quién sólo conoce y quién puede cambiar. En la práctica, muchos programas evitan todo esto usando una lista y números de lugar, como el cartero.'
+transfer: 'Escribí enganchar_atras, que mete un vagón nuevo atrás de otro. ¿Cuántas flechas cambian?'
+prediction:
+  question: 'Un vagón conoce a los dos vecinos. Para sacarlo de un tren de mil, ¿cuántos vagones hay que mirar?'
+  options:
+    - 'Tres'
+    - 'Quinientos'
+    - 'Mil'
+  answer: 0
+  explanation: 'A él y a sus dos vecinos. Los demás ni se enteran.'
+sources:
+  - title: 'The Rust Book · Ciclos y Weak'
+    url: https://doc.rust-lang.org/book/ch15-06-reference-cycles.html

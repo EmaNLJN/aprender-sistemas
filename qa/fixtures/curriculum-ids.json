@@ -1895,6 +1895,46 @@
     "go-237": {
       "language": "go",
       "title": "Borrar al que tiene dos"
+    },
+    "rust-238": {
+      "language": "rust",
+      "title": "Varias llaves para la misma casa"
+    },
+    "rust-239": {
+      "language": "rust",
+      "title": "La alcancía compartida"
+    },
+    "rust-240": {
+      "language": "rust",
+      "title": "Nadie apaga la luz"
+    },
+    "rust-241": {
+      "language": "rust",
+      "title": "Sin red"
+    },
+    "rust-242": {
+      "language": "rust",
+      "title": "Desenganchar el del medio"
+    },
+    "go-238": {
+      "language": "go",
+      "title": "Enganchado de los dos lados"
+    },
+    "go-239": {
+      "language": "go",
+      "title": "Sacar uno sin caminar el tren"
+    },
+    "go-240": {
+      "language": "go",
+      "title": "El fantasma de la fila"
+    },
+    "go-241": {
+      "language": "go",
+      "title": "La última ventana que usaste"
+    },
+    "go-242": {
+      "language": "go",
+      "title": "Sin red"
     }
   },
   "worlds": {

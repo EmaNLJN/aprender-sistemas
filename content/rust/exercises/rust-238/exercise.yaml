@@ -1,0 +1,43 @@
+title: 'Varias llaves para la misma casa'
+intro: 'Hasta ahora, cada dato tenía un solo dueño. Pero a veces varios lo necesitan por igual, y no se sabe quién va a ser el último en irse. Como en una casa compartida: cada persona tiene su llave, y la casa se desocupa cuando se devuelve la última.'
+why: 'Rc::new(lista) guarda la lista en la memoria y te da una llave. Acá la casa es la lista entera. Rc::clone no copia la lista: hace otra llave para la misma casa, y anota que ahora hay una más. Cuando una llave se devuelve, se anota una menos. Al llegar a cero, la memoria queda libre. Todas valen lo mismo: no hay una dueña principal.'
+objective: 'Entregá una lista con tantas llaves nuevas como diga amigos, todas de la misma casa.'
+instructions:
+  - 'primera es una llave de la casa, de las de puerta, y te la prestan. Con ella podés hacer otras.'
+  - 'Reemplazá la línea de todo!(…) por un for que se repita tantas veces como diga amigos, y en cada vuelta agregue una llave a la lista nuevas.'
+  - 'No armes una casa nueva: Rc::new(…) guardaría otra lista en otro lugar.'
+tests:
+  - id: t1
+    label: 'Tres amigos'
+    expression: '{ let primera = Rc::new(vec![4, 7]); let nuevas = repartir_llaves(&primera, 3); nuevas.len() == 3 && Rc::strong_count(&primera) == 4 }'
+    why: 'Rc::strong_count dice cuántas llaves hay: las tres nuevas y la primera.'
+    failure: '¿Hiciste llaves con Rc::clone, o casas nuevas con Rc::new?'
+  - id: t2
+    label: 'Todas abren la misma'
+    expression: '{ let primera = Rc::new(vec![4, 7]); let nuevas = repartir_llaves(&primera, 2); Rc::ptr_eq(&nuevas[0], &primera) && Rc::ptr_eq(&nuevas[1], &primera) }'
+    why: 'Rc::ptr_eq compara direcciones: dice si dos llaves llevan al mismo lugar.'
+    failure: 'Si las listas son iguales y las direcciones no, alguien copió la lista entera.'
+  - id: t3
+    label: 'Cuando las devuelven'
+    expression: '{ let primera = Rc::new(vec![1]); let nuevas = repartir_llaves(&primera, 5); drop(nuevas); let ninguna = repartir_llaves(&primera, 0); ninguna.len() == 0 && Rc::strong_count(&primera) == 1 }'
+    why: 'drop devuelve las cinco de una vez, y queda sólo la primera.'
+    failure: 'Con 0 amigos no se hace ninguna llave.'
+hints:
+  - '¿Cuántas listas de números tiene que haber en la memoria al final?'
+  - 'Rc::clone(primera) entrega una llave nueva.'
+  - 'Va for _ in 0..amigos { nuevas.push(Rc::clone(primera)); }'
+review:
+  success: 'Hay una sola lista, y muchas formas de llegar a ella. Nadie tuvo que decidir quién la libera: lo hace la última llave. Rc quiere decir «contador de referencias», y es exactamente eso, un número al lado del dato.'
+  pitfall: 'Con varias llaves, sólo se puede mirar. Si cualquiera pudiera cambiar la lista mientras otro la lee, volverían los problemas que Rust evita. Para eso hace falta algo más, y es lo que viene.'
+transfer: '¿Cuánto cuesta Rc::clone si la lista tiene un millón de números? ¿Y clone sobre la lista?'
+prediction:
+  question: 'Hay 4 llaves de una casa, y se devuelven 3. ¿Qué pasa con la casa?'
+  options:
+    - 'Queda libre'
+    - 'Sigue ocupada'
+    - 'Se copia'
+  answer: 1
+  explanation: 'Todavía queda una llave. Se libera cuando se devuelve la última.'
+sources:
+  - title: 'The Rust Book · Rc, varios dueños'
+    url: https://doc.rust-lang.org/book/ch15-04-rc.html

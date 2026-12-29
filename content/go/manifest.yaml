@@ -641,3 +641,15 @@ essentials:
       - go-235
       - go-236
       - go-237
+  - topicId: go-essentials-diy-shared-pointers
+    topic: DIY · Compartidos y peligrosos
+    minutes: 8
+    sources:
+      - title: NIST · Lista doblemente enlazada
+        url: https://xlinux.nist.gov/dads/HTML/doublyLinkedList.html
+    exercises:
+      - go-238
+      - go-239
+      - go-240
+      - go-241
+      - go-242

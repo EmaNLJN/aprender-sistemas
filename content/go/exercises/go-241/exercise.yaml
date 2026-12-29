@@ -1,0 +1,43 @@
+title: 'La última ventana que usaste'
+intro: 'Cuando cambiás de ventana en la computadora, la que acabás de usar pasa a estar primera, y las demás se corren sin perder el orden. Puede haber cientos, y tiene que ser instantáneo. ¿Cómo se hace sin mover a todas?'
+why: 'Con fichas que conocen a sus dos vecinas, mover una es sacarla de donde está y engancharla adelante de todo. El escritorio guarda dos direcciones, Primera y Ultima, y hay que cuidarlas: si la que se mueve era la última, la última pasa a ser su vecina.'
+objective: 'Pasá la ventana v al frente del escritorio, y dejá a las demás en el orden en que estaban.'
+instructions:
+  - 'La primera mitad ya está hecha: saca a v de donde está y presenta a sus vecinas. Pero si v ya era la primera, no hay que hacer nada, y eso falta preguntarlo antes que todo.'
+  - 'La segunda mitad la escribís vos: v no tiene a nadie antes, y después de ella viene la que era primera.'
+  - 'Dos cosas más: la que era primera ahora tiene a v antes, y el escritorio tiene que saber que Primera es v.'
+tests:
+  - id: t1
+    label: 'La del medio'
+    expression: 'func() bool { e, v := Abrir([]int{1, 2, 3}); AlFrente(e, v[1]); return Orden(e) == "[2 1 3] [3 1 2]" && e.Primera == v[1] }()'
+    why: 'Orden muestra las ventanas de ida y de vuelta. La 2 pasa al frente, la misma y no una copia, y la 1 y la 3 siguen en orden.'
+    failure: 'La vuelta tiene que ser la ida al revés. ¿Qué flecha quedó sin cambiar?'
+  - id: t2
+    label: 'La última'
+    expression: 'func() bool { e, v := Abrir([]int{1, 2, 3}); AlFrente(e, v[2]); return Orden(e) == "[3 1 2] [2 1 3]" && e.Ultima == v[1] }()'
+    why: 'El 3 pasa al frente, y la última ahora es el 2.'
+    failure: '¿Enganchaste a v con la que era primera, en los dos sentidos?'
+  - id: t3
+    label: 'La que ya estaba primera, y una sola'
+    expression: 'func() bool { e, v := Abrir([]int{1, 2}); AlFrente(e, v[0]); f, w := Abrir([]int{7}); AlFrente(f, w[0]); return Orden(e) == "[1 2] [2 1]" && Orden(f) == "[7] [7]" }()'
+    why: 'Ya está al frente: no cambia nada.'
+    failure: 'La primera no tiene a nadie antes. ¿Preguntás si v ya es la primera, antes de usar v.Antes?'
+hints:
+  - 'Cuando v ya salió de su lugar, ¿cuántas flechas hacen falta para ponerla adelante de todo?'
+  - 'Cambiá escritorio.Primera al final: antes la necesitás para saber cuál era.'
+  - 'Va if escritorio.Primera == v { return } al principio, y al final v.Antes = nil, v.Despues = escritorio.Primera, escritorio.Primera.Antes = v y escritorio.Primera = v'
+review:
+  success: 'Moviste una ventana cambiando unas pocas flechas, haya tres o tres mil. Esta idea está en todos lados: en la memoria de tu computadora, en los navegadores y en las bases de datos. Cuando falta lugar, se descarta lo que quedó último, porque es lo que hace más tiempo que nadie usa.'
+  pitfall: 'Con dos sentidos y dos puntas, cada cambio toca muchas direcciones. Si una se olvida, todo parece andar hasta que alguien recorre para el otro lado, o mueve justo la última.'
+transfer: 'Agregá un límite de ventanas: al abrir una de más, se cierra la que hace más tiempo que no se usa. ¿Cuál es?'
+prediction:
+  question: 'Las ventanas están en el orden 1, 2, 3, 4, y usás la 3. ¿Cómo quedan?'
+  options:
+    - '3, 1, 2, 4'
+    - '3, 4, 1, 2'
+    - '1, 3, 2, 4'
+  answer: 0
+  explanation: 'Sólo se mueve la 3. Las demás no cambian su orden.'
+sources:
+  - title: 'NIST · Lista doblemente enlazada'
+    url: https://xlinux.nist.gov/dads/HTML/doublyLinkedList.html
