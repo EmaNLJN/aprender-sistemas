@@ -1,0 +1,44 @@
+title: 'Te dije que no había nadie'
+kind: reparar
+intro: 'Llamás a una casa, y no atiende nadie. Anotás en tu agenda: «no hay nadie». Al rato vuelve la familia. Pero cuando te preguntan, mirás la agenda y contestás: no hay nadie. Y lo vas a seguir contestando siempre, porque no volviste a llamar.'
+why: 'Cuando un programa toca una página que no tiene marco, el procesador falla, y el kernel le consigue uno. Después, la misma orden se repite, y esta vez tiene que andar. La MMU busca primero en sus recuerdos, y si la página no está ahí, va al mapa. Lo que encuentra lo anota, para la próxima.'
+objective: 'Repará Ubicar para que una página recién traída se encuentre.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Recuerdos es una lista donde se busca por número de página: m.Recuerdos[pagina] entrega su marco, y si estaba anotada. Un marco 0 quiere decir que la página no está en ninguno.'
+  - 'Seguí a mano: se busca la página 1, el kernel la trae, y se la busca otra vez. ¿Qué hay en Recuerdos en cada momento? Traer está bien.'
+tests:
+  - id: t1
+    label: 'Se la trae, y se vuelve a buscar'
+    expression: 'func() bool { m := Encender(); antes := Ubicar(m, 1); Traer(m, 1, 9); return antes == 0 && Ubicar(m, 1) == 9 }()'
+    why: 'La primera vez no estaba. Después, el kernel le dio el marco 9.'
+    failure: 'La segunda vez que se la busca, ¿de dónde sale la respuesta?'
+  - id: t2
+    label: 'Varios intentos'
+    expression: 'func() bool { m := Encender(); Ubicar(m, 1); Ubicar(m, 1); Traer(m, 1, 4); return Ubicar(m, 1) == 4 && Ubicar(m, 0) == 6 && len(m.Recuerdos) == 2 }()'
+    why: 'Cuando ya tiene marco, conviene recordarla.'
+    failure: '¿Qué había en Recuerdos cuando el kernel le dio su marco a la página?'
+  - id: t3
+    label: 'Una que siempre estuvo'
+    expression: 'func() bool { m := Encender(); primera := Ubicar(m, 0); m.Mapa[0] = 0; return primera == 6 && Ubicar(m, 0) == 6 && m.Recuerdos[0] == 6 }()'
+    why: 'La página 0 está en el marco 6, y queda anotada. Después cambia el mapa, y la MMU sigue contestando lo que recuerda. Eso ya anda.'
+    failure: 'Las que tienen marco se siguen anotando: la segunda vez no se mira el mapa.'
+hints:
+  - '¿Qué se anota la primera vez que se busca la página 1?'
+  - 'Un «no está» deja de ser cierto en cualquier momento, y nadie avisa.'
+  - 'Va if marco != 0 { m.Recuerdos[pagina] = marco } en lugar de anotar siempre'
+review:
+  success: 'Los procesadores de PC cumplen esa regla: nunca recuerdan que una página no estaba. Así, el kernel la puede traer sin avisarle a nadie. En otros procesadores sí se recuerda, y entonces hay que avisar siempre.'
+  pitfall: 'Mientras todas las páginas estén en memoria desde el principio, no pasa nada raro. El programa se queda trabado recién cuando el kernel empieza a traerlas de a poco, que es lo que hacen todos.'
+transfer: '¿Y si el kernel saca una página que sí estaba anotada? ¿Alcanza con esta regla?'
+prediction:
+  question: 'El kernel saca la página 3 de su marco y no le avisa a la MMU, que la recuerda. ¿Qué pasa la próxima vez que se busca?'
+  options:
+    - 'Se nota que falta'
+    - 'Entrega el marco viejo'
+    - 'La trae de nuevo'
+  answer: 1
+  explanation: 'Mientras la recuerde, no mira el mapa.'
+sources:
+  - title: 'Wikipedia · La memoria de traducciones (TLB)'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

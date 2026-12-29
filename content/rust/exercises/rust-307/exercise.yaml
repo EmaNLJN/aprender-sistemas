@@ -1,0 +1,43 @@
+title: 'Avisales a todos que nos mudamos'
+intro: 'Te mudás, y corregís tu propia agenda. Pero tus tres hermanos siguen teniendo la dirección de antes, y van a seguir yendo a la casa vieja hasta que alguien los llame. En una computadora con varios procesadores, cada uno tiene su papelito, y nadie mira el de los demás.'
+why: 'El procesador de tu computadora son, en realidad, varios juntos: se llaman núcleos, y cada uno tiene su propia TLB. Si el kernel muda una página de marco, cambiar el mapa no alcanza: los núcleos que la recuerdan van a seguir yendo al marco viejo, que quizá ya es de otro. Hay que interrumpirlos, uno por uno, para que la olviden. Interrumpir es caro, así que conviene molestar sólo a los que la tienen anotada.'
+objective: 'Cambiá el mapa, hacé que ningún núcleo recuerde esa página, y entregá a cuántos hubo que interrumpir.'
+instructions:
+  - 'mapa[pagina] es su marco. Cada núcleo tiene sus recuerdos, que son pares de página y marco, y cuenta cuántas veces lo interrumpieron.'
+  - 'Reemplazá la línea de todo!(…). nucleo.recuerdos.retain(|recuerdo| recuerdo.0 != pagina); deja sólo los recuerdos de otras páginas. Entre las barras va un nombre para cada uno, y recuerdo.0 es su primer número: la página.'
+  - 'Para saber si un núcleo la tenía, compará cuántos recuerdos hay antes y después. A ése, sumale uno en interrumpido.'
+tests:
+  - id: t1
+    label: 'A los que la tienen'
+    expression: '{ let mut mapa = vec![4, 5, 6]; let mut n = nucleos(); mudar(&mut mapa, &mut n, 1, 9) == 2 && mapa == [4, 9, 6] && n[0].recuerdos == [(0, 4)] && n[1].recuerdos == [(2, 6)] && n[2].recuerdos == [] }'
+    why: 'La página 1 estaba anotada en el primero y en el tercero.'
+    failure: '¿Cambiaste el mapa? ¿Y revisaste a todos los núcleos?'
+  - id: t2
+    label: 'Sin molestar a los demás'
+    expression: '{ let mut mapa = vec![4, 5, 6]; let mut n = nucleos(); let mut avisados = 0; for (pagina, marco) in [(1, 9), (2, 7), (0, 8)] { avisados = avisados + mudar(&mut mapa, &mut n, pagina, marco); } avisados == 4 && n[0].interrumpido == 2 && n[1].interrumpido == 1 && n[2].interrumpido == 1 && mapa == [8, 9, 7] }'
+    why: 'Se mudan las tres páginas. El primer núcleo recordaba dos, y los otros, una cada uno.'
+    failure: '¿Sumás la interrupción sólo a los que tuvieron que olvidar algo? ¿Y entregás sólo los de esta mudanza?'
+  - id: t3
+    label: 'Nadie la recordaba'
+    expression: '{ let mut mapa = vec![4, 5, 6, 7]; let mut n = nucleos(); mudar(&mut mapa, &mut n, 3, 1) == 0 && mapa[3] == 1 && n[0].recuerdos.len() == 2 }'
+    why: 'El mapa cambia igual, y no se interrumpe a nadie.'
+    failure: 'El mapa se cambia siempre.'
+hints:
+  - '¿Qué núcleos tienen anotada la página 1? ¿Cómo lo sabés sin preguntar dos veces?'
+  - 'let antes = nucleo.recuerdos.len(); se guarda antes de olvidar.'
+  - 'Va mapa[pagina] = marco; let mut avisados = 0; for nucleo in nucleos { let antes = nucleo.recuerdos.len(); nucleo.recuerdos.retain(|recuerdo| recuerdo.0 != pagina); if nucleo.recuerdos.len() < antes { nucleo.interrumpido = nucleo.interrumpido + 1; avisados = avisados + 1; } } avisados'
+review:
+  success: 'En inglés se llama TLB shootdown, bajar a tiros los recuerdos. Con 100 núcleos es de las cosas más caras que hace un kernel, y hay gente que dedica años a evitar una interrupción. Un kernel no puede mirar la TLB de otro núcleo: interrumpe a los que corrieron ese programa, por las dudas. Los programas que piden y sueltan memoria todo el tiempo lo sufren sin saberlo.'
+  pitfall: 'Si el marco viejo se le da a otro programa antes de avisarles a todos, un núcleo distraído puede escribir ahí. Por eso primero se avisa, se espera a que contesten, y recién después se lo reparte.'
+transfer: '¿Y si justo en el medio, antes del aviso, un núcleo vuelve a leer el mapa? ¿Qué marco va a anotar?'
+prediction:
+  question: 'Hay 8 núcleos, y sólo 2 recuerdan la página que se muda. ¿A cuántos hace falta interrumpir?'
+  options:
+    - 'A 2'
+    - 'A 8'
+    - 'A ninguno'
+  answer: 0
+  explanation: 'Los demás no tienen nada que olvidar.'
+sources:
+  - title: 'Wikipedia · La memoria de traducciones (TLB)'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

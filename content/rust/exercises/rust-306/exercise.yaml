@@ -1,0 +1,43 @@
+title: 'Un ratito cada uno'
+intro: 'En la plaza hay tres hamacas, y diez chicos. Cuando llega uno nuevo y están todas ocupadas, alguien se tiene que bajar. ¿Quién? La regla más simple del mundo: primero el de la primera, la próxima vez el de la segunda, después el de la tercera, y otra vez la primera. Nadie discute.'
+why: 'Cuando la TLB está llena y hay un fallo, hay que borrar un recuerdo para anotar el nuevo. Elegir el mejor sería carísimo. Muchos procesadores usan una aguja que dice a quién le toca irse, y avanza un lugar cada vez que se reemplaza a alguien. En inglés se llama round robin: por turnos, en ronda. Un acierto no mueve la aguja, porque no hubo que sacar a nadie.'
+objective: 'Pedí una página: entregá true si estaba anotada. Si no estaba, anotala en el lugar que toca, y entregá false.'
+instructions:
+  - 'agenda.lugares son tres, y agenda.turno dice en cuál se escribe la próxima vez. Al principio están vacíos, y el turno es 0.'
+  - 'Reemplazá la línea de todo!(…). Primero buscá la página en los tres lugares.'
+  - 'Si no está: se escribe en el lugar del turno, y el turno pasa al que sigue. Después del último viene el 0.'
+tests:
+  - id: t1
+    label: 'Entran tres'
+    expression: '{ let mut a = nueva(); !pedir(&mut a, 7) && !pedir(&mut a, 8) && !pedir(&mut a, 9) && pedir(&mut a, 7) && pedir(&mut a, 9) && a.lugares == [Some(7), Some(8), Some(9)] }'
+    why: 'Las tres primeras son fallos, y llenan los lugares en orden. Después están.'
+    failure: '¿Buscás antes de anotar? ¿Y anotás antes de avanzar el turno?'
+  - id: t2
+    label: 'Llega una cuarta'
+    expression: '{ let mut a = nueva(); for pagina in [7, 8, 9] { pedir(&mut a, pagina); } let fallo = !pedir(&mut a, 5); fallo && a.lugares == [Some(5), Some(8), Some(9)] && !pedir(&mut a, 7) && a.lugares == [Some(5), Some(7), Some(9)] }'
+    why: 'La 5 saca a la 7. Al volver, la 7 saca a la 8.'
+    failure: 'Después del último lugar, ¿el turno vuelve al primero?'
+  - id: t3
+    label: 'Un acierto no mueve nada'
+    expression: '{ let mut a = nueva(); for pagina in [7, 8, 7, 7, 9, 5] { pedir(&mut a, pagina); } a.lugares == [Some(5), Some(8), Some(9)] && a.turno == 1 }'
+    why: 'La 7 se pidió tres veces, y ocupó un solo lugar. Y se fue igual, porque le tocaba.'
+    failure: '¿Movés el turno sólo cuando hubo que anotar?'
+hints:
+  - 'Los tres lugares están llenos, y el turno es 2. ¿A quién saca la próxima? ¿Y la que le sigue?'
+  - 'agenda.lugares.contains(&Some(pagina)) dice si está. agenda.turno = (agenda.turno + 1) % 3; avanza.'
+  - 'Va if agenda.lugares.contains(&Some(pagina)) { return true; } agenda.lugares[agenda.turno] = Some(pagina); agenda.turno = (agenda.turno + 1) % 3; false'
+review:
+  success: 'Es la misma idea con la que el kernel reparte el procesador en «La ronda de mate»: por turnos, sin pensar. Alcanza con recordar un número chiquito, y casi siempre le va bien. En los procesadores chicos, como los de muchos aparatos de la casa, se usa tal cual.'
+  pitfall: 'La aguja no sabe nada de quién se usa más. Puede sacar justo la página que el programa está por pedir. Pasa, y se vuelve a anotar.'
+transfer: 'Con tres lugares, y un programa que pide 1, 2, 3, 4, 1, 2, 3, 4 sin parar, ¿cuántos aciertos hay?'
+prediction:
+  question: 'Hay tres lugares llenos, el turno es 0, y se pide una página que ya está anotada. ¿Cuánto vale el turno después?'
+  options:
+    - '0'
+    - '1'
+    - '2'
+  answer: 0
+  explanation: 'No hubo que sacar a nadie.'
+sources:
+  - title: 'Wikipedia · A quién reemplazar'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

@@ -786,3 +786,15 @@ essentials:
       - rust-300
       - rust-301
       - rust-302
+  - topicId: rust-essentials-diy-tlb
+    topic: DIY · Recordar lo buscado
+    minutes: 8
+    sources:
+      - title: Wikipedia · La memoria de traducciones (TLB)
+        url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer
+    exercises:
+      - rust-303
+      - rust-304
+      - rust-305
+      - rust-306
+      - rust-307

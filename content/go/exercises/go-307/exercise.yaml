@@ -1,0 +1,42 @@
+title: 'Una etiqueta en cada vianda'
+intro: 'En la heladera de la oficina hay tres viandas iguales. Sin etiqueta, para no equivocarse habría que vaciarla cada vez que entra alguien. Con el nombre en cada una, conviven sin problema. Y la botella de agua, que es de todos, no necesita ningún nombre.'
+why: 'La página 0 existe en todos los programas, y en cada uno está en un marco distinto. Si los recuerdos no dicen de quién son, hay que olvidarlos todos al cambiar de programa, y el que entra arranca de cero. Con el número del programa anotado en cada uno, se pueden quedar. Las páginas del kernel están igual en todos los mapas: esos recuerdos son de todos.'
+objective: 'Escribí las dos funciones. MarcoDe entrega el marco de esa página para ese programa, o -1 si no está anotado. OlvidarA entrega los recuerdos que quedan cuando se cierra un programa: se van los suyos, menos los que son de todos.'
+instructions:
+  - 'Un recuerdo sirve si es de esa página, y además es de ese programa o es de todos.'
+  - 'El código inicial mira sólo la página, y al cerrar uno se olvida de todo.'
+  - 'OlvidarA arma una lista nueva, con los que se quedan. ¿Cuándo se queda uno?'
+tests:
+  - id: t1
+    label: 'Cada uno, lo suyo'
+    expression: 'MarcoDe(Anotados(), 1, 0) == 3 && MarcoDe(Anotados(), 2, 0) == 5 && MarcoDe(Anotados(), 1, 4) == -1'
+    why: 'Los dos usan la página 0, en marcos distintos. La 4 es del programa 2.'
+    failure: '¿Mirás también de quién es el recuerdo?'
+  - id: t2
+    label: 'Cerrar uno'
+    expression: 'func() bool { r := OlvidarA(Anotados(), 1); return len(r) == 3 && len(OlvidarA(Anotados(), 2)) == 2 && MarcoDe(r, 1, 0) == -1 && MarcoDe(r, 2, 0) == 5 && MarcoDe(r, 2, 90) == 8 && MarcoDe(r, 2, 4) == 7 }()'
+    why: 'Al cerrar el 1 se va un solo recuerdo: el de la 90 también lo anotó él, y es de todos. Al cerrar el 2 se van dos.'
+    failure: '¿Se quedan los del otro programa? ¿Y los que son de todos?'
+  - id: t3
+    label: 'Lo que es de todos'
+    expression: 'MarcoDe(Anotados(), 1, 90) == 8 && MarcoDe(Anotados(), 7, 90) == 8 && MarcoDe(Anotados(), 1, 55) == -1'
+    why: 'Un programa que nunca corrió también puede usarla. Eso ya anda.'
+    failure: 'Si es de todos, no importa el número del programa.'
+hints:
+  - '¿Qué dos cosas tiene que cumplir un recuerdo para servirle a un programa?'
+  - 'r.Pagina == pagina && (r.DeTodos || r.Programa == programa) es la condición completa.'
+  - 'En OlvidarA van quedan := []Recuerdo{}, después for _, r := range recuerdos { if r.DeTodos || r.Programa != programa { quedan = append(quedan, r) } } y return quedan'
+review:
+  success: 'Las PC tienen esa etiqueta, con 12 cables: hasta 4096 programas pueden dejar sus recuerdos al mismo tiempo. Linux tardó unos siete años en usarla. Justo después, en 2018, se conoció una falla de seguridad que volvió carísimo cambiar de mapa, y de golpe todos la necesitaron.'
+  pitfall: 'Los números de programa se reciclan. Si se cierra el 1 y nadie borra sus recuerdos, el próximo programa que reciba el 1 los hereda, y lee la memoria de otro.'
+transfer: 'Con 12 cables hay 4096 etiquetas. ¿Qué harías cuando se abre el programa 4097?'
+prediction:
+  question: 'El programa 3 busca la página 0, y hay un recuerdo de esa página que es del programa 1. ¿Le sirve?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Es la página 0 de otro.'
+sources:
+  - title: 'Wikipedia · La memoria de traducciones (TLB)'
+    url: https://en.wikipedia.org/wiki/Translation_lookaside_buffer

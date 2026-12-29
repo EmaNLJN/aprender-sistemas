@@ -1,0 +1,43 @@
+title: 'Un gancho para cada llave'
+intro: 'En la portería hay cuatro ganchos, y cada departamento tiene el suyo según cómo termina su número. Encontrar una llave es inmediato: se mira un solo gancho. Pero si dos vecinos comparten gancho, y los dos entran y salen todo el día, se sacan la llave uno al otro sin parar, con tres ganchos vacíos al lado.'
+why: 'Buscar en toda la lista lleva tiempo. Una forma más rápida es que cada página tenga un único gancho donde puede estar anotada: el que dicen sus últimos cables. Con 4 ganchos, son los últimos 2. Se mira ahí, y si hay otra página, es un fallo: se la borra y se anota la nueva. Es la tabla de «Un cajón según el último dígito», sin listas en los cajones: entra una sola.'
+objective: 'Entregá cuántos fallos hay al pedir esas páginas, en ese orden, empezando con los cuatro ganchos vacíos.'
+instructions:
+  - 'paginas son las que pide el programa, una por una.'
+  - 'El gancho de una página lo dicen sus últimos 2 cables: pagina & 3.'
+  - 'Reemplazá la línea de todo!(…). ganchos ya está hecho: cada uno es None si está vacío, o Some con la página que tiene anotada.'
+tests:
+  - id: t1
+    label: 'Aciertos'
+    expression: 'contar_fallos(&[1, 1, 1, 2, 1, 2]) == 2 && contar_fallos(&[0, 1, 2, 3, 0, 1, 2, 3]) == 4'
+    why: 'La primera vez que se pide cada una es un fallo. Después, están anotadas.'
+    failure: '¿Anotás la página después de un fallo? ¿Y en su gancho?'
+  - id: t2
+    label: 'Se pelean por el mismo'
+    expression: 'contar_fallos(&[1, 5, 1, 5]) == 4 && contar_fallos(&[1, 5, 2, 5, 1]) == 4'
+    why: 'La 1 y la 5 terminan igual: 01. Comparten gancho, y se borran entre ellas.'
+    failure: '¿El gancho sale de los últimos 2 cables? ¿Y mirás qué página hay ahí, o sólo si está ocupado?'
+  - id: t3
+    label: 'Nada'
+    expression: 'contar_fallos(&[]) == 0 && contar_fallos(&[0]) == 1'
+    why: 'La página 0 también hay que buscarla la primera vez.'
+    failure: 'Un gancho vacío no es lo mismo que tener anotada la página 0.'
+hints:
+  - '¿Qué gancho le toca a la página 6? ¿Y a la 2?'
+  - 'if ganchos[gancho] != Some(*pagina) { … } es un fallo.'
+  - 'Va for pagina in paginas { let gancho = pagina & 3; if ganchos[gancho] != Some(*pagina) { fallos = fallos + 1; ganchos[gancho] = Some(*pagina); } }, con let mut fallos = 0; antes y fallos al final'
+review:
+  success: 'Las TLB de verdad quedan en el medio: cada página puede estar en 4 u 8 ganchos, según sus últimos cables, y se miran todos juntos. Es casi tan rápido como un solo gancho, y se pelean mucho menos.'
+  pitfall: 'Un programa puede andar lentísimo por mala suerte: dos datos que usa todo el tiempo cayeron en el mismo gancho. Correr uno de los dos una página lo arregla, y parece magia.'
+transfer: '¿Cómo elegirías las páginas de un programa para que nunca se peleen?'
+prediction:
+  question: 'Con 4 ganchos, ¿cuáles de estas páginas comparten el mismo?'
+  options:
+    - 'La 3 y la 4'
+    - 'La 3 y la 7'
+    - 'La 6 y la 7'
+  answer: 1
+  explanation: '3 es 011 y 7 es 111: terminan igual.'
+sources:
+  - title: 'Wikipedia · En qué lugar guardar cada cosa'
+    url: https://en.wikipedia.org/wiki/Cache_placement_policies

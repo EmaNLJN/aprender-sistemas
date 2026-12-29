@@ -3,6 +3,7 @@ import type { Point, Scene } from '../../../../shared/ui/miniature';
 import * as blocks from './building-blocks';
 import * as steps from './first-steps';
 import * as machines from './machines';
+import * as memory from './memory';
 import * as structures from './structures';
 
 export type Sky = 'rose' | 'blue' | 'sun' | 'lilac' | 'mint' | 'night';
@@ -32,6 +33,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const FRIDGE = picture(memory.fridgeNotes, 'mint', [250, 215], 34);
 const FOUR_FLOORS = picture(structures.fourFloors, 'sun', [265, 245], 31);
 const THEATRE = picture(structures.theatre, 'blue', [265, 185], 33);
 const WORKBENCH = picture(structures.workbench, 'mint', [245, 200], 33);
@@ -141,6 +143,7 @@ const SHARED = {
   'essentials-diy-bit-tricks': WORKBENCH,
   'essentials-diy-address-translation': THEATRE,
   'essentials-diy-page-levels': FOUR_FLOORS,
+  'essentials-diy-tlb': FRIDGE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

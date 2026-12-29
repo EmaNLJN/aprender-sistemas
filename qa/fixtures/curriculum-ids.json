@@ -2415,6 +2415,46 @@
     "go-302": {
       "language": "go",
       "title": "La mitad del mapa es de todos"
+    },
+    "rust-303": {
+      "language": "rust",
+      "title": "El papelito pegado en la heladera"
+    },
+    "rust-304": {
+      "language": "rust",
+      "title": "Un gancho para cada llave"
+    },
+    "rust-305": {
+      "language": "rust",
+      "title": "Me atendió el mozo de la otra mesa"
+    },
+    "rust-306": {
+      "language": "rust",
+      "title": "Un ratito cada uno"
+    },
+    "rust-307": {
+      "language": "rust",
+      "title": "Avisales a todos que nos mudamos"
+    },
+    "go-303": {
+      "language": "go",
+      "title": "Acordarse de una sola cosa"
+    },
+    "go-304": {
+      "language": "go",
+      "title": "El más viejo se va primero"
+    },
+    "go-305": {
+      "language": "go",
+      "title": "Te dije que no había nadie"
+    },
+    "go-306": {
+      "language": "go",
+      "title": "La que más se extraña"
+    },
+    "go-307": {
+      "language": "go",
+      "title": "Una etiqueta en cada vianda"
     }
   },
   "worlds": {
