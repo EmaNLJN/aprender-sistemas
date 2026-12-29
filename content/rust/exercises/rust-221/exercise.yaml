@@ -1,0 +1,44 @@
+title: 'La rebaja que no rebaja'
+kind: reparar
+intro: 'Hoy todo cuesta 10 pesos menos. Esta función recorre los precios, hace la cuenta con cada uno, y al terminar los precios siguen iguales. Compila, no da ningún error, y no sirve para nada.'
+why: 'Cada variable nueva es una casa nueva. let mut precio = precios[i] hace una, y guarda algo adentro. ¿Qué guarda: la dirección de la casa de la lista, o una copia del número que había ahí?'
+objective: 'Repará la función para que cada precio de la lista baje 10.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la primera vuelta con 50 y 30. ¿Cuánto vale precio al final? ¿Y precios[0]?'
+  - 'Hacé que la cuenta quede en la casa de la lista. &mut [i32] quiere decir que te prestaron la lista con permiso para cambiarla. Los corchetes ya van a mirar, así que precios[i] no lleva asterisco. Y la firma no tiene flecha, porque la función no entrega nada.'
+tests:
+  - id: t1
+    label: 'Dos precios'
+    expression: '{ let mut p = [50, 30]; rebajar(&mut p); p == [40, 20] }'
+    why: 'La prueba guarda la lista, te pasa su dirección y después la mira.'
+    failure: 'Al terminar el for, ¿en qué casa quedó el 40?'
+  - id: t2
+    label: 'Dos días seguidos'
+    expression: '{ let mut p = [100]; rebajar(&mut p); rebajar(&mut p); p == [80] }'
+    why: 'El segundo día parte de lo que dejó el primero.'
+    failure: 'Si el primer día no dejó nada anotado, el segundo empieza otra vez de 100.'
+  - id: t3
+    label: 'Sin precios'
+    expression: '{ let mut p: [i32; 0] = []; rebajar(&mut p); p.len() == 0 }'
+    why: 'No hay nada que rebajar. Eso ya anda.'
+    failure: 'Con una lista vacía, el for no tiene que dar ninguna vuelta.'
+hints:
+  - 'Después de la primera línea del for, ¿cuántas casas tienen un 50 adentro?'
+  - 'Fijate a la izquierda de qué igual tendría que estar precios[i].'
+  - 'El for queda con una sola línea: precios[i] = precios[i] - 10;'
+review:
+  success: 'Ahora la cuenta se guarda en la lista. Hay otra forma: let precio = &mut precios[i]; pide la dirección de ese lugar, y *precio = *precio - 10; escribe ahí. Con &mut, precio ya no es una copia.'
+  pitfall: 'Copiar un número y tener su dirección se parecen mucho cuando uno lee, y son lo contrario cuando uno escribe. Si un cambio no queda, preguntate en qué casa lo hiciste.'
+transfer: 'Hacé que ningún precio baje de 0.'
+prediction:
+  question: 'a vale 5. Primero va let mut b = a; Después, b = 9; ¿Cuánto vale a?'
+  options:
+    - '5'
+    - '9'
+    - '14'
+  answer: 0
+  explanation: 'b es otra casa, con una copia del 5. Cambiar b no toca a.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

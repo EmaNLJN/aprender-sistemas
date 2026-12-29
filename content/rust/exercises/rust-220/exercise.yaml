@@ -1,0 +1,43 @@
+title: 'Pagar con la tarjeta'
+intro: 'Pagás un café y el saldo de tu tarjeta tiene que bajar. Hasta ahora, tus funciones entregaban un resultado y no tocaban nada de afuera. Pero si le das a una función la dirección del saldo, y permiso para cambiar lo que hay ahí, lo puede hacer ella.'
+why: '&saldo presta la dirección sólo para mirar. &mut saldo la presta también para cambiar. Quien la recibe escribe *saldo = 5; que quiere decir «en esa casa, dejá un 5». Quien llamó a la función ve el cambio, porque es la misma casa.'
+objective: 'Si el saldo alcanza para el precio, descontalo y entregá true. Si no alcanza, no toques nada y entregá false.'
+instructions:
+  - 'En la función, saldo es una dirección, y *saldo, lo que hay ahí.'
+  - 'Reemplazá la línea de todo!(…) por un if con else: ¿lo que hay en esa dirección alcanza para el precio?'
+  - 'Si alcanza son dos pasos: dejar en esa casa lo que queda, con punto y coma al final, y entregar true. Si no, sólo entregar false.'
+tests:
+  - id: t1
+    label: 'Alcanza'
+    expression: '{ let mut saldo = 100; cobrar(&mut saldo, 30) && saldo == 70 }'
+    why: 'La prueba guarda 100, te pasa la dirección y después mira cuánto quedó.'
+    failure: '¿Entregás true? ¿Y dejaste lo que queda en la dirección que te dieron, no en una variable tuya?'
+  - id: t2
+    label: 'No alcanza'
+    expression: '{ let mut saldo = 20; !cobrar(&mut saldo, 30) && saldo == 20 }'
+    why: 'El café no se vende, y el saldo queda como estaba.'
+    failure: 'Primero preguntá si alcanza, y recién después descontá. Y si no alcanza, ¿qué entregás?'
+  - id: t3
+    label: 'Justo, y uno más'
+    expression: '{ let mut saldo = 60; cobrar(&mut saldo, 20) && cobrar(&mut saldo, 40) && saldo == 0 && !cobrar(&mut saldo, 1) }'
+    why: 'Un café de 20 y un almuerzo de 40 dejan el saldo en 0. El segundo se cobra de lo que dejó el primero.'
+    failure: 'Si el saldo es igual al precio, alcanza. ¿Usaste >= o >?'
+hints:
+  - '¿Cómo se escribe «lo que hay en la dirección saldo»?'
+  - 'Para cambiarlo, *saldo va a la izquierda del igual. Para leerlo, a la derecha.'
+  - 'Va if *saldo >= precio { *saldo = *saldo - precio; true } else { false }'
+review:
+  success: 'La función no entregó el saldo nuevo: lo cambió donde estaba. Rust pide escribir &mut en los dos lados, en la firma y al llamar. Así, quien lee cobrar(&mut saldo, 30) ya sabe que su saldo puede cambiar.'
+  pitfall: 'saldo es la dirección. Escribir saldo = 5, sin asterisco, sería cambiar de casa, no lo que hay adentro. Rust no lo compila, porque un número no es una dirección.'
+transfer: 'Escribí devolver, que suma un monto al saldo. ¿Hace falta que entregue algo?'
+prediction:
+  question: 'Una función recibe &saldo, sin mut. ¿Puede cambiar el saldo?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'Sólo si alcanza'
+  answer: 1
+  explanation: 'Sin mut, la dirección se presta sólo para mirar, y el compilador no deja escribir ahí.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

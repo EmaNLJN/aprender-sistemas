@@ -1,0 +1,43 @@
+title: 'Un punto de la foto'
+intro: 'Una foto es una grilla de puntitos de color, con filas y columnas. Cada uno guarda tres números: cuánto rojo, cuánto verde y cuánto azul. Pero la memoria no tiene filas ni columnas: es una sola fila larguísima. ¿Dónde quedó el punto que buscás?'
+why: 'Primero va la fila 0 entera, después la 1, y así. En una foto de 4 puntos de ancho, para llegar a la fila 2 hay que saltar dos filas completas, que son 8 puntos. Si buscás la columna 3, son 3 puntos más: 11. Y como cada punto ocupa tres lugares, en total hay que saltar 33.'
+objective: 'ancho es cuántos puntos tiene una fila, y comienzo, el lugar de la memoria donde arranca la foto. Entregá el rojo, el verde y el azul del punto que está en esa fila y esa columna, contando desde 0.'
+instructions:
+  - 'La última línea ya entrega tres números seguidos, desde memoria[lugar].'
+  - 'El código inicial calcula mal el lugar: suma la fila y la columna como si fueran lo mismo. Hacé la cuenta a mano con la fila 1, la columna 0 y 2 puntos de ancho.'
+  - 'Son tres pasos: cuántos puntos hay que saltar, cuántos lugares son, y desde dónde.'
+tests:
+  - id: t1
+    label: 'Primera fila'
+    expression: 'fmt.Sprint(Punto([]int{10, 11, 12, 20, 21, 22, 30, 31, 32, 40, 41, 42}, 0, 2, 0, 1)) == "[20 21 22]"'
+    why: 'Es el segundo punto: hay que saltar uno, que ocupa tres lugares.'
+    failure: '¿Cuántos lugares ocupa cada punto?'
+  - id: t2
+    label: 'Otra fila'
+    expression: 'fmt.Sprint(Punto([]int{10, 11, 12, 20, 21, 22, 30, 31, 32, 40, 41, 42}, 0, 2, 1, 0)) == "[30 31 32]" && fmt.Sprint(Punto([]int{10, 11, 12, 20, 21, 22, 30, 31, 32, 40, 41, 42}, 0, 2, 1, 1)) == "[40 41 42]"'
+    why: 'Antes de la fila 1 está la fila 0 entera, con sus dos puntos.'
+    failure: 'Bajar una fila es saltar todos los puntos de la de arriba. ¿Cuántos son?'
+  - id: t3
+    label: 'No arranca en 0'
+    expression: 'fmt.Sprint(Punto([]int{3, 2, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6}, 2, 3, 1, 2)) == "[6 6 6]" && fmt.Sprint(Punto([]int{3, 2, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6}, 2, 3, 0, 0)) == "[1 1 1]"'
+    why: 'Los dos primeros números dicen el tamaño de la foto. Los colores vienen después.'
+    failure: 'comienzo ya está contado en lugares, no en puntos. ¿Lo sumás después de multiplicar?'
+hints:
+  - '¿Cuántos puntos hay antes de la fila 2, si cada fila tiene 4?'
+  - 'Primero los puntos: la fila por el ancho, más la columna. Después los lugares: por 3. Y al final, el comienzo.'
+  - 'Va lugar := comienzo + (fila*ancho+columna)*3'
+review:
+  success: 'Así está en la memoria la foto que ves en una pantalla, y también los tableros de muchos juegos. Mirá la cuenta: el punto de la fila 0 y la columna 0 está a 0 lugares del comienzo. Por eso las listas se cuentan desde 0. También por eso llegar al último punto cuesta lo mismo que llegar al primero: son dos multiplicaciones y dos sumas, sin recorrer nada.'
+  pitfall: 'Si te equivocás en la cuenta, casi nunca hay un error: aparece el color de otro punto, o la mitad de uno y la mitad del siguiente.'
+transfer: '¿Cómo pasarías de un lugar de la memoria a la fila y la columna del punto? Pista: la división y el resto.'
+prediction:
+  question: 'Una foto tiene 10 puntos de ancho y empieza en el lugar 0. ¿En qué lugar empieza el punto de la fila 1, columna 0?'
+  options:
+    - 'En el 1'
+    - 'En el 10'
+    - 'En el 30'
+  answer: 2
+  explanation: 'Hay que saltar 10 puntos, y cada uno ocupa tres lugares.'
+sources:
+  - title: 'A Tour of Go · Slices'
+    url: https://go.dev/tour/moretypes/7

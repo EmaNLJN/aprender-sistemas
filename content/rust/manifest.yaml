@@ -582,3 +582,15 @@ essentials:
       - rust-215
       - rust-216
       - rust-217
+  - topicId: rust-essentials-diy-addresses
+    topic: DIY · ¿Dónde vive un dato?
+    minutes: 8
+    sources:
+      - title: The Rust Book · Referencias y préstamos
+        url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html
+    exercises:
+      - rust-218
+      - rust-219
+      - rust-220
+      - rust-221
+      - rust-222

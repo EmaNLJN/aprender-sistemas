@@ -1,0 +1,43 @@
+title: 'Ir a mirar'
+intro: 'En un programa no hace falta dibujar la calle: cada variable ya vive en una casa, y podés pedir su dirección. Acá hay dos precios, cada uno en su casa. No te dan los precios: te dan las dos direcciones, y hay que ir a mirar.'
+why: 'Si pan vale 30, &pan es la dirección de la casa donde está guardado ese 30. En la firma, a: &i32 quiere decir que a no es un número, sino la dirección de uno. Para ir hasta ahí y leer se pone un asterisco adelante: *a es lo que hay en esa casa. En Rust, a una dirección así se le dice referencia. Ya las usabas: el & de &[i32] presta la dirección de una lista.'
+objective: 'a y b son las direcciones de dos precios. Entregá el precio más alto.'
+instructions:
+  - 'La firma dice &i32 en los dos: son direcciones. Y dice que entregás un i32, un número.'
+  - 'Reemplazá la línea de todo!(…) por un if con else que compare lo que hay en cada dirección.'
+  - 'Entregá lo que hay en la dirección que ganó, no la dirección.'
+tests:
+  - id: t1
+    label: 'Gana el segundo'
+    expression: '{ let pan = 30; let queso = 45; mas_caro(&pan, &queso) == 45 }'
+    why: 'La prueba junta varios pasos entre llaves: guarda los dos precios, te pasa sus direcciones y compara.'
+    failure: '¿Comparás lo que hay en las dos casas? ¿Y entregás el de la que ganó?'
+  - id: t2
+    label: 'Gana el primero'
+    expression: '{ let pan = 30; let queso = 25; mas_caro(&pan, &queso) == 30 }'
+    why: '30 es más que 25.'
+    failure: 'El precio más alto puede estar en cualquiera de las dos direcciones.'
+  - id: t3
+    label: 'La misma casa dos veces'
+    expression: '{ let pan = 30; mas_caro(&pan, &pan) == 30 && mas_caro(&12, &80) == 80 }'
+    why: 'Dos direcciones pueden llevar a la misma casa. Y a un número suelto también se le puede pedir la suya.'
+    failure: 'Si son iguales, da lo mismo cuál entregues. ¿Tu if tiene un camino para ese caso?'
+hints:
+  - 'Si a es una dirección, ¿cómo se escribe lo que hay ahí?'
+  - 'El asterisco va adelante del nombre, en la comparación y en lo que entregás.'
+  - 'Va if *a > *b { *a } else { *b }'
+review:
+  success: 'Fuiste a dos casas y trajiste lo que había. Con un número no se gana mucho, pero la dirección de un libro entero es tan corta como la de un número: pasarla no copia el libro. Y un detalle: para comparar, Rust deja escribir a > b y va solo a mirar. Para entregar el número, el asterisco es obligatorio.'
+  pitfall: 'a y *a no son lo mismo. Uno es la dirección escrita en el papel. El otro, lo que hay en la casa.'
+transfer: 'Escribí una versión que reciba tres direcciones. ¿Podés resolverla usando la de dos?'
+prediction:
+  question: 'Si x vale 8 y d es &x, ¿cuánto vale *d + 1?'
+  options:
+    - '8'
+    - '9'
+    - 'No se puede sumar'
+  answer: 1
+  explanation: '*d es lo que hay en la dirección de x, un 8. Más 1, da 9.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

@@ -1,0 +1,43 @@
+title: 'Leer un número como la máquina'
+intro: 'Hasta acá pusimos un número entero en cada casa. De cerca, las casas de la memoria son más chicas: en cada una entra un número de 0 a 255, que se llama byte. ¿Cómo se guarda entonces un 1000? Repartido en varias casas seguidas. Un i32 ocupa cuatro.'
+why: 'Es como contar de a 256. 1000 es 3 veces 256 y 232 más: la primera casa guarda 232, la segunda, 3, y las otras dos, 0. Para volver a armarlo se empieza por la última: lo que llevás, por 256, más lo que hay en la casa. ¿Y dónde empieza cada número? Si la lista arranca en la casa 1, el del lugar 0 está ahí, el del lugar 1, cuatro casas después, y el del lugar 2, ocho.'
+objective: 'memoria es la calle entera: cada lugar hace de una casa y guarda un número de 0 a 255, aunque su tipo sea i32. comienzo es la casa donde arranca una lista de números, de cuatro casas cada uno. Entregá el número que está en ese lugar de la lista, contando desde 0.'
+instructions:
+  - 'numero ya está creado, en 0. Reemplazá la línea de todo!(…) por dos cosas.'
+  - 'Primero, calculá en qué casa empieza el número: ¿cuántas casas hay que saltar desde comienzo?'
+  - 'Después, con un for de cuatro vueltas, juntá sus casas de la última a la primera. En cada vuelta, numero pasa a ser numero * 256 más lo que hay en la casa.'
+tests:
+  - id: t1
+    label: 'El primero de la lista'
+    expression: 'leer_numero(&[9, 232, 3, 0, 0, 44, 1, 0, 0], 1, 0) == 1000'
+    why: 'Está en las casas 1 a 4: 232, 3, 0 y 0.'
+    failure: '¿Arrancaste en la casa 1? Empezá por la última de las cuatro. A mano: 0, 0, 3, y 3 * 256 + 232.'
+  - id: t2
+    label: 'Los que siguen'
+    expression: 'leer_numero(&[9, 232, 3, 0, 0, 44, 1, 0, 0, 5, 0, 0, 0], 1, 1) == 300 && leer_numero(&[9, 232, 3, 0, 0, 44, 1, 0, 0, 5, 0, 0, 0], 1, 2) == 5'
+    why: 'El del lugar 1 empieza en la casa 5, y el del lugar 2, en la 9.'
+    failure: '¿Cuántas casas ocupa cada número? ¿Cuántas hay que saltar para pasar dos?'
+  - id: t3
+    label: 'Números grandes'
+    expression: 'leer_numero(&[64, 66, 15, 0, 1, 0, 0, 2], 0, 0) == 1000000 && leer_numero(&[64, 66, 15, 0, 1, 0, 0, 2], 0, 1) == 33554433'
+    why: 'Acá se usan las cuatro casas.'
+    failure: '¿Juntás las cuatro? La última pesa más que todas las otras.'
+hints:
+  - 'Si el del lugar 1 empieza 4 casas después, ¿cuántas después empieza el del lugar 5?'
+  - 'Si llamaste casa a donde empieza el número, la última es casa + 3. En la vuelta i toca casa + 3 - i.'
+  - 'Va let casa = comienzo + lugar * 4; y después for i in 0..4 { numero = numero * 256 + memoria[casa + 3 - i]; }'
+review:
+  success: 'Así están guardados tus números ahora mismo: casi todas las computadoras ponen primero la parte chica. Y mirá la cuenta: el del lugar 0 está a 0 casas del comienzo. Por eso las listas se cuentan desde 0. También por eso llegar al último cuesta lo mismo que llegar al primero: es una multiplicación y una suma, sin recorrer nada.'
+  pitfall: 'Si te olvidás de multiplicar por 4, caés en la mitad de otro número. No da error: sale un número cualquiera, y eso es más difícil de encontrar.'
+transfer: 'Un u8 ocupa una casa, y un i64, ocho. ¿Qué habría que cambiar para leer una lista de esos?'
+prediction:
+  question: 'Una lista de i32 empieza en la casa 100. ¿En cuál empieza el número del lugar 2?'
+  options:
+    - '102'
+    - '104'
+    - '108'
+  answer: 2
+  explanation: 'Hay que saltar dos números, y cada uno ocupa cuatro casas.'
+sources:
+  - title: 'The Rust Book · Qué es la propiedad'
+    url: https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html

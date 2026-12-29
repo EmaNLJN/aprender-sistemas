@@ -1735,6 +1735,46 @@
     "go-217": {
       "language": "go",
       "title": "¿Cuánto pesa una prueba?"
+    },
+    "rust-218": {
+      "language": "rust",
+      "title": "Un papel con un número"
+    },
+    "rust-219": {
+      "language": "rust",
+      "title": "Ir a mirar"
+    },
+    "rust-220": {
+      "language": "rust",
+      "title": "Pagar con la tarjeta"
+    },
+    "rust-221": {
+      "language": "rust",
+      "title": "La rebaja que no rebaja"
+    },
+    "rust-222": {
+      "language": "rust",
+      "title": "Leer un número como la máquina"
+    },
+    "go-218": {
+      "language": "go",
+      "title": "La búsqueda del tesoro"
+    },
+    "go-219": {
+      "language": "go",
+      "title": "¿Cuántos goles para empatar?"
+    },
+    "go-220": {
+      "language": "go",
+      "title": "Cargar el teléfono"
+    },
+    "go-221": {
+      "language": "go",
+      "title": "El punto que nadie recibió"
+    },
+    "go-222": {
+      "language": "go",
+      "title": "Un punto de la foto"
     }
   },
   "worlds": {

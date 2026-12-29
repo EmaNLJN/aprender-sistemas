@@ -1,0 +1,43 @@
+title: '¿Cuántos goles para empatar?'
+intro: 'En un programa no hace falta dibujar los casilleros: cada variable ya vive en uno, y podés pedir su dirección. En un partido, un lugar guarda los goles del otro equipo, y otro lugar, los del tuyo. No te dan los números: te dan las dos direcciones, y hay que ir a mirar.'
+why: 'Si goles vale 3, &goles es la dirección donde está guardado ese 3. El tipo *int se lee «la dirección de un int». Y para ir hasta ahí y leer, el asterisco va adelante del nombre: si p es una dirección, *p es lo que hay en ella. Son dos usos del mismo signo: en un tipo, dice que es una dirección; adelante de un nombre, dice que vayas.'
+objective: 'rival es la dirección de los goles del otro equipo, y propio, la de los tuyos. Entregá cuántos goles te faltan para empatar, o 0 si no vas perdiendo.'
+instructions:
+  - 'La firma dice *int en los dos: son direcciones. Y dice que entregás un int, un número.'
+  - 'El código inicial entrega siempre 0, sin mirar nada. Antes de esa línea, agregá un if: si lo que hay en rival es más que lo que hay en propio, entregá la diferencia.'
+  - 'Probá también restar sin los asteriscos: Go no lo compila, porque dos direcciones no se restan.'
+tests:
+  - id: t1
+    label: 'Vas perdiendo'
+    expression: 'func() bool { ellos := 5; yo := 2; return ParaEmpatar(&ellos, &yo) == 3 && ellos == 5 && yo == 2 }()'
+    why: 'La prueba es una función sin nombre que se usa en el momento: guarda los dos números, te pasa sus direcciones y después mira que sigan igual. Los punto y coma separan sus pasos.'
+    failure: '¿Restás lo que hay en las dos direcciones? ¿En qué orden? Hay que mirar, sin cambiar nada.'
+  - id: t2
+    label: 'No vas perdiendo'
+    expression: 'func() bool { ellos := 1; yo := 4; return ParaEmpatar(&ellos, &yo) == 0 && ParaEmpatar(&yo, &yo) == 0 }()'
+    why: 'Si vas ganando, no te falta ninguno. Y dos direcciones pueden llevar al mismo lugar.'
+    failure: 'Nunca pueden faltar menos de 0. ¿Preguntás antes de restar?'
+  - id: t3
+    label: 'Todavía no hiciste ninguno'
+    expression: 'func() bool { ellos := 2; yo := 0; return ParaEmpatar(&ellos, &yo) == 2 }()'
+    why: 'Faltan los dos.'
+    failure: '¿Entregás la diferencia, o el 0 del final?'
+hints:
+  - 'Si rival es una dirección, ¿cómo se escribe lo que hay ahí?'
+  - 'El asterisco va adelante de cada nombre, en la comparación y en la resta.'
+  - 'Va if *rival > *propio { return *rival - *propio }, con cada parte en su línea.'
+review:
+  success: 'Fuiste a dos lugares y trajiste lo que había. Con un número no se gana mucho, pero la dirección de un libro entero es tan corta como la de un número: pasarla no copia el libro.'
+  pitfall: 'rival y *rival no son lo mismo. Uno es la dirección escrita en el papel. El otro, lo que hay en el casillero.'
+transfer: 'Escribí una versión que diga quién va ganando: 1 si es el rival, 2 si sos vos y 0 si empatan.'
+prediction:
+  question: 'Si x vale 8 y p es &x, ¿cuánto vale *p + 1?'
+  options:
+    - '8'
+    - '9'
+    - 'No se puede sumar'
+  answer: 1
+  explanation: '*p es lo que hay en la dirección de x, un 8. Más 1, da 9.'
+sources:
+  - title: 'A Tour of Go · Punteros'
+    url: https://go.dev/tour/moretypes/1

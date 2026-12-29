@@ -593,3 +593,15 @@ essentials:
       - go-215
       - go-216
       - go-217
+  - topicId: go-essentials-diy-addresses
+    topic: DIY · ¿Dónde vive un dato?
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Punteros
+        url: https://go.dev/tour/moretypes/1
+    exercises:
+      - go-218
+      - go-219
+      - go-220
+      - go-221
+      - go-222
