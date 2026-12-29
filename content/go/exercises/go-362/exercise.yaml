@@ -1,0 +1,43 @@
+title: '¡Envido!'
+intro: 'En el truco, cada uno recibe tres cartas. Para el envido, si hay dos del mismo palo, se suman y se agregan 20. Si las tres son de palos distintos, vale la más alta. Y las figuras, del 10 en adelante, valen cero. Con 7 y 6 de oro: 33. El que nunca jugó, ya aprendió.'
+why: 'Una regla complicada se parte en pedazos chicos, y cada uno va donde corresponde. ¿Cuánto vale una carta para el envido? Eso lo sabe la carta: es un método. ¿Cuánto vale una mano? Eso se contesta mirando las cartas de a pares, y quedándose con lo mejor.'
+objective: 'Escribí las dos funciones. Valor dice cuánto vale una carta para el envido. Envido entrega el puntaje de la mano.'
+instructions:
+  - 'El código inicial cuenta las figuras como si valieran su número, y no mira los palos.'
+  - 'maximo empieza en 0. Por cada carta, si su valor es más alto que maximo, lo reemplaza: eso ya está. Falta mirar los pares.'
+  - 'Hay un for adentro de otro. Por cada vuelta del de afuera, el de adentro da todas las suyas: j pasa por las cartas que vienen después de la i. Está vacío, y ahí va la pregunta: si mano[i].Palo es igual a mano[j].Palo, ese par vale 20 más los dos valores.'
+tests:
+  - id: t1
+    label: 'Treinta y tres'
+    expression: 'Envido([]Carta{{7, "oro"}, {1, "copa"}, {6, "oro"}}) == 33'
+    why: 'El 1 de copa, en el medio, no suma nada.'
+    failure: '¿Sumás 20 cuando dos cartas son del mismo palo, aunque no estén juntas?'
+  - id: t2
+    label: 'Figuras, y tres iguales'
+    expression: 'Envido([]Carta{{12, "basto"}, {5, "basto"}, {7, "copa"}}) == 25 && Envido([]Carta{{7, "espada"}, {4, "espada"}, {6, "espada"}}) == 33 && Envido([]Carta{{10, "oro"}, {11, "oro"}, {3, "copa"}}) == 20'
+    why: 'Un 12 y un 5 del mismo palo son 25. Con tres del mismo palo, se eligen las dos mejores.'
+    failure: '¿Las figuras valen 0? ¿Mirás todos los pares, y te quedás con el mejor?'
+  - id: t3
+    label: 'Todas distintas'
+    expression: 'Envido([]Carta{{4, "oro"}, {7, "copa"}, {2, "basto"}}) == 7 && Envido([]Carta{{1, "oro"}, {3, "copa"}, {2, "basto"}}) == 3'
+    why: 'No hay dos del mismo palo: vale la más alta. Eso ya anda.'
+    failure: 'Sin pares, no hay 20.'
+hints:
+  - '¿Cuánto vale tu mano, si te toca 12 de oro, 4 de oro y 7 de copa?'
+  - 'En Valor, if c.Numero >= 10 { return 0 } va antes de entregar el número.'
+  - 'Adentro del for j: if mano[i].Palo == mano[j].Palo, el par vale 20 + mano[i].Valor() + mano[j].Valor(), y si es más que maximo, lo reemplaza'
+review:
+  success: 'Programaste una regla de verdad, que la gente discute en las mesas. Partirla en dos funciones hizo que cada una se pueda leer, y probar, por separado.'
+  pitfall: 'Mirar un par (i, j) y después el (j, i) no da un resultado malo, y es trabajo repetido. Que j empiece en i + 1 lo evita, y además impide comparar una carta con ella misma.'
+transfer: '¿Cómo escribirías cuál de dos cartas gana en el truco? Ojo: el orden no es el de los números.'
+prediction:
+  question: '¿Cuánto vale un 11 para el envido?'
+  options:
+    - '11'
+    - '0'
+    - '20'
+  answer: 1
+  explanation: 'Las figuras no suman.'
+sources:
+  - title: 'A Tour of Go · Métodos'
+    url: https://go.dev/tour/methods/1

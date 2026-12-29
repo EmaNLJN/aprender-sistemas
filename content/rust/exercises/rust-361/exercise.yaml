@@ -1,0 +1,43 @@
+title: 'El ascensor del edificio'
+intro: 'Un ascensor recién instalado está en planta baja. Si le piden subir, sube. Si le piden ir al piso 40 en un edificio de 10, no va a atravesar el techo: llega hasta donde puede. Y tampoco baja más allá de la planta baja.'
+why: 'Un tipo suele tener una función que crea uno nuevo, listo para usar. No lleva self, porque todavía no hay ninguno. Se llama con el nombre del tipo y dos veces dos puntos: Ascensor::nuevo(10). Así nadie tiene que acordarse de que se empieza en el piso 0.'
+objective: 'Escribí las dos funciones. nuevo crea un ascensor en planta baja, para un edificio con ese último piso. mover lo sube, o lo baja si el número es negativo, sin salirse del edificio, y entrega el piso al que llegó.'
+instructions:
+  - 'nuevo entrega un Ascensor. Se escribe como en las pruebas de «La ficha del perro»: el nombre del tipo, y entre llaves, cada campo con su valor.'
+  - 'En mover, primero cambiá self.piso, y después corregilo si se pasó, de los dos lados. Un if que es sólo un paso puede ir sin else.'
+  - 'La última línea entrega el piso: self.piso, sin punto y coma.'
+tests:
+  - id: t1
+    label: 'Subir y bajar'
+    expression: '{ let mut a = Ascensor::nuevo(10); a.mover(4) == 4 && a.mover(3) == 7 && a.mover(-2) == 5 && a.piso == 5 }'
+    why: 'El ascensor recuerda dónde quedó.'
+    failure: '¿Cambiás el piso de este ascensor, y no una copia?'
+  - id: t2
+    label: 'El techo'
+    expression: '{ let mut a = Ascensor::nuevo(10); a.mover(40) == 10 && a.mover(1) == 10 && a.mover(-1) == 9 && Ascensor::nuevo(3).mover(9) == 3 }'
+    why: 'Llega al último, y de ahí puede volver a bajar. El otro edificio tiene sólo tres pisos.'
+    failure: '¿Corregís el piso cuando se pasa del último?'
+  - id: t3
+    label: 'El sótano no existe'
+    expression: '{ let mut a = Ascensor::nuevo(3); a.mover(2) == 2 && a.mover(-5) == 0 && a.mover(1) == 1 && Ascensor::nuevo(8).ultimo == 8 && Ascensor::nuevo(8).piso == 0 }'
+    why: 'No baja de la planta baja. Uno nuevo empieza siempre ahí.'
+    failure: '¿Qué hacés si el piso queda negativo?'
+hints:
+  - '¿Qué valor tiene cada campo en un ascensor recién creado?'
+  - 'En nuevo va Ascensor { piso: 0, ultimo: ultimo }. En mover, la primera línea es self.piso = self.piso + pisos;'
+  - 'Después van if self.piso > self.ultimo { self.piso = self.ultimo; } y if self.piso < 0 { self.piso = 0; }, y al final, self.piso'
+review:
+  success: 'El ascensor cuida sus propias reglas. Mientras todos lo muevan con mover, es imposible que esté en el piso 11 de un edificio de 10.'
+  pitfall: 'Desde afuera, alguien todavía puede escribir a.piso = 99 y saltearse las reglas. En un programa grande, los campos se esconden, y sólo se puede entrar por los métodos.'
+transfer: '¿Cómo harías para que recuerde también cuántos pisos recorrió en total?'
+prediction:
+  question: '¿Cómo se llama a una función del tipo que no lleva self?'
+  options:
+    - 'ascensor.nuevo(5)'
+    - 'Ascensor::nuevo(5)'
+    - 'nuevo(Ascensor, 5)'
+  answer: 1
+  explanation: 'Todavía no hay ningún ascensor: se le pide al tipo.'
+sources:
+  - title: 'The Rust Book · Métodos'
+    url: https://doc.rust-lang.org/book/ch05-03-method-syntax.html

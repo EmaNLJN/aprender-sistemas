@@ -929,3 +929,27 @@ essentials:
       - go-355
       - go-356
       - go-357
+  - topicId: go-essentials-own-types
+    topic: Tus propios tipos
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Structs
+        url: https://go.dev/tour/moretypes/2
+    exercises:
+      - go-358
+      - go-359
+      - go-360
+      - go-361
+      - go-362
+  - topicId: go-essentials-choices
+    topic: Una cosa, o la otra
+    minutes: 8
+    sources:
+      - title: Go · iota
+        url: https://go.dev/ref/spec#Iota
+    exercises:
+      - go-363
+      - go-364
+      - go-365
+      - go-366
+      - go-367

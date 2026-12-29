@@ -1,0 +1,43 @@
+title: 'Cuatro litros justos'
+intro: 'En una película, los héroes tienen un minuto para poner 4 litros de agua sobre una balanza. Hay una canilla, un bidón de 3 litros y otro de 5, y ninguno tiene marcas. Sólo se puede llenar un bidón, vaciarlo, o pasar el agua de uno al otro. ¿Se puede? Se puede, y lo vas a programar.'
+why: 'Un método puede recibir otro bidón además de self, y si lo va a cambiar, llega como &mut Bidon. La línea que empieza con #[derive le pide a Rust que escriba por su cuenta algunas funciones para tu tipo. Con PartialEq, dos bidones se comparan con ==, campo por campo: así los miran las pruebas.'
+objective: 'Escribí las dos funciones. nuevo crea un bidón vacío, con esa capacidad. verter pasa agua de este bidón al otro, hasta que éste queda vacío o el otro se llena, y entrega cuántos litros pasaron.'
+instructions:
+  - 'llenar ya está hecha. Las cantidades son enteras, y ningún bidón tiene más que su capacidad.'
+  - 'En verter, primero calculá cuánto lugar queda en el otro: destino.capacidad - destino.litros. Pasa lo que hay, o lo que entra: lo que sea menos.'
+  - 'Después, dos cambios: uno en self.litros, y otro en destino.litros. La última línea entrega cuántos pasaron.'
+tests:
+  - id: t1
+    label: 'Entra todo'
+    expression: '{ let mut chico = Bidon::nuevo(3); let mut grande = Bidon::nuevo(5); chico.llenar(); let pasaron = chico.verter(&mut grande); pasaron == 3 && chico == Bidon { capacidad: 3, litros: 0 } && grande == Bidon { capacidad: 5, litros: 3 } }'
+    why: 'Hay 3, y queda lugar para 5.'
+    failure: '¿El agua sale de uno, y llega al otro?'
+  - id: t2
+    label: 'No entra todo'
+    expression: '{ let mut chico = Bidon { capacidad: 3, litros: 3 }; let mut grande = Bidon { capacidad: 5, litros: 3 }; let pasaron = chico.verter(&mut grande); let otra_vez = chico.verter(&mut grande); pasaron == 2 && otra_vez == 0 && chico == Bidon { capacidad: 3, litros: 1 } && grande == Bidon { capacidad: 5, litros: 5 } }'
+    why: 'Queda lugar para 2. En el segundo intento ya está lleno, y no pasa nada.'
+    failure: '¿Cuánto lugar queda en el otro? ¿Se derrama, o se queda en el primero?'
+  - id: t3
+    label: 'Los cuatro litros'
+    expression: '{ let mut chico = Bidon::nuevo(3); let mut grande = Bidon::nuevo(5); grande.llenar(); grande.verter(&mut chico); chico = Bidon::nuevo(3); grande.verter(&mut chico); grande.llenar(); grande.verter(&mut chico) == 1 && grande.litros == 4 && chico.litros == 3 }'
+    why: 'La solución de la película: llenar el grande, pasar al chico, vaciar el chico, y seguir.'
+    failure: 'Si las otras dos pruebas pasan, ésta sale sola.'
+hints:
+  - '¿Qué dos cosas pueden frenar el agua?'
+  - 'let lugar = destino.capacidad - destino.litros; y después, let pasan = if self.litros < lugar { self.litros } else { lugar };'
+  - 'Siguen self.litros = self.litros - pasan; destino.litros = destino.litros + pasan; y pasan. En nuevo, Bidon { capacidad: capacidad, litros: 0 }'
+review:
+  success: 'Un método puede cambiar dos cosas a la vez, y la primera línea lo dice: &mut self, y &mut Bidon. Quien la lee sabe que los dos van a quedar distintos.'
+  pitfall: 'Si cambiás un bidón antes de terminar las cuentas, las que faltan salen con el número nuevo. Primero se calcula todo, y después se cambia.'
+transfer: '¿Cómo llegarías a 1 litro justo, con los mismos dos bidones?'
+prediction:
+  question: 'Un bidón tiene 3 litros. En el otro queda lugar para 2. ¿Cuántos pasan?'
+  options:
+    - '2'
+    - '3'
+    - '5'
+  answer: 0
+  explanation: 'Pasa lo que entra, y queda 1.'
+sources:
+  - title: 'Rust · derive'
+    url: https://doc.rust-lang.org/reference/attributes/derive.html

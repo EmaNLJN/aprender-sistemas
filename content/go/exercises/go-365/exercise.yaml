@@ -1,0 +1,44 @@
+title: 'El crédito que se aprobó solo'
+kind: reparar
+intro: 'Un banco estrena su sistema de créditos. A la mañana cargan las solicitudes, y el gerente las va a revisar después del almuerzo. Cuando se sienta, están todas aprobadas. Nadie las aprobó. Nadie tocó nada. Justamente.'
+why: 'En Go, un campo que no se nombra al crear algo no queda sin valor: queda en el valor vacío de su tipo. Un texto, vacío. Un bool, false. Un entero, 0. Y un Estado es un entero por dentro. Quien cargó las solicitudes puso el nombre, y no dijo nada del estado.'
+objective: 'Repará el programa: una solicitud recién cargada tiene que estar pendiente.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La función Mostrar está bien. ¿Qué número tiene el estado de una solicitud recién cargada? ¿Y qué nombre tiene ese número?'
+  - 'iota numera los nombres en el orden en que están escritos, y Estado = iota va siempre en el primer renglón. En Estado Estado, lo primero es el nombre del campo, y lo segundo, su tipo.'
+tests:
+  - id: t1
+    label: 'Recién cargada'
+    expression: 'Mostrar(Solicitud{Nombre: "Ana"}) == "Ana: pendiente"'
+    why: 'Nadie dijo nada del estado.'
+    failure: '¿Cuál es el primer nombre de la lista?'
+  - id: t2
+    label: 'Todas las de la mañana'
+    expression: 'Mostrar(Solicitud{Nombre: "Beto", Estado: Pendiente}) == "Beto: pendiente" && Solicitud{Nombre: "Beto"}.Estado == Pendiente'
+    why: 'Callarse y decir «pendiente» tienen que ser lo mismo.'
+    failure: '¿Da lo mismo callarse que decir pendiente?'
+  - id: t3
+    label: 'Las que se revisaron'
+    expression: 'Mostrar(Solicitud{Nombre: "Caro", Estado: Aprobada}) == "Caro: aprobada" && Mostrar(Solicitud{Nombre: "Dani", Estado: Rechazada}) == "Dani: rechazada"'
+    why: 'Alguien decidió. Eso ya anda.'
+    failure: 'Estos estados se dijeron de manera explícita.'
+hints:
+  - 'El valor vacío de un entero es 0. ¿A quién le tocó el 0?'
+  - 'El orden de los nombres decide los números.'
+  - 'El primero de la lista tiene que ser Pendiente Estado = iota, y después, Aprobada y Rechazada'
+review:
+  success: 'El valor vacío de un tipo tiene que ser el más inofensivo. Es una regla de quienes diseñan bien en Go: que olvidarse de algo no haga daño.'
+  pitfall: 'Las pruebas del banco cargaban siempre los tres estados a mano, y andaban. El error vivía en lo que nadie escribió, y eso no se ve leyendo.'
+transfer: '¿Qué pasaría si los números ya estuvieran guardados en un archivo, y alguien cambiara el orden?'
+prediction:
+  question: 'Se crea algo con un campo bool, y no se lo nombra. ¿Cuánto vale?'
+  options:
+    - 'true'
+    - 'false'
+    - 'Nada: es un error'
+  answer: 1
+  explanation: 'false es el valor vacío de un bool.'
+sources:
+  - title: 'Go · El valor vacío de cada tipo'
+    url: https://go.dev/ref/spec#The_zero_value

@@ -1,0 +1,42 @@
+title: 'El montacargas del depósito'
+intro: 'Un montacargas recién instalado está en planta baja. Si le piden subir, sube. Si le piden ir al piso 40 en un depósito de 10, no va a atravesar el techo: llega hasta donde puede. Y tampoco baja más allá de la planta baja.'
+why: 'Un método con func (m Montacargas) recibe una copia: lo que cambie ahí se pierde. Para cambiar el de verdad va un asterisco: func (m *Montacargas). Ahora m no es una copia, sino la manera de llegar al original. Y un tipo suele tener una función que crea uno nuevo. & entrega esa manera de llegar: &Montacargas{…}.'
+objective: 'Escribí las dos funciones. Nuevo crea un montacargas en planta baja, para un depósito con ese último piso. Mover lo sube, o lo baja si el número es negativo, sin salirse del edificio, y entrega el piso al que llegó.'
+instructions:
+  - 'El código inicial crea uno que no sabe cuál es el último piso, y que no se mueve.'
+  - 'En Mover, primero cambiá m.Piso, y después corregilo si se pasó, de los dos lados.'
+  - 'Con m se trabaja igual que con uno común: m.Piso, con un punto.'
+tests:
+  - id: t1
+    label: 'Subir y bajar'
+    expression: 'func() bool { m := Nuevo(10); return m.Mover(4) == 4 && m.Mover(3) == 7 && m.Mover(-9) == 0 && m.Mover(2) == 2 && m.Piso == 2 }()'
+    why: 'Recuerda dónde quedó. Desde el 7, bajar 9 lo deja en planta baja.'
+    failure: '¿Cambiás el piso de este montacargas? ¿Y si el movimiento lo lleva abajo de todo?'
+  - id: t2
+    label: 'El techo'
+    expression: 'func() bool { m := Nuevo(10); return m.Mover(40) == 10 && m.Mover(1) == 10 && m.Mover(-1) == 9 && Nuevo(3).Mover(9) == 3 }()'
+    why: 'Llega al último, y de ahí puede volver a bajar. El otro depósito tiene sólo tres pisos.'
+    failure: '¿Corregís el piso cuando se pasa del último? ¿Nuevo guarda cuál es?'
+  - id: t3
+    label: 'Hacia abajo'
+    expression: 'func() bool { m := Nuevo(3); return m.Mover(-5) == 0 && m.Mover(0) == 0 && Nuevo(8).Piso == 0 }()'
+    why: 'No baja de la planta baja. Eso ya anda.'
+    failure: '¿Qué hacés si el piso queda negativo?'
+hints:
+  - '¿Qué valor tiene cada campo en uno recién creado?'
+  - 'Nuevo es return &Montacargas{Ultimo: ultimo}: el piso queda en 0 solo. En Mover, la primera línea es m.Piso = m.Piso + pisos.'
+  - 'Después van if m.Piso > m.Ultimo { m.Piso = m.Ultimo }, if m.Piso < 0 { m.Piso = 0 } y return m.Piso'
+review:
+  success: 'El montacargas cuida sus propias reglas. Mientras todos lo muevan con Mover, es imposible que esté en el piso 11 de un depósito de 10.'
+  pitfall: 'Si un método de un tipo lleva el asterisco, lo mejor es que lo lleven todos. Mezclarlos confunde a quien lee, y un día el que no lo tiene pierde un cambio.'
+transfer: '¿Cómo harías para que recuerde también cuántos pisos recorrió en total?'
+prediction:
+  question: 'Un método con func (m Montacargas) cambia m.Piso. ¿Cambia el original?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Sin el asterisco, m es una copia.'
+sources:
+  - title: 'A Tour of Go · Métodos que cambian'
+    url: https://go.dev/tour/methods/4

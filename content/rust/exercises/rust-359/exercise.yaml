@@ -1,0 +1,43 @@
+title: 'El termo que sabe cuánto le falta'
+intro: 'Antes de salir de viaje, uno mira el termo: ¿le entra más agua?, ¿alcanza para una ronda? Las dos preguntas se contestan con lo que el termo ya sabe de sí mismo. Entonces, que conteste él.'
+why: 'Un struct guarda datos, y también puede tener funciones propias, que se llaman métodos. Van adentro de un bloque impl, con el nombre del tipo. Su primer dato es &self, que quiere decir «yo mismo, prestado»: así, self.agua es el agua de este termo. Se llaman con un punto: termo.falta().'
+objective: 'Escribí los dos métodos. falta dice cuántos mililitros le entran todavía. alcanza_para dice si hay agua para esa cantidad de mates, a 50 mililitros cada uno.'
+instructions:
+  - 'capacidad es cuánto entra, y agua, cuánto tiene ahora. Las dos están en mililitros.'
+  - 'Reemplazá las dos líneas de todo!(…). Adentro de un método, los campos van con self adelante: self.capacidad, y no capacidad sola.'
+  - 'alcanza_para entrega un bool: es una comparación, como en «¿Me alcanza la plata?».'
+tests:
+  - id: t1
+    label: 'Cuánto falta'
+    expression: 'Termo { capacidad: 1000, agua: 350 }.falta() == 650 && Termo { capacidad: 500, agua: 0 }.falta() == 500'
+    why: 'Un termo de un litro, y uno chico, vacío.'
+    failure: '¿Restás los dos campos de este termo?'
+  - id: t2
+    label: 'Para cuántos'
+    expression: 'Termo { capacidad: 1000, agua: 350 }.alcanza_para(7) == true && Termo { capacidad: 1000, agua: 350 }.alcanza_para(8) == false'
+    why: '350 mililitros son justo 7 mates.'
+    failure: '¿Comparás el agua que hay con la que hace falta? ¿Y si alcanza justo?'
+  - id: t3
+    label: 'Lleno'
+    expression: 'Termo { capacidad: 750, agua: 750 }.falta() == 0 && Termo { capacidad: 750, agua: 0 }.alcanza_para(1) == false'
+    why: 'A un termo lleno no le falta nada, y uno vacío no alcanza ni para uno.'
+    failure: 'Es el agua que tiene, y no la que podría tener.'
+hints:
+  - '¿Qué campos necesita cada pregunta?'
+  - 'falta es self.capacidad - self.agua.'
+  - 'alcanza_para es self.agua >= mates * 50'
+review:
+  success: 'Los datos y lo que se puede hacer con ellos quedaron en el mismo lugar. Quien use un termo no necesita saber cómo se calcula nada.'
+  pitfall: 'Sin self, el programa no compila: Rust no adivina que agua es la de este termo. Podría haber otra variable con ese nombre.'
+transfer: '¿Cómo harías un método que diga qué porcentaje está lleno?'
+prediction:
+  question: '¿Qué es self adentro de un método?'
+  options:
+    - 'El tipo Termo en general'
+    - 'El termo con el que se llamó al método'
+    - 'El último termo que se creó'
+  answer: 1
+  explanation: 'En termo.falta(), self es ese termo.'
+sources:
+  - title: 'The Rust Book · Métodos'
+    url: https://doc.rust-lang.org/book/ch05-03-method-syntax.html

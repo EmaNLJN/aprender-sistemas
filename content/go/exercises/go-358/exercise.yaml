@@ -1,0 +1,43 @@
+title: 'La ficha de la biblioteca'
+intro: 'En la biblioteca del barrio, cada libro tiene una ficha: el título y las páginas. Podrías guardar los títulos por un lado, y las páginas por otro. Pero si se mezclan los papeles, no se sabe de qué libro es cada una. Lo que va junto, se guarda junto.'
+why: 'type Libro struct crea un tipo nuevo: el tuyo. Adentro van sus campos, cada uno con su nombre y su tipo. A un campo se llega con un punto: libro.Titulo. Para crear uno se escribe el nombre del tipo, y entre llaves, cada campo con su valor.'
+objective: 'Entregá la descripción del libro: el título, y entre paréntesis, la cantidad de páginas y la palabra páginas.'
+instructions:
+  - 'La ficha ya está definida arriba. No hace falta cambiarla.'
+  - 'El código inicial entrega sólo el título.'
+  - 'fmt.Sprintf arma la frase: %s para el título, y %d para las páginas. Los valores salen de los campos.'
+tests:
+  - id: t1
+    label: 'Un clásico'
+    expression: 'Describir(Libro{Titulo: "Rayuela", Paginas: 736}) == "Rayuela (736 páginas)"'
+    why: 'En la prueba, la ficha se crea ahí mismo.'
+    failure: '¿Usás los dos campos? ¿Están los paréntesis?'
+  - id: t2
+    label: 'Otro'
+    expression: 'Describir(Libro{Titulo: "Ficciones", Paginas: 174}) == "Ficciones (174 páginas)"'
+    why: 'Cambian los dos datos.'
+    failure: '¿El título y las páginas salen de la ficha?'
+  - id: t3
+    label: 'Sin contar'
+    expression: 'Describir(Libro{Titulo: "Borrador"}) == "Borrador (0 páginas)"'
+    why: 'Un campo que no se nombra queda en su valor vacío: 0.'
+    failure: 'La frase es siempre la misma.'
+hints:
+  - '¿Qué partes de la frase cambian de un libro a otro?'
+  - 'El molde es "%s (%d páginas)".'
+  - 'Va return fmt.Sprintf("%s (%d páginas)", libro.Titulo, libro.Paginas)'
+review:
+  success: 'Usaste un tipo que no existía en Go: el de este programa. Los programas grandes son, sobre todo, un montón de tipos bien elegidos.'
+  pitfall: 'Los campos que empiezan con mayúscula se pueden usar desde otros paquetes, y los que empiezan con minúscula, no. En Go, la mayúscula no es un adorno.'
+transfer: '¿Qué otros campos le pondrías a la ficha? ¿De qué tipo sería cada uno?'
+prediction:
+  question: 'Una ficha tiene Titulo y Paginas. La de Rayuela está guardada en rayuela. ¿Cómo se leen sus páginas?'
+  options:
+    - 'Paginas.rayuela'
+    - 'rayuela.Paginas'
+    - 'rayuela(Paginas)'
+  answer: 1
+  explanation: 'Primero la ficha, después el punto, y después el campo.'
+sources:
+  - title: 'A Tour of Go · Structs'
+    url: https://go.dev/tour/moretypes/2

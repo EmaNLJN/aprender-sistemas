@@ -1,0 +1,43 @@
+title: '¿Llegamos a Mar del Plata?'
+intro: 'Antes de salir a la ruta, uno mira el tablero: ¿hasta dónde llego con esta nafta?, ¿alcanza para ir y volver? Las dos preguntas se contestan con lo que el auto ya sabe de sí mismo. Entonces, que conteste él.'
+why: 'Un tipo guarda datos, y también puede tener funciones propias, que se llaman métodos. Se escriben como cualquier función, con un agregado antes del nombre: func (a Auto) Alcance() int. La letra a es el auto con el que se llamó, y a.Litros, su nafta. Se usan con un punto: miAuto.Alcance().'
+objective: 'Escribí los dos métodos. Alcance dice cuántos kilómetros se pueden hacer. IdaYVuelta dice si alcanza para ir a un lugar que está a esa distancia, y volver.'
+instructions:
+  - 'Litros es la nafta que tiene ahora, y KmPorLitro, cuánto anda con cada uno.'
+  - 'El código inicial contesta 0 y false, tenga lo que tenga.'
+  - 'Un método puede llamar a otro del mismo auto: a.Alcance() ya hace una parte de la cuenta de IdaYVuelta.'
+tests:
+  - id: t1
+    label: 'Hasta dónde'
+    expression: 'Auto{Litros: 40, KmPorLitro: 12}.Alcance() == 480 && Auto{Litros: 5, KmPorLitro: 10}.Alcance() == 50'
+    why: 'Cada litro son varios kilómetros.'
+    failure: '¿Usás los dos campos de este auto?'
+  - id: t2
+    label: 'Ir y volver'
+    expression: 'Auto{Litros: 40, KmPorLitro: 12}.IdaYVuelta(240) == true && Auto{Litros: 40, KmPorLitro: 12}.IdaYVuelta(241) == false'
+    why: 'A 240 kilómetros, ir y volver son 480: alcanza justo.'
+    failure: '¿Contás la vuelta? ¿Y si alcanza justo?'
+  - id: t3
+    label: 'Sin nafta'
+    expression: 'Auto{KmPorLitro: 15}.Alcance() == 0 && Auto{KmPorLitro: 15}.IdaYVuelta(1) == false'
+    why: 'Con el tanque vacío no se llega a ningún lado. Eso ya anda.'
+    failure: 'El alcance depende de la nafta que hay.'
+hints:
+  - 'Si estás a 100 kilómetros, ¿cuántos hacen falta en total?'
+  - 'Alcance es return a.Litros * a.KmPorLitro.'
+  - 'IdaYVuelta es return a.Alcance() >= distancia*2'
+review:
+  success: 'Los datos y lo que se puede hacer con ellos quedaron en el mismo lugar. Quien use un auto no necesita saber cómo se calcula nada.'
+  pitfall: 'La letra del comienzo la elegís vos, y se usa en todo el método. Otros lenguajes usan un nombre fijo. Go, no: la costumbre es la inicial del tipo.'
+transfer: '¿Cómo harías un método que diga cuántos litros faltan para llegar a un lugar?'
+prediction:
+  question: 'En miAuto.Alcance(), ¿qué es la letra a de func (a Auto)?'
+  options:
+    - 'El tipo Auto en general'
+    - 'miAuto'
+    - 'El último auto que se creó'
+  answer: 1
+  explanation: 'Es el auto con el que se llamó al método.'
+sources:
+  - title: 'A Tour of Go · Métodos'
+    url: https://go.dev/tour/methods/1

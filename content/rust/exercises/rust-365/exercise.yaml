@@ -1,0 +1,43 @@
+title: 'Abierto el 25 de diciembre'
+kind: reparar
+intro: 'El cartel del correo decía bien los horarios: los sábados hasta el mediodía, los domingos cerrado, y los demás días, de 9 a 18. Un día agregaron los feriados al sistema. El 25 de diciembre, a las nueve de la mañana, había quince personas en la puerta de un correo cerrado.'
+why: 'Cuando un enum crece, hay que revisar todos los lugares donde se lo mira. Rust ayuda: si a un match le falta una opción, no compila, y dice cuál. Acá alguien agregó Feriado, y el programa compiló sin una sola queja.'
+objective: 'Repará la función: los feriados y los domingos, el correo está cerrado.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - '¿Qué renglón contesta por los feriados? Buscá por qué Rust no avisó.'
+  - 'Que el resultado dé bien es la mitad. La otra es que, si mañana se agrega otro tipo de día, el programa no compile hasta que alguien decida qué hacer. Las pruebas miran sólo los horarios: lo otro lo mirás vos.'
+tests:
+  - id: t1
+    label: 'Navidad'
+    expression: 'horario(Dia::Feriado) == "cerrado"'
+    why: 'Es un día que se agregó después.'
+    failure: '¿Quién contesta por el feriado?'
+  - id: t2
+    label: 'Los dos'
+    expression: 'horario(Dia::Feriado) == horario(Dia::Domingo) && horario(Dia::Habil) == "9 a 18"'
+    why: 'Feriado y domingo, igual. Y los días hábiles no cambian.'
+    failure: '¿Cada día tiene el horario que le toca?'
+  - id: t3
+    label: 'Los de siempre'
+    expression: 'horario(Dia::Habil) == "9 a 18" && horario(Dia::Sabado) == "9 a 13" && horario(Dia::Domingo) == "cerrado"'
+    why: 'Son los que ya estaban. Eso ya anda.'
+    failure: 'Estos horarios estaban bien.'
+hints:
+  - 'El guion bajo quiere decir «cualquier otra cosa». ¿Qué cosas eran cuando se escribió? ¿Y ahora?'
+  - 'Si nombrás cada opción, no hace falta el guion bajo.'
+  - 'Quedan Dia::Habil => "9 a 18", y Dia::Domingo | Dia::Feriado => "cerrado",'
+review:
+  success: 'Si te quedó un guion bajo, sacalo. Sin él, cada opción nueva se convierte en un error de compilación, en todos los lugares donde hay que decidir algo. Es una lista de tareas que se escribe sola.'
+  pitfall: 'El que agregó Feriado hizo bien su parte, y las pruebas viejas seguían pasando. Nadie se equivocó en su renglón: el problema estaba en un renglón que nadie tocó.'
+transfer: '¿Cuándo sí conviene un guion bajo? Pensá en un match sobre un número.'
+prediction:
+  question: 'Se agrega una opción a un enum que se mira en tres match. ¿En cuántos hay que decidir qué hacer con ella?'
+  options:
+    - 'En uno'
+    - 'En los tres'
+  answer: 1
+  explanation: 'Cada lugar que mira el enum tiene que contestar también por la nueva.'
+sources:
+  - title: 'The Rust Book · match'
+    url: https://doc.rust-lang.org/book/ch06-02-match.html

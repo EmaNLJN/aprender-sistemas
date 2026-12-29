@@ -1,0 +1,43 @@
+title: 'El aumento que nadie cobró'
+kind: reparar
+intro: 'La jefa anunció un aumento para todos. El sistema recorrió la lista, empleado por empleado, y le sumó a cada uno. Nadie vio ningún error. A fin de mes, todos cobraron lo mismo que siempre.'
+why: 'for i := range empleados da el lugar de cada uno, y empleados[i] es la ficha que está en ese lugar. empleado := empleados[i] crea una variable nueva, y le pone algo adentro. ¿Qué le pone: la ficha de la lista, o una fotocopia?'
+objective: 'Repará la función: después de llamarla, cada empleado de la lista tiene que tener el sueldo nuevo.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La cuenta está bien. ¿Dónde queda el resultado?'
+  - 'empleados[i] se puede leer, y también se le puede guardar algo, como a cualquier variable.'
+tests:
+  - id: t1
+    label: 'Dos empleados'
+    expression: 'func() bool { e := []Empleado{{"Ana", 1000}, {"Beto", 800}}; Aumentar(e, 200); return e[0].Sueldo == 1200 && e[1].Sueldo == 1000 }()'
+    why: 'Sin nombres, los valores van en el orden de los campos. Se mira la lista después de llamar a la función.'
+    failure: '¿Quién tiene el sueldo nuevo al terminar cada vuelta?'
+  - id: t2
+    label: 'Dos veces'
+    expression: 'func() bool { e := []Empleado{{"Caro", 500}}; Aumentar(e, 50); Aumentar(e, 50); return e[0].Sueldo == 600 && e[0].Nombre == "Caro" }()'
+    why: 'Dos aumentos seguidos se suman.'
+    failure: '¿El primer aumento quedó guardado cuando llega el segundo?'
+  - id: t3
+    label: 'Sin aumento'
+    expression: 'func() bool { e := []Empleado{{"Dani", 700}}; Aumentar(e, 0); Aumentar([]Empleado{}, 100); return e[0].Sueldo == 700 }()'
+    why: 'Sumar 0 no cambia nada. Eso ya anda.'
+    failure: 'Nadie pierde plata.'
+hints:
+  - 'Si le escribís algo a una fotocopia, ¿cambia el original?'
+  - 'Hay dos arreglos: trabajar directamente sobre la ficha de la lista, o devolver la fotocopia corregida a su lugar.'
+  - 'El primero es una sola línea: empleados[i].Sueldo = empleados[i].Sueldo + monto. El segundo agrega una al final de la vuelta: empleados[i] = empleado'
+review:
+  success: 'Asignar un struct lo copia entero, con todos sus campos. A veces es justo lo que querés, y a veces es el error. Con range pasa lo mismo: for _, empleado := range empleados también da copias.'
+  pitfall: 'Este error no da ningún aviso: el programa trabaja, gasta su tiempo, y el resultado va a parar a la basura. Se descubre cuando alguien mira la lista.'
+transfer: '¿En qué otros casos de este taller una función cambió lo que recibía, y en cuáles no?'
+prediction:
+  question: 'Sacás una fotocopia de una ficha, y le tachás el teléfono. ¿Qué dice la ficha original?'
+  options:
+    - 'Está tachada'
+    - 'Está como antes'
+  answer: 1
+  explanation: 'Son dos papeles.'
+sources:
+  - title: 'Go · Asignar un valor'
+    url: https://go.dev/ref/spec#Assignment_statements

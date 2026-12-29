@@ -918,3 +918,27 @@ essentials:
       - rust-355
       - rust-356
       - rust-357
+  - topicId: rust-essentials-own-types
+    topic: Tus propios tipos
+    minutes: 8
+    sources:
+      - title: The Rust Book · Structs
+        url: https://doc.rust-lang.org/book/ch05-01-defining-structs.html
+    exercises:
+      - rust-358
+      - rust-359
+      - rust-360
+      - rust-361
+      - rust-362
+  - topicId: rust-essentials-choices
+    topic: Una cosa, o la otra
+    minutes: 8
+    sources:
+      - title: The Rust Book · Enums
+        url: https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html
+    exercises:
+      - rust-363
+      - rust-364
+      - rust-365
+      - rust-366
+      - rust-367

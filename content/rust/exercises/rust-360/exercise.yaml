@@ -1,0 +1,43 @@
+title: 'La vitrina del club'
+kind: reparar
+intro: 'En la entrada del club hay una vitrina con los trofeos. Se ven perfectamente, y no se pueden tocar: está cerrada con vidrio. Hoy ganaron otro, y hay que sumarlo. El programa tampoco deja: ni siquiera arranca.'
+why: 'Hay dos maneras de prestar algo en Rust: para mirarlo, o para cambiarlo. La primera es la que usaste hasta ahora. Las dos se escriben distinto, y Rust no deja cambiar nada que se haya prestado sólo para mirar. Así, quien presta sabe siempre qué puede pasar.'
+objective: 'Repará sumar, para que la vitrina cuente los trofeos nuevos.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: no compila, y eso es lo que hay que arreglar. El mensaje está en «Ver la salida del compilador y del programa».'
+  - 'Leé sólo la parte que empieza con error. «cannot assign to `self.trofeos`» quiere decir que eso no se puede cambiar. «behind a `&` reference», que llegó prestado con &. Y donde dice help, propone un cambio en otra línea.'
+  - 'Más abajo hay avisos que empiezan con warning, y hablan de las pruebas. No les hagas caso: se van solos. La cuenta está bien: lo que hay que cambiar es cómo llega la vitrina a la función.'
+tests:
+  - id: t1
+    label: 'Dos torneos'
+    expression: '{ let mut v = Vitrina { trofeos: 0 }; v.sumar(2); v.sumar(1); v.trofeos == 3 }'
+    why: 'La vitrina de la prueba lleva mut, porque va a cambiar.'
+    failure: '¿El trofeo quedó en la vitrina, o en una copia de la cuenta?'
+  - id: t2
+    label: 'Ya había'
+    expression: '{ let mut v = Vitrina { trofeos: 12 }; v.sumar(1); v.trofeos == 13 }'
+    why: 'Los que había, más el nuevo.'
+    failure: 'La cuenta no se toca: sólo cambia la primera línea de la función.'
+  - id: t3
+    label: 'Cada una con lo suyo'
+    expression: '{ let mut v = Vitrina { trofeos: 0 }; let mut otra = Vitrina { trofeos: 5 }; v.sumar(10); otra.sumar(1); v.trofeos == 10 && otra.trofeos == 6 }'
+    why: 'Son dos vitrinas distintas.'
+    failure: 'self es la vitrina con la que se llamó al método.'
+hints:
+  - '&self es un préstamo para mirar. ¿Qué hace falta acá?'
+  - 'Hay una palabra que ya usaste en let, para lo que cambia. Acá va entre el & y self.'
+  - 'La primera línea queda fn sumar(&mut self, cuantos: i32) {'
+review:
+  success: '&self mira, y &mut self cambia. Con leer la primera línea de un método ya sabés si te puede modificar algo, sin leer lo que hace adentro.'
+  pitfall: 'Una salida que parece fácil es sumar en una variable tuya. Compila, y la vitrina queda igual que antes.'
+transfer: '¿Qué métodos de esta vitrina llevarían &self, y cuáles &mut self? Pensá en contar, en vaciar y en ordenar.'
+prediction:
+  question: 'Un método sólo entrega cuántos trofeos hay. ¿Qué préstamo necesita?'
+  options:
+    - 'Para mirar'
+    - 'Para cambiar'
+  answer: 0
+  explanation: 'No modifica nada.'
+sources:
+  - title: 'The Rust Book · Prestar para cambiar'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

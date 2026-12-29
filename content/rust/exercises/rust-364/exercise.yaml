@@ -1,0 +1,43 @@
+title: '¿Quién ganó?'
+intro: 'Uno saca papel, y el otro, piedra. ¿Quién ganó? Para contestar no alcanza con mirar una mano: hay que mirar las dos a la vez. La piedra rompe la tijera, la tijera corta el papel, y el papel envuelve la piedra. Todo lo demás es perder, o empatar.'
+why: 'match puede mirar dos cosas juntas, si van entre paréntesis: match (mia, suya) { … }. Cada renglón es un par: (Jugada::Papel, Jugada::Piedra). Si varios pares terminan en lo mismo, se separan con una barra, que se lee «o». Y el guion bajo es «cualquier otra cosa».'
+objective: 'Entregá true si tu jugada le gana a la otra. Si empatan, no gana nadie.'
+instructions:
+  - 'Son nueve combinaciones, y sólo en tres ganás.'
+  - 'Reemplazá la línea de todo!(…) por un match (mia, suya) { … } con dos renglones.'
+  - 'En el primero van los tres pares donde ganás, separados con | y terminado en => true,. En el segundo, _ => false,.'
+tests:
+  - id: t1
+    label: 'Ganás'
+    expression: 'gana(Jugada::Papel, Jugada::Piedra) && gana(Jugada::Tijera, Jugada::Papel) && gana(Jugada::Piedra, Jugada::Tijera)'
+    why: 'Son las tres únicas maneras de ganar.'
+    failure: '¿Están los tres pares? ¿El primero de cada par es tu jugada?'
+  - id: t2
+    label: 'Perdés'
+    expression: '!gana(Jugada::Piedra, Jugada::Papel) && !gana(Jugada::Papel, Jugada::Tijera) && !gana(Jugada::Tijera, Jugada::Piedra)'
+    why: 'Los mismos pares, al revés.'
+    failure: 'El orden del par importa: primero la tuya.'
+  - id: t3
+    label: 'Empatan'
+    expression: '!gana(Jugada::Piedra, Jugada::Piedra) && !gana(Jugada::Papel, Jugada::Papel) && !gana(Jugada::Tijera, Jugada::Tijera)'
+    why: 'Si son iguales, no gana nadie.'
+    failure: '¿Qué entrega el renglón del guion bajo?'
+hints:
+  - 'Escribí en un papel los tres pares donde ganás.'
+  - 'El primero es (Jugada::Papel, Jugada::Piedra).'
+  - 'Va match (mia, suya) { (Jugada::Papel, Jugada::Piedra) | (Jugada::Tijera, Jugada::Papel) | (Jugada::Piedra, Jugada::Tijera) => true, _ => false, }'
+review:
+  success: 'Mirar dos cosas a la vez en un match evita un nido de if, uno adentro de otro. La regla se lee casi como la explicarías en voz alta.'
+  pitfall: 'Con el guion bajo se cubren seis casos de un golpe. Es cómodo, y tiene un costo: si un día se agrega una jugada nueva, Rust no te va a avisar que falta decidir qué pasa con ella.'
+transfer: '¿Cómo lo cambiarías para que entregue si ganaste, perdiste o empataste?'
+prediction:
+  question: 'Hay tres jugadas para cada uno. ¿Cuántos pares distintos hay?'
+  options:
+    - 'Tres'
+    - 'Seis'
+    - 'Nueve'
+  answer: 2
+  explanation: 'Tres por tres.'
+sources:
+  - title: 'The Rust Book · Lo que se puede poner en un match'
+    url: https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html

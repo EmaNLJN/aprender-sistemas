@@ -1,0 +1,42 @@
+title: 'Piedra, papel o tijera'
+intro: 'En piedra, papel o tijera hay tres jugadas, y ninguna más. Se podrían guardar como textos. Pero entonces alguien va a escribir «piedar», otro «PAPEL», y el programa va a tener que adivinar. Mejor un tipo que tenga exactamente tres valores.'
+why: 'enum crea un tipo que es una cosa, o la otra, de una lista fija. Cada opción se escribe con el nombre del tipo adelante: Jugada::Piedra. Con match se mira cuál es, y qué hacer en cada caso. Como Rust sabe que son tres, si te olvidás de una, no compila.'
+objective: 'Entregá el gesto de la mano: "puño" para piedra, "palma" para papel y "dos dedos" para tijera.'
+instructions:
+  - 'El tipo ya está definido arriba.'
+  - 'Reemplazá la línea de todo!(…) por un match jugada { … }, con un renglón por opción.'
+  - 'Cada renglón es como los de «El premio de cada puesto»: qué opción es, =>, qué entregar, y una coma. No hace falta el guion bajo: están todas.'
+tests:
+  - id: t1
+    label: 'Piedra'
+    expression: 'gesto(Jugada::Piedra) == "puño"'
+    why: 'La primera opción.'
+    failure: '¿Qué entrega el renglón de la piedra?'
+  - id: t2
+    label: 'Papel'
+    expression: 'gesto(Jugada::Papel) == "palma"'
+    why: 'La segunda.'
+    failure: '¿Cada una entrega su gesto?'
+  - id: t3
+    label: 'Tijera'
+    expression: 'gesto(Jugada::Tijera) == "dos dedos"'
+    why: 'La tercera, y no hay más.'
+    failure: '¿Están los tres renglones?'
+hints:
+  - '¿Cuántos renglones hacen falta?'
+  - 'El primero es Jugada::Piedra => "puño",.'
+  - 'Va match jugada { Jugada::Piedra => "puño", Jugada::Papel => "palma", Jugada::Tijera => "dos dedos", }'
+review:
+  success: 'Con un enum, los valores imposibles no existen. No hay que revisar si la jugada es válida: siempre lo es.'
+  pitfall: 'Un texto acepta cualquier cosa, y el error aparece tarde. Un enum acepta sólo lo que tiene que aceptar, y el error aparece antes de que el programa arranque.'
+transfer: '¿Qué otras cosas de todos los días son una de una lista fija? Pensá en los días, los palos de una baraja, los estados de un pedido.'
+prediction:
+  question: '¿Se puede crear una Jugada que no sea ninguna de las tres?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'El tipo tiene exactamente esos valores.'
+sources:
+  - title: 'The Rust Book · Enums'
+    url: https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html
