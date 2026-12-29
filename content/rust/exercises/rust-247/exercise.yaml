@@ -1,0 +1,44 @@
+title: 'Ocho columnas'
+intro: 'Ya sabés sumar una columna. Un número de ocho cifras, todas 0 o 1, son ocho columnas, y se suman como en el cuaderno: se empieza por la que menos vale, y lo que se lleva pasa a la que sigue.'
+why: 'Dos 1 en una columna hacen un solo 1 en la que sigue. Por eso cada cifra vale el doble que la anterior: 1, 2, 4, 8, y así hasta 128. El 5 es un 4 más un 1. En la lista, el lugar 0 es el que vale 1, y por eso se empieza por ahí. Con ocho cables se llega hasta 255. Si la última columna se lleva algo, no queda dónde anotarlo, y se pierde.'
+objective: 'Sumá los dos números, columna por columna, y entregá los ocho cables del total.'
+instructions:
+  - '[bool; 8] es una lista de exactamente ocho bool, y [false; 8], una con los ocho apagados.'
+  - 'columna ya está hecha: entrega un par, y se guarda así: let (escribo, me_llevo) = columna(…);'
+  - 'Reemplazá la línea de todo!(…) por un for que recorra los lugares del 0 al 7. En cada uno, sumá a[i], b[i] y el acarreo.'
+  - 'Lo que se escribe va en total[i]. Lo que se lleva pasa a ser el acarreo de la vuelta que sigue.'
+tests:
+  - id: t1
+    label: 'Siete más cinco'
+    expression: 'numero(sumar(cables(7), cables(5))) == 12'
+    why: 'cables(7) da los ocho cables del 7, y numero hace lo contrario.'
+    failure: '¿En cada vuelta sumás también el acarreo? ¿Y lo cambiás para la que sigue?'
+  - id: t2
+    label: 'Siete se llevan, o ninguna'
+    expression: 'numero(sumar(cables(127), cables(1))) == 128 && numero(sumar(cables(85), cables(170))) == 255'
+    why: '127 más 1 se lleva 1 siete veces seguidas. 85 más 170, ninguna.'
+    failure: '¿Recorrés las ocho columnas, y empezás por la del lugar 0?'
+  - id: t3
+    label: 'Cuando no entra'
+    expression: 'numero(sumar(cables(255), cables(1))) == 0 && numero(sumar(cables(200), cables(100))) == 44'
+    why: 'Después del 255 no hay más lugar, y se vuelve a empezar desde 0. 300 menos 256 son 44.'
+    failure: 'Lo que se lleva la última columna se pierde. No hace falta hacer nada con eso.'
+hints:
+  - '¿Qué tres cosas entran en cada columna?'
+  - 'let (escribo, me_llevo) = columna(a[i], b[i], acarreo); va adentro del for.'
+  - 'Va for i in 0..8 { let (escribo, me_llevo) = columna(a[i], b[i], acarreo); total[i] = escribo; acarreo = me_llevo; }'
+review:
+  success: 'Sumaste dos números, y si mirás adentro, todo es nand. Un procesador hace esto mismo con 64 cables, y con trucos para que la última columna no tenga que esperar a todas las anteriores.'
+  pitfall: '255 más 1 da 0, y nadie avisa. Por eso Rust, mientras probás, corta el programa cuando una suma no entra. El procesador también lo sabe: guarda aparte lo que se llevó la última columna.'
+transfer: '¿Cómo entregarías también lo que se llevó la última columna? ¿Para qué le serviría a un programa?'
+prediction:
+  question: 'Los cables prendidos son los que valen 8, 2 y 1. ¿Qué número es?'
+  options:
+    - '3'
+    - '11'
+    - '821'
+  answer: 1
+  explanation: 'Se suman los que están prendidos: 8 más 2 más 1.'
+sources:
+  - title: 'Nand to Tetris · Sumar con compuertas'
+    url: https://www.nand2tetris.org/project02

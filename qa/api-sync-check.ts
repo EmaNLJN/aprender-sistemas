@@ -75,7 +75,7 @@ const REQUEST_BODY_LIMIT = 2 * 1024 * 1024;
 const PER_MINUTE_LIMIT = 60;
 const PRUNE_AGE_DAYS = 15;
 const TOMBSTONE_GAP_MS = 10_000;
-const SEEDED_EXERCISES = 484;
+const SEEDED_EXERCISES = 494;
 const TABLES_WITH_USER_ID = [
   'sync_operations',
   'drafts',

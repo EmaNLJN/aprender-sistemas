@@ -1,0 +1,43 @@
+title: 'Una sola pieza'
+intro: 'Este camino termina en un kernel, el programa que manda en una computadora. Empieza abajo de todo. Adentro de un procesador hay miles de millones de interruptores que se prenden y se apagan solos, con electricidad. Con unos pocos se arma una pieza de dos entradas y una salida. Y repitiendo esa única pieza se puede armar todo lo demás.'
+why: 'Si por un cable pasa corriente, está prendido: true. Si no pasa, está apagado: false. La pieza se llama nand, y tiene una sola regla: la salida se apaga sólo si las dos entradas están prendidas. En los otros tres casos, está prendida. Es una función, así que se usa como cualquier otra: nand(true, true) entrega false.'
+objective: 'Armá la función negar, que entrega lo contrario de lo que recibe. Usá sólo nand.'
+instructions:
+  - 'nand ya está hecha: es la primera función del editor.'
+  - 'Reemplazá la línea de todo!(…) por una llamada a nand. Tiene dos entradas, y vos tenés un solo cable: a.'
+  - 'No uses !, && ni ||, aunque Rust los tenga. Las pruebas no se dan cuenta: es un trato con vos, porque la idea es armarlos. Y no llames a negar adentro de negar: no terminaría nunca.'
+tests:
+  - id: t1
+    label: 'Prendido'
+    expression: 'negar(true) == false'
+    why: 'Si a está prendido, la salida se tiene que apagar.'
+    failure: 'nand se apaga sólo si las dos entradas están prendidas. ¿Qué llega a la segunda?'
+  - id: t2
+    label: 'Apagado'
+    expression: 'negar(false) == true'
+    why: 'Si a está apagado, la salida se tiene que prender.'
+    failure: '¿La salida cambia cuando cambia a? Fijate que a llegue a nand.'
+  - id: t3
+    label: 'Dos veces'
+    expression: 'negar(negar(true)) == true && negar(negar(false)) == false'
+    why: 'Lo contrario de lo contrario es lo que había al principio.'
+    failure: 'Si las otras dos pasan, esta también. Mirá primero esas.'
+hints:
+  - '¿Con qué dos entradas se apaga nand? Con a prendido, ¿cómo hacés para que lleguen esas dos?'
+  - 'Un cable se puede repartir: nada impide que el mismo llegue a los dos lados.'
+  - 'Va nand(a, a)'
+review:
+  success: 'Con una pieza ya tenés otra, que da vuelta un cable. En los libros la vas a ver como NOT. Las que siguen se arman igual: conectando las que ya tenés. Y no es un juego: con nand sola alcanza para armar una computadora entera.'
+  pitfall: 'Es fácil leer nand como «las dos prendidas». Es justo al revés: con las dos prendidas, se apaga.'
+transfer: '¿Se puede hacer lo mismo con nand(a, true)? ¿Y con nand(a, false)?'
+prediction:
+  question: 'A nand le llegan true y false. ¿Qué sale?'
+  options:
+    - 'true'
+    - 'false'
+    - 'Depende del orden'
+  answer: 0
+  explanation: 'Se apaga sólo si las dos están prendidas, y acá hay una apagada.'
+sources:
+  - title: 'Nand to Tetris · Compuertas'
+    url: https://www.nand2tetris.org/project01

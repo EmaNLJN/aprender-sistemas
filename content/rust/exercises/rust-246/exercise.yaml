@@ -1,0 +1,43 @@
+title: 'Uno, y me llevo uno'
+intro: 'Al sumar 7 más 5 en el cuaderno, escribís un 2 y te llevás un 1. Una computadora suma igual, pero tiene sólo dos cifras: 0 y 1. Así que 1 más 1 ya no entra en una cifra: se escribe 0, y se lleva 1.'
+why: 'En cada columna entran tres cables: uno de cada número, y lo que se llevó la columna anterior, que se llama acarreo. Se puede hacer en dos pasos: sumar los dos primeros, y a eso sumarle el acarreo. Al sumar dos cables, lo que se escribe es 1 si son distintos, y se lleva 1 si los dos están prendidos.'
+objective: 'Sumá los tres cables. Entregá dos: lo que se escribe y lo que se lleva, en ese orden.'
+instructions:
+  - 'Usá como piezas las funciones que ya están hechas: los_dos(…) se prende si lo están los dos; alguno(…), si hay al menos uno; y distintos(…), si hay uno solo.'
+  - 'parcial es lo que se escribe en el primer paso, con a y b. Reemplazá la línea de todo!(…) por dos variables: escribo, el resultado de sumarle el acarreo a parcial, y me_llevo.'
+  - 'Cambiá la última línea, (parcial, false), por (escribo, me_llevo). Los paréntesis arman un par, y la firma dice que salen dos bool.'
+tests:
+  - id: t1
+    label: 'Uno solo prendido'
+    expression: 'columna(true, false, false) == (true, false) && columna(false, true, false) == (true, false) && columna(false, false, true) == (true, false)'
+    why: '0 más 0 más 1 da 1, y no se lleva nada. No importa cuál de los tres es.'
+    failure: '¿Sumás los tres cables, también el acarreo? Con uno solo prendido no se lleva nada.'
+  - id: t2
+    label: 'Dos prendidos'
+    expression: 'columna(true, true, false) == (false, true) && columna(false, true, true) == (false, true) && columna(true, false, true) == (false, true)'
+    why: '1 más 1 da 2: se escribe 0 y se lleva 1.'
+    failure: 'Se puede llevar 1 en el primer paso, o en el segundo. ¿Mirás los dos?'
+  - id: t3
+    label: 'Los tres, y ninguno'
+    expression: 'columna(true, true, true) == (true, true) && columna(false, false, false) == (false, false)'
+    why: '1 más 1 más 1 da 3: se escribe 1 y se lleva 1.'
+    failure: 'Con los tres prendidos, el primer paso escribe 0 y lleva 1. ¿Qué pasa en el segundo?'
+hints:
+  - 'Si a y b son distintos y el acarreo está prendido, ¿cuánto suman los tres?'
+  - 'let escribo = distintos(parcial, acarreo); y se lleva 1 si pasó en alguno de los dos pasos.'
+  - 'Va let escribo = distintos(parcial, acarreo); después let me_llevo = alguno(los_dos(a, b), los_dos(parcial, acarreo)); y al final (escribo, me_llevo)'
+review:
+  success: 'Con cinco piezas sumaste una columna entera, con lo que llega y lo que se lleva. Para sumar números más grandes no hay que inventar nada nuevo: hacen falta más columnas.'
+  pitfall: 'Mirar sólo si a y b están prendidos anda en casi todos los casos. Falla cuando la columna anterior trae algo, que es justo cuando la cuenta se pone interesante.'
+transfer: 'Los dos pasos nunca se llevan algo a la vez. ¿Por qué? ¿Qué cambia si en lugar de alguno usás distintos?'
+prediction:
+  question: 'Los tres cables están prendidos. ¿Qué se escribe y qué se lleva?'
+  options:
+    - 'Se escribe 1 y se lleva 1'
+    - 'Se escribe 0 y se lleva 1'
+    - 'Se escribe 1 y no se lleva nada'
+  answer: 0
+  explanation: 'Son tres: uno se escribe, y los otros dos hacen un 1 en la columna que sigue.'
+sources:
+  - title: 'Nand to Tetris · Sumar con compuertas'
+    url: https://www.nand2tetris.org/project02

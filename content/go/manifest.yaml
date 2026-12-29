@@ -653,3 +653,15 @@ essentials:
       - go-240
       - go-241
       - go-242
+  - topicId: go-essentials-diy-gates
+    topic: DIY · Compuertas
+    minutes: 8
+    sources:
+      - title: Nand to Tetris · Compuertas
+        url: https://www.nand2tetris.org/project01
+    exercises:
+      - go-243
+      - go-244
+      - go-245
+      - go-246
+      - go-247

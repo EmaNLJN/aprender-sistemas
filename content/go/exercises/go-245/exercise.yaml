@@ -1,0 +1,44 @@
+title: '¿Dio cero?'
+kind: reparar
+intro: 'Un procesador se pregunta todo el tiempo si una cuenta dio cero. Así sabe si dos números son iguales, o si un for tiene que terminar. Este circuito mira los cables de un número y avisa. Pero a veces dice que dio cero, y no es cierto.'
+why: 'Los cables de un número valen 1, 2, 4, 8, y así: con 1 y 2 se llega a 3, y por eso el que sigue vale 4. El número es cero si todos están en 0. Alcanza con uno en 1 para que no lo sea. El circuito los recorre de a uno y se va acordando en prendido. Al final lo da vuelta: si nadie estaba en 1, entrega 1, que quiere decir «sí, dio cero».'
+objective: 'Repará el circuito para que entregue 1 sólo si todos los cables están en 0.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano el número 1, 0, 0, 0. Anotá cuánto vale prendido después de cada vuelta.'
+  - 'Cambiá una sola línea: la de adentro del for. Entre las piezas que ya están hechas hay una que sirve.'
+tests:
+  - id: t1
+    label: 'Uno al principio'
+    expression: 'DioCero([]int{1, 0, 0, 0}) == 0'
+    why: 'El primer cable está en 1, así que no es cero.'
+    failure: '¿Cuánto vale prendido después de cada cable? Anotalo para los cuatro.'
+  - id: t2
+    label: 'En el medio'
+    expression: 'DioCero([]int{0, 1, 1, 0}) == 0 && DioCero([]int{0, 0, 1, 0}) == 0'
+    why: 'No importa dónde esté el que vale 1.'
+    failure: '¿Qué tiene que recordar prendido cuando llega un cable en 0?'
+  - id: t3
+    label: 'Todos en 0, y uno al final'
+    expression: 'DioCero([]int{0, 0, 0, 0}) == 1 && DioCero([]int{0, 0, 0, 1}) == 0'
+    why: 'El primero sí es cero. Eso ya anda.'
+    failure: 'Con todos en 0, prendido termina en 0. Con un 1 al final, termina en 1.'
+hints:
+  - 'Si ya apareció un 1, ¿puede volver a ser cero?'
+  - 'prendido tiene que quedar en 1 si ya lo estaba, o si este cable lo está.'
+  - 'La línea queda prendido = Alguno(prendido, cable)'
+review:
+  success: 'Ahora un 1 no se olvida, esté donde esté. Para saber si dos números son iguales, un procesador los resta y pregunta esto mismo: ¿dio cero?'
+  pitfall: 'Este circuito acierta con el cero, y también con más de la mitad de los demás números. Una prueba con dos o tres ejemplos puede pasar sin mostrar nada raro.'
+transfer: '¿Cómo avisarías si todos los cables están en 1? ¿Qué pieza agregarías?'
+prediction:
+  question: 'Un número tiene los cables 0, 0, 1, 0. ¿Es cero?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'Depende del orden'
+  answer: 1
+  explanation: 'Hay un cable en 1. Alcanza con ese.'
+sources:
+  - title: 'Nand to Tetris · Sumar con compuertas'
+    url: https://www.nand2tetris.org/project02

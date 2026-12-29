@@ -1,0 +1,43 @@
+title: 'Dos cámaras y una pantalla'
+intro: 'Un edificio tiene una sola pantalla y dos cámaras: una mira la vereda, y la otra, el patio. Un botón elige cuál se ve. Parece un if, pero en un chip no hay if: por los cables pasa todo, todo el tiempo. ¿Cómo se elige con piezas?'
+why: 'LosDos(camara, permiso) funciona como una canilla: si permiso vale 1, sale lo mismo que entra, y si vale 0, no sale nada. Con una canilla en cada cámara, alcanza con que el botón abra una y cierre la otra. Al final, Alguno(…) junta los dos cables en uno solo.'
+objective: 'Entregá lo que manda la cámara de la vereda si el botón vale 0, o la del patio si vale 1.'
+instructions:
+  - 'LosDos(…) entrega 1 si le llegan dos 1. Alguno(…), si le llega al menos uno. Negar(…) da vuelta un cable.'
+  - 'El código inicial junta las dos cámaras sin ninguna canilla, y se ven mezcladas.'
+  - 'Ponele una canilla a cada cámara antes de juntarlas. Las dos dependen del mismo botón, pero una tiene que cerrarse cuando la otra se abre. El trato sigue: sin if, && ni ||.'
+tests:
+  - id: t1
+    label: 'El botón en 0'
+    expression: 'Pantalla(1, 0, 0) == 1 && Pantalla(0, 1, 0) == 0'
+    why: 'Se ve la vereda, y lo que mande el patio no importa.'
+    failure: 'Con el botón en 0, ¿quedó cerrada la canilla del patio?'
+  - id: t2
+    label: 'El botón en 1'
+    expression: 'Pantalla(0, 1, 1) == 1 && Pantalla(1, 0, 1) == 0'
+    why: 'Se ve el patio, y lo que mande la vereda no importa.'
+    failure: 'Con el botón en 1, ¿quedó cerrada la canilla de la vereda?'
+  - id: t3
+    label: 'Las dos iguales'
+    expression: 'Pantalla(1, 1, 0) == 1 && Pantalla(1, 1, 1) == 1 && Pantalla(0, 0, 1) == 0'
+    why: 'Si las dos mandan lo mismo, da igual cuál se elija. Eso ya anda.'
+    failure: 'Con el botón en cualquier posición, siempre tiene que haber una canilla abierta.'
+hints:
+  - '¿Cuánto vale Negar(boton) cuando el botón está en 0?'
+  - 'LosDos(patio, boton) deja pasar el patio sólo con el botón en 1.'
+  - 'Va return Alguno(LosDos(vereda, Negar(boton)), LosDos(patio, boton))'
+review:
+  success: 'Hiciste un if sin escribir if. Se llama multiplexor, y un procesador está lleno: así elige qué número va a la suma, qué instrucción sigue y qué se guarda.'
+  pitfall: 'En un circuito, las dos cámaras mandan siempre. No se apaga una: se elige cuál se deja pasar. Es distinto de un programa, donde el camino que no se elige no se ejecuta.'
+transfer: '¿Cómo elegirías entre cuatro cámaras con dos botones? ¿Podés usar Pantalla tres veces?'
+prediction:
+  question: 'Una canilla LosDos(camara, permiso) tiene permiso en 0. ¿Qué sale?'
+  options:
+    - 'Lo que manda la cámara'
+    - 'Siempre 0'
+    - 'Siempre 1'
+  answer: 1
+  explanation: 'Para que salga un 1 hacen falta las dos entradas en 1, y permiso está en 0.'
+sources:
+  - title: 'Nand to Tetris · Compuertas'
+    url: https://www.nand2tetris.org/project01
