@@ -605,3 +605,15 @@ essentials:
       - go-220
       - go-221
       - go-222
+  - topicId: go-essentials-diy-sharing
+    topic: DIY · Prestar, mover y compartir
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Punteros
+        url: https://go.dev/tour/moretypes/1
+    exercises:
+      - go-223
+      - go-224
+      - go-225
+      - go-226
+      - go-227

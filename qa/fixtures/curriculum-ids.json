@@ -1775,6 +1775,46 @@
     "go-222": {
       "language": "go",
       "title": "Un punto de la foto"
+    },
+    "rust-223": {
+      "language": "rust",
+      "title": "Las dos bibliotecas"
+    },
+    "rust-224": {
+      "language": "rust",
+      "title": "La lista que ya no estaba"
+    },
+    "rust-225": {
+      "language": "rust",
+      "title": "Puede que no haya nadie"
+    },
+    "rust-226": {
+      "language": "rust",
+      "title": "El golpe del dragón"
+    },
+    "rust-227": {
+      "language": "rust",
+      "title": "El recorrido del cartero"
+    },
+    "go-223": {
+      "language": "go",
+      "title": "La receta prestada"
+    },
+    "go-224": {
+      "language": "go",
+      "title": "Se coló y borró a todos"
+    },
+    "go-225": {
+      "language": "go",
+      "title": "Puede que no haya ninguno"
+    },
+    "go-226": {
+      "language": "go",
+      "title": "La mascota que no engorda"
+    },
+    "go-227": {
+      "language": "go",
+      "title": "Un tren, vagón por vagón"
     }
   },
   "worlds": {

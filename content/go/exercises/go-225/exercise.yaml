@@ -1,0 +1,43 @@
+title: 'Puede que no haya ninguno'
+intro: 'Tenés 30 pesos y buscás en la carta el primer plato que puedas pagar. Si hay uno, querés saber dónde está anotado su precio. ¿Y si no hay ninguno? Hace falta una dirección que quiera decir «a ningún lado».'
+why: 'En la búsqueda del tesoro, un 0 quería decir «a ningún lado». Con direcciones de verdad se escribe nil. Un *int puede ser la dirección de un int, o nil. Quien lo recibe tiene que preguntar antes de ir a mirar: si p es nil, *p corta el programa, porque no hay a dónde ir.'
+objective: 'plata es cuánto tenés. Entregá la dirección del primer precio que te alcance para pagar, o nil si no hay ninguno.'
+instructions:
+  - 'La firma dice que entregás un *int: la dirección de un precio, no el precio.'
+  - 'Cambiá el código inicial por un for que mire cada lugar de la lista. Cuando encuentre un precio que puedas pagar, que entregue su dirección en el acto.'
+  - 'Si el for termina sin encontrar nada, entregá nil.'
+tests:
+  - id: t1
+    label: 'El primero que alcanza'
+    expression: 'func() bool { carta := []int{50, 20, 10}; return Barato(carta, 30) == &carta[1] }()'
+    why: 'El 20 está en el lugar 1. El 10 también alcanza, pero viene después.'
+    failure: '¿Entregás la dirección del lugar de la lista, o la de una copia? ¿O contestás que no sin mirar a todos?'
+  - id: t2
+    label: 'Ninguno'
+    expression: 'Barato([]int{50, 40}, 30) == nil && Barato([]int{}, 30) == nil'
+    why: 'Todo cuesta más de 30, o no hay carta.'
+    failure: 'El return nil va después del for, cuando ya se miraron todos.'
+  - id: t3
+    label: 'Cambiar el precio desde ahí'
+    expression: 'func() bool { carta := []int{60, 45}; p := Barato(carta, 45); if p != nil { *p = 25 }; return carta[1] == 25 }()'
+    why: 'Ahora tenés 45, y alcanza justo. Con la dirección en la mano, se puede cambiar el precio de la carta.'
+    failure: '¿Comparás con plata? Ahora vale 45, y un precio de 45 se puede pagar. Si la carta no cambió, la dirección no era la suya.'
+hints:
+  - '¿Cómo se pide la dirección de un lugar de una lista?'
+  - '&carta[i] es la dirección del lugar i. &precio, con un range que copia, sería la de la copia.'
+  - 'Va for i := range carta { if carta[i] <= plata { return &carta[i] } } y después return nil, con cada parte en su línea.'
+review:
+  success: 'Entregaste una dirección que puede faltar. nil no es un precio ni un lugar: es la forma de decir que no hay. En Go, casi todo lo que puede faltar se dice así, y por eso vas a ver if p != nil por todos lados.'
+  pitfall: 'Olvidarse de preguntar por nil es uno de los errores más comunes del mundo. Compila, anda en todas las pruebas donde hay algo, y se corta el día que no hay.'
+transfer: '¿Qué ventaja tiene entregar la dirección, en vez del precio y un bool que diga si lo encontraste? ¿Y qué riesgo?'
+prediction:
+  question: 'p es un *int y vale nil. ¿Qué pasa al leer *p?'
+  options:
+    - 'Da 0'
+    - 'El programa se corta'
+    - 'Da nil'
+  answer: 1
+  explanation: 'No hay ningún lugar al que ir a mirar. Go corta el programa ahí mismo.'
+sources:
+  - title: 'A Tour of Go · Punteros'
+    url: https://go.dev/tour/moretypes/1

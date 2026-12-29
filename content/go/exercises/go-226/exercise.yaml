@@ -1,0 +1,43 @@
+title: 'La mascota que no engorda'
+intro: 'Una mascota virtual tiene hambre y energía. Podrían ser dos variables sueltas, pero siempre viajan juntas. Mejor una sola ficha con las dos, y pasarle a cada función la dirección de esa ficha. Este programa le da de comer, y la mascota sigue con hambre.'
+why: 'type Mascota struct arma un tipo nuevo: una ficha con dos datos, cada uno con su nombre. Mascota{Hambre: 5, Energia: 2} es una ficha ya completa. Para llegar a un dato se usa un punto: m.Hambre. Con la dirección de una ficha también: el punto va solo hasta el lugar, sin asterisco.'
+objective: 'Comer le saca a la mascota tanta hambre como diga comida, sin bajar de 0, y le suma 1 de energía. Si no hay mascota, porque m es nil, no hagas nada. La función no entrega nada: cambia la ficha.'
+instructions:
+  - 'El struct ya está escrito. No lo cambies: las pruebas arman fichas con esos nombres.'
+  - 'copia := *m copia la ficha entera a un lugar nuevo, y todo lo que sigue cambia la copia. Hacé que los cambios queden en la ficha de m.'
+  - 'Faltan dos cosas: que el hambre no baje de 0, y preguntar antes que nada si m es nil. Un return solo, sin nada al lado, termina la función.'
+tests:
+  - id: t1
+    label: 'Una comida'
+    expression: 'func() bool { m := Mascota{Hambre: 5, Energia: 2}; Alimentar(&m, 3); return m.Hambre == 2 && m.Energia == 3 }()'
+    why: 'La prueba arma una ficha, te pasa su dirección y después la mira.'
+    failure: '¿Los cambios quedaron en la ficha de m, o en una copia?'
+  - id: t2
+    label: 'Mucha comida, dos veces'
+    expression: 'func() bool { m := Mascota{Hambre: 3, Energia: 0}; Alimentar(&m, 3); Alimentar(&m, 2); return m.Hambre == 0 && m.Energia == 2 }()'
+    why: 'Con la primera comida se le va el hambre. La segunda no la baja de 0, pero igual le da energía.'
+    failure: 'El hambre nunca baja de 0. ¿La energía sube 1 en cada comida, tenga hambre o no?'
+  - id: t3
+    label: 'Sin mascota'
+    expression: 'func() bool { Alimentar(nil, 3); return true }()'
+    why: 'No hay a quién darle de comer, y no pasa nada.'
+    failure: 'Si m es nil, no hay ficha a la que ir. ¿Preguntás antes de usar m?'
+hints:
+  - '¿Cuántas fichas hay en la memoria después de copia := *m?'
+  - 'm.Hambre se lee y se cambia igual que cualquier variable.'
+  - 'Va if m == nil { return }, después m.Hambre = m.Hambre - comida, un if que la deje en 0 si quedó negativa, y m.Energia = m.Energia + 1'
+review:
+  success: 'Pasaste una ficha entera con una sola dirección, y la función cambió sólo lo que hacía falta. Con diez datos en lugar de dos, la llamada sería la misma.'
+  pitfall: 'm.Hambre es una comodidad de Go: en realidad es (*m).Hambre. Por eso, si m es nil, el punto también corta el programa.'
+transfer: 'Escribí Jugar, que le saca energía y le da hambre, y que entregue false si ya no tenía energía.'
+prediction:
+  question: 'm es la dirección de una ficha. Primero va c := *m. Después, c.Hambre = 0. ¿Cambió la ficha de m?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'Sólo si m no es nil'
+  answer: 1
+  explanation: 'c es otra ficha, con una copia de los datos. La de m sigue igual.'
+sources:
+  - title: 'A Tour of Go · Punteros a structs'
+    url: https://go.dev/tour/moretypes/4

@@ -32,6 +32,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const SHARED_HOUSE = picture(structures.sharedHouse, 'lilac', [265, 165], 33);
 const STREET = picture(structures.street, 'mint', [215, 165], 33);
 const BLOCKCHAIN = picture(structures.blockchain, 'sun', [385, 150], 33);
 const MERKLE = picture(structures.merkle, 'lilac', [235, 165], 33);
@@ -109,6 +110,7 @@ const SHARED = {
   'essentials-diy-merkle': MERKLE,
   'essentials-diy-blockchain-trees': BLOCKCHAIN,
   'essentials-diy-addresses': STREET,
+  'essentials-diy-sharing': SHARED_HOUSE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,
