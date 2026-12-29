@@ -89,3 +89,30 @@ export const fullBar: Scene = (stage) => {
   });
   stage.person([5.3, 2.4, 0], 0.95, RED);
 };
+
+// A cake cut always down the middle: a half, a quarter, and two eighths, one of them taken.
+export const cakeInHalves: Scene = (stage) => {
+  stage.island([-1, -0.8], [7.4, 6], PAINT.sky, 2.4);
+  stage.box([0.3, 0.3, 0], [0.3, 0.3, 1.3], PAINT.brick);
+  stage.box([5, 0.3, 0], [0.3, 0.3, 1.3], PAINT.brick);
+  stage.box([0.3, 2.6, 0], [0.3, 0.3, 1.3], PAINT.brick);
+  stage.box([5, 2.6, 0], [0.3, 0.3, 1.3], PAINT.brick);
+  stage.box([0, 0, 1.3], [5.6, 3.2, 0.2], PAINT.paper);
+  const pieces = [
+    { x: 0.2, size: 2.3, cherries: 2 },
+    { x: 2.75, size: 1.15, cherries: 1 },
+    { x: 4.15, size: 0.5, cherries: 0 },
+  ];
+  pieces.forEach(({ x, size, cherries }) => {
+    stage.box([x, 0.5, 1.5], [size, 2.2, 0.55], PAINT.cream);
+    stage.box([x, 0.5, 2.05], [size, 2.2, 0.16], PAINT.brick);
+    stage.box([x, 0.5, 2.21], [size, 2.2, 0.55], PAINT.cream);
+    stage.box([x, 0.5, 2.76], [size, 2.2, 0.24], PAINT.rose);
+    for (let cherry = 0; cherry < cherries; cherry += 1) {
+      stage.box([x + 0.45 + cherry * 1.05, 1.45, 3], [0.3, 0.3, 0.28], PAINT.brick);
+    }
+  });
+  stage.person([4.4, 4.2, 0], 0.95, GREEN);
+  stage.box([3.1, 4.1, 0], [0.5, 0.75, 0.3], PAINT.cream);
+  stage.box([3.1, 4.1, 0.3], [0.5, 0.75, 0.14], PAINT.rose);
+};

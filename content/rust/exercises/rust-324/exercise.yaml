@@ -1,0 +1,43 @@
+title: 'Tortas de ocho, de dieciséis y de treinta y dos'
+intro: 'Una pastelería hace tortas de una porción, de dos, de cuatro, de ocho, de dieciséis… siempre el doble. Si son cinco a comer, llevás la de ocho, y sobran tres. Parece un desperdicio. Pero con esas medidas, cualquier torta se corta justo por la mitad, y dos mitades vuelven a ser una torta.'
+why: 'Los kernels reparten la memoria así. Si cada pedido se llevara justo lo que pide, quedarían huecos de todos los tamaños, imposibles de reusar. Con medidas que siempre son el doble de la anterior, todo encaja. El precio es que cada pedido se lleva un poco de más, y eso no lo usa nadie.'
+objective: 'Escribí las dos funciones. torta entrega la medida más chica donde entra el pedido. sobra, cuánto queda sin usar.'
+instructions:
+  - 'Las medidas son 1, 2, 4, 8, 16… sin final. pedido es siempre 1 o más.'
+  - 'Reemplazá las dos líneas de todo!(…). Empezá con la medida de 1, y duplicala mientras no alcance.'
+  - 'Si el pedido es justo una medida, se lleva ésa, y no sobra nada. En un while, algo tiene que cambiar en cada vuelta, o no termina nunca.'
+tests:
+  - id: t1
+    label: 'La medida'
+    expression: 'torta(5) == 8 && torta(9) == 16 && torta(4097) == 8192'
+    why: '5 no entra en 4. Y por una sola casa de más, 4097 se lleva el doble.'
+    failure: '¿Duplicás hasta que alcance?'
+  - id: t2
+    label: 'Justo'
+    expression: 'torta(8) == 8 && torta(1) == 1 && torta(4096) == 4096 && sobra(8) == 0'
+    why: 'Son medidas exactas.'
+    failure: 'Si alcanza justo, ¿seguís duplicando?'
+  - id: t3
+    label: 'Lo que sobra'
+    expression: 'sobra(5) == 3 && sobra(1000) == 24 && sobra(4097) == 4095'
+    why: 'En el último, sobra casi la mitad.'
+    failure: 'Lo que sobra es la diferencia entre la medida y el pedido.'
+hints:
+  - '¿Con qué medida empezás? ¿Hasta cuándo seguís?'
+  - 'let mut medida = 1; while medida < pedido { medida = medida * 2; } medida'
+  - 'sobra puede usar la otra: torta(pedido) - pedido'
+review:
+  success: 'Linux reparte los marcos de esta manera, en grupos de 1, 2, 4, y así hasta 1024. Si tenés una computadora con Linux, /proc/buddyinfo muestra cuántos grupos libres hay de cada tamaño en este instante.'
+  pitfall: 'Pedir 4097 casas parece casi lo mismo que pedir 4096, y cuesta el doble. Quien escribe programas que piden mucha memoria elige sus tamaños pensando en esto.'
+transfer: 'Si los pedidos son al azar, ¿qué parte de la memoria se pierde, más o menos, en lo que sobra?'
+prediction:
+  question: 'Son doce a comer. ¿Qué torta llevás?'
+  options:
+    - 'La de 8'
+    - 'La de 12'
+    - 'La de 16'
+  answer: 2
+  explanation: 'La de 8 no alcanza, y de 12 no hay.'
+sources:
+  - title: 'Wikipedia · Repartir de a mitades'
+    url: https://en.wikipedia.org/wiki/Buddy_memory_allocation

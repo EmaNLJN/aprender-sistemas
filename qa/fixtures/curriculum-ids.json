@@ -2575,6 +2575,46 @@
     "go-322": {
       "language": "go",
       "title": "Socios e invitados"
+    },
+    "rust-323": {
+      "language": "rust",
+      "title": "Una sábana en la soga"
+    },
+    "rust-324": {
+      "language": "rust",
+      "title": "Tortas de ocho, de dieciséis y de treinta y dos"
+    },
+    "rust-325": {
+      "language": "rust",
+      "title": "Terrenos linderos"
+    },
+    "rust-326": {
+      "language": "rust",
+      "title": "Cada mitad conoce a la otra"
+    },
+    "rust-327": {
+      "language": "rust",
+      "title": "La torta entera, otra vez"
+    },
+    "go-323": {
+      "language": "go",
+      "title": "Los tuppers de la abuela"
+    },
+    "go-324": {
+      "language": "go",
+      "title": "Quedan diez asientos, y no entran cuatro"
+    },
+    "go-325": {
+      "language": "go",
+      "title": "Dos familias en la misma habitación"
+    },
+    "go-326": {
+      "language": "go",
+      "title": "¡Córranse al fondo!"
+    },
+    "go-327": {
+      "language": "go",
+      "title": "Un cajoncito para cada tornillo"
     }
   },
   "worlds": {

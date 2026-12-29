@@ -1,0 +1,42 @@
+title: 'Una sábana en la soga'
+intro: 'En la soga quedan cuatro broches libres. Querés colgar una sábana, que necesita tres, y no entra. ¿Cómo que no? Hay uno libre en la punta, dos al lado de la toalla, y otro más allá. Broches hay. Lo que no hay son tres seguidos.'
+why: 'Casi siempre, un pedazo de memoria tiene que estar entero: una casa al lado de la otra. Quien reparte tiene que encontrar un hueco donde entre completo. La manera más simple es recorrer desde el principio, contar cuántos libres van seguidos, y empezar de nuevo cada vez que aparece uno ocupado.'
+objective: 'Entregá dónde empieza el primer hueco donde entra, o None si no entra en ninguno.'
+instructions:
+  - 'ocupado tiene un bool por lugar. largo es cuántos lugares seguidos hacen falta: siempre 1 o más.'
+  - 'Reemplazá la línea de todo!(…). Llevá la cuenta de los libres seguidos.'
+  - 'Cuando la cuenta llega a largo, estás parado en el último lugar del hueco, y hay que entregar el primero. Ojo con el orden de la cuenta: un usize no puede bajar de 0, ni por un ratito. Sumá antes de restar.'
+tests:
+  - id: t1
+    label: 'Tres seguidos'
+    expression: 'donde_entra(&[true, false, false, true, false, false, false, false], 3) == Some(4) && donde_entra(&[false, true, false, true, false], 2) == None'
+    why: 'El primer hueco tiene dos lugares. En el segundo ejemplo hay tres libres, todos separados.'
+    failure: '¿Volvés a empezar la cuenta cuando aparece uno ocupado?'
+  - id: t2
+    label: 'En las puntas'
+    expression: 'donde_entra(&[false, false, false, true], 3) == Some(0) && donde_entra(&[true, false, false], 2) == Some(1)'
+    why: 'El hueco puede empezar en el primer lugar, o terminar en el último.'
+    failure: '¿Cómo calculás dónde empieza, si estás parado donde termina? ¿Restás antes de sumar?'
+  - id: t3
+    label: 'De a uno'
+    expression: 'donde_entra(&[true, true, false], 1) == Some(2) && donde_entra(&[true], 1) == None && donde_entra(&[], 1) == None && donde_entra(&[true, false, true, false, false], 1) == Some(1)'
+    why: 'Una media entra en cualquier broche. Si hay varios huecos, va el primero.'
+    failure: '¿Entregás el primer hueco que sirve, o seguís buscando?'
+hints:
+  - '¿Qué número tenés que recordar mientras caminás? ¿Cuándo vuelve a 0?'
+  - 'let mut seguidos = 0; y, en cada lugar: si está ocupado, seguidos = 0; si no, seguidos = seguidos + 1;'
+  - 'Después de sumar: if seguidos == largo { return Some(lugar + 1 - largo); } y al final, None'
+review:
+  success: 'Se la llama «el primero donde entra», y es tan vieja como las computadoras. Tiene hermanas: buscar el hueco más justo, para no desperdiciar, o seguir desde donde quedó la última vez. Cada una deja huecos distintos.'
+  pitfall: 'Caminar de a uno es lento si la memoria es grande y está casi llena. Los sistemas de verdad guardan aparte una lista de los huecos, para no volver a contarlos en cada pedido.'
+transfer: 'Si pudieras correr la ropa que ya está colgada, ¿cuántas sábanas más entrarían?'
+prediction:
+  question: 'Hay cinco lugares libres, y ninguno al lado de otro. ¿Entra algo que ocupa dos?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Hacen falta dos seguidos.'
+sources:
+  - title: 'Wikipedia · Lugar libre que no sirve'
+    url: https://en.wikipedia.org/wiki/Fragmentation_(computing)

@@ -834,3 +834,15 @@ essentials:
       - rust-320
       - rust-321
       - rust-322
+  - topicId: rust-essentials-diy-memory-allocation
+    topic: DIY · Repartir la memoria
+    minutes: 8
+    sources:
+      - title: Wikipedia · Repartir la memoria
+        url: https://en.wikipedia.org/wiki/Memory_management
+    exercises:
+      - rust-323
+      - rust-324
+      - rust-325
+      - rust-326
+      - rust-327

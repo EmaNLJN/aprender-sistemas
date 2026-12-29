@@ -845,3 +845,15 @@ essentials:
       - go-320
       - go-321
       - go-322
+  - topicId: go-essentials-diy-memory-allocation
+    topic: DIY · Repartir la memoria
+    minutes: 8
+    sources:
+      - title: Wikipedia · Repartir la memoria
+        url: https://en.wikipedia.org/wiki/Memory_management
+    exercises:
+      - go-323
+      - go-324
+      - go-325
+      - go-326
+      - go-327

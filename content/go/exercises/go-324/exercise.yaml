@@ -1,0 +1,42 @@
+title: 'Quedan diez asientos, y no entran cuatro'
+intro: 'Una familia de cuatro quiere viajar junta. La empleada mira la pantalla: «quedan diez asientos». Alegría. «Pero no hay cuatro seguidos». Diez asientos libres, y no sirven. No es que falte lugar. Es que está repartido.'
+why: 'A la memoria le pasa lo mismo después de un rato de pedir y soltar: queda llena de huequitos. Cuando un pedido no entra, hay dos motivos muy distintos. Si de verdad no hay lugar, hay que conseguir más. Si está repartido, alcanza con reacomodar. Quien reparte tiene que saber cuál de los dos es.'
+objective: 'Decí qué pasa con el pedido: "entra", "está repartido" o "no hay".'
+instructions:
+  - 'ocupados tiene un bool por asiento, y pedido es cuántos seguidos hacen falta: siempre 1 o más.'
+  - 'El código inicial cuenta los libres, sin mirar si están juntos.'
+  - 'Hacen falta tres números: cuántos libres hay, cuántos van seguidos hasta ahora, y cuánto midió el hueco más grande. Sólo el segundo vuelve a 0 cuando aparece uno ocupado.'
+tests:
+  - id: t1
+    label: 'Repartidos'
+    expression: 'Motivo([]bool{false, true, false, false, true, false}, 3) == "está repartido" && Motivo([]bool{false, true, false}, 2) == "está repartido"'
+    why: 'Hay cuatro libres, y el hueco más grande es de dos.'
+    failure: '¿Mirás el hueco más grande, y no sólo el total?'
+  - id: t2
+    label: 'El hueco más grande'
+    expression: 'Motivo([]bool{false, false, false, true, false}, 3) == "entra" && Motivo([]bool{false, true, false, false, false}, 3) == "entra" && Motivo([]bool{false, false, true, false, true, false}, 3) == "está repartido"'
+    why: 'Puede estar al principio, o al final.'
+    failure: '¿Te acordás del hueco más grande, aunque después venga uno más chico? ¿Y contás el que llega hasta el último asiento?'
+  - id: t3
+    label: 'No hay'
+    expression: 'Motivo([]bool{true, false, true}, 2) == "no hay" && Motivo([]bool{}, 1) == "no hay" && Motivo([]bool{false, false}, 2) == "entra"'
+    why: 'Ni juntando los que hay alcanza. Eso ya anda.'
+    failure: 'Si el total no alcanza, no importa cómo estén repartidos. ¿Y si entran justo?'
+hints:
+  - '¿Cuándo es más grande el hueco que venís contando que el mejor hasta ahora?'
+  - 'Van tres variables: libres, seguidos y mayor. Con cada asiento libre, libres++ y seguidos++, y si seguidos > mayor, mayor = seguidos. Con uno ocupado, seguidos = 0.'
+  - 'Al final: if mayor >= pedido { return "entra" }, if libres >= pedido { return "está repartido" } y return "no hay"'
+review:
+  success: 'Se llama fragmentación: la memoria está hecha fragmentos. Con las páginas, el problema casi desaparece: como cualquier página va a cualquier marco, los marcos no tienen por qué estar juntos. Es una de las razones por las que existe la MMU.'
+  pitfall: 'Mirar sólo la cantidad de memoria libre engaña. Un servidor puede decir que tiene la mitad libre, y al mismo tiempo rechazar pedidos. Las dos cosas son ciertas.'
+transfer: '¿Qué pedidos dejarían de fallar si pudieras partir a la familia en dos grupos de dos?'
+prediction:
+  question: 'Hay seis libres: tres huecos de dos. Piden cuatro seguidos. ¿Cuál es el motivo?'
+  options:
+    - 'No hay'
+    - 'Está repartido'
+  answer: 1
+  explanation: 'En total alcanza. Juntos, no.'
+sources:
+  - title: 'Wikipedia · Lugar libre que no sirve'
+    url: https://en.wikipedia.org/wiki/Fragmentation_(computing)

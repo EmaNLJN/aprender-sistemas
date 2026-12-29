@@ -1,0 +1,42 @@
+title: '¡Córranse al fondo!'
+intro: 'El colectivo está lleno de huecos: uno acá, dos allá. El chofer mira por el espejo y grita lo de siempre: «¡Córranse al fondo, que hay lugar!». Todos dan un paso, y de golpe adelante entran cinco más. Nadie se bajó. Sólo se juntó el lugar que ya había.'
+why: 'Con la memoria se puede hacer lo mismo, y gracias a la MMU es casi mágico. El programa no conoce el marco donde está cada página: conoce su número, y el mapa hace el resto. Entonces el kernel puede mudar una página a otro marco, corregir el mapa, y el programa sigue como si nada. Así junta todos los marcos libres.'
+objective: 'Juntá todas las páginas en los primeros marcos, sin cambiar su orden, y corregí el mapa. Entregá cuántas se mudaron.'
+instructions:
+  - 'El fondo del colectivo es el marco 0. marcos[i] es la página que está en el marco i, o -1 si está libre. mapa[pagina] es el marco de cada página.'
+  - 'El código inicial no mueve nada.'
+  - 'Recorré los marcos con una segunda marca: el próximo lugar donde va una página. Si la página ya está justo ahí, no se muda, pero la marca avanza igual.'
+tests:
+  - id: t1
+    label: 'Al fondo'
+    expression: 'func() bool { marcos := []int{-1, 2, -1, 0, 1}; mapa := []int{3, 4, 1}; return Compactar(marcos, mapa) == 3 && fmt.Sprint(marcos) == "[2 0 1 -1 -1]" && fmt.Sprint(mapa) == "[1 2 0]" }()'
+    why: 'Se mudan las tres, y quedan en el mismo orden.'
+    failure: '¿Queda libre el marco de donde salió? ¿Corregís el mapa de cada página que se muda?'
+  - id: t2
+    label: 'Algunas no se mueven'
+    expression: 'func() bool { marcos := []int{1, 0, -1, 3, 2}; mapa := []int{1, 0, 4, 3}; return Compactar(marcos, mapa) == 2 && fmt.Sprint(marcos) == "[1 0 3 2 -1]" && fmt.Sprint(mapa) == "[1 0 3 2]" }()'
+    why: 'Las dos primeras ya están en su lugar.'
+    failure: '¿Contás sólo las que cambiaron de marco?'
+  - id: t3
+    label: 'No hay huecos'
+    expression: 'func() bool { marcos := []int{1, 0, -1}; mapa := []int{1, 0}; return Compactar(marcos, mapa) == 0 && fmt.Sprint(marcos) == "[1 0 -1]" && fmt.Sprint(mapa) == "[1 0]" }()'
+    why: 'Lo libre ya está todo junto. Eso ya anda.'
+    failure: 'Si todas están en su lugar, no se muda ninguna.'
+hints:
+  - '¿Adónde va la primera página que encontrás? ¿Y la segunda?'
+  - 'destino := 0 antes del for. Con cada página, si marco != destino hay que mudarla, y después, siempre, destino++.'
+  - 'Al mudarla van marcos[destino] = pagina, marcos[marco] = -1, mapa[pagina] = destino y mudadas++'
+review:
+  success: 'Linux lo hace mientras usás la computadora, cuando alguien necesita un montón de marcos juntos: por ejemplo, para una página grande de 2 MB. Sin la MMU sería imposible: todos los punteros de todos los programas quedarían apuntando a otra cosa.'
+  pitfall: 'Mudar de verdad es más delicado. Mientras se copia la página, el programa podría estar escribiendo en ella. Y si otro procesador todavía recuerda el marco viejo, va a leer ahí. Primero se marca la página como ausente, se avisa a todos, y recién entonces se copia.'
+transfer: '¿Qué páginas no se podrían mudar nunca? Pensá en quién más conoce el número del marco, además del mapa.'
+prediction:
+  question: 'Una página se muda del marco 9 al 2. ¿Qué cambia para el programa?'
+  options:
+    - 'Tiene que usar otra dirección'
+    - 'Nada: cambia el mapa'
+  answer: 1
+  explanation: 'El programa usa el número de página. Ése no cambió.'
+sources:
+  - title: 'Wikipedia · Lugar libre que no sirve'
+    url: https://en.wikipedia.org/wiki/Fragmentation_(computing)

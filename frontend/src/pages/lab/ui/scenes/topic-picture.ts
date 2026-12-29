@@ -33,6 +33,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const CAKE = picture(memory.cakeInHalves, 'lilac', [255, 215], 37);
 const BAR = picture(memory.fullBar, 'sun', [245, 195], 32);
 const STADIUM = picture(memory.emptyStadium, 'mint', [265, 215], 31);
 const CUSTOMS = picture(memory.customsGate, 'blue', [245, 200], 33);
@@ -150,6 +151,7 @@ const SHARED = {
   'essentials-diy-page-faults': CUSTOMS,
   'essentials-diy-virtual-memory': STADIUM,
   'essentials-diy-page-replacement': BAR,
+  'essentials-diy-memory-allocation': CAKE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,
