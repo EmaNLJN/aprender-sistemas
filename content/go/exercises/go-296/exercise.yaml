@@ -1,0 +1,43 @@
+title: '¿Cuánto pesa el mapa?'
+intro: 'Un mapa de tu barrio entra en una hoja. Un mapa del país, con el mismo detalle, no entra en tu casa. El mapa de la memoria tiene ese problema: necesita un renglón por cada página que podría existir, aunque nadie la use. ¿Cuánto ocupa? La respuesta sorprende.'
+why: 'Con 32 cables se pueden escribir 1 << 32 direcciones distintas, unos 4 mil millones. Si 12 son para el lugar, los otros 20 dicen la página, así que hay 1 << 20 páginas. Cada una necesita un renglón, y cada renglón ocupa 8 casilleros. Y eso, por cada programa abierto, porque cada uno tiene su mapa.'
+objective: 'Entregá cuántos casilleros ocupa el mapa de un programa.'
+instructions:
+  - 'cablesDireccion es cuántos cables tiene una dirección, y cablesLugar, cuántos son para el lugar adentro de la página.'
+  - 'El código inicial supone que hay una sola página.'
+  - 'Primero, ¿cuántos cables quedan para la página? Con eso, cuántas páginas hay, y cuánto ocupan sus renglones.'
+tests:
+  - id: t1
+    label: 'Con 32 cables, y con 16'
+    expression: 'PesoDelMapa(32, 12) == 8388608 && PesoDelMapa(16, 12) == 128'
+    why: 'Son un millón de renglones: más de 8 millones de casilleros por programa. En la otra hay 16 páginas.'
+    failure: '¿Cuántos cables quedan para la página? ¿Y contás 8 casilleros por renglón?'
+  - id: t2
+    label: 'Con 48 cables'
+    expression: 'PesoDelMapa(48, 12) == 549755813888 && PesoDelMapa(48, 21) == 1073741824'
+    why: 'Es lo que usa una PC de 64 bits, y el mapa ocuparía 512 GB. Con páginas de 2 MB, uno solo.'
+    failure: '¿Funciona con otros tamaños de página?'
+  - id: t3
+    label: 'Una sola página'
+    expression: 'PesoDelMapa(12, 12) == 8'
+    why: 'Si todos los cables son para el lugar, no queda ninguno para la página: hay una. Eso ya anda.'
+    failure: 'Con cero cables se cuenta un solo número: el 0.'
+hints:
+  - 'Con 3 cables, ¿cuántos números distintos se pueden escribir? ¿Y con 20?'
+  - '1 << (cablesDireccion - cablesLugar) es cuántas páginas hay.'
+  - 'Va return (1 << (cablesDireccion - cablesLugar)) * 8'
+review:
+  success: '512 GB de mapa, por programa, para una computadora que tiene 16 de memoria. Es imposible, y sin embargo la tuya funciona. El truco es no escribir los renglones que nadie usa, y es el próximo tema.'
+  pitfall: 'Agrandar las páginas achica el mapa, y parece una solución gratis. Pero un programa que usa 100 casilleros se lleva una página entera, y con páginas de 2 MB eso duele.'
+transfer: 'Si un programa usa sólo 3 páginas de las 68 mil millones posibles, ¿cómo anotarías dónde está cada una?'
+prediction:
+  question: 'Una dirección tiene 16 cables, y 8 son para el lugar. ¿Cuántas páginas hay?'
+  options:
+    - '8'
+    - '16'
+    - '256'
+  answer: 2
+  explanation: 'Quedan 8 cables para la página, y con 8 se cuentan 256.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

@@ -1,0 +1,43 @@
+title: 'Fila 12, butaca 4'
+intro: 'En un teatro, el asiento 1204 está en la fila 12, y es la cuarta butaca. Con sólo mirar el número ya sabés las dos cosas: las primeras cifras son la fila, y las últimas, la butaca. Las direcciones de la memoria están hechas igual.'
+why: 'Un programa usa direcciones que no son las de la memoria de verdad. Alguien las tiene que traducir, y lo hace de a páginas. Por eso parte cada dirección en dos: los cables de arriba dicen la página, y los de abajo, el lugar adentro de ella. Las páginas miden siempre 1024, 4096 u otro número con un solo cable prendido: así, partir es sólo separar cables.'
+objective: 'Escribí las dos funciones. Partir entrega la página y el lugar de una dirección. Juntar hace el camino contrario.'
+instructions:
+  - 'cables dice cuántos cables ocupa el lugar: con 12, las páginas son de 4096 casilleros, y con 4, de 16.'
+  - 'El código inicial supone que todo está en la página 0.'
+  - 'direccion >> cables corre los cables a la derecha: los de abajo se caen, y cada lugar divide por 2. Para el lugar y para juntar, ya hiciste las cuentas en «Bits».'
+tests:
+  - id: t1
+    label: 'Partir'
+    expression: 'func() bool { pagina, lugar := Partir(8200, 12); otra, final := Partir(100, 4); return pagina == 2 && lugar == 8 && otra == 6 && final == 4 }()'
+    why: '8200 es el casillero 8 de la página 2. Con páginas de 16, el 100 es el 4 de la 6.'
+    failure: '¿La plantilla tiene prendidos todos los cables del lugar, y ninguno más?'
+  - id: t2
+    label: 'Juntar'
+    expression: 'Juntar(2, 8, 12) == 8200 && Juntar(6, 4, 4) == 100 && func() bool { pagina, lugar := Partir(123456, 12); return Juntar(pagina, lugar, 12) == 123456 }()'
+    why: 'Partir y volver a juntar tiene que dar la misma dirección.'
+    failure: '¿Corrés la página para hacerle sitio al lugar?'
+  - id: t3
+    label: 'La página 0'
+    expression: 'func() bool { pagina, lugar := Partir(77, 12); return pagina == 0 && lugar == 77 && Juntar(0, 77, 12) == 77 }()'
+    why: 'En la primera página, la dirección y el lugar son el mismo número. Eso ya anda.'
+    failure: 'Con la página 0 no hay nada que correr.'
+hints:
+  - 'Con páginas de 16 casilleros, ¿qué cables de la dirección son el lugar?'
+  - 'La plantilla es 1<<cables - 1, entre paréntesis. Juntar es pagina<<cables | lugar.'
+  - 'Van return direccion >> cables, direccion & (1<<cables - 1) y return pagina<<cables | lugar'
+review:
+  success: 'La unidad del procesador que traduce se llama MMU, y es la protagonista de este camino. Parte cada dirección sin hacer ninguna cuenta: los cables de arriba van para un lado, y los de abajo, para otro. Está en el camino de todo lo que tu programa lee y escribe.'
+  pitfall: 'La página y el lugar son dos números que se parecen, y nadie avisa si los das vuelta. Con direcciones chicas, la página es 0, y el error ni se ve.'
+transfer: '¿Qué parte de la dirección va a cambiar al traducirla, y cuál va a quedar igual?'
+prediction:
+  question: 'Con páginas de 4096 casilleros, ¿cuántos cables de la dirección son el lugar?'
+  options:
+    - '12'
+    - '4096'
+    - '16'
+  answer: 0
+  explanation: 'Con 12 cables se cuenta de 0 a 4095.'
+sources:
+  - title: 'Wikipedia · La unidad que traduce direcciones'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

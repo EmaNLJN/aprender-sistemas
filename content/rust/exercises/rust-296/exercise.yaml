@@ -1,0 +1,43 @@
+title: '¿Cajas grandes o chicas?'
+intro: 'Te mudás, y tenés que comprar cajas, todas iguales. Con cajas enormes, la que lleva los cubiertos va casi vacía. Con cajas chiquitas no sobra lugar, pero son mil, y hay que ponerle una etiqueta a cada una. ¿Por qué las páginas miden 4096? Por la misma discusión.'
+why: 'Un programa recibe páginas enteras: si ocupa 100 casas, usa una página completa, y el resto se desperdicia. Con páginas chicas se desperdicia menos. Pero cada página necesita su renglón en el mapa, que ocupa 8 casas, y los renglones también son memoria.'
+objective: 'Entregá cuánta memoria se usa en total: las páginas enteras de todos los programas, más 8 casas de mapa por cada página.'
+instructions:
+  - 'programas tiene cuántas casas ocupa cada uno. tamano es lo que mide cada página: con 4096, un programa de 5000 usa dos.'
+  - 'Reemplazá la línea de todo!(…). Recorré los programas, y contá cuántas páginas usa cada uno.'
+  - 'a.div_ceil(b) divide y redondea para arriba: 5000 entre 4096 da 2, y 4096 entre 4096 da 1.'
+tests:
+  - id: t1
+    label: 'Páginas de 4096'
+    expression: 'cuanta_memoria(&[100, 5000], 4096) == 12312 && cuanta_memoria(&[4096], 4096) == 4104'
+    why: 'Son tres páginas, con tres renglones de mapa. En la otra entra justo.'
+    failure: '¿Redondeás para arriba en cada programa, y no al final? ¿Y sumás 8 por cada página?'
+  - id: t2
+    label: 'Más chicas y más grandes'
+    expression: 'cuanta_memoria(&[100, 5000], 1024) == 6192 && cuanta_memoria(&[100, 5000], 65536) == 131088'
+    why: 'Con las de 1024 se usan 6 páginas. Con las de 65536, dos, casi vacías.'
+    failure: '¿Usás el tamaño que llega, o quedó un 4096 fijo?'
+  - id: t3
+    label: 'Demasiado chicas'
+    expression: 'cuanta_memoria(&[5000], 8) == 10000 && cuanta_memoria(&[], 4096) == 0'
+    why: 'Con páginas de 8 casas, el mapa ocupa tanto como el programa.'
+    failure: 'El mapa también es memoria: ¿cuántos renglones son?'
+hints:
+  - '¿Cuántas páginas de 4096 usa un programa de 5000? ¿Cuánto pesan, con su mapa?'
+  - 'let paginas = programa.div_ceil(tamano); para cada uno.'
+  - 'Va let mut total = 0; después for programa in programas { let paginas = programa.div_ceil(tamano); total = total + paginas * (tamano + 8); } y al final total'
+review:
+  success: 'Con 4096 se pierde, en promedio, media página por programa, y el mapa ocupa muy poco. Los teléfonos nuevos están pasando a páginas de 16384, porque tienen mucha más memoria que antes: la cuenta es la misma, y cambió la respuesta.'
+  pitfall: 'Lo que se pierde adentro de una página no aparece en ningún lado. El programa cree que usa 100 casas, el kernel sabe que le dio 4096, y nadie se queja.'
+transfer: 'Si casi todos los programas fueran enormes, ¿qué tamaño elegirías? ¿Y si fueran todos chiquitos?'
+prediction:
+  question: 'Un programa ocupa 4097 casas, y las páginas son de 4096. ¿Cuántas usa?'
+  options:
+    - '1'
+    - '2'
+    - '4097'
+  answer: 1
+  explanation: 'Por una sola casa de más hace falta otra página entera.'
+sources:
+  - title: 'Wikipedia · Páginas, y de qué tamaño'
+    url: https://en.wikipedia.org/wiki/Page_(computer_memory)

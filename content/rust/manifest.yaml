@@ -762,3 +762,15 @@ essentials:
       - rust-290
       - rust-291
       - rust-292
+  - topicId: rust-essentials-diy-address-translation
+    topic: DIY · Traducir una dirección
+    minutes: 8
+    sources:
+      - title: Wikipedia · La unidad que traduce direcciones
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - rust-293
+      - rust-294
+      - rust-295
+      - rust-296
+      - rust-297

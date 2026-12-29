@@ -1,0 +1,44 @@
+title: 'Todos en la primera casa'
+kind: reparar
+intro: 'Un programa guarda su nombre en una casa, su edad en otra y su domicilio en otra. Al leerlos, los tres dicen lo mismo. La traducción encuentra bien el marco. Pero, adentro del marco, todo va a parar al mismo lugar.'
+why: 'Para traducir una dirección se parte en dos, se cambia la página por su marco, y se vuelven a juntar las partes. El lugar no cambia. Para juntar se usa |, que prende los cables que están prendidos en cualquiera de los dos números. El marco se corre 12 lugares para dejarle sitio al lugar, y | los une sin que se toquen.'
+objective: 'Repará la función para que cada dirección vaya a su propia casa.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'mapa[2] es el marco de la página 2. as usize convierte la página en un lugar de la lista.'
+  - 'Seguí a mano la dirección 100. ¿Qué cables tiene prendidos el 100, y cuáles el 4096? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Lugares distintos'
+    expression: 'traducir_casa(&[3, 7], 100) == 12388 && traducir_casa(&[3, 7], 101) == 12389 && traducir_casa(&[3, 7], 4000) == 16288'
+    why: 'El marco 3 empieza en la casa 12288.'
+    failure: '¿Qué queda del 100 después de pasar por la plantilla?'
+  - id: t2
+    label: 'Otra página'
+    expression: 'traducir_casa(&[3, 7], 5000) == 29576 && traducir_casa(&[3, 6], 5000) == 25480'
+    why: 'La 5000 es la casa 904 de la página 1. Los marcos 7 y 6 empiezan en 28672 y 24576.'
+    failure: '¿Cuántos agujeros tiene la plantilla? ¿Cuántos cables tiene el lugar?'
+  - id: t3
+    label: 'El comienzo de una página'
+    expression: 'traducir_casa(&[3, 7, 5], 0) == 12288 && traducir_casa(&[3, 7, 5], 8192) == 20480'
+    why: 'En el comienzo de una página, el lugar es 0. Eso ya anda.'
+    failure: 'El marco se elige bien. El problema está en el lugar.'
+hints:
+  - '¿Cuántos cables prendidos tiene el 4096?'
+  - 'El lugar tiene que poder valer cualquier cosa entre 0 y 4095.'
+  - 'La línea queda let lugar = direccion & 4095;'
+review:
+  success: '4096 y 4095 se parecen, y son lo contrario: el primero es un solo cable, y el segundo, los doce de abajo. Es uno de los errores más repetidos al escribir un kernel, y por eso casi todos le ponen un nombre a la plantilla y no escriben el número nunca más.'
+  pitfall: 'Con las páginas pares, la casa que se elige es siempre la primera. Con las impares puede ser peor: el cable de 4096 se mezcla con el marco, y se termina en otro.'
+transfer: '¿Qué nombre le pondrías a esa plantilla en tu código?'
+prediction:
+  question: 'Las páginas son de 4096 casas. ¿En qué página está la casa 8200?'
+  options:
+    - 'En la 0'
+    - 'En la 2'
+    - 'En la 8'
+  answer: 1
+  explanation: 'Antes hay dos páginas enteras, y sobran 8 casas.'
+sources:
+  - title: 'Wikipedia · Plantillas para elegir cables'
+    url: https://en.wikipedia.org/wiki/Mask_(computing)

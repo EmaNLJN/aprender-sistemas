@@ -1,0 +1,43 @@
+title: 'Cuadra 48, puerta 15'
+intro: 'En una calle, el número 4815 está en la cuadra 48, a 15 metros de la esquina. Con sólo mirar el número ya sabés las dos cosas: las primeras cifras son la cuadra, y las últimas, cuánto hay que caminar. Las direcciones de la memoria están hechas igual.'
+why: 'Un programa usa direcciones que no son las de la memoria de verdad. Alguien las tiene que traducir, y lo hace de a páginas. Por eso parte cada dirección en dos: los cables de arriba dicen la página, y los de abajo, el lugar adentro de ella. Las páginas miden siempre 1024, 4096 u otro número con un solo cable prendido: así, partir es sólo separar cables.'
+objective: 'Entregá la dirección partida en dos: su página, y el lugar adentro de esa página.'
+instructions:
+  - 'cables dice cuántos cables ocupa el lugar: con 12, las páginas son de 4096 casas, y con 4, de 16.'
+  - 'Se entregan los dos juntos: (pagina, lugar).'
+  - 'Reemplazá la línea de todo!(…). Ya hiciste las dos cuentas en «Bits»: una tacha cables, y la otra los deja pasar por una plantilla.'
+tests:
+  - id: t1
+    label: 'Páginas de 4096'
+    expression: 'partir(5000, 12) == (1, 904) && partir(8191, 12) == (1, 4095) && partir(8192, 12) == (2, 0)'
+    why: '8191 es la última casa de la página 1, y 8192, la primera de la 2.'
+    failure: '¿La plantilla tiene prendidos todos los cables del lugar, y ninguno más?'
+  - id: t2
+    label: 'Páginas de 16'
+    expression: 'partir(100, 4) == (6, 4) && partir(15, 4) == (0, 15)'
+    why: '100 son seis páginas de 16, y sobran 4.'
+    failure: '¿Las dos cuentas usan cables, o quedó algo fijo para 4096?'
+  - id: t3
+    label: 'Ida y vuelta'
+    expression: 'partir(0, 12) == (0, 0) && { let (pagina, lugar) = partir(123456, 12); pagina * 4096 + lugar == 123456 }'
+    why: 'Entre los dos números está la dirección entera: no se pierde nada.'
+    failure: 'Con la página y el lugar se tiene que poder rehacer la dirección.'
+hints:
+  - 'Con páginas de 16 casas, ¿qué cables de la dirección son el lugar?'
+  - 'La página es direccion >> cables. Para el lugar, la plantilla es (1 << cables) - 1.'
+  - 'Va (direccion >> cables, direccion & ((1 << cables) - 1))'
+review:
+  success: 'La unidad del procesador que traduce se llama MMU, y es la protagonista de este camino. Parte cada dirección sin hacer ninguna cuenta: los cables de arriba van para un lado, y los de abajo, para otro. Está en el camino de todo lo que tu programa lee y escribe.'
+  pitfall: 'La página y el lugar son dos números que se parecen, y nadie avisa si los das vuelta. Con direcciones chicas, la página es 0, y el error ni se ve.'
+transfer: '¿Qué parte de la dirección va a cambiar al traducirla, y cuál va a quedar igual?'
+prediction:
+  question: 'Con páginas de 4096 casas, ¿cuántos cables de la dirección son el lugar?'
+  options:
+    - '12'
+    - '4096'
+    - '16'
+  answer: 0
+  explanation: 'Con 12 cables se cuenta de 0 a 4095.'
+sources:
+  - title: 'Wikipedia · La unidad que traduce direcciones'
+    url: https://en.wikipedia.org/wiki/Memory_management_unit

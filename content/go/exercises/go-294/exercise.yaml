@@ -1,0 +1,43 @@
+title: '¿Cuántas veces cruzaste la calle?'
+intro: 'Dos carteros reparten las mismas seis cartas. Uno termina una cuadra antes de pasar a la otra. El otro va y viene, cruzando la calle en cada carta. Repartieron lo mismo, y uno caminó el triple. Dos programas que leen los mismos casilleros pueden ser así de distintos.'
+why: 'Traducir una dirección cuesta. Pero si la próxima está en la misma página que la de recién, la traducción ya se sabe, y sale gratis. Acá suponemos que se recuerda sólo la última, así que lo que cuesta es cambiar de página. Entonces, para saber si un programa es rápido, no alcanza con contar cuántos casilleros lee. Hay que mirar en qué orden.'
+objective: 'Entregá cuántas veces cambia de página, de una lectura a la que sigue.'
+instructions:
+  - 'direcciones son las lecturas de un programa, en orden. Las páginas son de 4096.'
+  - 'El código inicial supone que cambia siempre.'
+  - 'Compará cada una con la anterior: por eso conviene empezar en la segunda. Dos direcciones están en la misma página si sus cables de arriba son iguales.'
+tests:
+  - id: t1
+    label: 'Ordenado, y desordenado'
+    expression: 'CambiosDePagina([]int{0, 8, 16, 5000, 5008}) == 1 && CambiosDePagina([]int{0, 5000, 8, 5008, 16}) == 4'
+    why: 'Son los mismos casilleros. En el segundo, cada lectura cambia de página.'
+    failure: '¿Comparás las páginas, y no las direcciones?'
+  - id: t2
+    label: 'Cerca, y en otra página'
+    expression: 'CambiosDePagina([]int{4095, 4096}) == 1 && CambiosDePagina([]int{4096, 8191}) == 0'
+    why: 'El 4095 y el 4096 están pegados, y son de páginas distintas.'
+    failure: 'Estar cerca no es lo mismo que estar en la misma página.'
+  - id: t3
+    label: 'Una sola, o ninguna'
+    expression: 'CambiosDePagina([]int{77}) == 0 && CambiosDePagina([]int{}) == 0 && CambiosDePagina([]int{1, 9000}) == 1'
+    why: 'Con una sola lectura no hay a dónde cambiar. Eso ya anda.'
+    failure: '¿Qué pasa si la lista está vacía?'
+hints:
+  - '¿En qué página está el 5000? ¿Y el 5008?'
+  - 'direcciones[i]>>12 != direcciones[i-1]>>12 dice si cambió.'
+  - 'Va cambios := 0, después for i := 1; i < len(direcciones); i++ { if direcciones[i]>>12 != direcciones[i-1]>>12 { cambios++ } } y al final return cambios'
+review:
+  success: 'Recorrer una tabla por renglones o por columnas da el mismo resultado, y por columnas puede tardar diez veces más. Cambiar de página es una parte de la explicación. La otra es que el procesador también guarda a mano los casilleros vecinos.'
+  pitfall: 'El programa lento y el rápido entregan lo mismo. Ninguna prueba lo encuentra: hay que medir, o saber mirar el orden.'
+transfer: '¿En qué orden conviene recorrer una tabla que está guardada renglón por renglón?'
+prediction:
+  question: 'Un programa lee todos los casilleros de tres páginas, en orden. ¿Cuántas veces cambia de página?'
+  options:
+    - '2'
+    - '3'
+    - '12288'
+  answer: 0
+  explanation: 'De la primera a la segunda, y de la segunda a la tercera.'
+sources:
+  - title: 'Wikipedia · Páginas, y de qué tamaño'
+    url: https://en.wikipedia.org/wiki/Page_(computer_memory)

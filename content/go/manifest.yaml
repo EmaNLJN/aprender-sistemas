@@ -773,3 +773,15 @@ essentials:
       - go-290
       - go-291
       - go-292
+  - topicId: go-essentials-diy-address-translation
+    topic: DIY · Traducir una dirección
+    minutes: 8
+    sources:
+      - title: Wikipedia · La unidad que traduce direcciones
+        url: https://en.wikipedia.org/wiki/Memory_management_unit
+    exercises:
+      - go-293
+      - go-294
+      - go-295
+      - go-296
+      - go-297

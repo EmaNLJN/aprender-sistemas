@@ -2335,6 +2335,46 @@
     "go-292": {
       "language": "go",
       "title": "Amigos en común"
+    },
+    "rust-293": {
+      "language": "rust",
+      "title": "Cuadra 48, puerta 15"
+    },
+    "rust-294": {
+      "language": "rust",
+      "title": "Un pie en cada baldosa"
+    },
+    "rust-295": {
+      "language": "rust",
+      "title": "Todos en la primera casa"
+    },
+    "rust-296": {
+      "language": "rust",
+      "title": "¿Cajas grandes o chicas?"
+    },
+    "rust-297": {
+      "language": "rust",
+      "title": "Doce cables de regalo"
+    },
+    "go-293": {
+      "language": "go",
+      "title": "Fila 12, butaca 4"
+    },
+    "go-294": {
+      "language": "go",
+      "title": "¿Cuántas veces cruzaste la calle?"
+    },
+    "go-295": {
+      "language": "go",
+      "title": "Todas las cartas a la misma cuadra"
+    },
+    "go-296": {
+      "language": "go",
+      "title": "¿Cuánto pesa el mapa?"
+    },
+    "go-297": {
+      "language": "go",
+      "title": "El mapa también vive en la memoria"
     }
   },
   "worlds": {

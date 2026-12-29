@@ -1,0 +1,43 @@
+title: 'Un pie en cada baldosa'
+intro: 'Caminás por una vereda sin pisar las rayas. Si el zapato es más chico que la baldosa, casi siempre entra entero. Pero a veces cae justo sobre la raya, y pisa dos. A una lectura de la memoria le pasa lo mismo, y le sale el doble de caro.'
+why: 'Un programa puede pedir varias casas de una vez: 8 casas desde la 4090 son de la 4090 a la 4097. Las primeras están en la página 0, y las últimas, en la 1. Hay que traducir las dos páginas, que pueden estar en marcos muy lejos uno del otro. Para saber cuántas toca alcanza con mirar la primera casa y la última.'
+objective: 'Entregá cuántas páginas de 4096 toca una lectura.'
+instructions:
+  - 'desde es la primera casa, y largo dice cuántas son. largo es siempre 1 o más.'
+  - 'Reemplazá la línea de todo!(…). ¿En qué página está la primera casa? ¿Y la última?'
+  - 'Si son 8 casas desde la 100, la última es la 107, y no la 108.'
+tests:
+  - id: t1
+    label: 'Entra en una'
+    expression: 'paginas_que_toca(0, 4096) == 1 && paginas_que_toca(5000, 8) == 1 && paginas_que_toca(4095, 1) == 1'
+    why: 'La primera usa la página 0 entera, y no se pasa.'
+    failure: '¿Cuál es la última casa? Contá la primera también.'
+  - id: t2
+    label: 'Pisa la raya'
+    expression: 'paginas_que_toca(4090, 8) == 2 && paginas_que_toca(4095, 2) == 2 && paginas_que_toca(8191, 2) == 2'
+    why: 'Con una sola casa del otro lado ya son dos páginas.'
+    failure: 'El largo solo no alcanza: importa dónde empieza.'
+  - id: t3
+    label: 'Muchas'
+    expression: 'paginas_que_toca(0, 40960) == 10 && paginas_que_toca(100, 40960) == 11'
+    why: 'Son las mismas casas. La segunda empieza un poco más allá, y toca una más.'
+    failure: '¿Contás las dos páginas de las puntas, y las del medio?'
+hints:
+  - 'Si la primera casa está en la página 3, y la última en la 5, ¿cuántas toca?'
+  - '(desde + largo - 1) >> 12 es la página de la última casa.'
+  - 'Va ((desde + largo - 1) >> 12) - (desde >> 12) + 1'
+review:
+  success: 'Por eso los lenguajes acomodan los datos para que no queden sobre la raya: es para lo que servía alinear, en «Trucos con bits». Un número de 8 casas que empieza en un múltiplo de 8 no puede pisar dos páginas nunca.'
+  pitfall: 'Dividir el largo por 4096 y redondear para arriba parece alcanzar. Con lecturas cortas acierta casi siempre, y falla justo cuando se pisa la raya.'
+transfer: '¿Qué tendría que hacer el kernel si la primera página está en el mapa, y la segunda no?'
+prediction:
+  question: 'Una lectura de 2 casas, ¿cuántas páginas puede tocar?'
+  options:
+    - 'Siempre una'
+    - 'Una o dos'
+    - 'Siempre dos'
+  answer: 1
+  explanation: 'Depende de si la raya cae justo en el medio.'
+sources:
+  - title: 'Wikipedia · Páginas, y de qué tamaño'
+    url: https://en.wikipedia.org/wiki/Page_(computer_memory)

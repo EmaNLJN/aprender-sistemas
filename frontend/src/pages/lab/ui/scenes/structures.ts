@@ -595,3 +595,23 @@ export const workbench: Scene = (stage) => {
   stage.box([4, 1.4, 1.52], [0.8, 0.8, 0.75], PAINT.mint);
   stage.person([3, 4, 0], 0.95, GREEN);
 };
+
+// A theatre: the row and the seat are enough to find one lit place among all of them.
+export const theatre: Scene = (stage) => {
+  stage.island([-0.9, -0.8], [8, 7.2], PAINT.lilac, 2.4);
+  stage.box([0.2, 0, 0], [5.8, 1.3, 0.7], PAINT.brick);
+  stage.box([0.2, 0, 0.7], [0.5, 1.1, 2.8], PAINT.rose);
+  stage.box([5.5, 0, 0.7], [0.5, 1.1, 2.8], PAINT.rose);
+  stage.box([0.1, -0.1, 3.5], [6, 1.3, 0.4], PAINT.brick);
+  stage.person([3.1, 0.7, 0.7], 0.95, YELLOW);
+  [0, 1, 2].forEach((row) => {
+    [0, 1, 2, 3, 4].forEach((seat) => {
+      const lit = row === 1 && seat === 3;
+      const paint = lit ? PAINT.sun : PAINT.sky;
+      const x = 0.3 + seat * 1.2;
+      const y = 2.3 + row * 1.35;
+      stage.box([x, y, 0], [0.85, 0.7, 0.35], paint);
+      stage.box([x, y + 0.7, 0], [0.85, 0.16, 0.85], paint);
+    });
+  });
+};
