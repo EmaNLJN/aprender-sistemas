@@ -1,4 +1,4 @@
-import { PAINT, type Scene } from '../../../../shared/ui/miniature';
+import { LAMP, PAINT, type Scene } from '../../../../shared/ui/miniature';
 import { BLUE, GREEN, PURPLE, RED, YELLOW } from './looks';
 
 // The whole map is a wall of books; the note on the fridge has the page everybody asks for.
@@ -64,4 +64,28 @@ export const emptyStadium: Scene = (stage) => {
   stage.box([3.1, 3.8, 0.08], [0.12, 2.2, 0.02], PAINT.paper);
   stage.box([2.6, 4.5, 0.08], [1.1, 0.1, 0.02], PAINT.paper);
   stage.box([2.6, 5.2, 0.08], [1.1, 0.1, 0.02], PAINT.paper);
+};
+
+// Every table of the bar is taken, and somebody new is at the door: who has to leave?
+export const fullBar: Scene = (stage) => {
+  stage.island([-1, -0.8], [8.6, 7], PAINT.rose, 2.4);
+  stage.box([0, 0, 0], [6, 0.4, 3.2], PAINT.cream);
+  stage.box([0.4, 0.4, 1.7], [3.4, 0.4, 0.14], PAINT.brick);
+  [PAINT.sky, PAINT.mint, PAINT.sun, PAINT.lilac, PAINT.sky].forEach((paint, bottle) => {
+    stage.box([0.6 + bottle * 0.62, 0.45, 1.84], [0.26, 0.26, 0.7], paint);
+  });
+  stage.door('left', [4.6, 0.4, 0], [1, 2], PAINT.brick.top, LAMP);
+  const tables = [
+    { x: 0.4, y: 1.8, look: GREEN },
+    { x: 2.6, y: 1.8, look: PURPLE },
+    { x: 0.4, y: 4, look: BLUE },
+    { x: 2.6, y: 4, look: YELLOW },
+  ];
+  tables.forEach(({ x, y, look }, table) => {
+    stage.person([x + 0.5, y, 0], 0.8, look);
+    stage.box([x + 0.4, y + 0.75, 0], [0.24, 0.24, 0.6], PAINT.night);
+    stage.box([x, y + 0.4, 0.6], [1.1, 0.95, 0.14], PAINT.paper);
+    stage.box([x + 0.4, y + 0.7, 0.74], [0.26, 0.26, 0.26], table === 3 ? PAINT.mist : PAINT.brick);
+  });
+  stage.person([5.3, 2.4, 0], 0.95, RED);
 };

@@ -1,0 +1,43 @@
+title: 'Echaron al cliente de siempre'
+kind: reparar
+intro: 'Un bar con pocas mesas tiene una regla: si está lleno y llega alguien, se libera la mesa del que hace más que no pide nada. Parece justa. Pero Marta, que pide un café cada cinco minutos, siempre es la primera en quedarse sin mesa. Los que pidieron una vez y se durmieron, siguen ahí.'
+why: 'Acá las mesas son los marcos, y los clientes, las páginas. El kernel anota cuándo se usó cada una por última vez, y saca la que hace más que no se usa. Si las anotaciones no cuentan lo que pasó, la regla está bien, y el resultado, mal.'
+objective: 'Repará usar: tiene que sacar siempre a la página que hace más que no se usa. Entrega true si la página ya estaba.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'bar.mesas tiene la página de cada marco, y bar.ultima_vez, en el mismo lugar, la hora en que se usó. bar.reloj avanza uno con cada uso.'
+  - 'Seguí a mano la primera prueba, y escribí los dos vectores después de cada uso. ¿Qué hora tiene la página 1 cuando llega la 3? Hace falta agregar una sola línea.'
+tests:
+  - id: t1
+    label: 'Marta'
+    expression: '{ let mut b = abrir(2); usar(&mut b, 1); usar(&mut b, 2); usar(&mut b, 1); usar(&mut b, 3); b.mesas == [1, 3] && usar(&mut b, 1) }'
+    why: 'Llegan la 1, la 2, otra vez la 1, y la 3. Entran dos.'
+    failure: '¿Cuál de las dos hacía más que no se usaba cuando llegó la 3?'
+  - id: t2
+    label: 'Un rato largo'
+    expression: '{ let mut c = abrir(3); for pagina in [1, 2, 3, 1, 4, 5, 6] { usar(&mut c, pagina); } let mut b = abrir(3); let mut estaban = 0; for pagina in [7, 1, 7, 2, 7, 3, 7, 4, 7, 5] { if usar(&mut b, pagina) { estaban = estaban + 1; } } c.mesas == [6, 4, 5] && estaban == 4 && b.mesas.contains(&7) }'
+    why: 'Primero, siete usos en un bar de tres mesas. Después, en otro bar, la 7 se usa cada dos pasos, y las demás, una vez cada una.'
+    failure: 'Una página que se usa tan seguido no se tendría que ir nunca. ¿La hora anotada es la de este uso, y no otra?'
+  - id: t3
+    label: 'Nadie repite'
+    expression: '{ let mut b = abrir(2); usar(&mut b, 1); usar(&mut b, 2); usar(&mut b, 3); usar(&mut b, 4); b.mesas == [3, 4] && !usar(&mut b, 1) }'
+    why: 'Cada página se usa una sola vez. Eso ya anda.'
+    failure: 'Si nadie repite, la que llegó primero es la que hace más que no se usa.'
+hints:
+  - '¿En qué dos momentos se anota la hora? ¿Falta alguno?'
+  - 'La página ya estaba, y la acaban de usar. ¿Qué cambia en las anotaciones?'
+  - 'Antes de return true; va bar.ultima_vez[i] = bar.reloj;'
+review:
+  success: 'Con el error, la regla no estaba rota: se había convertido en otra. Sacaba a la que llegó primero, sin importar cuánto se la usara. Es una regla que existe, y a veces anda bastante bien. Por eso cuesta darse cuenta.'
+  pitfall: 'Un error así es más común de lo que parece, y no lo encuentra casi nadie. El programa anda, los resultados están bien, y sólo es más lento de lo que debería. Para verlo hay que contar aciertos, como en la segunda prueba.'
+transfer: '¿Qué medirías en un sistema de verdad para saber si está eligiendo mal a quién sacar?'
+prediction:
+  question: 'Marta pidió a las 5, a las 10 y a las 15. Juan, a las 12. Son las 20. ¿Quién hace más que no pide?'
+  options:
+    - 'Marta'
+    - 'Juan'
+  answer: 1
+  explanation: 'Marta pidió hace 5 minutos, y Juan, hace 8.'
+sources:
+  - title: 'Wikipedia · Maneras de elegir qué se va'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

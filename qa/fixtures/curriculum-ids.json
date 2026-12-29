@@ -2535,6 +2535,46 @@
     "go-317": {
       "language": "go",
       "title": "La bibliotecaria que adivina"
+    },
+    "rust-318": {
+      "language": "rust",
+      "title": "La remera del fondo del cajón"
+    },
+    "rust-319": {
+      "language": "rust",
+      "title": "El teléfono lleno de fotos"
+    },
+    "rust-320": {
+      "language": "rust",
+      "title": "Echaron al cliente de siempre"
+    },
+    "rust-321": {
+      "language": "rust",
+      "title": "Más lugar, y peor"
+    },
+    "rust-322": {
+      "language": "rust",
+      "title": "Ocho a comer en una mesa para cuatro"
+    },
+    "go-318": {
+      "language": "go",
+      "title": "El plato que nadie pide"
+    },
+    "go-319": {
+      "language": "go",
+      "title": "Si supieras el futuro"
+    },
+    "go-320": {
+      "language": "go",
+      "title": "El asiento con una campera"
+    },
+    "go-321": {
+      "language": "go",
+      "title": "Lo de ayer vale la mitad"
+    },
+    "go-322": {
+      "language": "go",
+      "title": "Socios e invitados"
     }
   },
   "worlds": {

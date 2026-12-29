@@ -833,3 +833,15 @@ essentials:
       - go-315
       - go-316
       - go-317
+  - topicId: go-essentials-diy-page-replacement
+    topic: DIY · ¿A quién sacar?
+    minutes: 8
+    sources:
+      - title: Wikipedia · A qué página sacar
+        url: https://en.wikipedia.org/wiki/Page_replacement_algorithm
+    exercises:
+      - go-318
+      - go-319
+      - go-320
+      - go-321
+      - go-322

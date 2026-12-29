@@ -1,0 +1,44 @@
+title: 'El asiento con una campera'
+kind: reparar
+intro: 'En el cine hay asientos vacíos con una campera encima. No son para vos: alguien fue a comprar pochoclo, y vuelve. Un acomodador sentó a una pareja en uno de ésos. Y juraba que los había revisado todos.'
+why: 'Algunas páginas no se pueden sacar, aunque hace mucho que nadie las use. El disco está escribiendo en una de ellas en este instante, o tiene una contraseña que no debe llegar nunca al disco. Se dice que están fijas. Al elegir a quién sacar, el kernel las tiene que saltear.'
+objective: 'Repará la función. Entrega el marco que hace más que no se usa, sin contar los fijos. Si todos están fijos, entrega -1.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'ultimaVez[i] es la hora en que se usó por última vez el marco i: la más chica es la más vieja. fijos[i] vale true si no se puede sacar.'
+  - 'Seguí a mano la primera prueba, desde antes de entrar al for. ¿Quién es el candidato en ese momento? Hay que tocar dos líneas.'
+tests:
+  - id: t1
+    label: 'El primero está fijo'
+    expression: 'AQuienSacar([]int{3, 9, 5}, []bool{true, false, false}) == 2 && AQuienSacar([]int{1, 2, 90}, []bool{true, true, false}) == 2'
+    why: 'En los dos, el marco más viejo no se puede tocar. En el segundo hay uno solo libre.'
+    failure: '¿Hay algún marco que se vuelva candidato sin que nadie mire si está fijo?'
+  - id: t2
+    label: 'Todos fijos'
+    expression: 'AQuienSacar([]int{4, 2, 6}, []bool{true, true, true}) == -1 && AQuienSacar([]int{4}, []bool{true}) == -1'
+    why: 'No hay a quién sacar, y hay que decirlo.'
+    failure: '¿Qué entregás si ninguno pudo ser candidato?'
+  - id: t3
+    label: 'El primero está libre'
+    expression: 'AQuienSacar([]int{7, 2, 5}, []bool{false, false, false}) == 1 && AQuienSacar([]int{7, 1, 5}, []bool{false, true, false}) == 2'
+    why: 'El fijo está en el medio, y se saltea bien. Eso ya anda.'
+    failure: '¿Con quién se compara el primer marco que se puede sacar?'
+hints:
+  - 'El problema está antes del for. ¿Qué supone esa línea?'
+  - 'Conviene empezar sin ningún candidato: elegido := -1. Pero entonces, ¿qué pasa con ultimaVez[elegido] en la primera comparación?'
+  - 'La condición queda if !fijos[i] && (elegido == -1 || ultimaVez[i] < ultimaVez[elegido]): si todavía no hay candidato, éste sirve, y ni se compara'
+review:
+  success: 'Los programas pueden pedir que una página quede fija. Lo hacen los que manejan contraseñas, para que nunca terminen escritas en el disco, y los que hacen música, que no pueden esperar a que una página vuelva.'
+  pitfall: 'Una página fija es memoria que el kernel no puede reacomodar. Si un programa fijara muchas, los demás se quedarían sin lugar. Por eso cada programa tiene un límite.'
+transfer: '¿En qué otros problemas empezaste con «el primero es el mejor hasta ahora»? ¿Alguno tenía este error?'
+prediction:
+  question: 'De tres marcos, el que hace más que no se usa está fijo. ¿Cuál se saca?'
+  options:
+    - 'Ése, igual'
+    - 'El más viejo de los otros dos'
+    - 'Ninguno'
+  answer: 1
+  explanation: 'Fijo quiere decir que no se toca. Se elige entre los demás.'
+sources:
+  - title: 'Wikipedia · A qué página sacar'
+    url: https://en.wikipedia.org/wiki/Page_replacement_algorithm

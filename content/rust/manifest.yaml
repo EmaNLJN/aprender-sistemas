@@ -822,3 +822,15 @@ essentials:
       - rust-315
       - rust-316
       - rust-317
+  - topicId: rust-essentials-diy-page-replacement
+    topic: DIY · ¿A quién sacar?
+    minutes: 8
+    sources:
+      - title: Wikipedia · A qué página sacar
+        url: https://en.wikipedia.org/wiki/Page_replacement_algorithm
+    exercises:
+      - rust-318
+      - rust-319
+      - rust-320
+      - rust-321
+      - rust-322

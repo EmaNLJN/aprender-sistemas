@@ -1,0 +1,43 @@
+title: 'El plato que nadie pide'
+intro: 'Un restaurante quiere sumar un plato nuevo, y en el menú no entra uno más. ¿Cuál sacan? El dueño mira la planilla del mes: milanesas, cuatrocientas. Ñoquis, doscientos. Lengua a la vinagreta, tres. Listo.'
+why: 'Cuando la memoria está llena, para traer una página hay que sacar otra. Hay muchas maneras de elegir, y ninguna es perfecta. Una de las más simples es contar: cuántas veces se usó cada página. La que menos se usó, se va.'
+objective: 'Entregá el marco que hay que vaciar: el de la página que menos se usó.'
+instructions:
+  - 'veces tiene un número por marco: cuántas veces se usó la página que está ahí. Siempre hay al menos uno.'
+  - 'El código inicial saca siempre a la del marco 0.'
+  - 'Entregá el número del marco, y no la cantidad. Si hay un empate, el primero.'
+tests:
+  - id: t1
+    label: 'La lengua a la vinagreta'
+    expression: 'MenosUsada([]int{400, 200, 3}) == 2 && MenosUsada([]int{40, 3, 25}) == 1'
+    why: '3 es la cantidad más chica en los dos casos.'
+    failure: '¿Entregás el lugar, o la cantidad?'
+  - id: t2
+    label: 'Un empate'
+    expression: 'MenosUsada([]int{9, 2, 5, 2}) == 1 && MenosUsada([]int{400, 200, 200}) == 1'
+    why: 'Hay dos iguales: va la primera.'
+    failure: '¿Cambiás de candidata sólo si la nueva se usó menos?'
+  - id: t3
+    label: 'La primera'
+    expression: 'MenosUsada([]int{1, 5, 9}) == 0 && MenosUsada([]int{4}) == 0 && MenosUsada([]int{6, 6}) == 0'
+    why: 'Justo le toca a la del marco 0. Eso ya anda.'
+    failure: 'El marco 0 también puede ser el elegido.'
+hints:
+  - 'Hay que recordar un lugar, e ir comparando.'
+  - 'elegido := 0 y después for i := range veces { … }'
+  - 'Adentro del for va if veces[i] < veces[elegido] { elegido = i } y al final, return elegido'
+review:
+  success: 'En inglés se llama LFU, por «la usada con menos frecuencia». Algunos sitios de internet la usan para decidir qué fotos o qué videos guardan más cerca de vos.'
+  pitfall: 'Una página que se usó mil veces ayer, y hoy ninguna, no se va nunca: tiene un número enorme. Y una recién llegada, que se usó una vez, es la primera en irse, aunque se esté por usar cien veces más.'
+transfer: '¿Cómo harías para que lo que pasó ayer cuente menos que lo que pasó hoy?'
+prediction:
+  question: 'Tres páginas se usaron 12, 7 y 9 veces. ¿Cuál se va?'
+  options:
+    - 'La primera'
+    - 'La segunda'
+    - 'La tercera'
+  answer: 1
+  explanation: '7 es la cantidad más chica.'
+sources:
+  - title: 'Wikipedia · Maneras de elegir qué se va'
+    url: https://en.wikipedia.org/wiki/Cache_replacement_policies

@@ -1,0 +1,43 @@
+title: 'Si supieras el futuro'
+intro: 'Estás de viaje, la valija no cierra, y algo tiene que quedar. Si supieras exactamente qué vas a usar cada día, sería facilísimo. Dejarías lo que recién vas a necesitar al final, o nunca. El problema de siempre es que nadie sabe el futuro. ¿O sí?'
+why: 'Hay una manera perfecta de elegir a quién sacar: la página que más va a tardar en volver a usarse. Está demostrado que ninguna otra hace menos viajes al disco. El kernel no la puede usar, porque no sabe qué va a hacer el programa. Pero sirve muchísimo: se graba lo que hizo un programa, se calcula qué habría hecho la perfecta, y se ve cuánto le falta a la tuya.'
+objective: 'Escribí las dos funciones. Espera dice cuántos usos faltan para que se use una página. LaMasLejana entrega la página que más va a tardar.'
+instructions:
+  - 'futuro son las páginas que el programa va a usar, en orden. Si la próxima es la que buscás, la espera es 0.'
+  - 'Si una página no se usa nunca más, su espera es la más larga posible: len(futuro). memoria son las páginas que están ahora, y siempre hay al menos una.'
+  - 'Si dos páginas empatan, entregá la que está antes en memoria. LaMasLejana entrega la página, y no su lugar.'
+tests:
+  - id: t1
+    label: 'Cuánto falta'
+    expression: 'Espera([]int{7, 3, 7}, 3) == 1 && Espera([]int{7, 3, 7}, 9) == 3 && Espera([]int{7, 3, 3, 8}, 8) == 3'
+    why: 'La 9 no se usa nunca más: su espera es 3, el largo de la lista.'
+    failure: '¿Contás cuántos usos hay antes? ¿Qué entregás si no aparece?'
+  - id: t2
+    label: 'A quién sacar'
+    expression: 'LaMasLejana([]int{1, 2, 3}, []int{2, 1, 3, 2}) == 3 && LaMasLejana([]int{1, 2, 3}, []int{3, 1}) == 2 && LaMasLejana([]int{4, 5, 6}, []int{6}) == 4'
+    why: 'En el segundo ejemplo, la 2 no se usa más. En el tercero, ni la 4 ni la 5.'
+    failure: '¿Te quedás con la espera más larga? ¿Y en un empate, con la primera?'
+  - id: t3
+    label: 'No hay mucho que elegir'
+    expression: 'Espera([]int{4, 4}, 4) == 0 && LaMasLejana([]int{5}, []int{5, 5}) == 5 && LaMasLejana([]int{8, 9}, []int{9, 8}) == 8'
+    why: 'Eso ya anda.'
+    failure: 'Si la primera es la que más tarda, queda la primera.'
+hints:
+  - 'La espera es el lugar donde aparece por primera vez en futuro.'
+  - 'En Espera: for i, usada := range futuro { if usada == pagina { return i } } y después, return len(futuro).'
+  - 'En LaMasLejana, elegida := memoria[0] y, para cada pagina de memoria, if Espera(futuro, pagina) > Espera(futuro, elegida) { elegida = pagina }'
+review:
+  success: 'La pensó Bélády, en IBM, en 1966. Los que diseñan procesadores todavía la usan como regla para medir: «la nuestra llega al noventa por ciento de la perfecta». Y en algunos casos sí se sabe el futuro: un programa que reproduce una película ya sabe qué viene después.'
+  pitfall: 'La página que más va a tardar suele ser la que se acaba de usar, cuando el programa recorre algo enorme en ronda. Justo la que las otras reglas cuidan más.'
+transfer: 'Si pudieras ver sólo los próximos diez usos, y no todos, ¿cómo elegirías entre dos páginas que no aparecen?'
+prediction:
+  question: 'Vas a usar la campera el lunes, el paraguas el jueves y el traje el martes. Algo se queda. ¿Qué conviene dejar?'
+  options:
+    - 'La campera'
+    - 'El paraguas'
+    - 'El traje'
+  answer: 1
+  explanation: 'Es lo que más vas a tardar en necesitar.'
+sources:
+  - title: 'Wikipedia · A qué página sacar'
+    url: https://en.wikipedia.org/wiki/Page_replacement_algorithm

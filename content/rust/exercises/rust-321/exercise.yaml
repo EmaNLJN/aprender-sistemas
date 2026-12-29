@@ -1,0 +1,42 @@
+title: 'Más lugar, y peor'
+intro: 'Un negocio agranda el depósito para ir menos veces al proveedor. Al mes siguiente, hizo más viajes que antes. ¿Se equivocaron al contar? En 1969, en IBM, a László Bélády le pasó esto con la memoria de una computadora, y nadie lo podía creer. Contaron bien.'
+why: 'La manera más simple de elegir es por orden de llegada: se va la que entró primero, la usen o no. Es lo mismo que ir por turno, marco por marco. Vas a escribir un simulador: le das una lista de páginas y una cantidad de marcos, y cuenta cuántas veces hubo que ir al disco. Después, probalo con un marco más.'
+objective: 'Entregá cuántas veces hay que traer una página del disco.'
+instructions:
+  - 'usos son las páginas que usa el programa, en orden, y marcos, cuántas entran a la vez: siempre 1 o más. Al empezar no hay ninguna.'
+  - 'Llevá las que están en una lista, en orden de llegada. Si la que hace falta ya está, no se mueve nada.'
+  - 'Si no está y no hay lugar, se va la primera de la lista: fila.remove(0) la saca, y corre a las demás.'
+tests:
+  - id: t1
+    label: 'Un marco más'
+    expression: 'fallas(&[1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5], 3) == 9 && fallas(&[1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5], 4) == 10'
+    why: 'La misma lista, con tres marcos y con cuatro. No es un error de la prueba: con más memoria hay más viajes.'
+    failure: '¿Sale siempre la que llegó primero, aunque la acaben de usar?'
+  - id: t2
+    label: 'Alcanza para todas'
+    expression: 'fallas(&[1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5], 5) == 5 && fallas(&[8, 8, 8], 2) == 1'
+    why: 'Si entran todas, cada una se trae una sola vez.'
+    failure: '¿Contás sólo cuando no estaba?'
+  - id: t3
+    label: 'Un solo marco'
+    expression: 'fallas(&[1, 2, 1, 1, 2], 1) == 4 && fallas(&[], 3) == 0'
+    why: 'Con un marco, sólo se salva la que se repite enseguida.'
+    failure: '¿Hacés lugar antes de agregar la nueva?'
+hints:
+  - '¿Cuándo hay que sacar a alguien? ¿Antes o después de agregar?'
+  - 'let mut fila: Vec<usize> = vec![]; y, adentro del for, if !fila.contains(pagina) { … }.'
+  - 'Adentro del if van cuantas = cuantas + 1; después if fila.len() == marcos { fila.remove(0); } y fila.push(*pagina);'
+review:
+  success: 'Se llama la anomalía de Belady. Sacando a la que hace más que no se usa, no puede pasar nunca: lo que entra con tres marcos también está cuando hay cuatro. Es una de las razones por las que los kernels tratan de parecerse a esa regla.'
+  pitfall: 'La lista que da este resultado está armada a propósito. En los programas de verdad casi siempre más memoria es mejor. Lo que enseña es otra cosa: que algo suene obvio no alcanza, hay que medirlo.'
+transfer: 'Probá con otras listas en el editor. ¿Encontrás otra donde un marco más empeore las cosas? Una pista: con menos de doce usos no hay.'
+prediction:
+  question: 'Entran dos páginas, por orden de llegada. Se usan la 1, la 2, la 1 y la 3. ¿Cuál se va cuando llega la 3?'
+  options:
+    - 'La 1'
+    - 'La 2'
+  answer: 0
+  explanation: 'Llegó primera. Que la hayan vuelto a usar no cambia nada.'
+sources:
+  - title: 'Wikipedia · La anomalía de Belady'
+    url: https://en.wikipedia.org/wiki/B%C3%A9l%C3%A1dy%27s_anomaly

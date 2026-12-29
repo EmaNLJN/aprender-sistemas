@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits, Trucos con bits, Traducir una dirección, Un mapa de cuatro pisos, Recordar lo buscado, Permisos y fallas y Memoria virtual
+**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits, Trucos con bits, Traducir una dirección, Un mapa de cuatro pisos, Recordar lo buscado, Permisos y fallas, Memoria virtual y ¿A quién sacar?
 
 **Extiende a**: [`033-e4-diy-kernel`](../033-e4-diy-kernel/spec.md) y, a través de ella, [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -23,13 +23,13 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | DIY · Recordar lo buscado (`303` a `307`) | Buscar en unos pocos recuerdos, y cuánto se gana con uno solo | Un lugar para cada página en Rust, y sacar a la más vieja en Go; un error por reparar: los recuerdos de otro programa, y un «no está» que se anota | Reemplazar por turnos y avisarles a los demás núcleos en Rust; sacar a la que hace más que no se usa y etiquetar por programa en Go |
 | DIY · Permisos y fallas (`308` a `312`) | Qué páginas son peligrosas, y qué permiso necesita cada parte de un programa | Leer la nota de una falla en Rust, y el seguro del kernel en Go; un error por reparar: un permiso que falta en un piso de arriba, y comparar la nota entera | Las marcas de uso y el juez de las fallas en Rust; guardar sólo lo que cambió y la aduana de la MMU en Go |
 | DIY · Memoria virtual (`313` a `317`) | Lo que un programa pide contra lo que gasta, y lo que comparten varios | La pila que crece hasta su trampa en Rust, y pedir de a páginas en Go; un error por reparar: la ventana a la mitad de un archivo, y el campo de un puntero nil | El disco de repuesto y más memoria de la que hay en Rust; zonas privadas y compartidas, y leer por adelantado, en Go |
+| DIY · ¿A quién sacar? (`318` a `322`) | La que hace más que no se usa, y la que menos se usó | La que sale más barata en Rust, y la regla perfecta en Go; un error por reparar: un uso que no se anota, y un candidato que no se puede sacar | La anomalía de Belady y cuántos programas entran sin ahogarse en Rust; envejecer con bits y las dos listas en Go |
 
 Los que siguen suman su fila al entregarse:
 
-1. **¿A quién sacar?:** paginación, por llegada, por turnos y por uso, y qué pasa cuando la máquina no da más.
-2. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
-3. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
-4. **La MMU completa:** todo junto.
+1. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
+2. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
+3. **La MMU completa:** todo junto.
 
 ## Qué es propio de estos temas
 
