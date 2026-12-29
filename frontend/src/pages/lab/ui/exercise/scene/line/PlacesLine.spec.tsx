@@ -46,8 +46,12 @@ describe('PlacesLine', () => {
     expect(status()).toHaveTextContent(
       'Está repartido: hay 5 libres, y el hueco más grande es de 2.',
     );
-    await user.click(press('2 seguidos'));
     await user.click(press('1 seguido'));
+    await user.click(press('4 seguidos'));
+    expect(status()).toHaveTextContent(
+      'Está repartido: hay 4 libres, y el hueco más grande es de 2.',
+    );
+    await user.click(press('2 seguidos'));
     await user.click(press('4 seguidos'));
 
     expect(status()).toHaveTextContent('No hay: quedan 2 libres.');

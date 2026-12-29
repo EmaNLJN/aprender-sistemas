@@ -18,6 +18,7 @@ describe('WhoLeaves', () => {
     await user.click(press(NEXT));
     await user.click(press(NEXT));
     expect(status()).toHaveTextContent('Usó la 1, que ya estaba.');
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('marco 0: la 1, hora 4');
   });
 
   it('asks whom to take out when there is no room', async () => {

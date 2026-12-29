@@ -118,6 +118,8 @@ const PLAYGROUNDS = [
   ],
 ] as const;
 
+const SCENES_FAILED = /No se pudieron abrir las escenas/;
+
 test.describe('the scenes that can be played with', () => {
   for (const [id, role, name, answer] of PLAYGROUNDS)
     test(`${id} answers the keyboard, fits on a phone and writes nothing`, async ({
@@ -144,9 +146,14 @@ test.describe('the scenes that can be played with', () => {
   test('an exercise opens with its picture when the scenes do not arrive', async ({
     shell,
     page,
+    pageIssues,
   }) => {
+    pageIssues.expectIssue(/ERR_FAILED/, 'the browser reports the file that did not arrive');
+    pageIssues.expectIssue(SCENES_FAILED, 'the page leaves the reason in the console');
     await page.route('**/assets/playground-*.js', (route) => route.abort());
+    const failure = page.waitForEvent('console', (message) => SCENES_FAILED.test(message.text()));
     await shell.goto(urls.exercise('rust-283', 'learn'));
+    await failure;
 
     await expect(page.getByRole('heading', { level: 1, name: 'Tachar tres cifras' })).toBeVisible();
     await expect(page.locator('.exercise-scene .miniature')).toBeVisible();

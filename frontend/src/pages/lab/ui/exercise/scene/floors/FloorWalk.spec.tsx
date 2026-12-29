@@ -64,5 +64,6 @@ describe('FloorWalk', () => {
     for (let reading = 0; reading < readings; reading += 1) await user.click(press(LOOK));
 
     expect(status()).toHaveTextContent(new RegExp(`^Lectura ${readings}, .*el camino se corta`));
+    expect(press('Otra vez')).toBeInTheDocument();
   });
 });
