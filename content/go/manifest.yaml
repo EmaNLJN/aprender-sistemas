@@ -821,3 +821,15 @@ essentials:
       - go-310
       - go-311
       - go-312
+  - topicId: go-essentials-diy-virtual-memory
+    topic: DIY · Memoria virtual
+    minutes: 8
+    sources:
+      - title: Wikipedia · Memoria virtual
+        url: https://en.wikipedia.org/wiki/Virtual_memory
+    exercises:
+      - go-313
+      - go-314
+      - go-315
+      - go-316
+      - go-317

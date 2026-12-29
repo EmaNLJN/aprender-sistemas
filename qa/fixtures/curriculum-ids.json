@@ -2495,6 +2495,46 @@
     "go-312": {
       "language": "go",
       "title": "La aduana"
+    },
+    "rust-313": {
+      "language": "rust",
+      "title": "Reservaste un estadio, y fueron tres"
+    },
+    "rust-314": {
+      "language": "rust",
+      "title": "El escalón que cruje"
+    },
+    "rust-315": {
+      "language": "rust",
+      "title": "La ventana al archivo"
+    },
+    "rust-316": {
+      "language": "rust",
+      "title": "La baulera del edificio"
+    },
+    "rust-317": {
+      "language": "rust",
+      "title": "Más memoria de la que hay"
+    },
+    "go-313": {
+      "language": "go",
+      "title": "La pizza se pagó una sola vez"
+    },
+    "go-314": {
+      "language": "go",
+      "title": "Nadie llama al sodero por un vaso"
+    },
+    "go-315": {
+      "language": "go",
+      "title": "La dirección de nadie"
+    },
+    "go-316": {
+      "language": "go",
+      "title": "¿El original, o una fotocopia?"
+    },
+    "go-317": {
+      "language": "go",
+      "title": "La bibliotecaria que adivina"
     }
   },
   "worlds": {

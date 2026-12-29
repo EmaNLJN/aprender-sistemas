@@ -810,3 +810,15 @@ essentials:
       - rust-310
       - rust-311
       - rust-312
+  - topicId: rust-essentials-diy-virtual-memory
+    topic: DIY · Memoria virtual
+    minutes: 8
+    sources:
+      - title: Wikipedia · Memoria virtual
+        url: https://en.wikipedia.org/wiki/Virtual_memory
+    exercises:
+      - rust-313
+      - rust-314
+      - rust-315
+      - rust-316
+      - rust-317

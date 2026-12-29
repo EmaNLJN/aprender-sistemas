@@ -73,7 +73,7 @@ it('serves each portion with the generator bytes behind a session', function (Po
         ->and($response->headers->get('Content-Version'))->toBe(substr($this->meta['documentHash'], 0, 32));
 })->with(Portion::cases());
 
-it('serves each of the 624 exercises with the bytes of its contentHash behind a session', function () {
+it('serves each of the 634 exercises with the bytes of its contentHash behind a session', function () {
     $this->browser->signIn(User::factory()->create());
 
     $wrong = [];
@@ -84,7 +84,7 @@ it('serves each of the 624 exercises with the bytes of its contentHash behind a 
         }
     }
 
-    expect($this->meta['exercises'])->toHaveCount(624)->and($wrong)->toBe([]);
+    expect($this->meta['exercises'])->toHaveCount(634)->and($wrong)->toBe([]);
 });
 
 it('keeps Cache-Control private, no-cache, without Vary or rate-limit headers', function (string $url) {

@@ -1,0 +1,43 @@
+title: 'El escalón que cruje'
+intro: 'En una casa vieja, el sótano está inundado. Antes del agua, alguien dejó un escalón que cruje a propósito. No sirve para nada más: si lo pisás, sabés que tenés que parar. Debajo de la pila de cada programa hay un escalón así.'
+why: 'Cada función guarda sus variables, y a dónde tiene que volver, en un pedazo de memoria que se llama la pila. Cada vez que una llama a otra, la pila gasta un poco más. Y crece para abajo: hacia las páginas de número más chico. El kernel le da páginas a medida que las va pisando, como a cualquier otra memoria. Pero deja una sin dar, a propósito: es la trampa. Si el programa la pisa, o pasa de largo, la pila se desbordó, y hay que cerrarlo antes de que escriba encima de otra cosa.'
+objective: 'Decí qué pasa cuando el programa pisa una página de su pila: "ya estaba", "creció" o "se desbordó".'
+instructions:
+  - 'pila.ultima es la página de más abajo que ya tiene, y pila.trampa, la que no se da nunca.'
+  - 'Reemplazá la línea de todo!(…). Si crece, pila.ultima pasa a ser la página pisada. Si se desbordó, no cambia nada.'
+  - 'Puede bajar varias páginas de una vez, si una función pide mucho lugar.'
+tests:
+  - id: t1
+    label: 'Crece de a poco'
+    expression: '{ let mut p = Pila { ultima: 100, trampa: 96 }; tocar(&mut p, 99) == "creció" && tocar(&mut p, 97) == "creció" && p.ultima == 97 && tocar(&mut p, 98) == "ya estaba" && p.ultima == 97 }'
+    why: 'Baja a la 99, y después a la 97. La 98 quedó en el medio.'
+    failure: '¿Anotás hasta dónde llegó? ¿Una página de más arriba cuenta como crecer?'
+  - id: t2
+    label: 'La trampa'
+    expression: '{ let mut p = Pila { ultima: 100, trampa: 96 }; tocar(&mut p, 96) == "se desbordó" && tocar(&mut p, 90) == "se desbordó" && p.ultima == 100 }'
+    why: 'La primera pisa justo la trampa. La segunda pasa de largo.'
+    failure: '¿Preguntás por la trampa antes que por lo demás? ¿Alcanza con mirar si es justo ésa?'
+  - id: t3
+    label: 'Ya estaba'
+    expression: '{ let mut p = Pila { ultima: 100, trampa: 96 }; tocar(&mut p, 100) == "ya estaba" && tocar(&mut p, 104) == "ya estaba" && p.ultima == 100 }'
+    why: 'La última que tiene, y una de más arriba.'
+    failure: 'La de más abajo que tiene también es suya.'
+hints:
+  - '¿Qué páginas están prohibidas, comparadas con la trampa?'
+  - 'if pagina <= pila.trampa { return "se desbordó"; } va primero.'
+  - 'Después van if pagina < pila.ultima { pila.ultima = pagina; return "creció"; } y al final "ya estaba"'
+review:
+  success: 'Cuando una función de Rust se llama a sí misma sin parar, el programa muere con un mensaje: has overflowed its stack. Lo puede escribir porque pisó esta trampa. Sin ella, seguiría de largo, y rompería datos sin que nadie se entere.'
+  pitfall: 'Una función que pide muchísimo lugar de golpe puede saltar por encima de la trampa sin pisarla, y caer en memoria de otra cosa. Acá la función ve cada página que se pisa; el kernel sólo ve las que fallan, y ese salto no lo vería. Se usó para atacar sistemas de verdad. Desde entonces, los compiladores hacen que la pila baje pisando todos los escalones.'
+transfer: '¿Qué tamaño le pondrías a la trampa? ¿Qué ganás y qué perdés si son mil páginas en lugar de una?'
+prediction:
+  question: 'La pila llegó hasta la página 50, y crece. ¿Cuál es la próxima que va a pisar?'
+  options:
+    - 'La 51'
+    - 'La 49'
+    - 'La 0'
+  answer: 1
+  explanation: 'La pila crece para abajo: hacia los números más chicos.'
+sources:
+  - title: 'Wikipedia · Cuando se desborda la pila'
+    url: https://en.wikipedia.org/wiki/Stack_overflow

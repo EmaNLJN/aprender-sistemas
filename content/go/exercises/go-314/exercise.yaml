@@ -1,0 +1,42 @@
+title: 'Nadie llama al sodero por un vaso'
+intro: 'Nadie llama al sodero por un vaso de soda. Te deja un cajón entero, y durante la semana te servís de ahí. Un programa que pide memoria hace lo mismo. Pedirle al kernel es un viaje largo, y a veces hacen falta dos casilleros.'
+why: 'El programa tiene una reserva propia, con dos marcas: hasta dónde usó, y hasta dónde le prometió el kernel. Mientras lo que piden entra entre las dos, alcanza con correr la primera, sin molestar a nadie. Cuando no entra, hace un viaje y pide más, siempre de a páginas enteras, de 4096 casilleros.'
+objective: 'Entregá en qué casillero empieza el lugar pedido, y hacé un viaje sólo cuando haga falta.'
+instructions:
+  - 'r.Usado es cuántos casilleros ya se usaron, y r.Prometido, cuántos prometió el kernel. Se usan en orden, desde el 0. r.Viajes cuenta los viajes.'
+  - 'El código inicial entrega el lugar, y nunca le pide nada al kernel.'
+  - 'Un viaje puede traer varias páginas: si piden 10 000 casilleros, se piden tres páginas juntas, en un viaje solo. Para agrandar de a 4096 sirve un for con su condición: fijate que r.Prometido crezca en cada vuelta, o no termina nunca.'
+tests:
+  - id: t1
+    label: 'Un viaje, muchos pedidos'
+    expression: 'func() bool { r := &Reserva{}; return Pedir(r, 100) == 0 && Pedir(r, 100) == 100 && Pedir(r, 3896) == 200 && r.Viajes == 1 && r.Prometido == 4096 && Pedir(r, 4096) == 4096 && r.Viajes == 2 && r.Prometido == 8192 }()'
+    why: 'Los tres primeros llenan justo una página. El cuarto necesita otra entera.'
+    failure: '¿Viajás sólo cuando lo usado pasa de lo prometido? ¿Y si queda justo?'
+  - id: t2
+    label: 'Un pedido grande'
+    expression: 'func() bool { r := &Reserva{}; return Pedir(r, 10000) == 0 && r.Viajes == 1 && r.Prometido == 12288 && Pedir(r, 4200) == 10000 && r.Viajes == 2 && r.Prometido == 16384 }()'
+    why: 'Tres páginas en un solo viaje: 12 288 casilleros. El segundo pedido usa los 2288 que quedaban, y sigue en la página nueva.'
+    failure: '¿Es un solo viaje, aunque traiga varias páginas? ¿Se aprovecha lo que quedaba?'
+  - id: t3
+    label: 'Lo que ya estaba'
+    expression: 'func() bool { r := &Reserva{Usado: 50, Prometido: 4096}; return Pedir(r, 10) == 50 && Pedir(r, 5) == 60 && r.Usado == 65 && r.Viajes == 0 }()'
+    why: 'Hay lugar de sobra. Eso ya anda.'
+    failure: 'El lugar pedido empieza donde terminaba lo usado.'
+hints:
+  - '¿Cuándo no alcanza lo que el kernel ya prometió?'
+  - 'Después de correr r.Usado, if r.Usado > r.Prometido { … } decide si hay que viajar.'
+  - 'Adentro del if van r.Viajes++ y for r.Prometido < r.Usado { r.Prometido = r.Prometido + 4096 }'
+review:
+  success: 'Todos los lenguajes tienen una reserva así. Go le pide al kernel pedazos enormes, y los reparte entre tus variables. Por eso crear una variable tarda millonésimas de milésima de segundo, y un viaje al kernel, decenas de veces más.'
+  pitfall: 'Esta reserva sólo crece. Nadie le devuelve lugar, y nadie reusa lo que se soltó. Para eso hay que llevar la cuenta de los huecos, y es un tema entero.'
+transfer: '¿Cuántas páginas de más pedirías en cada viaje, por las dudas? ¿Qué se pierde si son demasiadas?'
+prediction:
+  question: 'Un programa usó 4000 casilleros de una página de 4096, y pide 90. ¿Hace falta un viaje?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Quedan 96: los 90 entran.'
+sources:
+  - title: 'Wikipedia · Dónde crecen los datos'
+    url: https://en.wikipedia.org/wiki/Data_segment

@@ -1,0 +1,42 @@
+title: '¿El original, o una fotocopia?'
+intro: 'La profesora reparte un texto. Si te da el original, lo que tacheses lo van a ver todos. Si te da una fotocopia, tachá tranquilo: es tuya. Las dos hojas se leen igual. La diferencia aparece recién cuando alguien agarra la lapicera.'
+why: 'Un programa puede pedirle al kernel que ponga un archivo en su memoria. Hay dos maneras. Compartida: lo que escribe llega al archivo, y lo ven los demás. Privada: lo que escribe queda para él, y el archivo no se entera. Lo más lindo es que la privada no copia nada al principio: sólo guarda aparte lo que cambiaste.'
+objective: 'Escribí las dos funciones. Leer entrega lo que ve el programa en un casillero. Escribir lo cambia, según cómo sea la zona.'
+instructions:
+  - 'z.Compartida dice de qué tipo es. z.Archivo es el archivo, el mismo para todos los programas.'
+  - 'z.Propios es un map con los cambios de una zona privada: el casillero, y lo que escribió. En una compartida no está armado: anotar ahí corta el programa.'
+  - 'Al leer, primero fijate si hay un cambio propio. dato, cambiado := z.Propios[i] te da las dos cosas: cambiado dice si estaba anotado.'
+tests:
+  - id: t1
+    label: 'Privada'
+    expression: 'func() bool { archivo := []int{1, 2, 3}; a := &Zona{Archivo: archivo, Propios: map[int]int{}}; b := &Zona{Archivo: archivo, Compartida: true}; Escribir(a, 1, 20); return Leer(a, 1) == 20 && Leer(b, 1) == 2 && archivo[1] == 2 && Leer(a, 0) == 1 }()'
+    why: 'Uno cambia su fotocopia. El otro, y el archivo, siguen como estaban.'
+    failure: '¿Dónde queda lo que escribe una zona privada? ¿Y dónde lo busca Leer?'
+  - id: t2
+    label: 'Escribir un cero'
+    expression: 'func() bool { a := &Zona{Archivo: []int{7, 8}, Propios: map[int]int{}}; Escribir(a, 0, 0); primero := Leer(a, 0); Escribir(a, 0, 5); return primero == 0 && Leer(a, 0) == 5 && Leer(a, 1) == 8 && a.Archivo[0] == 7 }()'
+    why: 'El programa borró el 7: ahora ve un 0. Después escribe un 5.'
+    failure: '¿Cómo distinguís un 0 que escribió él de algo que nunca tocó?'
+  - id: t3
+    label: 'Compartida'
+    expression: 'func() bool { archivo := []int{1, 2, 3}; a := &Zona{Archivo: archivo, Compartida: true}; b := &Zona{Archivo: archivo, Compartida: true}; Escribir(a, 2, 30); return Leer(b, 2) == 30 && archivo[2] == 30 && Leer(b, 0) == 1 }()'
+    why: 'Los dos miran el original. Eso ya anda.'
+    failure: 'Lo que escribe uno lo tiene que ver el otro.'
+hints:
+  - '¿Cuál de las dos zonas toca el archivo?'
+  - 'En Escribir: if z.Compartida { z.Archivo[i] = valor } else { z.Propios[i] = valor }, en líneas separadas.'
+  - 'En Leer van dato, cambiado := z.Propios[i], if cambiado { return dato } y return z.Archivo[i]'
+review:
+  success: 'Con zonas privadas se abren los programas: todos usan el mismo archivo, y cada uno cambia lo suyo. Con zonas compartidas conversan dos programas sin pasar por el kernel: uno escribe, y el otro lee. Un navegador lo usa para mandarle la imagen de cada pestaña a la pantalla.'
+  pitfall: 'En una zona compartida, el cambio se ve enseguida en los otros programas, y llega al disco cuando al kernel le queda cómodo. Si se corta la luz antes, se perdió. Los programas serios le piden al kernel que lo guarde ya, y esperan.'
+transfer: 'El kernel no guarda los cambios de a un casillero, como acá. ¿De a cuánto los guarda, y qué tiene que copiar la primera vez?'
+prediction:
+  question: 'Tenés un archivo en una zona privada, y cambiás algo. ¿Qué encuentra quien lo abra mañana?'
+  options:
+    - 'Tu cambio'
+    - 'El archivo como estaba'
+  answer: 1
+  explanation: 'El cambio quedó en tu memoria, y se fue con tu programa.'
+sources:
+  - title: 'Wikipedia · Un archivo como si fuera memoria'
+    url: https://en.wikipedia.org/wiki/Memory-mapped_file

@@ -1,0 +1,43 @@
+title: 'La bibliotecaria que adivina'
+intro: 'Pedís el tomo 1 de una enciclopedia, que está en el sótano. La bibliotecaria baja, y vuelve con los tomos 1, 2, 3 y 4. «Ya que estaba…», dice. Si seguís leyendo, te ahorró tres viajes. Si sólo querías el 1, cargó tres de más. ¿Cuántos conviene traer?'
+why: 'Un programa no se lee entero al abrirlo: cada página llega del disco la primera vez que se usa. Bajar al disco es lentísimo, y casi todo ese tiempo se va en ir, no en cargar. Entonces el kernel, ya que fue, trae también las páginas que siguen. A eso se le dice leer por adelantado.'
+objective: 'Entregá cuántos viajes al disco hacen falta para que el programa use todas esas páginas.'
+instructions:
+  - 'paginas es cuántas tiene el archivo, y se numeran desde 0. adelanto es cuántas se traen en cada viaje, contando la pedida. usos son las páginas que usa el programa, en orden.'
+  - 'El código inicial hace un viaje por cada uso.'
+  - 'Lo que llegó, queda: no se vuelve a buscar. Y no hay páginas después de la última: si un viaje pide de más, trae hasta donde haya. Una lista de bool, una por página, alcanza para saber cuáles están.'
+tests:
+  - id: t1
+    label: 'De corrido'
+    expression: 'CuantosViajes(10, 4, []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}) == 3 && CuantosViajes(10, 1, []int{0, 1, 2, 3}) == 4 && CuantosViajes(6, 6, []int{0, 1, 2, 3, 4, 5}) == 1'
+    why: 'De a cuatro, el último viaje trae sólo dos: no hay más.'
+    failure: '¿Anotás todas las que trajo el viaje? ¿Te frenás en la última página?'
+  - id: t2
+    label: 'A los saltos'
+    expression: 'CuantosViajes(10, 4, []int{8, 0, 9, 3, 8, 4}) == 3 && CuantosViajes(100, 4, []int{50, 49, 48}) == 3'
+    why: 'El 8 trae el 9, y el 0 trae hasta el 3. Leyendo para atrás, adelantarse no ayuda.'
+    failure: 'El viaje trae de la pedida en adelante, y no las de antes.'
+  - id: t3
+    label: 'Todo distinto'
+    expression: 'CuantosViajes(20, 1, []int{3, 9, 15}) == 3 && CuantosViajes(20, 4, []int{}) == 0'
+    why: 'Se trae de a una, y no se repite ninguna. Eso ya anda.'
+    failure: 'Sin repetir y sin adelantar, cada uso es un viaje.'
+hints:
+  - '¿Cuándo no hace falta viajar?'
+  - 'traidas := make([]bool, paginas) antes del for. Adentro, if !traidas[pagina] { … } es el viaje.'
+  - 'Adentro del if van viajes++ y for i := pagina; i < pagina+adelanto && i < paginas; i++ { traidas[i] = true }'
+review:
+  success: 'Linux trae de a 32 páginas cuando ve que leés de corrido, y menos si saltás de un lado a otro. Cuando el archivo está puesto en la memoria, trae también algunas de antes. Por eso un programa abre lento la primera vez, y rápido la segunda: las páginas del archivo se quedan en la memoria libre, por si vuelven a hacer falta.'
+  pitfall: 'Adelantarse de más también cuesta. Cada página que se trajo y nadie usó le sacó el lugar a otra que quizás hacía falta. Con la memoria casi llena, adivinar mal es peor que no adivinar.'
+transfer: '¿Cómo se daría cuenta el kernel de que un programa está leyendo de corrido, si sólo ve las fallas?'
+prediction:
+  question: 'Se traen de a 4 páginas, y el programa usa la 0, la 1 y la 2. ¿Cuántos viajes hace?'
+  options:
+    - 'Uno'
+    - 'Dos'
+    - 'Tres'
+  answer: 0
+  explanation: 'El primero ya trajo la 0, la 1, la 2 y la 3.'
+sources:
+  - title: 'Wikipedia · Leer por adelantado'
+    url: https://en.wikipedia.org/wiki/Readahead

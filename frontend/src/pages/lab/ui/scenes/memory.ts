@@ -1,5 +1,5 @@
 import { PAINT, type Scene } from '../../../../shared/ui/miniature';
-import { BLUE, GREEN, RED, YELLOW } from './looks';
+import { BLUE, GREEN, PURPLE, RED, YELLOW } from './looks';
 
 // The whole map is a wall of books; the note on the fridge has the page everybody asks for.
 export const fridgeNotes: Scene = (stage) => {
@@ -41,4 +41,27 @@ export const customsGate: Scene = (stage) => {
   stage.person([1.5, 3.1, 0.1], 0.95, YELLOW);
   stage.box([0.6, 3.2, 0.1], [0.6, 0.35, 0.5], PAINT.rose);
   stage.person([5.4, 2.9, 0.1], 0.95, GREEN);
+};
+
+// Fifty thousand seats were promised, and three people came: only their seats are really there.
+export const emptyStadium: Scene = (stage) => {
+  stage.island([-1, -0.8], [8.6, 7.2], PAINT.leaf, 2.4);
+  [3, 2, 1, 0].forEach((step) => {
+    const y = (3 - step) * 0.8;
+    stage.box([0, y, 0], [6.4, 0.8, 0.5 + step * 0.65], PAINT.paper);
+    for (let seat = 0; seat < 8; seat += 1) {
+      const taken = (step === 1 && (seat === 2 || seat === 3)) || (step === 2 && seat === 5);
+      const paint = taken ? PAINT.sun : PAINT.mist;
+      stage.box([0.12 + seat * 0.79, y + 0.1, 0.5 + step * 0.65], [0.6, 0.5, 0.26], paint);
+    }
+    if (step === 2) stage.person([4.35, y + 0.4, 2.06], 0.7, PURPLE);
+    if (step === 1) {
+      stage.person([2, y + 0.4, 1.41], 0.7, RED);
+      stage.person([2.8, y + 0.4, 1.41], 0.7, BLUE);
+    }
+  });
+  stage.box([0, 3.8, 0], [6.4, 2.2, 0.08], PAINT.mint);
+  stage.box([3.1, 3.8, 0.08], [0.12, 2.2, 0.02], PAINT.paper);
+  stage.box([2.6, 4.5, 0.08], [1.1, 0.1, 0.02], PAINT.paper);
+  stage.box([2.6, 5.2, 0.08], [1.1, 0.1, 0.02], PAINT.paper);
 };

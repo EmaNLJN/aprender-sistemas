@@ -1,0 +1,44 @@
+title: 'La ventana al archivo'
+kind: reparar
+intro: 'Para leer un archivo, lo normal es pedirle al kernel pedacito por pedacito. Hay una manera más cómoda: «poné este archivo en mi memoria, a partir de esta casa». Desde ahí, el archivo es una lista más. Leés una casa, y aparece una letra. Un programa lo probó con archivos enteros, y andaba perfecto.'
+why: 'El kernel anota una ventana: en qué casa de la memoria empieza, y desde qué letra del archivo mira. No copia nada. Cuando el programa pisa una página por primera vez, falla, el kernel lee ese pedazo del disco, y el programa sigue. Un archivo enorme se puede mirar de a partes: la ventana no tiene por qué empezar en la primera letra.'
+objective: 'Repará la función para que cada casa muestre la letra que le toca.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'ventana.casa es donde empieza en la memoria, y ventana.desde, la letra del archivo que se ve ahí. Las letras son números, y se cuentan desde 0. Más allá del final del archivo se leen ceros.'
+  - 'Hacé a mano la cuenta con una ventana que empieza en la casa 100, y mira desde la letra 3. ¿Qué letra tiene que verse en la casa 100? Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Desde la mitad'
+    expression: 'leer(&Ventana { casa: 100, desde: 3 }, &[10, 11, 12, 13, 14, 15], 100) == 13 && leer(&Ventana { casa: 700, desde: 3 }, &[10, 11, 12, 13, 14, 15], 702) == 15'
+    why: 'La primera casa de la ventana muestra la letra 3 del archivo.'
+    failure: '¿Qué letra se ve en la primera casa de la ventana?'
+  - id: t2
+    label: 'Después del final'
+    expression: 'leer(&Ventana { casa: 100, desde: 4 }, &[10, 11, 12, 13, 14, 15], 102) == 0 && leer(&Ventana { casa: 100, desde: 4 }, &[10, 11, 12, 13, 14, 15], 101) == 15'
+    why: 'La casa 101 muestra la última letra. La 102 ya no tiene qué mostrar.'
+    failure: '¿Con qué número comparás el largo del archivo?'
+  - id: t3
+    label: 'El archivo entero'
+    expression: 'leer(&Ventana { casa: 100, desde: 0 }, &[10, 11, 12], 100) == 10 && leer(&Ventana { casa: 100, desde: 0 }, &[10, 11, 12], 102) == 12 && leer(&Ventana { casa: 100, desde: 0 }, &[10, 11, 12], 103) == 0'
+    why: 'La ventana mira desde la primera letra. Eso ya anda.'
+    failure: 'Con un archivo entero, la casa y la letra avanzan juntas.'
+hints:
+  - '¿Qué dato de la ventana no se usa en ningún lado?'
+  - 'La letra que se ve depende de dos cosas: cuánto se avanzó en la ventana, y desde dónde mira.'
+  - 'La línea queda let letra = direccion - ventana.casa + ventana.desde;'
+review:
+  success: 'Así se abren los programas: el kernel no los lee enteros del disco: le pone ventanas al archivo. También lo usan las bases de datos y los editores que abren archivos gigantes al instante. En un kernel, la ventana sólo puede empezar donde empieza una página del archivo; acá se deja en cualquier letra, para que las cuentas sean chicas.'
+  pitfall: 'Los ceros de después del final llegan sólo hasta completar la última página. Una página más allá ya no hay nada que mostrar, y el programa se cierra. Le pasa a quien tiene un archivo en su memoria, y otro programa se lo achica.'
+transfer: '¿Qué ventaja tiene esto si diez programas abren el mismo archivo a la vez?'
+prediction:
+  question: 'Una ventana empieza en la casa 200, y mira un archivo desde la letra 0. ¿Qué letra se ve en la casa 205?'
+  options:
+    - 'La 5'
+    - 'La 200'
+    - 'La 205'
+  answer: 0
+  explanation: 'Se avanzó cinco casas desde el comienzo de la ventana.'
+sources:
+  - title: 'Wikipedia · Un archivo como si fuera memoria'
+    url: https://en.wikipedia.org/wiki/Memory-mapped_file

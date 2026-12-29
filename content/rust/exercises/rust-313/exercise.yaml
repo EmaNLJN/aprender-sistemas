@@ -1,0 +1,43 @@
+title: 'Reservaste un estadio, y fueron tres'
+intro: 'Llamás a un estadio y reservás los cincuenta mil asientos. El día del partido van tres amigos. Si el dueño hubiera limpiado y calentado cada asiento apenas llamaste, se fundía. Lo que hizo fue anotar tu nombre, y esperar a ver quién se sentaba. Los programas también reservan estadios.'
+why: 'Un programa pide memoria de a montones, por las dudas. El kernel dice que sí al instante, y no le da nada: sólo anota que esas casas son suyas. Recién cuando el programa escribe en una por primera vez, le consigue un marco para esa página. Por eso hay dos números muy distintos: lo que pidió, y lo que gasta.'
+objective: 'Entregá cuántas páginas gasta de verdad el programa.'
+instructions:
+  - 'escrituras son las casas donde escribió, en orden, y puede haber repetidas. Cada página tiene 4096 casas: la página de una casa es casa / 4096, o casa >> 12.'
+  - 'Reemplazá la línea de todo!(…). Escribir dos veces en la misma página gasta una sola.'
+  - 'Llevá una lista con las páginas que ya viste, y agregá sólo las nuevas. vistas.contains(&pagina) dice si ya está.'
+tests:
+  - id: t1
+    label: 'Dos páginas'
+    expression: 'paginas_gastadas(&[0, 5, 4095]) == 1 && paginas_gastadas(&[4095, 4096]) == 2 && paginas_gastadas(&[1000000]) == 1'
+    why: 'La 4095 es la última casa de la página 0, y la 4096, la primera de la 1.'
+    failure: '¿Contás páginas, o contás escrituras?'
+  - id: t2
+    label: 'Ir y volver'
+    expression: 'paginas_gastadas(&[8192, 0, 8193, 0, 8194]) == 2 && paginas_gastadas(&[1, 5000, 2, 9000, 3, 5001]) == 3'
+    why: 'El programa vuelve a páginas que ya tenía.'
+    failure: '¿Comparás con todas las que viste, o sólo con la última?'
+  - id: t3
+    label: 'Nadie se sentó'
+    expression: 'paginas_gastadas(&[]) == 0'
+    why: 'Pidió, y no escribió nunca.'
+    failure: 'Sin escrituras no se gasta nada.'
+hints:
+  - '¿En qué página cae cada casa?'
+  - 'let mut vistas: Vec<usize> = vec![]; antes del for. Al final, la respuesta es cuántas hay en la lista.'
+  - 'Adentro del for van let pagina = *casa / 4096; y if !vistas.contains(&pagina) { vistas.push(pagina); } y al final, vistas.len()'
+review:
+  success: 'Mirá los programas abiertos en tu computadora: el sistema muestra dos columnas, la memoria virtual y la que está usando de verdad. Es normal que un navegador tenga pedidas cientos de veces más de lo que gasta.'
+  pitfall: 'El pedido sale bien siempre. El problema aparece después, al escribir: si un día todos usan lo que pidieron, no alcanza, y el kernel elige a uno y lo cierra, aunque no haya hecho nada malo.'
+transfer: '¿Le conviene al kernel decir siempre que sí? ¿Qué pasaría si dijera que no apenas la suma de los pedidos pasa de lo que hay?'
+prediction:
+  question: 'Un programa pide un millón de casas, y escribe diez veces en la primera. ¿Cuántas páginas gasta?'
+  options:
+    - 'Ninguna'
+    - 'Una'
+    - 'Diez'
+  answer: 1
+  explanation: 'Las diez veces cayó en la misma página.'
+sources:
+  - title: 'Wikipedia · Prometer memoria de más'
+    url: https://en.wikipedia.org/wiki/Memory_overcommitment
