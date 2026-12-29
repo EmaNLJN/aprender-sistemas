@@ -1,0 +1,43 @@
+title: 'El menú del kernel'
+intro: 'Un programa no puede escribir en la pantalla, ni conseguir más memoria, ni saber qué hora es: todo eso es del kernel. Pero lo puede pedir, como en un bar: hay un menú, y se pide por número. Toca un timbre a propósito, y espera la respuesta.'
+why: 'Se llama llamada al sistema. En este menú, el 1 es mostrar letras, el 2, preguntar cuántos tics pasaron desde que se prendió, y el 3, pedir memoria. El programa manda el número y un dato. La respuesta es siempre un número, así que hace falta una forma de decir que algo salió mal: los negativos. El -38 quiere decir «eso no está en el menú».'
+objective: 'Entregá la respuesta de cada pedido: en el 1, cuántas letras se mostraron; en el 2, los tics que pasaron; en el 3, cuántas páginas de 4096 hacen falta para esos casilleros; y en cualquier otro, -38.'
+instructions:
+  - 'numero dice qué pide, y dato trae cuántas letras o cuántos casilleros. tics es cuántos pasaron hasta ahora.'
+  - 'El código inicial contesta sólo el 1. Agregá un if por cada uno de los otros, y dejá el -38 para el final.'
+  - 'Si los casilleros no llenan justo la última página, igual hace falta entera: para 5000 son dos.'
+tests:
+  - id: t1
+    label: 'Los tics, y la memoria'
+    expression: 'Responder(2, 0, 500) == 500 && Responder(3, 5000, 500) == 2 && Responder(3, 4096, 500) == 1 && Responder(3, 1, 500) == 1 && Responder(3, 12288, 500) == 3'
+    why: '4096 entran justo en una página, y 12288, en tres. Uno solo también necesita una.'
+    failure: '¿El 2 contesta con los tics? Y en el 3, ¿qué pasa con lo que sobra cuando dividís por 4096?'
+  - id: t2
+    label: 'Uno que no está en el menú'
+    expression: 'Responder(9, 24, 500) == -38 && Responder(0, 24, 500) == -38'
+    why: 'El kernel no conoce el 9 ni el 0.'
+    failure: 'Un pedido desconocido no puede frenar al kernel, ni contestarse como si fuera otro.'
+  - id: t3
+    label: 'Mostrar letras'
+    expression: 'Responder(1, 24, 500) == 24 && Responder(1, 0, 500) == 0'
+    why: 'Mostrar cero letras también es un pedido válido. Eso ya anda.'
+    failure: 'El 1 contesta con cuántas letras fueron.'
+hints:
+  - 'Para 5000 casilleros, ¿cuántas páginas enteras hay? ¿Y sobra algo?'
+  - '(dato + 4095) / 4096 suma una página si algo sobra, y no la suma si entra justo.'
+  - 'Van if numero == 2 { return tics } y if numero == 3 { return (dato + 4095) / 4096 }, y al final return -38'
+review:
+  success: 'Así de simple es la puerta de un kernel: un número y unos datos. Linux tiene más de trescientos pedidos, y cuando uno no existe contesta exactamente eso, -38.'
+  pitfall: 'Los números del menú no se pueden cambiar nunca más. Si mañana el 2 pasara a ser otra cosa, todos los programas que ya existen pedirían mal, sin enterarse.'
+transfer: '¿Qué pedido agregarías? ¿Qué dato necesita, y qué tendría que contestar?'
+prediction:
+  question: 'Un programa manda el pedido 77, que no existe. ¿Qué hace el kernel?'
+  options:
+    - 'Se frena'
+    - 'Contesta con un error, y sigue'
+    - 'Atiende el más parecido'
+  answer: 1
+  explanation: 'El programa se equivocó, y el kernel no tiene por qué romperse.'
+sources:
+  - title: 'Linux · Todas las llamadas al sistema'
+    url: https://www.man7.org/linux/man-pages/man2/syscalls.2.html

@@ -1,0 +1,43 @@
+title: 'No le creas la dirección'
+intro: 'Un programa pide: «mostrá 5 letras, que empiezan en la casa 900». El kernel puede ir a cualquier casa, así que va, y las muestra. ¿Y si la 900 no era del programa? Acaba de contarle un secreto a cualquiera que sepa pedir.'
+why: 'En este ejercicio, las casas de un programa van de la 0 a la limite - 1. Todo lo demás es del kernel. Antes de tocar nada, hay que comprobar que todas las casas del pedido sean del programa. Y con cuidado: si alguien pide empezar en la 4294967290 y son 10, la suma no entra en un u32, y se corta el programa. Sólo que esta vez el programa es el kernel.'
+objective: 'Entregá true si todas las casas del pedido son del programa, sin que ningún pedido pueda cortar la función.'
+instructions:
+  - 'desde es la primera casa del pedido, y cuantas dice cuántas son.'
+  - 'Reemplazá la línea de todo!(…). La cuenta que sale sola es desde + cuantas <= limite, y hay pedidos que la rompen.'
+  - 'Pensalo restando: limite - cuantas es la última casa donde puede empezar. Pero esa resta también se puede romper, si cuantas es más que limite. Preguntalo antes.'
+tests:
+  - id: t1
+    label: 'Adentro'
+    expression: 'es_del_programa(900, 5, 1000) == true && es_del_programa(995, 5, 1000) == true && es_del_programa(0, 1000, 1000) == true'
+    why: 'El segundo toca de la 995 a la 999, que es la última. El tercero pide todo.'
+    failure: 'Lo que entra justo está permitido.'
+  - id: t2
+    label: 'Se pasa'
+    expression: 'es_del_programa(996, 5, 1000) == false && es_del_programa(1000, 1, 1000) == false && es_del_programa(0, 1001, 1000) == false'
+    why: 'El primero llega hasta la 1000, que ya es del kernel.'
+    failure: 'No alcanza con mirar dónde empieza.'
+  - id: t3
+    label: 'Pedidos tramposos'
+    expression: 'es_del_programa(4294967290, 10, 1000) == false && es_del_programa(10, 4294967290, 1000) == false && es_del_programa(3999999999, 2000000000, 4000000000) == false'
+    why: 'Las sumas no entran en un u32. Alguien los mandó a propósito.'
+    failure: '¿Alguna de tus cuentas puede no entrar? Una suma se puede pasar, y una resta, quedar debajo de 0.'
+hints:
+  - 'Si el límite es 1000 y pide 5, ¿cuál es la última casa donde puede empezar?'
+  - 'Con cuantas <= limite adelante, la resta limite - cuantas nunca queda debajo de 0.'
+  - 'Va cuantas <= limite && desde <= limite - cuantas'
+review:
+  success: 'El kernel hace esta pregunta con cada dirección que le manda un programa, sin excepción. No importa que el programa sea bueno: alcanza con que uno sea malo, o que tenga un error.'
+  pitfall: 'En los kernels escritos en C, la suma no corta nada: da la vuelta, queda un número chiquito, y el control dice que sí. Muchos ataques famosos fueron exactamente eso.'
+transfer: '¿Alcanza con esta comprobación si la página está en el mapa del programa, pero es de sólo lectura, y el pedido es para escribir ahí?'
+prediction:
+  question: 'El límite es 100. Un pedido empieza en la 98, y son 3. ¿Se permite?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'Sólo las dos primeras'
+  answer: 1
+  explanation: 'Tocaría la 98, la 99 y la 100, y la última es del kernel.'
+sources:
+  - title: 'Llamadas al sistema, en un libro abierto de sistemas'
+    url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html

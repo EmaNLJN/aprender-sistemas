@@ -714,3 +714,15 @@ essentials:
       - rust-270
       - rust-271
       - rust-272
+  - topicId: rust-essentials-diy-system-calls
+    topic: DIY · Pedir permiso
+    minutes: 8
+    sources:
+      - title: Llamadas al sistema, en un libro abierto de sistemas
+        url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html
+    exercises:
+      - rust-273
+      - rust-274
+      - rust-275
+      - rust-276
+      - rust-277

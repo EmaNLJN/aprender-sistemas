@@ -528,3 +528,20 @@ export const twoWorlds: Scene = (stage) => {
   world(3.5, 1.6, PAINT.lilac);
   stage.person([1, 3.1, 0.3], 0.9, BLUE);
 };
+
+// An office with one window: whoever needs something asks for it there, by number, and nobody goes in.
+export const serviceWindow: Scene = (stage) => {
+  stage.island([-1, -0.8], [7.6, 6.4], PAINT.sun, 2.4);
+  stage.box([0.4, 0, 0], [4.8, 2, 3.2], PAINT.sky);
+  stage.box([0.2, -0.2, 3.2], [5.2, 2.4, 0.24], PAINT.paper);
+  stage.box([1.2, 2, 1.1], [3.2, 0.06, 1.5], PAINT.night);
+  stage.person([2.4, 2.06, 0.75], 0.75, GREEN);
+  stage.box([1, 2, 0], [3.6, 0.7, 1.1], PAINT.cream);
+  stage.box([0.9, 1.95, 1.1], [3.8, 0.85, 0.14], PAINT.brick);
+  stage.sign('left', [1.8, 2, 2.85], '80', 0.5);
+  stage.box([5, 3, 0], [0.16, 0.16, 1.1], PAINT.brick);
+  stage.box([5, 4.8, 0], [0.16, 0.16, 1.1], PAINT.brick);
+  stage.box([5.04, 3.1, 0.8], [0.08, 1.8, 0.12], PAINT.rose);
+  stage.person([2.6, 4.1, 0], 0.9, BLUE);
+  stage.person([0.6, 4.6, 0], 0.9, RED);
+};

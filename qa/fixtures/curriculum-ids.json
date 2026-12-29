@@ -2175,6 +2175,46 @@
     "go-272": {
       "language": "go",
       "title": "La segunda oportunidad"
+    },
+    "rust-273": {
+      "language": "rust",
+      "title": "Un pedido con número"
+    },
+    "rust-274": {
+      "language": "rust",
+      "title": "No le creas la dirección"
+    },
+    "rust-275": {
+      "language": "rust",
+      "title": "El número que cambió en el medio"
+    },
+    "rust-276": {
+      "language": "rust",
+      "title": "¿Por dónde ibas?"
+    },
+    "rust-277": {
+      "language": "rust",
+      "title": "El que espera no molesta"
+    },
+    "go-273": {
+      "language": "go",
+      "title": "El menú del kernel"
+    },
+    "go-274": {
+      "language": "go",
+      "title": "Un viaje por cada letra"
+    },
+    "go-275": {
+      "language": "go",
+      "title": "El mensaje que llegó por la mitad"
+    },
+    "go-276": {
+      "language": "go",
+      "title": "¿Quién puede abrir este archivo?"
+    },
+    "go-277": {
+      "language": "go",
+      "title": "Un pedido, de punta a punta"
     }
   },
   "worlds": {

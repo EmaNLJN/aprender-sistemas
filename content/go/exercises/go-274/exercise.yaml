@@ -1,0 +1,43 @@
+title: 'Un viaje por cada letra'
+intro: 'Hacer un pedido al kernel es barato, pero no gratis: hay que tocar el timbre, guardar los registros, subir de ring, y volver. Un programa que muestra un texto pidiendo letra por letra hace mil viajes para mil letras. Es como ir al supermercado una vez por cada huevo.'
+why: 'La solución es una lista de compras. El programa va juntando las letras de su lado, sin molestar a nadie, y hace el viaje cuando vale la pena: cuando juntó ocho, o cuando termina un renglón, porque ahí alguien está esperando leerlo. El salto de renglón es la letra "\n", y también se muestra.'
+objective: 'Agregá una letra a lo que está pendiente y, si llegó el momento, mandá todo a la pantalla en un solo viaje.'
+instructions:
+  - 's.Pendiente son las letras que esperan, s.Pantalla, las que ya se mostraron, y s.Viajes, cuántos pedidos se hicieron al kernel.'
+  - 'El código inicial hace un viaje por cada letra.'
+  - 'Primero agregá la letra a s.Pendiente, que es un texto. Después, si es un salto de renglón o ya son ocho, pasá todo a la pantalla, vaciá s.Pendiente y contá un viaje.'
+tests:
+  - id: t1
+    label: 'Un renglón corto'
+    expression: 'func() bool { s := PonerTexto("hola\n"); return s.Pantalla == "hola\n" && s.Viajes == 1 && s.Pendiente == "" && PonerTexto("buenas!\n").Viajes == 1 }()'
+    why: 'Son cinco letras con el salto, y un solo viaje. En el otro, la octava letra es justo el salto, y también es uno solo.'
+    failure: '¿Contás un viaje por letra, o uno por cada vez que mandás?'
+  - id: t2
+    label: 'Uno largo, sin terminar'
+    expression: 'func() bool { s := PonerTexto("un renglon muy largo"); return s.Viajes == 2 && s.Pantalla == "un renglon muy l" && s.Pendiente == "argo" }()'
+    why: 'Son veinte letras: dos viajes de ocho, y cuatro que siguen esperando.'
+    failure: '¿Mandás cuando se juntaron ocho? ¿Y vaciás lo que ya mandaste?'
+  - id: t3
+    label: 'Sólo el salto'
+    expression: 'func() bool { s := PonerTexto("\n"); return s.Pantalla == "\n" && s.Viajes == 1 }()'
+    why: 'Un renglón vacío también se muestra. Eso ya anda.'
+    failure: 'El salto de renglón siempre hace el viaje.'
+hints:
+  - '¿Cuáles son los dos motivos para hacer el viaje?'
+  - 'if letra == "\n" || len(s.Pendiente) == 8 junta los dos.'
+  - 'Va s.Pendiente = s.Pendiente + letra y después, adentro de ese if, s.Pantalla = s.Pantalla + s.Pendiente, s.Pendiente = "" y s.Viajes = s.Viajes + 1'
+review:
+  success: 'Se llama buffer. Muchos lenguajes lo hacen solos, y en Go hay que pedirlo. Al leer pasa lo mismo: de a pedazos grandes es muchísimo más rápido que letra por letra, aunque la cantidad sea la misma.'
+  pitfall: 'Si el programa se corta con letras juntas, nunca se muestran. Por eso, a veces, lo último que escribió un programa antes de fallar no aparece en ningún lado.'
+transfer: '¿Qué convendría hacer con lo que quedó junto cuando el programa termina bien?'
+prediction:
+  question: 'Se manda de a ocho, y no hay saltos. ¿Cuántos viajes hacen falta para mostrar 24 letras?'
+  options:
+    - '3'
+    - '8'
+    - '24'
+  answer: 0
+  explanation: 'Tres grupos de ocho.'
+sources:
+  - title: 'Llamadas al sistema, en un libro abierto de sistemas'
+    url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html

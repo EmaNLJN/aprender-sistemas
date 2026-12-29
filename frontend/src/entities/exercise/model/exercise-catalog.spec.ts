@@ -82,14 +82,14 @@ describe('createExerciseCatalog', () => {
       ids = catalog.exercises.map((exercise) => exercise.id);
     });
 
-    it('has the 544 ids of the frozen fixture, without repeats', () => {
-      expect(ids).toHaveLength(544);
-      expect(new Set(ids).size).toBe(544);
+    it('has the 554 ids of the frozen fixture, without repeats', () => {
+      expect(ids).toHaveLength(554);
+      expect(new Set(ids).size).toBe(554);
       expect([...ids].sort()).toEqual(Object.keys(fixture.exercises).sort());
     });
 
     it('puts each group where it starts, in order', () => {
-      const firstOfEachGroup = [0, 135, 270, 370, 382, 482, 494, 510, 526, 542].map(
+      const firstOfEachGroup = [0, 140, 280, 380, 392, 492, 504, 520, 536, 552].map(
         (index) => ids[index],
       );
 
@@ -105,7 +105,7 @@ describe('createExerciseCatalog', () => {
         'rust-129',
         'rust-137',
       ]);
-      expect(ids[543]).toBe('go-137');
+      expect(ids[553]).toBe('go-137');
     });
 
     it('finds one exercise of each group by id', () => {
