@@ -1,0 +1,43 @@
+title: 'Más verde, por favor'
+intro: 'Un color de la pantalla son tres datos: cuánto rojo, cuánto verde y cuánto azul. Van los tres en un solo número, uno al lado del otro. En un programa de dibujo movés la barrita del verde. ¿Cómo se cambia ese dato sin tocar los otros dos?'
+why: 'Cada dato ocupa 8 cables: el azul está abajo, el verde en el medio y el rojo arriba. Para verlos sin contar cables se usa otra escritura: 0xFF8800. Cada cifra son 4 cables, así que cada par es un color: FF de rojo, 88 de verde y 00 de azul. Después del 9 vienen A, B, C, D, E y F, que valen del 10 al 15. Para cambiar uno del medio hacen falta dos pasos: hacerle lugar, y ponerlo.'
+objective: 'Entregá el color con otro verde, y el mismo rojo y el mismo azul.'
+instructions:
+  - 'color es un número como 0xFF8800, y verde va de 0 a 255, que es 0xFF.'
+  - 'Primero apagá los ocho cables del verde que había. Son los que están prendidos en 0xFF << 8.'
+  - 'Después corré el verde nuevo a su lugar, y juntá los dos.'
+tests:
+  - id: t1
+    label: 'Menos verde'
+    expression: 'con_verde(0xFF8800, 0x20) == 0xFF2000 && con_verde(0x123456, 0) == 0x120056'
+    why: 'El rojo y el azul siguen iguales.'
+    failure: '¿Apagaste el verde de antes, o los juntaste?'
+  - id: t2
+    label: 'Uno que no se parece'
+    expression: 'con_verde(0x00F000, 0x0F) == 0x000F00 && con_verde(0xFFFFFF, 0x12) == 0xFF12FF'
+    why: 'F0 y 0F no tienen ningún cable en común: si queda algo del de antes, se nota.'
+    failure: 'Antes de poner el nuevo, ¿quedaron en 0 los ocho cables?'
+  - id: t3
+    label: 'Sobre negro'
+    expression: 'con_verde(0, 255) == 0x00FF00 && con_verde(0x00FF00, 255) == 0x00FF00'
+    why: 'El negro es todo 0.'
+    failure: '¿Corriste el verde nuevo 8 lugares?'
+hints:
+  - '¿Qué número tiene apagado sólo el verde, y prendido todo lo demás?'
+  - '!(0xFF << 8) es esa plantilla. Con & apaga el verde de antes.'
+  - 'Va (color & !(0xFF << 8)) | (verde << 8)'
+review:
+  success: 'Apagar y después juntar: así se escribe cualquier dato que vive con otros en el mismo número. Es exactamente lo que hace un kernel para cambiar un permiso sin perder la dirección que está al lado. Y ahora sabés leer los colores de una página web: son estos números, con las mismas cifras.'
+  pitfall: 'Si te salteás el primer paso, a veces anda: cuando el dato nuevo tiene todos los cables que tenía el viejo. Por eso el error aparece con unos colores y con otros no.'
+transfer: '¿Qué harías si verde fuera 300? ¿A quién le cambiaría el color?'
+prediction:
+  question: '¿Qué color es 0x0000FF?'
+  options:
+    - 'Rojo'
+    - 'Verde'
+    - 'Azul'
+  answer: 2
+  explanation: 'El último par es el azul, y está al máximo.'
+sources:
+  - title: 'Wikipedia · Los colores de una pantalla'
+    url: https://en.wikipedia.org/wiki/RGB_color_model

@@ -1,0 +1,43 @@
+title: 'Una fecha en 16 cables'
+intro: 'Cuando los discos eran carísimos, alguien metió una fecha entera en 16 cables: el día, el mes y el año, uno al lado del otro. Se usa hasta hoy. Está adentro de cada archivo ZIP que bajaste alguna vez, y nunca es de antes de 1980: no hay cómo escribirla.'
+why: 'El día va en los 5 cables de abajo, el mes en los 4 que siguen, y el año en los 7 de arriba, contado desde 1980. Para sacar un dato se corre todo hasta que quede abajo, y se lo pasa por una plantilla: un número con prendidos sólo los cables que interesan. El 31 son cinco cables prendidos, así que fecha & 31 deja pasar el día, y apaga lo demás.'
+objective: 'Entregá el día, el mes y el año.'
+instructions:
+  - 'fecha es el número de 16 cables. Se entregan los tres datos, en ese orden.'
+  - 'El código inicial saca sólo el día.'
+  - 'fecha >> 5 corre los cables cinco lugares a la derecha, y los cinco últimos se caen. ¿Cuántos lugares hay que correr para que el mes quede abajo? ¿Y qué número tiene cuatro cables prendidos? Arriba del año no hay nada, así que no necesita plantilla.'
+tests:
+  - id: t1
+    label: 'Una fecha'
+    expression: 'func() bool { dia, mes, anio := LeerFecha(23965); return dia == 29 && mes == 12 && anio == 2026 }()'
+    why: 'Es el 29 de diciembre de 2026.'
+    failure: '¿Corriste antes de usar la plantilla? ¿Y sumaste 1980?'
+  - id: t2
+    label: 'Un 9 de julio, y el último día posible'
+    expression: 'func() bool { dia, mes, anio := LeerFecha(23785); ultimo, final, tope := LeerFecha(65439); return dia == 9 && mes == 7 && anio == 2026 && ultimo == 31 && final == 12 && tope == 2107 }()'
+    why: 'Con 7 cables se cuenta hasta 127, y 1980 más 127 es 2107.'
+    failure: 'La plantilla del mes, ¿tiene prendidos los cuatro cables, y ninguno del año?'
+  - id: t3
+    label: 'El primero'
+    expression: 'func() bool { dia, mes, anio := LeerFecha(33); return dia == 1 && mes == 1 && anio == 1980 }()'
+    why: 'El primero de enero de 1980. Eso ya anda.'
+    failure: 'El día son los 5 cables de abajo.'
+hints:
+  - '¿Qué queda abajo si a la fecha le corrés 5 lugares? ¿Y 9?'
+  - 'El mes es fecha >> 5 & 15. En Go, eso se hace de izquierda a derecha.'
+  - 'Va return fecha & 31, fecha >> 5 & 15, fecha>>9 + 1980'
+review:
+  success: 'A esas plantillas se les dice máscaras, y las vas a ver en todos lados: en una orden del procesador, en los permisos de un archivo, en una dirección de internet. En lugar de guardar varios números, se guardan varios datos apretados en uno.'
+  pitfall: 'El año 2108 no entra. Cada vez que alguien elige cuántos cables le da a un dato, está eligiendo también cuándo se va a romper.'
+transfer: 'Con los mismos 16 cables, ¿cómo guardarías una hora, con minutos y segundos? Son 24, 60 y 60: ¿alcanzan?'
+prediction:
+  question: '¿Qué plantilla deja pasar los últimos 3 cables?'
+  options:
+    - '3'
+    - '7'
+    - '8'
+  answer: 1
+  explanation: '4 más 2 más 1: tres cables prendidos.'
+sources:
+  - title: 'Wikipedia · Cómo guarda las fechas un disco viejo'
+    url: https://en.wikipedia.org/wiki/Design_of_the_FAT_file_system

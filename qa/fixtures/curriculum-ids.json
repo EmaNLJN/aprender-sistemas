@@ -2255,6 +2255,46 @@
     "go-282": {
       "language": "go",
       "title": "Todos a la vez, con un solo procesador"
+    },
+    "rust-283": {
+      "language": "rust",
+      "title": "Tachar tres cifras"
+    },
+    "rust-284": {
+      "language": "rust",
+      "title": "El tablero de luces"
+    },
+    "rust-285": {
+      "language": "rust",
+      "title": "Le dije que se apagara"
+    },
+    "rust-286": {
+      "language": "rust",
+      "title": "La plantilla"
+    },
+    "rust-287": {
+      "language": "rust",
+      "title": "Más verde, por favor"
+    },
+    "go-283": {
+      "language": "go",
+      "title": "Contar hasta 31 con una mano"
+    },
+    "go-284": {
+      "language": "go",
+      "title": "Treinta en un solo número"
+    },
+    "go-285": {
+      "language": "go",
+      "title": "Regalé una, y aparecieron tres"
+    },
+    "go-286": {
+      "language": "go",
+      "title": "Una fecha en 16 cables"
+    },
+    "go-287": {
+      "language": "go",
+      "title": "Me equivoqué de mes"
     }
   },
   "worlds": {

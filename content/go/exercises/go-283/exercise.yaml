@@ -1,0 +1,43 @@
+title: 'Contar hasta 31 con una mano'
+intro: '¿Hasta cuánto se puede contar con una mano? Hasta cinco, si todos los dedos valen lo mismo. Pero si el primero vale 1, el segundo 2, el tercero 4, el cuarto 8 y el quinto 16, se llega a 31. Las computadoras cuentan así, con cables en lugar de dedos.'
+why: 'En nuestros números, agregar una cifra a la derecha corre las demás un lugar, y cada una pasa a valer diez veces más. Con los cables es igual, y pasan a valer el doble. numero << 1 los corre un lugar a la izquierda y deja el último apagado. Y numero | 1 prende ese último, sin tocar los otros. Con esas dos se lee cualquier número, de izquierda a derecha.'
+objective: 'Entregá cuánto vale un número escrito con sus cables: "1" es prendido, y "0", apagado.'
+instructions:
+  - 'cables es un texto como "1011". cables[i:i+1] es la letra de cada lugar, y la primera es la que más vale.'
+  - 'El código inicial le da a todos el mismo valor.'
+  - 'Por cada letra: corré un lugar lo que llevás, y si es un "1", prendé el último.'
+tests:
+  - id: t1
+    label: 'Pocos cables'
+    expression: 'Valor("101") == 5 && Valor("1011") == 11 && Valor("11111") == 31'
+    why: 'El primero es 4 más 1. El segundo, 8 más 2 más 1.'
+    failure: '¿Corrés lo que llevás antes de agregar cada letra?'
+  - id: t2
+    label: 'Ocho cables'
+    expression: 'Valor("10000000") == 128 && Valor("00010110") == 22 && Valor("11111111") == 255'
+    why: 'Los apagados de adelante no cambian el valor.'
+    failure: '¿Corrés también cuando la letra es un "0"?'
+  - id: t3
+    label: 'Uno, o ninguno'
+    expression: 'Valor("1") == 1 && Valor("000") == 0 && Valor("") == 0'
+    why: 'Con un solo cable no hay nada que correr. Eso ya anda.'
+    failure: 'Empezá con 0, y agregá de a una letra.'
+hints:
+  - 'Llevás 5, que es 101, y llega un 1. ¿Qué número queda?'
+  - 'valor = valor << 1 va siempre. valor = valor | 1, sólo si la letra es "1".'
+  - 'Adentro del for van valor = valor << 1 y después if cables[i:i+1] == "1" { valor = valor | 1 }'
+review:
+  success: 'Go también deja escribirlos así: 0b1011 es 11. Correr los cables un lugar es multiplicar por 2, y para el procesador es de lo más barato que hay. Todo lo que viene en este camino está hecho con cuentas como éstas.'
+  pitfall: 'Leer al revés es fácil de no notar: "101" da 5 para los dos lados. Con "1011" se ve la diferencia.'
+transfer: '¿Hasta cuánto se puede contar con las dos manos?'
+prediction:
+  question: '¿Cuánto vale "110"?'
+  options:
+    - '3'
+    - '6'
+    - '110'
+  answer: 1
+  explanation: '4 más 2.'
+sources:
+  - title: 'Wikipedia · Los números binarios'
+    url: https://en.wikipedia.org/wiki/Binary_number

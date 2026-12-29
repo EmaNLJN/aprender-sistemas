@@ -1,0 +1,43 @@
+title: 'Tachar tres cifras'
+intro: '¿Cuántos kilómetros son 42195 metros? Nadie hace la división: se tachan las tres últimas cifras, y quedan 42. Un procesador divide igual cuando puede. Tacha los últimos cables de un número, y listo. Tarda muchísimo menos que dividir de verdad.'
+why: 'En nuestros números, tachar una cifra es dividir por 10. En los cables, cada uno vale el doble que el de su derecha, así que tachar uno es dividir por 2. Tachar tres es dividir tres veces por 2: por 8. Y al revés, agregar un cable apagado a la derecha es multiplicar por 2, como cuando agregás un cero y el número queda diez veces más grande.'
+objective: 'Escribí las dos funciones, sin / ni *. achicar divide por 2 tantas veces como le digan, y agrandar multiplica por 2 tantas veces.'
+instructions:
+  - 'numero >> 3 corre los cables tres lugares a la derecha: los tres últimos se caen. numero << 3 los corre tres a la izquierda, y rellena con apagados.'
+  - 'La flecha dice para qué lado se corren. corrimiento es cuántos lugares.'
+  - 'Reemplazá las dos líneas de todo!(…). Es una cuenta corta en cada una.'
+tests:
+  - id: t1
+    label: 'Achicar'
+    expression: 'achicar(40, 3) == 5 && achicar(1024, 10) == 1 && achicar(5, 1) == 2'
+    why: '40 dividido 8 es 5. Y 5 dividido 2 es 2: lo que sobra se cae.'
+    failure: '¿Corrés para el lado que achica? ¿Y tantos lugares como dice corrimiento?'
+  - id: t2
+    label: 'Agrandar'
+    expression: 'agrandar(5, 3) == 40 && agrandar(1, 10) == 1024 && agrandar(0, 7) == 0'
+    why: 'Un solo cable prendido, corrido diez lugares, vale 1024.'
+    failure: 'Es el camino contrario: ¿para qué lado se agranda?'
+  - id: t3
+    label: 'Ida y vuelta'
+    expression: 'agrandar(achicar(40, 3), 3) == 40 && agrandar(achicar(43, 3), 3) == 40 && achicar(9, 0) == 9'
+    why: '43 son 40 y 3 más. Ese 3 estaba en los cables que se cayeron, y no vuelve.'
+    failure: 'Los cables que se caen no vuelven solos: es lo que tiene que pasar.'
+hints:
+  - '¿Cuánto es 40 dividido 2, tres veces seguidas?'
+  - 'Una usa >> y la otra <<, las dos con corrimiento.'
+  - 'Van numero >> corrimiento y numero << corrimiento'
+review:
+  success: 'Todo lo que viene en este camino está hecho con esto. Cada vez que un programa toca la memoria, el procesador corta la dirección en pedazos, y no hace ninguna división: elige qué cables van para cada lado.'
+  pitfall: 'Correr cables divide sólo por 2, 4, 8, 16 y así. Para dividir por 10, no hay forma de tacharlos. Por eso en las computadoras todo mide 1024, 4096 o 65536, y nunca mil redondo.'
+transfer: '¿Cómo harías para averiguar cuánto valían los cables que se cayeron?'
+prediction:
+  question: 'Un número se corre dos lugares a la derecha. ¿Por cuánto queda dividido?'
+  options:
+    - 'Por 2'
+    - 'Por 4'
+    - 'Por 100'
+  answer: 1
+  explanation: 'Cada lugar divide por 2, y son dos.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation

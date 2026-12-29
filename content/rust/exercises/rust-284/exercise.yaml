@@ -1,0 +1,43 @@
+title: 'El tablero de luces'
+intro: 'Una casa tiene 32 luces, y alguien quiere anotar cuáles están prendidas. ¿Una lista de 32 lugares? Alcanza con un solo número: cada luz es uno de sus cables. Prender una y preguntar por una son las dos cuentas más usadas de todo el código que maneja aparatos.'
+why: 'Primero hace falta un número con un solo cable prendido, el de esa luz: 1 << 5 es el de la luz 5. Después hay dos maneras de juntarlo con el tablero, cable por cable. a | b prende los que están prendidos en cualquiera de los dos. a & b, sólo los que están prendidos en los dos. Con la primera se agrega una luz. Con la segunda se mira una, y las demás se apagan.'
+objective: 'Escribí las dos funciones. prender entrega el tablero con esa luz prendida, sin tocar las otras. esta_prendida entrega true si esa luz ya lo estaba.'
+instructions:
+  - 'luz va de 0 a 31, y 1 << luz es un número con ese único cable prendido.'
+  - 'Prender una luz que ya estaba prendida no tiene que cambiar nada. ¿Sirve sumar?'
+  - 'Para preguntar: si después de & no quedó ningún cable, el resultado es 0.'
+tests:
+  - id: t1
+    label: 'Prender'
+    expression: 'prender(0, 3) == 8 && prender(8, 0) == 9 && prender(5, 1) == 7'
+    why: 'El 5 son las luces 0 y 2. Con la 1, son las tres primeras: 7.'
+    failure: '¿Armaste un número con un solo cable, y lo juntaste con el tablero?'
+  - id: t2
+    label: 'Prender dos veces'
+    expression: 'prender(prender(0, 3), 3) == 8 && prender(255, 7) == 255'
+    why: 'Ya estaba prendida. El tablero no cambia.'
+    failure: 'Sumar cuenta la luz dos veces, y prende otra. ¿Cuál de las dos maneras de juntar no hace eso?'
+  - id: t3
+    label: 'Preguntar'
+    expression: 'esta_prendida(9, 3) == true && esta_prendida(9, 1) == false && esta_prendida(9, 0) == true && esta_prendida(2147483648, 31) == true'
+    why: 'El 9 son las luces 0 y 3. El otro es la última, la 31.'
+    failure: '¿Mirás una sola luz, y te fijás si quedó algo distinto de 0?'
+hints:
+  - '¿Qué número tiene prendido sólo el cable de la luz 3?'
+  - 'tablero | (1 << luz) agrega esa luz.'
+  - 'Van tablero | (1 << luz) y tablero & (1 << luz) != 0'
+review:
+  success: 'Así se manejan los aparatos de verdad. Para prender una luz, un motor o una placa, el programa lee un número, le prende un cable y lo vuelve a escribir. Y un número alcanza para 32 preguntas de sí o no.'
+  pitfall: 'En Rust, & tiene dos trabajos. Adelante de una variable, la presta. Entre dos números, los compara cable por cable. Se escriben igual, y no tienen nada que ver.'
+transfer: '¿Cómo prenderías tres luces de una sola vez?'
+prediction:
+  question: '¿Cuánto da 12 & 10? El 12 es 8 más 4, y el 10, 8 más 2.'
+  options:
+    - '8'
+    - '14'
+    - '22'
+  answer: 0
+  explanation: 'Prendido en los dos está sólo el de 8.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation

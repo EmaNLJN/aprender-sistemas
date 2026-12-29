@@ -738,3 +738,15 @@ essentials:
       - rust-280
       - rust-281
       - rust-282
+  - topicId: rust-essentials-diy-bits
+    topic: DIY · Bits
+    minutes: 8
+    sources:
+      - title: Wikipedia · Operaciones con los cables de un número
+        url: https://en.wikipedia.org/wiki/Bitwise_operation
+    exercises:
+      - rust-283
+      - rust-284
+      - rust-285
+      - rust-286
+      - rust-287

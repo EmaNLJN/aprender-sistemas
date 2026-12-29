@@ -562,3 +562,17 @@ export const roundOfTurns: Scene = (stage) => {
   stage.box([3.45, 3, 0.16], [0.7, 0.7, 0.5], PAINT.brick);
   stage.person([4.75, 4.45, 0.28], 0.95, BLUE);
 };
+
+// A row of switches as tall as what they are worth: some are lit, and together they are a number.
+export const switchboard: Scene = (stage) => {
+  const lit = [true, false, true, true, false, true];
+  stage.island([-1, -0.8], [8.8, 5.6], PAINT.sky, 2.4);
+  lit.forEach((on, index) => {
+    const height = 3.4 - index * 0.5;
+    const x = index * 1.12;
+    stage.box([x, 0.4, 0], [0.92, 1.4, height], on ? PAINT.sun : PAINT.paper);
+    stage.box([x - 0.05, 0.35, height], [1.02, 1.5, 0.14], on ? PAINT.brick : PAINT.mist);
+    stage.sign('left', [x + 0.46, 1.8, height - 0.55], on ? '1' : '0', 0.5);
+  });
+  stage.person([2.6, 3.3, 0], 0.95, BLUE);
+};

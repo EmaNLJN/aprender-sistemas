@@ -1,0 +1,43 @@
+title: 'La plantilla'
+intro: 'Para pintar una letra en una pared se usa una plantilla: un cartón con agujeros. Donde hay agujero, pasa la pintura. Donde hay cartón, no pasa nada. Con los cables se hace lo mismo, para sacar un solo dato de un número que lleva varios adentro.'
+why: 'Rust deja escribir un número con sus cables a la vista: 0b1011 es 8 más 2 más 1, o sea 11. Con &, uno de los dos números puede hacer de plantilla: sus cables prendidos son los agujeros. 0b111 deja pasar los últimos tres. Si el dato está más a la izquierda, primero se corre todo hasta que quede abajo, y después se pasa por la plantilla.'
+objective: 'Entregá el dato que empieza en el cable que dice desde, y ocupa tantos cables como dice cuantos.'
+instructions:
+  - 'Los cables se cuentan desde la derecha, y el primero es el 0. En 0b11010110, el dato de 4 cables que empieza en el 4 es 0b1101.'
+  - 'Reemplazá la línea de todo!(…). Son dos pasos: correr, y pasar por la plantilla.'
+  - '¿Cómo se arma una plantilla con 3 agujeros? 1 << 3 es 0b1000. Uno menos es 0b111.'
+tests:
+  - id: t1
+    label: 'Mitad y mitad'
+    expression: 'campo(0b11010110, 4, 4) == 0b1101 && campo(0b11010110, 0, 4) == 0b0110'
+    why: 'Son los cuatro cables de la izquierda, y los cuatro de la derecha.'
+    failure: '¿Corrés antes de pasar por la plantilla?'
+  - id: t2
+    label: 'En el medio'
+    expression: 'campo(0b11010110, 2, 3) == 0b101 && campo(1000, 3, 5) == 29'
+    why: 'A los costados hay cables prendidos que no son del dato.'
+    failure: '¿La plantilla tiene tantos agujeros como dice cuantos, y ninguno más?'
+  - id: t3
+    label: 'Uno solo'
+    expression: 'campo(4294967295, 31, 1) == 1 && campo(0b1000, 2, 1) == 0 && campo(0b1000, 3, 1) == 1'
+    why: 'Con un agujero se mira un solo cable.'
+    failure: 'Con cuantos en 1, la plantilla tiene que ser 1.'
+hints:
+  - 'Con 0b11010110, ¿qué queda después de correrlo dos lugares a la derecha?'
+  - 'La plantilla es (1 << cuantos) - 1. Los paréntesis hacen falta: primero se corre, y después se resta.'
+  - 'Va (numero >> desde) & ((1 << cuantos) - 1)'
+review:
+  success: 'A esa plantilla se le dice máscara, y la vas a ver en todos lados: en una orden del procesador, en los permisos de un archivo, en una dirección de internet. En lugar de mandar cinco números, se mandan cinco datos apretados en uno, y quien lo recibe usa máscaras para separarlos.'
+  pitfall: 'Si el dato ocupa los 32 cables, la plantilla no se puede armar así: 1 << 32 se sale del número, y el programa se corta. Es un caso raro, y todos lo descubren tarde.'
+transfer: '¿Qué plantilla usarías para saber si un número es par?'
+prediction:
+  question: '¿Qué número es 0b1010?'
+  options:
+    - '1010'
+    - '10'
+    - '20'
+  answer: 1
+  explanation: '8 más 2.'
+sources:
+  - title: 'Wikipedia · Plantillas para elegir cables'
+    url: https://en.wikipedia.org/wiki/Mask_(computing)
