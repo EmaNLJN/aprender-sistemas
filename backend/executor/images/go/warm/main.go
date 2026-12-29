@@ -3,6 +3,7 @@ package main
 import (
 	_ "bufio"
 	_ "bytes"
+	_ "cmp"
 	_ "container/heap"
 	_ "container/list"
 	_ "context"

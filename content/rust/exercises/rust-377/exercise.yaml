@@ -1,0 +1,43 @@
+title: 'Si da ocupado, insistí'
+intro: 'Llamás por teléfono, y da ocupado. Esperás un poco, y volvés a llamar. Al tercer intento, te atienden. ¿Y si no atienden nunca? En algún momento hay que cortar, y decir qué pasó. Los programas llaman a otros programas todo el tiempo, y hacen exactamente esto.'
+why: 'Una función sin nombre puede también cambiar lo que recuerda: contar cuántas veces la llamaron, por ejemplo. Ésas son FnMut, y para usarlas hay que recibirlas con mut adelante: mut intento: impl FnMut() -> …. No recibe nada, y entrega un Result: salió, o el motivo por el que no. En las pruebas, || { … } es una función sin datos: ahí las dos barras no quieren decir «o».'
+objective: 'Intentá hasta que salga bien, con un máximo de veces. Entregá el primer Ok. Si no sale nunca, entregá el error del último intento.'
+instructions:
+  - 'El dato veces es siempre 1 o más.'
+  - 'Reemplazá la línea de todo!(…). Guardá el resultado del primer intento en una variable con mut. Después, un for por los intentos que quedan: for _ in 1..veces. Empieza en 1, porque uno ya se hizo.'
+  - 'Adentro del for, un if: si el resultado que tenés es un error, volvé a intentar, y guardá el nuevo. resultado.is_err() lo pregunta. Si ya salió bien, no hay que llamar de nuevo.'
+tests:
+  - id: t1
+    label: 'Al tercero'
+    expression: '{ let mut llamadas = 0; let r = insistir(5, || { llamadas = llamadas + 1; if llamadas < 3 { Err(format!("ocupado {llamadas}")) } else { Ok(llamadas * 100) } }); r == Ok(300) && llamadas == 3 }'
+    why: 'Atienden al tercero, y no se llama más.'
+    failure: '¿Dejás de llamar cuando sale bien?'
+  - id: t2
+    label: 'Nunca'
+    expression: '{ let mut llamadas = 0; let r: Result<i32, String> = insistir(4, || { llamadas = llamadas + 1; Err(format!("ocupado {llamadas}")) }); r == Err("ocupado 4".to_string()) && llamadas == 4 }'
+    why: 'Se entrega el último motivo, y no el primero.'
+    failure: '¿Cuántas veces se llama en total, contando la primera?'
+  - id: t3
+    label: 'A la primera'
+    expression: '{ let mut llamadas = 0; let r = insistir(3, || { llamadas = llamadas + 1; Ok(7) }); let uno = insistir(1, || Err("no".to_string())); r == Ok(7) && llamadas == 1 && uno == Err("no".to_string()) }'
+    why: 'Con un solo intento no se insiste nada.'
+    failure: '¿Con veces en 1 se llama una sola vez?'
+hints:
+  - '¿Qué tenés que recordar entre un intento y el siguiente?'
+  - 'let mut resultado = intento(); es el primero.'
+  - 'Va for _ in 1..veces { if resultado.is_err() { resultado = intento(); } } y al final, resultado'
+review:
+  success: 'Escribiste el reintento, que está en todos los programas que hablan con otros. Y sirve para cualquier cosa, porque no sabe qué está intentando.'
+  pitfall: 'Insistir sin esperar nada puede empeorar las cosas: si el otro está desbordado, mil programas insistiendo lo terminan de hundir. Los de verdad esperan un poco más cada vez.'
+transfer: '¿Qué errores no tiene sentido reintentar? Pensá en «número equivocado».'
+prediction:
+  question: 'Se insiste hasta 5 veces, y sale bien a la segunda. ¿Cuántas veces se llamó?'
+  options:
+    - 'Una'
+    - 'Dos'
+    - 'Cinco'
+  answer: 1
+  explanation: 'Cuando sale, no hace falta seguir.'
+sources:
+  - title: 'Rust · FnMut'
+    url: https://doc.rust-lang.org/std/ops/trait.FnMut.html

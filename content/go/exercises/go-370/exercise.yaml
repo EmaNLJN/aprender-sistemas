@@ -1,0 +1,45 @@
+title: '«Algo falló»'
+kind: reparar
+imports:
+  - errors
+intro: 'Un negocio por internet tenía un mensaje amable para los productos agotados: «te avisamos cuando vuelva». Alguien mejoró los errores, para que digan qué producto era. Desde ese día, todos los que buscan algo agotado leen «algo falló», y se van.'
+why: 'var ErrAgotado = … le pone nombre a un error, para poder reconocerlo. Comprar lo envuelve con %w: el error que entrega dice «mate: agotado», y lleva a ErrAgotado adentro. Mensaje mira el error que le llega, y elige la frase.'
+objective: 'Repará Mensaje, para que vuelva a reconocer los productos agotados.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Comprar está bien: que el error diga qué producto era es una mejora.'
+  - '¿Qué dos cosas está comparando el segundo if? ¿Son la misma?'
+tests:
+  - id: t1
+    label: 'Un mate agotado'
+    expression: 'Mensaje(Comprar("mate", 0)) == "te avisamos cuando vuelva"'
+    why: 'El error dice «mate: agotado».'
+    failure: '¿Se está mirando el envoltorio, o lo que trae adentro?'
+  - id: t2
+    label: 'Envuelto dos veces'
+    expression: 'Mensaje(fmt.Errorf("pedido 7: %w", Comprar("yerba", 0))) == "te avisamos cuando vuelva"'
+    why: 'Otra función puede haberle agregado su contexto.'
+    failure: '¿Y si hay más de un envoltorio?'
+  - id: t3
+    label: 'Lo demás'
+    expression: 'Mensaje(nil) == "¡listo!" && Mensaje(ErrAgotado) == "te avisamos cuando vuelva" && Mensaje(errors.New("el servidor está agotado")) == "algo falló"'
+    why: 'Sin error, con ErrAgotado sin envolver, y con otro que se le parece sólo en el texto. Eso ya anda.'
+    failure: 'Los errores que no son por falta de stock siguen siendo «algo falló».'
+hints:
+  - '== pregunta si son el mismo error. ¿Qué habría que preguntar?'
+  - 'El paquete errors tiene una función, errors.Is, que abre los envoltorios, uno por uno, y mira si adentro está el que buscás.'
+  - 'La condición queda errors.Is(err, ErrAgotado)'
+review:
+  success: 'errors.Is(err, objetivo) pregunta «¿es éste, o lo lleva adentro?». Así, cualquiera puede agregar contexto sin romper a quien mira el error.'
+  pitfall: 'El cambio que rompió todo era una mejora, y estaba en otra función. Por eso no apareció al revisarlo: el renglón equivocado no lo tocó nadie.'
+transfer: '¿Qué pasaría si Comprar usara %v en lugar de %w? ¿Se podría arreglar desde Mensaje?'
+prediction:
+  question: '¿Qué lleva adentro un error armado con %w?'
+  options:
+    - 'Sólo un texto'
+    - 'El error original'
+  answer: 1
+  explanation: 'Por eso se dice que lo envuelve.'
+sources:
+  - title: 'Go · Errores que envuelven a otros'
+    url: https://go.dev/blog/go1.13-errors

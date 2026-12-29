@@ -953,3 +953,27 @@ essentials:
       - go-365
       - go-366
       - go-367
+  - topicId: go-essentials-errors
+    topic: Cuando algo sale mal
+    minutes: 8
+    sources:
+      - title: Go · El paquete errors
+        url: https://pkg.go.dev/errors
+    exercises:
+      - go-368
+      - go-369
+      - go-370
+      - go-371
+      - go-372
+  - topicId: go-essentials-functions
+    topic: Funciones que se pasan
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Funciones como valores
+        url: https://go.dev/tour/moretypes/24
+    exercises:
+      - go-373
+      - go-374
+      - go-375
+      - go-376
+      - go-377

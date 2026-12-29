@@ -1,0 +1,43 @@
+title: 'La regla de la puerta'
+intro: 'En la puerta de un salón hay alguien que cuenta gente. Hoy le dicen «contá los mayores». Mañana, «contá los que tienen entre 13 y 17». La persona es la misma, y contar es lo mismo. Lo único que cambia es la regla, y se la dicen al oído.'
+why: 'Una función puede recibir otra función, y usarla. Para no andar inventándoles nombre a reglas de un renglón, se las escribe ahí mismo: |edad| edad >= 18. Entre las barras va lo que recibe, y después, lo que entrega. En inglés se llaman closures. contar_si ya está hecha. Pide las edades, y una regla: impl Fn(i32) -> bool quiere decir «una función que recibe un entero, y contesta sí o no».'
+objective: 'Escribí las dos funciones, usando contar_si. mayores cuenta a los de 18 o más. adolescentes, a los que tienen entre 13 y 17.'
+instructions:
+  - 'No hace falta ningún for: contar_si ya lo tiene.'
+  - 'Reemplazá las dos líneas de todo!(…) por una llamada: contar_si(edades, …), con la regla escrita en el lugar de los puntos.'
+  - 'La segunda regla son dos preguntas unidas con &&, como en «El kiosco de la esquina».'
+tests:
+  - id: t1
+    label: 'Los mayores'
+    expression: 'mayores(&[15, 18, 40, 9, 17]) == 2'
+    why: 'El de 18 justos también cuenta.'
+    failure: '¿La regla incluye al que tiene 18?'
+  - id: t2
+    label: 'Los del medio'
+    expression: 'adolescentes(&[15, 18, 40, 9, 17, 13, 12]) == 3'
+    why: '15, 17 y 13.'
+    failure: '¿La regla mira los dos lados?'
+  - id: t3
+    label: 'Nadie'
+    expression: 'mayores(&[]) == 0 && adolescentes(&[12, 18]) == 0 && mayores(&[17]) == 0'
+    why: 'Con la lista vacía, la regla no se usa nunca.'
+    failure: '¿Los bordes están del lado correcto?'
+hints:
+  - 'Decí la primera regla en voz alta, empezando con «dada una edad…».'
+  - 'La primera es |edad| edad >= 18.'
+  - 'Van contar_si(edades, |edad| edad >= 18) y contar_si(edades, |edad| edad >= 13 && edad <= 17)'
+review:
+  success: 'Separaste lo que siempre es igual, contar, de lo que cambia, la regla. Con esa idea se arma casi toda la biblioteca de Rust.'
+  pitfall: 'La regla no se ejecuta cuando la escribís, sino cada vez que contar_si la usa: una por edad. Escribirla es dar una instrucción, y no hacer la cuenta.'
+transfer: '¿Qué otras reglas le podrías dar a contar_si, sin cambiarle ni una letra?'
+prediction:
+  question: '¿Qué es |x| x * 2?'
+  options:
+    - 'Un número'
+    - 'Una función que duplica'
+    - 'Una comparación'
+  answer: 1
+  explanation: 'Recibe x, y entrega el doble.'
+sources:
+  - title: 'The Rust Book · Funciones sin nombre'
+    url: https://doc.rust-lang.org/book/ch13-01-closures.html

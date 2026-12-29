@@ -1,0 +1,43 @@
+title: 'Dos cajas, un solo talonario'
+kind: reparar
+intro: 'En un almacén hay dos cajas, y cada una entrega números: 1, 2, 3… En la caja de la derecha llaman al 1, y después al 3. ¿Y el 2? Lo tiene alguien de la otra fila. Cada caja tendría que tener su propio talonario.'
+why: 'Una función puede entregar otra función, y la que entrega puede recordar variables de afuera, y cambiarlas. NuevaCaja entrega una función: cada vez que se la llama, da el número que sigue.'
+objective: 'Repará NuevaCaja, para que cada caja tenga su propia numeración, desde 1.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La función de adentro está bien: suma uno, y entrega. ¿Cuántas cuentas hay en todo el programa? ¿Y cuántas cajas?'
+  - 'No hace falta escribir ninguna línea nueva.'
+tests:
+  - id: t1
+    label: 'Dos cajas'
+    expression: 'func() bool { a := NuevaCaja(); b := NuevaCaja(); return a() == 1 && a() == 2 && b() == 1 && a() == 3 && b() == 2 }()'
+    why: 'Lo que pasa en una no se nota en la otra.'
+    failure: '¿De quién es la cuenta?'
+  - id: t2
+    label: 'Una nueva empieza de cero'
+    expression: 'NuevaCaja()() == 1 && NuevaCaja()() == 1'
+    why: 'Se crea y se usa en la misma línea: dos pares de paréntesis.'
+    failure: '¿Qué recuerda una caja recién creada?'
+  - id: t3
+    label: 'Una sola'
+    expression: 'func() bool { caja := NuevaCaja(); primero := caja(); return caja() == primero+1 && caja() == primero+2 }()'
+    why: 'Los números van de a uno. Eso ya anda.'
+    failure: 'Cada llamada entrega el que sigue.'
+hints:
+  - '¿Cuándo se crea una variable que está afuera de todas las funciones? ¿Y una que está adentro?'
+  - 'Si la cuenta se crea adentro de NuevaCaja, hay una nueva por cada llamada.'
+  - 'Adentro de NuevaCaja, antes del return, va numero := 0. La de arriba se borra'
+review:
+  success: 'La función se llevó su variable, y nadie más la puede tocar. Es una manera de guardar algo sin necesidad de un tipo nuevo.'
+  pitfall: 'Con una sola caja, el programa andaba perfecto. Lo que se comparte sin querer no molesta hasta que aparece el segundo.'
+transfer: '¿Qué ventaja tendría un struct con un método, en lugar de una función que recuerda?'
+prediction:
+  question: 'Hay una variable afuera de todas las funciones, y tres funciones la usan. ¿Cuántas copias hay?'
+  options:
+    - 'Una'
+    - 'Tres'
+  answer: 0
+  explanation: 'Es la misma para todas.'
+sources:
+  - title: 'A Tour of Go · Funciones que recuerdan'
+    url: https://go.dev/tour/moretypes/25

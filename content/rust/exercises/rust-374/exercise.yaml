@@ -1,0 +1,43 @@
+title: 'El mismo cambio para todos los precios'
+intro: 'Un negocio cambia todos los precios a cada rato: un aumento del 15 %, un redondeo, un descuento por fin de mes. Siempre es pasar por la lista, y hacerle algo a cada precio. Ese «algo» cambia siempre. El resto, nunca.'
+why: 'Ahora te toca del otro lado: recibir la función, y usarla. impl Fn(i32) -> i32 es «cualquier función que reciba un entero, y entregue otro». Adentro se la llama por el nombre que le pusiste, como a cualquiera: cambio(100). Y una función sin nombre puede usar variables de afuera, sin que te enteres.'
+objective: 'Entregá una lista nueva con cada precio después del cambio, en el mismo orden.'
+instructions:
+  - 'precios es la lista, y cambio, la función.'
+  - 'Reemplazá la línea de todo!(…): una lista vacía, un for que pase por los precios, y al final, la lista.'
+  - 'Cada precio llega prestado: la función necesita el número, así que va *precio.'
+tests:
+  - id: t1
+    label: 'Diez más'
+    expression: 'con_cambio(&[100, 250], |precio| precio + 10) == [110, 260]'
+    why: 'El cambio llega escrito en la prueba.'
+    failure: '¿Llamás a cambio con cada precio?'
+  - id: t2
+    label: 'El que recuerda'
+    expression: '{ let aumento = 15; con_cambio(&[100, 200, 0], |precio| precio + precio * aumento / 100) == [115, 230, 0] }'
+    why: 'El cambio usa una variable de afuera, y tu función no tiene por qué saberlo.'
+    failure: '¿Guardás lo que entrega cambio, y no el precio original?'
+  - id: t3
+    label: 'Otro cambio'
+    expression: 'con_cambio(&[1234, 99], |precio| precio / 100 * 100) == [1200, 0] && con_cambio(&[], |precio| precio) == []'
+    why: 'Redondear para abajo, de a cien. Y una lista vacía.'
+    failure: 'La función no puede suponer qué cambio le van a dar.'
+hints:
+  - '¿Qué partes de este programa no dependen del cambio?'
+  - 'Adentro del for va una sola cosa: agregar a la lista lo que entrega cambio(*precio).'
+  - 'Va let mut nuevos = vec![]; for precio in precios { nuevos.push(cambio(*precio)); } nuevos'
+review:
+  success: 'Escribiste una herramienta que sirve para cambios que todavía no se le ocurrieron a nadie. Rust trae una igual, que se llama map: la vas a usar en el tema que sigue.'
+  pitfall: 'Si adentro escribieras precio + 10, la primera prueba pasaría. La gracia es no saber nada del cambio, y dejar que decida el que llama.'
+transfer: '¿Cómo harías una función que reciba dos cambios, y los aplique uno después del otro?'
+prediction:
+  question: 'Una función recibe cambio: impl Fn(i32) -> i32. ¿Cómo se usa adentro?'
+  options:
+    - 'cambio.100'
+    - 'cambio(100)'
+    - '|cambio| 100'
+  answer: 1
+  explanation: 'Como a cualquier función.'
+sources:
+  - title: 'The Rust Book · Funciones sin nombre'
+    url: https://doc.rust-lang.org/book/ch13-01-closures.html

@@ -30,6 +30,10 @@ const TYPEWRITER = picture(language.typewriter, 'rose', [250, 220], 37);
 const CASH_REGISTER = picture(language.cashRegister, 'mint', [255, 225], 36);
 const PODIUM = picture(language.podium, 'sun', [255, 225], 36);
 const CARD_CABINET = picture(language.cardCabinet, 'lilac', [265, 240], 37);
+const ELEVATOR = picture(language.elevator, 'lilac', [260, 285], 34);
+const CROSSROADS = picture(language.crossroads, 'mint', [265, 235], 36);
+const HEIGHT_GATE = picture(language.heightGate, 'rose', [265, 250], 36);
+const RULE_MACHINE = picture(language.ruleMachine, 'sun', [260, 225], 37);
 const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
 const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
@@ -129,6 +133,10 @@ const SHARED = {
   'essentials-numbers': CASH_REGISTER,
   'essentials-list-tools': PODIUM,
   'essentials-maps': CARD_CABINET,
+  'essentials-own-types': ELEVATOR,
+  'essentials-choices': CROSSROADS,
+  'essentials-errors': HEIGHT_GATE,
+  'essentials-functions': RULE_MACHINE,
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

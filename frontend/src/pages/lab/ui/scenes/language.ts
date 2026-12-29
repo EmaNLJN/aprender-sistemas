@@ -89,3 +89,79 @@ export const cardCabinet: Scene = (stage) => {
   });
   stage.person([4.9, 3.9, 0], 1, YELLOW);
 };
+
+// A building with a lift: the lift knows its own floor, and nobody can take it through the roof.
+export const elevator: Scene = (stage) => {
+  stage.island([-1, -0.8], [7.4, 6], PAINT.cream, 2.4);
+  stage.box([0, 0.2, 0], [4.4, 2, 5.6], PAINT.lilac);
+  stage.box([-0.2, 0, 5.6], [4.8, 2.4, 0.26], PAINT.brick);
+  stage.box([2.75, 2.2, 0.1], [1.25, 0.08, 5.3], PAINT.night);
+  stage.box([2.85, 2.28, 2.15], [1.05, 0.5, 1.45], PAINT.sun);
+  stage.box([3, 2.78, 2.3], [0.75, 0.04, 1.1], PAINT.paper);
+  [0, 1, 2, 3].forEach((floor) => {
+    stage.box([0.45, 2.2, 0.35 + floor * 1.35], [0.75, 0.06, 0.8], PAINT.paper);
+    stage.box(
+      [1.5, 2.2, 0.35 + floor * 1.35],
+      [0.75, 0.06, 0.8],
+      floor === 1 ? PAINT.sun : PAINT.sky,
+    );
+  });
+  stage.person([3.3, 3.9, 0], 1, RED);
+  stage.person([0.9, 3.7, 0], 0.95, GREEN);
+};
+
+// A crossroads: three ways and no other, and a sign that names each one.
+export const crossroads: Scene = (stage) => {
+  stage.island([-1, -0.8], [8, 6.6], PAINT.leaf, 2.4);
+  stage.box([2.6, 2.4, 0], [1.4, 3.2, 0.08], PAINT.paper);
+  stage.box([-0.6, 2.4, 0], [3.2, 1.2, 0.08], PAINT.sky);
+  stage.box([4, 2.4, 0], [2.6, 1.2, 0.08], PAINT.rose);
+  stage.box([2.6, -0.4, 0], [1.4, 2.8, 0.08], PAINT.sun);
+  stage.box([1.9, 1.7, 0], [0.22, 0.22, 3.9], PAINT.brick);
+  stage.box([0.7, 1.92, 3.1], [1.6, 0.12, 0.55], PAINT.sky);
+  stage.box([1.75, 1.92, 2.35], [1.6, 0.12, 0.55], PAINT.rose);
+  stage.box([1.2, 1.92, 1.6], [1.5, 0.12, 0.55], PAINT.sun);
+  stage.box([5.5, 0.2, 0], [0.9, 0.9, 1.1], PAINT.mint);
+  stage.box([-0.5, 0.3, 0], [0.9, 0.9, 0.8], PAINT.mint);
+  stage.person([3.2, 4.4, 0.08], 1.05, YELLOW);
+};
+
+// The gate of the roller coaster: whoever does not reach the line hears exactly how much is missing.
+export const heightGate: Scene = (stage) => {
+  stage.island([-1, -0.8], [8, 6], PAINT.mint, 2.4);
+  [0.7, 1.5, 2.5, 3.5, 2.9, 1.7, 0.9].forEach((height, pillar) => {
+    stage.box([0.2 + pillar * 0.9, 0.2, 0], [0.22, 0.22, height], PAINT.paper);
+    stage.box([-0.1 + pillar * 0.9, 0, height], [0.92, 0.6, 0.18], PAINT.brick);
+  });
+  stage.box([3, -0.05, 3.75], [0.8, 0.7, 0.5], PAINT.sun);
+  stage.box([0.8, 2.2, 0], [0.3, 0.3, 2.6], PAINT.night);
+  [0, 1, 2, 3].forEach((mark) => {
+    stage.box([0.84, 2.5, 0.35 + mark * 0.55], [0.22, 0.04, 0.16], PAINT.paper);
+  });
+  stage.box([1.1, 2.25, 1.75], [2.1, 0.2, 0.2], PAINT.brick);
+  stage.box([4.6, 2, 0], [0.2, 0.2, 1.5], PAINT.night);
+  stage.box([4, 1.95, 1.5], [1.5, 0.16, 1], PAINT.sun);
+  stage.box([4.25, 2.11, 1.95], [1, 0.03, 0.14], PAINT.night);
+  stage.box([4.25, 2.11, 1.68], [0.65, 0.03, 0.14], PAINT.night);
+  stage.person([1.9, 3.2, 0], 0.75, GREEN);
+  stage.person([3.3, 3.4, 0], 1.1, RED);
+};
+
+// A machine that only counts: the rule is a card, and anybody can hand it another one.
+export const ruleMachine: Scene = (stage) => {
+  stage.island([-1, -0.8], [7.8, 6], PAINT.lilac, 2.4);
+  stage.box([0.4, 0.3, 0], [3.8, 1.8, 2.6], PAINT.sky);
+  stage.box([0.2, 0.1, 2.6], [4.2, 2.2, 0.24], PAINT.cream);
+  stage.box([1.2, 0.6, 2.84], [1.8, 1.1, 0.5], PAINT.brick);
+  stage.box([1.45, 0.8, 3.34], [1.3, 0.7, 0.35], PAINT.night);
+  stage.box([0.8, 2.1, 1.5], [1.3, 0.08, 0.7], PAINT.night);
+  stage.box([1, 2.18, 1.7], [0.3, 0.03, 0.32], PAINT.mint);
+  stage.box([1.5, 2.18, 1.7], [0.3, 0.03, 0.32], PAINT.mint);
+  stage.box([2.6, 2.1, 1.1], [1.2, 0.08, 0.2], PAINT.night);
+  stage.box([2.75, 2.15, 1.15], [0.9, 0.9, 0.08], PAINT.sun);
+  stage.box([5.1, 0.6, 0], [1.1, 0.9, 0.8], PAINT.brick);
+  [PAINT.rose, PAINT.mint, PAINT.sun].forEach((paint, card) => {
+    stage.box([5.2, 0.7 + card * 0.04, 0.8 + card * 0.12], [0.9, 0.65, 0.09], paint);
+  });
+  stage.person([3.2, 3.9, 0], 1, BLUE);
+};

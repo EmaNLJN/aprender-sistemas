@@ -1,0 +1,43 @@
+title: 'Contame los aprobados'
+intro: 'Una preceptora cuenta notas. Hoy le piden «contá los aprobados». Mañana, «contá los que van a recuperatorio, de 4 a 6». La persona es la misma, y contar es lo mismo. Lo único que cambia es la regla, y se la dicen al oído.'
+why: 'Una función puede recibir otra función, y usarla. func(int) bool es el tipo de una regla: recibe un entero, y contesta sí o no. Para no andar inventándole nombre a una regla de un renglón, se la escribe ahí mismo, sin nombre: func(nota int) bool { return nota >= 7 }.'
+objective: 'Escribí las dos funciones, usando ContarSi. Aprobados cuenta las notas de 7 o más. Recuperan, las que van de 4 a 6.'
+instructions:
+  - 'ContarSi ya está hecha: recibe las notas, y la regla. No hace falta ningún otro for.'
+  - 'El código inicial le da una regla que dice que no a todas.'
+  - 'La regla es el segundo dato de la llamada. La de Recuperan son dos preguntas unidas con &&.'
+tests:
+  - id: t1
+    label: 'Aprobados'
+    expression: 'Aprobados([]int{6, 7, 10, 2, 8}) == 3'
+    why: 'El 7 justo también aprueba.'
+    failure: '¿La regla incluye al 7?'
+  - id: t2
+    label: 'A recuperatorio'
+    expression: 'Recuperan([]int{6, 7, 4, 3, 5, 10}) == 3'
+    why: '6, 4 y 5.'
+    failure: '¿La regla mira los dos lados?'
+  - id: t3
+    label: 'Ninguno'
+    expression: 'Aprobados([]int{}) == 0 && Recuperan([]int{3, 7}) == 0 && Aprobados([]int{6}) == 0'
+    why: 'Con la lista vacía, la regla no se usa nunca. Eso ya anda.'
+    failure: '¿Los bordes están del lado correcto?'
+hints:
+  - 'Decí la primera regla en voz alta, empezando con «dada una nota…».'
+  - 'La primera es func(nota int) bool { return nota >= 7 }.'
+  - 'En Recuperan, return ContarSi(notas, func(nota int) bool { return nota >= 4 && nota <= 6 })'
+review:
+  success: 'Separaste lo que siempre es igual, contar, de lo que cambia, la regla. El paquete slices está lleno de funciones que hacen lo mismo: IndexFunc, DeleteFunc, SortFunc.'
+  pitfall: 'La regla no se ejecuta cuando la escribís, sino cada vez que ContarSi la usa: una por nota. Escribirla es dar una instrucción, y no hacer la cuenta.'
+transfer: '¿Qué otras reglas le podrías dar a ContarSi, sin cambiarle ni una letra?'
+prediction:
+  question: '¿Qué es func(x int) int { return x * 2 }?'
+  options:
+    - 'Un número'
+    - 'Una función que duplica'
+    - 'Una comparación'
+  answer: 1
+  explanation: 'Recibe x, y entrega el doble.'
+sources:
+  - title: 'A Tour of Go · Funciones como valores'
+    url: https://go.dev/tour/moretypes/24

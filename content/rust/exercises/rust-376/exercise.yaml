@@ -1,0 +1,43 @@
+title: 'La tabla de posiciones'
+intro: 'Termina la fecha, y hay que armar la tabla: primero el que tiene más puntos. Si dos empatan en puntos, va arriba el que hizo más goles. sort() sabe ordenar números. ¿Cómo le explicás qué quiere decir «mejor» para un equipo?'
+why: 'sort_by_key recibe una función que contesta: «¿por qué valor ordeno este elemento?». Ordena de menor a mayor por ese valor. Para que el más grande quede primero, se puede usar el negativo: -30 es menor que -20. Y si el valor es un par, primero mira la mitad de la izquierda, y sólo si empatan, la de la derecha.'
+objective: 'Entregá los nombres de los equipos, del primero al último de la tabla.'
+instructions:
+  - 'equipos llega prestada: hacé una copia con to_vec(), como en «Los tres mejores».'
+  - 'Reemplazá la línea de todo!(…): la copia, ordenarla, y armar una lista con los nombres.'
+  - 'La función para ordenar recibe un equipo, y entrega un par entre paréntesis, con los puntos y los goles en negativo. Al armar la lista, equipo.nombre.clone() hace una copia del nombre.'
+tests:
+  - id: t1
+    label: 'Tres equipos'
+    expression: 'tabla(&[equipo("Lobos", 20, 8), equipo("Tigres", 31, 12), equipo("Pumas", 25, 30)]) == ["Tigres", "Pumas", "Lobos"]'
+    why: 'Mandan los puntos: los 30 goles no alcanzan.'
+    failure: '¿El que tiene más puntos queda primero?'
+  - id: t2
+    label: 'Empate en puntos'
+    expression: 'tabla(&[equipo("Lobos", 20, 8), equipo("Pumas", 20, 15), equipo("Tigres", 20, 9)]) == ["Pumas", "Tigres", "Lobos"]'
+    why: 'Todos con 20: deciden los goles.'
+    failure: '¿Qué se mira cuando los puntos son iguales?'
+  - id: t3
+    label: 'Empate en todo'
+    expression: 'tabla(&[equipo("Zorros", 5, 5), equipo("Abejas", 5, 5), equipo("Osos", 9, 0)]) == ["Osos", "Zorros", "Abejas"] && tabla(&[]).is_empty()'
+    why: 'Si empatan en todo, quedan en el orden en que venían.'
+    failure: '¿Hay algo que dé vuelta a los que empatan, o una regla que no se pidió?'
+hints:
+  - 'Si tuvieras que explicar el orden con un solo par de números por equipo, ¿cuáles serían?'
+  - 'copia.sort_by_key(|equipo| (-equipo.puntos, -equipo.goles));'
+  - 'Va let mut copia = equipos.to_vec();, después el sort_by_key, y al final let mut nombres = vec![]; for equipo in &copia { nombres.push(equipo.nombre.clone()); } nombres'
+review:
+  success: 'Le explicaste a Rust qué quiere decir «mejor», con una función de un renglón. Así se ordena cualquier cosa: productos por precio, fotos por fecha, amigos por cumpleaños.'
+  pitfall: 'El truco del negativo sirve con números que pueden ser negativos. Con textos no hay menos: para ésos existe std::cmp::Reverse, que da vuelta la comparación de lo que sea.'
+transfer: '¿Cómo la ordenarías por diferencia de gol, si tuvieras también los goles en contra?'
+prediction:
+  question: 'Hay que ordenar de menor a mayor los pares (2, 9), (1, 5) y (2, 3). ¿Cuál queda primero?'
+  options:
+    - '(1, 5)'
+    - '(2, 3)'
+    - '(2, 9)'
+  answer: 0
+  explanation: 'Primero manda la izquierda, y el 1 es el más chico.'
+sources:
+  - title: 'Rust · sort_by_key'
+    url: https://doc.rust-lang.org/std/primitive.slice.html#method.sort_by_key

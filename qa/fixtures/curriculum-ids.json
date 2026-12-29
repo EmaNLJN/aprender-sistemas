@@ -2855,6 +2855,166 @@
     "go-357": {
       "language": "go",
       "title": "El informe que cambiaba solo"
+    },
+    "rust-358": {
+      "language": "rust",
+      "title": "La ficha del perro"
+    },
+    "rust-359": {
+      "language": "rust",
+      "title": "El termo que sabe cuánto le falta"
+    },
+    "rust-360": {
+      "language": "rust",
+      "title": "La vitrina del club"
+    },
+    "rust-361": {
+      "language": "rust",
+      "title": "El ascensor del edificio"
+    },
+    "rust-362": {
+      "language": "rust",
+      "title": "Cuatro litros justos"
+    },
+    "go-358": {
+      "language": "go",
+      "title": "La ficha de la biblioteca"
+    },
+    "go-359": {
+      "language": "go",
+      "title": "¿Llegamos a Mar del Plata?"
+    },
+    "go-360": {
+      "language": "go",
+      "title": "El aumento que nadie cobró"
+    },
+    "go-361": {
+      "language": "go",
+      "title": "El montacargas del depósito"
+    },
+    "go-362": {
+      "language": "go",
+      "title": "¡Envido!"
+    },
+    "rust-363": {
+      "language": "rust",
+      "title": "Piedra, papel o tijera"
+    },
+    "rust-364": {
+      "language": "rust",
+      "title": "¿Quién ganó?"
+    },
+    "rust-365": {
+      "language": "rust",
+      "title": "Abierto el 25 de diciembre"
+    },
+    "rust-366": {
+      "language": "rust",
+      "title": "¿Efectivo o tarjeta?"
+    },
+    "rust-367": {
+      "language": "rust",
+      "title": "¿Dónde está mi pizza?"
+    },
+    "go-363": {
+      "language": "go",
+      "title": "Los cuatro palos"
+    },
+    "go-364": {
+      "language": "go",
+      "title": "La tarifa del estacionamiento"
+    },
+    "go-365": {
+      "language": "go",
+      "title": "El crédito que se aprobó solo"
+    },
+    "go-366": {
+      "language": "go",
+      "title": "¿Lo anoto en la libreta?"
+    },
+    "go-367": {
+      "language": "go",
+      "title": "El molinete del subte"
+    },
+    "rust-368": {
+      "language": "rust",
+      "title": "Para subir hay que medir 1,20"
+    },
+    "rust-369": {
+      "language": "rust",
+      "title": "La suma de dos papelitos"
+    },
+    "rust-370": {
+      "language": "rust",
+      "title": "El programa que se rindió"
+    },
+    "rust-371": {
+      "language": "rust",
+      "title": "La inscripción a la carrera"
+    },
+    "rust-372": {
+      "language": "rust",
+      "title": "La planilla con un renglón roto"
+    },
+    "go-368": {
+      "language": "go",
+      "title": "No quedan ejemplares"
+    },
+    "go-369": {
+      "language": "go",
+      "title": "¿Cuál de los dos papelitos?"
+    },
+    "go-370": {
+      "language": "go",
+      "title": "«Algo falló»"
+    },
+    "go-371": {
+      "language": "go",
+      "title": "Decime todo de una vez"
+    },
+    "go-372": {
+      "language": "go",
+      "title": "La planilla con un renglón roto"
+    },
+    "rust-373": {
+      "language": "rust",
+      "title": "La regla de la puerta"
+    },
+    "rust-374": {
+      "language": "rust",
+      "title": "El mismo cambio para todos los precios"
+    },
+    "rust-375": {
+      "language": "rust",
+      "title": "El loro que se olvidó del nombre"
+    },
+    "rust-376": {
+      "language": "rust",
+      "title": "La tabla de posiciones"
+    },
+    "rust-377": {
+      "language": "rust",
+      "title": "Si da ocupado, insistí"
+    },
+    "go-373": {
+      "language": "go",
+      "title": "Contame los aprobados"
+    },
+    "go-374": {
+      "language": "go",
+      "title": "La vaquita del regalo"
+    },
+    "go-375": {
+      "language": "go",
+      "title": "Dos cajas, un solo talonario"
+    },
+    "go-376": {
+      "language": "go",
+      "title": "La tabla del campeonato"
+    },
+    "go-377": {
+      "language": "go",
+      "title": "Pase lo que pase, apagá el horno"
     }
   },
   "worlds": {

@@ -1,0 +1,45 @@
+title: '¿Cuál de los dos papelitos?'
+imports:
+  - errors
+  - strconv
+intro: 'Hay dos papelitos, cada uno con un número escrito a mano, y hay que sumarlos. El programa contesta: «dos no es un número». Muy bien. ¿Y en cuál de los dos dice eso? Un error que pasa por varias manos tiene que ir sumando pistas.'
+why: 'Cuando algo falla adentro de tu función, se puede pasar el error tal como llegó, o ponerle contexto. fmt.Errorf arma un error nuevo con un molde, como Sprintf. Y tiene un hueco especial, %w, que envuelve al error original: el texto se junta, y el de adentro no se pierde.'
+objective: 'Entregá la suma. Si un papelito no se puede leer, entregá 0 y el error de Atoi, con "el primero: " o "el segundo: " adelante.'
+instructions:
+  - 'El código inicial pasa el error tal como llegó. Usa := dos veces con err: se puede, porque alcanza con que uno de los nombres de la izquierda sea nuevo.'
+  - 'El molde es "el primero: %w", y el valor que va en el hueco es err.'
+  - 'Son dos lugares, y cada uno dice cuál es.'
+tests:
+  - id: t1
+    label: 'El segundo'
+    expression: 'func() bool { suma, err := SumarPapelitos("2", "tres"); return suma == 0 && err != nil && err.Error() == "el segundo: strconv.Atoi: parsing \"tres\": invalid syntax" && errors.Unwrap(err) != nil }()'
+    why: 'Primero tu parte, y después, lo que dijo Atoi. errors.Unwrap abre el envoltorio: adentro tiene que estar el error de Atoi.'
+    failure: '¿Dice cuál de los dos es? ¿Lleva adentro el error original, o sólo su texto?'
+  - id: t2
+    label: 'El primero'
+    expression: 'func() bool { _, err := SumarPapelitos("dos", "tres"); return err != nil && err.Error() == "el primero: strconv.Atoi: parsing \"dos\": invalid syntax" && errors.Unwrap(err) != nil }()'
+    why: 'Si fallan los dos, se avisa el primero.'
+    failure: '¿El error original va en el hueco %w?'
+  - id: t3
+    label: 'Los dos se leen'
+    expression: 'func() bool { suma, err := SumarPapelitos("2", "40"); return suma == 42 && err == nil }()'
+    why: 'Eso ya anda.'
+    failure: 'Si no hubo errores, el error es nil.'
+hints:
+  - '¿Qué sabe tu función que Atoi no puede saber?'
+  - 'En el primer if: return 0, fmt.Errorf("el primero: %w", err).'
+  - 'En el segundo es igual, y dice el segundo'
+review:
+  success: 'Cada función agrega lo que sabe, y al final el mensaje cuenta la historia entera. Los errores de Go se leen así: abrir la planilla: renglón 3: precio: no es un número.'
+  pitfall: 'Con %v en lugar de %w, el texto queda idéntico, y el error de adentro se pierde: sólo queda lo que decía. En el ejercicio que sigue vas a ver para qué sirve conservarlo.'
+transfer: '¿Qué contexto agregarías si los papelitos fueran una lista de cien?'
+prediction:
+  question: 'Un error dice «abrir la agenda: no hay permiso». ¿Quién agregó «abrir la agenda»?'
+  options:
+    - 'La función más cercana al problema'
+    - 'Una función que la llamó'
+  answer: 1
+  explanation: 'El contexto se va sumando adelante.'
+sources:
+  - title: 'Go · Errores que envuelven a otros'
+    url: https://go.dev/blog/go1.13-errors

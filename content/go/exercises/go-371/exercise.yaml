@@ -1,0 +1,45 @@
+title: 'Decime todo de una vez'
+imports:
+  - errors
+  - strings
+intro: 'Completás un formulario, y dice: «falta el nombre». Lo ponés. «La edad no puede ser negativa». La corregís. «Al correo le falta la arroba». Ya lo cerraste. ¿No podía decir las tres cosas juntas?'
+why: 'errors.Join junta varios errores en uno solo. Lo mejor es que se lleva bien con nil: si le das un nil, no lo cuenta, y si son todos nil, entrega nil. Así se puede empezar sin ninguno, var err error, que vale nil, y sumarle los problemas a medida que aparecen.'
+objective: 'Entregá todos los problemas del formulario, juntos y en orden. Si no hay ninguno, entregá nil.'
+instructions:
+  - 'El código inicial entrega el primero que encuentra, y no sigue mirando.'
+  - 'Empezá con var problemas error. Cada if, en lugar de entregar, junta: problemas = errors.Join(problemas, ErrNombre).'
+  - 'El return va una sola vez, al final.'
+tests:
+  - id: t1
+    label: 'Los tres'
+    expression: 'func() bool { err := Revisar("", -5, "ana.com"); return errors.Is(err, ErrNombre) && errors.Is(err, ErrEdad) && errors.Is(err, ErrCorreo) }()'
+    why: 'Con errors.Is se puede preguntar por cada uno.'
+    failure: '¿Seguís mirando después de encontrar el primero?'
+  - id: t2
+    label: 'Dos de tres'
+    expression: 'func() bool { err := Revisar("Ana", -1, "ana"); return !errors.Is(err, ErrNombre) && err != nil && err.Error() == "la edad no puede ser negativa\nal correo le falta la arroba" }()'
+    why: 'Join escribe uno por renglón.'
+    failure: '¿Se juntan en el orden de los controles? ¿Aparece alguno que no corresponde?'
+  - id: t3
+    label: 'Uno, o ninguno'
+    expression: 'Revisar("Ana", 30, "ana@correo.com") == nil && func() bool { err := Revisar("", 0, "a@b"); return err != nil && err.Error() == "falta el nombre" }()'
+    why: 'Todo bien, y uno solo: tener 0 años no es un problema. Eso ya anda.'
+    failure: 'Sin problemas, el error es nil.'
+hints:
+  - '¿Qué habría que cambiar para que, al encontrar un problema, la función siga?'
+  - 'problemas empieza en nil, y crece con cada control que falla.'
+  - 'Los tres if quedan como el primero: if nombre == "" { problemas = errors.Join(problemas, ErrNombre) }. Al final, return problemas'
+review:
+  success: 'Le ahorraste dos vueltas a cada persona que se equivoca. Parar en el primer error es más fácil de programar, y más difícil de usar.'
+  pitfall: 'Juntar sirve cuando los controles no dependen entre sí. Si el archivo no se pudo abrir, no tiene sentido avisar además que está vacío.'
+transfer: '¿Cómo mostrarías los problemas al lado de cada casillero, y no todos juntos?'
+prediction:
+  question: '¿Qué entrega errors.Join(nil, nil)?'
+  options:
+    - 'Un error vacío'
+    - 'nil'
+  answer: 1
+  explanation: 'Si no hay ningún error, no hay nada que juntar.'
+sources:
+  - title: 'Go · errors.Join'
+    url: https://pkg.go.dev/errors#Join

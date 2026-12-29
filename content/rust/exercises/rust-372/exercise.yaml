@@ -1,0 +1,42 @@
+title: 'La planilla con un renglón roto'
+intro: 'Te pasan una planilla de trescientos renglones, con un número en cada uno, para sumar. El programa contesta: «hay un error». Gracias. ¿En cuál de los trescientos? Un mensaje de error es para la persona que lo tiene que arreglar, y tiene que decirle dónde mirar.'
+why: 'lines() pasa por un texto renglón por renglón. Para saber en cuál estás, hace falta una cuenta aparte. El error de parse no sabe nada de renglones, así que no alcanza con pasarlo: hay que armar uno mejor, con lo que sabe esta función.'
+objective: 'Entregá Ok con la suma de la planilla, salteando los renglones vacíos. Si alguno no es un número, entregá un Err con el primero que esté mal, como "renglón 3: «ocho» no es un número".'
+instructions:
+  - 'Los renglones se cuentan desde 1, y los vacíos también cuentan: si no, el número no coincide con el que ve la persona.'
+  - 'Reemplazá la línea de todo!(…). Hacen falta dos cuentas, la suma y el número de renglón, y for renglon in planilla.lines() { … }.'
+  - 'Adentro, en orden: sumar uno al número, sacarle los espacios al renglón, y si no quedó vacío, un match sobre lo que entrega parse::<i32>(). En el mensaje va el texto ya limpio, entre « y ».'
+tests:
+  - id: t1
+    label: 'Tres renglones'
+    expression: 'sumar_planilla("10\n20\n5") == Ok(35)'
+    why: '\n es el salto de línea.'
+    failure: '¿Sumás cada renglón?'
+  - id: t2
+    label: 'El tercero'
+    expression: 'sumar_planilla("10\n20\nocho\nnueve") == Err("renglón 3: «ocho» no es un número".to_string()) && sumar_planilla(" x ") == Err("renglón 1: «x» no es un número".to_string())'
+    why: 'El cuarto también está mal, y se avisa el primero. El mensaje dice cuál es, y qué decía.'
+    failure: '¿El número avanza antes de leer el renglón? ¿El texto del mensaje va sin espacios?'
+  - id: t3
+    label: 'Con vacíos'
+    expression: 'sumar_planilla("1\n\n  \n2") == Ok(3) && sumar_planilla("1\n\nmal") == Err("renglón 3: «mal» no es un número".to_string()) && sumar_planilla("") == Ok(0)'
+    why: 'Los vacíos no se suman, y ocupan su lugar en la cuenta.'
+    failure: '¿El número avanza también en los renglones vacíos?'
+hints:
+  - 'Si la persona abre la planilla, ¿qué número ve al lado del renglón roto?'
+  - 'Primero va numero = numero + 1; y después let limpio = renglon.trim();. Todo lo demás, adentro de if !limpio.is_empty() { … }.'
+  - 'El match: Ok(valor) => suma = suma + valor, y Err(_) => return Err(format!("renglón {numero}: «{limpio}» no es un número")),'
+review:
+  success: 'Convertiste un error técnico en uno que se puede arreglar en diez segundos. Es de las cosas que más agradece quien usa un programa.'
+  pitfall: 'Saltear en silencio los renglones que no se entienden daría siempre un resultado. Uno equivocado, y con toda la confianza del mundo.'
+transfer: '¿Cómo harías para que junte todos los renglones rotos, en lugar de parar en el primero?'
+prediction:
+  question: 'Una planilla tiene: 5, un renglón vacío, y «abc». ¿Qué renglón está roto?'
+  options:
+    - 'El 2'
+    - 'El 3'
+  answer: 1
+  explanation: 'El vacío también ocupa un lugar.'
+sources:
+  - title: 'Rust · lines'
+    url: https://doc.rust-lang.org/std/primitive.str.html#method.lines

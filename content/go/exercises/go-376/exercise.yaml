@@ -1,0 +1,46 @@
+title: 'La tabla del campeonato'
+imports:
+  - cmp
+  - slices
+intro: 'Termina la fecha, y hay que armar la tabla: primero el que tiene más puntos. Si dos empatan en puntos, va arriba el que hizo más goles. Y si también empatan en eso, por orden alfabético, para que nadie se queje. ¿Cómo le explicás a Go qué quiere decir «mejor»?'
+why: 'slices.SortFunc recibe una lista, y una función que compara dos elementos: func(a, b Equipo) int, donde a y b son los dos Equipo. Tiene que entregar un número negativo si el primero va antes, positivo si va después, y 0 si da lo mismo. cmp.Compare(a, b) hace justo eso, de menor a mayor. Y cmp.Or entrega el primero que no sea 0: sirve para desempatar.'
+objective: 'Entregá una lista nueva, ordenada como la tabla. La original no cambia.'
+instructions:
+  - 'El código inicial copia la lista, y la ordena por nombre.'
+  - 'Para que el más grande quede primero, se da vuelta la comparación: cmp.Compare(b.Puntos, a.Puntos).'
+  - 'cmp.Or(…, …, …) recibe las tres comparaciones, en orden de importancia.'
+tests:
+  - id: t1
+    label: 'Tres equipos'
+    expression: 'fmt.Sprint(Tabla([]Equipo{{"Lobos", 20, 8}, {"Tigres", 31, 12}, {"Pumas", 25, 30}})) == "[{Tigres 31 12} {Pumas 25 30} {Lobos 20 8}]"'
+    why: 'Mandan los puntos: los 30 goles no alcanzan.'
+    failure: '¿El que tiene más puntos queda primero?'
+  - id: t2
+    label: 'Empate en puntos'
+    expression: 'fmt.Sprint(Tabla([]Equipo{{"Lobos", 20, 8}, {"Pumas", 20, 15}, {"Tigres", 20, 9}})) == "[{Pumas 20 15} {Tigres 20 9} {Lobos 20 8}]"'
+    why: 'Todos con 20: deciden los goles.'
+    failure: '¿Qué se mira cuando los puntos son iguales?'
+  - id: t3
+    label: 'Empate en todo'
+    expression: 'func() bool { e := []Equipo{{"Zorros", 5, 5}, {"Osos", 5, 5}}; return fmt.Sprint(Tabla(e)) == "[{Osos 5 5} {Zorros 5 5}]" && e[0].Nombre == "Zorros" && len(Tabla([]Equipo{})) == 0 }()'
+    why: 'Decide el nombre, y la lista original sigue como estaba. Eso ya anda.'
+    failure: 'El nombre es el último desempate.'
+hints:
+  - '¿Cuáles son las tres preguntas, en orden, para comparar dos equipos?'
+  - 'La primera es cmp.Compare(b.Puntos, a.Puntos). La de los goles es igual, y la del nombre va al derecho.'
+  - 'return cmp.Or(cmp.Compare(b.Puntos, a.Puntos), cmp.Compare(b.Goles, a.Goles), cmp.Compare(a.Nombre, b.Nombre))'
+review:
+  success: 'Le explicaste a Go qué quiere decir «mejor», con tres comparaciones en orden. Así se ordena cualquier cosa: productos por precio, fotos por fecha, amigos por cumpleaños.'
+  pitfall: 'Si dos dan 0, SortFunc no promete dejarlos en el orden en que venían. Un último desempate, como el nombre, lo decide.'
+transfer: '¿Cómo la ordenarías por diferencia de gol, si tuvieras también los goles en contra?'
+prediction:
+  question: '¿Qué entrega cmp.Compare(3, 8)?'
+  options:
+    - 'Un número negativo'
+    - '0'
+    - 'Un número positivo'
+  answer: 0
+  explanation: 'El 3 va antes que el 8.'
+sources:
+  - title: 'Go · slices.SortFunc'
+    url: https://pkg.go.dev/slices#SortFunc

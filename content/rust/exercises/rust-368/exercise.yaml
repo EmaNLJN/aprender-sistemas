@@ -1,0 +1,43 @@
+title: 'Para subir hay que medir 1,20'
+intro: 'En la montaña rusa hay un cartel con una raya: el que no llega, no sube. Al que mide 1,12 se le puede decir «no». Pero es mucho mejor decirle «te faltan 8 centímetros». Un buen «no» explica qué pasó.'
+why: "Result es un tipo con dos opciones, como un enum: Ok, si salió bien, con el resultado adentro, y Err, si no, con una explicación. Ya lo viste al leer lo que entrega parse. Ahora lo vas a entregar vos. En Result<&'static str, String>, el primer tipo es el de Ok, y el segundo, el de Err."
+objective: 'Entregá Ok("¡arriba!") si la persona mide 120 centímetros o más. Si no, entregá un Err que diga cuántos le faltan: "te faltan 8 centímetros".'
+instructions:
+  - 'altura está en centímetros.'
+  - 'Reemplazá la línea de todo!(…) por un if con su else. Cada lado entrega una de las dos opciones.'
+  - 'Lo que va adentro de Err es un String, y format! arma uno.'
+tests:
+  - id: t1
+    label: 'Le falta poco'
+    expression: 'altura_justa(112) == Err("te faltan 8 centímetros".to_string()) && altura_justa(118) == Err("te faltan 2 centímetros".to_string())'
+    why: 'El mensaje lleva la cuenta hecha.'
+    failure: '¿El mensaje dice cuánto falta, y no cuánto mide?'
+  - id: t2
+    label: 'Sube'
+    expression: 'altura_justa(150) == Ok("¡arriba!") && altura_justa(200) == Ok("¡arriba!")'
+    why: 'Llega de sobra.'
+    failure: '¿Dice «¡arriba!», con los dos signos?'
+  - id: t3
+    label: 'Justo en la raya'
+    expression: 'altura_justa(120) == Ok("¡arriba!") && altura_justa(0) == Err("te faltan 120 centímetros".to_string())'
+    why: 'Con 120 ya se puede.'
+    failure: '¿Los que miden justo 120 suben?'
+hints:
+  - '¿Qué le dirías a alguien que mide 1,15?'
+  - 'Un lado es Ok("¡arriba!"), y el otro, Err(format!(…)).'
+  - 'Va if altura >= 120 { Ok("¡arriba!") } else { Err(format!("te faltan {} centímetros", 120 - altura)) }'
+review:
+  success: 'La función contesta siempre, y quien la llama no puede confundir un sí con un no: son dos cajas distintas.'
+  pitfall: 'Entregar un texto vacío, o un -1, para decir «salió mal» obliga a todos a acordarse de mirarlo. Con Result, el compilador se acuerda por ellos.'
+transfer: '¿Cómo agregarías una altura máxima? ¿Qué diría ese mensaje?'
+prediction:
+  question: 'Una función entrega Result<i32, String>. ¿Qué puede venir adentro de un Err?'
+  options:
+    - 'Un entero'
+    - 'Un texto'
+    - 'Cualquiera de los dos'
+  answer: 1
+  explanation: 'El segundo tipo es el de la explicación.'
+sources:
+  - title: 'The Rust Book · Result'
+    url: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html

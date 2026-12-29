@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: lista de temas aprobada por el usuario el 2026-12-29. Entregados: Jugar con textos, Del texto al número, y al revés, Listas con ayuda y Buscar por nombre
+**Estado**: lista de temas aprobada por el usuario el 2026-12-29. Entregados: los temas 1 a 8, de «Jugar con textos» a «Funciones que se pasan».
 
 **Extiende a**: [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen sus compuertas, lo que nunca cambia y sus criterios de revisión, con los apartes de [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) sobre los `reparar` y los mensajes de falla.
 
@@ -22,18 +22,18 @@ Son temas de cinco ejercicios por lenguaje, como los de los DIY, y cada uno va d
 | Del texto al número, y al revés (`343` a `347`) | Leer un número, y tener un plan si no se puede | Mostrar con medidas fijas; un error por reparar: los ceros de una hora en Rust, y un número que se ve como letra en Go | Sumar lo que se entiende y separar los miles en Rust; ida y vuelta entre texto y segundos en Go |
 | Listas con ayuda (`348` a `352`) | Preguntarle a una lista si algo está, y dónde | Ordenar, cortar y resumir; un error por reparar: repetidos que no son vecinos en Rust, y ordenar la lista de otro en Go | Mirar de a dos y de a pedazos en Rust; insertar en orden y unir sin repetidos en Go |
 | Buscar por nombre (`353` a `357`) | Buscar por una clave que puede no estar | Contar con un mapa; un error por reparar: un valor que pisa al anterior en Rust, y un mapa nil en Go | Un conjunto y un índice en Rust; borrar, y recorrer siempre en el mismo orden, en Go |
+| Tus propios tipos (`358` a `362`) | Juntar en un tipo lo que va junto | Métodos que miran; un error por reparar: un préstamo que no deja cambiar en Rust, y una copia que se lleva el cambio en Go | Crear, cambiar y cuidar las reglas del tipo |
+| Una cosa, o la otra (`363` a `367`) | Un tipo con una lista fija de valores | Decidir mirando más de una cosa; un error por reparar: un caso nuevo que nadie decidió en Rust, y un valor vacío peligroso en Go | Opciones con datos y máquinas de estados |
+| Cuando algo sale mal (`368` a `372`) | Entregar un error que explica | Pasarlo con contexto; un error por reparar: abrir sin mirar en Rust, y no reconocer un error envuelto en Go | Errores con nombre y datos, que dicen qué renglón está mal |
+| Funciones que se pasan (`373` a `377`) | Darle una regla a una función que cuenta | Recibir una función y usarla; un error por reparar: una variable que desaparece en Rust, y una cuenta compartida sin querer en Go | Ordenar con varios criterios; insistir en Rust y cerrar pase lo que pase en Go |
 
 Los que siguen suman su fila al entregarse:
 
-1. **Tus propios tipos:** `struct`, métodos y las reglas que cuida un tipo.
-2. **Una cosa, o la otra:** `enum` y `match` en Rust; `const`, `iota` y `switch` en Go.
-3. **Cuando algo sale mal:** `Result` y `?` en Rust; `error`, `%w` y `errors.Is` en Go.
-4. **Funciones que se pasan:** funciones sin nombre, y `defer` en Go.
-5. **La cinta transportadora:** iteradores: `map`, `filter` y `fold` en Rust; `range` sobre funciones en Go.
-6. **Un contrato para muchos:** traits en Rust, interfaces en Go, y genéricos.
-7. **Leer, escribir y medir el tiempo:** `Read` y `Write` en Rust; `io`, `bufio`, `json` y `time` en Go.
-8. **Varias cosas a la vez:** threads y canales en Rust; goroutines, canales y `select` en Go.
-9. **Un programa entero:** una agenda que entiende órdenes, con todo lo anterior.
+1. **La cinta transportadora:** iteradores: `map`, `filter` y `fold` en Rust; `range` sobre funciones en Go.
+2. **Un contrato para muchos:** traits en Rust, interfaces en Go, y genéricos.
+3. **Leer, escribir y medir el tiempo:** `Read` y `Write` en Rust; `io`, `bufio`, `json` y `time` en Go.
+4. **Varias cosas a la vez:** threads y canales en Rust; goroutines, canales y `select` en Go.
+5. **Un programa entero:** una agenda que entiende órdenes, con todo lo anterior.
 
 ## Qué es propio de estos temas
 

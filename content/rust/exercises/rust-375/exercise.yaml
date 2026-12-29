@@ -1,0 +1,43 @@
+title: 'El loro que se olvidó del nombre'
+kind: reparar
+intro: 'Tenés un loro que saluda. Le enseñás un nombre una sola vez, y después alcanza con decirle «día» o «provecho». Pero anotaste el nombre en un papelito, se lo mostraste, y tiraste el papelito. Cuando le toca saludar, el loro mira la mesa, y no hay nada.'
+why: 'Una función puede entregar otra función. Ésta recibe un nombre, y entrega un saludador, que va a usarlo más tarde. Pero las variables de una función desaparecen cuando termina. Una función sin nombre, si no le decís nada, sólo mira las variables de afuera: no se las lleva.'
+objective: 'Repará saludador, para que lo que entrega siga funcionando después.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: no compila, y eso es lo que hay que arreglar.'
+  - 'Abrí «Ver la salida del compilador y del programa». closure es la función sin nombre; may outlive, que puede durar más; y borrows, que mira algo prestado. Después marca qué es ese algo. Donde dice help propone un cambio, y señala con + lo que agregaría.'
+  - 'El texto que arma está bien. Lo que falta es una sola palabra.'
+tests:
+  - id: t1
+    label: 'Dos saludos'
+    expression: '{ let saludar = saludador("Ana".to_string()); saludar("día") == "Buen día, Ana" && saludar("provecho") == "Buen provecho, Ana" }'
+    why: 'Se crea una vez, y se usa dos.'
+    failure: '¿De dónde saca el nombre, cuando saludador ya terminó?'
+  - id: t2
+    label: 'Dos loros'
+    expression: '{ let uno = saludador("Beto".to_string()); let otro = saludador("Caro".to_string()); uno("día") == "Buen día, Beto" && otro("día") == "Buen día, Caro" }'
+    why: 'Cada uno se llevó su nombre.'
+    failure: 'Son dos funciones distintas, cada una con lo suyo.'
+  - id: t3
+    label: 'Sin nombre'
+    expression: 'saludador(String::new())("viaje") == "Buen viaje, "'
+    why: 'Se crea y se usa en la misma línea.'
+    failure: 'El texto se arma igual, aunque el nombre esté vacío.'
+hints:
+  - '¿Qué tendría que haber hecho el loro con el papelito?'
+  - 'El mensaje del compilador nombra la palabra: es la que usa Rust para llevarse algo, en lugar de mirarlo.'
+  - 'La línea queda move |momento: &str| format!("Buen {momento}, {nombre}")'
+review:
+  success: 'Con move, la función se lleva lo que usa, y pasa a ser su dueña. Por eso puede durar lo que haga falta.'
+  pitfall: 'En otros lenguajes, esto se resuelve solo, o explota cuando el programa ya está andando. Rust lo discute antes, y con nombre y apellido.'
+transfer: '¿Cómo harías un saludador que además cuente cuántas veces saludó?'
+prediction:
+  question: 'Una función termina. ¿Qué pasa con sus variables?'
+  options:
+    - 'Quedan para la próxima vez'
+    - 'Desaparecen, salvo lo que se entregó'
+  answer: 1
+  explanation: 'Por eso no se las puede seguir mirando desde afuera.'
+sources:
+  - title: 'The Rust Book · Funciones sin nombre'
+    url: https://doc.rust-lang.org/book/ch13-01-closures.html

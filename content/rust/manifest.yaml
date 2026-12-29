@@ -942,3 +942,27 @@ essentials:
       - rust-365
       - rust-366
       - rust-367
+  - topicId: rust-essentials-errors
+    topic: Cuando algo sale mal
+    minutes: 8
+    sources:
+      - title: The Rust Book · Result
+        url: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html
+    exercises:
+      - rust-368
+      - rust-369
+      - rust-370
+      - rust-371
+      - rust-372
+  - topicId: rust-essentials-functions
+    topic: Funciones que se pasan
+    minutes: 8
+    sources:
+      - title: The Rust Book · Funciones sin nombre
+        url: https://doc.rust-lang.org/book/ch13-01-closures.html
+    exercises:
+      - rust-373
+      - rust-374
+      - rust-375
+      - rust-376
+      - rust-377
