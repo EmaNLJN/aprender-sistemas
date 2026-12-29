@@ -179,6 +179,16 @@ La ampliación 76–100 agrega reglas numéricas (FizzBuzz, Euclides, primos y b
 
 Las 12 misiones de proyecto amplían Cargo, módulos, dependencias, CLI, archivos, async runtimes, testing/fuzzing, perfiles, FFI/unsafe y persistencia/transacciones. Incluyen criterios de comprobación y documentación oficial. Son trabajo externo con revisión manual: el sandbox del navegador no reemplaza esas herramientas ni todos los escenarios de producción.
 
+## Un kernel de verdad
+
+Los ocho temas que van de «Compuertas» a «Repartir turnos» simulan una computadora con funciones. Para quien los hizo en Rust, el laboratorio ofrece al final un **kit ZIP**: un kernel de 64 bits que arranca en QEMU, en la computadora de cada uno. Está casi todo escrito, y faltan seis funciones. El propio kernel las prueba al arrancar, y muestra en la pantalla qué falta o qué no dio.
+
+Necesita Rust y QEMU instalados; la guía del kit explica cómo. Es un paso manual: el taller no lo corre, no lo revisa y no lo cuenta como ejercicio. Su fuente es `content/kernel-kit/`, y `npm run build` lo deja en `dist/kits/tu-kernel.zip`. Para compilarlo y arrancarlo de verdad en cada etapa, con `cargo` y `qemu-system-x86_64` instalados:
+
+```sh
+npm run test:kernel-kit
+```
+
 ## Cuentas
 
 Las cuentas son por invitación: el registro abierto existe, pero viene apagado y necesita correo. Con el stack levantado, desde esta carpeta:

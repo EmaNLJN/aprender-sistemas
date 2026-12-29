@@ -223,7 +223,8 @@
   padding: 40px 20px;
   text-align: center;
 }
-.lab-map-campaign {
+.lab-map-campaign,
+.lab-map-kernel {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -234,12 +235,17 @@
   border-radius: var(--radius-card);
   background: var(--paint-sun-top);
 }
-.lab-map-campaign p {
+.lab-map-campaign p,
+.lab-map-kernel p {
   flex: 1 1 320px;
   margin: 0;
 }
-.lab-map-campaign strong {
+.lab-map-campaign strong,
+.lab-map-kernel strong {
   color: var(--color-ink);
+}
+.lab-map-kernel {
+  background: var(--paint-lilac-top);
 }
 .lab-map-loop {
   margin-top: var(--spacing-section);

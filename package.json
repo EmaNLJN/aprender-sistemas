@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p frontend/tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.qa.json && tsc --noEmit -p qa/e2e/tsconfig.json",
     "test:e2e": "playwright test --config qa/e2e/playwright.config.ts",
     "test:e2e:install": "playwright install --only-shell chromium",
+    "test:kernel-kit": "node qa/kernel-kit-check.ts --qemu",
     "preview": "vite preview --config frontend/vite.config.ts",
     "check:content": "node qa/content-check.ts",
     "lint": "eslint .",

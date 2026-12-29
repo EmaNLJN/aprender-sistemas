@@ -30,7 +30,10 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 - **Dónde corre.** En la computadora de quien aprende, con QEMU. Es un paso manual, distinto de los ejercicios, que simulan la máquina con funciones y corren en el taller. La interfaz mantiene esa distinción.
 - **En qué lenguaje.** Sólo en Rust, con lo mínimo de ensamblador. Un programa de Go necesita mucho más soporte para arrancar sin un sistema debajo; en Go se arman las mismas piezas, simuladas.
 - **Qué se probó.** El 2026-12-29, un kernel de prueba de 192 líneas arrancó en QEMU, activó la paginación, cargó GDT, IDT y TSS, pasó a ring 3, atendió una llamada con `int 0x80` y frenó un programa que quiso escribir en la memoria del kernel.
-- **Qué falta decidir.** Cómo se entrega ese paso (dónde viven sus archivos y qué completa el alumno) se diseña con el último tema, y lo aprueba el usuario.
+- **Cómo se entrega.** Como un kit ZIP que se descarga desde el mapa del laboratorio, en Rust (decisión del usuario, 2026-12-29). Trae el arranque y todo lo que habla con el procesador ya hecho, un solo archivo por completar, una guía y la solución aparte, como texto.
+- **Qué completa el alumno.** Seis funciones, una por etapa: la pantalla, la tabla, el timbre, las páginas, los pedidos y el tramposo. Se escriben con lo que ya usó en los ejercicios, sin `unsafe`. El kernel prueba cada una con ejemplos antes de usarla, y dice en la pantalla qué entregó y qué se esperaba: un error no termina en un reinicio mudo.
+- **Qué no es.** No suma al conteo de ejercicios, no da sellos y el taller no lo revisa. Tampoco guarda nada en la cuenta.
+- **Cómo se comprueba.** `qa/kernel-kit-check.ts` controla los archivos, los huecos y la guía en `npm test`. Con `--qemu` lo compila y lo arranca en cada etapa: es el control `kernel-kit` de la CI, que corre cuando el kit cambia y una vez por mes, con el último Rust estable.
 
 ## Caminos considerados
 

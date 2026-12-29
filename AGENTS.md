@@ -34,7 +34,8 @@ plantillas y scripts; `docs/plans/` quedó como historia de B1, A1 y C1.
 `backend/api/` es la API Laravel del ADR 0004 (PHP-FPM y MySQL en Docker); sus reglas y comandos
 están en `backend/api/AGENTS.md`.
 `frontend/src/index.html` y `frontend/src/app/main.tsx` son las entradas Vite; `dist/` es la salida
-generada. `content/` es la fuente del currículo (YAML y código Rust y Go real);
+generada. `content/` es la fuente del currículo (YAML y código Rust y Go real), salvo
+`content/kernel-kit/`, el kernel real que se descarga como ZIP y no forma parte del currículo;
 `tools/content/` la valida y genera `build/curriculum.json`, otra salida ignorada que
 la API importa a MySQL. El arranque pide el contenido a `/api/` (`frontend/src/app/boot/` y
 `frontend/src/shared/api/content/`); los checks y la red E2E lo sirven con una API simulada. Los `CLAUDE.md` sólo importan este archivo y

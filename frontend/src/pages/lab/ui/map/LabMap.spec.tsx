@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Exercise } from '../../../../entities/exercise';
+import type { Exercise, ExerciseLanguage } from '../../../../entities/exercise';
 import { createLabSession, type LabSession } from '../../model/lab-session';
 
 const fakes = vi.hoisted(() => ({ available: true, loadWarning: '' }));
@@ -42,11 +42,16 @@ const catalog = [
   },
 ] as unknown as Exercise[];
 
-const Harness = ({ onOpen = vi.fn() }: { onOpen?: (id: string) => void }) => {
+interface HarnessProps {
+  language?: ExerciseLanguage;
+  onOpen?: (id: string) => void;
+}
+
+const Harness = ({ language = 'rust', onOpen = vi.fn() }: HarnessProps) => {
   const [session, setSession] = useState<LabSession>(() => createLabSession());
   return (
     <LabMap
-      language="rust"
+      language={language}
       catalog={catalog}
       filters={session.filters}
       selectedId={null}
@@ -112,5 +117,25 @@ describe('LabMap', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Entendé las piezas' }),
     ).toBeInTheDocument();
+  });
+
+  it('offers the kernel kit in Rust, with all the levels and with the DIY topics', async () => {
+    render(<Harness />);
+    const kit = () => screen.queryByRole('link', { name: 'Descargar el kit (ZIP)' });
+
+    expect(kit()).toHaveAttribute('href', '/kits/tu-kernel.zip');
+    expect(kit()).toHaveAttribute('download');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Inicial/ }));
+    expect(kit()).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^DIY/ }));
+    expect(kit()).toBeInTheDocument();
+  });
+
+  it('does not offer the kernel kit in Go: the kernel is only in Rust', () => {
+    render(<Harness language="go" />);
+
+    expect(screen.queryByRole('link', { name: 'Descargar el kit (ZIP)' })).not.toBeInTheDocument();
   });
 });

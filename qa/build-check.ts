@@ -10,6 +10,7 @@ import {
   curriculumMarkers,
 } from './lib/content-document.ts';
 import { repoRoot as root } from './lib/sources.ts';
+import { KERNEL_KIT_FILE, kernelKitArchive } from '../tools/content/kernel-kit.ts';
 
 const BOOT_SIZE_LIMIT = 1500000;
 const ADMIN_SIZE_LIMIT = 150000;
@@ -26,7 +27,7 @@ const NONCE = 'nonce="__CSP_NONCE__"';
 const NOTICES = ['EDITOR-LICENSES.txt', 'THIRD-PARTY-NOTICES.txt'];
 const TYPEFACES = ['jetbrains-mono', 'urbanist'];
 // Nginx serves the whole directory, so anything else in it would be public.
-const TOP_LEVEL = [...NOTICES, 'assets', 'index.html'];
+const TOP_LEVEL = [...NOTICES, 'assets', 'index.html', 'kits'];
 
 const dist = path.join(root, 'dist');
 
@@ -54,6 +55,15 @@ function assertPublishedAssets(): void {
     'dist/assets holds nothing else',
   );
   assert.deepEqual(fs.readdirSync(dist).sort(), TOP_LEVEL, 'dist holds only what is published');
+  assert.deepEqual(
+    fs.readdirSync(path.join(dist, 'kits')),
+    [path.basename(KERNEL_KIT_FILE)],
+    'dist/kits holds only the kernel kit',
+  );
+  assert(
+    fs.readFileSync(path.join(dist, KERNEL_KIT_FILE)).equals(kernelKitArchive()),
+    `dist/${KERNEL_KIT_FILE} must carry the kit of content/kernel-kit`,
+  );
   for (const name of [...scripts, ...styles, ...typefaces]) {
     assert.match(name, /-[\w-]{8}\.(js|css|woff2)$/, `${name} must carry the hash of its content`);
   }
