@@ -1,0 +1,43 @@
+title: 'Una foto antes de levantar la mesa'
+intro: 'Tenés una sola mesa, y dos rompecabezas empezados. Para seguir con el otro, le sacás una foto a éste, lo levantás, y armás el otro igual que en su foto. El procesador hace lo mismo con los programas, cientos de veces por segundo. Por eso parece que andan todos a la vez.'
+why: 'Un procesador hace una sola cosa por vez, y tiene un solo juego de registros. Todo lo que un programa está haciendo en un instante son esos números. Si el kernel los copia en una ficha, puede poner los de otro programa y dejarlo seguir. Más tarde pone otra vez los del primero, y ese programa ni se entera de que estuvo parado.'
+objective: 'Sacá del procesador al programa sale, y poné al programa entra, cada uno con sus números.'
+instructions:
+  - 'registros son los tres del procesador. fichas tiene una por programa: fichas[1] son los tres números que tenía el programa 1 la última vez que lo pararon.'
+  - 'sale y entra son los números de los dos programas. El que sale está corriendo ahora, así que su ficha está vieja.'
+  - 'Reemplazá la línea de todo!(…) por dos líneas. *registros son los tres números juntos, y se copian de una vez.'
+tests:
+  - id: t1
+    label: 'Uno sale y otro entra'
+    expression: '{ let mut r = [7, 8, 9]; let mut f = [[0, 0, 0], [1, 2, 3]]; cambiar(&mut r, &mut f, 0, 1); r == [1, 2, 3] && f == [[7, 8, 9], [1, 2, 3]] }'
+    why: 'Los números del 0 quedan en su ficha, y en el procesador están los del 1.'
+    failure: '¿Qué hay que hacer antes de pisar los registros?'
+  - id: t2
+    label: 'Ida y vuelta'
+    expression: '{ let mut r = [7, 8, 9]; let mut f = [[0, 0, 0], [1, 2, 3], [4, 5, 6]]; cambiar(&mut r, &mut f, 0, 2); r[0] = 44; cambiar(&mut r, &mut f, 2, 0); r == [7, 8, 9] && f[2] == [44, 5, 6] && f[1] == [1, 2, 3] }'
+    why: 'El 2 cambió un número mientras corría, y tiene que encontrarlo cuando vuelva. El 1 no participó.'
+    failure: '¿Usás la ficha del que sale para guardar, y la del que entra para poner?'
+  - id: t3
+    label: 'Sale y entra el mismo'
+    expression: '{ let mut r = [7, 8, 9]; let mut f = [[0, 0, 0], [1, 2, 3]]; cambiar(&mut r, &mut f, 0, 0); r == [7, 8, 9] && f == [[7, 8, 9], [1, 2, 3]] }'
+    why: 'Si no hay otro para poner, sigue el mismo, y no pierde nada.'
+    failure: 'Su ficha estaba vieja: primero hay que ponerla al día.'
+hints:
+  - '¿Cuál de las dos copias pisa algo que todavía no guardaste?'
+  - 'fichas[sale] = *registros; guarda los tres del que sale.'
+  - 'Va fichas[sale] = *registros; y después *registros = fichas[entra];'
+review:
+  success: 'Se llama cambio de contexto, y es el corazón de un kernel. Uno de los registros dice por qué orden va el programa: al ponerlo, el procesador sigue solo por donde ese programa estaba.'
+  pitfall: 'Cada cambio cuesta un poco, y mientras tanto no trabaja nadie. Con turnos demasiado cortos, la computadora se pasa el día sacando fotos.'
+transfer: '¿Qué más tendría que cambiar el kernel, además de los registros, para que cada programa siga en su propio mundo?'
+prediction:
+  question: 'Hay tres programas abiertos y un procesador. ¿De cuántos hay números en los registros en un instante?'
+  options:
+    - 'De uno'
+    - 'De los tres'
+    - 'De ninguno'
+  answer: 0
+  explanation: 'Los otros dos están en su ficha, esperando.'
+sources:
+  - title: 'Wikipedia · Cambio de contexto'
+    url: https://en.wikipedia.org/wiki/Context_switch

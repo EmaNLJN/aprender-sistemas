@@ -1,0 +1,42 @@
+title: 'Dos autos en un puente angosto'
+intro: 'Dos autos se encuentran en el medio de un puente donde entra uno solo. Los dos esperan que el otro retroceda. Ninguno hizo nada mal, ninguno está roto, y se van a quedar ahí para siempre. A los programas les pasa igual, y el kernel tiene que darse cuenta.'
+why: 'Un programa puede estar esperando algo que tiene otro. Y ese otro, algo que tiene un tercero. Si siguiendo la cadena se llega a alguien que no espera a nadie, hay esperanza: ése va a terminar, y va a soltar lo que tiene. Si la cadena da vueltas, no se destraba nunca. ¿Cómo saber que da vueltas? Con 5 programas, después de 5 pasos ya pasaste por alguno dos veces.'
+objective: 'Entregá true si ese programa va a esperar para siempre.'
+instructions:
+  - 'espera_a[0] es Some(2) si el programa 0 espera algo que tiene el 2, y None si no espera a nadie.'
+  - 'Reemplazá la línea de todo!(…). Empezá en programa, y en cada paso pasá al que tiene lo que ése espera. if let Some(otro) = espera_a[actual] { … } else { … } hace lo primero si espera a alguien, y lo segundo si es None.'
+  - 'Si llegás a uno que no espera a nadie, la respuesta es false. Si diste tantos pasos como programas hay y seguís en la cadena, es true.'
+tests:
+  - id: t1
+    label: 'Uno contra el otro'
+    expression: 'trabado(&[Some(1), Some(0), None], 0) == true && trabado(&[Some(1), Some(0), None], 2) == false'
+    why: 'El 0 y el 1 se esperan entre ellos. El 2 no espera a nadie.'
+    failure: '¿Seguís la cadena, o mirás sólo al primero?'
+  - id: t2
+    label: 'Una cadena que termina'
+    expression: 'trabado(&[Some(1), Some(2), Some(3), Some(4), Some(5), None], 0) == false && trabado(&[Some(2), None, Some(1)], 0) == false'
+    why: 'Es larga, pero al final hay alguien que puede avanzar.'
+    failure: 'Esperar no es lo mismo que estar trabado: ¿a quién se llega?'
+  - id: t3
+    label: 'Atrapado por otros'
+    expression: 'trabado(&[Some(1), Some(2), Some(1)], 0) == true && trabado(&[Some(1), Some(2), Some(0)], 0) == true && trabado(&[Some(0)], 0) == true'
+    why: 'En la primera, el 0 no es parte de la vuelta, y tampoco va a salir. En la segunda se traban de a tres. En la última, uno se espera a sí mismo.'
+    failure: 'La cadena puede dar vueltas sin volver a pasar por el primero.'
+hints:
+  - '¿Qué dos finales puede tener la cadena?'
+  - 'if let Some(otro) = espera_a[actual] { actual = otro; } else { return false; } es un paso.'
+  - 'Va let mut actual = programa; después for _ in 0..espera_a.len() { el paso } y al final true'
+review:
+  success: 'Se llama abrazo mortal. Muchos kernels ni lo buscan: es más barato que todos los programas pidan las cosas en un mismo orden, y entonces la vuelta no se puede armar. Las bases de datos sí lo buscan, y cierran a uno para que los demás sigan.'
+  pitfall: 'Buscar la vuelta comparando con el primero parece alcanzar. Pero si el primero no es parte de ella, la búsqueda no termina nunca, y el que se cuelga es el kernel.'
+transfer: 'Si encontraste una vuelta, ¿a cuál de los programas cerrarías? ¿Alcanza con uno?'
+prediction:
+  question: 'El 0 espera al 1, el 1 espera al 2, y el 2 no espera a nadie. ¿Está trabado el 0?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Cuando el 2 termine, sigue el 1, y después el 0.'
+sources:
+  - title: 'Wikipedia · Quién espera a quién'
+    url: https://en.wikipedia.org/wiki/Wait-for_graph

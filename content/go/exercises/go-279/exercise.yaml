@@ -1,0 +1,43 @@
+title: 'Las entradas que nadie contó'
+intro: 'Ana y Bruno venden entradas, y anotan el total en la misma libreta. Ana lee «0», suma una en la cabeza, y justo entra gente. Bruno lee «0», suma diez, y escribe «10». Ana vuelve, y escribe «1». Se vendieron once, y la libreta dice una. Nadie sumó mal.'
+why: 'Ana y Bruno son dos programas, y la libreta, un casillero que comparten. Sumar uno a algo parece un solo paso, y son tres: leer, sumar y escribir. El turno se puede acabar entre dos cualesquiera. Con "AAB", Ana lee y suma, y después Bruno lee. Lo que cada uno tiene en la cabeza no cambia cuando el otro escribe en la libreta.'
+objective: 'Entregá qué dice la libreta al final. Cada letra de turnos dice a quién le toca dar su próximo paso: A es Ana, y B, Bruno.'
+instructions:
+  - 'persona vale 0 si le toca a Ana, y 1 si le toca a Bruno. suma[persona] es cuánto tiene que sumar: Ana, 1, y Bruno, 10. paso[persona] dice cuántos pasos lleva dados: con 0 le toca leer, con 1, sumar, y con 2, escribir.'
+  - 'cabeza[persona] es el número que tiene en la cabeza. El primer paso, leer, ya está hecho.'
+  - 'El código inicial le suma a la libreta de un solo golpe. Separalo en dos: sumar en la cabeza, y después escribir.'
+tests:
+  - id: t1
+    label: 'Los pasos mezclados'
+    expression: 'LibretaFinal("ABABAB") == 10 && LibretaFinal("AABBBA") == 1'
+    why: 'En la primera, el último en escribir es Bruno. La segunda es la historia del principio.'
+    failure: 'El que escribe pone lo que tiene en la cabeza, aunque la libreta diga otra cosa.'
+  - id: t2
+    label: 'Uno en el medio del otro'
+    expression: 'LibretaFinal("BAAABB") == 10 && LibretaFinal("ABBBAA") == 1'
+    why: 'Bruno lee, Ana hace todo lo suyo, y Bruno termina sin enterarse.'
+    failure: '¿En qué momento lee cada uno la libreta? Después de eso, no la vuelve a mirar.'
+  - id: t3
+    label: 'Uno después del otro'
+    expression: 'LibretaFinal("AAABBB") == 11 && LibretaFinal("BBBAAA") == 11 && LibretaFinal("AA") == 0'
+    why: 'Si no se mezclan, la cuenta da bien. Y sin el tercer paso, no hay nada escrito. Eso ya anda.'
+    failure: '¿Se escribe en la libreta sólo en el tercer paso? ¿Y lo que se escribe incluye lo que esa persona leyó?'
+hints:
+  - 'Seguí a mano "ABABAB", con tres columnas: la libreta, Ana y Bruno.'
+  - 'if paso[persona] == 1 { cabeza[persona] = cabeza[persona] + suma[persona] } es el segundo paso.'
+  - 'El tercero queda if paso[persona] == 2 { libreta = cabeza[persona] }'
+review:
+  success: 'Se llama condición de carrera, y es la razón por la que a veces hay que impedir que se acabe el turno, o pedir la libreta para uno solo. De los veinte órdenes en que se pueden mezclar esos seis pasos, sólo dos dan bien.'
+  pitfall: 'Este error puede no aparecer en meses. Hace falta que el turno se acabe justo entre dos pasos, y eso no depende de tu programa. Por eso, que ande en tu computadora no prueba nada.'
+transfer: '¿Qué regla simple les pondrías a Ana y a Bruno para que la libreta esté siempre bien?'
+prediction:
+  question: 'La libreta dice 5. Los dos la leen, cada uno suma 1, y los dos escriben. ¿Qué dice al final?'
+  options:
+    - '5'
+    - '6'
+    - '7'
+  answer: 1
+  explanation: 'Los dos tenían 6 en la cabeza, y escribieron 6.'
+sources:
+  - title: 'Wikipedia · Cuando el orden cambia el resultado'
+    url: https://en.wikipedia.org/wiki/Race_condition

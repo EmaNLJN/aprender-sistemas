@@ -1,0 +1,44 @@
+title: 'La copia que nunca se hizo'
+kind: reparar
+intro: 'El video es urgente: si se atrasa, se corta. La copia de seguridad puede esperar. Entonces el kernel atiende siempre primero al video. Pasa un mes, se rompe el disco, y descubrís que la copia no avanzó ni un paso.'
+why: 'El kernel lleva dos números por cada programa: la urgencia, que no cambia, y la espera, que son los turnos que lleva sin que le toque. Con cada turno, la espera de todos crece en uno, y la del que acaba de recibirlo vuelve a 0.'
+objective: 'Repará elegir para que a todos les toque alguna vez.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La regla es ésta: gana el que más suma entre su urgencia y su espera, y si empatan, el que está antes en la lista. Seguí a mano cinco turnos con urgencias 3 y 1. ¿En cuál tendría que ganar el segundo?'
+  - 'Cambiá una sola línea de elegir. a_quien_le_toco está bien.'
+tests:
+  - id: t1
+    label: 'Uno urgente y otro no'
+    expression: 'a_quien_le_toco(&[3, 1], 8) == [0, 0, 0, 1, 0, 0, 0, 1]'
+    why: 'El urgente recibe tres de cada cuatro. El otro espera, y llega.'
+    failure: '¿Le toca alguna vez al programa menos urgente?'
+  - id: t2
+    label: 'Iguales, y de a tres'
+    expression: 'a_quien_le_toco(&[1, 1], 4) == [0, 1, 0, 1] && a_quien_le_toco(&[4, 1, 1], 6) == [0, 0, 0, 0, 1, 2]'
+    why: 'Con la misma urgencia se turnan. En la otra, el 1 y el 2 suman lo mismo, y va primero el 1.'
+    failure: 'Con la misma urgencia, ¿qué hace que gane uno o el otro?'
+  - id: t3
+    label: 'El primer turno'
+    expression: 'a_quien_le_toco(&[2, 5, 3], 1) == [1] && a_quien_le_toco(&[4], 3) == [0, 0, 0]'
+    why: 'Cuando todavía no esperó nadie, gana el más urgente. Eso ya anda.'
+    failure: 'La urgencia tiene que seguir contando.'
+hints:
+  - '¿Qué dos números se comparan, y cuáles habría que comparar?'
+  - 'La espera de cada uno ya se lleva bien. Falta que alguien la mire al elegir.'
+  - 'La línea queda if programas[i].urgencia + programas[i].espera > programas[elegido].urgencia + programas[elegido].espera {'
+review:
+  success: 'A este arreglo se le dice envejecer: cuanto más espera uno, más importante se vuelve. Los sistemas de verdad lo hacen con cuentas más finas, y la idea es la misma: la urgencia dice cuánto te toca, y no si te toca.'
+  pitfall: 'El programa que se queda afuera no falla, no se cierra y no avisa. Con pocos programas abiertos, ni se nota: el error aparece el día que la computadora tiene mucho que hacer.'
+transfer: '¿Qué pasa si aparecen programas urgentes nuevos todo el tiempo? ¿Le toca igual al que espera?'
+prediction:
+  question: 'El video es siempre lo más urgente, y nunca para. ¿Cuándo le toca a la copia de seguridad?'
+  options:
+    - 'Un turno de cada dos'
+    - 'Nunca'
+    - 'Al final del día'
+  answer: 1
+  explanation: 'En cada turno hay alguien más urgente que ella.'
+sources:
+  - title: 'Wikipedia · Procesos que nunca avanzan'
+    url: https://en.wikipedia.org/wiki/Starvation_(computer_science)

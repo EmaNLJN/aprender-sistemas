@@ -2215,6 +2215,46 @@
     "go-277": {
       "language": "go",
       "title": "Un pedido, de punta a punta"
+    },
+    "rust-278": {
+      "language": "rust",
+      "title": "Una foto antes de levantar la mesa"
+    },
+    "rust-279": {
+      "language": "rust",
+      "title": "La ronda de mate"
+    },
+    "rust-280": {
+      "language": "rust",
+      "title": "La copia que nunca se hizo"
+    },
+    "rust-281": {
+      "language": "rust",
+      "title": "Dos autos en un puente angosto"
+    },
+    "rust-282": {
+      "language": "rust",
+      "title": "El kernel, en un tic"
+    },
+    "go-278": {
+      "language": "go",
+      "title": "Una peluquera y dos clientas"
+    },
+    "go-279": {
+      "language": "go",
+      "title": "Las entradas que nadie contó"
+    },
+    "go-280": {
+      "language": "go",
+      "title": "Un pizarrón para dos profesoras"
+    },
+    "go-281": {
+      "language": "go",
+      "title": "La llave del baño"
+    },
+    "go-282": {
+      "language": "go",
+      "title": "Todos a la vez, con un solo procesador"
     }
   },
   "worlds": {

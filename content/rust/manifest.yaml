@@ -726,3 +726,15 @@ essentials:
       - rust-275
       - rust-276
       - rust-277
+  - topicId: rust-essentials-diy-scheduling
+    topic: DIY · Repartir turnos
+    minutes: 8
+    sources:
+      - title: Apuntes de un curso de sistemas · Repartir el procesador
+        url: https://people.cs.rutgers.edu/pxk/416/notes/07-scheduling.html
+    exercises:
+      - rust-278
+      - rust-279
+      - rust-280
+      - rust-281
+      - rust-282

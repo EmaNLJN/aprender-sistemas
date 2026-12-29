@@ -737,3 +737,15 @@ essentials:
       - go-275
       - go-276
       - go-277
+  - topicId: go-essentials-diy-scheduling
+    topic: DIY · Repartir turnos
+    minutes: 8
+    sources:
+      - title: Apuntes de un curso de sistemas · Repartir el procesador
+        url: https://people.cs.rutgers.edu/pxk/416/notes/07-scheduling.html
+    exercises:
+      - go-278
+      - go-279
+      - go-280
+      - go-281
+      - go-282

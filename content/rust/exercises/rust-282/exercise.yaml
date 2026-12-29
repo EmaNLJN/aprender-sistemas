@@ -1,0 +1,43 @@
+title: 'El kernel, en un tic'
+intro: 'Suena el reloj. En menos de lo que tarda una mosca en mover el ala, el kernel guarda a uno, despierta a otros, elige, y pone a correr al que sigue. Y se vuelve a ir, sin que nadie lo haya visto. Vas a escribir ese instante completo.'
+why: 'Cada tic son cuatro cosas, en orden. Primero, la foto: los registros van a la ficha del actual. Después, el reloj: a cada uno que duerme le falta un tic menos. Después, la ronda: proximo_despierto busca a quién le toca. Y al final, el cambio: se ponen los registros de ése, y pasa a ser el actual. Si duermen todos, no se pone a nadie, y se espera el próximo tic.'
+objective: 'Atendé un tic, y entregá a quién le toca, o None si duermen todos.'
+instructions:
+  - 'kernel.faltan[1] son los tics que le faltan al programa 1 para despertarse: 0 quiere decir que está despierto. proximo_despierto ya está hecha, y mira esa lista.'
+  - 'Reemplazá la línea de todo!(…) por los cuatro pasos. kernel.fichas[kernel.actual] es la ficha del que está corriendo, y kernel.registros va sin asterisco.'
+  - 'Restale uno sólo a los que duermen. A 0 no se le puede restar nada.'
+tests:
+  - id: t1
+    label: 'Dos que se turnan'
+    expression: '{ let mut k = Kernel { registros: [1, 1, 1], fichas: vec![[0, 0, 0], [2, 2, 2]], faltan: vec![0, 0], actual: 0 }; let uno = atender_tic(&mut k); let vio = k.registros; k.registros[0] = 9; let cero = atender_tic(&mut k); uno == Some(1) && vio == [2, 2, 2] && cero == Some(0) && k.registros == [1, 1, 1] && k.fichas[1] == [9, 2, 2] }'
+    why: 'El 1 cambia un registro mientras corre, y queda en su ficha. El 0 encuentra los suyos como los dejó.'
+    failure: '¿Guardás la foto antes de poner los del otro? ¿Y cambiás el actual?'
+  - id: t2
+    label: 'Uno que duerme'
+    expression: '{ let mut k = Kernel { registros: [0, 0, 0], fichas: vec![[0, 0, 0], [1, 0, 0], [2, 0, 0]], faltan: vec![0, 2, 0], actual: 0 }; atender_tic(&mut k) == Some(2) && k.faltan == [0, 1, 0] && atender_tic(&mut k) == Some(0) && atender_tic(&mut k) == Some(1) && k.registros == [1, 0, 0] }'
+    why: 'Al 1 le faltan dos tics. Cuando se despierta, tiene que esperar su lugar en la ronda.'
+    failure: '¿Le restás uno a cada uno que duerme, en cada tic? ¿Y antes de elegir?'
+  - id: t3
+    label: 'Duermen todos'
+    expression: '{ let mut k = Kernel { registros: [5, 6, 7], fichas: vec![[0, 0, 0], [1, 1, 1]], faltan: vec![2, 3], actual: 0 }; atender_tic(&mut k) == None && k.actual == 0 && k.faltan == [1, 2] && atender_tic(&mut k) == Some(0) && k.registros == [5, 6, 7] }'
+    why: 'El primer tic no despierta a nadie. En el segundo se despierta el 0, y vuelve con sus números.'
+    failure: 'El reloj sigue aunque no haya a quién poner. ¿Descontás antes de elegir?'
+hints:
+  - 'Escribí los cuatro pasos con palabras, en orden. ¿Cuál no podría ir antes que cuál?'
+  - 'Los dos primeros son kernel.fichas[kernel.actual] = kernel.registros; y un for que resta uno si kernel.faltan[i] > 0.'
+  - 'Los dos últimos: if let Some(entra) = proximo_despierto(&kernel.faltan, kernel.actual) { kernel.registros = kernel.fichas[entra]; kernel.actual = entra; return Some(entra); } y al final None'
+review:
+  success: 'Mirá todo lo que hay acá adentro: registros, un timbre, una lista de fichas y una ronda. Empezaste con una sola pieza de dos cables, y llegaste a la parte que hace andar a todas las demás. Un kernel de verdad es más largo. No es más misterioso.'
+  pitfall: 'Si la foto se saca después de elegir, cuando ya se pusieron los registros del otro, los dos programas quedan con los mismos números. No falla nada en ese momento, y el que pierde lo suyo se entera recién cuando vuelve.'
+transfer: '¿Qué le falta a este kernel para atender un pedido, como el de una tecla? ¿En qué lista pondrías al que espera?'
+prediction:
+  question: 'Hay dos programas, y a los dos les faltan 3 tics. ¿Qué entrega el próximo tic?'
+  options:
+    - 'Some(0)'
+    - 'Some(1)'
+    - 'None'
+  answer: 2
+  explanation: 'A los dos les quedan 2, así que siguen durmiendo.'
+sources:
+  - title: 'Apuntes de un curso de sistemas · Repartir el procesador'
+    url: https://people.cs.rutgers.edu/pxk/416/notes/07-scheduling.html
