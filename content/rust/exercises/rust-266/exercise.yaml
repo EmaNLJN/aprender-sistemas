@@ -1,0 +1,43 @@
+title: 'Despertame en tres tics'
+intro: 'Un programa le dice al kernel: «despertame dentro de tres tics». Un tic es el timbre del reloj, que suena solo, siempre con la misma espera. El kernel no se sienta a esperar. Anota cuánto le falta a cada uno, y sigue con otra cosa hasta el próximo tic.'
+why: 'restantes es una lista con un número por programa: restantes[2] dice cuántos tics le faltan al programa 2. Un 0 quiere decir que ya está despierto, y no hay que tocarlo. En cada tic, a los que duermen se les descuenta uno. Los que en ese momento llegan a 0 se despiertan.'
+objective: 'Hacé un tic: descontá uno a cada programa dormido, y entregá la lista de los que se despiertan justo ahora, por su número.'
+instructions:
+  - 'La lista que se entrega empieza vacía, y se le agregan los números con push.'
+  - 'Reemplazá la línea de todo!(…) por un for que recorra los lugares de restantes. Si hay un 0, ese programa ya estaba despierto.'
+  - 'Después de descontar, volvé a mirar: si ahora vale 0, se despertó en este tic.'
+tests:
+  - id: t1
+    label: 'Uno se despierta'
+    expression: '{ let mut f = [3, 1, 0]; tic(&mut f) == [1] && f == [2, 0, 0] }'
+    why: 'Al programa 0 le quedan dos, el 1 se despierta, y el 2 ya estaba despierto.'
+    failure: '¿Entregás el lugar del programa, contando desde 0? El 2 ya estaba despierto, y no va.'
+  - id: t2
+    label: 'Tres tics'
+    expression: '{ let mut f = [2, 2, 5]; let primero = tic(&mut f); let segundo = tic(&mut f); let tercero = tic(&mut f); primero == [] && segundo == [0, 1] && tercero == [] && f == [0, 0, 2] }'
+    why: 'En el primero no se despierta nadie. En el segundo, dos a la vez. En el tercero, nadie otra vez.'
+    failure: 'Cada programa se despierta una sola vez, en el tic en que llega a 0.'
+  - id: t3
+    label: 'Todos despiertos'
+    expression: '{ let mut f = [0, 0]; tic(&mut f) == [] && f == [0, 0] }'
+    why: 'No hay nada que descontar.'
+    failure: 'Si le restás 1 a un 0, Rust corta el programa.'
+hints:
+  - '¿A cuáles hay que descontarles, y a cuáles no?'
+  - 'Adentro de if restantes[i] > 0 van el descuento y la segunda pregunta.'
+  - 'Va for i in 0..restantes.len() { if restantes[i] > 0 { restantes[i] = restantes[i] - 1; if restantes[i] == 0 { despiertos.push(i); } } }'
+review:
+  success: 'Pedir que te duerman un rato se llama sleep, y casi todos los sistemas lo hacen así. En una PC, el reloj tiene dos detalles más. Viene de fábrica con el número 8, que también es el de una falla, y el kernel lo muda al 32. Y después de cada tic hay que avisarle al controlador, la pieza que reparte los timbres: si no, no vuelve a sonar.'
+  pitfall: 'Entregar a todos los que tienen un 0 parece lo mismo, y no lo es: despertaría en cada tic a los que nunca se durmieron.'
+transfer: 'Si el reloj suena 100 veces por segundo, ¿cuántos tics hay que pedir para dormir medio segundo?'
+prediction:
+  question: 'A un programa le restantes 2 tics. ¿En cuál se despierta?'
+  options:
+    - 'En el próximo'
+    - 'En el segundo'
+    - 'En el tercero'
+  answer: 1
+  explanation: 'En el próximo le queda 1, y en el segundo llega a 0.'
+sources:
+  - title: 'OSDev · El controlador de interrupciones'
+    url: https://wiki.osdev.org/PIC

@@ -1,0 +1,44 @@
+title: 'La orden que nunca se hizo'
+kind: reparar
+intro: 'Un programa quiere traer un número de una casa que todavía no le dieron. El procesador se frena y suena un timbre. El kernel le consigue la casa, y el programa sigue. Todo parece andar, pero el número que quería traer no llegó nunca.'
+why: 'Hay dos clases de timbres. El del reloj y el del teclado suenan cuando una orden ya terminó. En cambio, si una orden falla, el timbre suena a mitad de camino: esa orden no se llegó a hacer. El kernel arregla lo que hacía falta, y el programa tiene que seguir como si nada hubiera pasado.'
+objective: 'Repará la función para que entregue en qué paso tiene que seguir el programa después de atender el timbre.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'paso es la orden en la que sonó el timbre. hubo_falla vale true si esa orden falló, y false si ya había terminado.'
+  - 'Pensá qué pasa con la orden que falló, si el programa sigue en la de al lado. Falta una pregunta.'
+tests:
+  - id: t1
+    label: 'Una orden que falló'
+    expression: 'seguir_en(7, true) == 7'
+    why: 'El kernel arregló el problema, y ahora la orden 7 puede salir bien.'
+    failure: '¿Alguien hizo alguna vez la orden 7?'
+  - id: t2
+    label: 'La primera de todas'
+    expression: 'seguir_en(0, true) == 0 && seguir_en(1, true) == 1'
+    why: 'También puede fallar la primera orden de un programa.'
+    failure: 'Anotá qué órdenes se hicieron de verdad, y cuál falta.'
+  - id: t3
+    label: 'El reloj'
+    expression: 'seguir_en(7, false) == 8 && seguir_en(0, false) == 1'
+    why: 'La orden ya se había hecho, así que sigue la de al lado. Eso ya anda.'
+    failure: 'Si la orden terminó, no hay que repetirla.'
+hints:
+  - 'Si la orden 7 no se hizo, ¿cuál es la próxima que hay que hacer?'
+  - 'La función recibe hubo_falla, y no lo usa.'
+  - 'Va if hubo_falla { return paso; } antes de la última línea'
+review:
+  success: 'Volver a la misma orden permite un truco enorme: el kernel puede prometerle a un programa memoria que todavía no le dio, y conseguirla recién cuando la usa. El programa intenta, falla, el kernel arregla, y a la segunda sale. Lo vas a armar en el tema que sigue.'
+  pitfall: 'Con el reloj y el teclado, que suenan todo el tiempo, anda perfecto. El problema aparece recién con la primera falla, que puede tardar días.'
+transfer: '¿Qué pasa si el kernel no puede arreglar el problema, y vuelve igual a la misma orden?'
+prediction:
+  question: 'Falla la orden 7 de un programa. ¿Cuáles se hicieron?'
+  options:
+    - 'De la 0 a la 6'
+    - 'De la 0 a la 7'
+    - 'Sólo la 7'
+  answer: 0
+  explanation: 'La 7 falló a mitad de camino: no se llegó a hacer.'
+sources:
+  - title: 'OSDev · Las fallas y sus números'
+    url: https://wiki.osdev.org/Exceptions

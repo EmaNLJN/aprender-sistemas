@@ -1,0 +1,43 @@
+title: '¿Ya llegó la pizza?'
+intro: 'Pediste una pizza, y no anda el timbre. Hay que asomarse a la ventana cada tanto. Si te asomás a cada rato, no hacés otra cosa. Si te asomás poco, se enfría en la puerta. Un procesador sin timbres vive así, preguntándole al teclado: «¿ya apretaron algo?, ¿y ahora?».'
+why: 'Si te asomás cada 7 minutos, y la pizza llega en el minuto 20, mirás en el 7, en el 14 y en el 21. Son tres veces, y te enterás un minuto tarde. Las dos cosas molestan, y achicar una agranda la otra. Midamos cuánto.'
+objective: 'Entregá dos números: cuántas veces te asomás hasta ver la pizza, y cuántos minutos esperó en la puerta.'
+instructions:
+  - 'llegada es el minuto en que llega la pizza, e intervalo, cuántos minutos pasan entre una mirada y la otra.'
+  - 'El código inicial hace una división, que anda sólo si la pizza llega justo cuando mirás.'
+  - 'Contá de verdad: empezá en el minuto 0, y repetí mientras no la veas. En cada vuelta pasan esos minutos, y te asomás una vez más. Fijate que minuto cambie siempre, y que el for pare también si te pasaste: si no, no termina nunca.'
+tests:
+  - id: t1
+    label: 'Llega entre dos miradas'
+    expression: 'func() bool { veces, tarde := Asomarse(20, 7); return veces == 3 && tarde == 1 }()'
+    why: 'Mirás en el 7, en el 14 y en el 21. Llegó en el 20.'
+    failure: '¿En qué minuto la ves? ¿Cuánto hacía que había llegado?'
+  - id: t2
+    label: 'Mirar poco'
+    expression: 'func() bool { veces, tarde := Asomarse(30, 40); return veces == 1 && tarde == 10 }() && func() bool { veces, tarde := Asomarse(25, 10); return veces == 3 && tarde == 5 }()'
+    why: 'Con una sola mirada alcanza, pero la pizza esperó diez minutos.'
+    failure: 'Aunque llegue antes de la primera mirada, hay que asomarse una vez.'
+  - id: t3
+    label: 'Justo a tiempo'
+    expression: 'func() bool { veces, tarde := Asomarse(20, 10); return veces == 2 && tarde == 0 }() && func() bool { veces, tarde := Asomarse(30, 1); return veces == 30 && tarde == 0 }()'
+    why: 'Mirando a cada minuto no espera nada, pero te asomaste treinta veces. Eso ya anda.'
+    failure: 'Si la ves en el mismo minuto en que llega, no esperó nada.'
+hints:
+  - '¿Hasta cuándo hay que seguir asomándose?'
+  - 'Mientras minuto < llegada, todavía no la viste.'
+  - 'Cada parte va en su línea: minuto := 0, veces := 0, después for minuto < llegada { con minuto = minuto + intervalo y veces = veces + 1 adentro, y al final return veces, minuto - llegada'
+review:
+  success: 'Preguntar una y otra vez se llama sondeo, o polling. Con un timbre te enterás en el momento, y te asomás una sola vez. Por eso un procesador tiene timbres, y se llaman interrupciones.'
+  pitfall: 'Preguntar más seguido parece la solución, y es la que más gasta. Un teléfono que preguntara sin parar si llegó un mensaje se quedaría sin batería en un rato.'
+transfer: 'Si llegan mil pizzas por minuto, ¿conviene un timbre por cada una, o asomarse cada tanto?'
+prediction:
+  question: 'Te asomás cada 15 minutos, y la pizza llega en el 16. ¿Cuánto espera en la puerta?'
+  options:
+    - '1 minuto'
+    - '14 minutos'
+    - '15 minutos'
+  answer: 1
+  explanation: 'Mirás en el 15 y no está. La próxima vez es en el 30.'
+sources:
+  - title: 'OSDev · La tabla de interrupciones'
+    url: https://wiki.osdev.org/Interrupt_Descriptor_Table

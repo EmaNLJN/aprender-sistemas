@@ -1,0 +1,43 @@
+title: 'Dejar todo como estaba'
+intro: 'Estás sumando mentalmente una lista larga, suena el teléfono, atendés, y al volver ya no sabés por cuánto ibas. Al procesador le pasa lo mismo: quien atiende un timbre usa los mismos registros que el programa que estaba corriendo. Y ese programa ni se entera de que hubo un timbre.'
+why: 'Un timbre puede sonar entre dos órdenes cualesquiera. El programa dejó números en los registros, y cuenta con encontrarlos ahí. Atender los pisa, porque también necesita dónde hacer sus cuentas. Se resuelve como lo harías vos con el teléfono: anotando todo antes de atender, y volviéndolo a poner al terminar.'
+objective: 'Atendé el timbre, y dejá los registros como estaban. Entregá el número que da atender_timbre.'
+instructions:
+  - 'numero es el del timbre que sonó. atender_timbre ya está hecha: lo recibe, y entrega otro número. Pero pisa los cuatro registros.'
+  - 'let guardados = *registros; copia los cuatro de una vez. Una lista de largo fijo, como [u8; 4], se copia entera.'
+  - 'Son tres pasos, y al final se entrega lo que dio atender_timbre: vas a tener que guardarlo en una variable, porque después de atender todavía queda algo por hacer.'
+tests:
+  - id: t1
+    label: 'Los registros'
+    expression: '{ let mut r = [50, 60, 70, 80]; interrumpir(&mut r, 33); r == [50, 60, 70, 80] }'
+    why: 'El programa los encuentra igual que los dejó.'
+    failure: '¿En qué momento copiás los registros? ¿Y en qué momento los volvés a poner?'
+  - id: t2
+    label: 'Dos timbres seguidos'
+    expression: '{ let mut r = [9, 8, 7, 6]; interrumpir(&mut r, 32); r[0] = 1; interrumpir(&mut r, 32); r == [1, 8, 7, 6] }'
+    why: 'Entre un timbre y otro, el programa siguió y cambió un registro.'
+    failure: 'Lo que se guarda es lo que hay en el momento de cada timbre.'
+  - id: t3
+    label: 'El timbre se atiende'
+    expression: '{ let mut r = [0, 0, 0, 0]; interrumpir(&mut r, 33) == 66 && interrumpir(&mut r, 5) == 10 }'
+    why: 'Lo que entrega atender_timbre depende del timbre que sonó. Eso ya anda.'
+    failure: 'Hay que llamar a atender_timbre, y entregar lo que dio.'
+hints:
+  - '¿Qué hay que hacer antes de atender? ¿Y después?'
+  - '*registros = guardados; vuelve a poner los cuatro.'
+  - 'Va let guardados = *registros; después let resultado = atender_timbre(registros, numero); después *registros = guardados; y al final resultado'
+review:
+  success: 'Todo kernel hace esto miles de veces por segundo, y es una de las pocas partes que se escriben en ensamblador, las órdenes del procesador escritas de a una, porque hay que tocar los registros con la mano. Más adelante vas a descubrir algo: si al volver ponés los registros de otro programa, cambiaste de programa.'
+  pitfall: 'Si te olvidás de un solo registro, el programa interrumpido falla mucho después, en otra parte, y nunca dos veces igual. Son los errores más difíciles de encontrar.'
+transfer: '¿Y si mientras atendés un timbre suena otro? ¿Dónde habría que guardar los registros?'
+prediction:
+  question: 'Suena un timbre en el medio de un programa. ¿Qué tiene que notar el programa al seguir?'
+  options:
+    - 'Nada'
+    - 'Que sus registros cambiaron'
+    - 'Que alguien tocó el timbre'
+  answer: 0
+  explanation: 'Tiene que encontrar todo como lo dejó.'
+sources:
+  - title: 'OSDev · La tabla de interrupciones'
+    url: https://wiki.osdev.org/Interrupt_Descriptor_Table

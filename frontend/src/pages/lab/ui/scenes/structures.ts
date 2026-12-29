@@ -490,3 +490,22 @@ export const ringWall: Scene = (stage) => {
   house(-0.6, 4.4, PAINT.sun);
   stage.person([3.3, 4.9, 0], 0.9, BLUE);
 };
+
+// A bell tower that rings for the houses around it: whoever pulls the rope, the bell is the same.
+export const bellTower: Scene = (stage) => {
+  stage.island([-1.2, -1], [8.4, 6.6], PAINT.rose, 2.4);
+  stage.box([2, 0.6, 0], [2.2, 2.2, 3.1], PAINT.cream);
+  stage.box([1.86, 0.46, 3.1], [2.48, 2.48, 0.2], PAINT.brick);
+  stage.box([2.02, 0.62, 3.3], [0.2, 0.2, 1.7], PAINT.cream);
+  stage.box([3.98, 0.62, 3.3], [0.2, 0.2, 1.7], PAINT.cream);
+  stage.box([2.02, 2.58, 3.3], [0.2, 0.2, 1.7], PAINT.cream);
+  stage.dome([3.1, 1.7, 3.45], 0.85, PAINT.sun);
+  stage.box([3.98, 2.58, 3.3], [0.2, 0.2, 1.7], PAINT.cream);
+  stage.box([1.86, 0.46, 5], [2.48, 2.48, 0.22], PAINT.brick);
+  stage.door('left', [2.65, 2.8, 0], [0.9, 1.4], PAINT.night.top);
+  stage.box([5.3, 1.1, 0], [1.1, 1.1, 0.9], PAINT.sky);
+  stage.box([5.2, 1, 0.9], [1.3, 1.3, 0.18], PAINT.paper);
+  stage.box([-0.6, 2.2, 0], [1.1, 1.1, 0.9], PAINT.mint);
+  stage.box([-0.7, 2.1, 0.9], [1.3, 1.3, 0.18], PAINT.paper);
+  stage.person([3.2, 4.2, 0], 0.9, BLUE);
+};

@@ -1,0 +1,43 @@
+title: 'Te interrumpo un segundo'
+intro: 'Un programa está haciendo sus cuentas, y alguien aprieta una tecla. El procesador deja el programa, atiende, y vuelve justo a donde estaba. El programa no se entera. Desde afuera parece que hiciera dos cosas a la vez, y en realidad las hace de a una, muy rápido.'
+why: 'El timbre puede sonar en cualquier momento, pero el procesador no deja una orden por la mitad: termina la que está haciendo, atiende, y recién después sigue con la próxima. timbres dice durante qué órdenes sonó, contando desde 0. Si sonó dos veces en la misma, se atiende dos veces.'
+objective: 'Entregá todo lo que hizo el procesador, en orden: las órdenes del programa y, cada vez que sonó un timbre, un "atender".'
+instructions:
+  - 'ordenes es el programa. timbres son los lugares de las órdenes en las que sonó el timbre.'
+  - 'El código inicial no atiende a nadie.'
+  - 'Armá una lista nueva: agregá cada orden y, enseguida, un "atender" por cada timbre que sonó en ese lugar. Hacen falta dos for, uno adentro del otro.'
+tests:
+  - id: t1
+    label: 'Un timbre en el medio'
+    expression: 'fmt.Sprint(ConTimbres([]string{"traer", "sumar", "guardar"}, []int{1})) == "[traer sumar atender guardar]"'
+    why: 'Sonó mientras hacía la 1, que es sumar. Termina de sumar, atiende, y sigue.'
+    failure: '¿El "atender" va después de la orden que estaba haciendo?'
+  - id: t2
+    label: 'Varios'
+    expression: 'fmt.Sprint(ConTimbres([]string{"traer", "sumar", "guardar"}, []int{2, 0})) == "[traer atender sumar guardar atender]" && fmt.Sprint(ConTimbres([]string{"traer", "sumar"}, []int{0, 0})) == "[traer atender atender sumar]"'
+    why: 'No hace falta que timbres esté ordenada. Y puede sonar dos veces en la misma orden.'
+    failure: 'Por cada orden hay que mirar todos los timbres, no sólo el primero.'
+  - id: t3
+    label: 'Ninguno'
+    expression: 'fmt.Sprint(ConTimbres([]string{"traer", "sumar"}, []int{})) == "[traer sumar]"'
+    why: 'Si no suena nada, el programa corre de corrido. Eso ya anda.'
+    failure: 'Sin timbres, la lista queda igual.'
+hints:
+  - 'Terminaste la orden del lugar 1. ¿Qué tenés que buscar en timbres?'
+  - 'for lugar, orden := range ordenes te da las dos cosas.'
+  - 'Antes del for va hechas := []string{}, y al final, return hechas. Adentro van hechas = append(hechas, orden) y después for _, timbre := range timbres { if timbre == lugar { hechas = append(hechas, "atender") } }'
+review:
+  success: 'Eso es lo que hace un procesador entre orden y orden: mirar si alguien tocó el timbre. Es una pregunta que no cuesta nada, porque la hace el propio circuito.'
+  pitfall: 'Un programa nunca sabe entre qué dos órdenes lo van a interrumpir. Si está cambiando dos cosas que tienen que ir juntas, el timbre puede sonar justo en el medio.'
+transfer: '¿Qué pasa si suena un timbre mientras se está atendiendo otro?'
+prediction:
+  question: 'Suena un timbre mientras el procesador hace una suma. ¿Qué hace primero?'
+  options:
+    - 'Atiende el timbre'
+    - 'Termina la suma'
+    - 'Empieza la suma de nuevo'
+  answer: 1
+  explanation: 'Ninguna orden queda por la mitad.'
+sources:
+  - title: 'OSDev · La tabla de interrupciones'
+    url: https://wiki.osdev.org/Interrupt_Descriptor_Table

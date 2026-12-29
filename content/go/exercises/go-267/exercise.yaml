@@ -1,0 +1,42 @@
+title: 'El mostrador'
+intro: 'Todos los timbres terminan en el mismo lugar: una función del kernel que mira quién tocó y decide qué hacer. Es como el mostrador de una oficina. Llegan el reloj, el teclado y los programas que fallaron, uno atrás del otro, y a cada uno se lo atiende distinto.'
+why: 'El número dice quién tocó. Del 0 al 31 son fallas: acá, siempre de un programa. Del 32 al 47, aparatos: el 32 es el reloj, que toca solo cada tanto, y cada toque es un tic. El 33 es el teclado, que además trae qué tecla fue. Con los aparatos hay una regla más: al terminar hay que avisarle al controlador, la pieza que reparte los timbres, aunque no conozcas el aparato. Si no, ese no vuelve a tocar, y puede callar a otros.'
+objective: 'Atendé un timbre: contá los tics del reloj, guardá las teclas, contá los programas cerrados, y los avisos al controlador.'
+instructions:
+  - 'numero dice quién tocó, y dato trae la tecla, si fue el teclado.'
+  - 'El código inicial atiende sólo al reloj, y no avisa.'
+  - 'Son cuatro cosas: sumar en Cerrados si es una falla, en Tics si es el reloj, agregar en Teclas si es el teclado, y sumar en Avisos si es cualquier aparato, del 32 al 47.'
+tests:
+  - id: t1
+    label: 'El reloj y el teclado'
+    expression: 'func() bool { k := &Kernel{}; AtenderTimbre(k, 32, 0); AtenderTimbre(k, 33, 30); AtenderTimbre(k, 32, 0); AtenderTimbre(k, 33, 48); return k.Tics == 2 && fmt.Sprint(k.Teclas) == "[30 48]" && k.Avisos == 4 && k.Cerrados == 0 }()'
+    why: 'Dos tics, dos teclas, y un aviso por cada uno.'
+    failure: '¿Avisás después del reloj y también después del teclado? ¿Teclas guarda, en orden, lo que trae dato?'
+  - id: t2
+    label: 'Una falla, y un aparato desconocido'
+    expression: 'func() bool { k := &Kernel{}; AtenderTimbre(k, 0, 0); AtenderTimbre(k, 31, 0); a := k.Avisos; AtenderTimbre(k, 40, 0); AtenderTimbre(k, 47, 0); return k.Cerrados == 2 && a == 0 && k.Avisos == 2 && k.Tics == 0 && len(k.Teclas) == 0 }()'
+    why: 'Después de una falla no se avisa nada: no la tocó un aparato. Al 40 y al 47 no los conocemos, y hay que avisar igual.'
+    failure: '¿Dónde terminan las fallas, y dónde terminan los aparatos?'
+  - id: t3
+    label: 'Uno que no es de nadie'
+    expression: 'func() bool { k := &Kernel{}; AtenderTimbre(k, 48, 5); AtenderTimbre(k, 128, 5); return k.Tics == 0 && k.Cerrados == 0 && k.Avisos == 0 && len(k.Teclas) == 0 }()'
+    why: 'Del 48 en adelante todavía no hay nadie. Eso ya anda.'
+    failure: 'Los aparatos llegan hasta el 47.'
+hints:
+  - '¿Cuál de las cuatro cosas se hace con más de un número?'
+  - 'if numero >= 32 && numero < 48 { k.Avisos = k.Avisos + 1 } es la de los avisos.'
+  - 'Van también if numero < 32 { k.Cerrados = k.Cerrados + 1 } y if numero == 33 { k.Teclas = append(k.Teclas, dato) }'
+review:
+  success: 'Con esto, tu kernel ya vive: cuenta el tiempo, escucha el teclado y sobrevive a los programas que fallan. En una PC, el reloj viene de fábrica con el número 8, que también es el de una falla. Mudarlo al 32 es una de las primeras cosas que hace un kernel.'
+  pitfall: 'Olvidarse del aviso no da ningún error. El reloj hace un tic, uno solo, y después silencio. A veces se calla también el teclado, y parece que el tiempo se hubiera detenido.'
+transfer: 'El 128 lo vas a usar para algo especial: que un programa toque el timbre a propósito. ¿Para qué le serviría?'
+prediction:
+  question: 'Suena el 13. ¿Hay que avisarle al controlador?'
+  options:
+    - 'Sí, siempre'
+    - 'No, fue una falla'
+  answer: 1
+  explanation: 'Del 0 al 31 son fallas: las toca el propio procesador.'
+sources:
+  - title: 'OSDev · El controlador de interrupciones'
+    url: https://wiki.osdev.org/PIC

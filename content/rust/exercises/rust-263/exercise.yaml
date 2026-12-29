@@ -1,0 +1,43 @@
+title: 'Un número para cada timbre'
+intro: 'Un procesador hace una orden atrás de la otra, sin levantar la cabeza. ¿Cómo se entera de que alguien apretó una tecla? Le tocan un timbre, y deja lo que estaba haciendo para atender. Pero timbres hay muchos: el del reloj, el del teclado, el de un error. ¿A dónde va con cada uno?'
+why: 'Cada timbre tiene un número, y que suene uno se llama interrupción. El kernel arma una tabla: en el lugar 32 anota en qué casa empiezan las órdenes para atender el reloj, en el 33, las del teclado, y así. Cuando suena un timbre, el procesador mira ese lugar y salta a esa casa. Un 0 quiere decir que el kernel no preparó nada.'
+objective: 'Entregá la casa a la que hay que saltar, o None si nadie preparó ese timbre.'
+instructions:
+  - 'tabla[numero] es la casa anotada para ese timbre. En las pruebas las tablas son cortas; la de verdad tiene 256 lugares.'
+  - 'Reemplazá la línea de todo!(…). Hay dos motivos para entregar None: el número no está en la tabla, o ahí hay un 0.'
+  - 'Preguntá primero si el lugar existe: si no, Rust corta el programa al mirarlo.'
+tests:
+  - id: t1
+    label: 'Timbres preparados'
+    expression: 'a_donde(&[0, 0, 900, 950], 3) == Some(950) && a_donde(&[700, 900], 0) == Some(700)'
+    why: 'En el lugar 3 de una tabla dice 950, y en el 0 de la otra, 700.'
+    failure: 'Hay que entregar lo que está anotado en la tabla, y no el número del timbre.'
+  - id: t2
+    label: 'Uno que nadie preparó'
+    expression: 'a_donde(&[0, 0, 900, 950], 1) == None && a_donde(&[0], 0) == None'
+    why: 'El lugar existe, y hay un 0.'
+    failure: 'La casa 0 no es un lugar a donde saltar: es la forma de anotar que no hay nadie.'
+  - id: t3
+    label: 'Uno que no está en la tabla'
+    expression: 'a_donde(&[700, 900], 2) == None && a_donde(&[], 0) == None'
+    why: 'La tabla tiene dos lugares, el 0 y el 1.'
+    failure: '¿Comparás el número con el largo de la tabla antes de mirarla?'
+hints:
+  - 'Si la tabla tiene 4 lugares, ¿cuál es el número más grande que se puede mirar?'
+  - 'if numero >= tabla.len() || tabla[numero] == 0 junta los dos motivos.'
+  - 'Va if numero >= tabla.len() || tabla[numero] == 0 { return None; } y después Some(tabla[numero])'
+review:
+  success: 'Esa tabla se llama IDT, y armarla es una de las primeras cosas que hace un kernel. Desde ese momento, el procesador puede trabajar tranquilo: si pasa algo, le avisan.'
+  pitfall: 'Quien toca el timbre dice un número, y nada más. Si pudiera elegir a qué casa se salta, cualquiera podría meterse en el medio del kernel.'
+transfer: '¿Qué podría hacer un programa si lo dejaran escribir en esta tabla? ¿Quién se lo impide?'
+prediction:
+  question: 'Suena el timbre 33. ¿Quién decide qué órdenes se ejecutan?'
+  options:
+    - 'El teclado'
+    - 'El kernel, que armó la tabla'
+    - 'El programa que estaba corriendo'
+  answer: 1
+  explanation: 'El teclado sólo aporta el número. A dónde se salta lo anotó el kernel, mucho antes.'
+sources:
+  - title: 'OSDev · La tabla de interrupciones'
+    url: https://wiki.osdev.org/Interrupt_Descriptor_Table

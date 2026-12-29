@@ -690,3 +690,15 @@ essentials:
       - rust-260
       - rust-261
       - rust-262
+  - topicId: rust-essentials-diy-interrupts
+    topic: DIY · El timbre
+    minutes: 8
+    sources:
+      - title: OSDev · La tabla de interrupciones
+        url: https://wiki.osdev.org/Interrupt_Descriptor_Table
+    exercises:
+      - rust-263
+      - rust-264
+      - rust-265
+      - rust-266
+      - rust-267

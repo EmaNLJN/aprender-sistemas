@@ -2095,6 +2095,46 @@
     "go-262": {
       "language": "go",
       "title": "Una puerta para subir"
+    },
+    "rust-263": {
+      "language": "rust",
+      "title": "Un número para cada timbre"
+    },
+    "rust-264": {
+      "language": "rust",
+      "title": "Dejar todo como estaba"
+    },
+    "rust-265": {
+      "language": "rust",
+      "title": "La orden que nunca se hizo"
+    },
+    "rust-266": {
+      "language": "rust",
+      "title": "Despertame en tres tics"
+    },
+    "rust-267": {
+      "language": "rust",
+      "title": "Una falla adentro de otra"
+    },
+    "go-263": {
+      "language": "go",
+      "title": "¿Ya llegó la pizza?"
+    },
+    "go-264": {
+      "language": "go",
+      "title": "Te interrumpo un segundo"
+    },
+    "go-265": {
+      "language": "go",
+      "title": "El teléfono descolgado"
+    },
+    "go-266": {
+      "language": "go",
+      "title": "¿De quién fue la culpa?"
+    },
+    "go-267": {
+      "language": "go",
+      "title": "El mostrador"
     }
   },
   "worlds": {
