@@ -1,0 +1,44 @@
+title: 'La luz de la escalera'
+kind: reparar
+intro: 'Una escalera tiene una llave de luz abajo y otra arriba. Prendés abajo, subís, y apagás arriba. Cada vez que alguien mueve una llave, la que sea, la luz cambia. Alguien armó el circuito con cuatro piezas, y hay un cable mal conectado.'
+why: 'Si las dos llaves están iguales, la luz está apagada. Si están distintas, está prendida. Por eso, mover cualquiera de las dos siempre la cambia. En el circuito, medio es la salida de la primera pieza.'
+objective: 'Repará el circuito para que la luz esté prendida sólo cuando las llaves están distintas.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Con dos llaves hay cuatro casos. Seguí a mano el que falla, pieza por pieza, y anotá cuánto vale cada cable.'
+  - 'Es un solo cable. Fijate en el dibujo que arman izquierda y derecha: ¿hacen lo mismo, cada una con su llave? El trato sigue: sin !=, && ni ||.'
+tests:
+  - id: t1
+    label: 'Las dos en true'
+    expression: 'escalera(true, true) == false'
+    why: 'Las llaves están iguales, así que la luz está apagada.'
+    failure: 'Anotá cuánto valen medio, izquierda y derecha en este caso. ¿Qué entradas tendría que recibir la última pieza para apagarse?'
+  - id: t2
+    label: 'Prender abajo, apagar arriba'
+    expression: 'escalera(true, false) == true && escalera(true, true) == false'
+    why: 'Se mueve la de abajo y se prende. Después, la de arriba, y se apaga.'
+    failure: 'La luz se prende, pero no se apaga. Es el mismo caso que en la otra prueba.'
+  - id: t3
+    label: 'Los otros tres casos'
+    expression: 'escalera(false, false) == false && escalera(true, false) == true && escalera(false, true) == true'
+    why: 'Con ninguna, o con una sola. Eso ya anda.'
+    failure: 'Esto ya andaba. Volvé al código inicial, y cambiá un solo cable.'
+hints:
+  - 'Con las dos llaves en true, ¿cuánto vale medio?'
+  - 'izquierda mezcla su llave con medio. ¿Con qué mezcla derecha la suya?'
+  - 'La línea queda let derecha = nand(arriba, medio);'
+review:
+  success: 'Está prendida cuando las dos entradas son distintas. En los libros se llama XOR, y es la pieza que hace falta para sumar. Fijate que medio se usó dos veces: calcular algo una vez y repartirlo ahorra piezas.'
+  pitfall: 'Un circuito mal conectado puede andar en tres de los cuatro casos. Por eso se prueban todos: con dos entradas son cuatro, y no hay excusa.'
+transfer: 'Una escalera con tres pisos tiene tres llaves. ¿Cómo la armarías usando escalera dos veces?'
+prediction:
+  question: 'Las dos llaves están iguales, y la luz, apagada. Alguien mueve una. ¿Qué pasa?'
+  options:
+    - 'Se prende'
+    - 'Sigue apagada'
+    - 'Depende de cuál movió'
+  answer: 0
+  explanation: 'Ahora están distintas, no importa cuál se movió.'
+sources:
+  - title: 'Nand to Tetris · Compuertas'
+    url: https://www.nand2tetris.org/project01

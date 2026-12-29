@@ -642,3 +642,15 @@ essentials:
       - rust-240
       - rust-241
       - rust-242
+  - topicId: rust-essentials-diy-gates
+    topic: DIY · Compuertas
+    minutes: 8
+    sources:
+      - title: Nand to Tetris · Compuertas
+        url: https://www.nand2tetris.org/project01
+    exercises:
+      - rust-243
+      - rust-244
+      - rust-245
+      - rust-246
+      - rust-247

@@ -1,0 +1,43 @@
+title: 'Restar sumando'
+intro: 'Ya hay un circuito que suma, y ahora hace falta restar. ¿Hay que armar otro desde cero? No. Con el mismo circuito que suma se puede restar, y es uno de los trucos más lindos que tiene una computadora.'
+why: 'Con ocho cables, después del 255 viene otra vez el 0, como en un reloj. En un reloj, atrasar 3 horas es lo mismo que adelantar 9. Acá, restar 3 es lo mismo que sumar 253. ¿Y cómo sale el 253 a partir del 3? Dando vuelta sus ocho cables, que da 252, y sumando 1.'
+objective: 'Entregá los cables de a menos b, usando el circuito que ya suma.'
+instructions:
+  - 'La función Sumar recibe los cables de dos números, y además el acarreo que recibe la primera columna. En una suma común es 0.'
+  - 'Armá una lista nueva, alReves, con cada cable de b dado vuelta.'
+  - 'Sumá a con alReves. ¿Y el 1 que falta? Hay un lugar donde entra sin agregar ninguna pieza.'
+tests:
+  - id: t1
+    label: 'Nueve menos cuatro'
+    expression: 'Numero(Restar(Cables(9), Cables(4))) == 5'
+    why: 'Cables(9) da los ocho cables del 9, y Numero hace lo contrario.'
+    failure: '¿Diste vuelta los cables de b, y no los de a? ¿Y sumaste el 1?'
+  - id: t2
+    label: 'Más grandes'
+    expression: 'Numero(Restar(Cables(200), Cables(55))) == 145 && Numero(Restar(Cables(128), Cables(1))) == 127'
+    why: 'Con números de ocho cables anda igual.'
+    failure: '¿Diste vuelta los ocho cables? ¿Y entró el 1 que falta?'
+  - id: t3
+    label: 'Hasta cero, y más allá'
+    expression: 'Numero(Restar(Cables(7), Cables(7))) == 0 && Numero(Restar(Cables(3), Cables(5))) == 254'
+    why: '7 menos 7 da la vuelta justa. 3 menos 5 queda dos lugares antes del 0: en el 254.'
+    failure: 'No hace falta preguntar cuál es más grande. El circuito hace siempre lo mismo.'
+hints:
+  - '¿Cuánto da un número sumado a sí mismo con los cables dados vuelta? Todos los cables quedan en 1: 255.'
+  - 'alReves = append(alReves, Negar(cable)) va adentro de un for que recorre b.'
+  - 'Va alReves := []int{}, después for _, cable := range b { alReves = append(alReves, Negar(cable)) } y al final return Sumar(a, alReves, 1)'
+review:
+  success: 'No hizo falta un circuito para restar: alcanzó con dar vuelta unos cables y mandar un 1 por la primera columna. Los procesadores restan exactamente así.'
+  pitfall: '3 menos 5 da 254, y no -2. Los cables son los mismos: 254 y -2 son dos maneras de leerlos. El circuito no sabe cuál querés, y por eso los lenguajes tienen tipos con signo y sin signo.'
+transfer: '¿Qué da Restar(Cables(0), Cables(1))? ¿Y qué número tendría que ser, si lo leés con signo?'
+prediction:
+  question: 'En un reloj son las 5. ¿Qué es lo mismo que atrasarlo 2 horas?'
+  options:
+    - 'Adelantarlo 2'
+    - 'Adelantarlo 10'
+    - 'Adelantarlo 12'
+  answer: 1
+  explanation: 'Dar la vuelta entera son 12 horas. Si faltan 2 para completarla, son 10.'
+sources:
+  - title: 'Nand to Tetris · Sumar con compuertas'
+    url: https://www.nand2tetris.org/project02

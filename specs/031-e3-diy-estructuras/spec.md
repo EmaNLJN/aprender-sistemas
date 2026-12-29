@@ -55,7 +55,7 @@ Cada tema tiene cinco ejercicios por lenguaje. Van al final de la sección `esse
 
 - Código del generador, la API, el ejecutor o la plantilla del harness. En el front, sólo la pestaña DIY.
 - Los ejercicios ya publicados.
-- El kernel y los ejercicios de sintaxis y biblioteca estándar, que son ítems propios. Los árboles, los tries y los punteros siguen este recorrido y suman su tabla acá, tema por tema.
+- El kernel, que tiene su propia spec ([`033-e4-diy-kernel`](../033-e4-diy-kernel/spec.md)), y los ejercicios de sintaxis y biblioteca estándar, que son otro ítem. Los árboles, los tries y los punteros siguen este recorrido y suman su tabla acá, tema por tema.
 
 ## Cómo se comprueba
 

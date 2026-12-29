@@ -413,3 +413,22 @@ export const plank: Scene = (stage) => {
   stage.flag([7.9, 1.2, 2.8], 1.4, FLAG_RED);
   stage.person([4.1, 1.56, 2.9], 0.9, BLUE);
 };
+
+// Two cables go into one box and one lamp comes out: the only piece, before all the others.
+export const circuit: Scene = (stage) => {
+  const post = (y: number, paint: Paint) => {
+    stage.box([0, y, 0], [0.9, 0.9, 1.1], paint);
+    stage.dome([0.45, y + 0.45, 1.1], 0.36, PAINT.sun);
+    stage.box([0.9, y + 0.3, 0.35], [1.9, 0.3, 0.3], PAINT.sun);
+  };
+  stage.island([-0.7, -0.6], [8.6, 5.2], PAINT.sky, 2.4);
+  post(0.4, PAINT.lilac);
+  post(2.7, PAINT.rose);
+  stage.box([2.8, 0.2, 0], [2.4, 3.6, 1.7], PAINT.cream);
+  stage.box([2.68, 0.08, 1.7], [2.64, 3.84, 0.22], PAINT.brick);
+  stage.door('left', [3.5, 3.8, 0], [0.9, 1.2], PAINT.night.top);
+  stage.box([5.2, 1.75, 0.35], [1.2, 0.3, 0.3], PAINT.sun);
+  stage.box([6.4, 1.4, 0], [1, 1, 1.5], PAINT.mint);
+  stage.dome([6.9, 1.9, 1.5], 0.42, PAINT.brick);
+  stage.person([5.7, 3.7, 0], 0.9, BLUE);
+};

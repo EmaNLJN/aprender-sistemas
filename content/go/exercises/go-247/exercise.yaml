@@ -1,0 +1,43 @@
+title: 'El corazón del procesador'
+intro: 'Llegó el momento de juntar todo. En el centro de un procesador hay un circuito que recibe dos números y una orden: sumá, restá, o quedate con los cables que están en 1 en los dos. Entrega el resultado, y un aviso: si dio cero.'
+why: 'La orden también viaja por cables, así que es un número: 0 para sumar, 1 para restar y 2 para quedarse con los que están en los dos. En un chip se pueden hacer todas las cuentas a la vez, y elegir después cuál sale. Acá lo escribimos con if, que es más fácil de leer.'
+objective: 'Entregá el resultado según la orden, y al lado, 1 si dio cero o 0 si no.'
+instructions:
+  - 'Sumar, Restar y DioCero ya están hechas. La orden 0 también: el código inicial suma siempre.'
+  - 'Para la orden 1 alcanza con cambiar resultado por lo que entrega Restar.'
+  - 'Para la 2, vaciá resultado con =, no con :=, y agregale cada LosDos(a[i], b[i]). La última línea ya entrega las dos cosas.'
+tests:
+  - id: t1
+    label: 'Sumar y restar'
+    expression: 'Mostrar(7, 5, 0) == "12 0" && Mostrar(7, 5, 1) == "2 0"'
+    why: 'Mostrar entrega el resultado y, después de un espacio, el aviso de cero.'
+    failure: '¿Preguntás cuánto vale orden antes de calcular?'
+  - id: t2
+    label: 'Los que están en los dos'
+    expression: 'Mostrar(12, 10, 2) == "8 0" && Mostrar(255, 6, 2) == "6 0"'
+    why: '12 es 8 más 4, y 10 es 8 más 2. El único que está en los dos es el 8.'
+    failure: 'Son ocho cables, y cada uno se mira con su par: a[i] con b[i]. ¿La lista nueva quedó en resultado?'
+  - id: t3
+    label: 'El aviso'
+    expression: 'Mostrar(6, 6, 1) == "0 1" && Mostrar(5, 2, 2) == "0 1" && Mostrar(9, 4, 0) == "13 0"'
+    why: '6 menos 6 da cero. El 5 y el 2 no tienen ningún cable en común.'
+    failure: 'El aviso se calcula al final, con el resultado que ya elegiste.'
+hints:
+  - 'Son tres órdenes, y la primera ya está. ¿Cuántos if hacen falta?'
+  - 'if orden == 1 { resultado = Restar(a, b) } resuelve la resta.'
+  - 'Va también if orden == 2 { resultado = []int{} y, adentro, for i := range a { resultado = append(resultado, LosDos(a[i], b[i])) } }'
+review:
+  success: 'Este circuito se llama ALU, y es donde un procesador hace sus cuentas con enteros. Fijate en 6 menos 6: el aviso de cero es la forma de preguntar si dos números son iguales. Un if a == b termina siendo eso, una resta y un aviso.'
+  pitfall: 'Si el aviso se calcula antes de elegir la cuenta, dice si dio cero otra cosa. Los dos salen juntos, y tienen que hablar del mismo resultado.'
+transfer: 'Agregá la orden 3: los cables que están en uno o en el otro. ¿Y cómo sabrías cuál de dos números es más grande?'
+prediction:
+  question: 'Le mandás 9, 9 y la orden de restar. ¿Qué dice el aviso?'
+  options:
+    - '0'
+    - '1'
+    - '9'
+  answer: 1
+  explanation: '9 menos 9 da cero, y el aviso vale 1 justo en ese caso.'
+sources:
+  - title: 'Nand to Tetris · Sumar con compuertas'
+    url: https://www.nand2tetris.org/project02

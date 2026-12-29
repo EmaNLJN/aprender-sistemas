@@ -1,0 +1,43 @@
+title: 'Alcanza con una'
+intro: 'Una casa tiene un sensor en la puerta y otro en la ventana. La alarma tiene que sonar si se abre cualquiera de las dos. En Rust escribirías ||, pero en un chip nadie escribe: hay que armarlo con piezas.'
+why: 'A veces ayuda pensarlo al revés. La alarma queda callada en un solo caso: cuando las dos están cerradas. Y nand se apaga en un solo caso: cuando sus dos entradas están prendidas. Las dos tienen un solo caso distinto a los demás. Falta que sea el mismo.'
+objective: 'Armá alarma, que entrega true si la puerta o la ventana están abiertas, o las dos. Usá sólo nand y negar.'
+instructions:
+  - 'puerta y ventana valen true cuando están abiertas.'
+  - 'Reemplazá la línea de todo!(…). Hacen falta tres piezas en total.'
+  - 'El trato sigue: nada de !, && ni ||.'
+tests:
+  - id: t1
+    label: 'Una sola'
+    expression: 'alarma(true, false) == true && alarma(false, true) == true'
+    why: 'Alcanza con una para que suene.'
+    failure: 'Probá a mano los dos casos. ¿Qué llega a cada entrada de nand?'
+  - id: t2
+    label: 'Todo cerrado'
+    expression: 'alarma(false, false) == false'
+    why: 'Es el único caso en que queda callada.'
+    failure: 'nand se apaga sólo con dos entradas prendidas, y acá las dos están apagadas. ¿Qué se puede hacer con ellas antes?'
+  - id: t3
+    label: 'Las dos'
+    expression: 'alarma(true, true) == true'
+    why: 'Con las dos abiertas también suena.'
+    failure: '«O» quiere decir una, la otra o las dos.'
+hints:
+  - 'Con todo cerrado, ¿qué tendría que llegar a las dos entradas de nand para que se apague?'
+  - 'negar(puerta) está prendida cuando la puerta está cerrada.'
+  - 'Va nand(negar(puerta), negar(ventana))'
+review:
+  success: 'Armaste la que en los libros se llama OR. Y encontraste algo que se usa todo el tiempo al programar: «no están las dos cerradas» es lo mismo que «hay alguna abierta».'
+  pitfall: 'Cuando algo tiene un solo caso especial, conviene empezar por ese. Si empezás por los otros tres, hay mucho más para tener en la cabeza.'
+transfer: 'Agregá un tercer sensor, en el techo. ¿Podés usar alarma dos veces?'
+prediction:
+  question: '¿En cuántos de los cuatro casos posibles tiene que sonar la alarma?'
+  options:
+    - 'Uno'
+    - 'Dos'
+    - 'Tres'
+  answer: 2
+  explanation: 'Suena con la puerta, con la ventana y con las dos. Sólo queda callada con todo cerrado.'
+sources:
+  - title: 'Nand to Tetris · Compuertas'
+    url: https://www.nand2tetris.org/project01

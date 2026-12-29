@@ -1935,6 +1935,46 @@
     "go-242": {
       "language": "go",
       "title": "Sin red"
+    },
+    "rust-243": {
+      "language": "rust",
+      "title": "Una sola pieza"
+    },
+    "rust-244": {
+      "language": "rust",
+      "title": "Alcanza con una"
+    },
+    "rust-245": {
+      "language": "rust",
+      "title": "La luz de la escalera"
+    },
+    "rust-246": {
+      "language": "rust",
+      "title": "Uno, y me llevo uno"
+    },
+    "rust-247": {
+      "language": "rust",
+      "title": "Ocho columnas"
+    },
+    "go-243": {
+      "language": "go",
+      "title": "La caja fuerte de dos llaves"
+    },
+    "go-244": {
+      "language": "go",
+      "title": "Dos cámaras y una pantalla"
+    },
+    "go-245": {
+      "language": "go",
+      "title": "¿Dio cero?"
+    },
+    "go-246": {
+      "language": "go",
+      "title": "Restar sumando"
+    },
+    "go-247": {
+      "language": "go",
+      "title": "El corazón del procesador"
     }
   },
   "worlds": {

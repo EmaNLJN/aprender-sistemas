@@ -1,0 +1,53 @@
+# E4 · DIY: de una compuerta a un kernel
+
+**Creada**: 2026-12-29
+
+**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregado: Compuertas
+
+**Extiende a**: [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y, a través de ella, [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
+
+## Intención
+
+Que quien terminó los temas DIY de estructuras y punteros construya, pieza por pieza, lo más básico de una computadora y del programa que la maneja, y al final vea arrancar un kernel de verdad en una máquina virtual. Cada tema va de gatear a correr, como los anteriores.
+
+## Los temas
+
+Van al final de la sección `essentials`, en este orden. Cada uno supone los anteriores, y usa lo que ya se armó.
+
+| Tema | Gatear | Caminar | Correr |
+| --- | --- | --- | --- |
+| DIY · Compuertas (`243` a `247`) | Una sola pieza, que se apaga con las dos entradas prendidas | Armar las demás conectándola; un error por reparar: un cable mal conectado, y un aviso que olvida | Sumar ocho columnas en Rust; restar con el circuito que suma y una ALU chiquita en Go |
+
+Los que siguen suman su fila al entregarse:
+
+1. **Una máquina que obedece:** un bit que recuerda, registros y una CPU que sigue instrucciones.
+2. **Hablar con el mundo:** el arranque, letras en la pantalla y teclas.
+3. **Quién manda:** la GDT, ring 0 y ring 3.
+4. **El timbre:** interrupciones, el reloj y los errores que frenan la máquina.
+5. **Cada uno en su mundo:** paginación, permisos y repartir la memoria.
+6. **Pedir permiso:** las llamadas al sistema, y desconfiar de lo que pide un programa.
+7. **Repartir turnos:** varios programas a la vez.
+
+## El final: un kernel real
+
+- **Dónde corre.** En la computadora de quien aprende, con QEMU. Es un paso manual, distinto de los ejercicios, que simulan la máquina con funciones y corren en el taller. La interfaz mantiene esa distinción.
+- **En qué lenguaje.** Sólo en Rust, con lo mínimo de ensamblador. Un programa de Go necesita mucho más soporte para arrancar sin un sistema debajo; en Go se arman las mismas piezas, simuladas.
+- **Qué se probó.** El 2026-12-29, un kernel de prueba de 192 líneas arrancó en QEMU, activó la paginación, cargó GDT, IDT y TSS, pasó a ring 3, atendió una llamada con `int 0x80` y frenó un programa que quiso escribir en la memoria del kernel.
+- **Qué falta decidir.** Cómo se entrega ese paso (dónde viven sus archivos y qué completa el alumno) se diseña con el último tema, y lo aprueba el usuario.
+
+## Caminos considerados
+
+- **En la computadora del alumno, con QEMU (elegido).** No cambia la estructura del taller. A cambio, hay que instalar Rust y QEMU.
+- **Dentro del taller, con un emulador en el navegador.** No se instala nada, pero suma una dependencia grande y cambia la estructura. El usuario pidió ejercicios categorizados, no cambios de estructura.
+- **Sólo simulado.** Es lo más simple, y deja afuera lo que el usuario pidió: verlo correr.
+
+## Qué es propio de estos temas
+
+- **Las compuertas son un trato.** Los primeros ejercicios piden no usar `!`, `&&`, `||` ni `if`. Las pruebas no pueden comprobarlo, y la consigna lo dice.
+- **Rust y Go representan un cable de manera distinta.** En Rust es un `bool`; en Go, un `int` que vale 0 o 1.
+- **No repite los núcleos avanzados.** Las secciones `115` a `120` y `137` ya tratan páginas, interrupciones, turnos y una PC de bolsillo en un nivel más alto. Estos temas explican lo que ellas suponen, con otras situaciones, otras funciones y otras pruebas.
+
+## Queda fuera
+
+- Código del generador, la API, el ejecutor o la plantilla del harness, y los ejercicios ya publicados.
+- Discos, archivos, red y varios procesadores.

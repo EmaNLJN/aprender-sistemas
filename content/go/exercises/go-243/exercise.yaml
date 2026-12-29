@@ -1,0 +1,43 @@
+title: 'La caja fuerte de dos llaves'
+intro: 'Este camino termina en un kernel, el programa que manda en una computadora. Empieza abajo de todo. Un procesador es una montaña de interruptores que se prenden y se apagan con electricidad. Con unos pocos se arma una pieza chiquita, y repitiendo esa pieza se arma todo. Primer encargo: una caja fuerte que se abre sólo con las dos llaves puestas.'
+why: 'Por un cable pasa corriente, 1, o no pasa, 0. La pieza se llama Nand, y tiene una sola regla: entrega 0 sólo si las dos entradas valen 1. En los otros tres casos, entrega 1. Es casi lo que necesitás, pero al revés.'
+objective: 'Armá la función CajaAbierta, que entrega 1 sólo si las dos llaves valen 1. Usá sólo Nand.'
+instructions:
+  - 'El código inicial usa una sola Nand, y le sale todo al revés: queda abierta siempre, menos con las dos llaves.'
+  - 'Guardá en una variable lo que entrega. Después, pasala por otra Nand que la dé vuelta.'
+  - 'No uses && ni un if, aunque Go los tenga. Las pruebas no se dan cuenta: es un trato con vos, porque la idea es armarlos.'
+tests:
+  - id: t1
+    label: 'Las dos llaves'
+    expression: 'CajaAbierta(1, 1) == 1'
+    why: 'Es el único caso en que se abre.'
+    failure: 'Con las dos, la primera Nand entrega 0. ¿Cómo hacés para que de un 0 salga un 1?'
+  - id: t2
+    label: 'Una sola'
+    expression: 'CajaAbierta(1, 0) == 0 && CajaAbierta(0, 1) == 0'
+    why: 'Con una no alcanza.'
+    failure: '¿Diste vuelta lo que sale de la primera Nand, o lo que entra?'
+  - id: t3
+    label: 'Ninguna'
+    expression: 'CajaAbierta(0, 0) == 0'
+    why: 'Sin llaves, queda cerrada.'
+    failure: 'Sin llaves, la primera Nand entrega 1, y tiene que salir un 0.'
+hints:
+  - '¿Qué entrega Nand si le mandás el mismo cable a las dos entradas?'
+  - 'Nand(1, 1) da 0, y Nand(0, 0) da 1: con el mismo cable en los dos lados, se da vuelta.'
+  - 'Va alReves := Nand(gerente, cajera) y después return Nand(alReves, alReves)'
+review:
+  success: 'Con dos piezas iguales armaste una nueva, que en los libros se llama AND. En el camino apareció otra: Nand con el mismo cable en los dos lados da vuelta lo que entra, y se llama NOT. Todo lo demás se arma igual, conectando las que ya tenés.'
+  pitfall: 'Es fácil leer Nand como «las dos en 1». Es justo al revés: con las dos en 1, entrega 0.'
+transfer: '¿Cuántas piezas hacen falta para una caja con tres llaves?'
+prediction:
+  question: 'A Nand le llegan un 0 y otro 0. ¿Qué entrega?'
+  options:
+    - '0'
+    - '1'
+    - 'Nada'
+  answer: 1
+  explanation: 'Entrega 0 en un solo caso, con las dos en 1. En los demás entrega 1.'
+sources:
+  - title: 'Nand to Tetris · Compuertas'
+    url: https://www.nand2tetris.org/project01
