@@ -1,0 +1,43 @@
+title: 'La canción que va última'
+intro: 'Ahora alguien quiere que su canción cierre la fiesta. Hay un problema: vos sólo sabés cuál es la primera. Para llegar a la última hay que ir pasando de una en una.'
+why: 'La última se reconoce fácil: es la que tiene Siguiente en nil. Hay que frenar parado en ella, no después. Si seguís hasta que la dirección misma sea nil, ya te pasaste, y no hay a quién engancharle la nueva.'
+objective: 'Entregá la lista con la canción nueva al final. Si la lista está vacía, la nueva es la única.'
+instructions:
+  - 'El código inicial engancha la nueva después de la primera, y suelta a todas las que venían atrás.'
+  - 'Primero resolvé la lista vacía: si lista es nil, entregá la nueva y listo.'
+  - 'Después, creá ultima, que empieza en la primera canción, y hacela avanzar mientras tenga una siguiente. Después del for, no adentro, enganchale la nueva.'
+tests:
+  - id: t1
+    label: 'Después de tres'
+    expression: 'fmt.Sprint(Numeros(PonerUltima(Armar([]int{1, 2, 3}), 4))) == "[1 2 3 4]"'
+    why: 'La 4 queda enganchada a la 3.'
+    failure: '¿Caminaste hasta la última antes de enganchar? ¿Y entregás la primera?'
+  - id: t2
+    label: 'En una vacía'
+    expression: 'fmt.Sprint(Numeros(PonerUltima(nil, 9))) == "[9]"'
+    why: 'No hay ninguna a la que engancharla: es la única.'
+    failure: 'Si lista es nil, no tiene Siguiente. ¿Preguntás antes de usarla?'
+  - id: t3
+    label: 'Después de una'
+    expression: 'fmt.Sprint(Numeros(PonerUltima(Armar([]int{5}), 6))) == "[5 6]"'
+    why: 'La primera también es la última.'
+    failure: 'Entregá la dirección de la primera canción, no la de la última.'
+hints:
+  - '¿Cómo se reconoce a la última canción?'
+  - 'Se avanza con ultima = ultima.Siguiente, mientras ultima.Siguiente no sea nil.'
+  - 'Va if lista == nil { return nueva }, después ultima := lista, un for ultima.Siguiente != nil { ultima = ultima.Siguiente }, y ultima.Siguiente = nueva'
+review:
+  success: 'Poner adelante costaba siempre lo mismo. Poner al final cuesta un paso por canción. Si hiciera falta seguido, se guarda también la dirección de la última: así se arma una cola en la que nadie espera de más.'
+  pitfall: 'Hay dos formas de caminar: hasta que no quede ninguna, para mirarlas todas, o hasta la última, para engancharle algo. Confundirlas corta el programa o pierde una canción.'
+transfer: '¿Qué pasa si enganchás la lista consigo misma, y después llamás a Numeros?'
+prediction:
+  question: 'Caminás mientras c no sea nil. Cuando el for termina, ¿qué hay en c?'
+  options:
+    - 'La última canción'
+    - 'nil'
+    - 'La primera'
+  answer: 1
+  explanation: 'Ya se pasó de la última. Desde nil no se puede enganchar nada.'
+sources:
+  - title: 'A Tour of Go · Punteros a structs'
+    url: https://go.dev/tour/moretypes/4

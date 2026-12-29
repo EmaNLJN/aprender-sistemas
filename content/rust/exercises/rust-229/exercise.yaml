@@ -1,0 +1,43 @@
+title: 'Buscar sin romper la cadena'
+intro: 'Alguien te presta su cadena y te pregunta si tiene un número. Hay que caminar eslabón por eslabón. Y hay que devolverla entera: nada de quedarse con un pedazo.'
+why: 'cadena es &Cadena, prestada para mirar. Para caminar hace falta una variable que diga por dónde vas, y al avanzar también hay que pedir prestado: actual = &eslabon.siguiente; Sin el &, estarías sacando ese pedazo de la cadena para quedártelo, y Rust no te deja, porque no es tuya.'
+objective: 'Entregá true si algún eslabón de la cadena tiene ese número, y false si no.'
+instructions:
+  - 'actual ya está creada, y empieza en el principio de la cadena.'
+  - 'Reemplazá la línea de todo!(…) por un while let que siga mientras haya eslabón. Si es el que buscás, return true; termina ahí mismo.'
+  - 'Si no es, actual pasa a ser el siguiente, prestado. Si actual no cambia, el while no termina nunca.'
+tests:
+  - id: t1
+    label: 'En la mitad'
+    expression: 'esta_en_la_cadena(&armar(&[4, 8, 6]), 8)'
+    why: 'El 8 es el segundo.'
+    failure: '¿Mirás el valor de cada eslabón, o contestás después del primero? El false va al final, cuando ya no quedan.'
+  - id: t2
+    label: 'No está'
+    expression: '!esta_en_la_cadena(&armar(&[4, 8, 6]), 5) && !esta_en_la_cadena(&None, 5)'
+    why: 'Nadie tiene el 5. En una cadena vacía no hay nadie.'
+    failure: '¿Entregás true sólo si el valor es igual al número?'
+  - id: t3
+    label: 'El último, y otra vez el primero'
+    expression: '{ let c = armar(&[4, 8, 6]); esta_en_la_cadena(&c, 6) && esta_en_la_cadena(&c, 4) }'
+    why: 'La cadena sigue entera, así que se puede buscar todas las veces que haga falta.'
+    failure: 'El último también cuenta. ¿Tu while sigue mientras hay eslabón, o mientras hay siguiente?'
+hints:
+  - '¿Qué cambia en cada vuelta?'
+  - 'Adentro del while let, eslabon.valor es el número, y &eslabon.siguiente, el resto de la cadena, prestado.'
+  - 'Va while let Some(eslabon) = actual { if eslabon.valor == numero { return true; } actual = &eslabon.siguiente; }'
+review:
+  success: 'Caminaste una cadena ajena sin romperla. Es lo mismo que recorrer(…) en el tema anterior, con una diferencia: ahí siguiente era un número de lugar, y acá es una dirección de verdad.'
+  pitfall: 'Buscar cuesta un paso por eslabón. Aunque estén en orden, no hay forma de saltar a la mitad, como hacías con una lista.'
+transfer: 'Escribí una versión que entregue en qué lugar está, contando desde 0, o None si no está.'
+prediction:
+  question: 'Buscás el 8 en la cadena 4, 8, 6. ¿Cuántos eslabones hay que mirar?'
+  options:
+    - 'Uno'
+    - 'Dos'
+    - 'Tres'
+  answer: 1
+  explanation: 'En el segundo ya se puede contestar que sí. El último ni se mira.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

@@ -606,3 +606,15 @@ essentials:
       - rust-225
       - rust-226
       - rust-227
+  - topicId: rust-essentials-diy-linked-list
+    topic: DIY · Una cadena de verdad
+    minutes: 8
+    sources:
+      - title: The Rust Book · Box para datos en otro lugar
+        url: https://doc.rust-lang.org/book/ch15-01-box.html
+    exercises:
+      - rust-228
+      - rust-229
+      - rust-230
+      - rust-231
+      - rust-232

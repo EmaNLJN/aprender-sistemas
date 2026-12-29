@@ -1,0 +1,44 @@
+title: 'Quitar una y perder el resto'
+kind: reparar
+intro: 'Hay una canción que nadie quiere volver a escuchar. Esta función la quita de la lista, y con ella se van todas las que venían atrás. La fiesta termina antes de tiempo.'
+why: 'Para quitar una canción no hace falta borrarla: alcanza con que nadie la señale. Quien la señala es la anterior, y por eso el programa camina mirando siempre la que viene después. ¿A quién tendría que señalar la anterior después de quitarla?'
+objective: 'Repará la función para que quite la primera canción con ese número, y todas las demás queden en orden. Si no está, la lista no cambia.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Dibujá la lista 1, 2, 3, 4 con sus flechas. Quitá la 2 a mano: ¿qué flecha cambia, y a dónde va?'
+  - 'Cambiá una sola línea: la que dice a quién señala anterior.'
+tests:
+  - id: t1
+    label: 'La segunda'
+    expression: 'fmt.Sprint(Numeros(Quitar(Armar([]int{1, 2, 3, 4}), 2))) == "[1 3 4]"'
+    why: 'Se va la 2, y la 1 queda enganchada a la 3.'
+    failure: '¿Quién venía después de la 2? ¿Cómo se llega a esa canción desde anterior?'
+  - id: t2
+    label: 'En la mitad, y repetida'
+    expression: 'fmt.Sprint(Numeros(Quitar(Armar([]int{5, 7, 6, 8, 6}), 6))) == "[5 7 8 6]"'
+    why: 'Sólo se quita la primera 6. La otra sigue al final.'
+    failure: 'Tienen que quedar cuatro. ¿Qué pasó con las que venían después de la quitada? ¿Y con las de antes?'
+  - id: t3
+    label: 'En las puntas, o ninguna'
+    expression: 'fmt.Sprint(Numeros(Quitar(Armar([]int{1, 2}), 1))) == "[2]" && fmt.Sprint(Numeros(Quitar(Armar([]int{1, 2}), 2))) == "[1]" && fmt.Sprint(Numeros(Quitar(Armar([]int{1, 2}), 9))) == "[1 2]"'
+    why: 'La primera, la última y una que no está. Eso ya anda.'
+    failure: 'Esta ya andaba. Si se va la última, ¿a quién tiene que señalar la anterior?'
+hints:
+  - '¿Cuántas flechas hay que cambiar para quitar una canción?'
+  - 'anterior.Siguiente es la que se va. ¿Y la que viene después de ella?'
+  - 'La línea queda anterior.Siguiente = anterior.Siguiente.Siguiente'
+review:
+  success: 'Una sola flecha cambió de lugar, y la canción quedó afuera. Nadie la borró: como ya nadie tiene su dirección, Go vuelve a usar ese lugar cuando le haga falta.'
+  pitfall: 'Que ande con la última engaña: ahí, no dejar nada atrás es lo correcto. El error se ve cuando todavía quedan canciones después.'
+transfer: 'La primera necesita su propio if. ¿Se te ocurre una forma de evitarlo, poniendo adelante de todo una ficha que no sea una canción?'
+prediction:
+  question: 'En la lista 1, 2, 3, 4 se quita la 3. ¿Qué ficha hay que cambiar?'
+  options:
+    - 'La de la 2'
+    - 'La de la 3'
+    - 'La de la 4'
+  answer: 0
+  explanation: 'La 2 es la que señalaba a la 3. Ahora tiene que señalar a la 4.'
+sources:
+  - title: 'A Tour of Go · Punteros a structs'
+    url: https://go.dev/tour/moretypes/4

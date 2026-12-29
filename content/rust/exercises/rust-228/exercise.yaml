@@ -1,0 +1,43 @@
+title: 'Enganchar un eslabón'
+intro: 'Hasta ahora, los números de una lista vivían en casas seguidas. Una cadena es otra cosa: cada eslabón vive donde haya lugar, y está enganchado al que le sigue. Nadie sabe dónde están todos. Sólo se sabe cuál es el primero.'
+why: 'Rust tiene que saber cuántas casas ocupa un eslabón. Si adentro hubiera otro igual, y en ese, otro, la cuenta no terminaría nunca. Box guarda el que sigue en otro lugar de la memoria, y adentro deja sólo su dirección. Es una dirección que además es la dueña de lo que hay ahí. Va adentro de un Option, porque después del último no hay ninguno. Como el tipo quedó largo, type Cadena le pone un nombre corto.'
+objective: 'Recibís una cadena, que puede estar vacía, y un número. Entregá la cadena con un eslabón nuevo adelante, que tenga ese número.'
+instructions:
+  - 'El struct y las otras funciones ya están hechos. No los cambies: los usan las pruebas.'
+  - 'Reemplazá la línea de todo!(…): armá un Eslabon con el número en valor y, en siguiente, la cadena que recibiste.'
+  - 'Para que sea una Cadena hay que envolverlo dos veces: Box::new(…) le busca un lugar en la memoria, y Some(…) dice que hay algo.'
+tests:
+  - id: t1
+    label: 'El primero de todos'
+    expression: 'valores(&enganchar(None, 5)) == [5]'
+    why: 'Una cadena vacía es None. Con uno enganchado, tiene un solo eslabón.'
+    failure: '¿Entregás el eslabón nuevo, o la cadena como te la dieron?'
+  - id: t2
+    label: 'Adelante de otro'
+    expression: 'valores(&enganchar(enganchar(None, 2), 1)) == [1, 2]'
+    why: 'Primero se engancha el 2, y adelante de él, el 1.'
+    failure: '¿Qué pusiste en siguiente? Si es None, todo lo que había atrás se pierde.'
+  - id: t3
+    label: 'Cuatro seguidos'
+    expression: '{ let mut c = None; for i in 0..4 { c = enganchar(c, i); } valores(&c) == [3, 2, 1, 0] }'
+    why: 'Cada uno va adelante, así que el último en llegar queda primero.'
+    failure: 'El nuevo va adelante de toda la cadena, no al final.'
+hints:
+  - '¿Qué va en siguiente? ¿Hay que armar algo, o ya lo tenés?'
+  - 'El eslabón es Eslabon { valor: numero, siguiente: cadena }.'
+  - 'Va Some(Box::new(Eslabon { valor: numero, siguiente: cadena }))'
+review:
+  success: 'En una lista común, poner algo adelante corre a todos los demás. Acá se arma un solo eslabón, haya tres o tres millones atrás. Nadie se movió: sólo cambió cuál es el primero.'
+  pitfall: 'A cambio, no hay forma de ir directo al quinto. Los eslabones están desparramados por la memoria, y sólo el cuarto sabe dónde está el quinto.'
+transfer: '¿Qué dice el compilador si le sacás el Box al struct, y dejás siguiente: Option<Eslabon>? Leé la palabra que usa para el tamaño.'
+prediction:
+  question: 'La cadena es 2, 3. Enganchás un 1 adelante. ¿Cuántos eslabones hay que mover?'
+  options:
+    - 'Ninguno'
+    - 'Dos'
+    - 'Tres'
+  answer: 0
+  explanation: 'El 2 y el 3 se quedan donde están. El nuevo se engancha al 2.'
+sources:
+  - title: 'The Rust Book · Box para datos en otro lugar'
+    url: https://doc.rust-lang.org/book/ch15-01-box.html

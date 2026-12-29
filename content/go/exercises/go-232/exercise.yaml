@@ -1,0 +1,43 @@
+title: 'La tortuga y la liebre'
+intro: 'Alguien enganchó mal la lista, y después de la última canción vuelve a sonar una del medio. La fiesta no termina nunca. ¿Cómo lo descubrís, si caminando la lista tampoco terminás nunca?'
+why: 'Con dos que caminan a la vez. La tortuga va de a una canción, y la liebre, de a dos. Si la lista termina, la liebre llega antes al final. Si da vueltas, la liebre queda girando, y en cada paso se le acerca una canción a la tortuga, hasta que están en la misma.'
+objective: 'Entregá true si la lista vuelve sobre sí misma, y false si termina.'
+instructions:
+  - 'Creá tortuga y liebre, las dos en la primera canción.'
+  - 'Repetí mientras la liebre pueda dar sus dos pasos: ni ella ni su siguiente pueden ser nil.'
+  - 'En cada paso del for, la tortuga avanza uno, y la liebre, dos. Si después de moverse están en la misma ficha, la lista da vueltas: entregá true. Si el for termina, entregá false.'
+tests:
+  - id: t1
+    label: 'Da vueltas'
+    expression: 'func() bool { l := Armar([]int{1, 2, 3}); l.Siguiente.Siguiente.Siguiente = l.Siguiente; return SeRepite(l) }()'
+    why: 'La 3 quedó enganchada otra vez a la 2.'
+    failure: '¿Seguís hasta que se encuentran, o contestás en el primer paso?'
+  - id: t2
+    label: 'Termina'
+    expression: '!SeRepite(Armar([]int{1, 2, 3})) && !SeRepite(Armar([]int{1, 1, 1, 1})) && !SeRepite(Armar([]int{1})) && !SeRepite(nil)'
+    why: 'Hay canciones repetidas, pero son fichas distintas. Y todas las listas terminan.'
+    failure: '¿Comparás las direcciones, y no los números? ¿Y después de mover a las dos? Empiezan juntas. Fijate también que la liebre pueda dar sus dos pasos.'
+  - id: t3
+    label: 'Una sola, y un círculo entero'
+    expression: 'func() bool { a := Armar([]int{7}); a.Siguiente = a; b := Armar([]int{1, 2, 3, 4, 5, 6}); PonerAlFinal(b, b); return SeRepite(a) && SeRepite(b) }()'
+    why: 'Una canción enganchada a sí misma también da vueltas.'
+    failure: 'No importa dónde se cierra el círculo. ¿La tortuga y la liebre empiezan las dos en la primera canción?'
+hints:
+  - '¿Quién llega primero al final, si lo hay?'
+  - 'La liebre avanza con liebre = liebre.Siguiente.Siguiente. Para eso, liebre y liebre.Siguiente tienen que existir.'
+  - 'Va for liebre != nil && liebre.Siguiente != nil {, y adentro mover a las dos y después if tortuga == liebre { return true }'
+review:
+  success: 'Lo descubriste con dos direcciones, tenga la lista diez canciones o diez millones. Este truco es de los más lindos de la programación, y se usa también para encontrar números que se repiten en cuentas muy largas.'
+  pitfall: 'La liebre da dos pasos, y hay que mirar que existan los dos. Si liebre.Siguiente es nil, liebre.Siguiente.Siguiente corta el programa.'
+transfer: 'Ya sabés que la lista da vueltas. ¿Cómo encontrarías en qué canción empieza el círculo?'
+prediction:
+  question: 'La lista tiene un millón de canciones. ¿Cuántas direcciones hay que recordar con este truco?'
+  options:
+    - 'Dos'
+    - 'Un millón'
+    - 'Depende del círculo'
+  answer: 0
+  explanation: 'La de la tortuga y la de la liebre, nada más.'
+sources:
+  - title: 'NIST · Lista enlazada'
+    url: https://xlinux.nist.gov/dads/HTML/linkedList.html
