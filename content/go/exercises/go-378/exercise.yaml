@@ -1,0 +1,44 @@
+title: 'La primera palabra larga'
+imports:
+  - strings
+intro: 'Buscás en un texto la primera palabra de más de seis letras. Si está en el primer renglón, no tiene sentido leer el libro entero. Pero strings.Fields hace justamente eso: corta el texto completo, arma una lista con todas las palabras, y recién ahí te la da.'
+why: 'strings.FieldsSeq entrega las palabras de a una, a medida que las pedís, como una cinta transportadora. Se recorre con range, igual que una lista, con una diferencia: no trae el lugar, así que no hace falta el guion bajo. Si salís del for, la cinta se detiene, y el resto del texto ni se mira.'
+objective: 'Entregá la primera palabra que tenga más letras que las que dice largo. Si no hay ninguna, entregá "".'
+instructions:
+  - 'El código inicial entrega la primera palabra, sea como sea.'
+  - 'Adentro del for falta una pregunta. return sale del for, y de la función.'
+  - 'Contá letras, y no bytes: len([]rune(palabra)), como en «La inicial que salió rota».'
+tests:
+  - id: t1
+    label: 'Una larga en el medio'
+    expression: 'PrimeraLarga("hoy comimos milanesas con puré", 7) == "milanesas"'
+    why: '«comimos» tiene siete, y hacen falta más de siete.'
+    failure: '¿Preguntás por el largo antes de entregar?'
+  - id: t2
+    label: 'Letras, y no bytes'
+    expression: 'PrimeraLarga("él está allá afuera", 4) == "afuera" && PrimeraLarga("a b c", 1) == ""'
+    why: '«está» y «allá» tienen cuatro letras, y cinco bytes.'
+    failure: '¿Contás letras? ¿Y qué entregás si no aparece ninguna?'
+  - id: t3
+    label: 'La primera ya sirve'
+    expression: 'PrimeraLarga("  mate  amargo", 3) == "mate" && PrimeraLarga("", 2) == ""'
+    why: 'Los espacios de más no molestan. Y en un texto vacío, el for no da ninguna vuelta. Eso ya anda.'
+    failure: 'El "" del final es para cuando no se encontró.'
+hints:
+  - '¿En qué momento sabés que ya no hace falta seguir leyendo?'
+  - 'La pregunta es if len([]rune(palabra)) > largo { … }.'
+  - 'El for queda for palabra := range strings.FieldsSeq(texto) { if len([]rune(palabra)) > largo { return palabra } }'
+review:
+  success: 'Una cinta trabaja sólo lo necesario. Con un texto de tres palabras da igual. Con uno de tres millones, no.'
+  pitfall: 'Si después necesitás recorrer las palabras varias veces, conviene la lista: la cinta las corta de nuevo en cada recorrida.'
+transfer: '¿Cómo buscarías la última palabra larga? ¿Sirve de algo la cinta en ese caso?'
+prediction:
+  question: 'Hay mil palabras, y la que buscás es la tercera. ¿Cuántas corta FieldsSeq si salís del for al encontrarla?'
+  options:
+    - 'Tres'
+    - 'Mil'
+  answer: 0
+  explanation: 'Las entrega a medida que las pedís.'
+sources:
+  - title: 'Go · strings.FieldsSeq'
+    url: https://pkg.go.dev/strings#FieldsSeq

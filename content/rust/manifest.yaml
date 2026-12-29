@@ -966,3 +966,27 @@ essentials:
       - rust-375
       - rust-376
       - rust-377
+  - topicId: rust-essentials-iterators
+    topic: La cinta transportadora
+    minutes: 8
+    sources:
+      - title: The Rust Book · Iteradores
+        url: https://doc.rust-lang.org/book/ch13-02-iterators.html
+    exercises:
+      - rust-378
+      - rust-379
+      - rust-380
+      - rust-381
+      - rust-382
+  - topicId: rust-essentials-contracts
+    topic: Un contrato para muchos
+    minutes: 8
+    sources:
+      - title: The Rust Book · Traits
+        url: https://doc.rust-lang.org/book/ch10-02-traits.html
+    exercises:
+      - rust-383
+      - rust-384
+      - rust-385
+      - rust-386
+      - rust-387

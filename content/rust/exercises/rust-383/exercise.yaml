@@ -1,0 +1,43 @@
+title: '¿Qué es ese ruido?'
+intro: 'Suena algo en la cocina. Puede ser el timbre, o la pava. No se parecen en nada: una calienta agua, y el otro cuelga de la pared. Pero a los dos se les puede hacer la misma pregunta: «¿qué ruido hacés?». Y cada uno contesta a su manera.'
+why: 'Un trait es un contrato: una lista de métodos que un tipo promete tener. Suena pide uno solo, sonido. Con impl Suena for Timbre, el timbre firma el contrato, y escribe su respuesta. La pava firma el mismo, con otra. Y una función que pide &impl Suena acepta un préstamo de cualquiera que haya firmado.'
+objective: 'Escribí los dos sonidos. El timbre hace "¡ring!" tantas veces como se lo toque, sin espacios. La pava hace "fiuuu" si está hirviendo, y "…" si no.'
+instructions:
+  - 'El contrato, los tipos y anunciar ya están.'
+  - 'Reemplazá las dos líneas de todo!(…). Cada una entrega un String.'
+  - 'Para el timbre sirve repeat: "ja".repeat(3) entrega "jajaja". En la pava, un if con su else. self.veces y self.hirviendo son los datos de cada uno.'
+tests:
+  - id: t1
+    label: 'El timbre'
+    expression: 'anunciar(&Timbre { veces: 2 }) == "Se escucha: ¡ring!¡ring!"'
+    why: 'Lo tocaron dos veces.'
+    failure: '¿El texto se repite la cantidad justa, y sin espacios?'
+  - id: t2
+    label: 'La pava'
+    expression: 'anunciar(&Pava { hirviendo: true }) == "Se escucha: fiuuu" && anunciar(&Pava { hirviendo: false }) == "Se escucha: …"'
+    why: 'La misma función, con otro tipo.'
+    failure: '¿La pava contesta distinto según esté hirviendo o no?'
+  - id: t3
+    label: 'Sin anunciar'
+    expression: 'Timbre { veces: 1 }.sonido() == "¡ring!" && Timbre { veces: 0 }.sonido() == ""'
+    why: 'El método también se puede usar solo.'
+    failure: 'Si nadie lo tocó, no suena.'
+hints:
+  - '¿Qué pregunta les hace el contrato a los dos?'
+  - 'La del timbre es "¡ring!".repeat(self.veces).'
+  - 'La de la pava, if self.hirviendo { "fiuuu".to_string() } else { "…".to_string() }'
+review:
+  success: 'anunciar se escribió una sola vez, y no sabe qué es un timbre. Mañana podés sumar un perro, sin tocarla.'
+  pitfall: 'Tener un método con el mismo nombre no alcanza: en Rust hay que firmar, con impl Suena for. Si no, el tipo no se acepta.'
+transfer: '¿Qué otras cosas de una casa podrían firmar este contrato?'
+prediction:
+  question: 'Una función pide &impl Suena. ¿Qué se le puede pasar?'
+  options:
+    - 'Sólo un timbre'
+    - 'Un préstamo de cualquier tipo que haya firmado Suena'
+    - 'Cualquier cosa'
+  answer: 1
+  explanation: 'El contrato es la única condición.'
+sources:
+  - title: 'The Rust Book · Traits'
+    url: https://doc.rust-lang.org/book/ch10-02-traits.html

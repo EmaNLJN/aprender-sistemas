@@ -1,0 +1,44 @@
+title: 'Tres, dos, uno… ¡despegue!'
+imports:
+  - iter
+intro: 'En el ejercicio anterior usaste una cinta que hizo otro. Ahora vas a construir una: la cuenta regresiva de un cohete. Quien la use va a escribir for n := range CuentaRegresiva(10), y los números van a ir saliendo, del 10 al 1.'
+why: 'Una cinta, que en Go se llama iterador, es una función. Recibe otra función, que por costumbre se llama yield, y la llama una vez por cada cosa que quiere entregar. yield(3) quiere decir «acá va un 3». Y contesta: true, si del otro lado quieren más, y false, si ya no. iter.Seq[int] es el nombre de ese tipo: una cinta de enteros.'
+objective: 'Entregá una cinta con los números que bajan de a uno, desde el que recibe la función hasta el 1. Si del otro lado no quieren más, tiene que terminar ahí. La misma cinta se puede recorrer otra vez, desde el principio.'
+instructions:
+  - 'El código inicial entrega un solo número, y termina.'
+  - 'CuentaRegresiva entrega una función, como NuevaCaja. Lo que hay que cambiar está adentro de la función sin nombre.'
+  - 'Hace falta un for que baje: for n := desde; n > 0; n--. Y en cada vuelta, si yield contesta false, un return.'
+tests:
+  - id: t1
+    label: 'Desde el tres'
+    expression: 'func() bool { cinta := CuentaRegresiva(3); vistos := []int{}; for range 2 { for n := range cinta { vistos = append(vistos, n) } }; return fmt.Sprint(vistos) == "[3 2 1 3 2 1]" }() && func() bool { vistos := []int{}; for n := range CuentaRegresiva(0) { vistos = append(vistos, n) }; return fmt.Sprint(vistos) == "[]" }()'
+    why: 'La prueba recorre la misma cinta dos veces, y junta todo lo que sale. Desde 0 no sale nada.'
+    failure: '¿Llamás a yield una vez por número? ¿El último es el 1? ¿Empieza de nuevo si la recorren otra vez?'
+  - id: t2
+    label: 'Se cancela en el ocho'
+    expression: 'func() bool { vistos := []int{}; for n := range CuentaRegresiva(10) { vistos = append(vistos, n); if n == 8 { break } }; return fmt.Sprint(vistos) == "[10 9 8]" }()'
+    why: 'El que mira sale del for con un break.'
+    failure: '¿Qué hacés cuando yield contesta false?'
+  - id: t3
+    label: 'Desde el uno'
+    expression: 'func() bool { vistos := []int{}; for n := range CuentaRegresiva(1) { vistos = append(vistos, n) }; return fmt.Sprint(vistos) == "[1]" }()'
+    why: 'Un solo número. Eso ya anda.'
+    failure: 'Con 1 sale el 1, y nada más.'
+hints:
+  - 'Imaginá que yield es alguien que recibe los números en la mano. ¿Qué le das en cada vuelta?'
+  - 'yield entrega un bool, así que puede ir en un if: if !yield(n) { return }.'
+  - 'Adentro va for n := desde; n > 0; n-- { if !yield(n) { return } }'
+review:
+  success: 'Hiciste algo que se recorre con range, igual que una lista, y no es una lista. Los números se inventan en el momento.'
+  pitfall: 'El return de adentro termina la cinta, y no a CuentaRegresiva, que ya terminó hace rato: lo único que hizo fue entregarla.'
+transfer: '¿Cómo harías una cinta que vaya de dos en dos?'
+prediction:
+  question: '¿Qué quiere decir que yield conteste false?'
+  options:
+    - 'Que hubo un error'
+    - 'Que del otro lado no quieren más'
+  answer: 1
+  explanation: 'Pasa cuando el for termina antes, con un break o un return.'
+sources:
+  - title: 'Go · Recorrer funciones con range'
+    url: https://go.dev/blog/range-functions

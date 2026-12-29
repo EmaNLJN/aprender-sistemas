@@ -1,0 +1,43 @@
+title: 'De casa al trabajo, en tres tramos'
+intro: 'Cinco cuadras a pie, ocho paradas de colectivo, y dos cuadras más. Un viaje es una lista de tramos, y cada uno es distinto. ¿Cuánto tarda en total? Para sumarlos no hace falta saber qué es cada uno. Alcanza con que todos sepan decir cuántos minutos llevan.'
+why: 'Dos cosas nuevas. Un contrato puede traer un método ya escrito, como detalle: quien firma lo recibe de regalo, y si quiere, escribe el suyo. Y una lista común guarda cosas de un solo tipo. &dyn Tramo es un préstamo de «algo que firmó Tramo», sin decir qué: así, un colectivo y una caminata pueden ir en la misma lista.'
+objective: 'Hacé que Caminata firme el contrato: un minuto por cuadra, y su propio detalle, como "5 cuadras a pie". Después, escribí viaje: los detalles unidos con " + ", y el total, como "5 cuadras a pie + 24 min = 29 min".'
+instructions:
+  - 'Colectivo ya firmó, y usa el detalle de regalo. En las pruebas siempre hay al menos un tramo.'
+  - 'Reemplazá las tres líneas de todo!(…). Las dos primeras son de Caminata: una entrega un número, y la otra, un texto.'
+  - 'En viaje hacen falta una lista de textos y una suma. Se pueden hacer con un for, o con dos cintas. Con las cintas, decí qué juntás, como con parse: let detalles: Vec<String> = … y let total: i32 = …. detalles.join(" + ") une los textos.'
+tests:
+  - id: t1
+    label: 'Dos tramos'
+    expression: 'viaje(&[&Caminata { cuadras: 5 }, &Colectivo { paradas: 8 }]) == "5 cuadras a pie + 24 min = 29 min"'
+    why: 'Dos tipos distintos en la misma lista.'
+    failure: '¿Cada tramo dice su propio detalle? ¿Se suman todos los minutos?'
+  - id: t2
+    label: 'Ida completa'
+    expression: 'viaje(&[&Caminata { cuadras: 5 }, &Colectivo { paradas: 8 }, &Caminata { cuadras: 2 }]) == "5 cuadras a pie + 24 min + 2 cuadras a pie = 31 min"'
+    why: 'Tres tramos, en orden.'
+    failure: '¿El " + " va sólo entre tramos?'
+  - id: t3
+    label: 'Uno solo'
+    expression: 'viaje(&[&Colectivo { paradas: 10 }]) == "30 min = 30 min" && viaje(&[&Caminata { cuadras: 3 }]) == "3 cuadras a pie = 3 min" && Caminata { cuadras: 9 }.minutos() == 9'
+    why: 'Con un tramo no hay ningún " + ".'
+    failure: '¿El detalle de la caminata es el suyo, y no el de regalo?'
+hints:
+  - '¿Qué dos preguntas le hacés a cada tramo?'
+  - 'Caminata: self.cuadras, y format!("{} cuadras a pie", self.cuadras).'
+  - 'En viaje: let detalles: Vec<String> = tramos.iter().map(|tramo| tramo.detalle()).collect(); let total: i32 = tramos.iter().map(|tramo| tramo.minutos()).sum(); y format!("{} = {total} min", detalles.join(" + "))'
+review:
+  success: 'Sumar una bicicleta es escribir un struct y un impl. viaje no cambia, y ningún match se queda sin un caso.'
+  pitfall: 'Con impl Tramo, el tipo se decide al compilar, y es uno solo. Con dyn Tramo, se averigua mientras el programa anda. Por eso puede haber de varios en la misma lista.'
+transfer: '¿Y si los tipos de tramo fueran siempre los mismos tres? ¿Convendría un enum?'
+prediction:
+  question: 'Un contrato trae detalle ya escrito, y un tipo escribe el suyo. ¿Cuál se usa?'
+  options:
+    - 'El del contrato'
+    - 'El del tipo'
+    - 'Los dos'
+  answer: 1
+  explanation: 'El de regalo es para quien no escribe uno propio.'
+sources:
+  - title: 'The Rust Book · Valores de tipos distintos'
+    url: https://doc.rust-lang.org/book/ch18-02-trait-objects.html

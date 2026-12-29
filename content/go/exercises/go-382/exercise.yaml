@@ -1,0 +1,45 @@
+title: 'Tres vasos de una canilla abierta'
+imports:
+  - iter
+  - slices
+intro: 'Una lista infinita no entra en ninguna computadora. Una canilla que no se cierra, sí: no hace falta juntar toda el agua, alcanza con poner el vaso, y sacarlo a tiempo. El truco está en saber cuándo cerrar.'
+why: 'Una cinta puede no tener fin, porque entrega de a uno, y sólo si se lo piden. Canilla es así. Llenar recibe una cinta cualquiera, y entrega otra, que corta cuando ya se llenaron los vasos. La gracia es cortar justo: ni una gota de más.'
+objective: 'Cada gota llena un vaso. Entregá una cinta con los primeros valores de la otra, tantos como vasos haya. Si la otra termina antes, la tuya también.'
+instructions:
+  - 'El código inicial entrega una cinta que no da nada.'
+  - 'Hace falta un for que recorra la cinta de entrada, y una cuenta de cuántos ya se entregaron. Con 0 vasos, no hay que pedir nada.'
+  - 'Fijate en qué momento cortás. Si esperás a que llegue el que sobra, ya salió de la canilla. Y si no cortás nunca, el taller frena el programa después de unos segundos.'
+tests:
+  - id: t1
+    label: 'Tres vasos'
+    expression: 'fmt.Sprint(slices.Collect(Llenar(Canilla(), 3))) == "[1 2 3]" && func() bool { dos := Llenar(slices.Values([]int{7, 8, 9}), 2); return fmt.Sprint(slices.Collect(dos)) == "[7 8]" && fmt.Sprint(slices.Collect(dos)) == "[7 8]" }()'
+    why: 'La canilla sigue para siempre. Tu cinta, no. Y si alguien la recorre otra vez, llena los mismos vasos.'
+    failure: '¿Contás los que entregaste? ¿Cortás al llegar? ¿La cuenta empieza de nuevo en cada recorrida?'
+  - id: t2
+    label: 'Ni una gota de más'
+    expression: 'func() bool { salieron := 0; contada := func(yield func(int) bool) { for { salieron++; if !yield(salieron) { return } } }; juntos := slices.Collect(Llenar(contada, 2)); justas := salieron == 2; salieron = 0; for range Llenar(contada, 5) { break }; return len(juntos) == 2 && justas && salieron == 1 }()'
+    why: 'Esta canilla cuenta cuántas gotas dio. Con dos vasos, dos. Y si alguien se va con el primero, una sola.'
+    failure: '¿Cortás apenas entregaste el último, o cuando llega el siguiente? ¿Mirás lo que contesta yield?'
+  - id: t3
+    label: 'Ningún vaso'
+    expression: 'len(slices.Collect(Llenar(Canilla(), 0))) == 0 && len(slices.Collect(Llenar(slices.Values([]int{}), 4))) == 0'
+    why: 'Sin vasos, o sin agua, no sale nada. Eso ya anda.'
+    failure: '¿Qué pasa con 0 vasos?'
+hints:
+  - 'Antes de escribir, contá con los dedos: pido una, la entrego, ¿ya está? Pido otra…'
+  - 'La cuenta sube después de entregar, y ahí mismo se pregunta si ya se llenaron.'
+  - 'Adentro del for: if !yield(gota) { return }, llenos++, if llenos == vasos { return }. Antes del for, if vasos <= 0 { return }'
+review:
+  success: 'Trabajaste con algo infinito, sin que se cuelgue nada. Así se leen los mensajes que llegan por una red, o los datos de un sensor.'
+  pitfall: 'slices.Collect(Canilla()) no termina nunca, y se va comiendo la memoria. Con una cinta sin fin, siempre tiene que haber alguien que corte.'
+transfer: '¿Cómo escribirías una que corte cuando un valor supere a otro, en lugar de contar?'
+prediction:
+  question: 'Una canilla cuenta sus gotas. Llenás 2 vasos, y contó 3. ¿Qué pasó?'
+  options:
+    - 'La canilla cuenta mal'
+    - 'Se pidió una gota de más, y se tiró'
+  answer: 1
+  explanation: 'Se cortó tarde: cuando ya había salido la siguiente.'
+sources:
+  - title: 'Go · El paquete iter'
+    url: https://pkg.go.dev/iter

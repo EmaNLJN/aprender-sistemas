@@ -977,3 +977,27 @@ essentials:
       - go-375
       - go-376
       - go-377
+  - topicId: go-essentials-iterators
+    topic: La cinta transportadora
+    minutes: 8
+    sources:
+      - title: Go · Recorrer funciones con range
+        url: https://go.dev/blog/range-functions
+    exercises:
+      - go-378
+      - go-379
+      - go-380
+      - go-381
+      - go-382
+  - topicId: go-essentials-contracts
+    topic: Un contrato para muchos
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Interfaces
+        url: https://go.dev/tour/methods/9
+    exercises:
+      - go-383
+      - go-384
+      - go-385
+      - go-386
+      - go-387
