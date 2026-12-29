@@ -1,6 +1,6 @@
 # ADR 0013 · Las escenas jugables viajan en su propio módulo
 
-- **Estado:** propuesta el 2026-12-29, con las escenas del camino a la MMU.
+- **Estado:** aceptada por el usuario el 2026-12-29, con las escenas del camino a la MMU.
 - **Relacionado:** sigue al [ADR 0011](0011-administracion-aparte.md), que pide una decisión por cada módulo nuevo. Las escenas son las de la [spec 036](../../specs/036-r2-escenas-jugables/spec.md).
 
 ## Contexto

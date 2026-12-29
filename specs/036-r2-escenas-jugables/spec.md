@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas; las once del camino a la MMU, en curso.
+**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas. Las once del camino a la MMU y sus textos, aprobados por el usuario el mismo día.
 
 **Extiende a**: [`032-r1-miniatura`](../032-r1-miniatura/spec.md), donde un solo ejercicio se podía jugar.
 
