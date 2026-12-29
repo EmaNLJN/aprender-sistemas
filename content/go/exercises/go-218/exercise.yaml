@@ -1,0 +1,43 @@
+title: 'La búsqueda del tesoro'
+intro: 'En una búsqueda del tesoro hay una fila de casilleros numerados. Adentro de cada uno, un papel con el número del casillero al que hay que ir. Cuando un papel dice 0, no hay que ir a ningún lado: el tesoro está ahí. La memoria de una computadora es así, una fila larguísima de casilleros con número.'
+why: 'Una lista sirve para dibujar esa fila: casilleros[1] es lo que dice el papel del casillero 1. Con 0, 3, 0, 2, el papel del 1 dice 3; el del 3 dice 2; y el del 2 dice 0. El tesoro está en el 2. El casillero 0 no se usa, porque 0 quiere decir «a ningún lado». Un número que dice dónde está otra cosa se llama dirección. Una variable que guarda una dirección se llama puntero.'
+objective: 'Entregá el número del casillero donde está el tesoro, empezando a buscar por el primero que te dan.'
+instructions:
+  - 'actual es el casillero en el que estás parado. Al empezar, es el primero.'
+  - 'El código inicial sigue un solo papel. Cambialo para que siga mientras el papel mande a otro casillero. Lo que mira la condición tiene que cambiar en cada vuelta: si no, el for no termina nunca.'
+  - 'La última línea entrega dónde terminaste: el número del casillero, no lo que dice su papel.'
+tests:
+  - id: t1
+    label: 'Dos papeles'
+    expression: 'Tesoro([]int{0, 3, 0, 2}, 1) == 2'
+    why: 'Del 1 al 3, y del 3 al 2. Ahí el papel dice 0.'
+    failure: 'Después de seguir el primer papel, ¿volvés a mirar el que hay en el casillero nuevo?'
+  - id: t2
+    label: 'Dos tesoros'
+    expression: 'Tesoro([]int{0, 4, 6, 2, 3, 0, 5, 0, 7}, 1) == 5 && Tesoro([]int{0, 4, 6, 2, 3, 0, 5, 0, 7}, 8) == 7'
+    why: 'Desde el 1, el camino es 1, 4, 3, 2, 6, 5. Desde el 8, el papel manda al 7.'
+    failure: 'Hay dos casilleros con un 0, y el que vale depende de dónde se empieza. Seguí el camino con el dedo.'
+  - id: t3
+    label: 'Sin moverse, y por la mitad'
+    expression: 'Tesoro([]int{0, 0}, 1) == 1 && Tesoro([]int{0, 3, 0, 2}, 3) == 2'
+    why: 'Si el primer papel ya dice 0, el tesoro está ahí. Y se puede empezar por cualquiera.'
+    failure: 'Primero se mira el papel, y recién después se camina.'
+hints:
+  - '¿Cuántas veces hay que seguir un papel? ¿Se sabe de antemano?'
+  - 'No se sabe: hay que repetir mientras el papel no diga 0.'
+  - 'El if pasa a ser for casilleros[actual] != 0 {, y lo de adentro queda igual.'
+review:
+  success: 'Eso es seguir un puntero: leer un número y usarlo como dirección. En «Balancear» ya lo hacías, cuando izquierda[i] te decía a qué lugar bajar. Y el 0 que no lleva a ningún lado también existe en Go: se llama nil, y aparece en el tema que viene.'
+  pitfall: 'actual es dónde estás parado. casilleros[actual] es a dónde te manda el papel. Los dos son números de casillero, y se confunden fácil.'
+transfer: '¿Qué pasa si el papel del casillero del tesoro dice 1 en lugar de 0? ¿Y si dice 20, y hay sólo 7 casilleros?'
+prediction:
+  question: 'Con los casilleros 0, 2, 3, 0, empezás en el 1. ¿En cuál está el tesoro?'
+  options:
+    - 'En el 1'
+    - 'En el 2'
+    - 'En el 3'
+  answer: 2
+  explanation: 'Del 1 al 2, y del 2 al 3. Ahí el papel dice 0.'
+sources:
+  - title: 'A Tour of Go · Punteros'
+    url: https://go.dev/tour/moretypes/1

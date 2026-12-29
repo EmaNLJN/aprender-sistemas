@@ -1,0 +1,43 @@
+title: 'Cargar el teléfono'
+intro: 'Enchufás el teléfono y la batería sube. Hasta ahora mirábamos sólo lo que tus funciones entregaban. Pero si le das a una función la dirección de la batería, puede cambiar lo que hay ahí.'
+why: 'Una función recibe una copia de lo que le pasás. Si le pasás 40, tiene su propio 40, y cambiarlo no le hace nada al tuyo. Si le pasás &carga, lo que tiene es una dirección, y *bateria = 5 quiere decir «en ese lugar, dejá un 5». Quien llamó a la función ve el cambio, porque es el mismo lugar.'
+objective: 'Sumale a la batería los puntos que cargó, sin pasar de 100. La función no entrega nada: cambia lo que hay en la dirección.'
+instructions:
+  - 'El código inicial hace bien la cuenta y la guarda en total, una variable propia. Ejecutalo: la batería no se entera.'
+  - 'Agregá al final una línea que deje total en la dirección de la batería.'
+  - 'La firma no dice qué entrega, porque no entrega nada. Por eso no hay return.'
+tests:
+  - id: t1
+    label: 'Media carga'
+    expression: 'func() bool { carga := 40; Cargar(&carga, 25); return carga == 65 }()'
+    why: 'La prueba guarda 40, te pasa la dirección y después mira cuánto hay.'
+    failure: 'La cuenta está bien. ¿Dónde quedó el resultado: en la variable total, o en la dirección que te dieron?'
+  - id: t2
+    label: 'Sin pasarse'
+    expression: 'func() bool { carga := 90; Cargar(&carga, 25); return carga == 100 }()'
+    why: '90 más 25 es 115, y la batería llega hasta 100.'
+    failure: '¿Guardás el resultado antes o después de compararlo con 100?'
+  - id: t3
+    label: 'Dos veces seguidas'
+    expression: 'func() bool { carga := 0; Cargar(&carga, 30); Cargar(&carga, 45); return carga == 75 }()'
+    why: 'La segunda carga parte de lo que dejó la primera.'
+    failure: 'Si la primera no dejó nada anotado, la segunda empieza otra vez de 0.'
+hints:
+  - '¿Cómo se escribe «lo que hay en la dirección bateria»?'
+  - 'Para leerlo va a la derecha del igual. Para cambiarlo, a la izquierda.'
+  - 'La línea es *bateria = total'
+review:
+  success: 'La función no entregó la carga nueva: la cambió donde estaba. Al llamarla hubo que escribir &carga, y esa es la pista para quien lee: esta función puede cambiar tu variable.'
+  pitfall: 'bateria es la dirección. Escribir bateria = 5, sin asterisco, sería cambiar de lugar, no lo que hay adentro. Go no lo compila, porque un número no es una dirección.'
+transfer: 'Escribí Gastar, que resta puntos sin bajar de 0, y que entregue true si la batería se terminó.'
+prediction:
+  question: 'Una función recibe un int, sin asterisco, y lo cambia. ¿Cambia también la variable de quien la llamó?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'Sólo si vale 0'
+  answer: 1
+  explanation: 'Recibió una copia. El original sigue en su lugar, sin cambios.'
+sources:
+  - title: 'A Tour of Go · Punteros'
+    url: https://go.dev/tour/moretypes/1

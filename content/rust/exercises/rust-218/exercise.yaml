@@ -1,0 +1,43 @@
+title: 'Un papel con un número'
+intro: 'La memoria de una computadora es como una calle larguísima, con una casa al lado de la otra. Cada casa tiene su número en la puerta, y adentro guarda un solo número. ¿Y si el que hay adentro es un papel que dice «lo que buscás está en la casa 3»?'
+why: 'Una lista sirve para dibujar esa calle: calle[1] es lo que hay en la casa 1. Con la calle 7, 3, 5, 9, en la casa 1 hay un 3. Si ese 3 es un papel, hay que ir a la casa 3, y ahí está el 9. Un número que dice dónde está otra cosa se llama dirección. Una variable que guarda una dirección se llama puntero.'
+objective: 'primera es la casa donde empezás, y papeles, cuántos papeles hay que seguir. Entregá lo que hay en la última casa.'
+instructions:
+  - 'actual es la casa en la que estás parado. Al empezar, es la primera.'
+  - 'Reemplazá la línea de todo!(…) por un for que se repita tantas veces como papeles haya. En cada vuelta, el número que hay en la casa donde estás pasa a ser la casa donde estás.'
+  - 'La última línea ya entrega lo que hay en la casa donde terminaste.'
+tests:
+  - id: t1
+    label: 'Un papel'
+    expression: 'seguir(&[7, 3, 5, 9], 1, 1) == 9'
+    why: 'En la casa 1 dice 3, y en la casa 3 hay un 9.'
+    failure: 'El 3 no es lo que buscás: es el número de la casa a la que hay que ir. ¿Fuiste?'
+  - id: t2
+    label: 'Tres papeles seguidos'
+    expression: 'seguir(&[4, 3, 8, 5, 2, 0, 6, 1], 1, 3) == 4'
+    why: 'De la 1 a la 3, de la 3 a la 5, y de la 5 a la 0. Ahí hay un 4.'
+    failure: 'Seguí el camino con el dedo: 1, 3, 5, 0. ¿Cada vuelta sale de la casa a la que llegaste en la anterior?'
+  - id: t3
+    label: 'Ninguno, y uno que da vueltas'
+    expression: 'seguir(&[7, 3, 5, 9], 2, 0) == 5 && seguir(&[0, 3], 0, 4) == 0'
+    why: 'Sin papeles, vale lo que hay ahí. Y un papel puede mandarte a su propia casa.'
+    failure: 'Con 0 papeles, el for no da ninguna vuelta, y no hay que moverse.'
+hints:
+  - '¿En qué casa estás después del primer papel?'
+  - 'En cada vuelta cambia una sola cosa: actual.'
+  - 'Va for _ in 0..papeles { actual = calle[actual]; }'
+review:
+  success: 'Eso es seguir un puntero: leer un número y usarlo como dirección. En «Balancear» ya lo hacías, cuando izquierda[i] te decía a qué lugar bajar. Así se conecta casi todo en un programa: en vez de guardar una cosa adentro de otra, se guarda dónde está.'
+  pitfall: 'Una dirección y un valor son los dos números, y se confunden fácil. Preguntate siempre: ¿este número es lo que busco, o me dice dónde está?'
+transfer: '¿Qué pasa si un papel dice 20 y la calle tiene 8 casas? ¿Y si dos casas tienen un papel con el mismo número?'
+prediction:
+  question: 'En la calle 4, 2, 6, 1, el número de la casa 3 es un papel. ¿Qué hay en la casa a la que te manda?'
+  options:
+    - '1'
+    - '2'
+    - '6'
+  answer: 1
+  explanation: 'En la casa 3 dice 1, y en la casa 1 hay un 2. Se cuenta desde 0.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

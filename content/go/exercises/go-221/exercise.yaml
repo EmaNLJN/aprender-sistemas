@@ -1,0 +1,44 @@
+title: 'El punto que nadie recibió'
+kind: reparar
+intro: 'La profesora le regala un punto a todo el curso. Esta función recorre las notas, le suma uno a cada una, y al terminar las notas siguen iguales. Compila, no da ningún error, y no sirve para nada.'
+why: 'Cada variable nueva es un lugar nuevo. En cada vuelta, range deja algo en nota. ¿Qué deja: la dirección de un lugar de la lista, o una copia del número que había ahí?'
+objective: 'Repará la función para que cada nota de la lista suba un punto.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la primera vuelta con 7 y 4. ¿Cuánto vale nota al final? ¿Y notas[0]?'
+  - 'Hacé que la cuenta quede en el lugar de la lista. ¿Qué te da range si pedís una sola cosa?'
+tests:
+  - id: t1
+    label: 'Dos notas'
+    expression: 'func() bool { n := []int{7, 4}; Regalar(n); return fmt.Sprint(n) == "[8 5]" }()'
+    why: 'La prueba guarda la lista, te la pasa y después la mira.'
+    failure: 'Al terminar el for, ¿en qué lugar quedó el 8?'
+  - id: t2
+    label: 'Dos regalos'
+    expression: 'func() bool { n := []int{6}; Regalar(n); Regalar(n); return n[0] == 8 }()'
+    why: 'El segundo regalo parte de lo que dejó el primero.'
+    failure: 'Si el primer regalo no dejó nada anotado, el segundo empieza otra vez de 6.'
+  - id: t3
+    label: 'Un curso vacío'
+    expression: 'func() bool { n := []int{}; Regalar(n); return len(n) == 0 }()'
+    why: 'No hay a quién regalarle. Eso ya anda.'
+    failure: 'Con una lista vacía, el for no tiene que dar ninguna vuelta.'
+hints:
+  - 'En cada vuelta, ¿cuántos lugares tienen la misma nota adentro?'
+  - 'for i := range notas te da el lugar en vez de la copia.'
+  - 'Queda for i := range notas { y adentro notas[i] = notas[i] + 1'
+review:
+  success: 'Ahora la cuenta se guarda en la lista. Hay otra forma: nota := &notas[i] pide la dirección de ese lugar, y *nota = *nota + 1 escribe ahí. ¿Y por qué no hizo falta pasar &n? Porque un []int ya lleva adentro la dirección de sus números.'
+  pitfall: 'Copiar un número y tener su dirección se parecen mucho cuando uno lee, y son lo contrario cuando uno escribe. Si un cambio no queda, preguntate en qué lugar lo hiciste.'
+transfer: 'Hacé que ninguna nota pase de 10.'
+prediction:
+  question: 'a vale 5. Primero va b := a. Después, b = 9. ¿Cuánto vale a?'
+  options:
+    - '5'
+    - '9'
+    - '14'
+  answer: 0
+  explanation: 'b es otro lugar, con una copia del 5. Cambiar b no toca a.'
+sources:
+  - title: 'A Tour of Go · Slices'
+    url: https://go.dev/tour/moretypes/7
