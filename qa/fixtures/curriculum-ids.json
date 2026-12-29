@@ -2015,6 +2015,46 @@
     "go-252": {
       "language": "go",
       "title": "El programa y sus datos"
+    },
+    "rust-253": {
+      "language": "rust",
+      "title": "Una letra en la pantalla"
+    },
+    "rust-254": {
+      "language": "rust",
+      "title": "La máquina de escribir"
+    },
+    "rust-255": {
+      "language": "rust",
+      "title": "Todos los renglones dicen lo mismo"
+    },
+    "rust-256": {
+      "language": "rust",
+      "title": "El teclado no manda letras"
+    },
+    "rust-257": {
+      "language": "rust",
+      "title": "¿Hay un kernel acá adentro?"
+    },
+    "go-253": {
+      "language": "go",
+      "title": "Blanco sobre azul"
+    },
+    "go-254": {
+      "language": "go",
+      "title": "Un número en la pantalla"
+    },
+    "go-255": {
+      "language": "go",
+      "title": "El disco que no arranca"
+    },
+    "go-256": {
+      "language": "go",
+      "title": "Borrar mientras escribís"
+    },
+    "go-257": {
+      "language": "go",
+      "title": "La consola"
     }
   },
   "worlds": {

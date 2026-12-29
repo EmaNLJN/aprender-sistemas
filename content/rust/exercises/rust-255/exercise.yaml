@@ -1,0 +1,44 @@
+title: 'Todos los renglones dicen lo mismo'
+kind: reparar
+intro: 'Cuando la pantalla se llena, todo sube un renglón, y abajo queda uno vacío. Este programa lo hace copiando letra por letra. Con dos renglones anda perfecto. Con tres o más, después de subir, todos dicen lo que decía el último.'
+why: 'Para subir un renglón, en pantalla[i] va lo que había en pantalla[i + ancho]: la misma columna, un renglón más abajo. Al final, el último se llena de espacios. Todo pasa en la misma lista, y mientras se copia, se va pisando. Acá guardamos sólo las letras, sin colores.'
+objective: 'Repará la función para que cada renglón suba uno, y el último quede vacío.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano tres renglones de una letra: 1, 2 y 3. El for con .rev() va del último lugar al primero. ¿Qué queda después de cada copia?'
+  - "Cambiá una sola línea. b' ' es el número del espacio: 32."
+tests:
+  - id: t1
+    label: 'Tres renglones'
+    expression: '{ let mut p = [1, 1, 2, 2, 3, 3]; desplazar(&mut p, 2); p == [2, 2, 3, 3, 32, 32] }'
+    why: 'Son renglones de dos letras. El 2 sube al primero, el 3 al segundo, y abajo quedan espacios.'
+    failure: '¿Qué había en el segundo renglón cuando le tocó copiarse al primero?'
+  - id: t2
+    label: 'Cuatro, y dos veces seguidas'
+    expression: '{ let mut p = [1, 2, 3, 4]; desplazar(&mut p, 1); desplazar(&mut p, 1); p == [3, 4, 32, 32] }'
+    why: 'Después de subir dos veces, los dos últimos renglones están vacíos.'
+    failure: 'Anotá la lista después de cada copia. ¿Se pierde algún renglón?'
+  - id: t3
+    label: 'Dos renglones'
+    expression: '{ let mut p = [7, 8, 9, 5, 5, 5]; desplazar(&mut p, 3); p == [5, 5, 5, 32, 32, 32] }'
+    why: 'Con dos, hay una sola copia por columna. Eso ya anda.'
+    failure: 'Esto ya andaba. Volvé al código inicial, y fijate hasta dónde llega el for: i + ancho no se puede pasar del final.'
+hints:
+  - 'Si copiás el 3 encima del 2 antes de que el 2 suba, ¿qué sube después?'
+  - 'Cada letra tiene que subir antes de que la pisen. ¿Por cuál conviene empezar?'
+  - 'La línea queda for i in 0..total - ancho {'
+review:
+  success: 'El primer renglón es el único que no hace falta guardar, así que se empieza por ahí. Cuando se copia algo encima de sí mismo, el orden decide si se copia o se pierde. Si tuvieras que bajar los renglones en lugar de subirlos, sería al revés.'
+  pitfall: 'Con dos renglones no se nota nada. Una prueba demasiado chica puede pasar de casualidad.'
+transfer: 'Escribí la función que baja todo un renglón, y deja vacío el primero. ¿Por dónde conviene empezar?'
+prediction:
+  question: 'Los renglones dicen 5, 6 y 7. La pantalla sube uno. ¿Qué dicen ahora?'
+  options:
+    - '6, 7 y vacío'
+    - 'vacío, 5 y 6'
+    - '7, 7 y vacío'
+  answer: 0
+  explanation: 'Cada uno pasa al de arriba, y abajo queda lugar.'
+sources:
+  - title: 'Writing an OS in Rust · La pantalla de texto'
+    url: https://os.phil-opp.com/vga-text-mode/

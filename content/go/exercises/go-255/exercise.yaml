@@ -1,0 +1,44 @@
+title: 'El disco que no arranca'
+kind: reparar
+intro: 'Prendés la computadora y dice «no hay ningún disco para arrancar». Pero el disco está, y está bien. El programa que lo revisa mira los primeros 512 números de cada uno, y si al final encuentra una firma, arranca desde ahí. Este dice que no a todos los discos buenos.'
+why: 'La firma son un 85 y un 170, los dos últimos de los 512. No es una elección cualquiera: en cables, uno es 1, 0, 1, 0, 1, 0, 1, 0, y el otro, justo al revés. Esos 512 números se copian en la memoria y, si la firma está, el procesador empieza a obedecerlos. Todavía no hay ningún kernel: ese programa chiquito es el que lo va a buscar.'
+objective: 'Repará la función para que entregue true sólo si son 512 números, y los dos últimos son 85 y 170.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'sector son esos 512 números. ¿Qué lugar tiene el primero? ¿Y el último?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Un disco bueno'
+    expression: 'Arranca(DiscoCon(510)) == true'
+    why: 'La firma está en los lugares 510 y 511, los dos últimos.'
+    failure: '¿Cuánto vale ultimo? ¿Qué dos lugares mira la función?'
+  - id: t2
+    label: 'La firma, corrida'
+    expression: 'Arranca(DiscoCon(509)) == false'
+    why: 'Está un lugar antes, así que no vale.'
+    failure: 'La firma está en el 509 y el 510. ¿Por qué contesta que sí?'
+  - id: t3
+    label: 'Al principio, a medias, o muy corto'
+    expression: 'func() bool { medias := DiscoCon(510); medias[510] = 170; return !Arranca(DiscoCon(0)) && !Arranca(medias) && !Arranca([]int{85, 170}) }()'
+    why: 'Uno tiene la firma al principio, otro termina en 170 y 170, y el último no llega a 512 números. Eso ya anda.'
+    failure: 'Hacen falta las tres cosas: el largo, el 85 y el 170.'
+hints:
+  - 'Si una lista tiene 3 números, ¿en qué lugar está el último?'
+  - 'El primero está en el lugar 0, así que el último está uno antes del largo.'
+  - 'La línea queda ultimo := len(sector) - 1'
+review:
+  success: 'Así arrancaban todas las PC, y así arranca QEMU, un programa que imita una computadora, si le das un disco. Quinientos doce números es poquísimo: entra apenas un programa que sabe leer el resto del disco, y nada más. Las computadoras nuevas usan otro sistema, UEFI, que hace mucho más antes de dejarte solo.'
+  pitfall: 'Un error así no avisa nada: dice que no, que es una respuesta posible. Cuando algo rechaza todo, conviene darle un caso que seguro está bien.'
+transfer: '¿Por qué servirá pedir una firma, si cualquiera puede escribirla? ¿Contra qué protege, y contra qué no?'
+prediction:
+  question: 'Una lista tiene 512 números. ¿En qué lugar está el último?'
+  options:
+    - 'En el 510'
+    - 'En el 511'
+    - 'En el 512'
+  answer: 1
+  explanation: 'Se cuenta desde 0: del 0 al 511 hay 512.'
+sources:
+  - title: 'Wikibooks · El arranque de una PC'
+    url: https://en.wikibooks.org/wiki/X86_Assembly/Bootloaders

@@ -1,0 +1,43 @@
+title: 'La consola'
+intro: 'Es hora de juntar todo: una pantalla donde se escribe de corrido, con renglones, y que sube sola cuando se llena. Es lo primero que se arma en casi todos los kernels, porque sin eso no hay forma de saber qué está pasando adentro.'
+why: 'La consola recuerda tres cosas: cuántas letras entran en un renglón, dónde va la próxima, que es el cursor, y qué hay en cada lugar. En la memoria no hay renglones: es una sola fila: con renglones de 4, el lugar 5 está en el renglón 1, porque 5 dividido 4 da 1. Acá guardamos sólo las letras, sin colores. El salto de renglón también es una letra, la número 10, que no se dibuja: sólo mueve el cursor.'
+objective: 'Escribí una letra en la consola: si es un 10, llevá el cursor al comienzo del renglón que sigue. Si no, ponela en su lugar y avanzá uno. Y si el cursor llega al final, subí todo un renglón.'
+instructions:
+  - 'c es la dirección de la consola: lo que cambies queda cambiado afuera.'
+  - 'El código inicial escribe y avanza. Agregá un if para el 10, que no se escribe.'
+  - 'Desplazar ya está hecha: sube los renglones y acomoda el cursor. Hay que llamarla cuando c.Cursor llega a len(c.Letras), haya llegado como haya llegado.'
+tests:
+  - id: t1
+    label: 'Dos renglones'
+    expression: 'Ver(4, 2, "si\nno") == "si__|no__" && Ver(2, 3, "a\n\nb") == "a_|__|b_"'
+    why: 'En un texto, \n es el salto, el 10. Con dos saltos seguidos queda un renglón vacío. Los lugares vacíos se ven como _.'
+    failure: '¿En qué renglón está el cursor, y dónde empieza el que sigue? ¿El 10 mueve el cursor sin escribirse?'
+  - id: t2
+    label: 'La pantalla llena'
+    expression: 'Ver(4, 2, "uno\ndos\nya") == "dos_|ya__" && Ver(2, 2, "abcd") == "cd|__"'
+    why: 'Entran dos renglones. Apenas se llena el último, el primero se pierde y todo sube.'
+    failure: '¿Preguntás si el cursor llegó al final después de moverlo, tanto con el salto como con una letra?'
+  - id: t3
+    label: 'Un renglón que sigue solo'
+    expression: 'Ver(3, 2, "abcd") == "abc|d__"'
+    why: 'Al terminar un renglón, la próxima cae en el de abajo. Eso ya anda.'
+    failure: 'Una letra común avanza un solo lugar.'
+hints:
+  - '¿Cuáles son las dos maneras de que el cursor llegue al final?'
+  - 'if letra == 10 { c.Cursor = (c.Cursor/c.Ancho + 1) * c.Ancho } resuelve el salto.'
+  - 'Va ese if, con un else que tenga las dos líneas que ya estaban, y al final if c.Cursor == len(c.Letras) { Desplazar(c) }'
+review:
+  success: 'Tenés una consola: letras, renglones y una pantalla que sube sola. Con esto, tu kernel puede contar qué está haciendo. En el tema que sigue va a tener algo importante para decir: quién manda.'
+  pitfall: 'Si preguntás si está llena sólo cuando llega una letra, un salto en el último renglón deja el cursor afuera, y la próxima letra cae en memoria que no es de la pantalla.'
+transfer: '¿Cómo harías para poder volver a ver los renglones que se perdieron arriba?'
+prediction:
+  question: 'Los renglones son de 4, y el cursor está en el lugar 6. Llega un salto de renglón. ¿A dónde va?'
+  options:
+    - 'Al 7'
+    - 'Al 8'
+    - 'Al 10'
+  answer: 1
+  explanation: 'El lugar 6 está en el renglón 1. El 2 empieza en el 8.'
+sources:
+  - title: 'Writing an OS in Rust · La pantalla de texto'
+    url: https://os.phil-opp.com/vga-text-mode/
