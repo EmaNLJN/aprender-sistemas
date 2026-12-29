@@ -1,0 +1,43 @@
+title: 'Treinta en un solo número'
+intro: 'Un álbum tiene 30 figuritas, y de cada una hay que anotar una sola cosa: si la tenés o no. ¿Hacen falta treinta casilleros? Alcanza con un solo número: cada figurita es uno de sus cables. Anotar una y preguntar por una son las dos cuentas más usadas de todo el código que maneja aparatos.'
+why: 'Primero hace falta un número con un solo cable prendido, el de esa figurita: 1 << 5 es el de la 5. Después hay dos maneras de juntarlo con el álbum, cable por cable. a | b prende los que están prendidos en cualquiera de los dos. a & b, sólo los que están prendidos en los dos. Con la primera se agrega una. Con la segunda se mira una, y las demás se apagan.'
+objective: 'Escribí las dos funciones. Pegar entrega el álbum con esa figurita, sin tocar las otras. LaTiene entrega true si ya estaba.'
+instructions:
+  - 'figurita va desde 0, y 1 << figurita es un número con ese único cable prendido.'
+  - 'Pegar dos veces la misma no tiene que cambiar nada. ¿Sirve sumar?'
+  - 'Para preguntar: si después de & no quedó ningún cable, el resultado es 0. Poné entre paréntesis (1 << figurita): en Go, & y << se hacen en el orden en que aparecen.'
+tests:
+  - id: t1
+    label: 'Pegar'
+    expression: 'Pegar(0, 3) == 8 && Pegar(5, 1) == 7 && Pegar(Pegar(0, 3), 3) == 8'
+    why: 'El 5 son la 0 y la 2. Y pegar dos veces la 3 es lo mismo que una.'
+    failure: '¿Juntás con la manera que no cuenta dos veces?'
+  - id: t2
+    label: 'Preguntar'
+    expression: 'LaTiene(9, 3) == true && LaTiene(9, 0) == true && LaTiene(Pegar(0, 29), 29) == true'
+    why: 'El 9 son la 0 y la 3.'
+    failure: '¿Mirás un solo cable, y te fijás si quedó algo distinto de 0?'
+  - id: t3
+    label: 'Las que faltan'
+    expression: 'LaTiene(9, 1) == false && LaTiene(0, 5) == false'
+    why: 'Nadie las pegó. Eso ya anda.'
+    failure: 'Si no está en el álbum, es false.'
+hints:
+  - '¿Qué número tiene prendido sólo el cable de la figurita 3?'
+  - 'album | 1<<figurita agrega esa figurita.'
+  - 'Van return album | 1<<figurita y return album&(1<<figurita) != 0'
+review:
+  success: 'Así se manejan los aparatos de verdad: para prender un motor o una luz, el programa lee un número, le prende un cable y lo vuelve a escribir. Y para saber qué figuritas tienen los dos, alcanza con tuyo & mio. Una sola cuenta para todo el álbum.'
+  pitfall: 'Sin esos paréntesis, album & 1<<figurita compila, y contesta mal: primero mira la figurita 0, y después corre el resultado.'
+transfer: '¿Cómo contarías cuántas figuritas te faltan?'
+prediction:
+  question: '¿Cuánto da 13 & 7? El 13 es 8 más 4 más 1, y el 7, 4 más 2 más 1.'
+  options:
+    - '5'
+    - '15'
+    - '20'
+  answer: 0
+  explanation: 'Prendidos en los dos están el de 4 y el de 1.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation

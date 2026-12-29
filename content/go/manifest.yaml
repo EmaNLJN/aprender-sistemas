@@ -749,3 +749,15 @@ essentials:
       - go-280
       - go-281
       - go-282
+  - topicId: go-essentials-diy-bits
+    topic: DIY · Bits
+    minutes: 8
+    sources:
+      - title: Wikipedia · Operaciones con los cables de un número
+        url: https://en.wikipedia.org/wiki/Bitwise_operation
+    exercises:
+      - go-283
+      - go-284
+      - go-285
+      - go-286
+      - go-287

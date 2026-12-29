@@ -1,0 +1,43 @@
+title: 'Me equivoqué de mes'
+intro: 'Anotaste el cumpleaños de una amiga en mayo, y es en octubre. El día y el año están bien. La fecha es un solo número, con los tres datos apretados. ¿Cómo se cambia el del medio sin arruinar los de los costados?'
+why: 'El día está en los 5 cables de abajo, el mes en los 4 que siguen, y el año arriba. Juntar el mes nuevo con | parece alcanzar, y no: | prende cables, pero no apaga ninguno. El 5 es 0101 y el 10 es 1010, así que juntos dan 1111, que es el mes 15. Hacen falta dos pasos: primero hacerle lugar, y después ponerlo.'
+objective: 'Entregá la fecha con otro mes, y el mismo día y el mismo año.'
+instructions:
+  - 'mes va de 1 a 12. a &^ b apaga, en a, los cables que están prendidos en b.'
+  - 'El código inicial pone el mes nuevo sin sacar el que había.'
+  - '¿Qué número tiene prendidos sólo los cuatro cables del mes? Son cuatro cables, corridos 5 lugares.'
+tests:
+  - id: t1
+    label: 'De mayo a octubre'
+    expression: 'CambiarMes(161, 10) == 321 && CambiarMes(321, 5) == 161'
+    why: '161 es el 1 de mayo de 1980, y 321, el 1 de octubre.'
+    failure: '¿Quedó algo del mes de antes?'
+  - id: t2
+    label: 'El día y el año no cambian'
+    expression: 'CambiarMes(23965, 1) == 23613 && CambiarMes(65535, 1) == 65087'
+    why: 'La primera pasa del 29 de diciembre al 29 de enero de 2026. En la otra están prendidos todos los cables.'
+    failure: '¿Apagaste sólo los cuatro del mes?'
+  - id: t3
+    label: 'El mismo mes'
+    expression: 'CambiarMes(161, 5) == 161 && CambiarMes(33, 3) == 97'
+    why: 'No hay nada que sacar, o el nuevo ya incluye los cables del viejo. Eso ya anda.'
+    failure: 'Poner el mes en su lugar es correrlo 5.'
+hints:
+  - '¿Cuánto vale 15 << 5? ¿Qué cables tiene prendidos?'
+  - 'fecha &^ (15 << 5) deja el mes en cero, y no toca lo demás.'
+  - 'Va return fecha&^(15<<5) | mes<<5'
+review:
+  success: 'Apagar y después juntar: así se escribe cualquier dato que vive con otros en el mismo número. Es exactamente lo que hace un kernel para cambiar un permiso sin perder la dirección que está al lado.'
+  pitfall: 'A veces anda aunque te saltees el primer paso: de enero a marzo, por ejemplo, porque el 3 tiene el cable del 1. Por eso el error aparece con unos meses y con otros no.'
+transfer: '¿Qué pasaría si alguien pide el mes 20? ¿A qué otro dato le cambiaría algo?'
+prediction:
+  question: 'El 9 es 1001 y el 6 es 0110. ¿Cuánto da 9 | 6?'
+  options:
+    - '3'
+    - '15'
+    - '0'
+  answer: 1
+  explanation: 'Entre los dos prenden los cuatro cables.'
+sources:
+  - title: 'Wikipedia · Cómo guarda las fechas un disco viejo'
+    url: https://en.wikipedia.org/wiki/Design_of_the_FAT_file_system

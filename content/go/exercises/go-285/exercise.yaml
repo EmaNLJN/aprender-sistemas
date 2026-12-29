@@ -1,0 +1,44 @@
+title: 'Regalé una, y aparecieron tres'
+kind: reparar
+intro: 'En el álbum hay una sola figurita, la 3. Alguien anota que se regaló la 0, aunque nunca la tuvo. La saca del álbum, por las dudas. Y ahora el álbum dice que están la 0, la 1 y la 2, y que la 3 falta.'
+why: 'El álbum es un número, y cada figurita, uno de sus cables. El de la 3 vale 8. Restar es pedir prestado: si el cable que se quiere sacar está apagado, la resta se lo pide al siguiente, y cambia los de al lado. Los cables del álbum son preguntas de sí o no, y no deberían prestarse nada.'
+objective: 'Repará la función para que saque esa figurita, y no toque ninguna otra.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Hacé la cuenta 8 menos 1, y escribí el resultado con sus cables.'
+  - 'Hay una manera de juntar dos números que todavía no usaste: a &^ b apaga, en a, los cables que están prendidos en b. Poné entre paréntesis (1 << figurita), porque &^ y << se hacen en el orden en que aparecen. Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Una que no estaba'
+    expression: 'Sacar(8, 0) == 8 && Sacar(0, 4) == 0'
+    why: 'No estaba en el álbum. El álbum queda igual.'
+    failure: '¿Qué hace la función con una que no está?'
+  - id: t2
+    label: 'Sacarla dos veces'
+    expression: 'Sacar(Sacar(13, 2), 2) == 9 && Sacar(Sacar(31, 0), 0) == 30'
+    why: 'La segunda vez no tiene que cambiar nada.'
+    failure: '¿Con qué cuenta un cable queda apagado, esté como esté?'
+  - id: t3
+    label: 'Una que estaba'
+    expression: 'Sacar(13, 2) == 9 && Sacar(536870913, 0) == 536870912'
+    why: 'El 13 son la 0, la 2 y la 3. En la otra están la 0 y la 29. Eso ya anda.'
+    failure: 'Las otras no hay que tocarlas, tampoco las que están lejos.'
+hints:
+  - '¿Cuándo una resta cambia un solo cable, y cuándo cambia varios?'
+  - 'El segundo número tiene que tener prendido sólo el cable de esa figurita.'
+  - 'La línea queda return album &^ (1 << figurita)'
+review:
+  success: 'Ya tenés casi todas las herramientas: | prende, & deja pasar y &^ apaga. Falta ^, que da vuelta un cable, como el botón de un velador. Son las compuertas del principio, de a 64 por vez.'
+  pitfall: 'Mientras sólo se saquen figuritas que están, no se nota nada. Es de los errores que esperan callados el día en que alguien hace algo raro.'
+transfer: '¿Y si sumaras, en lugar de usar |, para anotar una que ya estaba? ¿Qué pasaría?'
+prediction:
+  question: '¿Cuáles son los cables prendidos del 7?'
+  options:
+    - 'Sólo el de 7'
+    - 'Los de 4, 2 y 1'
+    - 'Los de 8 y 1'
+  answer: 1
+  explanation: '4 más 2 más 1.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation

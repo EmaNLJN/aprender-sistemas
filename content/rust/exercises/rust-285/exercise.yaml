@@ -1,0 +1,43 @@
+title: 'Le dije que se apagara'
+kind: reparar
+intro: 'Te vas de vacaciones, y le pedís a la casa que apague todas las luces, una por una. Desde la vereda ves que se prendió la del baño. Estaba apagada, y la orden de apagar la prendió. ¿Qué clase de orden hace eso?'
+why: 'Hay otra manera de juntar dos números, cable por cable: a ^ b prende los que son distintos. Contra un cable apagado, deja todo igual. Contra uno prendido, da vuelta lo que había: si estaba prendido lo apaga, y si estaba apagado lo prende. Es como el botón de un velador.'
+objective: 'Repará la función para que la luz quede apagada, esté como esté.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'El 5 son las luces 0 y 2. Seguí a mano qué pasa al pedir que se apague la 1.'
+  - 'Un ! adelante de un número da vuelta todos sus cables: !4 tiene prendidos los 32 menos el de 4. Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Una que ya estaba apagada'
+    expression: 'apagar(5, 1) == 5 && apagar(0, 3) == 0'
+    why: 'No había nada que apagar. El tablero queda igual.'
+    failure: '¿Qué hace la función con una luz apagada?'
+  - id: t2
+    label: 'Apagar dos veces'
+    expression: 'apagar(apagar(5, 0), 0) == 4 && apagar(apagar(255, 7), 7) == 127'
+    why: 'La segunda vez no tiene que cambiar nada.'
+    failure: 'Apagar no es lo mismo que dar vuelta.'
+  - id: t3
+    label: 'Una que estaba prendida'
+    expression: 'apagar(5, 2) == 1 && apagar(4294967295, 31) == 2147483647'
+    why: 'La 2 se apaga, y la 0 sigue. Eso ya anda.'
+    failure: 'Las otras luces no se tocan.'
+hints:
+  - '¿Con qué manera de juntar un cable queda apagado, sin importar cómo estaba?'
+  - 'Con &, un cable apagado en el segundo número apaga el del primero. Hace falta un número con todos prendidos menos uno.'
+  - 'La línea queda tablero & !(1 << luz)'
+review:
+  success: 'Ya tenés las cuatro herramientas: | prende, & deja pasar, ^ da vuelta y ! invierte todo. Con esas cuatro se maneja cualquier aparato que exista. Son las compuertas del principio, de a 32 por vez.'
+  pitfall: 'Mientras sólo se apaguen luces prendidas, no se nota nada. El error espera callado a que alguien pida apagar una que ya estaba apagada.'
+transfer: '¿Para qué cosa de todos los días sirve dar vuelta un cable, en lugar de prenderlo o apagarlo?'
+prediction:
+  question: 'Una luz está prendida, y se le da vuelta el cable tres veces. ¿Cómo queda?'
+  options:
+    - 'Prendida'
+    - 'Apagada'
+  answer: 1
+  explanation: 'Apagada, prendida, apagada.'
+sources:
+  - title: 'Wikipedia · Operaciones con los cables de un número'
+    url: https://en.wikipedia.org/wiki/Bitwise_operation
