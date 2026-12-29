@@ -26,6 +26,18 @@ describe('NestedMaps', () => {
     expect(status()).toHaveTextContent('La página 0 ya pasó por los dos mapas.');
   });
 
+  it('keeps what it found when it goes back to a page', async () => {
+    const user = userEvent.setup();
+    render(<NestedMaps maps={RUST_NESTED} />);
+    await user.click(press(NEXT));
+    await user.click(press(NEXT));
+    await user.click(press('1'));
+    await user.click(press('0'));
+
+    expect(status()).toHaveTextContent('La página 0 va primero al mapa de la invitada.');
+    expect(listed()[0]).toBe('página 0: marco 2');
+  });
+
   it('does not look in the second map for what is missing in the first', async () => {
     const user = userEvent.setup();
     render(<NestedMaps maps={GO_NESTED} />);

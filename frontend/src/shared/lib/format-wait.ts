@@ -1,6 +1,4 @@
-function counted(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
+import { counted } from './counted';
 
 export function formatWait(seconds: number): string {
   const total = Math.max(1, Math.ceil(seconds));

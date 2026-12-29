@@ -11,11 +11,11 @@ describe('BitBoard', () => {
   it('adds what each lit wire is worth', async () => {
     const user = userEvent.setup();
     render(<BitBoard question="" />);
-    expect(status()).toHaveTextContent('8 + 4: vale 12.');
+    expect(status()).toHaveTextContent('16 + 4: vale 20.');
 
     await user.click(cable(1));
-    expect(status()).toHaveTextContent('8 + 4 + 1: vale 13.');
-    await user.click(cable(8));
+    expect(status()).toHaveTextContent('16 + 4 + 1: vale 21.');
+    await user.click(cable(16));
     await user.click(cable(4));
     await user.click(cable(1));
     expect(status()).toHaveTextContent('Están todos apagados: vale 0.');
@@ -25,14 +25,14 @@ describe('BitBoard', () => {
     const user = userEvent.setup();
     render(<BitBoard question="" />);
     await user.click(press('Correr a la derecha'));
-    expect(status()).toHaveTextContent('Se corrieron un lugar a la derecha: 12 pasó a 6.');
+    expect(status()).toHaveTextContent('Se corrieron un lugar a la derecha: 20 pasó a 10.');
     await user.click(press('Correr a la derecha'));
     await user.click(press('Correr a la derecha'));
-    expect(status()).toHaveTextContent('Se cayó un cable prendido: 3 pasó a 1.');
+    expect(status()).toHaveTextContent('Se cayó un cable prendido: 5 pasó a 2.');
 
     await user.click(press('Correr a la izquierda'));
-    expect(cable(2)).toBeChecked();
-    expect(cable(1)).not.toBeChecked();
+    expect(cable(4)).toBeChecked();
+    expect(cable(2)).not.toBeChecked();
   });
 
   it('loses the first wire when it moves to the left', async () => {
@@ -41,6 +41,6 @@ describe('BitBoard', () => {
     await user.click(cable(128));
     await user.click(press('Correr a la izquierda'));
 
-    expect(status()).toHaveTextContent('Se cayó un cable prendido: 140 pasó a 24.');
+    expect(status()).toHaveTextContent('Se cayó un cable prendido: 148 pasó a 40.');
   });
 });

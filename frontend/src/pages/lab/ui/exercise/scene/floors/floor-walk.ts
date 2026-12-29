@@ -11,6 +11,7 @@ export interface Step {
 }
 
 export interface Building {
+  readonly picture: string;
   readonly addresses: readonly { readonly bits: number; readonly label: string }[];
   readonly floors: number;
   readonly walk: (address: number) => readonly Step[];
@@ -51,6 +52,7 @@ function walkTables(address: number): readonly Step[] {
 }
 
 export const RUST_BUILDING: Building = {
+  picture: 'Un edificio de tres pisos, con una tabla de cuatro renglones en cada uno',
   floors: 3,
   addresses: [
     { bits: 0b00_01_10_0111, label: '00 01 10 0111' },
@@ -105,6 +107,7 @@ function readMemory(address: number): readonly Step[] {
 }
 
 export const GO_BUILDING: Building = {
+  picture: 'Dos pisos con una tabla de cuatro renglones, y abajo, el marco donde está el dato',
   floors: 3,
   addresses: [
     { bits: 0b00_01_0011, label: '00 01 0011' },

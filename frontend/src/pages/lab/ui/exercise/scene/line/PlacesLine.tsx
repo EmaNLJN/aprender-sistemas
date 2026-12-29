@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
+import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
-import { LINE_VIEW } from '../../../scenes/play/line';
+import { LINE_VIEW, clothesLine, rowOfSeats } from '../../../scenes/play/line';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { LENGTHS, REMOVABLE, firstLine, putIn, takeOut, type LineWords } from './places-line';
 
+const DRAWINGS = { rope: clothesLine, seats: rowOfSeats } as const;
+
 const PlacesLine = ({ line: words }: { line: LineWords }) => {
   const [line, setLine] = useState(() => firstLine(words));
-  const scene = useMemo(() => words.draw(line.places), [words, line.places]);
+  const scene = useMemo(() => DRAWINGS[words.furniture](line.places), [words, line.places]);
 
   return (
     <>
@@ -27,7 +30,7 @@ const PlacesLine = ({ line: words }: { line: LineWords }) => {
                   className="button small"
                   onClick={() => setLine(putIn(words, line, length))}
                 >
-                  {length === 1 ? '1 seguido' : `${length} seguidos`}
+                  {counted(length, 'seguido', 'seguidos')}
                 </button>
               ))}
             </div>

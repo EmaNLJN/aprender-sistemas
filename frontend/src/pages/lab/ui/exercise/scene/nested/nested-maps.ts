@@ -24,7 +24,7 @@ export const GO_NESTED: TwoLevelMap = {
   question: '¿Qué páginas no llegan a ningún marco de verdad?',
 };
 
-const start = (page: number) => `La página ${page} todavía no pasó por ningún mapa.`;
+const start = (page: number) => `La página ${page} va primero al mapa de la invitada.`;
 
 export const FIRST_TRIP: Trip = { page: 0, looked: 0, found: {}, story: start(0) };
 

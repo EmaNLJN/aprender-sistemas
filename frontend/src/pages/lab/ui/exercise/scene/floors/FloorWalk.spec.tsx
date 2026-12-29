@@ -41,6 +41,27 @@ describe('FloorWalk', () => {
     expect(press('Otra vez')).toBeInTheDocument();
   });
 
+  it('may also be cut in the last floor', async () => {
+    const user = userEvent.setup();
+    render(<FloorWalk building={RUST_BUILDING} />);
+    await user.click(press('10 00 11 0000'));
+    for (let floor = 0; floor < 3; floor += 1) await user.click(press(LOOK));
+
+    expect(status()).toHaveTextContent(
+      'Tercer piso, tabla 4: el renglón 3 dice 0. Por ahí no hay nada: el camino se corta.',
+    );
+  });
+
+  it('does not say what a table has before looking at it', async () => {
+    const user = userEvent.setup();
+    render(<FloorWalk building={RUST_BUILDING} />);
+    const rows = () => screen.getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows()).toEqual(['renglón 0: –', 'renglón 1: –', 'renglón 2: –', 'renglón 3: –']);
+
+    await user.click(press(LOOK));
+    expect(rows()).toEqual(['renglón 0: 1', 'renglón 1: 0', 'renglón 2: 2', 'renglón 3: 0']);
+  });
+
   it('counts every reading of the memory in Go, the one of the datum too', async () => {
     const user = userEvent.setup();
     render(<FloorWalk building={GO_BUILDING} />);

@@ -6,6 +6,8 @@ import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import type { Building } from './floor-walk';
 
+const WAITING = 'La dirección entra por el primer piso. Sus dos primeros cables eligen el renglón.';
+
 const FloorWalk = ({ building }: { building: Building }) => {
   const [address, setAddress] = useState(building.addresses[0].bits);
   const [looked, setLooked] = useState(0);
@@ -21,13 +23,9 @@ const FloorWalk = ({ building }: { building: Building }) => {
 
   return (
     <>
-      <Miniature
-        scene={scene}
-        {...FLOORS_VIEW}
-        label="Un edificio con una tabla de cuatro renglones en cada piso"
-      />
+      <Miniature scene={scene} {...FLOORS_VIEW} label={building.picture} />
       <SceneBench
-        status={step === null ? 'La dirección entra por el primer piso.' : step.story}
+        status={step === null ? WAITING : step.story}
         note={building.question}
         actions={
           <>
@@ -46,20 +44,21 @@ const FloorWalk = ({ building }: { building: Building }) => {
           </>
         }
       >
-        {step !== null && (
-          <Notebook
-            label={step.table}
-            columns={4}
-            narrow={2}
-            notes={step.cells.map(({ name, text }, cell) => ({
+        <Notebook
+          label={(step ?? steps[0]).table}
+          columns={4}
+          narrow={2}
+          notes={(step ?? steps[0]).cells.map(({ name, text }, cell) => {
+            const chosenHere = cell === step?.chosen;
+            return {
               key: name,
               head: name,
-              text,
-              tone: cell === step.chosen ? (text === '0' ? 'off' : 'lit') : undefined,
-              current: cell === step.chosen,
-            }))}
-          />
-        )}
+              text: step === null ? '–' : text,
+              tone: !chosenHere ? undefined : text === '0' ? 'off' : 'lit',
+              current: chosenHere,
+            };
+          })}
+        />
       </SceneBench>
     </>
   );

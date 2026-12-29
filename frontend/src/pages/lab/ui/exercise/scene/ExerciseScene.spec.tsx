@@ -56,7 +56,7 @@ describe('ExerciseScene', () => {
 
   it('shows the scene in its exercise, and only the picture of the topic in the others', async () => {
     const { rerender } = render(sceneOf('rust-283'));
-    expect(await screen.findByRole('status')).toHaveTextContent('8 + 4: vale 12.');
+    expect(await screen.findByRole('status')).toHaveTextContent('16 + 4: vale 20.');
 
     rerender(sceneOf('rust-284'));
 

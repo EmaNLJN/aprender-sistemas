@@ -1,18 +1,21 @@
 import { useMemo, useState } from 'react';
+import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { BASEMENT_VIEW, readAhead } from '../../../scenes/play/lazy';
 import Choice from '../Choice';
+import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { FILE, FIRST_DAY, askForPage } from './read-ahead';
 
-const AHEAD = [1, 2, 4] as const;
+const AHEAD = [1, 2, 5] as const;
 
 const ReadAhead = () => {
-  const [ahead, setAhead] = useState<number>(4);
+  const [ahead, setAhead] = useState<number>(2);
   const [day, setDay] = useState(FIRST_DAY);
   const { brought, trips, story } = day;
   const scene = useMemo(() => readAhead(FILE.map((page) => brought.includes(page))), [brought]);
-  const count = trips === 1 ? 'Va 1 viaje.' : `Van ${trips} viajes.`;
+  const question = '¿Siempre conviene traer de a muchas?';
+  const count = `${trips === 1 ? 'Va' : 'Van'} ${counted(trips, 'viaje', 'viajes')}.`;
 
   return (
     <>
@@ -23,7 +26,7 @@ const ReadAhead = () => {
       />
       <SceneBench
         status={story}
-        note={trips === 0 ? '¿Siempre conviene traer de a muchas?' : count}
+        note={trips === 0 ? question : `${count} ${question}`}
         actions={
           <>
             <Choice
@@ -49,9 +52,23 @@ const ReadAhead = () => {
                 </button>
               ))}
             </div>
+            <button className="button secondary small" onClick={() => setDay(FIRST_DAY)}>
+              Empezar de nuevo
+            </button>
           </>
         }
-      />
+      >
+        <Notebook
+          label="Dónde está cada página"
+          columns={5}
+          notes={FILE.map((page) => ({
+            key: page,
+            head: String(page),
+            text: brought.includes(page) ? 'llegó' : 'disco',
+            tone: brought.includes(page) ? 'lit' : undefined,
+          }))}
+        />
+      </SceneBench>
     </>
   );
 };

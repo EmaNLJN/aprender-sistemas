@@ -10,7 +10,7 @@ function worth(number: number): string {
   return `${WEIGHTS.filter((weight) => isLit(number, weight)).join(' + ')}: vale ${number}.`;
 }
 
-export const FIRST_BOARD: BoardState = { number: 12, story: worth(12) };
+export const FIRST_BOARD: BoardState = { number: 20, story: worth(20) };
 
 export function flip({ number }: BoardState, weight: number): BoardState {
   const next = number ^ weight;

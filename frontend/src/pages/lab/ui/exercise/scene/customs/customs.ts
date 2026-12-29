@@ -16,6 +16,10 @@ export interface CustomsWords {
   readonly wishes: readonly Wish[];
   readonly papers: readonly Paper[];
   readonly wires: readonly Wire[];
+  readonly picture: string;
+  readonly pageLegend: string;
+  readonly changed: string;
+  readonly note: string;
 }
 
 export interface Access {
@@ -43,12 +47,20 @@ export const RUST_CUSTOMS: CustomsWords = {
   wishes: ['leer', 'escribir'],
   papers: PAPERS,
   wires: WIRES,
+  picture: 'Una barrera, y alguien que quiere usar una página',
+  pageLegend: 'La página',
+  changed: 'Cambió la página: falta pedir.',
+  note: 'Cambiá la página, y pedí otra vez.',
 };
 
 export const GO_CUSTOMS: CustomsWords = {
   wishes: ['leer', 'escribir', 'ejecutar'],
   papers: [...PAPERS, { name: 'Está prohibido ejecutarla', cable: NOT_EXECUTABLE, given: true }],
   wires: [...WIRES, { cable: 16, meaning: 'quería ejecutar' }],
+  picture: 'Una aduana con su barrera, y alguien que quiere usar una página',
+  pageLegend: 'Papeles de la página',
+  changed: 'Cambiaron los papeles: falta pedir.',
+  note: 'Cambiá los papeles de la página, y pedí otra vez.',
 };
 
 export function papersOf({ papers }: CustomsWords): number {

@@ -33,6 +33,17 @@ describe('WhoLeaves', () => {
 
     await user.click(press('Sacar del marco 1'));
     expect(status()).toHaveTextContent('Salió la 2, y entró la 4: un viaje al disco.');
+    expect(screen.getByText(/^Usó 5 de 11\. Van 4 viajes al disco\./)).toBeInTheDocument();
+  });
+
+  it('shows in Go what comes next, without what was already used', async () => {
+    const user = userEvent.setup();
+    render(<WhoLeaves rule={GO_LEAVING} />);
+    expect(screen.getByText('Lo que viene: 1, 2, 3, 1, 4, 1, 2, 5, 1, 2, 4.')).toBeInTheDocument();
+    await user.click(press(NEXT));
+    await user.click(press(NEXT));
+
+    expect(screen.getByText('Lo que viene: 3, 1, 4, 1, 2, 5, 1, 2, 4.')).toBeInTheDocument();
   });
 
   it.each([

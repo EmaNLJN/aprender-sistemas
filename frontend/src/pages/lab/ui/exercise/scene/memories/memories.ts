@@ -1,6 +1,3 @@
-import type { Scene } from '../../../../../../shared/ui/miniature';
-import { bookShelf, keyHooks } from '../../../scenes/play/memories';
-
 export interface MemoryState {
   // Rust: one page per hook, or none. Go: from the oldest to the newest.
   readonly pages: readonly (number | null)[];
@@ -14,7 +11,7 @@ export interface MemoryRule {
   readonly places: readonly string[];
   readonly ask: (pages: MemoryState['pages'], page: number) => Answer;
   readonly picture: string;
-  readonly draw: (pages: MemoryState['pages']) => Scene;
+  readonly furniture: 'hooks' | 'shelf';
   readonly question: string;
 }
 
@@ -53,7 +50,7 @@ export const RUST_HOOKS: MemoryRule = {
   places: ['gancho 0', 'gancho 1', 'gancho 2', 'gancho 3'],
   ask: askHook,
   picture: 'Una portería con cuatro ganchos para colgar llaves',
-  draw: keyHooks,
+  furniture: 'hooks',
   question: '¿Cuáles se borran entre sí, aunque sobren ganchos?',
 };
 
@@ -81,7 +78,7 @@ export const GO_ROW: MemoryRule = {
   places: ['primera', 'segunda', 'tercera'],
   ask: askRow,
   picture: 'Un estante donde entran tres libros',
-  draw: bookShelf,
+  furniture: 'shelf',
   question: 'La fila va de la más vieja a la más nueva. ¿Se salva la que más se usa?',
 };
 

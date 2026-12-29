@@ -1,4 +1,5 @@
 import { LAMP, PAINT, type Scene } from '../../../../../shared/ui/miniature';
+import { LAST_ADDRESS } from '../../exercise/scene/street/street-walk';
 import { RED } from '../looks';
 
 export const STREET_VIEW = { origin: [250, 200], unit: 44, viewBox: '6 95 618 451' } as const;
@@ -9,12 +10,13 @@ const FRONTS = [PAINT.rose, PAINT.mint, PAINT.lilac] as const;
 // Three blocks of a street. The person is always in the middle one, as far as the place says.
 export function streetWalk(address: number, size: number): Scene {
   const page = Math.floor(address / size);
+  const lastPage = Math.floor(LAST_ADDRESS / size);
   const walked = (address % size) / (size - 1);
   return (stage) => {
     stage.island([-0.7, -0.7], [9.6, 6.2], PAINT.mint, 2.4);
     stage.box([-0.4, 2.4, 0], [9, 2.4, 0.08], PAINT.mist);
     [page - 1, page, page + 1].forEach((block, index) => {
-      if (block < 0) return;
+      if (block < 0 || block > lastPage) return;
       const x = index * BLOCK;
       const here = block === page;
       stage.box([x, 0, 0], [2.5, 1.9, here ? 2.6 : 1.9], FRONTS[block % FRONTS.length]);

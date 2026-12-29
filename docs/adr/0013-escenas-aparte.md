@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Con las once escenas de la MMU, el arranque pasó a 1 515 440 caracteres, sobre un tope de 1 500 000. Todas las escenas juntas son unos 62 700, y van a ser más: cada una sirve en un solo ejercicio, y hasta ahora las bajaba también quien no abre ninguno.
+Con las once escenas de la MMU, el arranque pasó a 1 515 440 caracteres, sobre un tope de 1 500 000. Todas las escenas juntas son unos 64 000, y van a ser más: cada una sirve en un solo ejercicio, y hasta ahora las bajaba también quien no abre ninguno.
 
 ## Decisión
 
@@ -16,7 +16,7 @@ Con las once escenas de la MMU, el arranque pasó a 1 515 440 caracteres, sobre 
 
 ## Consecuencias
 
-- El taller abre con 59 800 caracteres menos que sin separarlas, y con lugar para más escenas.
+- El taller abre con 1 452 855 caracteres, unos 64 000 menos que sin separarlas, y con lugar para más escenas.
 - En la primera visita con una conexión lenta, el dibujo puede cambiar por la escena con el ejercicio ya abierto.
 - Una versión nueva borra los archivos de la anterior: quien tenía el taller abierto desde antes, y todavía no había entrado al laboratorio, ve los dibujos hasta que recargue.
 

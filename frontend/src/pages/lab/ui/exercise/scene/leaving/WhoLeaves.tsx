@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LEAVING_VIEW, whoLeaves } from '../../../scenes/play/leaving';
 import Notebook from '../Notebook';
@@ -16,18 +17,18 @@ const WhoLeaves = ({ rule }: { rule: LeavingRule }) => {
     () => whoLeaves(pages, waiting ? USES[used] : null),
     [pages, waiting, used],
   );
-  const count = `Usó ${used} de ${USES.length}. ${trips === 1 ? 'Va 1 viaje' : `Van ${trips} viajes`} al disco.`;
+  const count = `Usó ${used} de ${USES.length}. ${trips === 1 ? 'Va' : 'Van'} ${counted(trips, 'viaje', 'viajes')} al disco.`;
 
   return (
     <>
       <Miniature
         scene={scene}
         {...LEAVING_VIEW}
-        label="Tres cajones, uno por marco, y la puerta por donde llegan las páginas del disco"
+        label="Tres cajones, uno por marco. La página que no tiene lugar espera adelante"
       />
       <SceneBench
         status={story}
-        note={used === 0 ? rule.question : count}
+        note={used === 0 ? rule.question : `${count} ${rule.question}`}
         actions={
           <>
             <button

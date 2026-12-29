@@ -39,6 +39,18 @@ describe('PlacesLine', () => {
     expect(status()).toHaveTextContent('Entra, desde el broche 2.');
   });
 
+  it('counts a single free place as one', async () => {
+    const user = userEvent.setup();
+    render(<PlacesLine line={RUST_LINE} />);
+    for (const length of ['2 seguidos', '1 seguido', '1 seguido', '1 seguido'])
+      await user.click(press(length));
+    await user.click(press('1 seguido'));
+    expect(status()).toHaveTextContent('No entra: no hay ninguno libre.');
+    await user.click(press('Sacar B'));
+
+    expect(status()).toHaveTextContent('Salió B. Ahora hay 1 libre.');
+  });
+
   it('says why it does not fit in Go', async () => {
     const user = userEvent.setup();
     render(<PlacesLine line={GO_LINE} />);

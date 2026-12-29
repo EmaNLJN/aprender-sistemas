@@ -31,7 +31,7 @@ describe('StreetWalk', () => {
     render(<StreetWalk cell="casa" />);
     for (let step = 0; step < 13; step += 1) await user.click(press('Avanzar 1000'));
     expect(status()).toHaveTextContent(
-      'La calle termina acá. La casa 16383: página 3, lugar 4095.',
+      'La memoria termina acá. La casa 16383: página 3, lugar 4095.',
     );
 
     await user.click(press('Volver al 0'));

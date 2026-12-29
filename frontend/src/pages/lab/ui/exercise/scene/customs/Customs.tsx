@@ -14,13 +14,12 @@ import {
 } from './customs';
 
 const TRAVELLERS: readonly Traveller[] = ['Un programa', 'El kernel'];
-const NOBODY = 'Nadie pidió nada todavía.';
 
 const Customs = ({ words }: { words: CustomsWords }) => {
   const [row, setRow] = useState(() => papersOf(words));
   const [access, setAccess] = useState<Access>({ who: 'Un programa', wish: 'leer' });
   const [asked, setAsked] = useState(false);
-  const [waiting, setWaiting] = useState(NOBODY);
+  const [waiting, setWaiting] = useState('Nadie pidió nada todavía.');
   const allowed = isAllowed(row, access);
   const note = asked && !allowed ? noteOf(row, access) : null;
   const scene = useMemo(
@@ -31,12 +30,12 @@ const Customs = ({ words }: { words: CustomsWords }) => {
   const change = (next: Access) => {
     setAccess(next);
     setAsked(false);
-    setWaiting(NOBODY);
+    setWaiting(`${next.who} quiere ${next.wish}: falta pedirlo.`);
   };
   const turn = (cable: number) => {
     setRow(row ^ cable);
     setAsked(false);
-    setWaiting(`Cambiaron los papeles. ${NOBODY}`);
+    setWaiting(words.changed);
   };
 
   const wants = `${access.who} quiere ${access.wish}`;
@@ -46,14 +45,10 @@ const Customs = ({ words }: { words: CustomsWords }) => {
 
   return (
     <>
-      <Miniature
-        scene={scene}
-        {...CUSTOMS_VIEW}
-        label="Una aduana con su barrera, y alguien que quiere usar una página"
-      />
+      <Miniature scene={scene} {...CUSTOMS_VIEW} label={words.picture} />
       <SceneBench
         status={asked ? answer : waiting}
-        note="Cambiá los papeles de la página, y pedí otra vez."
+        note={words.note}
         actions={
           <>
             <Choice
@@ -68,7 +63,10 @@ const Customs = ({ words }: { words: CustomsWords }) => {
               value={access.wish}
               onChange={(wish) => change({ ...access, wish })}
             />
-            <div className="exercise-keys" role="group" aria-label="Papeles de la página">
+            <div className="exercise-keys" role="group" aria-label={words.pageLegend}>
+              <span className="exercise-legend" aria-hidden="true">
+                {words.pageLegend}
+              </span>
               {words.papers.map(({ name, cable }) => (
                 <button
                   key={cable}
@@ -88,19 +86,20 @@ const Customs = ({ words }: { words: CustomsWords }) => {
           </>
         }
       >
-        {note !== null && (
-          <Notebook
-            label="La nota"
-            columns={2}
-            inline
-            notes={words.wires.map(({ cable, meaning }) => ({
+        <Notebook
+          label="La nota"
+          columns={2}
+          inline
+          notes={words.wires.map(({ cable, meaning }) => {
+            const lit = note !== null && (note & cable) !== 0;
+            return {
               key: cable,
               head: `${cable}, ${meaning}`,
-              text: (note & cable) === 0 ? 'no' : 'sí',
-              tone: (note & cable) === 0 ? undefined : 'lit',
-            }))}
-          />
-        )}
+              text: note === null ? '–' : lit ? 'sí' : 'no',
+              tone: lit ? 'lit' : undefined,
+            };
+          })}
+        />
       </SceneBench>
     </>
   );

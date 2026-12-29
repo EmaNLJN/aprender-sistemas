@@ -24,7 +24,12 @@ export interface Computer {
   readonly question: string;
 }
 
-export interface MmuState {
+export interface Request {
+  readonly page: number;
+  readonly wish: Wish;
+}
+
+export interface MmuState extends Request {
   readonly program: number;
   readonly maps: Computer['maps'];
   readonly known: readonly Remembered[];
@@ -67,6 +72,8 @@ export const GO_COMPUTER: Computer = {
 export function switchOn({ maps, free }: Computer): MmuState {
   return {
     program: 0,
+    page: 0,
+    wish: 'leer',
     maps,
     known: [],
     free,
@@ -74,6 +81,14 @@ export function switchOn({ maps, free }: Computer): MmuState {
     stops: {},
     story: 'La computadora recién se prendió: la MMU no se acuerda de nada.',
   };
+}
+
+const nameOf = ({ page, wish }: Request) => `Página ${page}, ${wish}`;
+
+// The answer to the last request says nothing about another one.
+export function choose(state: MmuState, change: Partial<Request>): MmuState {
+  const next = { ...state, ...change, stops: {} };
+  return { ...next, story: `${nameOf(next)}: falta pedirla.` };
 }
 
 export function changeProgram(state: MmuState, program: number): MmuState {
@@ -100,51 +115,54 @@ function checkRights({ rights }: Row, wish: Wish): { stop: Stop; story: string }
   return { stop: { text: 'pasa', good: true }, story: 'Los permisos alcanzan: pasa.' };
 }
 
-export function askFor(computer: Computer, state: MmuState, page: number, wish: Wish): MmuState {
-  const { program, maps, known, free, walks } = state;
-  const recalled = known.find((row) => row.page === page);
-  if (recalled) {
-    const { stop, story } = checkRights(recalled, wish);
-    return {
-      ...state,
-      stops: { recuerdos: { text: `marco ${recalled.frame}`, good: true }, permisos: stop },
-      story: `La MMU se acordaba. ${story}`,
-    };
-  }
-  const forgotten: Stop = { text: 'no estaba', good: false };
-  const walked = 'La MMU no se acordaba, y caminó el mapa.';
+function recall(state: MmuState, row: Row): MmuState {
+  const { stop, story } = checkRights(row, state.wish);
+  return {
+    ...state,
+    stops: { recuerdos: { text: `marco ${row.frame}`, good: true }, permisos: stop },
+    story: `${nameOf(state)}: la MMU se acordaba del marco ${row.frame}. ${story}`,
+  };
+}
+
+const MISSING: Stop = { text: 'no estaba', good: false };
+
+function walkMap(computer: Computer, state: MmuState): MmuState {
+  const { program, page, wish, maps, known, free } = state;
+  const walks = state.walks + 1;
+  const walked = `${nameOf(state)}: la MMU no se acordaba, y caminó el mapa.`;
   const present = maps[program][page];
   const rights = computer.promised[program][page];
   if (present === null && rights === 0)
     return {
       ...state,
-      walks: walks + 1,
-      stops: {
-        recuerdos: forgotten,
-        mapa: forgotten,
-        kernel: { text: 'no era suya', good: false },
-      },
+      walks,
+      stops: { recuerdos: MISSING, mapa: MISSING, kernel: { text: 'no era suya', good: false } },
       story: `${walked} La página no estaba, y nadie se la había prometido: ${CLOSE}`,
     };
   const row = present ?? { frame: free[0], rights };
   const { stop, story } = checkRights(row, wish);
+  const found: Stop = { text: `marco ${row.frame}`, good: true };
   const arrived = present
-    ? 'La página estaba.'
+    ? `La página estaba, en el marco ${row.frame}.`
     : `La página no estaba, y el kernel le consiguió el marco ${row.frame}.`;
   return {
-    program,
+    ...state,
+    walks,
     maps: maps.map((map, owner) =>
       owner === program ? map.map((old, index) => (index === page ? row : old)) : map,
     ),
     known: computer.remember(known, { ...row, page }),
     free: present ? free : free.slice(1),
-    walks: walks + 1,
     stops: {
-      recuerdos: forgotten,
-      mapa: present ? { text: `marco ${row.frame}`, good: true } : forgotten,
-      ...(present ? {} : { kernel: { text: `marco ${row.frame}`, good: true } }),
+      recuerdos: MISSING,
+      ...(present ? { mapa: found } : { mapa: MISSING, kernel: found }),
       permisos: stop,
     },
     story: `${walked} ${arrived} ${story}`,
   };
+}
+
+export function ask(computer: Computer, state: MmuState): MmuState {
+  const row = state.known.find(({ page }) => page === state.page);
+  return row ? recall(state, row) : walkMap(computer, state);
 }

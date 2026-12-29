@@ -50,7 +50,7 @@ También una por tema. Cuando los dos lenguajes cuentan historias distintas, la 
 - **Habla con las palabras del ejercicio.** «Casa» en Rust, «casillero» y «dirección» en Go, y los valores como los escribe cada lenguaje.
 - **Llega aparte.** Las escenas viajan en su propio módulo ([ADR 0013](../../docs/adr/0013-escenas-aparte.md)). Mientras no está, se ve el dibujo del tema.
 - **No guarda nada.** Al salir, vuelve a empezar, y no cuenta como progreso.
-- **Se usa sin mirar el dibujo.** Todo lo que se toca es un botón, y lo que pasó se anuncia con un texto. El dibujo repite, y no agrega. Ningún botón se deshabilita: si algo no se puede, la escena dice por qué.
+- **Se usa sin mirar el dibujo.** Todo lo que se toca es un botón, y lo que pasó se anuncia con un texto. El dibujo repite, y no agrega. Ningún botón se deshabilita: si algo no se puede, la escena dice por qué. Y cuando cambia lo que se eligió, no queda a la vista la respuesta anterior.
 
 ## Qué no cambia
 

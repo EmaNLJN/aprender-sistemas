@@ -3,6 +3,7 @@ import { YELLOW } from '../looks';
 
 export const LEAVING_VIEW = { origin: [250, 200], unit: 44, viewBox: '-9 62 610 480' } as const;
 
+const WHITE = 'var(--color-white)';
 const PAINTS = [PAINT.sky, PAINT.rose, PAINT.mint, PAINT.lilac, PAINT.sun] as const;
 
 // Three drawers, and the page that waits at the door when there is no room for it.
@@ -14,7 +15,7 @@ export function whoLeaves(frames: readonly (number | null)[], waiting: number | 
     frames.forEach((page, place) => {
       const x = 0.25 + place * 2.2;
       stage.box([x, 1.8, 0.3], [1.95, 0.05, 1.9], PAINT.night);
-      stage.sign('left', [x + 0.97, 1.85, 2.24], String(place), 0.34);
+      stage.sign('left', [x + 0.97, 1.85, 1.82], String(place), 0.4, WHITE);
       if (page === null) return;
       stage.box([x + 0.15, 1.8, 0.45], [1.65, 1.1, 1.25], PAINTS[page % PAINTS.length]);
       stage.box([x + 0.4, 2.9, 0.65], [1.15, 0.05, 0.85], PAINT.paper);

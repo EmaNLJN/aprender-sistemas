@@ -1,5 +1,4 @@
-import type { Scene } from '../../../../../../shared/ui/miniature';
-import { clothesLine, rowOfSeats } from '../../../scenes/play/line';
+import { counted } from '../../../../../../shared/lib/counted';
 
 export interface Line {
   // One letter per place, and nothing where it is free.
@@ -10,7 +9,7 @@ export interface Line {
 export interface LineWords {
   readonly place: string;
   readonly picture: string;
-  readonly draw: (places: Line['places']) => Scene;
+  readonly furniture: 'rope' | 'seats';
   readonly refusal: (free: number, longest: number, wanted: number) => string;
   readonly question: string;
 }
@@ -23,29 +22,28 @@ const FULL_LINE = ['A', 'A', null, 'B', null, null, 'C', 'C', 'C', null, 'D', nu
 
 const freeOf = (places: Line['places']) => places.filter((place) => place === null).length;
 
-function howManyFree(free: number, verb: 'hay' | 'queda'): string {
-  if (free === 0) return `no ${verb} ninguno libre`;
-  if (free === 1) return `${verb} 1 libre`;
-  return `${verb === 'queda' ? 'quedan' : verb} ${free} libres`;
-}
+const freePlaces = (free: number) => counted(free, 'libre', 'libres');
 
 export const RUST_LINE: LineWords = {
   place: 'broche',
   picture: 'Una soga con doce broches y ropa colgada',
-  draw: clothesLine,
+  furniture: 'rope',
   refusal: (free, longest) =>
-    `No entra: ${howManyFree(free, 'hay')}${free === 0 ? '' : `, y el hueco más largo es de ${longest}`}.`,
+    free === 0
+      ? 'No entra: no hay ninguno libre.'
+      : `No entra: hay ${freePlaces(free)}, y el hueco más largo es de ${longest}.`,
   question: '¿Qué hay que sacar para que entren cuatro seguidos?',
 };
 
 export const GO_LINE: LineWords = {
   place: 'asiento',
   picture: 'Una fila de doce asientos, con algunos ocupados',
-  draw: rowOfSeats,
-  refusal: (free, longest, wanted) =>
-    free < wanted
-      ? `No hay: ${howManyFree(free, 'queda')}.`
-      : `Está repartido: ${howManyFree(free, 'hay')}, y el hueco más grande es de ${longest}.`,
+  furniture: 'seats',
+  refusal: (free, longest, wanted) => {
+    if (free === 0) return 'No hay: no queda ninguno libre.';
+    if (free < wanted) return `No hay: ${free === 1 ? 'queda' : 'quedan'} ${freePlaces(free)}.`;
+    return `Está repartido: hay ${freePlaces(free)}, y el hueco más grande es de ${longest}.`;
+  },
   question: '¿Cuándo alcanza con reacomodar?',
 };
 
@@ -88,5 +86,5 @@ const isNew = (place: string | null) => place !== null && !REMOVABLE.some((old) 
 export function takeOut({ places }: Line, letter: string): Line {
   if (!places.includes(letter)) return { places, story: `${letter} ya no está.` };
   const left = places.map((place) => (place === letter ? null : place));
-  return { places: left, story: `Salió ${letter}. Ahora hay ${freeOf(left)} libres.` };
+  return { places: left, story: `Salió ${letter}. Ahora hay ${freePlaces(freeOf(left))}.` };
 }

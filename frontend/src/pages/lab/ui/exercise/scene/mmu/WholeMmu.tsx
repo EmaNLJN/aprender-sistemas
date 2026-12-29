@@ -1,20 +1,28 @@
 import { useMemo, useState } from 'react';
+import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { MMU_VIEW, wholeMmu } from '../../../scenes/play/mmu';
 import Choice from '../Choice';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
-import { STATIONS, askFor, changeProgram, switchOn, type Computer, type Wish } from './whole-mmu';
+import {
+  STATIONS,
+  ask,
+  changeProgram,
+  choose,
+  switchOn,
+  type Computer,
+  type Wish,
+} from './whole-mmu';
 
 const WISHES: readonly Wish[] = ['leer', 'escribir'];
 
 const WholeMmu = ({ computer }: { computer: Computer }) => {
   const [state, setState] = useState(() => switchOn(computer));
-  const [page, setPage] = useState(0);
-  const [wish, setWish] = useState<Wish>('leer');
-  const { program, walks, stops, story } = state;
+  const { program, page, wish, walks, stops, story } = state;
   const scene = useMemo(() => wholeMmu(STATIONS.map((station) => stops[station]?.good)), [stops]);
   const pages = computer.promised[program];
+  const count = `Caminó el mapa ${counted(walks, 'vez', 'veces')}.`;
 
   return (
     <>
@@ -25,11 +33,7 @@ const WholeMmu = ({ computer }: { computer: Computer }) => {
       />
       <SceneBench
         status={story}
-        note={
-          walks === 0
-            ? computer.question
-            : `Caminó el mapa ${walks} ${walks === 1 ? 'vez' : 'veces'}.`
-        }
+        note={walks === 0 ? computer.question : `${count} ${computer.question}`}
         actions={
           <>
             {computer.promised.length > 1 && (
@@ -47,19 +51,19 @@ const WholeMmu = ({ computer }: { computer: Computer }) => {
               legend="Página"
               options={pages.map((_, value) => ({ value, label: String(value) }))}
               value={page}
-              onChange={setPage}
+              onChange={(next) => setState(choose(state, { page: next }))}
             />
             <Choice
               legend="Quiere"
               options={WISHES.map((value) => ({ value, label: value }))}
               value={wish}
-              onChange={setWish}
+              onChange={(next) => setState(choose(state, { wish: next }))}
             />
-            <button
-              className="button"
-              onClick={() => setState(askFor(computer, state, page, wish))}
-            >
+            <button className="button" onClick={() => setState(ask(computer, state))}>
               Pedir
+            </button>
+            <button className="button secondary small" onClick={() => setState(switchOn(computer))}>
+              Empezar de nuevo
             </button>
           </>
         }

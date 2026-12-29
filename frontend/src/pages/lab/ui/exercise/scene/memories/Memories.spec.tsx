@@ -29,7 +29,7 @@ describe('Memories', () => {
       'gancho 2: vacío',
       'gancho 3: vacío',
     ]);
-    expect(screen.getByText('Van 2 fallos en 3 pedidos.')).toBeInTheDocument();
+    expect(screen.getByText(/^Van 2 fallos en 3 pedidos\./)).toBeInTheDocument();
   });
 
   it('takes out the oldest one in Go, even if it was just used', async () => {
@@ -46,6 +46,17 @@ describe('Memories', () => {
       'La página 2 no estaba: es un fallo. Se anota al final, y se va la 5.',
     );
     expect(listed()).toEqual(['primera: 6', 'segunda: 7', 'tercera: 2']);
+  });
+
+  it('does not take an empty hook for the page 0', async () => {
+    const user = userEvent.setup();
+    render(<Memories rule={RUST_HOOKS} />);
+    await user.click(press('0'));
+
+    expect(status()).toHaveTextContent(
+      'La página 0 va en el gancho 0, que estaba vacío: es un fallo.',
+    );
+    expect(screen.getByText(/^Va 1 fallo en 1 pedido\./)).toBeInTheDocument();
   });
 
   it('forgets everything when it starts over', async () => {

@@ -54,10 +54,15 @@ const PLAYGROUNDS = [
     'Suena el reloj',
     'Sonó el reloj: al 0 se le terminó el turno, y le toca al 1.',
   ],
-  ['rust-283', 'button', 'Correr a la derecha', 'Se corrieron un lugar a la derecha: 12 pasó a 6.'],
-  ['go-283', 'switch', 'Cable de 1', '8 + 4 + 1: vale 13.'],
+  [
+    'rust-283',
+    'button',
+    'Correr a la derecha',
+    'Se corrieron un lugar a la derecha: 20 pasó a 10.',
+  ],
+  ['go-283', 'switch', 'Cable de 1', '16 + 4 + 1: vale 21.'],
   ['go-288', 'button', 'Pasar por la llave', 'El 72 pasó por la llave 20, y quedó 92.'],
-  ['rust-292', 'switch', 'Cable de 1', 'Hay 1 cable distinto entre las dos huellas.'],
+  ['rust-292', 'switch', 'Cable de 1', 'Hay 1 cable distinto: el de 1.'],
   ['rust-293', 'button', 'Avanzar 10', 'La casa 4100: página 1, lugar 4.'],
   ['go-293', 'button', '16', 'El casillero 4090: página 255, lugar 10.'],
   [
@@ -108,7 +113,7 @@ const PLAYGROUNDS = [
     'rust-337',
     'button',
     'Pedir',
-    'La MMU no se acordaba, y caminó el mapa. La página no estaba, y el kernel le consiguió el marco 6. Los permisos alcanzan: pasa.',
+    'Página 0, leer: la MMU no se acordaba, y caminó el mapa. La página no estaba, y el kernel le consiguió el marco 6. Los permisos alcanzan: pasa.',
   ],
   [
     'go-337',
