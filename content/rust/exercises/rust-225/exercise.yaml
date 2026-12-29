@@ -1,0 +1,43 @@
+title: 'Puede que no haya nadie'
+intro: 'Buscás en qué lugar de la fila está una persona, y no vino. ¿Qué entregás? Un 0 sería mentira: es el lugar de quien está primero. Hace falta una forma de decir «no está» que no se confunda con ningún lugar.'
+why: 'Option<usize> es como un sobre que puede traer un usize, o venir vacío. Some(2) es el sobre con un 2 adentro. None es el sobre vacío. Quien lo recibe tiene que abrirlo antes de usar el número, así que no se puede olvidar de que quizás no había nada.'
+objective: 'Entregá en qué lugar de la fila está numero, contando desde 0, dentro de Some. Si no está, entregá None. Si aparece más de una vez, vale la primera.'
+instructions:
+  - 'La firma dice que entregás un Option<usize>: siempre es Some(…) o None.'
+  - 'Reemplazá la línea de todo!(…) por un for que mire cada lugar. Si ahí está el número, return Some(i); entrega ese lugar en el acto, y la función termina sin mirar el resto.'
+  - 'La última línea ya entrega None: sólo se llega ahí si no apareció.'
+tests:
+  - id: t1
+    label: 'Está'
+    expression: 'lugar_en_la_fila(&[7, 4, 9], 9) == Some(2)'
+    why: 'El 9 está en el lugar 2.'
+    failure: '¿Entregás el lugar, y adentro de Some? ¿O contestás que no antes de mirar a todos?'
+  - id: t2
+    label: 'No está'
+    expression: 'lugar_en_la_fila(&[7, 4, 9], 5) == None && lugar_en_la_fila(&[], 5) == None'
+    why: 'Nadie tiene el 5. En una fila vacía no hay nadie.'
+    failure: 'El None va después del for, cuando ya se miró a todos.'
+  - id: t3
+    label: 'Quien está primero, y repetidos'
+    expression: 'lugar_en_la_fila(&[7, 4, 7], 7) == Some(0)'
+    why: 'Some(0) quiere decir «está, en el lugar 0». No es lo mismo que no estar.'
+    failure: 'Si aparece dos veces, vale la primera. ¿Tu return corta el recorrido?'
+hints:
+  - '¿Qué diferencia hay entre Some(0) y None?'
+  - 'return entrega y termina, aunque el for no haya terminado.'
+  - 'Va for i in 0..fila.len() { if fila[i] == numero { return Some(i); } }'
+review:
+  success: 'Some(0) y None son respuestas distintas, y no hay forma de confundirlas. En muchos lenguajes, «no hay nada» es una dirección especial, y olvidarse de preguntar corta el programa. En Rust, una referencia siempre lleva a algún lado, y lo que puede faltar se escribe con Option.'
+  pitfall: 'Un Option<usize> no es un usize: no podés sumarle 1 ni usarlo para ir a un lugar de la lista. Primero hay que abrir el sobre.'
+transfer: '¿Qué entregaría una función que busca el precio más bajo de una lista que puede estar vacía?'
+prediction:
+  question: 'Una función entrega Some(0). ¿Qué quiere decir?'
+  options:
+    - 'Que no encontró nada'
+    - 'Que encontró algo, y es un 0'
+    - 'Que hubo un error'
+  answer: 1
+  explanation: 'El sobre no está vacío: trae un 0. Vacío sería None.'
+sources:
+  - title: 'The Rust Book · El enum Option'
+    url: https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html

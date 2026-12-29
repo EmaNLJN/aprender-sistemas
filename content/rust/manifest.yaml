@@ -594,3 +594,15 @@ essentials:
       - rust-220
       - rust-221
       - rust-222
+  - topicId: rust-essentials-diy-sharing
+    topic: DIY · Prestar, mover y compartir
+    minutes: 8
+    sources:
+      - title: The Rust Book · Qué es la propiedad
+        url: https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html
+    exercises:
+      - rust-223
+      - rust-224
+      - rust-225
+      - rust-226
+      - rust-227

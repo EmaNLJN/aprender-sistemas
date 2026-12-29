@@ -1,0 +1,43 @@
+title: 'El golpe del dragón'
+intro: 'En un juego, cada personaje tiene su vida y sus monedas. Podrían ser dos variables sueltas, pero siempre viajan juntas. Mejor una sola ficha con las dos, y prestarle a cada función la dirección de esa ficha.'
+why: 'struct Heroe arma un tipo nuevo: una ficha con dos datos, cada uno con su nombre. Heroe { vida: 10, monedas: 3 } es una ficha ya completa. Para llegar a un dato se usa un punto: heroe.vida. Con la dirección de una ficha también: el punto va solo hasta la casa, sin asterisco.'
+objective: 'Un golpe le saca al héroe tanta vida como diga fuerza, sin bajar de 0. Si queda en 0, además pierde todas las monedas. La función no entrega nada: cambia la ficha.'
+instructions:
+  - 'El struct ya está escrito. No lo cambies: las pruebas arman fichas con esos nombres.'
+  - 'La firma dice &mut Heroe: te prestan la ficha con permiso para cambiarla.'
+  - 'Reemplazá la línea de todo!(…) por un if con else: si la fuerza alcanza para dejarlo sin vida, los dos datos quedan en 0. Si no, sólo baja la vida.'
+tests:
+  - id: t1
+    label: 'Un golpe'
+    expression: '{ let mut h = Heroe { vida: 10, monedas: 3 }; golpear(&mut h, 4); h.vida == 6 && h.monedas == 3 }'
+    why: 'Le quedan 6 de vida, y las monedas no se tocan.'
+    failure: '¿La cuenta quedó en heroe.vida, la de la ficha que te prestaron? ¿Y las monedas?'
+  - id: t2
+    label: 'El último golpe'
+    expression: '{ let mut h = Heroe { vida: 5, monedas: 8 }; golpear(&mut h, 9); h.vida == 0 && h.monedas == 0 }'
+    why: '9 es más que 5: la vida queda en 0, no en -4.'
+    failure: 'La vida nunca baja de 0. ¿Y qué pasa con las monedas cuando llega a 0?'
+  - id: t3
+    label: 'Justo, y dos seguidos'
+    expression: '{ let mut h = Heroe { vida: 6, monedas: 2 }; golpear(&mut h, 1); golpear(&mut h, 5); h.vida == 0 && h.monedas == 0 }'
+    why: 'El segundo golpe parte de lo que dejó el primero, y saca justo lo que quedaba.'
+    failure: 'Si la fuerza es igual a la vida, también queda en 0. ¿Usaste >= o >?'
+hints:
+  - '¿Qué tiene que pasar primero: restar, o preguntar?'
+  - 'heroe.vida se lee y se cambia igual que cualquier variable.'
+  - 'Va if fuerza >= heroe.vida { heroe.vida = 0; heroe.monedas = 0; } else { heroe.vida = heroe.vida - fuerza; }'
+review:
+  success: 'Prestaste una ficha entera con una sola dirección, y la función cambió sólo lo que hacía falta. Con diez datos en lugar de dos, la llamada sería la misma. Y mientras una función tiene el &mut de una ficha, nadie más puede mirarla ni cambiarla: así nadie se lleva una sorpresa.'
+  pitfall: 'Si primero restás y después preguntás, la vida pasa por un número negativo. Acá se arregla enseguida, pero con un tipo que no admite negativos, como usize, el programa se corta en la resta.'
+transfer: 'Agregale al struct un dato armadura, que frena parte del golpe. ¿Por qué el error señala código que no escribiste?'
+prediction:
+  question: 'h es una ficha con 10 de vida. Una función la recibe con &mut h, la llama heroe, y hace heroe.vida = 2; ¿Cuánto vale h.vida después?'
+  options:
+    - '2'
+    - '10'
+    - 'No compila'
+  answer: 0
+  explanation: 'heroe es la dirección de h. Es la misma ficha, con dos nombres.'
+sources:
+  - title: 'The Rust Book · Definir structs'
+    url: https://doc.rust-lang.org/book/ch05-01-defining-structs.html

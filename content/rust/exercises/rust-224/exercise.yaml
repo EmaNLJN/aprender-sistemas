@@ -1,0 +1,44 @@
+title: 'La lista que ya no estaba'
+kind: reparar
+intro: 'En el súper, la caja suma los precios y después cuenta cuántos productos llevás. Suena simple, pero este programa ni siquiera compila: el error dice que la lista se movió.'
+why: 'sumar_precios pide un Vec<i32>, sin &. ¿Quién es el dueño de la lista mientras suma? ¿Y cuando termina? Rust sigue a cada dueño antes de ejecutar nada, y si alguien usa una lista que ya dio, no compila.'
+objective: 'Repará el programa para que cuenta_del_super entregue el total y cuántos productos hay.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» y leé el error E0382. Tiene tres partes: dónde nació la lista, dónde se movió y dónde la quisieron usar.'
+  - 'sumar_precios sólo necesita mirar los precios. ¿Hace falta que sea la dueña?'
+  - 'Para prestar una lista en vez de darla, cambian dos lugares: la firma de sumar_precios, y la línea que la llama. La firma de cuenta_del_super no hace falta tocarla.'
+tests:
+  - id: t1
+    label: 'Tres productos'
+    expression: 'cuenta_del_super(vec![10, 25, 5]) == (40, 3)'
+    why: 'Suman 40, y son 3.'
+    failure: 'Si compila y esto falla, revisá que sumar_precios siga sumando todos.'
+  - id: t2
+    label: 'Uno solo'
+    expression: 'cuenta_del_super(vec![7]) == (7, 1)'
+    why: 'Un producto, y su precio.'
+    failure: '¿La cantidad sale de la lista? Acá hay un solo producto.'
+  - id: t3
+    label: 'El carrito vacío'
+    expression: 'cuenta_del_super(vec![]) == (0, 0)'
+    why: 'Sin productos, no hay nada que pagar.'
+    failure: 'Con una lista vacía, el for no da ninguna vuelta y el total queda en 0.'
+hints:
+  - '¿En qué línea deja de ser tuya la lista?'
+  - 'La firma de sumar_precios puede pedir una lista prestada: &[i32].'
+  - 'La firma pasa a ser precios: &[i32], y la llamada, sumar_precios(&precios)'
+review:
+  success: 'Prestaste la lista en vez de darla. Copiarla con clone también compilaba, pero es trabajo de más. Al terminar sumar_precios, el préstamo se acaba solo y la dueña sigue siendo la misma. Es la forma más común: se da una lista sólo cuando la función se la tiene que quedar.'
+  pitfall: 'El error termina con un consejo del compilador. Antes de seguirlo, preguntate cuántos números copiarías sólo para mirarlos.'
+transfer: '¿Se arregla también cambiando el orden de las líneas, sin tocar sumar_precios? ¿Qué pasaría si después hiciera falta la lista otra vez?'
+prediction:
+  question: 'Una función recibe lista: Vec<i32>, sin &. Después de llamarla, ¿podés seguir usando tu variable?'
+  options:
+    - 'Sí'
+    - 'No, la lista ahora es de la función'
+    - 'Sólo para mirarla'
+  answer: 1
+  explanation: 'Al dársela dejó de ser tuya. Ni siquiera la podés mirar.'
+sources:
+  - title: 'The Rust Book · Qué es la propiedad'
+    url: https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html

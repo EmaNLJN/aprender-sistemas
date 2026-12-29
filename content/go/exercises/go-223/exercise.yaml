@@ -1,0 +1,43 @@
+title: 'La receta prestada'
+intro: 'Una amiga te presta su receta, y vas a cocinar para el doble de gente. Tachás las cantidades, escribís las nuevas y se la devolvés. Mala idea: la próxima vez que cocine, le va a salir para el doble. ¿Por qué cambió la suya, si vos trabajaste con otra variable?'
+why: 'Un []int no trae los números adentro. Es una ficha chica con la dirección del primero, y cuántos son. Al escribir nueva := receta se copia la ficha, no los números. Son dos fichas que llevan al mismo lugar: lo que se cambia con una se ve con la otra.'
+objective: 'Entregá las cantidades para el doble de gente, sin tocar la receta original.'
+instructions:
+  - 'Ejecutá el código inicial: la primera prueba pasa, porque el doble está bien calculado. Mirá qué dicen las otras dos.'
+  - 'Hacen falta lugares nuevos. make([]int, 3) entrega una lista con 3 lugares propios, todos en 0. ¿Cuántos necesitás?'
+  - 'Después, en cada lugar de nueva guardá el doble de lo que hay en el mismo lugar de receta.'
+tests:
+  - id: t1
+    label: 'El doble'
+    expression: 'fmt.Sprint(Doblar([]int{2, 3})) == "[4 6]"'
+    why: '2 huevos pasan a ser 4, y 3 tazas, 6.'
+    failure: '¿Qué estás multiplicando: las cantidades de receta, o los 0 de una lista recién hecha?'
+  - id: t2
+    label: 'La original no cambia'
+    expression: 'func() bool { r := []int{2, 3}; Doblar(r); return fmt.Sprint(r) == "[2 3]" }()'
+    why: 'La prueba guarda la receta, te la presta y después mira cómo quedó.'
+    failure: 'Alguien escribió en los lugares de la receta. ¿nueva tiene lugares propios, o lleva a los mismos?'
+  - id: t3
+    label: 'Dos cenas'
+    expression: 'func() bool { r := []int{5}; a := Doblar(r); b := Doblar(r); return a[0] == 10 && b[0] == 10 }()'
+    why: 'Las dos parten de la misma receta, y las dos dan 10.'
+    failure: 'Si la primera cambió la original, la segunda ya parte de otra cantidad.'
+hints:
+  - 'nueva := receta, ¿cuántas listas de números hay en la memoria?'
+  - 'Con make tenés lugares nuevos. El for lee de una y escribe en la otra.'
+  - 'Va nueva := make([]int, len(receta)) y adentro del for, nueva[i] = receta[i] * 2'
+review:
+  success: 'Ahora hay dos listas de números, y cada variable lleva a la suya. Compartir es rápido y a veces es justo lo que querés, como cuando regalaste un punto a todo el curso. Lo importante es saber cuál de las dos cosas estás haciendo.'
+  pitfall: 'nueva := receta parece una copia, y con un int lo es. Con una lista se copia la ficha, y los números quedan compartidos.'
+transfer: '¿Cómo harías para saber si dos listas comparten sus números, sin mirar el código que las creó?'
+prediction:
+  question: 'a es una lista con un 1. Primero va b := a. Después, b[0] = 9. ¿Cuánto vale a[0]?'
+  options:
+    - '1'
+    - '9'
+    - 'Se corta'
+  answer: 1
+  explanation: 'a y b llevan al mismo lugar. El cambio se ve desde las dos.'
+sources:
+  - title: 'A Tour of Go · Slices'
+    url: https://go.dev/tour/moretypes/8

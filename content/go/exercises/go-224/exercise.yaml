@@ -1,0 +1,44 @@
+title: 'Se coló y borró a todos'
+kind: reparar
+intro: 'Alguien se cuela en la mitad de la fila. Los de adelante se quedan donde están, y los de atrás se corren un lugar. Este programa lo intenta, y pasa algo rarísimo: la persona que se coló aparece repetida, y los de atrás desaparecen.'
+why: 'fila[:1] no hace una lista nueva: es otra ficha, que lleva a los mismos números y dice que hay uno solo. append le cree. Si en la caja queda espacio después de ese, escribe ahí mismo; si no, se muda a una más grande, como en «La caja de las figuritas». ¿Quién estaba en ese espacio?'
+objective: 'Repará la función para que la persona nueva quede en la posición que dice lugar, y los demás sigan en orden. La fila original no tiene que cambiar.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la primera prueba, con la fila 1, 2, 3, 4. Dibujá los cuatro lugares, y anotá qué hay en cada uno después del primer append.'
+  - 'Hacé que resultado empiece con lugares propios, y después agregale a los de adelante, a la persona nueva y a los de atrás.'
+tests:
+  - id: t1
+    label: 'En la mitad'
+    expression: 'func() bool { f := []int{1, 2, 3, 4}; r := Colarse(f, 1, 9); return fmt.Sprint(r) == "[1 9 2 3 4]" && fmt.Sprint(f) == "[1 2 3 4]" }()'
+    why: 'El 9 queda en el lugar 1, y el 2, el 3 y el 4 se corren uno.'
+    failure: '¿Están los de adelante? ¿Y qué número había en el lugar 1 de la fila cuando el for llegó a leerlo?'
+  - id: t2
+    label: 'Adelante de todos'
+    expression: 'func() bool { f := []int{5, 6, 7}[:2]; r := Colarse(f, 0, 9); return fmt.Sprint(r) == "[9 5 6]" && fmt.Sprint(f) == "[5 6]" }()'
+    why: 'La fila es el 5 y el 6, con espacio de sobra en la caja. Los dos se corren un lugar, y la original no cambia.'
+    failure: 'Acá nadie queda adelante, y en la caja hay espacio de sobra. ¿Dónde escribe cada append?'
+  - id: t3
+    label: 'Al final'
+    expression: 'fmt.Sprint(Colarse([]int{5, 6}, 2, 9)) == "[5 6 9]"'
+    why: 'No hay nadie atrás para correr. Eso ya anda.'
+    failure: 'Si lugar es el largo de la fila, el nuevo va después de todos.'
+hints:
+  - 'Después de resultado := fila[:lugar], ¿cuántas listas de números hay en la memoria?'
+  - 'resultado := []int{} empieza vacía, y no comparte nada con nadie. Pero entonces hay que agregarle también a los de adelante.'
+  - 'Queda resultado := []int{}, después un for de 0 hasta lugar que agrega fila[i], y lo demás sigue igual.'
+review:
+  success: 'Este error existe en programas de verdad, y es de los más difíciles de encontrar: depende de si en la caja quedaba espacio. Si quedaba, append pisa lo que había. Si no, se muda a otra parte y todo parece andar bien.'
+  pitfall: 'Que ande en una prueba no alcanza: la tercera pasa siempre, porque ahí no hay nadie atrás a quien pisar.'
+transfer: 'Si la función corriera a todos adentro de la misma fila, ¿cuándo cambiaría la original, y cuándo no?'
+prediction:
+  question: 'fila tiene 1, 2 y 3. Primero va corta := fila[:1]. Después, corta = append(corta, 9). ¿Qué tiene fila ahora?'
+  options:
+    - '1, 2, 3'
+    - '1, 9, 3'
+    - '1, 9'
+  answer: 1
+  explanation: 'En la caja quedaba espacio después del 1, y era el del 2. append escribió ahí.'
+sources:
+  - title: 'Go Blog · Slices: uso y funcionamiento'
+    url: https://go.dev/blog/slices-intro
