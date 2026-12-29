@@ -1975,6 +1975,46 @@
     "go-247": {
       "language": "go",
       "title": "El corazón del procesador"
+    },
+    "rust-248": {
+      "language": "rust",
+      "title": "Parada solicitada"
+    },
+    "rust-249": {
+      "language": "rust",
+      "title": "El escritorio del procesador"
+    },
+    "rust-250": {
+      "language": "rust",
+      "title": "La receta que se salteaba un paso"
+    },
+    "rust-251": {
+      "language": "rust",
+      "title": "Una orden es un número"
+    },
+    "rust-252": {
+      "language": "rust",
+      "title": "La máquina que obedece"
+    },
+    "go-248": {
+      "language": "go",
+      "title": "El precio de la nafta"
+    },
+    "go-249": {
+      "language": "go",
+      "title": "Cuatro cables, dieciséis casilleros"
+    },
+    "go-250": {
+      "language": "go",
+      "title": "Volver de la nota al pie"
+    },
+    "go-251": {
+      "language": "go",
+      "title": "El traductor de órdenes"
+    },
+    "go-252": {
+      "language": "go",
+      "title": "El programa y sus datos"
     }
   },
   "worlds": {

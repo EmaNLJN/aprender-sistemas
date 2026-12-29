@@ -1,0 +1,43 @@
+title: 'Parada solicitada'
+intro: 'En el colectivo apretás el botón un segundo, y el cartel de «parada solicitada» queda prendido hasta que se abre la puerta. ¿Cómo hace? Un cable no recuerda nada: cuando soltás el botón, deja de pasar corriente.'
+why: 'El truco es que la salida vuelva a entrar. El cartel mira tres cables: el botón, la puerta, y lo que él mismo mostraba hace un instante. Si ya estaba prendido, se sostiene solo. Cada llamada a la función es un instante: lo que entrega una entra en la siguiente. Desde este tema podés usar ||, && y !: ya sabés de qué están hechos.'
+objective: 'Entregá cómo queda el cartel: prendido si ya lo estaba o si alguien aprieta el botón, y apagado si se abre la puerta. Si pasan las dos cosas a la vez, gana la puerta.'
+instructions:
+  - 'prendido vale true si el cartel ya lo estaba; boton, si alguien lo aprieta; y puerta, si está abierta.'
+  - 'El código inicial mira el botón y la puerta, pero no usa prendido: el cartel se apaga apenas soltás.'
+  - 'Los paréntesis importan: && se resuelve antes que ||.'
+tests:
+  - id: t1
+    label: 'Soltás el botón'
+    expression: '{ let c = cartel(false, true, false); cartel(c, false, false) == true && cartel(c, true, false) == true }'
+    why: 'La prueba aprieta el botón y después lo suelta. Y si otra persona lo aprieta de nuevo, sigue prendido.'
+    failure: 'Al soltar, boton vale false. ¿Qué otro cable puede sostenerlo prendido?'
+  - id: t2
+    label: 'Se abre la puerta'
+    expression: '{ let c = cartel(true, false, true); c == false && cartel(c, false, false) == false && cartel(true, true, true) == false && cartel(false, true, true) == false }'
+    why: 'Al abrirse, se apaga, y después sigue apagado.'
+    failure: 'Con la puerta abierta se tiene que apagar siempre, esté prendido o lo pidan. ¿Dónde van los paréntesis?'
+  - id: t3
+    label: 'Nadie pidió nada'
+    expression: 'cartel(false, false, false) == false && cartel(false, true, false) == true'
+    why: 'Sin botón no se prende solo. Con el botón, sí. Eso ya anda.'
+    failure: 'Si esta falla, el cartel se prende sin que nadie lo pida, o no se prende nunca.'
+hints:
+  - '¿En qué dos casos tiene que estar prendido, si la puerta está cerrada?'
+  - 'prendido || boton dice si ya lo estaba o lo piden.'
+  - 'Va (prendido || boton) && !puerta'
+review:
+  success: 'Un cable que vale 0 o 1 es un bit, y acabás de guardar uno: se sostiene porque su salida vuelve a entrar. La memoria que está adentro del procesador está hecha así. Y por eso, si se corta la luz, se olvida de todo.'
+  pitfall: 'Sin los paréntesis, Rust lee prendido || (boton && !puerta), y el cartel no se apaga nunca más.'
+transfer: '¿Qué cambia si, cuando pasan las dos cosas a la vez, tiene que ganar el botón?'
+prediction:
+  question: 'Apretás el botón y lo soltás. ¿Qué tiene que hacer el cartel?'
+  options:
+    - 'Apagarse'
+    - 'Seguir prendido'
+    - 'Prenderse y apagarse'
+  answer: 1
+  explanation: 'Tiene que recordar que alguien lo pidió.'
+sources:
+  - title: 'Nand to Tetris · Memoria'
+    url: https://www.nand2tetris.org/project03

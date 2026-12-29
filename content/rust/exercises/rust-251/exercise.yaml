@@ -1,0 +1,43 @@
+title: 'Una orden es un número'
+intro: 'Un procesador no lee palabras. Un programa es una fila de números, y cada número es una orden. Pero una orden tiene que decir dos cosas: qué hacer, y con qué. ¿Cómo entran las dos en un solo número?'
+why: 'Son ocho cables, y se reparten: los cuatro que más valen dicen qué hacer, y los otros cuatro, con qué número. Con cuatro cables se cuenta de 0 a 15. Entonces cada 16 cambia la orden: el 35 es dos veces 16, y sobran 3. Es la orden 2, con un 3.'
+objective: 'Entregá la orden en palabras: su nombre, un espacio y su número.'
+instructions:
+  - 'nombre ya está hecha: nombre(2) es "sumar".'
+  - 'Reemplazá la línea de todo!(…). En accion va cuántas veces entra 16, y en n, lo que sobra.'
+  - 'Entre números enteros, / dice cuántas veces entra, y %, lo que sobra. Guardalos con let accion = …; y let n = …;'
+tests:
+  - id: t1
+    label: 'Una de cada'
+    expression: 'explicar(35) == "sumar 3" && explicar(20) == "cargar 4"'
+    why: '35 es 2 por 16, más 3. 20 es 1 por 16, más 4.'
+    failure: '¿Pusiste primero cuántas veces entra 16, y después lo que sobra?'
+  - id: t2
+    label: 'Los bordes'
+    expression: 'explicar(16) == "cargar 0" && explicar(31) == "cargar 15" && explicar(32) == "sumar 0"'
+    why: 'Del 16 al 31 son todas de la orden 1. En el 32 empieza la 2.'
+    failure: 'Lo que sobra al dividir por 16 va de 0 a 15.'
+  - id: t3
+    label: 'Parar, y una que no existe'
+    expression: 'explicar(0) == "parar 0" && explicar(255) == "¿? 15"'
+    why: '255 es 15 por 16, más 15, y esta máquina no tiene una orden 15.'
+    failure: 'nombre ya sabe qué hacer con las que no existen. Alcanza con pasarle el número.'
+hints:
+  - '¿Cuántas veces entra 16 en 35? ¿Y cuánto sobra?'
+  - 'orden / 16 y orden % 16 son las dos partes.'
+  - 'Va let accion = orden / 16; y let n = orden % 16;'
+review:
+  success: 'Acabás de traducir lenguaje de máquina. Un archivo ejecutable es esto: una fila de números que alguien, o un compilador, armó siguiendo una tabla. Cada familia de procesadores tiene la suya, y por eso un programa para una no anda en otra.'
+  pitfall: 'El 35 no tiene nada escrito que diga «soy una orden». Podría ser un precio, o un signo de un texto. Es una orden sólo porque el procesador pasó por ahí y la leyó.'
+transfer: 'Si hicieran falta 30 órdenes distintas, ¿cuántos cables necesitarías para decir qué hacer? ¿Y cuántos quedarían para el número?'
+prediction:
+  question: 'Con cuatro cables se dice qué hacer. ¿Cuántas órdenes distintas puede haber?'
+  options:
+    - '4'
+    - '8'
+    - '16'
+  answer: 2
+  explanation: 'Cada cable duplica: 2, 4, 8, 16.'
+sources:
+  - title: 'Nand to Tetris · Lenguaje de máquina'
+    url: https://www.nand2tetris.org/project04

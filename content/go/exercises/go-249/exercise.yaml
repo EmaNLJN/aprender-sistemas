@@ -1,0 +1,43 @@
+title: 'Cuatro cables, dieciséis casilleros'
+intro: 'Un registro guarda un número. Una memoria son muchísimos registros en fila, como los casilleros del tema de punteros. Para pedir uno hay que decir su dirección, y la dirección también viaja por cables. ¿Cómo se llega al casillero justo con cuatro cables?'
+why: 'Cada cable vale el doble que el anterior: el del lugar 0 vale 1, y los otros, 2, 4 y 8. Los que están en 1 se suman. Con los cables 1, 0, 1, 0 se va al casillero 5: un 1 más un 4. Con cuatro cables hay dieciséis combinaciones, del 0 al 15, y llegan a dieciséis casilleros.'
+objective: 'Entregá lo que hay en el casillero que dice la dirección.'
+instructions:
+  - 'direccion son los cables, empezando por el que vale 1. memoria son los casilleros.'
+  - 'El código inicial va siempre al casillero 0.'
+  - 'Necesitás dos variables: casillero, que empieza en 0, y peso, que empieza en 1 y se duplica después de cada cable.'
+tests:
+  - id: t1
+    label: 'Un cable solo'
+    expression: 'LeerEn([]int{70, 71, 72, 73, 74, 75, 76, 77, 78}, []int{0, 0, 0, 1}) == 78 && LeerEn([]int{70, 71, 72, 73}, []int{1, 0}) == 71'
+    why: 'El último de cuatro cables vale 8. Con dos cables se llega a cuatro casilleros.'
+    failure: '¿Cuánto vale cada cable? El que está en el lugar 0 vale 1.'
+  - id: t2
+    label: 'Varios a la vez'
+    expression: 'LeerEn([]int{70, 71, 72, 73, 74, 75, 76, 77}, []int{1, 0, 1, 0}) == 75 && LeerEn([]int{70, 71, 72, 73, 74, 75, 76, 77}, []int{0, 1, 1}) == 76'
+    why: '1 más 4 es el casillero 5. 2 más 4, el 6.'
+    failure: '¿Duplicás lo que vale en cada vuelta, aunque ese cable esté en 0?'
+  - id: t3
+    label: 'El primero'
+    expression: 'LeerEn([]int{70, 71}, []int{0, 0, 0, 0}) == 70'
+    why: 'Con todos los cables en 0, es el casillero 0. Eso ya anda.'
+    failure: 'casillero tiene que empezar en 0.'
+hints:
+  - '¿A qué casillero llevan los cables 0, 1, 1, 0?'
+  - 'casillero = casillero + cable*peso suma sólo los que están en 1.'
+  - 'Cada parte va en su línea: casillero := 0, peso := 1, después for _, cable := range direccion { con casillero = casillero + cable*peso y peso = peso * 2 adentro, y al final return memoria[casillero]'
+review:
+  success: 'Cada cable que se agrega duplica la memoria a la que se llega. Con 32 cables son unos cuatro mil millones de casilleros, y por eso muchas computadoras viejas no podían usar más de 4 GB.'
+  pitfall: 'La dirección y lo que hay adentro son dos números distintos, y los dos viajan por cables. Confundirlos es el mismo error que con los punteros.'
+transfer: '¿Cuántos cables hacen falta para llegar a mil casilleros? ¿Sobra alguna combinación?'
+prediction:
+  question: 'Con tres cables de dirección, ¿a cuántos casilleros se llega?'
+  options:
+    - '3'
+    - '6'
+    - '8'
+  answer: 2
+  explanation: 'Cada cable duplica: 2, 4, 8.'
+sources:
+  - title: 'Nand to Tetris · Memoria'
+    url: https://www.nand2tetris.org/project03

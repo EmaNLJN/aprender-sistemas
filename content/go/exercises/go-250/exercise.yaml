@@ -1,0 +1,44 @@
+title: 'Volver de la nota al pie'
+kind: reparar
+intro: 'Estás leyendo un cuento y aparece una nota: «mirá la página 20». Vas, la leés, y seguís con lo que venía después. Un procesador hace eso cada vez que un programa llama a una función. Esta máquina va bien, pero al volver hace siempre lo mismo que ya hizo.'
+why: 'Paso dice qué orden está haciendo la máquina. Antes de irse, Desviar anota en Regresos a dónde hay que volver. Es una lista y no un solo número, porque adentro de una nota puede haber otra. Regresar usa el último que se anotó, como en una pila.'
+objective: 'Repará la máquina para que, al regresar, siga con la orden que viene después de la que la desvió.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La máquina está en el paso 4, y esa orden la desvía al 20. ¿Qué queda anotado? Al volver, ¿qué orden hace?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Ir y volver'
+    expression: 'func() bool { m := &Maquina{Paso: 4}; Desviar(m, 20); Regresar(m); return m.Paso == 5 }()'
+    why: 'La orden del paso 4 ya se hizo: era la de desviarse. Sigue la 5.'
+    failure: 'Después de volver, ¿qué orden le toca a la máquina?'
+  - id: t2
+    label: 'Una nota adentro de otra'
+    expression: 'func() bool { m := &Maquina{Paso: 4}; Desviar(m, 20); m.Paso = 22; Desviar(m, 50); Regresar(m); a := m.Paso; Regresar(m); return a == 23 && m.Paso == 5 }()'
+    why: 'Desde la orden 22 se va a la 50. Primero se vuelve a la 23, y después a la 5.'
+    failure: 'Los dos regresos tienen el mismo problema.'
+  - id: t3
+    label: 'Sólo ir'
+    expression: 'func() bool { m := &Maquina{Paso: 4}; Desviar(m, 20); return m.Paso == 20 && len(m.Regresos) == 1 }()'
+    why: 'La máquina llega al 20, con un regreso anotado. Eso ya anda.'
+    failure: 'Ir tiene que llevar justo al destino.'
+hints:
+  - 'Si volvés a la orden 4, ¿qué te manda a hacer otra vez?'
+  - 'Hay que regresar a la de al lado.'
+  - 'La línea queda m.Regresos = append(m.Regresos, m.Paso+1)'
+review:
+  success: 'Así funciona una llamada a función: se anota a dónde volver, se salta, y al terminar se regresa. Los regresos se guardan en una pila, y por eso una función puede llamar a otra, y esa, a otra más. Cuando la recursión no termina, esta es la pila que se llena.'
+  pitfall: 'Cuando una máquina parece colgada, muchas veces no está quieta: está repitiendo lo mismo, a toda velocidad.'
+transfer: '¿Qué pasa si se llama a Regresar sin haberse desviado antes? ¿Qué tendría que hacer la máquina?'
+prediction:
+  question: 'Hay tres regresos anotados: 5, 23 y 51, en ese orden. ¿Cuál se usa primero?'
+  options:
+    - 'El 5'
+    - 'El 23'
+    - 'El 51'
+  answer: 2
+  explanation: 'El último que se anotó es el primero que se usa.'
+sources:
+  - title: 'Nand to Tetris · La computadora'
+    url: https://www.nand2tetris.org/project05

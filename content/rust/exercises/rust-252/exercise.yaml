@@ -1,0 +1,43 @@
+title: 'La máquina que obedece'
+intro: 'Tenés registros, un contador que salta y órdenes que son números. Falta quien junte todo: leer una orden, hacerla, y pasar a la que sigue, una y otra vez, hasta que alguna diga que pare. Eso es un procesador.'
+why: 'Esta máquina tiene dos registros, r1 y r2, que empiezan en 0. La orden 1 deja su número en r1. La 2 se lo suma a r2. La 3 se lo resta a r1. Y la 4 salta al lugar que dice su número, contando desde 0, pero sólo si r1 no es 0. Un 0 justo la frena, y el resultado es lo que quedó en r2.'
+objective: 'Hacé que la máquina obedezca las cuatro órdenes, y entregá lo que queda en r2.'
+instructions:
+  - 'Leer y separar la orden ya está hecho: accion dice qué hacer, y n, con qué número. Fijate que lugar ya avanzó uno antes de llegar a la línea de todo!(…).'
+  - 'Reemplazá esa línea por cuatro if, uno por orden: if accion == 1 { … }, y así.'
+  - 'Un salto es cambiar lugar. Los lugares de una lista son usize, y n es u8: n as usize lo convierte.'
+tests:
+  - id: t1
+    label: 'Sin saltos'
+    expression: 'obedecer(&[35, 36, 0]) == 7'
+    why: 'Son «sumar 3», «sumar 4» y «parar».'
+    failure: 'La orden 2 le suma a r2, y r2 es lo que se entrega.'
+  - id: t2
+    label: 'Cuatro veces tres, y de dos en dos'
+    expression: 'obedecer(&[20, 35, 49, 65, 0]) == 12 && obedecer(&[20, 33, 35, 50, 66, 0]) == 7'
+    why: 'El primero es «cargar 4», «sumar 3», «restar 1», «saltar al 1» y «parar»: repite la suma hasta que r1 llega a 0. El otro resta de a 2, y salta al 2.'
+    failure: 'El salto va al lugar que dice la orden, y la resta usa su número. ¿Preguntás si r1 es distinto de 0?'
+  - id: t3
+    label: 'Parar enseguida, y un salto que no salta'
+    expression: 'obedecer(&[0, 35]) == 0 && obedecer(&[18, 17, 49, 69, 34, 0]) == 2'
+    why: 'Si lo primero es parar, no se hace nada más. En el otro se carga un 2, y después un 1 en su lugar. Al llegar el salto, r1 ya vale 0, y sigue de largo.'
+    failure: 'Cargar reemplaza lo que había en r1, no lo suma. Y el salto se hace sólo si r1 no es 0.'
+hints:
+  - 'Leé el primer programa largo en palabras: cargar 4, sumar 3, restar 1, saltar al 1. ¿Cuántas veces se suma el 3?'
+  - 'if accion == 4 && r1 != 0 { lugar = n as usize; } es el salto.'
+  - 'Van también if accion == 1 { r1 = n; }, if accion == 2 { r2 = r2 + n; } y if accion == 3 { r1 = r1 - n; }'
+review:
+  success: 'Esta máquina no sabe multiplicar, y multiplicó. Con cargar, sumar, restar y saltar alcanza para muchísimo más de lo que parece. Un procesador de verdad hace este mismo ciclo, leer, separar, hacer, miles de millones de veces por segundo.'
+  pitfall: 'Si la resta no se guarda en r1, el salto vuelve siempre, y la máquina no para nunca. Si tu programa no termina, mirá primero esa orden.'
+transfer: 'Escribí con números un programa que calcule 5 por 5. ¿Y si quisieras mostrar el resultado en una pantalla? ¿Qué orden falta?'
+prediction:
+  question: 'La máquina hace «cargar 2», «sumar 5», «restar 1», «saltar al 1» y «parar». ¿Cuánto queda en r2?'
+  options:
+    - '5'
+    - '7'
+    - '10'
+  answer: 2
+  explanation: 'Contando desde 0, en el lugar 1 está la suma. Se suma 5 dos veces: r1 empieza en 2, y el salto vuelve una sola vez.'
+sources:
+  - title: 'Nand to Tetris · La computadora'
+    url: https://www.nand2tetris.org/project05

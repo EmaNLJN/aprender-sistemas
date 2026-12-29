@@ -32,6 +32,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const TINY_MACHINE = picture(structures.tinyMachine, 'lilac', [250, 235], 33);
 const CIRCUIT = picture(structures.circuit, 'blue', [250, 225], 34);
 const PLANK = picture(structures.plank, 'night', [215, 215], 33);
 const TREE_HOUSES = picture(structures.treeHouses, 'mint', [270, 225], 36);
@@ -119,6 +120,7 @@ const SHARED = {
   'essentials-diy-pointer-tree': TREE_HOUSES,
   'essentials-diy-shared-pointers': PLANK,
   'essentials-diy-gates': CIRCUIT,
+  'essentials-diy-tiny-machine': TINY_MACHINE,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

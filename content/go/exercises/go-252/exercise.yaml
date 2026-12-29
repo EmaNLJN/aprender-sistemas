@@ -1,0 +1,43 @@
+title: 'El programa y sus datos'
+intro: 'Falta la pieza que junta todo: leer una orden de la memoria, hacerla, y pasar a la que sigue, hasta que alguna diga que pare. Eso es un procesador. Y hay una sorpresa: las órdenes y los números con los que trabajan viven en la misma memoria.'
+why: 'Esta máquina tiene un solo registro, que empieza en 0. La orden 1 trae al registro lo que hay en un casillero. La 2 se lo suma. La 3 guarda en un casillero lo que hay en el registro. Un 0 justo la frena. Las órdenes son números, así que en la memoria no se distinguen de los datos.'
+objective: 'Hacé que la máquina obedezca las tres órdenes. Cambia la memoria, y al final entrega lo que quedó en el registro.'
+instructions:
+  - 'Leer y separar la orden ya está hecho: accion dice qué hacer, y casillero, con cuál. La orden 1 también anda.'
+  - 'Agregá la 2 y la 3, cada una con su if.'
+  - 'La 3 escribe en la memoria. Es una lista que llega de afuera, así que quien la prestó ve el cambio.'
+tests:
+  - id: t1
+    label: 'Sumar dos casilleros'
+    expression: 'func() bool { m := []int{22, 39, 56, 0, 0, 0, 30, 12, 9}; a := Encender(m); return a == 42 && m[8] == 42 }()'
+    why: 'Son «traer 6», «sumar 7» y «guardar 8». En el 6 hay un 30, y en el 7, un 12. En el 8 había un 9, y se pisa.'
+    failure: 'La orden 2 suma lo que hay en el casillero, no su número. ¿Y la 3 escribe en la memoria?'
+  - id: t2
+    label: 'Una orden que cambia a otra'
+    expression: 'func() bool { m := []int{21, 50, 0, 55, 0, 38, 4, 0}; Encender(m); return m[7] == 42 }()'
+    why: '«traer 5» y «guardar 2» escriben un 38 en el casillero 2, donde decía parar. Ahora ahí dice «sumar 6», y la máquina sigue.'
+    failure: '¿La 2 suma y la 3 escribe? Cada casillero se lee recién cuando la máquina llega.'
+  - id: t3
+    label: 'Traer, y parar enseguida'
+    expression: 'Encender([]int{18, 0, 7}) == 7 && Encender([]int{0, 18, 7}) == 0'
+    why: '«traer 2» deja un 7. Si lo primero es parar, no se hace nada. Eso ya anda.'
+    failure: 'Si esta falla, cambiaste algo de lo que ya estaba.'
+hints:
+  - '¿Qué diferencia hay entre casillero y memoria[casillero]?'
+  - 'if accion == 2 { registro = registro + memoria[casillero] } resuelve la suma.'
+  - 'Va también if accion == 3 { memoria[casillero] = registro }'
+review:
+  success: 'Tu máquina corre programas de verdad. Y viste algo importante: uno puede escribir encima de sus propias órdenes, o de las de otro. Nada lo frena. Para eso hace falta alguien que mande y que ponga límites, y ese es el trabajo de un kernel.'
+  pitfall: 'Si la máquina llega a un casillero con datos, los lee como si fueran órdenes, y hace cualquier cosa. Muchos ataques a computadoras empiezan así: logran que el procesador lea como órdenes algo que alguien mandó como datos.'
+transfer: 'Escribí un programa que multiplique por 4 lo que hay en un casillero. ¿Cuántas órdenes necesitás?'
+prediction:
+  question: 'En un casillero hay un 35. ¿Es una orden o un dato?'
+  options:
+    - 'Una orden'
+    - 'Un dato'
+    - 'Depende de cómo se lo use'
+  answer: 2
+  explanation: 'Es un número. Si la máquina pasa por ahí, lo lee como orden. Si otra orden lo trae, es un dato.'
+sources:
+  - title: 'Nand to Tetris · La computadora'
+    url: https://www.nand2tetris.org/project05

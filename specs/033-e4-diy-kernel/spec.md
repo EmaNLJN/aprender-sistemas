@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregado: Compuertas
+**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregados: Compuertas y Una máquina que obedece
 
 **Extiende a**: [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y, a través de ella, [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -17,16 +17,16 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | Tema | Gatear | Caminar | Correr |
 | --- | --- | --- | --- |
 | DIY · Compuertas (`243` a `247`) | Una sola pieza, que se apaga con las dos entradas prendidas | Armar las demás conectándola; un error por reparar: un cable mal conectado, y un aviso que olvida | Sumar ocho columnas en Rust; restar con el circuito que suma y una ALU chiquita en Go |
+| DIY · Una máquina que obedece (`248` a `252`) | Un cable que recuerda, porque su salida vuelve a entrar | Los registros en Rust y la dirección de un casillero en Go; un error por reparar: un salto que cae un paso después, y un regreso al lugar equivocado | Separar una orden en Rust y armarla en Go; una CPU chiquita que corre programas hechos de números |
 
 Los que siguen suman su fila al entregarse:
 
-1. **Una máquina que obedece:** un bit que recuerda, registros y una CPU que sigue instrucciones.
-2. **Hablar con el mundo:** el arranque, letras en la pantalla y teclas.
-3. **Quién manda:** la GDT, ring 0 y ring 3.
-4. **El timbre:** interrupciones, el reloj y los errores que frenan la máquina.
-5. **Cada uno en su mundo:** paginación, permisos y repartir la memoria.
-6. **Pedir permiso:** las llamadas al sistema, y desconfiar de lo que pide un programa.
-7. **Repartir turnos:** varios programas a la vez.
+1. **Hablar con el mundo:** el arranque, letras en la pantalla y teclas.
+2. **Quién manda:** la GDT, ring 0 y ring 3.
+3. **El timbre:** interrupciones, el reloj y los errores que frenan la máquina.
+4. **Cada uno en su mundo:** paginación, permisos y repartir la memoria.
+5. **Pedir permiso:** las llamadas al sistema, y desconfiar de lo que pide un programa.
+6. **Repartir turnos:** varios programas a la vez.
 
 ## El final: un kernel real
 
@@ -43,7 +43,7 @@ Los que siguen suman su fila al entregarse:
 
 ## Qué es propio de estos temas
 
-- **Las compuertas son un trato.** Los primeros ejercicios piden no usar `!`, `&&`, `||` ni `if`. Las pruebas no pueden comprobarlo, y la consigna lo dice.
+- **Las compuertas son un trato.** El primer tema pide no usar `!`, `&&`, `||` ni `if`. Las pruebas no pueden comprobarlo, y la consigna lo dice. Desde el segundo se pueden usar.
 - **Rust y Go representan un cable de manera distinta.** En Rust es un `bool`; en Go, un `int` que vale 0 o 1.
 - **No repite los núcleos avanzados.** Las secciones `115` a `120` y `137` ya tratan páginas, interrupciones, turnos y una PC de bolsillo en un nivel más alto. Estos temas explican lo que ellas suponen, con otras situaciones, otras funciones y otras pruebas.
 
