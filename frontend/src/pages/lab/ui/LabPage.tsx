@@ -30,6 +30,7 @@ import CodePhase from './exercise/CodePhase';
 import ExerciseView from './exercise/ExerciseView';
 import LearnPhase from './exercise/LearnPhase';
 import ReflectPhase from './exercise/ReflectPhase';
+import usePlaygrounds from './exercise/scene/use-playgrounds';
 import LabMap from './map/LabMap';
 
 export interface LabPageProps {
@@ -68,6 +69,8 @@ const LabPage = ({
   useStore(campaignEngine.changes, selectRevision);
   useStore(systemsEngine.changes, selectRevision);
   const runningId = useStore(runner.state, selectRunningId);
+  // Asked for since the map, so that they are here when an exercise opens.
+  usePlaygrounds();
 
   useEffect(() => {
     replaceLabUrl(session.mode, session.selectedId, session.phase);

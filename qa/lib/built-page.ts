@@ -29,7 +29,7 @@ function linkedFiles(html: string, pattern: RegExp, root: string) {
 }
 
 // bootText and bootSize cover what the browser downloads to start: the HTML, its module and its sheet.
-// scriptsApart are the modules that it asks for later (ADR 0011).
+// scriptsApart are the modules that it asks for later (ADR 0011 and 0013).
 export function readBuiltPage(root: string = repoRoot): BuiltPage {
   const html = readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
   const scripts = linkedFiles(html, SCRIPT_SOURCE, root);
