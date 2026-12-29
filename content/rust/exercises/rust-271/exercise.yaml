@@ -1,0 +1,43 @@
+title: 'Un cable por marco'
+intro: 'Un programa pide memoria, y el kernel tiene que encontrarle un marco libre. Puede haber millones. ¿Dónde anota cuáles están ocupados, sin gastar en eso media memoria? Alcanza con un cable por marco: prendido si está ocupado, apagado si está libre.'
+why: 'Los cables van de a ocho en cada número. El primero lleva la cuenta de los marcos 0 a 7, el segundo, de los que van del 8 al 15, y así. Un 7 es 1 más 2 más 4: están ocupados el 0, el 1 y el 2, y el primero libre es el 3, el del cable que vale 8. Al ocuparlo, ese cable se prende, y el número pasa a ser 15.'
+objective: 'Encontrá el primer marco libre, marcalo como ocupado, y entregá su número. Si no hay ninguno, entregá None.'
+instructions:
+  - 'Los dos for ya están hechos: i recorre los números, y cable, los ocho cables de cada uno, del 0 al 7. peso es lo que vale el cable que toca: 1, 2, 4, 8, y así.'
+  - 'usados[i] / peso % 2 da 1 si ese cable está prendido, y 0 si no.'
+  - 'Reemplazá la línea de todo!(…) por un if. Si el cable está apagado: prendelo, sumándole peso a usados[i], y entregá el número del marco. Antes de los cables de usados[i] hay i * 8 marcos.'
+tests:
+  - id: t1
+    label: 'El primero que esté libre'
+    expression: '{ let mut u = [7, 0]; let mut v = [127, 0]; pedir_marco(&mut u) == Some(3) && u == [15, 0] && pedir_marco(&mut v) == Some(7) && v == [255, 0] }'
+    why: 'Con 7 están ocupados el 0, el 1 y el 2. Con 127, todos menos el último del primer número.'
+    failure: '¿Prendiste el cable del marco que entregaste, y sólo ése?'
+  - id: t2
+    label: 'Un hueco, y el tercer número'
+    expression: '{ let mut u = [5, 0]; let mut v = [255, 255, 1]; pedir_marco(&mut u) == Some(1) && u == [7, 0] && pedir_marco(&mut v) == Some(17) && v == [255, 255, 3] }'
+    why: '5 es 1 más 4: el marco 1 quedó libre en el medio. 255 son los ocho ocupados, así que en la otra hay que llegar al tercer número.'
+    failure: '¿Cuántos marcos hay antes de los del tercer número?'
+  - id: t3
+    label: 'No hay más'
+    expression: '{ let mut u = [255, 255]; pedir_marco(&mut u) == None && u == [255, 255] }'
+    why: 'Los dieciséis están ocupados.'
+    failure: 'Si no hay ninguno libre, no tiene que cambiar nada.'
+hints:
+  - '¿Qué cables tiene prendidos el 5? ¿Cuál es el primero apagado?'
+  - 'if usados[i] / peso % 2 == 0 quiere decir que ese marco está libre.'
+  - 'Va if usados[i] / peso % 2 == 0 { usados[i] = usados[i] + peso; return Some(i * 8 + cable); }'
+review:
+  success: 'Una memoria de 8 GB tiene unos dos millones de marcos, y usando los 32 cables de cada número, para llevar la cuenta de todos alcanza con 64. Se llama mapa de bits, y lo usan también los discos para saber dónde hay lugar.'
+  pitfall: 'Si entregás un marco y te olvidás de anotarlo, el próximo que pida recibe el mismo. Los dos programas lo usan, y se pisan sin que nadie falle.'
+transfer: '¿Cómo sería la función que devuelve un marco? ¿Qué pasa si alguien devuelve dos veces el mismo?'
+prediction:
+  question: 'El número es 3. ¿Cuál es el primer marco libre?'
+  options:
+    - 'El 0'
+    - 'El 2'
+    - 'El 3'
+  answer: 1
+  explanation: '3 es 1 más 2: están ocupados el 0 y el 1.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

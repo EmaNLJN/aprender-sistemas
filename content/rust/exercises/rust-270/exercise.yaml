@@ -1,0 +1,44 @@
+title: 'El juego que encontró tu contraseña'
+kind: reparar
+intro: 'Cerrás el programa del banco, abrís un juego, y el juego encuentra en su memoria, recién estrenada, unos pedazos de tu contraseña. Nadie entró a ningún lado. El kernel le dio un marco usado, y se olvidó de limpiarlo. O peor: limpió otro.'
+why: 'Cuando un programa se cierra, sus marcos quedan libres, con todo lo que tenían escrito. Antes de darle uno a otro programa, el kernel lo llena de ceros. Para poder seguirlo a mano, acá los marcos tienen 4 casas y no 4096: el marco 0 son las casas 0 a 3, y el 1, de la 4 a la 7.'
+objective: 'Repará la función para que llene de ceros el marco que le piden, entero, y no toque ningún otro.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'LARGO es cuántas casas tiene un marco. Dibujá doce casas, marcá los tres marcos, y seguí a mano qué casas limpia cuando le piden el marco 1.'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'El marco del medio'
+    expression: '{ let mut m = [9; 12]; limpiar_marco(&mut m, 1); m == [9, 9, 9, 9, 0, 0, 0, 0, 9, 9, 9, 9] }'
+    why: 'El marco 1 son las casas 4, 5, 6 y 7. Las demás son de otros programas.'
+    failure: '¿Qué cuatro casas quedaron en 0?'
+  - id: t2
+    label: 'El último'
+    expression: '{ let mut m = [5; 12]; limpiar_marco(&mut m, 2); m == [5, 5, 5, 5, 5, 5, 5, 5, 0, 0, 0, 0] }'
+    why: 'Los otros dos marcos no cambian.'
+    failure: '¿Limpiaste algo que era de otro programa?'
+  - id: t3
+    label: 'El primero'
+    expression: '{ let mut m = [7; 8]; limpiar_marco(&mut m, 0); m == [0, 0, 0, 0, 7, 7, 7, 7] }'
+    why: 'El marco 0 empieza en la casa 0. Eso ya anda.'
+    failure: 'Son cuatro casas, ni una más.'
+hints:
+  - '¿En qué casa empieza el marco 2?'
+  - 'El número de un marco no es una casa: es cuántos marcos hay antes.'
+  - 'La línea queda let desde = marco * LARGO;'
+review:
+  success: 'Un número de marco y una dirección son dos cosas distintas, y se confunden todo el tiempo, porque los dos son números. Este error hace dos daños a la vez: deja sin limpiar lo que había que limpiar, y borra lo de otro.'
+  pitfall: 'Con el marco 0 todo parece bien. Las pruebas que usan sólo el 0 esconden muchos errores.'
+transfer: '¿Cuándo conviene limpiar un marco: apenas lo dejan, o justo antes de darlo?'
+prediction:
+  question: 'Los marcos tienen 4 casas. ¿En cuál empieza el marco 5?'
+  options:
+    - 'En la 5'
+    - 'En la 9'
+    - 'En la 20'
+  answer: 2
+  explanation: 'Antes hay cinco marcos, de cuatro casas cada uno.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging

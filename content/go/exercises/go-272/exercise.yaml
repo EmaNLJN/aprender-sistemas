@@ -1,0 +1,43 @@
+title: 'La segunda oportunidad'
+intro: 'La memoria está llena, y hace falta un marco. Hay que sacar una página y guardarla en el disco. ¿Cuál? La mejor sería la que nadie va a volver a usar, pero nadie conoce el futuro. Hay una forma barata de adivinar bastante bien: perdonarle la vida una vez a la que se usó hace poco.'
+why: 'Los marcos se piensan en ronda, con una aguja que señala uno, como en un reloj. Cada marco tiene una marca que el procesador prende solo cuando alguien lo usa. La aguja mira: si la marca está prendida, la apaga y pasa al siguiente. Si está apagada, encontró cuál vaciar: nadie lo usó desde la última vuelta.'
+objective: 'Entregá qué marco hay que vaciar, y dejá apagadas las marcas de los que salvaste.'
+instructions:
+  - 'usado[2] vale true si alguien usó el marco 2 hace poco. aguja es dónde empezar a mirar.'
+  - 'El código inicial vacía siempre el de la aguja, aunque lo estén usando.'
+  - 'Mientras la marca esté prendida, apagala y avanzá. Después del último viene el 0: el resto con % sirve para dar la vuelta, como con los casilleros del gimnasio.'
+tests:
+  - id: t1
+    label: 'Saltear a los usados'
+    expression: 'func() bool { u := []bool{true, false, true}; return QueMarcoVaciar(u, 0) == 1 && fmt.Sprint(u) == "[false false true]" }()'
+    why: 'El 0 se salva, y pierde su marca. El 1 no la tenía.'
+    failure: '¿Apagás la marca del que salvás?'
+  - id: t2
+    label: 'Todos usados'
+    expression: 'func() bool { u := []bool{true, true, true}; return QueMarcoVaciar(u, 1) == 1 && fmt.Sprint(u) == "[false false false]" }() && func() bool { u := []bool{false, true, true}; return QueMarcoVaciar(u, 2) == 0 }()'
+    why: 'Si todos tienen marca, la aguja da la vuelta entera y vuelve al primero, que ahora está apagado.'
+    failure: '¿Seguís mientras haya marcas prendidas? Después del último marco, ¿la aguja vuelve al 0?'
+  - id: t3
+    label: 'A la primera'
+    expression: 'func() bool { u := []bool{true, false}; return QueMarcoVaciar(u, 1) == 1 && u[0] }()'
+    why: 'El de la aguja no tiene marca, así que es ése. Los demás no se tocan. Eso ya anda.'
+    failure: 'Sólo se apagan las marcas por las que pasa la aguja.'
+hints:
+  - '¿Qué se hace con un marco que tiene la marca prendida?'
+  - 'aguja = (aguja + 1) % len(usado) avanza, y vuelve al 0 al terminar.'
+  - 'Va for usado[aguja] { usado[aguja] = false; aguja = (aguja + 1) % len(usado) } y al final return aguja'
+review:
+  success: 'Se llama algoritmo del reloj, o de la segunda oportunidad, y con variantes lo usan casi todos los sistemas. Recordar el orden exacto en que se usó cada página sería mejor, y mucho más caro: habría que anotar algo en cada acceso a la memoria.'
+  pitfall: 'Si salvás a uno y no le apagás la marca, y todos están marcados, la aguja da vueltas para siempre. La marca que se apaga es lo que asegura que termine.'
+transfer: 'Si una página nunca se cambió desde que se trajo del disco, ¿hace falta guardarla otra vez al sacarla?'
+prediction:
+  question: 'Las marcas son prendida, prendida y apagada, y la aguja está en el 0. ¿Cuál se vacía?'
+  options:
+    - 'El 0'
+    - 'El 1'
+    - 'El 2'
+  answer: 2
+  explanation: 'El 0 y el 1 se salvan, y pierden la marca. El 2 no la tenía.'
+sources:
+  - title: 'Wikipedia · Qué página sacar'
+    url: https://en.wikipedia.org/wiki/Page_replacement_algorithm

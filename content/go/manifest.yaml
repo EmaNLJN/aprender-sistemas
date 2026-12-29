@@ -713,3 +713,15 @@ essentials:
       - go-265
       - go-266
       - go-267
+  - topicId: go-essentials-diy-paging
+    topic: DIY · Cada uno en su mundo
+    minutes: 8
+    sources:
+      - title: OSDev · Paginación
+        url: https://wiki.osdev.org/X86_Paging
+    exercises:
+      - go-268
+      - go-269
+      - go-270
+      - go-271
+      - go-272

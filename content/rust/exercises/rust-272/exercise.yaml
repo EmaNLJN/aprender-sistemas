@@ -1,0 +1,43 @@
+title: 'Prometer lo que no hay'
+intro: 'Un programa pide un millón de páginas, por las dudas, y usa tres. Si el kernel le diera un millón de marcos, dos programas así llenarían 8 GB. Entonces le dice que sí a todo, y no le da nada. Recién cuando el programa toca una página, el kernel corre a buscarle un marco.'
+why: 'En el mapa, None quiere decir que la página está prometida, pero todavía no tiene marco. Cuando el programa la toca, falla, suena el timbre 14, y atiende el kernel. Si la página está en el mapa, le consigue un marco, y el programa repite la orden como si nada. Si ni siquiera está en el mapa, nadie se la prometió: el programa se equivocó, y hay que cerrarlo.'
+objective: 'Atendé la falla: conseguile un marco a esa página, y entregá true si el programa puede seguir, o false si no.'
+instructions:
+  - 'mapa tiene un lugar por cada página prometida: None si todavía no tiene marco, o Some con su número. libres son los marcos que quedan.'
+  - 'Reemplazá la línea de todo!(…). Primero mirá si la página está en el mapa. Si no, entregá false sin tocar nada.'
+  - 'mapa[pagina].is_some() es true si ya tiene marco. En ese caso puede seguir, y no hay que gastar otro. Si no tiene, sacá uno de libres con pop, que entrega None cuando no queda ninguno.'
+tests:
+  - id: t1
+    label: 'La primera vez que la toca'
+    expression: '{ let mut mapa = [None, None, None]; let mut libres = vec![8, 5]; atender_falla(&mut mapa, 2, &mut libres) && mapa == [None, None, Some(5)] && libres == [8] }'
+    why: 'pop saca el último, el 5. Las otras dos páginas siguen sólo prometidas.'
+    failure: '¿Anotaste el marco en el mapa, y en el lugar de esa página?'
+  - id: t2
+    label: 'No se puede'
+    expression: '{ let mut mapa = [None]; let mut libres = vec![8]; let mut nada = vec![]; !atender_falla(&mut mapa, 1, &mut libres) && libres == [8] && !atender_falla(&mut mapa, 0, &mut nada) && mapa == [None] }'
+    why: 'La página 1 nunca se la prometieron. Y para la 0, ya no quedaban marcos.'
+    failure: '¿Mirás si la página existe antes de gastar un marco? ¿Y qué entregás si no queda ninguno?'
+  - id: t3
+    label: 'Ya la tenía'
+    expression: '{ let mut mapa = [Some(9)]; let mut libres = vec![4]; let mut nada = vec![]; atender_falla(&mut mapa, 0, &mut libres) && mapa == [Some(9)] && libres == [4] && atender_falla(&mut mapa, 0, &mut nada) }'
+    why: 'Si ya tiene un marco, no se le da otro, y puede seguir aunque no quede ninguno libre.'
+    failure: 'Dar un marco nuevo perdería todo lo que había en el de antes.'
+hints:
+  - 'Son cuatro casos: no prometida, ya tiene, hay un marco libre, no queda ninguno. ¿Qué entrega cada uno?'
+  - 'if let Some(marco) = libres.pop() { … } resuelve los dos últimos.'
+  - 'Va if pagina >= mapa.len() { return false; }, después if mapa[pagina].is_some() { return true; }, después if let Some(marco) = libres.pop() { mapa[pagina] = Some(marco); return true; } y al final false'
+review:
+  success: 'Se llama paginación por demanda, y por eso un programa puede pedir muchísimo más de lo que hay. Funciona porque, después de una falla arreglada, el procesador repite la misma orden. Al programa le parece que la memoria estuvo ahí desde siempre.'
+  pitfall: 'Prometer de más tiene un precio: si todos cobran a la vez, los marcos no alcanzan. Entonces el kernel tiene que elegir a quién cerrar, y nunca es una buena noticia.'
+transfer: '¿Qué convendría hacer con el marco antes de dárselo al programa? Acordate del juego y la contraseña.'
+prediction:
+  question: 'Un programa pidió 100 páginas y tocó 4. ¿Cuántos marcos usa?'
+  options:
+    - '4'
+    - '96'
+    - '100'
+  answer: 0
+  explanation: 'Sólo las que tocó recibieron un marco.'
+sources:
+  - title: 'Wikipedia · Paginación por demanda'
+    url: https://en.wikipedia.org/wiki/Demand_paging

@@ -1,0 +1,43 @@
+title: 'Dos programas, la misma casa'
+intro: 'Dos programas abiertos guardan algo en la casa 5000, los dos a la vez, y ninguno le pisa nada al otro. No es que tengan suerte: cada uno vive en su propio mundo, con sus casas numeradas desde 0, y ninguno sabe dónde están de verdad.'
+why: 'La memoria se corta en pedazos de 4096 casas. En el mundo de un programa se llaman páginas, y en la memoria de verdad, marcos. Cada programa tiene un mapa, que dice en qué marco está cada una de sus páginas. La casa 5000 es de la página 1, porque 5000 dividido 4096 da 1, y sobran 904. Si el mapa dice que la página 1 está en el marco 2, hay que ir a la casa 904 de ese marco.'
+objective: 'Entregá en qué casa de la memoria de verdad está la dirección que usa el programa.'
+instructions:
+  - 'mapa[1] es el marco donde está la página 1. El marco 0 empieza en la casa 0, el 1 en la 4096, y así.'
+  - 'Reemplazá la línea de todo!(…) por dos variables: pagina, que es cuántas veces entra 4096 en direccion, y resto, lo que sobra.'
+  - 'Después, el comienzo del marco más lo que sobra.'
+tests:
+  - id: t1
+    label: 'La misma dirección, dos mapas'
+    expression: 'casa_real(&[7, 2], 5000) == 9096 && casa_real(&[7, 5], 5000) == 21384'
+    why: 'El primero tiene la página 1 en el marco 2, y el otro, en el 5.'
+    failure: '¿Usás el mapa para saber el marco? ¿Y multiplicás por 4096 para llegar a su comienzo?'
+  - id: t2
+    label: 'La primera y la última de una página'
+    expression: 'casa_real(&[3], 0) == 12288 && casa_real(&[3], 4095) == 16383'
+    why: 'El marco 3 empieza en la 12288 y tiene 4096 casas.'
+    failure: 'Lo que está adentro de la página no cambia al pasar al marco.'
+  - id: t3
+    label: 'Pasar de página'
+    expression: 'casa_real(&[3, 0], 4096) == 0 && casa_real(&[3, 0, 5], 9000) == 21288'
+    why: 'La 4096 es la primera casa de la página 1, que está en el marco 0. La 9000 es de la página 2.'
+    failure: '¿Buscás la página con una división? Puede haber muchas, no sólo la 0 y la 1.'
+hints:
+  - '¿En qué página está la casa 9000? ¿Y en qué lugar adentro de esa página?'
+  - 'let marco = mapa[pagina]; y el marco empieza en marco * 4096.'
+  - 'Va let pagina = direccion / 4096; let resto = direccion % 4096; y al final mapa[pagina] * 4096 + resto'
+review:
+  success: 'Esa cuenta la hace el procesador cada vez que un programa toca la memoria, y el programa ni se entera. Dos páginas seguidas pueden estar en marcos muy lejos uno del otro. Y como cada programa tiene su mapa, no hay ninguna dirección que lo lleve a lo de otro.'
+  pitfall: 'Dos direcciones iguales, en dos programas distintos, suelen ser dos lugares distintos. Un número de casa solo ya no alcanza: hace falta saber en el mundo de quién.'
+transfer: '¿Qué pasa si los mapas de dos programas tienen el mismo marco? ¿Para qué podría servir?'
+prediction:
+  question: 'Un programa usa la casa 4100. ¿En qué página está?'
+  options:
+    - 'En la 0'
+    - 'En la 1'
+    - 'En la 4'
+  answer: 1
+  explanation: '4100 dividido 4096 da 1, y sobran 4.'
+sources:
+  - title: 'OSDev · Paginación'
+    url: https://wiki.osdev.org/X86_Paging
