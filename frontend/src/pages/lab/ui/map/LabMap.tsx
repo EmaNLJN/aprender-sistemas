@@ -11,6 +11,7 @@ import {
 import { surprisePool, type MapFilters } from '../../model/map-selectors';
 import { filterStatus, mapStats } from '../../model/map-stats';
 import CampaignInvite from './CampaignInvite';
+import KernelKit from './KernelKit';
 import LearningLoop from './LearningLoop';
 import LevelTabs from './LevelTabs';
 import MapHero from './MapHero';
@@ -49,6 +50,8 @@ const LabMap = ({
   const records = labStore.getProgress().records;
   const now = currentTime();
   const stats = mapStats(exercises, records, filters, now);
+
+  const offersKernelKit = language === 'rust' && ['all', 'diy'].includes(filters.level);
 
   const surprise = () => {
     const choices = surprisePool(exercises, labStore.getProgress().records, filters, currentTime());
@@ -109,6 +112,7 @@ const LabMap = ({
             onSurprise={surprise}
           />
         </div>
+        {offersKernelKit && <KernelKit />}
         <CampaignInvite />
         <LearningLoop />
         <p className="lab-map-note">{backupNote(catalog)}</p>

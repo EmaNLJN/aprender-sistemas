@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { KERNEL_KIT_FILE, kernelKitArchive } from '../tools/content/kernel-kit.ts';
 
 const reactLicense = readFileSync(
   resolve(import.meta.dirname, '../node_modules/react/LICENSE'),
@@ -20,6 +21,7 @@ function webRootFiles(): Plugin {
         const source = readFileSync(resolve(import.meta.dirname, notice));
         this.emitFile({ type: 'asset', fileName: notice, source });
       }
+      this.emitFile({ type: 'asset', fileName: KERNEL_KIT_FILE, source: kernelKitArchive() });
     },
   };
 }

@@ -1,0 +1,15 @@
+[package]
+name = "tu-kernel"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "tu-kernel"
+test = false
+bench = false
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

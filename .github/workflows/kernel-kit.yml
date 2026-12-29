@@ -1,0 +1,43 @@
+name: Kernel kit
+
+# Compiles the kit and boots it in QEMU: when it changes, and once a month because the students
+# use the latest stable Rust, which this repository does not pin.
+on:
+  pull_request:
+    paths: &kit
+      - content/kernel-kit/**
+      - tools/content/kernel-kit.ts
+      - qa/kernel-kit-check.ts
+      - .github/workflows/kernel-kit.yml
+  push:
+    branches: [master]
+    paths: *kit
+  schedule:
+    - cron: '23 8 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-kit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kernel-kit:
+    name: kernel-kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup update stable
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends qemu-system-x86
+      - run: npm ci --no-audit --no-fund
+      - run: npm run curriculum
+      - run: npm run test:kernel-kit

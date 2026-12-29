@@ -1,0 +1,49 @@
+use crate::maquina::programas::{DESDE, HASTA, mostrar_memoria};
+
+// ETAPA 1 · La pantalla
+pub fn poner_letra(pantalla: &mut [u8], lugar: usize, letra: u8, color: u8) {
+    pantalla[lugar * 2] = letra;
+    pantalla[lugar * 2 + 1] = color;
+}
+
+// ETAPA 2 · La tabla
+pub fn permisos(nivel: u8, es_programa: bool) -> u8 {
+    let mut numero = 146 + nivel * 32;
+    if es_programa {
+        numero = numero + 8;
+    }
+    numero
+}
+
+// ETAPA 3 · El timbre
+pub fn partir(direccion: u64) -> [u64; 3] {
+    [direccion % 65536, direccion / 65536 % 65536, direccion / 4294967296]
+}
+
+// ETAPA 4 · Las páginas
+pub fn permisos_de_pagina(pagina: usize) -> u64 {
+    if pagina == 0 {
+        return 1 + 2;
+    }
+    if pagina == 1 {
+        return 1 + 2 + 4;
+    }
+    0
+}
+
+// ETAPA 5 · Los pedidos
+pub fn atender_pedido(numero: u64, desde: u64, cuantas: u64) -> Option<u64> {
+    if numero != 1 {
+        return None;
+    }
+    if desde < DESDE || desde > HASTA || cuantas > HASTA - desde {
+        return None;
+    }
+    mostrar_memoria(desde, cuantas);
+    Some(cuantas)
+}
+
+// ETAPA 6 · El tramposo
+pub fn cerrar_y_seguir(quien: u64) -> bool {
+    quien % 4 == 3
+}

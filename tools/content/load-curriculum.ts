@@ -29,8 +29,8 @@ export function loadCurriculumSource(root: string): CurriculumSource {
   expectOnlyEntries(
     root,
     'content',
-    ['atlas', 'campaign', 'guide', 'harness', 'workshops', ...LANGUAGES],
-    'sólo se admiten atlas/, campaign/, guide/, harness/, workshops/, rust/ y go/',
+    ['atlas', 'campaign', 'guide', 'harness', 'kernel-kit', 'workshops', ...LANGUAGES],
+    'sólo se admiten atlas/, campaign/, guide/, harness/, kernel-kit/, workshops/, rust/ y go/',
   );
   const rust = loadLanguage(root, 'rust');
   const go = loadLanguage(root, 'go');

@@ -29,6 +29,7 @@ const webChecks = [
   'systems-play-check.ts',
   'systems-pc-check.ts',
   'project-kit-check.ts',
+  'kernel-kit-check.ts',
   'shared-lib-check.ts',
   'route-progress-check.ts',
   'versioned-storage-check.ts',
