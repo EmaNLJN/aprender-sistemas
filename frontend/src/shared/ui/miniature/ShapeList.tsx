@@ -13,7 +13,7 @@ const ShapeList = ({ shapes }: { readonly shapes: readonly Shape[] }) =>
         strokeDasharray={shape.outline === undefined ? undefined : '5 5'}
       />
     ) : (
-      <text key={index} transform={shape.transform} fontSize={shape.size}>
+      <text key={index} transform={shape.transform} fontSize={shape.size} fill={shape.fill}>
         {shape.text}
       </text>
     ),

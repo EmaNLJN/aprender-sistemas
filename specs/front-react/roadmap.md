@@ -70,6 +70,7 @@
 | F15b | Tailwind CSS v4 sin cambio visible: la migración por slice | Un PR por slice, con Proyecto de piloto, cada uno con su hoja borrada | F15a; lo espera F15c | Planificado | Spec 030, con el [plan](../030-f15-tailwind/plan-f15b.md) y las [tareas](../030-f15-tailwind/tasks-f15b.md) de F15b (T014 a T031) |
 | F15c | Tailwind CSS v4 sin cambio visible: el cierre | Las reglas globales a la capa base y el preflight compensado, sin capa heredada, sin `styles.css` y sin alias | F15b (su último PR) | Planificado | Spec 030, con el [plan](../030-f15-tailwind/plan-f15c.md) y las [tareas](../030-f15-tailwind/tasks-f15c.md) de F15c (T032 a T039) |
 | R1 | El diseño «Miniatura» | Otro aspecto para todo el taller: un edificio por idea, el menú arriba, otra letra y otros colores, sin perder funciones | F10c, F14b | En curso | [032-r1-miniatura](../032-r1-miniatura/spec.md), con el [ADR 0012](../../docs/adr/0012-diseno-miniatura.md) |
+| R2 | Escenas jugables | Que el dibujo de un ejercicio se pueda tocar, y conteste. Primero, una por tema del kernel | R1 | En curso | [036-r2-escenas-jugables](../036-r2-escenas-jugables/spec.md) |
 
 El orden de F3 a F9 es el de las hojas primero: F3, F4 y F9 dependen sólo de F2a; F5, F6 y F7a, de F2b; F7b, de F5, F6 y F7a; y F8, de F2b y de F11a. No se esperan por datos, pero se integran de a uno (ver «Orden y paralelismo»). Las partes de F10 van en cadena: F10a espera a todos ellos, a F11a y a F12a; F10b, a F10a; F10c, a F10b. F15 sigue a F10c, también en cadena.
 

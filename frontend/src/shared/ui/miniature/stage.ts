@@ -18,6 +18,7 @@ export interface TextShape {
   readonly text: string;
   readonly size: number;
   readonly transform: string;
+  readonly fill?: string;
 }
 
 export type Shape = PathShape | TextShape;
@@ -170,11 +171,11 @@ export function createStage(view: View) {
     );
   }
 
-  function sign(side: Side, foot: Spot, text: string, size: number): void {
+  function sign(side: Side, foot: Spot, text: string, size: number, fill?: string): void {
     const [x, y] = project(view, foot);
     const slope = side === 'left' ? SIN_30 : -SIN_30;
     const matrix = [COS_30.toFixed(3), slope, 0, 1, round(x), round(y)].join(' ');
-    shapes.push({ kind: 'text', text, size: size * unit, transform: `matrix(${matrix})` });
+    shapes.push({ kind: 'text', text, size: size * unit, transform: `matrix(${matrix})`, fill });
   }
 
   function person(foot: Spot, size: number, look: PersonLook): void {
