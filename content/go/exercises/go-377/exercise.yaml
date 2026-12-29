@@ -1,0 +1,42 @@
+title: 'Pase lo que pase, apagá el horno'
+intro: 'Abrís el gas, prendés el horno, y te ponés a cocinar. Si sale bien, apagás todo. ¿Y si se quema? ¿Y si suena el timbre, y salís corriendo? Hay cosas que se tienen que hacer siempre, aunque lo demás haya salido mal.'
+why: 'defer deja una llamada para el final: se va a ejecutar cuando la función termine, sea como sea. Con un return en el medio, con un error, o incluso con un panic, que es cuando el programa se corta de golpe. Si hay varios, se ejecutan al revés: lo último que se dejó, primero. Como una pila de platos.'
+objective: 'Cambiá Cocinar para que el horno se apague y el gas se cierre siempre, en ese orden, pase lo que pase con la receta.'
+instructions:
+  - 'Cocinar recibe la receta como una función, que puede salir bien, entregar un error o cortarse de golpe. Anotar guarda cada paso, para poder revisarlos.'
+  - 'El código inicial apaga todo sólo si la receta salió bien.'
+  - 'El mejor lugar para dejar anotado el cierre es la línea que sigue a la apertura: defer c.Anotar("cerrar el gas"). Así nadie se olvida.'
+tests:
+  - id: t1
+    label: 'Se quemó'
+    expression: 'func() bool { c := &Cocina{}; err := Cocinar(c, func() error { c.Anotar("cocinar"); return fmt.Errorf("se quemó") }); return err != nil && err.Error() == "se quemó" && fmt.Sprintf("%q", c.Registro) == "[\"abrir el gas\" \"prender el horno\" \"cocinar\" \"apagar el horno\" \"cerrar el gas\"]" }()'
+    why: 'El error llega igual, y todo quedó apagado.'
+    failure: '¿Se apaga también cuando hay un error? ¿Y quién se entera del error?'
+  - id: t2
+    label: 'Salió corriendo'
+    expression: 'func() bool { c := &Cocina{}; func() { defer func() { recover() }(); Cocinar(c, func() error { panic("¡fuego!") }) }(); return fmt.Sprintf("%q", c.Registro) == "[\"abrir el gas\" \"prender el horno\" \"apagar el horno\" \"cerrar el gas\"]" }()'
+    why: 'La receta se corta de golpe. La prueba atrapa el panic con recover, y mira qué quedó anotado.'
+    failure: '¿Los cierres están dejados con defer, o en una línea que quizás no se ejecute?'
+  - id: t3
+    label: 'Salió bien'
+    expression: 'func() bool { c := &Cocina{}; err := Cocinar(c, func() error { c.Anotar("cocinar"); return nil }); return err == nil && fmt.Sprintf("%q", c.Registro) == "[\"abrir el gas\" \"prender el horno\" \"cocinar\" \"apagar el horno\" \"cerrar el gas\"]" }()'
+    why: 'El orden importa: primero el horno, y después el gas. Eso ya anda.'
+    failure: '¿Cada cosa se cierra una sola vez, y al revés de como se abrió?'
+hints:
+  - 'Escribí en un papel cada cosa que se abre, y al lado, cómo se cierra.'
+  - 'Después de anotar «abrir el gas» va defer c.Anotar("cerrar el gas"), y después de «prender el horno», su defer.'
+  - 'La última línea queda return receta()'
+review:
+  success: 'Cada cosa que se abre queda con su cierre al lado. Así se usan en Go los archivos, las conexiones y los candados.'
+  pitfall: 'Los datos de un defer se calculan cuando el programa pasa por esa línea, y no al final. Si anotara una variable que cambia después, guardaría el valor viejo.'
+transfer: '¿Qué otras cosas de un programa se abren, y hay que acordarse de cerrar?'
+prediction:
+  question: 'Hay tres defer seguidos: uno anota A, el siguiente B, y el último C. ¿En qué orden quedan anotados?'
+  options:
+    - 'A, B, C'
+    - 'C, B, A'
+  answer: 1
+  explanation: 'El último que se dejó es el primero que se ejecuta.'
+sources:
+  - title: 'Go · defer, panic y recover'
+    url: https://go.dev/blog/defer-panic-and-recover

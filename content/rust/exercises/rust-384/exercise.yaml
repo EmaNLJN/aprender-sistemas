@@ -1,0 +1,43 @@
+title: 'El precio que sabe mostrarse'
+intro: 'Un programa guarda los precios en centavos, para no perder ninguno. Pero nadie quiere leer 1250. Quiere leer $ 12,50. Si cada pantalla lo arregla por su cuenta, tarde o temprano una se olvida del cero, y muestra $ 9,5.'
+why: 'Cuando escribís {precio} en un format!, Rust busca un contrato que se llama Display. Los números y los textos ya lo firmaron. Tus tipos, no, hasta que lo hagas vos. El método se llama fmt, y recibe f: el lugar donde hay que escribir. write!(f, …) se escribe como format!, con sus huecos, y deja el texto ahí. Lo que entrega write! es lo que tiene que entregar fmt.'
+objective: 'Hacé que un Dinero se muestre como "$ 12,50": un signo, un espacio, los pesos, una coma, y siempre dos cifras de centavos.'
+instructions:
+  - 'centavos nunca es negativo.'
+  - 'Reemplazá la línea de todo!(…) por un solo write!, sin punto y coma al final.'
+  - 'Los pesos son centavos dividido 100, y lo que sobra es el resto: %. {:02} completa con ceros hasta dos cifras, como en la hora del tren.'
+tests:
+  - id: t1
+    label: 'Doce con cincuenta'
+    expression: 'Dinero { centavos: 1250 }.to_string() == "$ 12,50"'
+    why: 'to_string() viene de regalo con Display.'
+    failure: '¿Separás los pesos de los centavos? ¿Está el espacio después del signo?'
+  - id: t2
+    label: 'Con un cero'
+    expression: 'format!("Total: {}", Dinero { centavos: 905 }) == "Total: $ 9,05" && Dinero { centavos: 7 }.to_string() == "$ 0,07"'
+    why: 'Cinco centavos se escriben 05.'
+    failure: '¿Los centavos tienen siempre dos cifras?'
+  - id: t3
+    label: 'Redondo'
+    expression: 'Dinero { centavos: 0 }.to_string() == "$ 0,00" && Dinero { centavos: 300000 }.to_string() == "$ 3000,00"'
+    why: 'Sin centavos, van dos ceros.'
+    failure: '¿La coma y los dos ceros están siempre?'
+hints:
+  - '¿Qué cuenta te da 12, y cuál te da 50, a partir de 1250?'
+  - 'El molde es "$ {},{:02}".'
+  - 'Va write!(f, "$ {},{:02}", self.centavos / 100, self.centavos % 100)'
+review:
+  success: 'Escribiste una sola vez cómo se muestra, y ahora sirve en todos lados: format!, println!, y to_string().'
+  pitfall: 'Display es para mostrarle algo a una persona. Para mirar un dato mientras programás está Debug, el de derive, que lo muestra con sus campos.'
+transfer: '¿Cómo mostrarías un monto negativo? ¿Dónde pondrías el signo?'
+prediction:
+  question: '¿Cuánto es 905 % 100?'
+  options:
+    - '9'
+    - '5'
+    - '05'
+  answer: 1
+  explanation: 'El resto es el número 5. El cero de adelante lo pone el molde.'
+sources:
+  - title: 'Rust · Display'
+    url: https://doc.rust-lang.org/std/fmt/trait.Display.html

@@ -1,0 +1,42 @@
+title: 'El cuaderno del sereno'
+intro: 'El sereno de un museo anota algo cada hora. Casi siempre pone «todo bien». Al final del mes hay setecientos renglones, y a la directora le interesan los otros: «se cortó la luz», «había un gato en la sala 3». No hace falta cargar el cuaderno entero en la memoria: alcanza con leer un renglón, decidir, y pasar al que sigue.'
+why: 'BufRead es el contrato de los lugares de donde se puede leer por renglones: el teclado, un texto, un archivo adentro de un BufReader. lines() los entrega de a uno, como en «La planilla con un renglón roto», con una diferencia: cada lectura puede fallar. Por eso no llega un renglón, sino un Result con el renglón adentro.'
+objective: 'Entregá los renglones que no dicen "todo bien", en orden, y sin espacios en las puntas. Los vacíos no cuentan. Si alguna lectura falla, entregá el error.'
+instructions:
+  - 'cuaderno es de donde se lee.'
+  - 'Reemplazá la línea de todo!(…): una lista vacía, un for por los renglones, y al final, la lista adentro de un Ok.'
+  - 'Lo primero, adentro del for, es abrir la caja: let renglon = renglon?;. Después se limpian los espacios, y se hacen las dos preguntas.'
+tests:
+  - id: t1
+    label: 'Dos novedades'
+    expression: 'novedades("todo bien\nse cortó la luz\ntodo bien\ntodo bien, salvo un gato\n".as_bytes()).unwrap() == ["se cortó la luz", "todo bien, salvo un gato"]'
+    why: 'as_bytes() convierte un texto en algo que se puede leer.'
+    failure: '¿Dejás afuera sólo a los que dicen «todo bien», y nada más?'
+  - id: t2
+    label: 'Vacíos y espacios'
+    expression: 'novedades("\n  todo bien \n   \n un gato en la sala 3  ".as_bytes()).unwrap() == ["un gato en la sala 3"]'
+    why: 'El sereno a veces escribe torcido.'
+    failure: '¿Limpiás el renglón antes de preguntar? ¿Y antes de guardarlo?'
+  - id: t3
+    label: 'Una hoja mojada'
+    expression: 'novedades(&b"todo bien\n\xff\xfe\nun ruido\n"[..]).is_err() && novedades("".as_bytes()).unwrap().is_empty()'
+    why: 'b"…" son bytes sueltos, y los del segundo renglón no son un texto. Ésa es una lectura que falla.'
+    failure: '¿Qué hacés con un renglón que no se pudo leer?'
+hints:
+  - '¿Cuántos renglones necesitás tener en la mano al mismo tiempo?'
+  - 'El for es for renglon in cuaderno.lines() { let renglon = renglon?; let limpio = renglon.trim(); … }.'
+  - 'La pregunta es if !limpio.is_empty() && limpio != "todo bien" { lista.push(limpio.to_string()); }. Al final, Ok(lista)'
+review:
+  success: 'Con esta función se puede leer un archivo más grande que la memoria de la computadora: nunca hay más de un renglón cargado, aparte de las novedades.'
+  pitfall: 'Leer todo de una vez es más corto, y anda bien hasta el día en que el archivo pesa diez gigas.'
+transfer: '¿Cómo harías para que cada novedad lleve también el número de renglón?'
+prediction:
+  question: 'Hay un archivo de un millón de renglones, y se lee con lines(). ¿Cuántos hay en la memoria a la vez?'
+  options:
+    - 'Un millón'
+    - 'Uno, o poco más'
+  answer: 1
+  explanation: 'Se piden de a uno.'
+sources:
+  - title: 'Rust · BufRead'
+    url: https://doc.rust-lang.org/std/io/trait.BufRead.html

@@ -1,0 +1,43 @@
+title: '¿Lo anoto en la libreta?'
+intro: 'En el almacén preguntan: ¿efectivo, tarjeta, o lo anoto? Si es efectivo, importa cuánto. Si es tarjeta, cuánto, y en cuántas cuotas. Y si es fiado, hoy no entra un peso. ¿Qué pasa si alguien carga una tarjeta en cero cuotas?'
+why: 'Un struct puede llevar un campo que diga qué clase de cosa es, y los demás campos sirven según el caso. Las cuotas sólo tienen sentido con tarjeta. Go no cuida eso por vos: la función tiene que mirar la forma primero, y usar nada más que lo que corresponde.'
+objective: 'Entregá cuánta plata entra: en efectivo, con un 10 % de descuento; con tarjeta, el monto más 100 por cada cuota después de la primera; y fiado, nada. Con tarjeta y menos de una cuota, entregá -1.'
+instructions:
+  - 'El código inicial cobra el monto, sin mirar la forma.'
+  - 'Un switch pago.Forma con un case por forma. El 10 % de un número se saca dividiéndolo por 10.'
+  - 'En el case de la tarjeta van dos pasos: primero, un if que revise las cuotas, y después, la cuenta.'
+tests:
+  - id: t1
+    label: 'En efectivo, y fiado'
+    expression: 'Cobrar(Pago{Forma: Efectivo, Monto: 1000}) == 900 && Cobrar(Pago{Forma: Fiado, Monto: 1000}) == 0'
+    why: 'Mil menos cien, y mil que no entran hoy.'
+    failure: '¿Mirás la forma antes que nada?'
+  - id: t2
+    label: 'En cuotas'
+    expression: 'Cobrar(Pago{Forma: Tarjeta, Monto: 1000, Cuotas: 3}) == 1200 && Cobrar(Pago{Forma: Tarjeta, Monto: 500, Cuotas: 4}) == 800 && Cobrar(Pago{Forma: Tarjeta, Monto: 1000}) == -1 && Cobrar(Pago{Forma: Tarjeta, Monto: 500, Cuotas: -2}) == -1'
+    why: 'Si nadie dijo cuántas cuotas, son 0, y no se puede cobrar así.'
+    failure: '¿La primera cuota paga recargo? ¿Revisás que haya al menos una?'
+  - id: t3
+    label: 'En una cuota'
+    expression: 'Cobrar(Pago{Forma: Tarjeta, Monto: 700, Cuotas: 1}) == 700 && Cobrar(Pago{Forma: Efectivo, Monto: 0}) == 0'
+    why: 'Sin recargo ni descuento. Eso ya anda.'
+    failure: 'Con una sola cuota se paga el monto justo.'
+hints:
+  - '¿Qué campos importan en cada caso?'
+  - 'Con tarjeta, los recargos son (pago.Cuotas - 1) * 100.'
+  - 'case Efectivo: return pago.Monto - pago.Monto/10, y case Tarjeta: con su if y return pago.Monto + (pago.Cuotas-1)*100. Al final, return 0'
+review:
+  success: 'El campo que dice de qué clase es manda sobre los otros. Mirarlo primero es lo que evita usar un dato que no corresponde.'
+  pitfall: 'Un pago en efectivo con doce cuotas se puede escribir, y nadie se queja. Cuando un tipo permite cosas sin sentido, alguien tiene que revisarlas en algún lado.'
+transfer: '¿Cómo agregarías las transferencias, que llevan un monto y el nombre del banco?'
+prediction:
+  question: 'Se crea Pago{Monto: 500}, sin decir la forma. ¿Cuál es?'
+  options:
+    - 'Efectivo'
+    - 'Ninguna'
+    - 'Fiado'
+  answer: 0
+  explanation: 'La forma queda en 0, y el 0 es el primer nombre de la lista.'
+sources:
+  - title: 'Go · switch'
+    url: https://go.dev/ref/spec#Switch_statements

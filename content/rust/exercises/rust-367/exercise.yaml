@@ -1,0 +1,43 @@
+title: '¿Dónde está mi pizza?'
+intro: 'Un pedido se recibe, entra al horno, sale en la moto y llega. En ese orden, y sin saltos: no se puede repartir una pizza que no se horneó. Mientras está en el horno importan los minutos. En la calle, quién la lleva. En cada momento, el pedido es otra cosa.'
+why: 'Un método puede recibir self sin el &. Quiere decir que se queda con el valor: el pedido viejo se entrega, y a cambio se recibe el nuevo. Así no hay manera de seguir usando el viejo por error. Y en un match se puede agregar una condición a un renglón, con if: sólo vale si además se cumple.'
+objective: 'Escribí avanzar: entrega cómo queda el pedido un paso después.'
+instructions:
+  - 'De recibido pasa al horno, con 0 minutos. En el horno, cada paso son 10 minutos más. Con 20 o más, en lugar de seguir en el horno, sale en camino, con la moto que recibe la función. En camino, el paso que sigue es entregado, y ahí se queda.'
+  - 'Reemplazá la línea de todo!(…) por un match self { … }. Son cinco renglones, porque el horno tiene dos casos.'
+  - 'El de la condición es Pedido::EnHorno { minutos } if minutos >= 20 => …, y va antes que el otro del horno. moto llega como &str: moto.to_string(). Si un renglón no usa los datos de adentro, van dos puntos seguidos: Pedido::EnCamino { .. }.'
+tests:
+  - id: t1
+    label: 'Todo el camino'
+    expression: '{ let mut p = Pedido::Recibido; for _ in 0..3 { p = p.avanzar("Leo"); } p == Pedido::EnHorno { minutos: 20 } && p.avanzar("Leo") == Pedido::EnCamino { moto: "Leo".to_string() } }'
+    why: 'Entra con 0, después 10, después 20, y recién ahí sale.'
+    failure: '¿El renglón con la condición va primero?'
+  - id: t2
+    label: 'Los primeros pasos'
+    expression: 'Pedido::Recibido.avanzar("Mora") == Pedido::EnHorno { minutos: 0 } && Pedido::EnHorno { minutos: 19 }.avanzar("Mora") == Pedido::EnHorno { minutos: 29 } && Pedido::EnHorno { minutos: 45 }.avanzar("Mora") == Pedido::EnCamino { moto: "Mora".to_string() }'
+    why: 'Con 19 todavía no sale. Una que quedó 45 minutos también sale, aunque quemada.'
+    failure: '¿Qué pasa con más de 20 minutos? ¿La moto es la que recibe la función?'
+  - id: t3
+    label: 'El final'
+    expression: 'Pedido::EnCamino { moto: "Leo".to_string() }.avanzar("Leo") == Pedido::Entregado && Pedido::Entregado.avanzar("Leo") == Pedido::Entregado'
+    why: 'Un pedido entregado no va a ningún lado.'
+    failure: '¿El último paso se queda donde está?'
+hints:
+  - 'Dibujá el camino con flechas. ¿De dónde salen dos?'
+  - 'Pedido::Recibido => Pedido::EnHorno { minutos: 0 }, es el primero.'
+  - 'Los del horno: Pedido::EnHorno { minutos } if minutos >= 20 => Pedido::EnCamino { moto: moto.to_string() }, y Pedido::EnHorno { minutos } => Pedido::EnHorno { minutos: minutos + 10 },'
+review:
+  success: 'Armaste una máquina de estados: qué es ahora, y a qué puede pasar. Así funcionan un semáforo, un pago por internet y la conexión de tu teléfono.'
+  pitfall: 'Los renglones de un match se prueban de arriba para abajo, y gana el primero que coincide. Si el horno sin condición fuera primero, la pizza no saldría nunca.'
+transfer: '¿Cómo agregarías la posibilidad de cancelar? ¿Desde qué estados tendría sentido?'
+prediction:
+  question: 'En un match, dos renglones coinciden con el valor. ¿Cuál se usa?'
+  options:
+    - 'El primero'
+    - 'El último'
+    - 'Los dos'
+  answer: 0
+  explanation: 'Se prueban en orden.'
+sources:
+  - title: 'The Rust Book · Lo que se puede poner en un match'
+    url: https://doc.rust-lang.org/book/ch19-03-pattern-syntax.html

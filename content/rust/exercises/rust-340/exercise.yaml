@@ -1,0 +1,44 @@
+title: 'La camiseta de Germán'
+kind: reparar
+intro: 'En una camiseta entran seis letras. El programa que las encarga rechazó a Germán. «Tiene siete», dice. Germán cuenta con los dedos: ge, e, erre, eme, a, ene. Son seis. Con Marta no hubo ningún problema, y con Andrea tampoco.'
+why: 'La computadora no guarda letras: guarda números chiquitos, que se llaman bytes. Las letras del inglés entran en uno cada una. Las otras, como la á o la ñ, necesitan dos. Y los emojis, tres o más.'
+objective: 'Repará la función: tiene que decir si el nombre entra en la camiseta, con seis letras o menos.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Poné en una columna los nombres que fallan, y en otra, los que andan. ¿Qué tienen los primeros?'
+  - 'La función hace una sola pregunta. Fijate qué es lo que está contando.'
+tests:
+  - id: t1
+    label: 'Germán'
+    expression: 'entra("Germán") == true'
+    why: 'Son seis letras.'
+    failure: '¿Cuántas letras tiene el nombre, contadas con los dedos? ¿Y qué está contando la función?'
+  - id: t2
+    label: 'Begoña y Tomás'
+    expression: 'entra("Begoña") == true && entra("Tomás") == true && entra("Verónica") == false'
+    why: 'Seis, cinco y ocho letras.'
+    failure: '¿Qué cuenta la función cuando hay una eñe?'
+  - id: t3
+    label: 'Marta'
+    expression: 'entra("Marta") == true && entra("Andrea") == true && entra("Natalia") == false'
+    why: 'No tienen tildes ni eñes. Eso ya anda.'
+    failure: 'Natalia tiene siete letras, y no entra: el límite es seis.'
+hints:
+  - 'len() no cuenta letras. ¿Qué cuenta?'
+  - 'En «La contraseña que nadie ve» recorriste las letras. Eso también se puede contar.'
+  - 'La línea queda nombre.chars().count() <= 6'
+review:
+  success: 'len() dice cuántos bytes ocupa un texto, y chars().count(), cuántas letras tiene. Las dos sirven: una, para saber cuánto lugar ocupa en un archivo, y la otra, para una camiseta.'
+  pitfall: 'Este error se escapa de casi todas las pruebas, porque uno prueba con «hola» y «test». Aparece cuando se anota la primera Begoña.'
+transfer: '¿Cuántos bytes ocupa tu nombre? ¿Y cuántas letras tiene?'
+prediction:
+  question: 'La letra ñ ocupa dos bytes. ¿Cuántos ocupa la palabra año?'
+  options:
+    - 'Tres'
+    - 'Cuatro'
+    - 'Seis'
+  answer: 1
+  explanation: 'Uno la a, dos la ñ y uno la o.'
+sources:
+  - title: 'Rust · str, un texto prestado'
+    url: https://doc.rust-lang.org/std/primitive.str.html

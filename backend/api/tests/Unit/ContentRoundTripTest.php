@@ -52,8 +52,8 @@ it('assembles each exercise with its contentHash', function () {
 
 it('builds the rows ADR 0006 §5.1 describes', function () {
     expect(Arr::map($this->rows, fn (array $table) => count($table)))->toBe([
-        'languages' => 2, 'harness_templates' => 2, 'catalogs' => 4, 'topics' => 178, 'workshops' => 25, 'exercises' => 674,
-        'exercise_tests' => 2022, 'exercise_hints' => 2022, 'workshop_objectives' => 75, 'workshop_steps' => 100,
+        'languages' => 2, 'harness_templates' => 2, 'catalogs' => 4, 'topics' => 204, 'workshops' => 25, 'exercises' => 804,
+        'exercise_tests' => 2412, 'exercise_hints' => 2412, 'workshop_objectives' => 75, 'workshop_steps' => 100,
         'workshop_related_exercises' => 118, 'worlds' => 8, 'world_exercises' => 48, 'atlas_concepts' => 32,
         'guide_resources' => 15, 'guide_sources' => 9, 'guide_tracks' => 2, 'guide_modules' => 8,
         'guide_steps' => 24, 'guide_step_resources' => 56,

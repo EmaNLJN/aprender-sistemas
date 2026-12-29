@@ -870,3 +870,159 @@ essentials:
       - rust-335
       - rust-336
       - rust-337
+  - topicId: rust-essentials-texts
+    topic: Jugar con textos
+    minutes: 8
+    sources:
+      - title: Rust · String, un texto tuyo
+        url: https://doc.rust-lang.org/std/string/struct.String.html
+    exercises:
+      - rust-338
+      - rust-339
+      - rust-340
+      - rust-341
+      - rust-342
+  - topicId: rust-essentials-numbers
+    topic: Del texto al número, y al revés
+    minutes: 8
+    sources:
+      - title: Rust · parse
+        url: https://doc.rust-lang.org/std/primitive.str.html#method.parse
+    exercises:
+      - rust-343
+      - rust-344
+      - rust-345
+      - rust-346
+      - rust-347
+  - topicId: rust-essentials-list-tools
+    topic: Listas con ayuda
+    minutes: 8
+    sources:
+      - title: Rust · Lo que sabe hacer una lista
+        url: https://doc.rust-lang.org/std/primitive.slice.html
+    exercises:
+      - rust-348
+      - rust-349
+      - rust-350
+      - rust-351
+      - rust-352
+  - topicId: rust-essentials-maps
+    topic: Buscar por nombre
+    minutes: 8
+    sources:
+      - title: Rust · HashMap
+        url: https://doc.rust-lang.org/std/collections/struct.HashMap.html
+    exercises:
+      - rust-353
+      - rust-354
+      - rust-355
+      - rust-356
+      - rust-357
+  - topicId: rust-essentials-own-types
+    topic: Tus propios tipos
+    minutes: 8
+    sources:
+      - title: The Rust Book · Structs
+        url: https://doc.rust-lang.org/book/ch05-01-defining-structs.html
+    exercises:
+      - rust-358
+      - rust-359
+      - rust-360
+      - rust-361
+      - rust-362
+  - topicId: rust-essentials-choices
+    topic: Una cosa, o la otra
+    minutes: 8
+    sources:
+      - title: The Rust Book · Enums
+        url: https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html
+    exercises:
+      - rust-363
+      - rust-364
+      - rust-365
+      - rust-366
+      - rust-367
+  - topicId: rust-essentials-errors
+    topic: Cuando algo sale mal
+    minutes: 8
+    sources:
+      - title: The Rust Book · Result
+        url: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html
+    exercises:
+      - rust-368
+      - rust-369
+      - rust-370
+      - rust-371
+      - rust-372
+  - topicId: rust-essentials-functions
+    topic: Funciones que se pasan
+    minutes: 8
+    sources:
+      - title: The Rust Book · Funciones sin nombre
+        url: https://doc.rust-lang.org/book/ch13-01-closures.html
+    exercises:
+      - rust-373
+      - rust-374
+      - rust-375
+      - rust-376
+      - rust-377
+  - topicId: rust-essentials-iterators
+    topic: La cinta transportadora
+    minutes: 8
+    sources:
+      - title: The Rust Book · Iteradores
+        url: https://doc.rust-lang.org/book/ch13-02-iterators.html
+    exercises:
+      - rust-378
+      - rust-379
+      - rust-380
+      - rust-381
+      - rust-382
+  - topicId: rust-essentials-contracts
+    topic: Un contrato para muchos
+    minutes: 8
+    sources:
+      - title: The Rust Book · Traits
+        url: https://doc.rust-lang.org/book/ch10-02-traits.html
+    exercises:
+      - rust-383
+      - rust-384
+      - rust-385
+      - rust-386
+      - rust-387
+  - topicId: rust-essentials-input-output
+    topic: Leer, escribir y medir el tiempo
+    minutes: 8
+    sources:
+      - title: Rust · Write
+        url: https://doc.rust-lang.org/std/io/trait.Write.html
+    exercises:
+      - rust-388
+      - rust-389
+      - rust-390
+      - rust-391
+      - rust-392
+  - topicId: rust-essentials-concurrency
+    topic: Varias cosas a la vez
+    minutes: 8
+    sources:
+      - title: The Rust Book · Hilos
+        url: https://doc.rust-lang.org/book/ch16-01-threads.html
+    exercises:
+      - rust-393
+      - rust-394
+      - rust-395
+      - rust-396
+      - rust-397
+  - topicId: rust-essentials-whole-program
+    topic: Un programa entero
+    minutes: 8
+    sources:
+      - title: The Rust Book · Un programa entero
+        url: https://doc.rust-lang.org/book/ch12-00-an-io-project.html
+    exercises:
+      - rust-398
+      - rust-399
+      - rust-400
+      - rust-401
+      - rust-402

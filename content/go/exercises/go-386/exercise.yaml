@@ -1,0 +1,42 @@
+title: 'Cada cosa con las suyas'
+intro: 'Los contactos del teléfono, separados por letra. Los gastos, separados por rubro. Las fotos, separadas por mes. Es siempre el mismo trabajo: mirar cada cosa, decidir en qué montón va, y ponerla ahí. Sólo cambia qué son las cosas, y cómo se elige el montón.'
+why: 'Una función genérica deja un tipo sin decidir. En Agrupar[T any], T es ese lugar, y any es la condición: cualquiera sirve. Si la lista es de textos, T es string, y monton recibe un string. Go lo averigua solo, mirando lo que le pasás.'
+objective: 'Entregá un mapa con los montones: para cada nombre de montón, la lista de los que van ahí, en el orden en que estaban.'
+instructions:
+  - 'monton es una función: recibe un elemento, y entrega el nombre de su montón.'
+  - 'El código inicial entrega un mapa sin nada.'
+  - 'En un mapa de listas, un montón que todavía no existe da una lista nil, y append funciona igual con ella.'
+tests:
+  - id: t1
+    label: 'Por la inicial'
+    expression: 'fmt.Sprint(Agrupar([]string{"Ana", "Beto", "Alicia"}, func(nombre string) string { return string([]rune(nombre)[:1]) })) == "map[A:[Ana Alicia] B:[Beto]]"'
+    why: 'T es string. fmt muestra los mapas con las claves en orden.'
+    failure: '¿Cada elemento va al montón que dice la función? ¿Quedan también los que ya estaban?'
+  - id: t2
+    label: 'Pares e impares'
+    expression: 'fmt.Sprint(Agrupar([]int{5, 2, 8, 1}, func(n int) string { if n%2 == 0 { return "par" }; return "impar" })) == "map[impar:[5 1] par:[2 8]]"'
+    why: 'La misma función, con T entero.'
+    failure: '¿Quedan todas las de cada montón, en el orden en que estaban?'
+  - id: t3
+    label: 'Nada para separar'
+    expression: 'len(Agrupar([]bool{}, func(b bool) string { return "x" })) == 0'
+    why: 'Sin cosas no hay montones. Eso ya anda.'
+    failure: 'El mapa se crea vacío.'
+hints:
+  - 'Si tuvieras las cosas en la mano, ¿qué harías con la primera?'
+  - 'Adentro del for: nombre := monton(cosa).'
+  - 'Va for _, cosa := range cosas { nombre := monton(cosa); grupos[nombre] = append(grupos[nombre], cosa) }'
+review:
+  success: 'Juntaste tres temas: mapas, funciones que se pasan, y un tipo sin decidir. Es una herramienta que vas a querer tener en todos tus programas.'
+  pitfall: 'Con any no se puede hacer casi nada con una T: ni sumarla, ni compararla. Está bien, porque acá no hace falta. Para comparar con == se pide comparable, y para ordenar, cmp.Ordered.'
+transfer: '¿Cómo contarías cuántos hay en cada montón, sin guardar las listas?'
+prediction:
+  question: 'En Agrupar[T any], ¿quién decide qué es T?'
+  options:
+    - 'El que escribió la función'
+    - 'El que la llama, con la lista que pasa'
+  answer: 1
+  explanation: 'Go mira los datos de la llamada, y lo deduce.'
+sources:
+  - title: 'Go · Introducción a los genéricos'
+    url: https://go.dev/doc/tutorial/generics

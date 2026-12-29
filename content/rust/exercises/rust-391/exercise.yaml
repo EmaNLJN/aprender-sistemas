@@ -1,0 +1,42 @@
+title: 'El cronómetro'
+intro: '«Esto anda lento.» ¿Cuánto es lento? Si no se mide, es una opinión. Para medir algo se hace lo mismo que con una carrera: se mira el reloj al empezar, se deja correr, y se mira de nuevo al llegar.'
+why: 'Instant::now() anota este instante. Más tarde, inicio.elapsed() dice cuánto pasó desde entonces, y lo entrega como un Duration, que sabe de segundos, milésimas y menos. Y FnOnce es una función que se va a usar una sola vez: es lo único que promete quien la recibe.'
+objective: 'Hacé el trabajo una sola vez, y entregá dos cosas: el resultado, y cuánto tardó.'
+instructions:
+  - 'Se entregan juntos, en un par: (resultado, tiempo).'
+  - 'Reemplazá la línea de todo!(…). Son tres pasos, y el orden es todo.'
+  - 'Primero el reloj, después el trabajo, que se llama con trabajo(), y recién ahí, cuánto pasó.'
+tests:
+  - id: t1
+    label: 'Dos trabajos lentos'
+    expression: '{ let (siete, corto) = medir(|| { thread::sleep(Duration::from_millis(20)); 7 }); let (ocho, largo) = medir(|| { thread::sleep(Duration::from_millis(60)); 8 }); siete == 7 && ocho == 8 && corto >= Duration::from_millis(20) && largo >= Duration::from_millis(60) }'
+    why: 'thread::sleep se queda quieto: veinte milésimas el primero, y sesenta el segundo. Medir menos que eso es imposible.'
+    failure: '¿Mirás el reloj antes de empezar el trabajo?'
+  - id: t2
+    label: 'Una sola vez'
+    expression: '{ let mut veces = 0; let (resultado, _) = medir(|| { veces = veces + 1; veces * 10 }); resultado == 10 && veces == 1 }'
+    why: 'El trabajo cuenta cuántas veces lo hicieron.'
+    failure: '¿El primer dato del par es lo que contestó trabajo()?'
+  - id: t3
+    label: 'Uno rápido'
+    expression: '{ let (resultado, tardo) = medir(|| 2 + 2); resultado == 4 && tardo < Duration::from_secs(1) }'
+    why: 'Sumar no tarda ni un segundo.'
+    failure: '¿Qué estás midiendo, además del trabajo?'
+hints:
+  - '¿Qué anotás cuando larga la carrera? ¿Y cuando llega?'
+  - 'let inicio = Instant::now(); y después let resultado = trabajo();'
+  - 'La última línea es (resultado, inicio.elapsed())'
+review:
+  success: 'Un Instant no dice qué hora es: sólo sirve para restar. Por eso no se confunde si alguien cambia la hora de la computadora.'
+  pitfall: 'Una medición sola miente. El mismo programa tarda distinto cada vez, porque la computadora hace otras cosas. Los que miden en serio repiten muchas veces.'
+transfer: '¿Cómo harías para medir un trabajo diez veces, y quedarte con la más rápida? ¿Alcanzaría con FnOnce?'
+prediction:
+  question: 'Se pide el reloj después de hacer el trabajo, y enseguida se pregunta cuánto pasó. ¿Qué da?'
+  options:
+    - 'Lo que tardó el trabajo'
+    - 'Casi nada'
+  answer: 1
+  explanation: 'El trabajo ya había terminado cuando empezó la cuenta.'
+sources:
+  - title: 'Rust · Instant'
+    url: https://doc.rust-lang.org/std/time/struct.Instant.html

@@ -1,0 +1,43 @@
+title: 'El cuaderno en blanco'
+kind: reparar
+intro: 'En un depósito, una máquina tiene que anotar en un cuaderno cada paquete que pasa por la cinta. La prendieron a la mañana. A la noche fueron a mirar: el cuaderno está en blanco. No hubo ningún error, ni un ruido raro. Simplemente, no anotó nada.'
+why: 'El programa compila, y a primera vista está todo: la lista de paquetes, una función que anota, y el cuaderno que se entrega. Si leés la línea del medio en voz alta, suena bien. La pregunta es cuándo se ejecuta esa función que anota.'
+objective: 'Repará la función, para que el cuaderno tenga un renglón por cada paquete.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La función que anota está bien. Y el cuaderno se entrega bien.'
+  - 'Compará esta cinta con las dos anteriores, paso por paso. ¿Qué tenían aquéllas, que acá no está?'
+tests:
+  - id: t1
+    label: 'Dos paquetes'
+    expression: 'anotar_paquetes(&["A1", "B2"]) == ["pasó A1", "pasó B2"]'
+    why: 'Un renglón por paquete.'
+    failure: '¿Quién está al final de la cinta?'
+  - id: t2
+    label: 'En orden'
+    expression: 'anotar_paquetes(&["9", "1", "5"]) == ["pasó 9", "pasó 1", "pasó 5"]'
+    why: 'En el orden en que pasaron.'
+    failure: '¿Se anota cada uno, y una sola vez?'
+  - id: t3
+    label: 'Un día sin paquetes'
+    expression: 'anotar_paquetes(&[]).is_empty()'
+    why: 'Si no pasó nada, el cuaderno queda vacío. Eso ya anda.'
+    failure: 'El cuaderno empieza vacío.'
+hints:
+  - '¿Qué decía el «Cuidado con esto» de «Las etiquetas de la mudanza»?'
+  - 'map es un paso del medio. Para hacer algo con cada uno, sin juntar nada, hay un final que se llama for_each. collect no sirve: push no entrega nada para juntar.'
+  - 'La línea queda paquetes.iter().for_each(|paquete| cuaderno.push(format!("pasó {paquete}")));'
+review:
+  success: 'Las cintas de Rust son perezosas: no mueven nada hasta que alguien pide. Por eso se pueden encadenar muchos pasos sin gastar de más. El compilador ya te lo avisaba, en un warning: se leen menos que los errores, y muchas veces dicen exactamente qué pasa.'
+  pitfall: 'Con un día sin paquetes, este error no se nota: el cuaderno en blanco está bien. Conviene probar siempre con algo adentro.'
+transfer: 'Un for común también serviría acá. ¿Cuál de los dos se lee mejor?'
+prediction:
+  question: 'Un programa compila, y no da ningún error. ¿Quiere decir que hizo su trabajo?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Quiere decir que se entiende, y no que hace lo que uno quería.'
+sources:
+  - title: 'Rust · Los iteradores son perezosos'
+    url: https://doc.rust-lang.org/std/iter/index.html#laziness

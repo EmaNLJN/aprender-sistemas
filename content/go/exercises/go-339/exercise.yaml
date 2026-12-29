@@ -1,0 +1,44 @@
+title: 'El correo que grita GRATIS'
+imports:
+  - strings
+intro: 'Llega un correo: «Envío GRATIS sólo por hoy». Otro: «Curso gratis». Y otro: «Gratis!!!». Cualquiera se da cuenta de que son publicidad. Un programa que busca la palabra gratis, y nada más, deja pasar dos de los tres.'
+why: 'Para Go, una G y una g son letras distintas, así que GRATIS y gratis no son la misma palabra. El truco de siempre es pasar todo a minúsculas antes de buscar. strings.ToLower entrega el texto en minúsculas, sin cambiar el original, y strings.Contains dice si un texto está adentro de otro.'
+objective: 'Entregá true si el asunto tiene la palabra gratis, escrita de cualquier manera.'
+instructions:
+  - 'strings.Contains(texto, buscado) lleva primero el texto grande, y después lo que se busca.'
+  - 'El código inicial encuentra sólo la que está en minúsculas.'
+  - 'Lo que entrega una función se le puede dar a otra: strings.Contains(strings.ToLower(asunto), …).'
+tests:
+  - id: t1
+    label: 'A los gritos'
+    expression: 'EsPublicidad("Envío GRATIS sólo por hoy") == true'
+    why: 'Todas en mayúsculas.'
+    failure: '¿Pasaste el asunto a minúsculas antes de buscar?'
+  - id: t2
+    label: 'Mezclada'
+    expression: 'EsPublicidad("Gratis!!!") == true && EsPublicidad("GraTis") == true'
+    why: 'Con una sola mayúscula alcanza para que no la encuentre.'
+    failure: '¿Lo que buscás también está en minúsculas?'
+  - id: t3
+    label: 'Tranquila'
+    expression: 'EsPublicidad("Curso gratis") == true && EsPublicidad("Gracias por venir") == false && EsPublicidad("") == false'
+    why: 'Una en minúsculas, una parecida, y un asunto vacío. Eso ya anda.'
+    failure: 'Se busca la palabra completa.'
+hints:
+  - '¿Cómo queda «Gratis!!!» en minúsculas?'
+  - 'Primero ToLower, y con lo que entrega, Contains.'
+  - 'Va return strings.Contains(strings.ToLower(asunto), "gratis")'
+review:
+  success: 'Pasar a minúsculas antes de comparar es de las primeras cosas que hace cualquier buscador. Por eso podés buscar «argentina» y encontrar «Argentina».'
+  pitfall: 'strings.ToLower no cambia asunto: entrega otro texto. Si la llamás en una línea suelta y no usás lo que entrega, no pasó nada.'
+transfer: '¿Qué correos inocentes marcaría como publicidad? Pensá en palabras que tengan gratis adentro.'
+prediction:
+  question: '¿Qué entrega strings.Contains("sol", "SOL")?'
+  options:
+    - 'true'
+    - 'false'
+  answer: 1
+  explanation: 'Las mayúsculas cuentan: para Go no son las mismas letras.'
+sources:
+  - title: 'Go · El paquete strings'
+    url: https://pkg.go.dev/strings

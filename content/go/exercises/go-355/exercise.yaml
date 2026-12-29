@@ -1,0 +1,43 @@
+title: 'La urna que no estaba'
+kind: reparar
+intro: 'Se abre la mesa de votación. Hay lista, hay fiscales, hay cuarto oscuro. Llega la primera votante, mete el sobre, y el sobre cae al piso. Nadie había traído la urna. Hasta ese momento, si alguien preguntaba cuántos votos había, la respuesta era correcta: cero.'
+why: 'var urna map[string]int crea una variable, y dice de qué tipo es, sin ponerle nada. Un entero creado así vale 0, y un texto queda vacío. Un mapa creado así vale nil, que quiere decir «ninguno», como cuando no hay error.'
+objective: 'Repará la función: tiene que entregar cuántos votos sacó cada candidato.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas. No es que dé mal: el programa se corta en el medio.'
+  - 'El for y la suma están bien: son los palitos de «Las figuritas para cambiar».'
+  - 'Leer un mapa nil está permitido, y entrega 0. ¿Y escribir? Compará la primera línea con la de aquel ejercicio.'
+tests:
+  - id: t1
+    label: 'La primera votante'
+    expression: 'Escrutinio([]string{"Ana"})["Ana"] == 1'
+    why: 'Un solo voto alcanza para que se corte.'
+    failure: '¿Hay algo donde guardar el voto?'
+  - id: t2
+    label: 'Varios votos'
+    expression: 'Escrutinio([]string{"Ana", "Beto", "Ana"})["Ana"] == 2 && Escrutinio([]string{"Ana", "Beto", "Ana"})["Beto"] == 1 && len(Escrutinio([]string{"Ana", "Beto", "Ana"})) == 2'
+    why: 'Dos candidatos, y tres votos.'
+    failure: '¿La urna se trae una sola vez, antes del primer voto?'
+  - id: t3
+    label: 'Nadie votó'
+    expression: 'len(Escrutinio([]string{})) == 0 && Escrutinio([]string{})["Beto"] == 0'
+    why: 'Sin votos no se escribe nada en el mapa. Eso ya anda.'
+    failure: 'Preguntar por un candidato sin votos entrega 0.'
+hints:
+  - '¿Quién tendría que haber traído la urna? ¿En qué momento?'
+  - 'map[string]int{} es un mapa vacío. Vacío no es lo mismo que ninguno: ahí sí se puede escribir.'
+  - 'La primera línea queda urna := map[string]int{}'
+review:
+  success: 'En Go, muchas cosas sirven recién creadas, sin ponerles nada. Los mapas son la excepción: se pueden leer, y no escribir.'
+  pitfall: 'Se escapa fácil, porque preguntar cuántos votos hay anda perfecto. El corte llega con el primer voto, que en las pruebas a veces nadie hace.'
+transfer: '¿Qué otras cosas se pueden hacer con un mapa nil sin que se corte? Probá con len, y con un for.'
+prediction:
+  question: 'Un mapa es nil. ¿Qué pasa al leer una clave?'
+  options:
+    - 'Entrega el valor vacío, como 0'
+    - 'Corta el programa'
+  answer: 0
+  explanation: 'Leer está permitido.'
+sources:
+  - title: 'Go · Mapas'
+    url: https://go.dev/blog/maps

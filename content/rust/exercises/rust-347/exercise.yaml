@@ -1,0 +1,43 @@
+title: 'Un millón con sus puntos'
+intro: '¿Cuánto es 47000000? Hay que contar los ceros con el dedo. ¿Y 47.000.000? Se lee de una. Los puntos van cada tres cifras, contando desde el final. El problema es que uno escribe desde el principio.'
+why: 'to_string() convierte un número en texto, y así se puede recorrer cifra por cifra. Para saber dónde va un punto alcanza con saber cuántas cifras faltan: si faltan justo 3, 6 o 9, ahí va uno. Eso se pregunta con %, que es lo que sobra al dividir. 6 % 3 es 0, porque se reparte justo, y 7 % 3 es 1.'
+objective: 'Entregá el número escrito con un punto cada tres cifras, contando desde el final.'
+instructions:
+  - 'El tipo u64 es un entero que nunca es negativo, y puede ser enorme. let cifras = numero.to_string(); es el número como texto. cifras.len() dice cuántas son: cada cifra ocupa un solo byte.'
+  - 'Reemplazá la línea de todo!(…). Hacen falta un String vacío para armar el resultado, y una cuenta de las que faltan, que empieza en cifras.len() y baja en cada vuelta.'
+  - 'En cada vuelta: si corresponde un punto, se lo agrega; después se agrega la cifra, y falta una menos. Ojo con el principio: 100 no se escribe .100. Un texto que todavía está vacío no lleva punto.'
+tests:
+  - id: t1
+    label: 'Dos puntos'
+    expression: 'con_puntos(47000000) == "47.000.000" && con_puntos(1234567) == "1.234.567"'
+    why: 'La primera parte puede tener una, dos o tres cifras.'
+    failure: '¿Contás las que faltan, y no las que ya pasaron?'
+  - id: t2
+    label: 'Justo de a tres'
+    expression: 'con_puntos(100) == "100" && con_puntos(123456) == "123.456"'
+    why: 'Al principio también faltan justo 3, o 6, y ahí no va ningún punto.'
+    failure: '¿Preguntás si ya escribiste algo?'
+  - id: t3
+    label: 'Chiquitos, y uno enorme'
+    expression: 'con_puntos(0) == "0" && con_puntos(1000) == "1.000" && con_puntos(1000000000000) == "1.000.000.000.000"'
+    why: 'Con menos de cuatro cifras no hay puntos. Un billón lleva cuatro.'
+    failure: '¿Se agregan todas las cifras, también los ceros?'
+hints:
+  - 'Con 1234567, ¿cuántas cifras faltan cuando estás por escribir el 2? ¿Y el 5?'
+  - 'La condición son dos preguntas juntas: !salida.is_empty() && faltan % 3 == 0.'
+  - "Adentro del for cifra in cifras.chars() van if !salida.is_empty() && faltan % 3 == 0 { salida.push('.'); } salida.push(cifra); y faltan = faltan - 1;"
+review:
+  success: 'Convertiste, recorriste, decidiste y armaste. Es lo que hace un programa cada vez que te muestra un precio.'
+  pitfall: 'En otros países, los miles se separan con comas, y los decimales, con puntos. El mismo texto, 1.234, puede ser mil doscientos treinta y cuatro, o uno con algo. Por eso el número se guarda como número, y se le pone la ropa recién al mostrarlo.'
+transfer: '¿Cómo lo harías para un número negativo?'
+prediction:
+  question: 'En 5000 faltan 4 cifras antes de escribir el 5. ¿Cuántas faltan después?'
+  options:
+    - '3'
+    - '4'
+    - '0'
+  answer: 0
+  explanation: 'Falta una menos. Y como son justo 3, ahí va un punto.'
+sources:
+  - title: 'Rust · String, un texto tuyo'
+    url: https://doc.rust-lang.org/std/string/struct.String.html

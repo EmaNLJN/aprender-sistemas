@@ -1,0 +1,43 @@
+title: 'El programa que se rindió'
+kind: reparar
+intro: 'Un programa suma las notas del boletín. Anduvo todo el año. En diciembre, alguien escribió «ausente» en lugar de un número, y el programa se cerró. No dijo cuál era el problema, ni en qué boletín. Se cerró para los treinta alumnos del curso.'
+why: 'unwrap abre la caja de un Result sin preguntar. Si adentro hay un Ok, entrega el valor. Si hay un Err, corta el programa entero. La primera línea de esta función promete otra cosa: que si algo sale mal, lo va a contar.'
+objective: 'Repará la función: con notas que se entienden, entrega la suma; si una no se entiende, entrega el error, y el programa sigue vivo.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas. No es que dé mal: el programa se corta en el medio.'
+  - '¿Qué promete la firma, en la parte que dice Result?'
+  - '¿En qué línea se rompe esa promesa?'
+tests:
+  - id: t1
+    label: 'Ausente'
+    expression: 'suma_de_notas("7, ausente, 9").is_err()'
+    why: 'Una nota no es un número.'
+    failure: '¿Quién decide qué hacer con el error: esta función, o quien la llamó?'
+  - id: t2
+    label: 'Otras cosas raras'
+    expression: 'suma_de_notas("7,,9").is_err() && suma_de_notas("").is_err() && suma_de_notas("8, 7 y medio").is_err()'
+    why: 'Un pedazo vacío tampoco es un número.'
+    failure: '¿Se entera quien llamó de que algo salió mal?'
+  - id: t3
+    label: 'Un boletín prolijo'
+    expression: 'suma_de_notas("7, 8, 9") == Ok(24) && suma_de_notas("10") == Ok(10)'
+    why: 'Todas se entienden. Eso ya anda.'
+    failure: 'La suma va adentro de un Ok.'
+hints:
+  - 'unwrap quiere decir «estoy seguro de que no falla». ¿Es verdad acá?'
+  - 'En «La suma de dos papelitos» abriste la misma caja de otra manera.'
+  - 'La línea queda let valor: i32 = nota.trim().parse()?;'
+review:
+  success: 'unwrap está bien en un ejemplo corto, o cuando es imposible que falle. Con datos que escribe una persona, nunca es imposible.'
+  pitfall: 'El programa anduvo meses, y nadie sospechó. Los errores que dependen de los datos esperan, tranquilos, a que llegue el dato.'
+transfer: '¿Y si quisieras saltear las notas que no se entienden, en lugar de avisar? ¿Cuándo sería una mala idea?'
+prediction:
+  question: 'Una función entrega un Result. ¿Qué espera de ella quien la llama?'
+  options:
+    - 'Que nunca falle'
+    - 'Que si falla, lo cuente'
+  answer: 1
+  explanation: 'Es lo que promete el tipo.'
+sources:
+  - title: 'Rust · unwrap'
+    url: https://doc.rust-lang.org/std/result/enum.Result.html#method.unwrap

@@ -1,0 +1,46 @@
+title: 'Guardar la partida'
+imports:
+  - encoding/json
+  - io
+  - strings
+intro: 'Llegaste al nivel 9 con una sola vida, y te llaman a comer. Si el juego no guarda la partida, a la vuelta empezás de cero. Guardar es convertir lo que está en la memoria en un texto. Cargar es lo contrario. Y ese texto lo tiene que poder leer otro programa, o vos el año que viene.'
+why: 'JSON es un formato de texto para datos, y lo entienden casi todos los lenguajes: {"nivel":9}. json.NewEncoder(salida).Encode(partida) lo escribe. json.NewDecoder(entrada).Decode(&partida) lo lee, y llena la partida que le prestás con &. Lo que va entre comillas invertidas después de un campo es una etiqueta: con qué nombre se guarda.'
+objective: 'Escribí las dos funciones. Guardar escribe la partida con los nombres "jugador", "nivel" y "vidas". Cargar la lee. Las dos entregan el error, si algo falla.'
+instructions:
+  - 'Las dos funciones de json ya entregan un error, así que se lo puede entregar tal como llega.'
+  - 'El código inicial guarda sólo el nombre, y no carga nada. Además, faltan las etiquetas de dos campos: copiá la forma de la primera.'
+  - 'En Cargar: una variable vacía, var partida Partida, después Decode, y al final se entregan la partida y el error.'
+tests:
+  - id: t1
+    label: 'Guardar'
+    expression: 'func() bool { var archivo strings.Builder; err := Guardar(&archivo, Partida{"Ana", 9, 1}); leer, escribir := io.Pipe(); leer.Close(); return err == nil && archivo.String() == "{\"jugador\":\"Ana\",\"nivel\":9,\"vidas\":1}\n" && Guardar(escribir, Partida{}) != nil }()'
+    why: 'Encode termina con un salto de línea. Al final, un lugar donde no se puede escribir, como el del ejercicio de la pizarra.'
+    failure: '¿Guardás la partida entera? ¿Los tres nombres van en minúscula? ¿Entregás el error?'
+  - id: t2
+    label: 'Cargar'
+    expression: 'func() bool { bien, err := Cargar(strings.NewReader("{\"jugador\": \"Beto\", \"nivel\": 4, \"vidas\": 3}")); _, roto := Cargar(strings.NewReader("{\"nivel\": \"cuatro\"}")); return err == nil && bien == Partida{"Beto", 4, 3} && roto != nil }()'
+    why: 'El segundo archivo tiene un texto donde va un número.'
+    failure: '¿Le das a Decode la partida con &? ¿Entregás el error que te da?'
+  - id: t3
+    label: 'A la nada'
+    expression: 'Guardar(io.Discard, Partida{"Caro", 1, 5}) == nil'
+    why: 'io.Discard acepta todo, y lo tira. Eso ya anda.'
+    failure: 'Si se pudo escribir, el error es nil.'
+hints:
+  - '¿Qué va en el archivo, y con qué nombres?'
+  - 'Las etiquetas: `json:"nivel"` y `json:"vidas"`. Guardar es return json.NewEncoder(salida).Encode(partida).'
+  - 'Cargar: var partida Partida, después err := json.NewDecoder(entrada).Decode(&partida), y return partida, err'
+review:
+  success: 'Tu partida sobrevive a que se apague la computadora. Y como es JSON, la puede leer un programa hecho en otro lenguaje.'
+  pitfall: 'json sólo ve los campos que empiezan con mayúscula. Si Vidas fuera vidas, no se guardaría, y no habría ningún error: a la vuelta tendrías cero.'
+transfer: 'Si mañana agregás el campo Monedas, ¿qué pasa al cargar una partida vieja, que no lo tiene?'
+prediction:
+  question: '¿Para qué sirve la etiqueta `json:"jugador"`?'
+  options:
+    - 'Para elegir con qué nombre se guarda el campo'
+    - 'Para que el campo sea un número'
+  answer: 0
+  explanation: 'En Go el campo se sigue llamando Jugador.'
+sources:
+  - title: 'Go · JSON'
+    url: https://go.dev/blog/json

@@ -1,0 +1,45 @@
+title: 'La compra de las dos casas'
+imports:
+  - slices
+intro: 'Dos hermanas van juntas al súper, cada una con su lista. En las dos dice pan. Hay que hacer una sola, ordenada para encontrar rápido cada cosa, y sin comprar pan dos veces. Y cada una quiere conservar su papel tal como lo escribió.'
+why: 'slices.Concat pega dos listas, y entrega una nueva: las originales no se tocan. slices.Compact saca los repetidos, pero sólo los que están uno al lado del otro, y entrega la lista más corta.'
+objective: 'Entregá una sola lista con lo de las dos, ordenada y sin repetidos. Las listas originales no cambian.'
+instructions:
+  - 'El código inicial pega las dos, y nada más.'
+  - 'Guardá en una variable lo que entrega Concat. Falta ordenar, y sacar los repetidos. ¿Cuál va primero, si Compact sólo mira a los vecinos?'
+  - 'Sort cambia la lista ahí mismo, y no entrega nada. Compact entrega otra lista, y hay que usar la que entrega.'
+tests:
+  - id: t1
+    label: 'Con pan en las dos'
+    expression: 'fmt.Sprint(Juntar([]string{"pan", "leche", "arroz"}, []string{"yerba", "pan"})) == "[arroz leche pan yerba]"'
+    why: 'Cinco renglones, y el pan está dos veces.'
+    failure: '¿Ordenás antes de sacar los repetidos? ¿Usás lo que entrega Compact?'
+  - id: t2
+    label: 'Cada una con su papel'
+    expression: 'func() bool { primera := []string{"pan", "leche", "arroz", "yerba"}; segunda := []string{"té", "sal", "miel", "café"}; junta := Juntar(primera[:2], segunda[:2]); return fmt.Sprint(junta) == "[leche pan sal té]" && fmt.Sprint(primera) == "[pan leche arroz yerba]" && fmt.Sprint(segunda) == "[té sal miel café]" }()'
+    why: 'Cada hermana prestó sólo sus dos primeros renglones. Los papeles tienen que quedar como estaban.'
+    failure: '¿Ordenás la lista nueva, y no alguna de las originales?'
+  - id: t3
+    label: 'Una está vacía'
+    expression: 'fmt.Sprint(Juntar([]string{}, []string{"café", "miel"})) == "[café miel]" && len(Juntar([]string{}, []string{})) == 0'
+    why: 'No hay nada que mezclar. Eso ya anda.'
+    failure: 'Con una lista vacía, queda la otra.'
+hints:
+  - 'Hacelo a mano: juntá, ordená y tachá los repetidos.'
+  - 'todas := slices.Concat(primera, segunda) es la primera línea.'
+  - 'Después van slices.Sort(todas) y return slices.Compact(todas)'
+review:
+  success: 'Con tres herramientas de un solo paquete armaste algo que a mano lleva varios for. Saber qué hay en la caja es la mitad del trabajo.'
+  pitfall: 'Para Go, Pan y pan son dos cosas distintas: quedarían las dos, y encima separadas. Si las listas las escriben personas, antes conviene pasar todo a minúscula.'
+transfer: '¿Cómo harías para que diga cuántas veces aparece cada cosa, en lugar de borrar las repetidas?'
+prediction:
+  question: '¿Qué entrega slices.Compact con 2, 2, 1, 2?'
+  options:
+    - '2, 1'
+    - '2, 1, 2'
+    - '1, 2'
+  answer: 1
+  explanation: 'El último 2 no es vecino de los otros.'
+sources:
+  - title: 'Go · El paquete slices'
+    url: https://pkg.go.dev/slices

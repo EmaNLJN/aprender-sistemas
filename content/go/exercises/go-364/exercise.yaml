@@ -1,0 +1,43 @@
+title: 'La tarifa del estacionamiento'
+intro: 'El cartel del estacionamiento dice: hasta 15 minutos, gratis. Hasta una hora, 1000. Hasta cuatro horas, 3000. Todo el día, 5000. Son escalones: apenas te pasás de uno, estás en el siguiente. Con if y else if se puede, y queda una escalera difícil de leer.'
+why: 'switch no necesita un valor para comparar. Si se lo escribe solo, switch { … }, cada case lleva una pregunta, y se usa el primero que da que sí. Se lee de arriba para abajo, como el cartel. Y como los de arriba ya dijeron que no, cada uno pregunta sólo por su límite.'
+objective: 'Entregá cuánto hay que pagar según los minutos.'
+instructions:
+  - 'El código inicial cobra siempre el día entero.'
+  - 'El primer renglón es case minutos <= 15:, y adentro, return 0.'
+  - 'Los cuatro escalones van en orden, del más chico al más grande. El último no necesita pregunta: es default.'
+tests:
+  - id: t1
+    label: 'Un rato'
+    expression: 'Tarifa(10) == 0 && Tarifa(16) == 1000 && Tarifa(45) == 1000'
+    why: 'Un minuto después de los 15, ya se paga.'
+    failure: '¿Los escalones están en orden, del más chico al más grande?'
+  - id: t2
+    label: 'Justo en el límite'
+    expression: 'Tarifa(15) == 0 && Tarifa(60) == 1000 && Tarifa(61) == 3000 && Tarifa(240) == 3000'
+    why: '«Hasta una hora» incluye el minuto 60.'
+    failure: '¿El minuto 60 paga como una hora?'
+  - id: t3
+    label: 'Todo el día'
+    expression: 'Tarifa(241) == 5000 && Tarifa(1440) == 5000'
+    why: 'Más de cuatro horas. Eso ya anda.'
+    failure: 'Después del último límite, se paga el día.'
+hints:
+  - '¿En qué escalón caen 60 minutos? ¿Y 61?'
+  - 'switch { case minutos <= 15: return 0 … default: return 5000 }'
+  - 'Los del medio son case minutos <= 60: return 1000 y case minutos <= 240: return 3000'
+review:
+  success: 'Un switch sin valor es la manera de Go de escribir una escalera de preguntas. Cada escalón ocupa un renglón, y el orden cuenta la historia.'
+  pitfall: 'Si los ponés en otro orden, compila igual. Con <= 240 primero, diez minutos cuestan 3000, porque el primero que dice que sí se queda con todo.'
+transfer: '¿Cómo agregarías un descuento para los que se quedan más de un día?'
+prediction:
+  question: 'En un switch sin valor, dos case dan que sí. ¿Cuál se usa?'
+  options:
+    - 'El primero'
+    - 'El último'
+    - 'Los dos'
+  answer: 0
+  explanation: 'Se prueban en orden, y el primero gana.'
+sources:
+  - title: 'Effective Go · switch'
+    url: https://go.dev/doc/effective_go#switch

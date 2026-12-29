@@ -1,0 +1,47 @@
+title: 'La fiesta para cero personas'
+kind: reparar
+imports:
+  - strings
+  - sync
+  - time
+intro: 'Para saber cuánta comida comprar, el programa llama por teléfono a todos los invitados, a la vez. Terminó rapidísimo: dice que no viene nadie. Compraron una pizza chica. A las nueve de la noche llegaron cuarenta personas, y todas juran que habían dicho que sí.'
+why: 'Cada llamada va en su propia goroutine, y anota la respuesta en su lugar de la lista. Eso está bien. Y la cuenta del final también: pasa por la lista, y suma los que vienen. Las dos partes, por separado, son correctas.'
+objective: 'Repará la función, para que cuente a todos los que confirmaron. Las llamadas tienen que seguir siendo todas a la vez.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Imaginá que estás ahí, con el cronómetro en la mano. ¿Qué está pasando en cada llamada en el momento en que empieza la cuenta?'
+  - 'Fijate todo lo que sabe hacer un WaitGroup, y qué parte se usa acá.'
+tests:
+  - id: t1
+    label: 'Tres, y uno que duda'
+    expression: 'Confirmados([]string{"Ana", "Beto?", "Caro", "Dani"}, Llamar) == 3'
+    why: 'Los que llevan un signo de pregunta no vienen.'
+    failure: '¿Qué había en la lista cuando se la contó?'
+  - id: t2
+    label: 'La fiesta grande'
+    expression: 'func() bool { todos := []string{}; for n := range 40 { todos = append(todos, fmt.Sprint("invitado ", n)) }; inicio := time.Now(); vienen := Confirmados(todos, Llamar); return vienen == 40 && time.Since(inicio) < 500*time.Millisecond }()'
+    why: 'Cuarenta llamadas a la vez tardan casi lo mismo que una.'
+    failure: '¿Terminaron las cuarenta? ¿Se hicieron todas a la vez, o una atrás de la otra?'
+  - id: t3
+    label: 'Nadie puede'
+    expression: 'Confirmados([]string{"Ema?", "Fede?"}, Llamar) == 0 && Confirmados([]string{}, Llamar) == 0'
+    why: 'Cero es la respuesta correcta. Eso ya anda.'
+    failure: 'Los que dudan no se cuentan.'
+hints:
+  - 'La función entrega el total antes de que alguien atienda el teléfono.'
+  - 'Go pone a andar las goroutines, y Wait las espera.'
+  - 'Entre los dos for va grupo.Wait()'
+review:
+  success: 'Poner a trabajar a alguien, y esperarlo, son dos cosas distintas. Dormir un rato antes de contar parece un arreglo: anda en tu computadora, y el día que la red está lenta, otra vez una pizza chica.'
+  pitfall: 'Cero también puede ser una respuesta correcta. Por eso nadie sospechó, hasta que sonó el timbre.'
+transfer: 'Una de las llamadas podría no contestar nunca. ¿Qué pasaría con la función arreglada?'
+prediction:
+  question: 'Mandás a cuatro personas a averiguar algo, y a los dos segundos mirás el pizarrón. ¿Qué dice?'
+  options:
+    - 'Las cuatro respuestas'
+    - 'Lo que hayan llegado a anotar'
+  answer: 1
+  explanation: 'Quizás todo, quizás nada.'
+sources:
+  - title: 'Go · sync.WaitGroup'
+    url: https://pkg.go.dev/sync#WaitGroup

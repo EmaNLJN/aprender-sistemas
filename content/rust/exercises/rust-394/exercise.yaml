@@ -1,0 +1,43 @@
+title: 'Una persona por urna'
+intro: 'Terminó la votación del club, y hay varias urnas. Si las abre una persona sola, es larguísimo. Mejor una persona por urna, todas en la misma sala. Nadie se lleva las urnas a su casa: las miran ahí, y no se va nadie hasta que terminen todos.'
+why: 'thread::scope arma esa sala. Los hilos que se crean adentro, con sala.spawn, tienen que terminar antes de que la sala se cierre. Como Rust lo sabe, deja que miren datos prestados: no hace falta regalarles nada. Las manijas se pueden guardar en una lista, y encontrarse con cada una al final.'
+objective: 'Entregá cuántos votos sacó esa persona, sumando todas las urnas. Cada urna la cuenta un hilo distinto.'
+instructions:
+  - 'La sala ya está abierta. Lo que entregue la función de la sala es lo que entrega scope.'
+  - 'Reemplazá la línea de todo!(…). Primero, un for que pase por las urnas, y agregue una manija a una lista. Después, otro for que pase por las manijas, y sume lo que contó cada una.'
+  - 'Cada hilo es sala.spawn(move || urna.iter().filter(|voto| **voto == nombre).count()). Como urna y nombre son préstamos, move se lleva el préstamo, y no la urna.'
+tests:
+  - id: t1
+    label: 'Tres urnas'
+    expression: 'votos_de(&[vec!["Ana", "Beto"], vec!["Ana", "Ana"], vec!["Beto"]], "Ana") == 3'
+    why: 'Uno de la primera, y dos de la segunda.'
+    failure: '¿Cada hilo cuenta sólo su urna? ¿Se suman todas?'
+  - id: t2
+    label: 'Las mismas, para otro'
+    expression: '{ let urnas = [vec!["Ana", "Beto"], vec!["Beto"], vec![]]; votos_de(&urnas, "Beto") == 2 && votos_de(&urnas, "Ana") == 1 && urnas.len() == 3 }'
+    why: 'Las urnas se cuentan dos veces, y siguen ahí.'
+    failure: '¿Compara cada hilo con el nombre que recibe la función?'
+  - id: t3
+    label: 'Nadie lo votó'
+    expression: 'votos_de(&[vec!["Ana"]], "Caro") == 0 && votos_de(&[], "Ana") == 0'
+    why: 'Sin urnas, no hay hilos.'
+    failure: 'La cuenta empieza en 0.'
+hints:
+  - '¿Por qué hacen falta dos for, y no uno?'
+  - 'El primero: let mut manijas = vec![]; for urna in urnas { manijas.push(sala.spawn(…)); }'
+  - 'El segundo: let mut total = 0; for manija in manijas { total = total + manija.join().unwrap(); } y al final, total'
+review:
+  success: 'Repartiste un trabajo en tantas partes como hacía falta, sin copiar un solo voto. Es la manera más segura de usar varios hilos.'
+  pitfall: 'Con un solo for, que crea el hilo y enseguida lo espera, el resultado es el mismo. Trabaja uno solo por vez, en fila, y nadie te lo va a decir.'
+transfer: '¿Qué harías si hubiera diez mil urnas, y tu computadora tuviera ocho procesadores?'
+prediction:
+  question: 'Adentro de thread::scope se crean tres hilos. ¿Cuándo sigue el programa?'
+  options:
+    - 'Enseguida'
+    - 'Cuando terminó el primero'
+    - 'Cuando terminaron los tres'
+  answer: 2
+  explanation: 'La sala no se cierra con gente adentro.'
+sources:
+  - title: 'Rust · thread::scope'
+    url: https://doc.rust-lang.org/std/thread/fn.scope.html

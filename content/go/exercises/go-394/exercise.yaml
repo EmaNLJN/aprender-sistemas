@@ -1,0 +1,45 @@
+title: '¿Cuánto sale en cada negocio?'
+imports:
+  - sync
+  - time
+intro: 'Buscás el precio de una bicicleta. Podés llamar a un negocio, esperar, anotar, llamar al segundo, esperar, anotar. O pedirles a tus amigos que llame cada uno a uno distinto, todos a la vez. Después se juntan, y cada uno escribe su precio en su renglón.'
+why: 'Para esperar a varias goroutines hay un contador, sync.WaitGroup. grupo.Go(func() { … }) pone a andar una, y la anota. grupo.Wait() espera a que terminen todas. Cada una puede escribir en su propio lugar de una lista, precios[i], sin molestar a las demás: son lugares distintos. make([]int, n) crea una lista que ya tiene n lugares, todos en 0.'
+objective: 'Entregá el precio de cada negocio, en el orden de la lista. Hay que preguntarles a todos a la vez.'
+instructions:
+  - 'El código inicial les pregunta de a uno, en fila. El grupo ya está creado, y al final se lo espera, pero nadie se anotó.'
+  - 'Lo que hoy hace cada vuelta tiene que ir adentro de una función sin nombre, y esa función, en grupo.Go.'
+  - 'Fijate que Wait está después del for, y no adentro. ¿Qué pasaría si estuviera adentro?'
+tests:
+  - id: t1
+    label: 'Tres a la vez'
+    expression: 'fmt.Sprint(Precios([]string{"Ruedas", "El Pedal", "Bici"}, Mostrador(3))) == "[600 800 400]"'
+    why: 'El mostrador contesta cuando están los tres adentro.'
+    failure: '¿Salen todos a preguntar antes de esperar al primero?'
+  - id: t2
+    label: 'Cinco'
+    expression: 'fmt.Sprint(Precios([]string{"a", "bb", "ccc", "ffff", "g"}, Mostrador(5))) == "[100 200 300 400 100]"'
+    why: 'Cada precio en su lugar, sin importar quién llegó primero.'
+    failure: '¿Cada una escribe en su propio lugar? ¿Esperás a todas?'
+  - id: t3
+    label: 'Uno, o ninguno'
+    expression: 'fmt.Sprint(Precios([]string{"Solo"}, Mostrador(1))) == "[400]" && len(Precios([]string{}, Mostrador(0))) == 0'
+    why: 'Con uno solo no hay con quién ir a la vez. Eso ya anda.'
+    failure: 'La lista entregada tiene un lugar por negocio.'
+hints:
+  - 'Si cada amigo sale, y lo esperás en la puerta antes de mandar al siguiente, ¿ganaste algo?'
+  - 'Cambia una sola línea: la que pregunta.'
+  - 'Queda grupo.Go(func() { precios[i] = preguntar(negocio) })'
+review:
+  success: 'Veinte preguntas que tardan un segundo cada una se contestan en un segundo, y no en veinte. Así carga una página de internet.'
+  pitfall: 'Con append en lugar de precios[i], todas escribirían en la misma lista a la vez, y algunos precios se perderían. No siempre: sólo a veces, que es peor.'
+transfer: 'Si la lista tuviera diez mil negocios, ¿convendría preguntarles a todos a la vez?'
+prediction:
+  question: 'Diez amigos escriben a la vez, cada uno en su propio renglón. ¿Se molestan?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'El problema es cuando dos escriben en el mismo lugar.'
+sources:
+  - title: 'Go · sync.WaitGroup'
+    url: https://pkg.go.dev/sync#WaitGroup

@@ -1,0 +1,43 @@
+title: 'Un menú de lo que sea'
+intro: '«Elegí una opción: 1) pizza, 2) asado». Un menú se puede hacer con comidas, con precios, con nombres de archivos, con letras. Numerarlo es siempre lo mismo. Sería una pena escribir la misma función cuatro veces, sólo porque cambia el tipo de la lista.'
+why: 'Una función genérica deja un tipo sin decidir, y le pone un nombre: T, por costumbre. numerar<T: Display>(opciones: &[T]) se lee así: «una lista de cualquier tipo T, con la condición de que se pueda mostrar». Sin la condición, no compilaría: Rust no sabría cómo escribir una T.'
+objective: 'Entregá el menú: un renglón por opción, como "1) pizza", cada uno terminado con un salto de línea.'
+instructions:
+  - 'La línea use trae el contrato Display, el del ejercicio de los precios.'
+  - 'Reemplazá la línea de todo!(…): un String vacío, un for y, al final, el menú.'
+  - 'Para el número sirve enumerate(), que cuenta desde 0. \n es el salto de línea. push_str(&…) agrega un texto al final de otro.'
+tests:
+  - id: t1
+    label: 'Comidas'
+    expression: 'numerar(&["pizza", "asado"]) == "1) pizza\n2) asado\n"'
+    why: 'T es un texto.'
+    failure: '¿Los números empiezan en 1? ¿Cada renglón termina con el salto?'
+  - id: t2
+    label: 'Precios y letras'
+    expression: 'numerar(&[1500, 900, 30]) == "1) 1500\n2) 900\n3) 30\n" && numerar(&[''x'']) == "1) x\n"'
+    why: 'La misma función, con T entero, y con T letra.'
+    failure: 'Tu función no tiene que saber qué tipo le dieron.'
+  - id: t3
+    label: 'Nada para elegir'
+    expression: 'numerar::<f64>(&[]) == "" && numerar(&[2.5]) == "1) 2.5\n"'
+    why: 'Con la lista vacía hay que decir a mano qué tipo es T: eso es ::<f64>.'
+    failure: 'Sin opciones, el menú queda vacío.'
+hints:
+  - '¿Qué parte del código cambiaría si la lista fuera de números? Si la respuesta es «ninguna», vas bien.'
+  - 'El for es for (lugar, opcion) in opciones.iter().enumerate() { … }.'
+  - 'Adentro va menu.push_str(&format!("{}) {opcion}\n", lugar + 1));, con let mut menu = String::new(); antes, y menu al final'
+review:
+  success: 'Escribiste una función para tipos que todavía no existen. Le sirve hasta al Dinero del otro ejercicio, porque firmó Display.'
+  pitfall: 'Rust revisa la función genérica una sola vez, con lo único que sabe de T. Por eso no podés sumar dos T, aunque pienses usarla sólo con números: esa condición no está escrita.'
+transfer: '¿Qué condición tendrías que pedir para poder quedarte con la opción más grande?'
+prediction:
+  question: '¿Qué quiere decir <T: Display>?'
+  options:
+    - 'Un tipo que se llama T'
+    - 'Cualquier tipo que se pueda mostrar'
+    - 'Un texto'
+  answer: 1
+  explanation: 'T es un lugar para un tipo, y Display, la condición.'
+sources:
+  - title: 'The Rust Book · Tipos genéricos'
+    url: https://doc.rust-lang.org/book/ch10-01-syntax.html

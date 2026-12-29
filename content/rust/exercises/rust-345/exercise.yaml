@@ -1,0 +1,43 @@
+title: 'El tren de las 9:5'
+kind: reparar
+intro: 'En la estación, un cartel anuncia el tren de las 9:5. ¿Será a las nueve y cinco, o a las nueve y cincuenta? La mitad de la gente lo perdió. El de las 21:45 salió perfecto.'
+why: 'Una hora se muestra siempre con dos cifras de cada lado. El número 5 no sabe nada de eso: es un cinco, y se escribe con una sola. Quien arma el texto tiene que pedirlo.'
+objective: 'Repará la función para que la hora tenga siempre dos cifras de cada lado: 09:05.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Los números están bien. Lo que está mal es cómo se muestran.'
+  - 'En «El ticket del supermercado» le pediste a un hueco que midiera siempre lo mismo. Acá, en lugar de puntos, hacen falta ceros.'
+tests:
+  - id: t1
+    label: 'Nueve y cinco'
+    expression: 'hora(9, 5) == "09:05"'
+    why: 'Falta una cifra de cada lado.'
+    failure: '¿Qué cifra falta adelante del 9? ¿Y del 5?'
+  - id: t2
+    label: 'Medianoche'
+    expression: 'hora(0, 0) == "00:00" && hora(14, 7) == "14:07" && hora(8, 30) == "08:30"'
+    why: 'En la segunda hay que completar sólo los minutos, y en la tercera, sólo la hora.'
+    failure: '¿Se completan los dos lados? ¿Y queda igual el que ya tiene dos cifras?'
+  - id: t3
+    label: 'La que anda'
+    expression: 'hora(21, 45) == "21:45" && hora(10, 10) == "10:10"'
+    why: 'Los dos números ya tienen dos cifras. Eso ya anda.'
+    failure: 'Si ya tiene dos cifras, no se agrega nada.'
+hints:
+  - '¿Cuántos lugares tiene que ocupar cada número? ¿Con qué se completan?'
+  - 'Para los números hay un atajo: un 0 adelante de la cantidad de lugares quiere decir «completá con ceros».'
+  - 'Va format!("{horas:02}:{minutos:02}")'
+review:
+  success: 'Los números con ceros adelante están en todos lados: las horas, las fechas, el 007. El número no cambia, y sigue siendo 5. Cambia cómo se muestra.'
+  pitfall: 'Este error pasa desapercibido buena parte del día. Entre las 10:10 y las 10:59 todo se ve bien.'
+transfer: '¿Cómo mostrarías una fecha como 07/03/2026, si te dan el día, el mes y el año?'
+prediction:
+  question: '¿Qué hora es 7:3, si cada número se escribió sin completar?'
+  options:
+    - 'Las siete y tres'
+    - 'Las siete y media'
+  answer: 0
+  explanation: 'El 3 es un tres: faltaba el cero adelante.'
+sources:
+  - title: 'Rust · Las llaves de format!'
+    url: https://doc.rust-lang.org/std/fmt/index.html

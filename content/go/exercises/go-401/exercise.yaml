@@ -1,0 +1,47 @@
+title: 'La planilla de la pared'
+imports:
+  - io
+  - maps
+  - slices
+  - strings
+intro: 'Cuarto paso: mostrar. A la mañana, alguien imprime los turnos del día, y los pega en la pared, al lado del espejo. Tienen que estar en orden, porque nadie quiere buscar las 9 abajo de las 15. Y al pie, cuántos lugares quedan, para contestar el teléfono sin contar.'
+why: 'Es el informe que ya sabés hacer, con dos cambios. Las claves ahora son números, y slices.Sorted los ordena igual. Y el lugar donde se escribe lo elige quien llama: un io.Writer. Como cada renglón puede fallar, después de cada uno se mira el error, y si hay, se termina.'
+objective: 'Escribí un renglón por turno, en orden, como "10 hs: Ana", y al final "quedan 8 libres". Todos terminan con un salto de línea. Si algo falla, entregá el error, y no sigas.'
+instructions:
+  - 'Los turnos posibles son nueve, de las 9 a las 17.'
+  - 'El código inicial escribe el pie, y siempre dice que quedan los nueve.'
+  - 'En un if se puede guardar y preguntar a la vez: if _, err := fmt.Fprintf(…); err != nil { return err }.'
+tests:
+  - id: t1
+    label: 'Tres turnos'
+    expression: 'func() bool { var pared strings.Builder; a := &Agenda{map[int]string{15: "Caro", 9: "Ana María", 11: "Beto"}}; return a.Planilla(&pared) == nil && pared.String() == "9 hs: Ana María\n11 hs: Beto\n15 hs: Caro\nquedan 6 libres\n" }()'
+    why: 'Se cargaron desordenados, y salen en orden.'
+    failure: '¿Ordenás las horas antes de recorrerlas? ¿Restás los turnos dados?'
+  - id: t2
+    label: 'Lleno, y sin papel'
+    expression: 'func() bool { var pared strings.Builder; a := &Agenda{map[int]string{}}; for hora := 9; hora <= 17; hora++ { a.Turnos[hora] = "X" }; err := a.Planilla(&pared); var copia strings.Builder; leer, escribir := io.Pipe(); leer.Close(); falla := a.Planilla(io.MultiWriter(&copia, escribir)); return err == nil && strings.HasSuffix(pared.String(), "17 hs: X\nquedan 0 libres\n") && strings.HasPrefix(pared.String(), "9 hs: X\n10 hs: X\n") && falla != nil && copia.String() == "9 hs: X\n" }()'
+    why: 'Los nueve dados. Y después, un lugar donde no se puede escribir, con una copia al lado: queda sólo el primer intento.'
+    failure: '¿El 9 va antes que el 10? ¿Mirás el error de cada renglón, y terminás ahí?'
+  - id: t3
+    label: 'Un día tranquilo'
+    expression: 'func() bool { var pared strings.Builder; a := &Agenda{map[int]string{}}; return a.Planilla(&pared) == nil && pared.String() == "quedan 9 libres\n" }()'
+    why: 'Sin turnos, sólo está el pie. Eso ya anda.'
+    failure: 'Los libres son nueve menos los dados.'
+hints:
+  - '¿Qué parte de esto ya la escribiste en «El informe que cambiaba solo»?'
+  - 'for _, hora := range slices.Sorted(maps.Keys(a.Turnos)) { … }, y adentro, el if con fmt.Fprintf(salida, "%d hs: %s\n", hora, a.Turnos[hora]).'
+  - 'El pie es _, err := fmt.Fprintf(salida, "quedan %d libres\n", 9-len(a.Turnos)), y return err'
+review:
+  success: 'La agenda sabe mostrarse, y no sabe dónde. Le da igual que sea una impresora, una pantalla o una prueba.'
+  pitfall: 'Si las horas fueran textos, "10" iría antes que "9", porque se ordenan letra por letra. Guardarlas como números resolvió eso hace tres ejercicios.'
+transfer: '¿Cómo mostrarías también las horas libres, cada una en su lugar?'
+prediction:
+  question: 'Hay que ordenar los textos "9", "10" y "11". ¿Cuál queda primero?'
+  options:
+    - '"9"'
+    - '"10"'
+  answer: 1
+  explanation: 'Se comparan letra por letra, y el 1 va antes que el 9.'
+sources:
+  - title: 'Go · slices.Sorted'
+    url: https://pkg.go.dev/slices#Sorted

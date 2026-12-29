@@ -1,0 +1,43 @@
+title: 'Los cuatro palos'
+intro: 'En la baraja hay cuatro palos, y ninguno más. Se podrían guardar como textos. Pero entonces alguien va a escribir «orro», otro «ORO», y el programa va a tener que adivinar. Mejor cuatro nombres fijos, y que Go avise si escribís mal alguno.'
+why: 'const es un valor que no cambia nunca. type Palo int crea un tipo nuevo, que por dentro es un entero, y por fuera es un palo. iota va numerando solo: el primero de la lista es 0, el segundo, 1, y así. Nadie tiene que acordarse de los números: se usan los nombres.'
+objective: 'Entregá el nombre del palo, en minúscula. Si no es ninguno de los cuatro, entregá "?".'
+instructions:
+  - 'Los nombres ya están definidos arriba: Oro, Copa, Espada y Basto.'
+  - 'El código inicial conoce uno solo.'
+  - 'Un switch sobre palo, con un case por nombre: case Oro: return "oro". Para todo lo demás está default.'
+tests:
+  - id: t1
+    label: 'Los demás'
+    expression: 'Nombre(Copa) == "copa" && Nombre(Espada) == "espada" && Nombre(Basto) == "basto"'
+    why: 'Los tres que faltan.'
+    failure: '¿Hay un case por cada nombre?'
+  - id: t2
+    label: 'Uno que no existe'
+    expression: 'Nombre(Palo(7)) == "?" && Nombre(Palo(-1)) == "?"'
+    why: 'Palo(7) convierte un número en un palo. Go lo permite, aunque no sea ninguno.'
+    failure: '¿Qué entrega el default?'
+  - id: t3
+    label: 'Oro'
+    expression: 'Nombre(Oro) == "oro"'
+    why: 'El primero de la lista. Eso ya anda.'
+    failure: 'Oro es el que vale 0.'
+hints:
+  - '¿Cuántos casos hay, contando el de «ninguno»?'
+  - 'switch palo { case Oro: … case Copa: … default: … }'
+  - 'Cada case entrega su texto, y default, "?"'
+review:
+  success: 'Con nombres en lugar de números o de textos, el programa se lee solo. Y si escribís mal uno, no compila.'
+  pitfall: 'Go no se asegura de que un Palo sea uno de los cuatro, ni avisa si a un switch le falta alguno. Por eso el default no es un lujo.'
+transfer: '¿Qué otras cosas de todos los días son una de una lista fija? Pensá en los días, o en los estados de un pedido.'
+prediction:
+  question: 'En una lista con iota, ¿qué número tiene el tercer nombre?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Empieza en 0: 0, 1, 2.'
+sources:
+  - title: 'Go · iota'
+    url: https://go.dev/ref/spec#Iota

@@ -1,0 +1,43 @@
+title: 'El molinete del subte'
+intro: 'Un molinete sabe dos cosas: si está cerrado o abierto. Y le pueden pasar dos cosas: que alguien ponga un boleto, o que alguien empuje. Parece poco. Pero un empujón no hace lo mismo si está cerrado que si está abierto, y un boleto, tampoco.'
+why: 'Eso se llama máquina de estados: qué es ahora, qué le pasó, y qué hace entonces. Con dos estados y dos eventos hay cuatro casos, y hay que decidir los cuatro. Un switch sin valor los pone uno abajo del otro, cada uno con sus dos preguntas.'
+objective: 'Escribí Recibir: cambia el molinete según lo que pasó.'
+instructions:
+  - 'Cerrado y un boleto: se abre. Abierto y un empujón: pasa una persona, se cuenta en Pasajeros, y se cierra. Abierto y otro boleto: ya estaba pago, se cuenta en DeMas, y sigue abierto. Cerrado y un empujón: no pasa nada.'
+  - 'El código inicial sólo sabe abrirse.'
+  - 'Los cuatro casos son un switch { … }, y cada case lleva dos preguntas unidas con &&: m.Estado == Abierto && evento == Empujon.'
+tests:
+  - id: t1
+    label: 'Pasa uno'
+    expression: 'func() bool { m := &Molinete{}; m.Recibir(Boleto); m.Recibir(Empujon); return m.Pasajeros == 1 && m.Estado == Cerrado }()'
+    why: 'Después de pasar, se cierra.'
+    failure: '¿Contás al pasajero, y cerrás detrás de él?'
+  - id: t2
+    label: 'Boletos de más'
+    expression: 'func() bool { m := &Molinete{}; for _, e := range []Evento{Boleto, Boleto, Boleto, Empujon, Empujon, Boleto, Empujon} { m.Recibir(e) }; return m.Pasajeros == 2 && m.DeMas == 2 && m.Estado == Cerrado }()'
+    why: 'Tres boletos para una persona: dos están de más. El segundo empujón encuentra cerrado.'
+    failure: '¿Qué pasa con un boleto si ya está abierto? ¿Y con un empujón si está cerrado?'
+  - id: t3
+    label: 'Sin boleto'
+    expression: 'func() bool { m := &Molinete{}; m.Recibir(Empujon); m.Recibir(Empujon); cerrado := *m == Molinete{}; m.Recibir(Boleto); return cerrado && m.Estado == Abierto && m.Pasajeros == 0 }()'
+    why: 'Empujar uno cerrado no cambia nada: *m == Molinete{} pregunta si sigue como recién creado. Eso ya anda.'
+    failure: 'Sin boleto no pasa nadie.'
+hints:
+  - 'Dibujá una tabla de dos por dos: los estados de un lado, y los eventos del otro. ¿Qué va en cada casillero?'
+  - 'case m.Estado == Cerrado && evento == Boleto: m.Estado = Abierto es el primero.'
+  - 'Los otros dos que hacen algo: case m.Estado == Abierto && evento == Empujon: m.Pasajeros++ y m.Estado = Cerrado; y case m.Estado == Abierto && evento == Boleto: m.DeMas++'
+review:
+  success: 'Escribir la tabla de casos antes que el código es medio trabajo hecho. Así se programan los semáforos, los ascensores y los pagos por internet.'
+  pitfall: 'El caso que no hace nada también es una decisión. Si no lo pensás, igual va a pasar algo, y lo va a elegir el azar.'
+transfer: '¿Qué cambiarías para que el molinete devuelva el boleto de más, en lugar de quedárselo?'
+prediction:
+  question: 'Hay tres estados y cuatro eventos. ¿Cuántos casos hay que decidir?'
+  options:
+    - 'Siete'
+    - 'Doce'
+    - 'Tres'
+  answer: 1
+  explanation: 'Cada estado con cada evento: tres por cuatro.'
+sources:
+  - title: 'Effective Go · switch'
+    url: https://go.dev/doc/effective_go#switch

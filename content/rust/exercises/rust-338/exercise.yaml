@@ -1,0 +1,43 @@
+title: 'El cartel de cada mesa'
+intro: 'En un cumpleaños hay que poner un cartel por mesa: «Mesa 4: Ana». Escribirlos a mano es aburrido, y siempre es lo mismo: una frase fija con dos huecos. Para eso está format!. Le das la frase, le decís qué va en cada hueco, y te arma un texto nuevo.'
+why: 'En Rust hay dos maneras de tener un texto. &str es un texto que sólo se mira: lo escribió otro, y te lo prestan. String es un texto tuyo: lo armaste vos, y lo podés entregar o agrandar. Lo que arma format! es nuevo, así que es un String.'
+objective: 'Entregá el cartel de una mesa: la palabra Mesa, el número, dos puntos, un espacio y el nombre.'
+instructions:
+  - 'nombre llega prestado, como &str. mesa es un número. La función entrega un String.'
+  - 'Reemplazá la línea de todo!(…) por format!("…"). Adentro de las comillas va la frase, y en cada hueco, el nombre de la variable entre llaves: {mesa}.'
+  - 'Los espacios y los dos puntos se escriben tal cual. Es la última línea: va sin punto y coma.'
+tests:
+  - id: t1
+    label: 'La mesa de Ana'
+    expression: 'cartel_de_mesa("Ana", 4) == "Mesa 4: Ana"'
+    why: 'Los dos huecos se llenan, y lo demás queda igual.'
+    failure: '¿Están la palabra Mesa, los dos puntos y el espacio?'
+  - id: t2
+    label: 'Otra mesa'
+    expression: 'cartel_de_mesa("Beto y Caro", 12) == "Mesa 12: Beto y Caro"'
+    why: 'El cartel cambia con lo que recibe la función.'
+    failure: '¿Pusiste los nombres de las variables entre llaves, y no un nombre fijo?'
+  - id: t3
+    label: 'Con tilde'
+    expression: 'cartel_de_mesa("María José", 1) == "Mesa 1: María José"'
+    why: 'Las tildes y los espacios del nombre no se tocan.'
+    failure: 'Lo que va en el hueco se copia tal cual.'
+hints:
+  - 'Escribí en un papel el cartel de Ana, y marcá qué partes cambiarían con otra persona.'
+  - 'La frase empieza con Mesa y un espacio. Después viene el primer hueco: {mesa}.'
+  - 'Va format!("Mesa {mesa}: {nombre}")'
+review:
+  success: 'format! es la manera más cómoda de armar textos en Rust. El signo ! dice que no es una función común, sino una macro: revisa los huecos antes de que el programa corra. Si un hueco nombra algo que no existe, no compila.'
+  pitfall: 'Si ponés nombre sin las llaves, en el cartel va a decir la palabra nombre, y no Ana. Las llaves son las que avisan que ahí va otra cosa.'
+transfer: '¿Cómo quedaría si el cartel tuviera que decir también cuántas sillas tiene la mesa?'
+prediction:
+  question: '¿Qué arma format!("Hay {n}") si n vale 3?'
+  options:
+    - 'Hay {n}'
+    - 'Hay 3'
+    - 'Hay n'
+  answer: 1
+  explanation: 'Las llaves se reemplazan por el valor de la variable.'
+sources:
+  - title: 'Rust · Las llaves de format!'
+    url: https://doc.rust-lang.org/std/fmt/index.html

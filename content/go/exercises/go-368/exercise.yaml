@@ -1,0 +1,45 @@
+title: 'No quedan ejemplares'
+imports:
+  - errors
+intro: 'En la biblioteca piden un libro. Si hay, se lo llevan, y queda uno menos. Si no hay, no alcanza con entregar un cero: cero puede querer decir que se llevaron el último. Hay que poder decir «no se pudo», y por qué.'
+why: 'En Go, una función que puede fallar entrega dos cosas: el resultado, y un error. Ya las recibiste, con strconv.Atoi. Ahora las vas a entregar vos. error es el tipo de los errores. Si salió bien, vale nil. Si no, errors.New arma uno, con el texto que le des. Las dos cosas van siempre, separadas por una coma.'
+objective: 'Entregá cuántos ejemplares quedan después de prestar uno. Si no hay ninguno, entregá 0 y un error que diga "no quedan ejemplares".'
+instructions:
+  - 'El código inicial ya cuida un caso: una cantidad negativa, que no tiene sentido.'
+  - 'Fijate cómo lo hace: un if, y un return con las dos cosas.'
+  - 'Falta el caso de cuando no hay ninguno. ¿Qué entrega hoy la función, si recibe un 0?'
+tests:
+  - id: t1
+    label: 'No hay'
+    expression: 'func() bool { quedan, err := Prestar(0); return quedan == 0 && err != nil && err.Error() == "no quedan ejemplares" }()'
+    why: 'err.Error() es el texto del error.'
+    failure: '¿Entregás un error cuando no hay ninguno? ¿Dice exactamente eso?'
+  - id: t2
+    label: 'El último'
+    expression: 'func() bool { quedan, err := Prestar(1); return quedan == 0 && err == nil }() && func() bool { _, err := Prestar(0); return err != nil }()'
+    why: 'Quedan 0, y no es un error: se llevaron el último.'
+    failure: '¿Distinguís «queda en 0» de «no había»?'
+  - id: t3
+    label: 'Hay de sobra'
+    expression: 'func() bool { quedan, err := Prestar(5); return quedan == 4 && err == nil }() && func() bool { quedan, err := Prestar(-3); return quedan == 0 && err != nil && err.Error() == "la cantidad no puede ser negativa" }()'
+    why: 'Se lleva uno. Y una cantidad negativa tiene su propio error. Eso ya anda.'
+    failure: 'Si salió bien, el error es nil. ¿El error de la cantidad negativa sigue siendo el suyo?'
+hints:
+  - '¿Qué dos situaciones distintas podrían entregar un 0?'
+  - 'El if nuevo es muy parecido al que ya está.'
+  - 'Va if ejemplares == 0 { return 0, errors.New("no quedan ejemplares") }, antes del último return'
+review:
+  success: 'Escribiste una función que falla bien: dice que no pudo, y dice por qué. Quien la llame va a poder decidir qué hacer.'
+  pitfall: 'Los textos de los errores van en minúscula y sin punto final. Es una costumbre de Go, porque suelen terminar en el medio de otra frase.'
+transfer: '¿Qué otros motivos podría haber para no prestar un libro? ¿Cómo los distinguirías?'
+prediction:
+  question: 'Una función salió bien. ¿Qué entrega como error?'
+  options:
+    - 'Un texto vacío'
+    - 'nil'
+    - 'true'
+  answer: 1
+  explanation: 'nil quiere decir «ninguno».'
+sources:
+  - title: 'Go · El paquete errors'
+    url: https://pkg.go.dev/errors

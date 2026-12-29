@@ -1,0 +1,44 @@
+title: 'La actualización que volvía para atrás'
+kind: reparar
+intro: 'Un teléfono tiene instalada la versión 1.9 de una aplicación. Salió la 2.0, y el teléfono dice que está todo al día. Peor: a los que ya tenían la 2.0, les ofrece «actualizar» a la 1.9. Y cuando pasaron de la 1.2 a la 1.4, había andado perfecto.'
+why: 'PartialOrd es el contrato de lo que se puede comparar con < y >. Con derive, Rust escribe la comparación por vos: mira un campo, y si empatan, mira el que sigue. Es cómodo, y tiene un riesgo: nadie revisa un código que nadie escribió.'
+objective: 'Repará el programa, para que una versión sea más nueva cuando su número principal es mayor. Si empatan, decide el secundario.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'En la 1.9, el principal es 1, y el secundario, 9.'
+  - 'conviene_actualizar está bien: hace la pregunta correcta. ¿Quién la contesta?'
+tests:
+  - id: t1
+    label: 'De la 1.9 a la 2.0'
+    expression: 'conviene_actualizar(&Version { principal: 1, secundario: 9 }, &Version { principal: 2, secundario: 0 }) && conviene_actualizar(&Version { principal: 1, secundario: 15 }, &Version { principal: 2, secundario: 0 })'
+    why: 'La 2.0 es más nueva que la 1.9, y también que la 1.15.'
+    failure: '¿Cuál de los dos números se está comparando primero?'
+  - id: t2
+    label: 'De la 2.0 a la 1.9'
+    expression: '!conviene_actualizar(&Version { principal: 2, secundario: 0 }, &Version { principal: 1, secundario: 9 }) && !conviene_actualizar(&Version { principal: 3, secundario: 1 }, &Version { principal: 2, secundario: 5 })'
+    why: 'Sería volver para atrás.'
+    failure: 'El secundario sólo importa cuando empatan en el principal.'
+  - id: t3
+    label: 'Con el mismo principal'
+    expression: 'conviene_actualizar(&Version { principal: 1, secundario: 9 }, &Version { principal: 1, secundario: 10 }) && !conviene_actualizar(&Version { principal: 1, secundario: 4 }, &Version { principal: 1, secundario: 4 })'
+    why: 'Decide el secundario: la 1.10 viene después de la 1.9. Y si son iguales, no hay nada que actualizar. Eso ya anda.'
+    failure: 'Si empatan en el principal, decide el secundario, y 10 es más que 9. Con dos versiones idénticas no conviene.'
+hints:
+  - '¿Cómo decide Rust cuál es «un campo», y cuál «el que sigue»?'
+  - 'Los mira en el orden en que están escritos en el struct.'
+  - 'El campo principal va primero, y secundario, después'
+review:
+  success: 'En casi todo Rust, el orden de los campos no importa. Acá sí, porque derive lo usa para comparar.'
+  pitfall: 'El programa había andado un año entero, porque hasta ese día nunca había cambiado el principal. Nadie había probado ese caso.'
+transfer: '¿Cómo le agregarías un tercer número, como en 2.0.7? ¿Dónde iría?'
+prediction:
+  question: 'Hay que ordenar (1, 9), (2, 0) y (1, 4) de menor a mayor, mirando primero la izquierda. ¿Cuál queda última?'
+  options:
+    - '(1, 9)'
+    - '(2, 0)'
+    - '(1, 4)'
+  answer: 1
+  explanation: 'El 2 es el más grande de la izquierda, y la derecha no se llega a mirar.'
+sources:
+  - title: 'Rust · PartialOrd'
+    url: https://doc.rust-lang.org/std/cmp/trait.PartialOrd.html#derivable

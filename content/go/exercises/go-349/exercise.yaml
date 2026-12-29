@@ -1,0 +1,45 @@
+title: 'La nota de los jueces'
+imports:
+  - slices
+intro: 'En patín artístico, cinco jueces ponen una nota. Para que ninguno pueda inflarla o hundirla, se descartan la más alta y la más baja, y se suman las demás. Es una regla vieja, y muy sabia.'
+why: 'slices.Max entrega el valor más grande de una lista, y slices.Min, el más chico. Las dos recorren la lista por vos. Para sumar se pasa por la lista con un for: for _, nota := range notas da una vuelta por cada una. El guion bajo es el lugar, que acá no hace falta.'
+objective: 'Entregá la suma de las notas, sin la más alta ni la más baja.'
+instructions:
+  - 'notas tiene siempre tres o más.'
+  - 'El código inicial las suma todas, y descarta sólo la más alta.'
+  - 'Fijate cómo la descarta: no la saca de la lista. Ya la había sumado, así que la resta.'
+tests:
+  - id: t1
+    label: 'Cinco jueces'
+    expression: 'Puntaje([]int{7, 9, 2, 8, 6}) == 21'
+    why: 'Se van el 9 y el 2, y quedan 7, 8 y 6.'
+    failure: '¿Descontás la más alta y la más baja?'
+  - id: t2
+    label: 'Empatadas'
+    expression: 'Puntaje([]int{9, 9, 5, 9}) == 18 && Puntaje([]int{4, 4, 4}) == 4'
+    why: 'Si hay varias iguales, se descarta una sola de cada punta.'
+    failure: '¿Se va una nota de cada punta, y no todas las iguales?'
+  - id: t3
+    label: 'Dos ceros'
+    expression: 'Puntaje([]int{0, 5, 0}) == 0 && Puntaje([]int{10, 0, 3}) == 3'
+    why: 'Descartar un 0 no cambia la suma. Eso ya anda.'
+    failure: '¿Las otras notas siguen contando?'
+hints:
+  - 'Sumá todas las del primer ejemplo. ¿Cuánto hay que sacarle?'
+  - 'slices.Max(notas) y slices.Min(notas) son números: se pueden restar.'
+  - 'Va return total - slices.Max(notas) - slices.Min(notas)'
+review:
+  success: 'A veces es más fácil hacer la cuenta entera y corregirla que andar eligiendo mientras se recorre.'
+  pitfall: 'Con una lista vacía, Max y Min no tienen qué entregar, y cortan el programa. Antes de llamarlas hay que estar seguro de que hay algo.'
+transfer: '¿Y si hubiera que descartar las dos más altas y las dos más bajas?'
+prediction:
+  question: 'Las notas son 3, 8 y 5. ¿Cuánto queda sin la más alta ni la más baja?'
+  options:
+    - '5'
+    - '8'
+    - '16'
+  answer: 0
+  explanation: 'Se van el 8 y el 3.'
+sources:
+  - title: 'Go · El paquete slices'
+    url: https://pkg.go.dev/slices

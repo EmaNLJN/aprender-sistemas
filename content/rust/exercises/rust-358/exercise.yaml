@@ -1,0 +1,43 @@
+title: 'La ficha del perro'
+intro: 'En la veterinaria, cada perro tiene una ficha: el nombre y la edad. Podrías guardar los nombres por un lado, y las edades por otro. Pero si se mezclan los papeles, no se sabe de quién es cada una. Lo que va junto, se guarda junto.'
+why: 'struct crea un tipo nuevo: el tuyo. Adentro van sus campos, cada uno con su nombre y su tipo. Perro tiene dos: nombre, que es un String, y edad, que es un i32. A un campo se llega con un punto: perro.edad. La función recibe la ficha prestada, &Perro, porque sólo la va a leer.'
+objective: 'Entregá la presentación del perro: su nombre, «tiene», su edad y «años».'
+instructions:
+  - 'La ficha ya está definida arriba. No hace falta cambiarla.'
+  - 'Reemplazá la línea de todo!(…) por un format!. En un hueco no se puede escribir perro.nombre: van las llaves vacías, {}, y los valores después de la frase, separados por comas y en orden.'
+  - 'Los valores son perro.nombre y perro.edad.'
+tests:
+  - id: t1
+    label: 'Toto'
+    expression: 'presentar(&Perro { nombre: "Toto".to_string(), edad: 3 }) == "Toto tiene 3 años"'
+    why: 'En la prueba, la ficha se crea con el nombre del tipo, y el valor de cada campo.'
+    failure: '¿Usás los dos campos, en el orden de la frase?'
+  - id: t2
+    label: 'Otra ficha'
+    expression: 'presentar(&Perro { nombre: "La Negra".to_string(), edad: 14 }) == "La Negra tiene 14 años"'
+    why: 'Cambian los dos datos.'
+    failure: '¿El nombre y la edad salen de la ficha?'
+  - id: t3
+    label: 'Recién nacido'
+    expression: 'presentar(&Perro { nombre: "Pipo".to_string(), edad: 0 }) == "Pipo tiene 0 años"'
+    why: 'El 0 también se muestra.'
+    failure: 'La frase es siempre la misma.'
+hints:
+  - '¿Qué partes de la frase cambian de un perro a otro?'
+  - 'format!("{} tiene {} años", …) tiene los dos huecos.'
+  - 'Va format!("{} tiene {} años", perro.nombre, perro.edad)'
+review:
+  success: 'Usaste un tipo que no existía en Rust: el de este programa. Los programas grandes son, sobre todo, un montón de tipos bien elegidos.'
+  pitfall: 'Si cambiás de lugar los dos valores, compila igual, y sale «3 tiene Toto años». Con huecos vacíos, el orden es lo único que los une.'
+transfer: '¿Qué otros campos le pondrías a la ficha? ¿De qué tipo sería cada uno?'
+prediction:
+  question: 'Una ficha tiene nombre y edad. ¿Cómo se lee la edad de toto?'
+  options:
+    - 'edad.toto'
+    - 'toto.edad'
+    - 'toto(edad)'
+  answer: 1
+  explanation: 'Primero la ficha, después el punto, y después el campo.'
+sources:
+  - title: 'The Rust Book · Structs'
+    url: https://doc.rust-lang.org/book/ch05-01-defining-structs.html

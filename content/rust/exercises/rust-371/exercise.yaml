@@ -1,0 +1,43 @@
+title: 'La inscripción a la carrera'
+intro: 'En la mesa de inscripción pueden pasar tres cosas: que se olviden del nombre, que la edad no se entienda, o que sea menor de 18. A cada una hay que contestarle distinto. Con un texto que diga «error» no alcanza: el que atiende necesita saber cuál de las tres es.'
+why: 'El error también puede ser un tipo tuyo. Con un enum, cada problema tiene su nombre, y puede llevar sus datos. Quien reciba el error va a poder usar match y contestar según el caso. Además, lo que entrega un match se puede guardar con let: let anios = match … { … };'
+objective: 'Entregá Ok con el nombre y la edad, como "Ana (30)". Si algo está mal, entregá el primer problema, en este orden: el nombre, la edad que no se entiende, y la edad que no alcanza.'
+instructions:
+  - 'nombre no puede quedar vacío, ni tener sólo espacios. edad llega como texto. Para correr hay que tener 18 o más.'
+  - 'Reemplazá la línea de todo!(…). Primero el nombre: un if con return Err(Problema::SinNombre);.'
+  - 'Para la edad: let anios = match edad.trim().parse::<i32>() { … }; con dos renglones. Ok(numero) => numero, lo guarda. Err(_) => return Err(…), termina la función. Después falta comparar con 18.'
+tests:
+  - id: t1
+    label: 'Todo bien'
+    expression: 'inscribir("Ana", " 30 ") == Ok("Ana (30)".to_string()) && inscribir("Beto", "18") == Ok("Beto (18)".to_string())'
+    why: 'Con 18 justos ya se puede correr.'
+    failure: '¿Con 18 justos se puede? ¿Le sacás los espacios a la edad?'
+  - id: t2
+    label: 'Le falta crecer'
+    expression: 'inscribir("Caro", "15") == Err(Problema::MuyJoven { le_faltan: 3 }) && inscribir("Caro", "17") == Err(Problema::MuyJoven { le_faltan: 1 })'
+    why: 'El problema lleva la cuenta hecha.'
+    failure: '¿Cuántos años le faltan para 18?'
+  - id: t3
+    label: 'Faltan datos'
+    expression: 'inscribir("  ", "30") == Err(Problema::SinNombre) && inscribir("Dani", "treinta") == Err(Problema::EdadIlegible) && inscribir("", "x") == Err(Problema::SinNombre)'
+    why: 'En el último hay dos problemas, y se avisa el primero.'
+    failure: '¿Revisás en el orden pedido? ¿Un nombre con sólo espacios cuenta?'
+hints:
+  - '¿En qué tres lugares puede terminar la función antes de llegar al final?'
+  - 'El último control es if anios < 18 { return Err(Problema::MuyJoven { le_faltan: 18 - anios }); }'
+  - 'La última línea es Ok(format!("{nombre} ({anios})"))'
+review:
+  success: 'Un error con nombre se puede mirar, contar y contestar. Un error con forma de texto sólo se puede leer.'
+  pitfall: 'Avisar de a un problema por vez es simple, y a veces molesta: la persona corrige uno, y aparece otro. Para formularios largos conviene juntarlos.'
+transfer: '¿Cómo escribirías una función que reciba un Problema, y entregue la frase para mostrarle a la persona?'
+prediction:
+  question: 'Hay tres problemas posibles, y se quiere contestar distinto a cada uno. ¿Qué conviene entregar?'
+  options:
+    - 'Un texto'
+    - 'Un enum'
+    - 'Un número'
+  answer: 1
+  explanation: 'Con match se los distingue, y Rust avisa si falta uno.'
+sources:
+  - title: 'The Rust Book · Result'
+    url: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html

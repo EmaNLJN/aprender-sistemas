@@ -1,0 +1,43 @@
+title: 'Anita lava la tina'
+intro: 'Leé esta frase de atrás para adelante: «Anita lava la tina». Dice lo mismo. Claro que hay que hacer un poco de trampa: los espacios no cuentan, y las mayúsculas tampoco. Vas a escribir un detector de esas frases.'
+why: 'La idea es armar dos textos a la vez, sólo con las letras: uno al derecho, y otro al revés. push agrega un carácter al final. insert(0, letra) lo agrega adelante de todo, y los demás se corren. Si al terminar son iguales, la frase se lee igual de los dos lados.'
+objective: 'Entregá true si la frase se lee igual al derecho y al revés, sin mirar espacios, signos ni mayúsculas.'
+instructions:
+  - 'frase.to_lowercase() entrega la misma frase, toda en minúsculas. Encadenada con chars(), se la puede recorrer: frase.to_lowercase().chars().'
+  - 'letra.is_alphabetic() dice si es una letra. Un espacio, un número o un signo no lo son.'
+  - 'Reemplazá la línea de todo!(…): dos String vacíos, un for con un if adentro, y al final, la comparación. Dos textos se comparan con ==, y eso ya es un bool.'
+tests:
+  - id: t1
+    label: 'Anita'
+    expression: 'se_lee_igual("Anita lava la tina") == true && se_lee_igual("Luz azul") == true'
+    why: 'Sin espacios ni mayúsculas: anitalavalatina.'
+    failure: '¿Pasaste la frase a minúsculas? ¿Salteás los espacios?'
+  - id: t2
+    label: 'Con signos'
+    expression: 'se_lee_igual("¿Somos o no somos?") == true && se_lee_igual("¡Oso!") == true && se_lee_igual("¡Hola, Ana!") == false'
+    why: 'Los signos no son letras. La última es holaana, y al revés, anaaloh.'
+    failure: '¿Preguntás si es una letra antes de guardarla en los dos?'
+  - id: t3
+    label: 'Casi'
+    expression: 'se_lee_igual("sapos") == false && se_lee_igual("ñata") == false && se_lee_igual("reconocer") == true'
+    why: 'sapos empieza y termina igual, y al revés es sopas. La ñ también es una letra.'
+    failure: '¿Uno crece por el final, y el otro, por adelante?'
+hints:
+  - 'Con «sol», ¿cómo queda cada texto después de cada letra?'
+  - 'derecho.push(letra); y reves.insert(0, letra); van juntas, adentro del if.'
+  - 'Va let mut derecho = String::new(); let mut reves = String::new(); después for letra in frase.to_lowercase().chars() { if letra.is_alphabetic() { derecho.push(letra); reves.insert(0, letra); } } y al final, derecho == reves'
+review:
+  success: 'Usaste casi todo el tema junto: recorrer, limpiar, armar y comparar. A esas frases se las llama palíndromos.'
+  pitfall: 'Agregar adelante obliga a correr todas las letras que ya estaban. Con una frase no se nota. Con un libro entero, sería lentísimo: ahí conviene otra manera.'
+transfer: 'Probá con Neuquén. ¿Qué contesta? ¿Por qué? ¿Cómo lo arreglarías?'
+prediction:
+  question: 'Un String tiene "al". Se hace insert(0, ''s''). ¿Qué queda?'
+  options:
+    - 'als'
+    - 'sal'
+    - 's'
+  answer: 1
+  explanation: 'La letra nueva va adelante de todo.'
+sources:
+  - title: 'Rust · String, un texto tuyo'
+    url: https://doc.rust-lang.org/std/string/struct.String.html

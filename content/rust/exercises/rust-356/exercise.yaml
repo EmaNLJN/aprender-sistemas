@@ -1,0 +1,42 @@
+title: 'El primero que se repite'
+intro: 'Los chicos van diciendo su número de figurita, uno por uno. El juego termina apenas alguien dice uno que ya se dijo. No importa cuántas veces, ni cuántos faltan. Importa una sola pregunta, a cada rato: ¿éste ya salió?'
+why: 'Para eso hay una colección que sólo guarda claves, sin ningún valor al lado: HashSet, un conjunto. En un conjunto cada cosa está una sola vez. Y tiene algo muy cómodo: insert contesta. Entrega true si el valor era nuevo, y false si ya estaba.'
+objective: 'Entregá el primer número que alguien dice por segunda vez. Si no se repite ninguno, entregá -1.'
+instructions:
+  - 'let mut vistos = HashSet::new(); crea un conjunto vacío.'
+  - 'Reemplazá la línea de todo!(…): el conjunto, un for con un if adentro, y al final, -1.'
+  - 'vistos.insert(*numero) hace dos cosas a la vez: lo anota, y contesta si era nuevo. Con un ! adelante, el if entra cuando ya estaba. Ahí va return *numero;.'
+tests:
+  - id: t1
+    label: 'La cuarta persona'
+    expression: 'primer_repetido(&[4, 9, 2, 9, 4]) == 9'
+    why: 'El cuarto que habla dice 9, y el 9 ya se había dicho. El 4 se repite después.'
+    failure: '¿Quién es el primero en decir un número ya dicho? ¿Te acordás de todos, y no sólo del último?'
+  - id: t2
+    label: 'Dos seguidos'
+    expression: 'primer_repetido(&[7, 7, 1, 1]) == 7 && primer_repetido(&[1, 2, 3, 1]) == 1'
+    why: 'El que se repite puede ser el primero que se dijo.'
+    failure: '¿Terminás apenas aparece uno repetido?'
+  - id: t3
+    label: 'Todos distintos'
+    expression: 'primer_repetido(&[5, 6, 7]) == -1 && primer_repetido(&[]) == -1 && primer_repetido(&[0, 0]) == 0'
+    why: 'No hay ningún repetido. En el último, el que se repite es el 0.'
+    failure: '¿Qué se entrega si el for termina sin encontrar nada?'
+hints:
+  - '¿Qué necesitás recordar mientras los chicos van diciendo sus números?'
+  - 'if !vistos.insert(*numero) { … } anota y pregunta en la misma línea.'
+  - 'Va for numero in numeros { if !vistos.insert(*numero) { return *numero; } } y después, -1'
+review:
+  success: 'Un conjunto contesta «¿ya lo vi?» en un instante, haya visto diez cosas o diez millones. Con una lista y contains, cada pregunta sería más lenta que la anterior.'
+  pitfall: 'insert cambia el conjunto aunque sólo te interese la respuesta. Si lo llamás dos veces con el mismo valor, la segunda contesta distinto.'
+transfer: '¿Cómo contarías cuántos números distintos se dijeron en total?'
+prediction:
+  question: 'Un conjunto tiene el 3. Se hace insert(3). ¿Qué contesta?'
+  options:
+    - 'true'
+    - 'false'
+  answer: 1
+  explanation: 'Ya estaba, así que no es nuevo.'
+sources:
+  - title: 'Rust · HashSet'
+    url: https://doc.rust-lang.org/std/collections/struct.HashSet.html

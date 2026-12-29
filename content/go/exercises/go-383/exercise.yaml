@@ -1,0 +1,43 @@
+title: '¿Cuánto pesa la mochila?'
+intro: 'En la mochila hay un cuaderno y una botella. Para saber cuánto pesa no hace falta entender de cuadernos ni de botellas: se le pregunta a cada cosa cuánto pesa, y se suma. La balanza hace lo mismo, y tampoco sabe qué le pusieron arriba.'
+why: 'Una interfaz es un contrato: una lista de métodos. Pesable pide uno solo, Gramos. En Go no hay que firmar nada: si un tipo tiene ese método, ya cumple, y se lo puede usar donde pidan un Pesable. Por eso en []Pesable pueden ir cosas de tipos distintos.'
+objective: 'Escribí los dos métodos. Un cuaderno pesa 4 gramos por hoja. Una botella pesa 50 gramos vacía, y si está llena, un gramo más por cada mililitro.'
+instructions:
+  - 'El contrato, los tipos y PesoTotal ya están.'
+  - 'En el código inicial, ninguna de las dos cosas pesa nada.'
+  - 'En la botella, primero lo que pesa siempre, y después, un if para lo que lleva adentro.'
+tests:
+  - id: t1
+    label: 'Un cuaderno y una botella'
+    expression: 'PesoTotal([]Pesable{Cuaderno{100}, Botella{500, true}}) == 950'
+    why: '400 del cuaderno, y 550 de la botella.'
+    failure: '¿Cada tipo hace su propia cuenta?'
+  - id: t2
+    label: 'La botella vacía'
+    expression: 'PesoTotal([]Pesable{Botella{500, false}}) == 50 && Cuaderno{48}.Gramos() == 192'
+    why: 'Vacía, los mililitros no pesan.'
+    failure: '¿Cuánto pesa la botella sola, sin agua?'
+  - id: t3
+    label: 'Nada'
+    expression: 'PesoTotal([]Pesable{}) == 0 && PesoTotal([]Pesable{Cuaderno{0}}) == 0'
+    why: 'Una mochila vacía no suma nada. Eso ya anda.'
+    failure: 'Un cuaderno sin hojas no pesa.'
+hints:
+  - '¿Qué pregunta les hace el contrato a los dos?'
+  - 'El cuaderno: return c.Hojas * 4.'
+  - 'La botella: gramos := 50, después if b.Llena { gramos = gramos + b.Mililitros }, y return gramos'
+review:
+  success: 'PesoTotal se escribió una sola vez, y no sabe qué es una botella. Mañana podés sumar un paraguas, sin tocarla.'
+  pitfall: 'Como nadie firma, un error de tipeo se nota lejos: si el método se llamara Gramo, sin la s, el error aparecería recién donde alguien use ese tipo como Pesable.'
+transfer: '¿Qué otras cosas podrían cumplir este contrato? ¿Y si una mochila pudiera ir adentro de otra?'
+prediction:
+  question: '¿Qué necesita un tipo para ser un Pesable?'
+  options:
+    - 'Decir que lo es'
+    - 'Tener un método Gramos() int'
+    - 'Tener un campo Gramos'
+  answer: 1
+  explanation: 'En Go alcanza con tener los métodos.'
+sources:
+  - title: 'A Tour of Go · Interfaces'
+    url: https://go.dev/tour/methods/9

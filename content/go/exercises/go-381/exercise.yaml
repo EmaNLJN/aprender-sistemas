@@ -1,0 +1,46 @@
+title: 'El colador'
+imports:
+  - iter
+  - slices
+intro: 'Un colador de fideos tiene una sola gracia: el agua pasa, y los fideos no. No le importa de qué olla viene el agua, ni adónde va. Se puede poner en el medio de cualquier cosa. Y se pueden poner dos coladores, uno atrás del otro.'
+why: 'Una función puede recibir una cinta, y entregar otra. La nueva va pidiéndole cosas a la primera, y deja pasar sólo algunas. slices.Values convierte una lista en una cinta, y slices.Collect junta una cinta en una lista: las pruebas los usan para las dos puntas.'
+objective: 'Entregá una cinta que deje pasar sólo a los que cumplen la regla.'
+instructions:
+  - 'El código inicial entrega la misma cinta, sin colar nada.'
+  - 'Hay que entregar una función con yield, como la del cohete: empieza con return func(yield func(int) bool) { … }. Adentro, un for que recorra la cinta de entrada, pidiendo de a uno.'
+  - 'Son dos preguntas distintas. Primero, si el valor cumple la regla. Sólo si la cumple, se lo entrega, y se mira si quieren más.'
+tests:
+  - id: t1
+    label: 'Los pares'
+    expression: 'fmt.Sprint(slices.Collect(Colar(slices.Values([]int{1, 2, 3, 4, 6, 7}), func(n int) bool { return n%2 == 0 }))) == "[2 4 6]"'
+    why: 'Entra una lista, y sale una lista más corta.'
+    failure: '¿Le preguntás a la regla antes de entregar cada uno?'
+  - id: t2
+    label: 'Dos coladores, y un corte'
+    expression: 'func() bool { pedidos := 0; numeros := func(yield func(int) bool) { for pedidos < 90 { pedidos++; if !yield(pedidos) { return } } }; grandes := Colar(numeros, func(n int) bool { return n > 30 }); vistos := []int{}; for n := range Colar(grandes, func(n int) bool { return n%10 == 0 }) { vistos = append(vistos, n); if len(vistos) == 2 { break } }; return fmt.Sprint(vistos) == "[40 50]" && pedidos == 50 }()'
+    why: 'Uno atrás del otro. El for se corta al segundo, y la primera cinta cuenta cuántos le pidieron: ni uno de más.'
+    failure: '¿Mirás lo que contesta yield? ¿Pedís de a uno, o juntás todo antes? El que no cumple la regla, ¿frena la cinta, o sólo se saltea?'
+  - id: t3
+    label: 'Pasan todos'
+    expression: 'fmt.Sprint(slices.Collect(Colar(slices.Values([]int{4, 2}), func(n int) bool { return true }))) == "[4 2]" && len(slices.Collect(Colar(slices.Values([]int{}), func(n int) bool { return true }))) == 0'
+    why: 'Una regla que dice que sí a todo no cambia nada. Eso ya anda.'
+    failure: 'El orden se conserva.'
+hints:
+  - '¿Qué hay que hacer con un valor que no cumple? ¿Y si del otro lado no quieren más?'
+  - 'El for de adentro es for valor := range cinta { … }.'
+  - 'Adentro del for va if regla(valor) { if !yield(valor) { return } }'
+review:
+  success: 'Las piezas que reciben una cinta y entregan otra se pueden enchufar en cualquier orden, como caños.'
+  pitfall: 'Juntar las dos preguntas en una sola, con ||, es fácil de escribir mal: !regla(valor) || !yield(valor) corta la cinta en el primero que no cumple.'
+transfer: '¿Cómo harías una que, en lugar de colar, cambie cada valor?'
+prediction:
+  question: 'Entran 1, 2, 3 y 4, con la regla «mayor que 2». ¿Qué sale?'
+  options:
+    - 'false, false, true, true'
+    - '3 y 4'
+    - 'Sólo el 3'
+  answer: 1
+  explanation: 'Salen los valores que cumplen, y no las respuestas.'
+sources:
+  - title: 'Go · El paquete iter'
+    url: https://pkg.go.dev/iter

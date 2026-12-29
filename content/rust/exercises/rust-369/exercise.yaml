@@ -1,0 +1,42 @@
+title: 'La suma de dos papelitos'
+intro: 'Hay dos papelitos, cada uno con un número escrito a mano, y hay que sumarlos. Si uno dice «dos», la cuenta no se puede hacer. No hace falta inventar nada: parse ya sabe explicar qué salió mal. Alcanza con pasarle esa explicación a quien preguntó.'
+why: 'Mirar cada resultado con un match es claro, y con varios pasos se hace largo. Para eso está el signo de pregunta. Puesto al final de algo que entrega un Result, abre la caja: si es Ok, te da lo de adentro, y la función sigue. Si es Err, la función termina ahí, y entrega ese mismo error.'
+objective: 'Entregá Ok con la suma, o el error que dé el primer papelito que no se pueda leer.'
+instructions:
+  - 'El error de parse tiene un tipo propio, ParseIntError. La línea use lo trae, y la función dice que ése puede ser su error.'
+  - 'Reemplazá la línea de todo!(…). Son tres pasos: leer uno, leer el otro, y entregar la suma adentro de un Ok.'
+  - 'let a: i32 = primero.trim().parse()?; lee el primero. El tipo va después de los dos puntos, para que parse sepa qué clase de número buscar.'
+tests:
+  - id: t1
+    label: 'Dos números'
+    expression: 'sumar_papelitos(" 2", " 3 ") == Ok(5) && sumar_papelitos("-10", "4") == Ok(-6)'
+    why: 'Con espacios y todo.'
+    failure: '¿Les sacás los espacios a los dos?'
+  - id: t2
+    label: 'Uno no se entiende'
+    expression: 'sumar_papelitos("dos", "3").is_err() && sumar_papelitos("2", "tres").is_err()'
+    why: 'is_err() pregunta si la caja es un Err.'
+    failure: '¿Usás el signo de pregunta en los dos?'
+  - id: t3
+    label: 'El error de parse'
+    expression: 'sumar_papelitos("", "x") == "".parse::<i32>() && sumar_papelitos("7", "") == "".parse::<i32>()'
+    why: 'El error es el mismo que da parse con un texto vacío.'
+    failure: 'Si los dos están mal, ¿el error de cuál se entrega?'
+hints:
+  - '¿En qué líneas puede terminar la función antes de tiempo?'
+  - 'Las dos primeras líneas son casi iguales: cambia el papelito.'
+  - 'Van let a: i32 = primero.trim().parse()?; let b: i32 = segundo.trim().parse()?; y Ok(a + b)'
+review:
+  success: 'Con un solo signo dijiste: «si sale mal, que se entere quien me llamó». El camino feliz se lee de corrido, y ningún error se pierde.'
+  pitfall: 'Con un Result, el signo de pregunta sólo sirve adentro de una función que también entrega un Result. Si no, no tiene adónde mandar el error, y no compila.'
+transfer: '¿Cómo harías para sumar una lista entera de papelitos?'
+prediction:
+  question: 'Una función tiene tres líneas con ?, y falla la segunda. ¿Se ejecuta la tercera?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'La función termina apenas encuentra un error.'
+sources:
+  - title: 'Rust · El signo de pregunta'
+    url: https://doc.rust-lang.org/std/result/index.html#the-question-mark-operator-

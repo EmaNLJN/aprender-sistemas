@@ -1,0 +1,43 @@
+title: 'La racha más larga'
+intro: 'Salís a correr, y anotás cada día: fui, fui, no fui, fui, fui, fui. ¿Cuál fue tu racha más larga? Tres días. Para saberlo no alcanza con mirar cada día por separado: hay que acordarse de lo que venía pasando.'
+why: 'fold es el final más general de todos. Lleva algo en la mano, y lo va cambiando con cada elemento. Recibe con qué empezar, y una función de dos datos: lo que traía en la mano, y el que llega. Lo que entrega esa función es lo que lleva en la mano para el siguiente. Al final, entrega lo que quedó.'
+objective: 'Entregá cuántos días seguidos tuvo la racha más larga.'
+instructions:
+  - 'Un true es un día que fuiste.'
+  - 'El fold ya está armado. En la mano lleva dos números, que empiezan en 0: la racha de ahora, y la mejor hasta el momento. Al final interesa sólo el segundo: por eso el guion bajo.'
+  - 'Reemplazá la línea de todo!(…) por un if con su else, y que cada lado entregue el par nuevo. Si *fue es verdadero, la racha de ahora crece, y quizás la mejor también. Si no, la de ahora vuelve a 0.'
+tests:
+  - id: t1
+    label: 'Tres seguidos'
+    expression: 'mejor_racha(&[true, true, false, true, true, true]) == 3'
+    why: 'La segunda racha es más larga que la primera.'
+    failure: '¿La racha de ahora vuelve a 0 cuando faltás?'
+  - id: t2
+    label: 'La mejor fue antes'
+    expression: 'mejor_racha(&[true, true, true, true, false, true, false, true, true]) == 4 && mejor_racha(&[false, true, false]) == 1'
+    why: 'La última racha no es la mejor.'
+    failure: '¿La mejor se conserva cuando se corta una racha?'
+  - id: t3
+    label: 'Ninguno'
+    expression: 'mejor_racha(&[]) == 0 && mejor_racha(&[false, false]) == 0 && mejor_racha(&[true]) == 1'
+    why: 'Sin días, o sin salir a correr, la racha es 0.'
+    failure: '¿Con qué par empieza?'
+hints:
+  - 'Hacelo en un papel, día por día, con dos columnas: la de ahora y la mejor.'
+  - 'Si fuiste: let seguidos = ahora + 1;. El par es (seguidos, seguidos) si supera a mejor, y si no, (seguidos, mejor). Si faltaste: (0, mejor).'
+  - 'Va if *fue { let seguidos = ahora + 1; if seguidos > mejor { (seguidos, seguidos) } else { (seguidos, mejor) } } else { (0, mejor) }'
+review:
+  success: 'Con fold se pueden escribir todos los otros finales: sum es un fold que suma, y collect, uno que agrega a una lista.'
+  pitfall: 'No siempre conviene. Si lo que se lleva en la mano tiene tres o cuatro cosas, un for con variables de nombre claro se entiende más rápido.'
+transfer: '¿Qué tendrías que llevar en la mano para saber también qué día empezó la mejor racha?'
+prediction:
+  question: '¿Qué entrega fold(0, |junto, n| junto + n) si pasan 2, 3 y 4?'
+  options:
+    - '4'
+    - '9'
+    - '2, 5 y 9'
+  answer: 1
+  explanation: 'Va sumando, y entrega sólo lo último que quedó en la mano.'
+sources:
+  - title: 'Rust · fold'
+    url: https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold

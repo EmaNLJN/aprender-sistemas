@@ -1,0 +1,45 @@
+title: 'La planilla con un renglón roto'
+imports:
+  - strings
+  - strconv
+intro: 'Te pasan una planilla de trescientos renglones, con un número en cada uno, para sumar. El programa contesta: «hay un error». Gracias. ¿En cuál de los trescientos? Un mensaje de error es para la persona que lo tiene que arreglar, y tiene que decirle dónde mirar.'
+why: 'Para Go, un error es cualquier cosa que tenga un método Error() que entregue un texto. Un struct tuyo también puede ser un error, y llevar sus datos: qué renglón, y qué decía. Quien lo muestre va a leer el texto. Quien quiera hacer algo más va a tener el número a mano.'
+objective: 'Escribí las dos funciones. El método Error arma el texto, sin punto final, como: renglón 3: "ocho" no es un número. SumarPlanilla suma los renglones, saltea los vacíos, y si alguno no es un número, entrega 0 y un RenglonRoto con el primero que esté mal.'
+instructions:
+  - 'strings.Split(planilla, "\n") corta en los saltos de línea. Los renglones se cuentan desde 1, y los vacíos también cuentan: si no, el número no coincide con el que ve la persona.'
+  - 'El código inicial suma, y cuando algo no se entiende, sigue como si nada.'
+  - 'En Sprintf, %q escribe un texto con sus comillas. En el for, cambiá el guion bajo por i: es el lugar, y empieza en 0. El texto que se guarda es el limpio, sin los espacios de las puntas.'
+tests:
+  - id: t1
+    label: 'El tercero'
+    expression: 'func() bool { suma, err := SumarPlanilla("10\n20\nocho\nnueve"); return suma == 0 && err == RenglonRoto{3, "ocho"} }()'
+    why: 'El cuarto también está mal, y se avisa el primero. Un error propio se puede comparar entero.'
+    failure: '¿Contás los renglones desde 1? ¿Entregás 0 y un RenglonRoto, sin &?'
+  - id: t2
+    label: 'Con vacíos, y el texto'
+    expression: 'func() bool { _, err := SumarPlanilla("1\n\n mal "); return err != nil && err.Error() == "renglón 3: \"mal\" no es un número" }()'
+    why: 'El vacío ocupa su lugar en la cuenta.'
+    failure: '¿El mensaje lleva las comillas? ¿Los renglones vacíos cuentan? ¿Guardás el texto limpio?'
+  - id: t3
+    label: 'Todos bien'
+    expression: 'func() bool { suma, err := SumarPlanilla("1\n\n  \n2\n30"); return suma == 33 && err == nil }() && func() bool { suma, err := SumarPlanilla(""); return suma == 0 && err == nil }()'
+    why: 'Los vacíos no se suman, y no son un error. Eso ya anda.'
+    failure: 'Sin renglones rotos, el error es nil.'
+hints:
+  - 'Si la persona abre la planilla, ¿qué número ve al lado del renglón roto?'
+  - 'Error es return fmt.Sprintf("renglón %d: %q no es un número", r.Numero, r.Texto).'
+  - 'En SumarPlanilla, el if err != nil entrega return 0, RenglonRoto{Numero: i + 1, Texto: limpio}'
+review:
+  success: 'Convertiste un error técnico en uno que se puede arreglar en diez segundos. Y como lleva sus datos, un programa podría hasta pintar ese renglón de rojo.'
+  pitfall: 'Saltear en silencio los renglones que no se entienden da siempre un resultado. Uno equivocado, y con toda la confianza del mundo. Es lo que hacía el código inicial.'
+transfer: '¿Cómo harías para que junte todos los renglones rotos, en lugar de parar en el primero?'
+prediction:
+  question: 'Una planilla tiene: 5, un renglón vacío, y «abc». ¿Qué renglón está roto?'
+  options:
+    - 'El 2'
+    - 'El 3'
+  answer: 1
+  explanation: 'El vacío también ocupa un lugar.'
+sources:
+  - title: 'A Tour of Go · Errores'
+    url: https://go.dev/tour/methods/19

@@ -1,0 +1,44 @@
+title: 'Si no llega, me voy caminando'
+imports:
+  - time
+intro: 'Estás en la parada. El colectivo puede venir en un minuto, o no venir más. Nadie espera para siempre: en algún momento mirás el reloj, y te vas caminando. Un programa que le pregunta algo a otro tiene el mismo problema, y si no lo piensa, se queda en la parada toda la vida.'
+why: 'select espera varias cosas a la vez, y sigue con la primera que pase. Se escribe como un switch, y cada case es un canal: case numero := <-parada:. time.After(paciencia) entrega un canal por el que llega algo cuando pasó ese tiempo. <-chan string es un canal del que sólo se puede recibir.'
+objective: 'Esperá al colectivo como mucho el tiempo de paciencia. Si llega, entregá "subo al" y su número, como "subo al 60". Si no, entregá "me voy caminando".'
+instructions:
+  - 'El código inicial espera todo el tiempo, y se va caminando aunque haya venido.'
+  - 'Un select con dos case: que llegue algo por parada, o que se termine la paciencia.'
+  - 'Del segundo no interesa qué llega, sino que llegue: case <-time.After(paciencia):.'
+tests:
+  - id: t1
+    label: 'Ya estaba'
+    expression: 'func() bool { parada := make(chan string, 1); parada <- "60"; return Esperar(parada, 100*time.Millisecond) == "subo al 60" }()'
+    why: 'El colectivo estaba en la parada.'
+    failure: '¿Mirás el canal, y no sólo el reloj?'
+  - id: t2
+    label: 'Tarda un poco'
+    expression: 'func() bool { parada := make(chan string, 1); go func() { time.Sleep(20 * time.Millisecond); parada <- "152" }(); inicio := time.Now(); subio := Esperar(parada, 2*time.Second) == "subo al 152"; return subio && time.Since(inicio) < time.Second }()'
+    why: 'Llega enseguida, y la paciencia era mucha: no hay que esperarla entera.'
+    failure: '¿Seguís apenas llega, o cuando se termina el tiempo?'
+  - id: t3
+    label: 'No viene'
+    expression: 'Esperar(make(chan string), 30*time.Millisecond) == "me voy caminando"'
+    why: 'Por este canal no llega nada nunca. Eso ya anda.'
+    failure: 'La paciencia tiene un límite.'
+hints:
+  - '¿Qué dos cosas pueden pasar primero?'
+  - 'select { case numero := <-parada: return … case <-time.After(paciencia): return … }'
+  - 'El primero entrega "subo al " + numero, y el segundo, "me voy caminando"'
+review:
+  success: 'Todo lo que se pide afuera tiene que tener un límite de espera. Es la diferencia entre un programa que avisa, y uno que se cuelga.'
+  pitfall: 'Si las dos cosas pasan a la vez, select elige una al azar. No sirve poner primero la que preferís: el orden no importa.'
+transfer: '¿Cómo agregarías un amigo que puede pasar con el auto, por otro canal?'
+prediction:
+  question: 'select espera dos canales, y llega algo por el segundo. ¿Qué hace?'
+  options:
+    - 'Sigue esperando al primero'
+    - 'Usa el segundo, y sigue'
+  answer: 1
+  explanation: 'La primera cosa que pasa es la que vale.'
+sources:
+  - title: 'A Tour of Go · select'
+    url: https://go.dev/tour/concurrency/5

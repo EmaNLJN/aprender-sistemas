@@ -1,0 +1,43 @@
+title: '¿Efectivo o tarjeta?'
+intro: 'En la caja preguntan: ¿efectivo, tarjeta, o lo anoto? Si es efectivo, importa cuánto. Si es tarjeta, cuánto, y en cuántas cuotas. Y si es fiado, no importa nada: hoy no entra un peso. Cada opción trae sus propios datos.'
+why: 'Las opciones de un enum pueden llevar cosas adentro, y cada una, las suyas. Efectivo(i32) lleva un número. Tarjeta { monto, cuotas } lleva dos, con nombre. Fiado, ninguno. En el match, cuando se reconoce la opción, se les pone un nombre a los datos, y se los puede usar en ese renglón.'
+objective: 'Entregá cuánta plata entra: en efectivo, con un 10 % de descuento; con tarjeta, el monto más 100 por cada cuota después de la primera; y fiado, nada.'
+instructions:
+  - 'pago llega prestado, así que los datos de adentro también: para usar el número va un * adelante.'
+  - 'Reemplazá la línea de todo!(…) por un match pago { … }, con un renglón por opción.'
+  - 'El de efectivo empieza con Pago::Efectivo(monto) => …, y el de tarjeta, con Pago::Tarjeta { monto, cuotas } => …. El 10 % de un número se saca dividiéndolo por 10.'
+tests:
+  - id: t1
+    label: 'En efectivo'
+    expression: 'cobrar(&Pago::Efectivo(1000)) == 900 && cobrar(&Pago::Efectivo(50)) == 45'
+    why: 'Mil menos cien.'
+    failure: '¿Descontás el 10 %?'
+  - id: t2
+    label: 'En cuotas'
+    expression: 'cobrar(&Pago::Tarjeta { monto: 500, cuotas: 4 }) == 800 && cobrar(&Pago::Tarjeta { monto: 1000, cuotas: 1 }) == 1000'
+    why: 'En una cuota no hay recargo.'
+    failure: '¿La primera cuota paga recargo?'
+  - id: t3
+    label: 'Fiado'
+    expression: 'cobrar(&Pago::Fiado) == 0 && cobrar(&Pago::Efectivo(0)) == 0'
+    why: 'No entra nada.'
+    failure: '¿Cuánto entra hoy si es fiado?'
+hints:
+  - '¿Qué cuenta hay que hacer en cada caso?'
+  - 'Con tarjeta, los recargos son (*cuotas - 1) * 100.'
+  - 'Van Pago::Efectivo(monto) => *monto - *monto / 10, después Pago::Tarjeta { monto, cuotas } => *monto + (*cuotas - 1) * 100, y Pago::Fiado => 0,'
+review:
+  success: 'No hay manera de preguntar las cuotas de un pago en efectivo: ese dato no existe ahí. El tipo cuenta la verdad, y el programa no puede confundirse.'
+  pitfall: 'La otra manera sería un struct con monto, cuotas y un texto que diga cuál es. Anda, y se llena de casos sin sentido: un fiado en doce cuotas, un efectivo en tres.'
+transfer: '¿Cómo agregarías las transferencias, que llevan un monto y el nombre del banco?'
+prediction:
+  question: '¿Qué datos lleva Pago::Fiado?'
+  options:
+    - 'Un monto'
+    - 'Un monto y las cuotas'
+    - 'Ninguno'
+  answer: 2
+  explanation: 'Cada opción lleva sólo lo que necesita.'
+sources:
+  - title: 'The Rust Book · Enums'
+    url: https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html

@@ -881,3 +881,159 @@ essentials:
       - go-335
       - go-336
       - go-337
+  - topicId: go-essentials-texts
+    topic: Jugar con textos
+    minutes: 8
+    sources:
+      - title: Go · El paquete strings
+        url: https://pkg.go.dev/strings
+    exercises:
+      - go-338
+      - go-339
+      - go-340
+      - go-341
+      - go-342
+  - topicId: go-essentials-numbers
+    topic: Del texto al número, y al revés
+    minutes: 8
+    sources:
+      - title: Go · El paquete strconv
+        url: https://pkg.go.dev/strconv
+    exercises:
+      - go-343
+      - go-344
+      - go-345
+      - go-346
+      - go-347
+  - topicId: go-essentials-list-tools
+    topic: Listas con ayuda
+    minutes: 8
+    sources:
+      - title: Go · El paquete slices
+        url: https://pkg.go.dev/slices
+    exercises:
+      - go-348
+      - go-349
+      - go-350
+      - go-351
+      - go-352
+  - topicId: go-essentials-maps
+    topic: Buscar por nombre
+    minutes: 8
+    sources:
+      - title: Go · Mapas
+        url: https://go.dev/blog/maps
+    exercises:
+      - go-353
+      - go-354
+      - go-355
+      - go-356
+      - go-357
+  - topicId: go-essentials-own-types
+    topic: Tus propios tipos
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Structs
+        url: https://go.dev/tour/moretypes/2
+    exercises:
+      - go-358
+      - go-359
+      - go-360
+      - go-361
+      - go-362
+  - topicId: go-essentials-choices
+    topic: Una cosa, o la otra
+    minutes: 8
+    sources:
+      - title: Go · iota
+        url: https://go.dev/ref/spec#Iota
+    exercises:
+      - go-363
+      - go-364
+      - go-365
+      - go-366
+      - go-367
+  - topicId: go-essentials-errors
+    topic: Cuando algo sale mal
+    minutes: 8
+    sources:
+      - title: Go · El paquete errors
+        url: https://pkg.go.dev/errors
+    exercises:
+      - go-368
+      - go-369
+      - go-370
+      - go-371
+      - go-372
+  - topicId: go-essentials-functions
+    topic: Funciones que se pasan
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Funciones como valores
+        url: https://go.dev/tour/moretypes/24
+    exercises:
+      - go-373
+      - go-374
+      - go-375
+      - go-376
+      - go-377
+  - topicId: go-essentials-iterators
+    topic: La cinta transportadora
+    minutes: 8
+    sources:
+      - title: Go · Recorrer funciones con range
+        url: https://go.dev/blog/range-functions
+    exercises:
+      - go-378
+      - go-379
+      - go-380
+      - go-381
+      - go-382
+  - topicId: go-essentials-contracts
+    topic: Un contrato para muchos
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Interfaces
+        url: https://go.dev/tour/methods/9
+    exercises:
+      - go-383
+      - go-384
+      - go-385
+      - go-386
+      - go-387
+  - topicId: go-essentials-input-output
+    topic: Leer, escribir y medir el tiempo
+    minutes: 8
+    sources:
+      - title: Go · io.Writer
+        url: https://pkg.go.dev/io#Writer
+    exercises:
+      - go-388
+      - go-389
+      - go-390
+      - go-391
+      - go-392
+  - topicId: go-essentials-concurrency
+    topic: Varias cosas a la vez
+    minutes: 8
+    sources:
+      - title: A Tour of Go · Goroutines
+        url: https://go.dev/tour/concurrency/1
+    exercises:
+      - go-393
+      - go-394
+      - go-395
+      - go-396
+      - go-397
+  - topicId: go-essentials-whole-program
+    topic: Un programa entero
+    minutes: 8
+    sources:
+      - title: Go · bufio.Scanner
+        url: https://pkg.go.dev/bufio#Scanner
+    exercises:
+      - go-398
+      - go-399
+      - go-400
+      - go-401
+      - go-402

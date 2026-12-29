@@ -1,0 +1,43 @@
+title: 'Las etiquetas de la mudanza'
+intro: 'Te mudás, y hay que ponerle una etiqueta a cada caja: la de libros, la de platos, la de cables. Podés ir caja por caja. O podés ponerlas sobre una cinta transportadora, y pararte al costado con el rollo de etiquetas. Las cajas pasan solas.'
+why: 'iter() pone los elementos de una lista sobre una cinta, y los va entregando de a uno. En Rust, esa cinta se llama iterador. map recibe una función, y se la aplica a cada uno que pasa: entra una caja, y sale una etiqueta. Y al final hace falta alguien que junte lo que llega: eso es collect(). Arma lo que prometió la firma, que acá es una lista.'
+objective: 'Entregá una lista con la etiqueta de cada caja, como "FRÁGIL: platos", en el mismo orden.'
+instructions:
+  - 'Es la misma idea de «El mismo cambio para todos los precios», y ya viene hecha.'
+  - 'Reemplazá la línea de todo!(…) por una sola expresión, con tres pasos unidos por puntos: iter(), map(…) y collect().'
+  - 'Adentro de map va una función de un renglón: recibe la caja, y entrega el texto. format! lo arma.'
+tests:
+  - id: t1
+    label: 'Dos cajas'
+    expression: 'etiquetas(&["platos", "libros"]) == ["FRÁGIL: platos", "FRÁGIL: libros"]'
+    why: 'Entran dos, y salen dos.'
+    failure: '¿La función de map entrega el texto completo?'
+  - id: t2
+    label: 'En orden'
+    expression: 'etiquetas(&["z", "a", "m"]) == ["FRÁGIL: z", "FRÁGIL: a", "FRÁGIL: m"]'
+    why: 'La cinta no cambia el orden.'
+    failure: '¿Cada etiqueta sale en el lugar de su caja?'
+  - id: t3
+    label: 'Sin cajas'
+    expression: 'etiquetas(&[]).is_empty() && etiquetas(&[""]) == ["FRÁGIL: "]'
+    why: 'Una cinta vacía entrega una lista vacía.'
+    failure: 'No hace falta ningún if para el caso vacío.'
+hints:
+  - '¿Qué entra y qué sale en cada paso?'
+  - 'La función es |caja| format!("FRÁGIL: {caja}").'
+  - 'Va cajas.iter().map(|caja| format!("FRÁGIL: {caja}")).collect()'
+review:
+  success: 'Escribiste qué querés, y no cómo recorrerlo: sin lista vacía, sin for y sin push. Cuando hay varios pasos, se nota más.'
+  pitfall: 'Los pasos del medio, solos, no hacen nada: la cinta queda armada, y quieta. Se mueve cuando alguien, al final, pide las cosas.'
+transfer: '¿Cómo harías para que las etiquetas queden en mayúsculas?'
+prediction:
+  question: 'Por una cinta pasan 1, 2 y 3, y hay un map(|n| n * 10). ¿Qué sale?'
+  options:
+    - '60'
+    - '10, 20 y 30'
+    - '1, 2, 3 y 10'
+  answer: 1
+  explanation: 'map cambia cada uno, y no los mezcla.'
+sources:
+  - title: 'The Rust Book · Iteradores'
+    url: https://doc.rust-lang.org/book/ch13-02-iterators.html

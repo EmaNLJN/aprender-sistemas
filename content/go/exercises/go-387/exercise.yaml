@@ -1,0 +1,43 @@
+title: 'El control remoto universal'
+intro: 'Un control remoto sirve para todos los aparatos de la casa. Todos se prenden. Algunos, además, se pueden subir: la radio tiene volumen, y el ventilador, velocidad. La lámpara, no. El control tiene que darse cuenta solo, sin una lista de marcas y modelos.'
+why: 'Un valor guardado en una interfaz puede cumplir otras, además de ésa. Para preguntarlo se usa la misma forma con coma que en los mapas: regulable, ok := aparato.(Regulable). Si ok es verdadero, regulable es el mismo aparato, y ahora se le puede pedir Subir().'
+objective: 'Prendé cada aparato y, si se puede subir, subilo enseguida. Entregá los pasos, en orden.'
+instructions:
+  - 'Los aparatos ya están hechos. El código inicial los prende, y nada más.'
+  - 'La pregunta va adentro del for, después de prender.'
+  - 'No preguntes si es una Radio. Preguntá si sabe hacer lo que necesitás.'
+tests:
+  - id: t1
+    label: 'La radio'
+    expression: 'fmt.Sprintf("%q", TodoAlMaximo([]Aparato{Radio{"FM 100"}})) == "[\"suena FM 100\" \"más volumen\"]"'
+    why: 'Se prende, y se sube.'
+    failure: '¿Preguntás si el aparato también es Regulable?'
+  - id: t2
+    label: 'Toda la casa'
+    expression: 'fmt.Sprintf("%q", TodoAlMaximo([]Aparato{&Ventilador{}, &Lampara{"el patio"}, &Radio{"AM 750"}})) == "[\"gira\" \"más viento\" \"luz en el patio\" \"suena AM 750\" \"más volumen\"]"'
+    why: 'Con & se da la manera de llegar a cada aparato, y tiene los mismos métodos. Cada uno se sube enseguida, antes de prender el siguiente.'
+    failure: '¿Sirve para cualquiera que se pueda subir, o sólo para algunos tipos? ¿Lo subís antes de prender el siguiente?'
+  - id: t3
+    label: 'Sólo lámparas'
+    expression: 'fmt.Sprintf("%q", TodoAlMaximo([]Aparato{Lampara{"la cocina"}, Lampara{"el living"}})) == "[\"luz en la cocina\" \"luz en el living\"]" && len(TodoAlMaximo([]Aparato{})) == 0'
+    why: 'No se pueden subir, y no es un error. Eso ya anda.'
+    failure: 'A la lámpara sólo se le pide que prenda.'
+hints:
+  - '¿Qué tienen en común la radio y el ventilador, que la lámpara no?'
+  - 'La pregunta puede ir en el mismo if: if regulable, ok := aparato.(Regulable); ok { … }.'
+  - 'Adentro del if va pasos = append(pasos, regulable.Subir())'
+review:
+  success: 'Así trabaja la biblioteca de Go por dentro: pide poco, y si lo que recibe sabe hacer algo más, lo aprovecha.'
+  pitfall: 'Sin el ok, aparato.(Regulable) corta el programa cuando la respuesta es no. Con ok, se puede seguir.'
+transfer: '¿Qué pasaría si mañana inventan una lámpara que se puede regular? ¿Habría que tocar el control?'
+prediction:
+  question: 'Un aparato tiene los métodos Prender y Subir. ¿Qué contratos cumple?'
+  options:
+    - 'Sólo Aparato'
+    - 'Sólo Regulable'
+    - 'Los dos'
+  answer: 2
+  explanation: 'Cumple cualquiera cuyos métodos tenga.'
+sources:
+  - title: 'A Tour of Go · Preguntar por un tipo'
+    url: https://go.dev/tour/methods/15

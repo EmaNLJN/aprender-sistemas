@@ -1,0 +1,43 @@
+title: 'El ticket del supermercado'
+intro: 'En un ticket, los precios quedan uno debajo del otro, aunque los productos tengan nombres largos o cortos. El secreto son los puntitos: se agregan los que hagan falta para que cada renglón mida lo mismo.'
+why: 'En los huecos de format! se puede pedir más que un valor. Después del nombre van dos puntos, y las instrucciones. {producto:.<10} quiere decir: rellená con puntos, dejá el texto a la izquierda, y que ocupe 10 lugares. Con > queda a la derecha. Y .2 al final pide dos decimales.'
+objective: 'Entregá el renglón: el producto en 10 lugares, y pegado, el precio en 8 lugares, a la derecha y con dos decimales. Lo que sobra se rellena con puntos.'
+instructions:
+  - 'El primer hueco es {producto:.<10}.'
+  - 'Reemplazá la línea de todo!(…) por un format! con dos huecos pegados, sin nada en el medio.'
+  - 'El segundo hueco se arma igual, y al final lleva los decimales. Son cuatro partes, en orden: con qué se rellena, hacia qué lado va, cuántos lugares ocupa, y .2.'
+tests:
+  - id: t1
+    label: 'Pan'
+    expression: 'renglon("Pan", 1250.5) == "Pan........1250.50"'
+    why: 'Pan ocupa 3 de 10, y 1250.50, 7 de 8: son 7 puntos, y uno más.'
+    failure: '¿El precio lleva dos decimales? ¿Cuántos lugares ocupa cada parte?'
+  - id: t2
+    label: 'Medialunas'
+    expression: 'renglon("Medialunas", 900.0) == "Medialunas..900.00"'
+    why: 'El nombre ocupa justo los 10 lugares.'
+    failure: '¿El precio queda a la derecha de sus 8 lugares? ¿Lo que sobra se rellena con puntos?'
+  - id: t3
+    label: 'Redondear'
+    expression: 'renglon("Yerba", 3.14159) == "Yerba.........3.14" && renglon("Sal", 0.0) == "Sal...........0.00"'
+    why: 'Con .2 se muestran dos decimales, aunque el número tenga más.'
+    failure: '¿Pediste dos decimales, y no uno?'
+hints:
+  - '¿Cuántos puntos hacen falta después de Pan para llegar a 10? ¿Y antes de 1250.50 para llegar a 8?'
+  - 'El segundo hueco empieza con {precio:.> y termina con .2}.'
+  - 'Va format!("{producto:.<10}{precio:.>8.2}")'
+review:
+  success: 'Con esas instrucciones se hacen tickets, tablas y facturas. Si en lugar de puntos querés espacios, no hace falta decirlo: es lo que usa si no le pedís otra cosa.'
+  pitfall: 'El . aparece dos veces, y no hace lo mismo. El primero es con lo que se rellena: sin él, van espacios. El último separa los lugares de los decimales: sin él, .>82 pide 82 lugares.'
+transfer: '¿Qué pasa si el nombre del producto tiene más de 10 letras? Podés averiguarlo con un caso propio.'
+prediction:
+  question: '¿Qué arma format!("{x:.>5}") si x vale 42?'
+  options:
+    - '42...'
+    - '...42'
+    - '.42'
+  answer: 1
+  explanation: 'Va a la derecha, y se completa con puntos hasta 5 lugares.'
+sources:
+  - title: 'Rust · Las llaves de format!'
+    url: https://doc.rust-lang.org/std/fmt/index.html

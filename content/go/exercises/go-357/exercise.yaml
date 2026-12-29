@@ -1,0 +1,47 @@
+title: 'El informe que cambiaba solo'
+imports:
+  - maps
+  - slices
+  - strings
+intro: 'Todos los días a la misma hora, un programa manda el informe de ventas. Los números están bien, pero los productos aparecen cada día en otro orden. La jefa cree que alguien lo toca. Nadie lo toca: es el mapa.'
+why: 'Un mapa no tiene orden, y Go puede recorrerlo distinto cada vez, a propósito. Para mostrarlo siempre igual, primero se sacan las claves, se ordenan, y después se busca cada una. maps.Keys(ventas) entrega las claves de a una. Para juntarlas en una lista hay dos funciones en slices: Collect las deja como vinieron, y Sorted las ordena.'
+objective: 'Entregá el informe: un renglón por producto, con los productos en orden, como "café: 3", y cada uno terminado con un salto de línea.'
+instructions:
+  - 'El código inicial entrega sólo los nombres, en el orden en que vinieron. El taller trae listos maps, slices y strings, y Go pide usar los tres.'
+  - 'Hacen falta un for que pase por los productos ya ordenados, y un renglón por vuelta. ventas[producto] es la cantidad de cada uno.'
+  - 'Para armar el informe, un strings.Builder: var informe strings.Builder. fmt.Fprintf(&informe, …) escribe ahí adentro, con el mismo molde que usa Sprintf. \n es el salto de línea. Al final, informe.String() entrega todo.'
+tests:
+  - id: t1
+    label: 'En orden'
+    expression: 'Informe(map[string]int{"té": 1, "café": 3, "agua": 7, "pan": 2, "leche": 4, "miel": 9}) == "agua: 7\ncafé: 3\nleche: 4\nmiel: 9\npan: 2\nté: 1\n"'
+    why: 'Seis productos, de la a a la t.'
+    failure: '¿La lista de claves está ordenada antes de recorrerla?'
+  - id: t2
+    label: 'Siempre igual'
+    expression: 'func() bool { ventas := map[string]int{"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6}; primero := Informe(ventas); for range 50 { if Informe(ventas) != primero { return false } }; return primero[:5] == "a: 1\n" }()'
+    why: 'Se pide cincuenta veces, y tiene que salir idéntico.'
+    failure: 'Si depende del orden del mapa, tarde o temprano cambia.'
+  - id: t3
+    label: 'Uno solo'
+    expression: 'Informe(map[string]int{"yerba": 12}) == "yerba: 12\n" && Informe(map[string]int{}) == ""'
+    why: 'Con un solo producto no hay nada que ordenar. Sin ninguno, el informe queda vacío.'
+    failure: '¿Cada renglón lleva la cantidad, y termina con un salto de línea?'
+hints:
+  - '¿Qué parte del informe cambia cada día: los números, o el orden?'
+  - 'El for es for _, producto := range slices.Sorted(maps.Keys(ventas)).'
+  - 'Adentro va fmt.Fprintf(&informe, "%s: %d\n", producto, ventas[producto]). Después, return informe.String()'
+review:
+  success: 'Los programas que dan el mismo resultado con los mismos datos se pueden probar, comparar y creer. Ordenar las claves antes de mostrarlas es una de las maneras de conseguirlo.'
+  pitfall: 'Este error no aparece siempre: con pocos productos, muchas veces sale bien de casualidad. Una prueba que se corre una sola vez puede no verlo nunca.'
+transfer: '¿Cómo lo ordenarías por cantidad, del más vendido al menos vendido?'
+prediction:
+  question: '¿En qué orden recorre Go un mapa?'
+  options:
+    - 'En el que se cargó'
+    - 'Alfabético'
+    - 'En cualquiera, y puede cambiar'
+  answer: 2
+  explanation: 'No promete ninguno, y lo mezcla a propósito.'
+sources:
+  - title: 'Go · El paquete maps'
+    url: https://pkg.go.dev/maps

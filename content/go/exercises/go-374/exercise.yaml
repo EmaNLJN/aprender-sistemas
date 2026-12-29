@@ -1,0 +1,43 @@
+title: 'La vaquita del regalo'
+intro: 'Hay que juntar para un regalo. Ponen tres, o ponen diez, y cada uno, lo que puede. No sabés de antemano cuántos van a ser. Y armar una lista cada vez que querés preguntar cuánto falta es bastante incómodo.'
+why: 'Si el tipo del último dato lleva tres puntos adelante, aportes ...int, la función acepta cuantos enteros le den, también ninguno. Adentro llegan juntos, como una lista. Y si ya tenés una lista, se la puede desarmar al llamarla, con los tres puntos atrás: Vaquita(5000, lista...).'
+objective: 'Entregá "faltan" y cuánto falta, como "faltan 1500". Si ya se llegó a la meta, entregá "¡llegamos!".'
+instructions:
+  - 'meta es lo que sale el regalo.'
+  - 'El código inicial contesta siempre como si no hubiera puesto nadie.'
+  - 'Sumá los aportes con un for, como a cualquier lista, y después compará con la meta.'
+tests:
+  - id: t1
+    label: 'Tres aportes'
+    expression: 'Vaquita(5000, 1000, 2000, 500) == "faltan 1500"'
+    why: 'Son tres datos, uno atrás del otro.'
+    failure: '¿Sumás todos los aportes?'
+  - id: t2
+    label: 'Se llegó'
+    expression: 'Vaquita(3000, 1000, 2000) == "¡llegamos!" && Vaquita(100, 300) == "¡llegamos!" && func() bool { lista := []int{10, 20, 30}; return Vaquita(100, lista...) == "faltan 40" }()'
+    why: 'Justo, de sobra, y con una lista desarmada.'
+    failure: '¿Qué pasa si se junta justo la meta, o más?'
+  - id: t3
+    label: 'Nadie puso'
+    expression: 'Vaquita(800) == "faltan 800"'
+    why: 'Sin aportes, la lista está vacía. Eso ya anda.'
+    failure: 'Sin aportes, falta la meta entera.'
+hints:
+  - '¿Cuánto falta, si ya sabés cuánto se juntó?'
+  - 'for _, aporte := range aportes { … } va igual que con una lista.'
+  - 'Con lo juntado: if juntado >= meta { return "¡llegamos!" } y return fmt.Sprintf("faltan %d", meta-juntado)'
+review:
+  success: 'fmt.Sprintf es de éstas: por eso acepta cualquier cantidad de valores. append, también.'
+  pitfall: 'Con los tres puntos no hay copia: si desarmás una lista, la función trabaja con la misma. Si adentro cambia aportes[0], cambia la tuya.'
+transfer: '¿Cómo harías para que diga también cuánto tendría que poner cada uno de los que faltan?'
+prediction:
+  question: 'Una función recibe (nombre string, notas ...int). ¿Cuál de estas llamadas está mal?'
+  options:
+    - 'Promedio("Ana")'
+    - 'Promedio("Ana", 7, 8)'
+    - 'Promedio(7, 8)'
+  answer: 2
+  explanation: 'El primer dato tiene que ser el nombre.'
+sources:
+  - title: 'Go · Una cantidad cualquiera de datos'
+    url: https://go.dev/ref/spec#Passing_arguments_to_..._parameters

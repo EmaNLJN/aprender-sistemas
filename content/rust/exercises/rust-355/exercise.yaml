@@ -1,0 +1,43 @@
+title: 'El camión que borró el depósito'
+kind: reparar
+intro: 'A la mañana llegan 100 cajas de yerba. A la tarde, un camión trae 20 más. El sistema dice que hay 20. Las otras cien siguen ahí, apiladas, y para la computadora no existen. Con la harina, que llegó una sola vez, está todo bien.'
+why: 'Cada entrega es un par: qué producto, y cuántas cajas. for (producto, cantidad) in entregas le pone un nombre a cada mitad. En un mapa, cada clave aparece una sola vez, con un solo valor. insert guarda un valor en una clave. El depósito tiene que terminar con lo que hay de verdad, sumando todos los camiones.'
+objective: 'Repará la función: entregá cuántas cajas hay de cada producto, después de todas las entregas.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - '¿Qué hace insert cuando la clave ya estaba?'
+  - 'Es el mismo problema de «¿Qué gusto ganó?», con una diferencia: un voto suma siempre uno, y un camión puede traer muchas.'
+tests:
+  - id: t1
+    label: 'Dos camiones de yerba'
+    expression: 'deposito(&[("yerba", 100), ("yerba", 20)])["yerba"] == 120'
+    why: 'Las cien de la mañana siguen ahí.'
+    failure: '¿Qué pasa con lo que ya había anotado?'
+  - id: t2
+    label: 'Mezclados'
+    expression: 'deposito(&[("yerba", 10), ("azúcar", 5), ("yerba", 10), ("azúcar", 1), ("yerba", 10)])["yerba"] == 30 && deposito(&[("azúcar", 5), ("yerba", 1), ("azúcar", 1)])["azúcar"] == 6'
+    why: 'Los camiones llegan en cualquier orden.'
+    failure: '¿Cada producto junta todas sus entregas?'
+  - id: t3
+    label: 'Uno de cada uno'
+    expression: 'deposito(&[("harina", 40), ("sal", 7)])["harina"] == 40 && deposito(&[]).is_empty()'
+    why: 'Cada producto llegó una sola vez. Eso ya anda.'
+    failure: 'La primera entrega se guarda tal cual.'
+hints:
+  - 'Seguí a mano el primer ejemplo, y anotá qué hay en el mapa después de cada camión.'
+  - 'insert reemplaza lo que había. Hace falta algo que lo busque, y le sume.'
+  - 'Adentro del for van let hay = stock.entry(producto.to_string()).or_insert(0); y *hay = *hay + *cantidad;'
+review:
+  success: 'insert es para cuando el valor nuevo reemplaza al viejo, como un cambio de teléfono. entry, para cuando se construye sobre lo que había.'
+  pitfall: 'El sistema no se equivocó en ninguna cuenta. Guardó exactamente lo que le pidieron. Los errores más caros suelen ser de ésos.'
+transfer: '¿Cómo registrarías las cajas que salen? ¿Qué harías si salen más de las que hay?'
+prediction:
+  question: 'Un mapa tiene "a" con un 1. Se hace insert("a", 5). ¿Cuántos pares tiene ahora?'
+  options:
+    - 'Uno'
+    - 'Dos'
+  answer: 0
+  explanation: 'Cada clave está una sola vez.'
+sources:
+  - title: 'Rust · entry'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.entry

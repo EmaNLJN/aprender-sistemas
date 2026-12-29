@@ -1,0 +1,45 @@
+title: 'El mozo que no para de traer platos'
+kind: reparar
+imports:
+  - iter
+intro: 'En un restaurante, los platos van llegando a la mesa de a uno. Cuando los clientes tenían mucha hambre, andaba todo perfecto. Un día alguien comió dos, y dijo: «gracias, no quiero más». El mozo apareció con el tercero. Se armó un lío, y hubo que cerrar.'
+why: 'El programa tiene dos partes: Cocina, que es la cinta, y Cenar, que la recorre. Con mucha hambre se recorre entera, y sale bien. El problema aparece sólo cuando el for termina antes. Go lo detecta, y corta el programa con un mensaje que, traducido, dice: «la función siguió iterando después de que el cuerpo del for contestó false». Acá no lo vas a ver, porque las pruebas atrapan ese corte.'
+objective: 'Repará el programa, para que se pueda dejar de comer en cualquier momento.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'El break está bien: cualquiera puede salir de un for cuando quiere.'
+  - 'En ese mensaje, ¿quién es «la función»? Compará su código con el de la cinta del cohete.'
+tests:
+  - id: t1
+    label: 'Dos, y basta'
+    expression: 'fmt.Sprint(Cenar([]string{"sopa", "pollo", "flan"}, 2)) == "[sopa pollo]"'
+    why: 'Queda un plato sin servir.'
+    failure: '¿Se entera la cinta de que ya no quieren más?'
+  - id: t2
+    label: 'Uno solo'
+    expression: 'fmt.Sprint(Cenar([]string{"ravioles", "helado", "café", "té"}, 1)) == "[ravioles]" && func() bool { for plato := range Cocina([]string{"sopa", "pan"}) { return plato == "sopa" }; return false }()'
+    why: 'Quedan tres sin servir. Y otro cliente, que no pasa por Cenar, también se va con el primer plato.'
+    failure: '¿Qué pasa en la cinta después del último plato que se comió?'
+  - id: t3
+    label: 'Con mucha hambre'
+    expression: 'fmt.Sprint(Cenar([]string{"sopa", "pollo"}, 9)) == "[sopa pollo]" && len(Cenar([]string{"sopa"}, 0)) == 0'
+    why: 'Se sirve todo lo que hay, o nada. Eso ya anda.'
+    failure: 'Cuando se acaban los platos, la cinta termina sola.'
+hints:
+  - '¿Qué hace yield además de entregar?'
+  - 'En «Tres, dos, uno…», yield iba adentro de un if.'
+  - 'En el for de Cocina va if !yield(plato) { return }'
+review:
+  success: 'Toda cinta tiene que respetar el «no quiero más». Go lo exige, para que un break se comporte igual en todas partes.'
+  pitfall: 'Este error no aparece mientras todos recorren la cinta hasta el final. El que la escribió la probó así, y le anduvo.'
+transfer: '¿Qué otras cosas, además de un break, hacen que un for termine antes?'
+prediction:
+  question: 'Una cinta tiene cinco platos, y el for sale con un break en el segundo. ¿Cuántos tendría que entregar?'
+  options:
+    - 'Dos'
+    - 'Cinco'
+  answer: 0
+  explanation: 'Los que le pidieron, y ninguno más.'
+sources:
+  - title: 'Go · El paquete iter'
+    url: https://pkg.go.dev/iter

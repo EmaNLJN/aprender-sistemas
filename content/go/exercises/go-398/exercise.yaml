@@ -1,0 +1,47 @@
+title: '«Anotame a las diez»'
+imports:
+  - errors
+  - strconv
+  - strings
+intro: 'Vas a hacer un programa entero: la agenda de turnos de una peluquería, que obedece órdenes. Son cinco pasos, y cada ejercicio es uno. El primero es entender. La persona escribe «anotar 10 Ana», «borrar 10» o «ver», y el programa tiene que saber qué le están pidiendo, o decir que no entendió.'
+why: 'Una orden tiene tres datos, y no todas usan los tres: un struct. strings.Fields corta el texto en palabras, y no le molestan los espacios de más. Antes de usar partes[1] hay que saber si existe: pedir un lugar que no está en la lista corta el programa. Por eso, primero se mira len(partes).'
+objective: 'Entregá la orden. Con otra palabra, o con datos de más o de menos, el error es "no entiendo: …" y el texto tal como llegó. Si la hora no es un número, "la hora tiene que ser un número".'
+instructions:
+  - 'El código inicial entiende «ver» y «borrar». LeerHora ya está hecha: convierte la hora, o entrega el error que se pide.'
+  - 'Falta el case de «anotar», que lleva tres palabras. La cantidad es parte de la pregunta, como en los otros. El nombre es partes[2].'
+  - 'Mirá también el último return: ¿qué pasa hoy si ningún case coincide? El primer case revisa que haya al menos una palabra, así los demás pueden mirar partes[0] tranquilos.'
+tests:
+  - id: t1
+    label: 'Anotar y borrar'
+    expression: 'func() bool { a, err := Entender("anotar 10 Ana"); b, err2 := Entender("  borrar   15 "); return err == nil && a == Orden{"anotar", 10, "Ana"} && err2 == nil && b == Orden{"borrar", 15, ""} }()'
+    why: 'La hora llega como texto, y se guarda como número.'
+    failure: '¿El case de «anotar» llena los tres campos?'
+  - id: t2
+    label: 'No se entiende'
+    expression: 'func() bool { dice := func(texto string, motivo string) bool { orden, err := Entender(texto); return err != nil && err.Error() == motivo && orden == Orden{} }; return dice("anotar 10", "no entiendo: anotar 10") && dice("borrar 10 11", "no entiendo: borrar 10 11") && dice("ver todo", "no entiendo: ver todo") && dice("bailar 3", "no entiendo: bailar 3") && dice("anotar diez Ana", "la hora tiene que ser un número") && dice("borrar x", "la hora tiene que ser un número") }()'
+    why: 'Cada problema, con su mensaje, y una orden vacía.'
+    failure: '¿Qué entregás si ningún case coincide? ¿Mirás cuántas palabras hay antes de usarlas?'
+  - id: t3
+    label: 'Ver, y nada'
+    expression: 'func() bool { orden, err := Entender("ver"); _, vacio := Entender(""); return err == nil && orden == Orden{Accion: "ver"} && vacio != nil && vacio.Error() == "no entiendo: " }()'
+    why: 'Sin palabras no hay orden. Eso ya anda.'
+    failure: '«ver» no lleva ningún dato.'
+hints:
+  - 'Escribí en un papel cuatro cosas que podría escribir alguien, y qué orden es cada una.'
+  - 'case partes[0] == "anotar" && len(partes) == 3: y adentro, lo mismo que en «borrar»: LeerHora, y el error si lo hay.'
+  - 'Al final de ese case: return Orden{Accion: "anotar", Hora: hora, Nombre: partes[2]}, nil. Y el último return de la función: return Orden{}, errors.New("no entiendo: " + texto)'
+review:
+  success: 'De acá en adelante, el resto del programa no ve textos: ve órdenes. Todo lo raro que puede escribir una persona se resolvió en un solo lugar.'
+  pitfall: 'partes[2] con sólo dos palabras no entrega un texto vacío: corta el programa. Las listas de Go no perdonan un lugar que no existe.'
+transfer: '¿Cómo harías para que también entienda «ANOTAR 10 Ana»?'
+prediction:
+  question: 'strings.Fields("borrar 15") entrega una lista. ¿Qué pasa con partes[2]?'
+  options:
+    - 'Es un texto vacío'
+    - 'Es "15"'
+    - 'Corta el programa'
+  answer: 2
+  explanation: 'Los lugares son 0 y 1.'
+sources:
+  - title: 'Go · strings.Fields'
+    url: https://pkg.go.dev/strings#Fields

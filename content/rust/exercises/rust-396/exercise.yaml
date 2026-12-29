@@ -1,0 +1,42 @@
+title: 'Todos gritan, y uno anota'
+intro: 'En la cocina de un restaurante hay una sola persona que anota. Los mozos llegan cuando pueden, y gritan el número de mesa: «¡la 4!», «¡la 12!». Nadie espera a nadie. El que anota escucha uno por vez, y escribe hasta que se fueron todos.'
+why: 'Un canal es un tubo con dos puntas: por una se mandan cosas, y por la otra llegan. mpsc::channel() entrega las dos, en un par: el emisor y el receptor. emisor.send(4) manda un 4, y entrega un Result. El emisor se puede copiar con clone(), uno para cada hilo. El receptor es uno solo, y se recorre como una cinta: va entregando lo que llega, y termina cuando ya no queda ningún emisor.'
+objective: 'Cada mozo es un hilo, y manda sus mesas de a una. Entregá todas las que se anotaron, ordenadas.'
+instructions:
+  - 'El orden en que llegan cambia cada vez: por eso se ordenan al final, con sort().'
+  - 'Reemplazá la línea de todo!(…). El canal es let (emisor, receptor) = mpsc::channel();. Después, un for por los mozos, y en cada vuelta, una copia del emisor y un hilo, que manda sus mesas con send.'
+  - 'El canal termina cuando no queda ningún emisor, y el original lo tenés vos. drop(emisor); lo suelta. Si te olvidás, el programa se queda esperando para siempre, y el taller lo frena después de unos segundos.'
+tests:
+  - id: t1
+    label: 'Dos mozos'
+    expression: 'anotar(vec![vec![4, 12], vec![7, 4]]) == [4, 4, 7, 12]'
+    why: 'La mesa 4 pidió dos veces, y se anota dos veces.'
+    failure: '¿Cada hilo manda todas sus mesas?'
+  - id: t2
+    label: 'Muchos'
+    expression: '{ let mozos: Vec<Vec<i32>> = (0..10).map(|m| vec![m * 3 + 2, m * 3, m * 3 + 1]).collect(); anotar(mozos) == (0..30).collect::<Vec<i32>>() }'
+    why: 'Diez mozos, con tres mesas cada uno, mezcladas.'
+    failure: '¿Llegaron todas? ¿Las ordenás al final?'
+  - id: t3
+    label: 'Nadie vino a comer'
+    expression: 'anotar(vec![]).is_empty() && anotar(vec![vec![], vec![5]]) == [5]'
+    why: 'Un mozo sin mesas se va sin gritar nada.'
+    failure: '¿Soltás el emisor aunque no haya mozos?'
+hints:
+  - '¿Cómo sabe el que anota que ya no va a venir nadie más?'
+  - 'En cada vuelta: let suya = emisor.clone(); thread::spawn(move || { for mesa in mesas { suya.send(mesa).unwrap(); } });'
+  - 'Después: drop(emisor); let mut anotadas: Vec<i32> = receptor.iter().collect(); anotadas.sort(); anotadas'
+review:
+  success: 'Ningún hilo tocó los datos de otro: se los mandaron. Hay una frase famosa: no te comuniques compartiendo memoria; compartí memoria comunicándote.'
+  pitfall: 'send entrega un Result, porque del otro lado puede no quedar nadie. Acá el que anota escucha hasta el final, así que unwrap está bien.'
+transfer: '¿Cómo harías para saber qué mozo gritó cada mesa?'
+prediction:
+  question: 'Hay tres copias del emisor, y se soltaron dos. ¿Terminó el canal?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 1
+  explanation: 'Mientras quede una, puede llegar algo.'
+sources:
+  - title: 'The Rust Book · Canales'
+    url: https://doc.rust-lang.org/book/ch16-02-message-passing.html

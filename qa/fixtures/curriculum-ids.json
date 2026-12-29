@@ -2695,6 +2695,526 @@
     "go-337": {
       "language": "go",
       "title": "Todos los mundos, una sola memoria"
+    },
+    "rust-338": {
+      "language": "rust",
+      "title": "El cartel de cada mesa"
+    },
+    "rust-339": {
+      "language": "rust",
+      "title": "La contraseña que nadie ve"
+    },
+    "rust-340": {
+      "language": "rust",
+      "title": "La camiseta de Germán"
+    },
+    "rust-341": {
+      "language": "rust",
+      "title": "¿Cuántos vienen al asado?"
+    },
+    "rust-342": {
+      "language": "rust",
+      "title": "Anita lava la tina"
+    },
+    "go-338": {
+      "language": "go",
+      "title": "El grito de gol"
+    },
+    "go-339": {
+      "language": "go",
+      "title": "El correo que grita GRATIS"
+    },
+    "go-340": {
+      "language": "go",
+      "title": "La inicial que salió rota"
+    },
+    "go-341": {
+      "language": "go",
+      "title": "El hashtag del mate"
+    },
+    "go-342": {
+      "language": "go",
+      "title": "El mensaje secreto de César"
+    },
+    "rust-343": {
+      "language": "rust",
+      "title": "La edad del formulario"
+    },
+    "rust-344": {
+      "language": "rust",
+      "title": "El ticket del supermercado"
+    },
+    "rust-345": {
+      "language": "rust",
+      "title": "El tren de las 9:5"
+    },
+    "rust-346": {
+      "language": "rust",
+      "title": "La cuenta en la servilleta"
+    },
+    "rust-347": {
+      "language": "rust",
+      "title": "Un millón con sus puntos"
+    },
+    "go-343": {
+      "language": "go",
+      "title": "El número de la rifa"
+    },
+    "go-344": {
+      "language": "go",
+      "title": "El marcador de la tele"
+    },
+    "go-345": {
+      "language": "go",
+      "title": "El turno A"
+    },
+    "go-346": {
+      "language": "go",
+      "title": "La receta para más gente"
+    },
+    "go-347": {
+      "language": "go",
+      "title": "El reloj de la carrera"
+    },
+    "rust-348": {
+      "language": "rust",
+      "title": "¿Salió mi número?"
+    },
+    "rust-349": {
+      "language": "rust",
+      "title": "Los tres mejores"
+    },
+    "rust-350": {
+      "language": "rust",
+      "title": "Los repetidos que no se iban"
+    },
+    "rust-351": {
+      "language": "rust",
+      "title": "¿Cuántos días subió la temperatura?"
+    },
+    "rust-352": {
+      "language": "rust",
+      "title": "Las cajas de alfajores"
+    },
+    "go-348": {
+      "language": "go",
+      "title": "¿En qué lugar de la fila estoy?"
+    },
+    "go-349": {
+      "language": "go",
+      "title": "La nota de los jueces"
+    },
+    "go-350": {
+      "language": "go",
+      "title": "La planilla desordenada"
+    },
+    "go-351": {
+      "language": "go",
+      "title": "La agenda siempre ordenada"
+    },
+    "go-352": {
+      "language": "go",
+      "title": "La compra de las dos casas"
+    },
+    "rust-353": {
+      "language": "rust",
+      "title": "¿Cuánto sale un tostado?"
+    },
+    "rust-354": {
+      "language": "rust",
+      "title": "¿Qué gusto ganó?"
+    },
+    "rust-355": {
+      "language": "rust",
+      "title": "El camión que borró el depósito"
+    },
+    "rust-356": {
+      "language": "rust",
+      "title": "El primero que se repite"
+    },
+    "rust-357": {
+      "language": "rust",
+      "title": "El índice del final del libro"
+    },
+    "go-353": {
+      "language": "go",
+      "title": "¿Cuánto sale una medialuna?"
+    },
+    "go-354": {
+      "language": "go",
+      "title": "Las figuritas para cambiar"
+    },
+    "go-355": {
+      "language": "go",
+      "title": "La urna que no estaba"
+    },
+    "go-356": {
+      "language": "go",
+      "title": "¿Quién quedó adentro?"
+    },
+    "go-357": {
+      "language": "go",
+      "title": "El informe que cambiaba solo"
+    },
+    "rust-358": {
+      "language": "rust",
+      "title": "La ficha del perro"
+    },
+    "rust-359": {
+      "language": "rust",
+      "title": "El termo que sabe cuánto le falta"
+    },
+    "rust-360": {
+      "language": "rust",
+      "title": "La vitrina del club"
+    },
+    "rust-361": {
+      "language": "rust",
+      "title": "El ascensor del edificio"
+    },
+    "rust-362": {
+      "language": "rust",
+      "title": "Cuatro litros justos"
+    },
+    "go-358": {
+      "language": "go",
+      "title": "La ficha de la biblioteca"
+    },
+    "go-359": {
+      "language": "go",
+      "title": "¿Llegamos a Mar del Plata?"
+    },
+    "go-360": {
+      "language": "go",
+      "title": "El aumento que nadie cobró"
+    },
+    "go-361": {
+      "language": "go",
+      "title": "El montacargas del depósito"
+    },
+    "go-362": {
+      "language": "go",
+      "title": "¡Envido!"
+    },
+    "rust-363": {
+      "language": "rust",
+      "title": "Piedra, papel o tijera"
+    },
+    "rust-364": {
+      "language": "rust",
+      "title": "¿Quién ganó?"
+    },
+    "rust-365": {
+      "language": "rust",
+      "title": "Abierto el 25 de diciembre"
+    },
+    "rust-366": {
+      "language": "rust",
+      "title": "¿Efectivo o tarjeta?"
+    },
+    "rust-367": {
+      "language": "rust",
+      "title": "¿Dónde está mi pizza?"
+    },
+    "go-363": {
+      "language": "go",
+      "title": "Los cuatro palos"
+    },
+    "go-364": {
+      "language": "go",
+      "title": "La tarifa del estacionamiento"
+    },
+    "go-365": {
+      "language": "go",
+      "title": "El crédito que se aprobó solo"
+    },
+    "go-366": {
+      "language": "go",
+      "title": "¿Lo anoto en la libreta?"
+    },
+    "go-367": {
+      "language": "go",
+      "title": "El molinete del subte"
+    },
+    "rust-368": {
+      "language": "rust",
+      "title": "Para subir hay que medir 1,20"
+    },
+    "rust-369": {
+      "language": "rust",
+      "title": "La suma de dos papelitos"
+    },
+    "rust-370": {
+      "language": "rust",
+      "title": "El programa que se rindió"
+    },
+    "rust-371": {
+      "language": "rust",
+      "title": "La inscripción a la carrera"
+    },
+    "rust-372": {
+      "language": "rust",
+      "title": "La planilla con un renglón roto"
+    },
+    "go-368": {
+      "language": "go",
+      "title": "No quedan ejemplares"
+    },
+    "go-369": {
+      "language": "go",
+      "title": "¿Cuál de los dos papelitos?"
+    },
+    "go-370": {
+      "language": "go",
+      "title": "«Algo falló»"
+    },
+    "go-371": {
+      "language": "go",
+      "title": "Decime todo de una vez"
+    },
+    "go-372": {
+      "language": "go",
+      "title": "La planilla con un renglón roto"
+    },
+    "rust-373": {
+      "language": "rust",
+      "title": "La regla de la puerta"
+    },
+    "rust-374": {
+      "language": "rust",
+      "title": "El mismo cambio para todos los precios"
+    },
+    "rust-375": {
+      "language": "rust",
+      "title": "El loro que se olvidó del nombre"
+    },
+    "rust-376": {
+      "language": "rust",
+      "title": "La tabla de posiciones"
+    },
+    "rust-377": {
+      "language": "rust",
+      "title": "Si da ocupado, insistí"
+    },
+    "go-373": {
+      "language": "go",
+      "title": "Contame los aprobados"
+    },
+    "go-374": {
+      "language": "go",
+      "title": "La vaquita del regalo"
+    },
+    "go-375": {
+      "language": "go",
+      "title": "Dos cajas, un solo talonario"
+    },
+    "go-376": {
+      "language": "go",
+      "title": "La tabla del campeonato"
+    },
+    "go-377": {
+      "language": "go",
+      "title": "Pase lo que pase, apagá el horno"
+    },
+    "rust-378": {
+      "language": "rust",
+      "title": "Las etiquetas de la mudanza"
+    },
+    "rust-379": {
+      "language": "rust",
+      "title": "¿Cuánto entró este mes?"
+    },
+    "rust-380": {
+      "language": "rust",
+      "title": "El cuaderno en blanco"
+    },
+    "rust-381": {
+      "language": "rust",
+      "title": "La página 2 del catálogo"
+    },
+    "rust-382": {
+      "language": "rust",
+      "title": "La racha más larga"
+    },
+    "go-378": {
+      "language": "go",
+      "title": "La primera palabra larga"
+    },
+    "go-379": {
+      "language": "go",
+      "title": "Tres, dos, uno… ¡despegue!"
+    },
+    "go-380": {
+      "language": "go",
+      "title": "El mozo que no para de traer platos"
+    },
+    "go-381": {
+      "language": "go",
+      "title": "El colador"
+    },
+    "go-382": {
+      "language": "go",
+      "title": "Tres vasos de una canilla abierta"
+    },
+    "rust-383": {
+      "language": "rust",
+      "title": "¿Qué es ese ruido?"
+    },
+    "rust-384": {
+      "language": "rust",
+      "title": "El precio que sabe mostrarse"
+    },
+    "rust-385": {
+      "language": "rust",
+      "title": "La actualización que volvía para atrás"
+    },
+    "rust-386": {
+      "language": "rust",
+      "title": "Un menú de lo que sea"
+    },
+    "rust-387": {
+      "language": "rust",
+      "title": "De casa al trabajo, en tres tramos"
+    },
+    "go-383": {
+      "language": "go",
+      "title": "¿Cuánto pesa la mochila?"
+    },
+    "go-384": {
+      "language": "go",
+      "title": "¿Cuánto ocupa la foto?"
+    },
+    "go-385": {
+      "language": "go",
+      "title": "El micro de las {9 5}"
+    },
+    "go-386": {
+      "language": "go",
+      "title": "Cada cosa con las suyas"
+    },
+    "go-387": {
+      "language": "go",
+      "title": "El control remoto universal"
+    },
+    "rust-388": {
+      "language": "rust",
+      "title": "El mismo recibo, en pantalla y en papel"
+    },
+    "rust-389": {
+      "language": "rust",
+      "title": "El cuaderno del sereno"
+    },
+    "rust-390": {
+      "language": "rust",
+      "title": "La contraseña estaba bien"
+    },
+    "rust-391": {
+      "language": "rust",
+      "title": "El cronómetro"
+    },
+    "rust-392": {
+      "language": "rust",
+      "title": "Adiviná el número"
+    },
+    "go-388": {
+      "language": "go",
+      "title": "La pizarra del bar"
+    },
+    "go-389": {
+      "language": "go",
+      "title": "¿Quién habla más en el grupo?"
+    },
+    "go-390": {
+      "language": "go",
+      "title": "El huevo duro que salió crudo"
+    },
+    "go-391": {
+      "language": "go",
+      "title": "¿Cuánto falta para mi cumpleaños?"
+    },
+    "go-392": {
+      "language": "go",
+      "title": "Guardar la partida"
+    },
+    "rust-393": {
+      "language": "rust",
+      "title": "Dos cajeros cuentan la plata"
+    },
+    "rust-394": {
+      "language": "rust",
+      "title": "Una persona por urna"
+    },
+    "rust-395": {
+      "language": "rust",
+      "title": "El cuaderno que se llevó el ayudante"
+    },
+    "rust-396": {
+      "language": "rust",
+      "title": "Todos gritan, y uno anota"
+    },
+    "rust-397": {
+      "language": "rust",
+      "title": "La última entrada del recital"
+    },
+    "go-393": {
+      "language": "go",
+      "title": "Cebar mate y atender el teléfono"
+    },
+    "go-394": {
+      "language": "go",
+      "title": "¿Cuánto sale en cada negocio?"
+    },
+    "go-395": {
+      "language": "go",
+      "title": "La fiesta para cero personas"
+    },
+    "go-396": {
+      "language": "go",
+      "title": "Si no llega, me voy caminando"
+    },
+    "go-397": {
+      "language": "go",
+      "title": "El asiento 7, para ocho personas"
+    },
+    "rust-398": {
+      "language": "rust",
+      "title": "¿Qué me estás pidiendo?"
+    },
+    "rust-399": {
+      "language": "rust",
+      "title": "La lista que no se repite"
+    },
+    "rust-400": {
+      "language": "rust",
+      "title": "«Tachame la cero»"
+    },
+    "rust-401": {
+      "language": "rust",
+      "title": "Mostrame cómo va"
+    },
+    "rust-402": {
+      "language": "rust",
+      "title": "La lista del súper, entera"
+    },
+    "go-398": {
+      "language": "go",
+      "title": "«Anotame a las diez»"
+    },
+    "go-399": {
+      "language": "go",
+      "title": "La agenda que cuida los turnos"
+    },
+    "go-400": {
+      "language": "go",
+      "title": "El turno de Ana María"
+    },
+    "go-401": {
+      "language": "go",
+      "title": "La planilla de la pared"
+    },
+    "go-402": {
+      "language": "go",
+      "title": "La peluquería, entera"
     }
   },
   "worlds": {

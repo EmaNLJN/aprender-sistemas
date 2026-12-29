@@ -1,0 +1,43 @@
+title: 'Los tres mejores'
+intro: 'Terminó la carrera de embolsados, y tenés los puntos de todos, en el orden en que llegaron las planillas. Hay que anunciar los tres mejores, del primero al tercero. Ordenar a mano es fácil con cinco. ¿Y con quinientos?'
+why: 'La lista llega prestada, y lo prestado no se desordena. Entonces primero se hace una copia propia, con to_vec(). El tipo de una lista tuya, que puede crecer y achicarse, es Vec<i32>. A ésa sí: sort() la ordena de menor a mayor, reverse() la da vuelta, y truncate(3) se queda con los tres primeros.'
+objective: 'Entregá los tres puntajes más altos, del mayor al menor. Si hay menos de tres, entregá los que haya.'
+instructions:
+  - 'let mut copia = puntos.to_vec(); hace la copia. Lleva mut porque la vas a cambiar.'
+  - 'Reemplazá la línea de todo!(…): la copia, los tres cambios, uno por línea, y al final, la copia.'
+  - 'sort, reverse y truncate cambian la lista ahí mismo, y no entregan nada. Por eso cada una va en su línea, con punto y coma.'
+tests:
+  - id: t1
+    label: 'Cinco corredores'
+    expression: 'podio(&[40, 95, 12, 70, 88]) == [95, 88, 70]'
+    why: 'Los demás no suben al podio.'
+    failure: '¿Ordenaste a todos antes de cortar? ¿Quedan de mayor a menor?'
+  - id: t2
+    label: 'Un empate'
+    expression: 'podio(&[50, 80, 80, 20]) == [80, 80, 50]'
+    why: 'Dos con 80: los dos suben.'
+    failure: 'Los repetidos no se sacan.'
+  - id: t3
+    label: 'Vinieron pocos'
+    expression: 'podio(&[5, 9]) == [9, 5] && podio(&[]) == []'
+    why: 'truncate(3) no hace nada si hay menos de tres.'
+    failure: '¿Usás truncate, que no se queja si faltan?'
+hints:
+  - '¿Qué harías primero: ordenar, o quedarte con tres?'
+  - 'Son cuatro pasos: copiar, ordenar, dar vuelta y cortar.'
+  - 'Va let mut copia = puntos.to_vec(); copia.sort(); copia.reverse(); copia.truncate(3); copia'
+review:
+  success: 'Ordenar una lista con sort() es de las cosas más usadas de cualquier lenguaje. Adentro hay un método muy fino, que la gente estudió durante décadas, y vos lo usás con una palabra.'
+  pitfall: 'Si cortás antes de ordenar, te quedás con los tres primeros de la planilla, y no con los tres mejores. El orden de los pasos cambia el resultado.'
+transfer: '¿Y si quisieras los tres peores? ¿Qué paso sobra?'
+prediction:
+  question: 'Una lista tiene 3, 1 y 2. Se hace sort(), y después reverse(). ¿Cómo queda?'
+  options:
+    - '3, 2, 1'
+    - '1, 2, 3'
+    - '2, 1, 3'
+  answer: 0
+  explanation: 'Primero 1, 2, 3, y al darla vuelta, 3, 2, 1.'
+sources:
+  - title: 'Rust · Vec'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html

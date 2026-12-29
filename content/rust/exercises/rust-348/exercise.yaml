@@ -1,0 +1,43 @@
+title: '¿Salió mi número?'
+intro: 'En el bingo ya cantaron varios números, y vos esperás el 33. No hace falta anotar nada: alcanza con mirar la lista de los que salieron. Es la primera vez que vas a trabajar con una lista, y Rust ya trae hecho casi todo lo que se te ocurra preguntarle.'
+why: 'Una lista guarda varios valores del mismo tipo, en orden. Se escribe entre corchetes: [7, 33, 12]. Cuando una función la recibe para mirarla, sin quedársela, su tipo es &[i32]: el & quiere decir «prestada». contains pregunta si hay un valor igual, y también lo recibe prestado: por eso va &numero.'
+objective: 'Entregá true si tu número está entre los que salieron.'
+instructions:
+  - 'cantados es la lista, y numero, el tuyo. i32 es el tipo de siempre, y &[i32], una lista prestada de ésos.'
+  - 'Reemplazá la línea de todo!(…) por una pregunta a la lista: cantados.contains(…).'
+  - 'contains no se queda con tu número: sólo lo mira para comparar. Se lo prestás con un & adelante. Lo que entrega ya es un bool.'
+tests:
+  - id: t1
+    label: 'Salió'
+    expression: 'gane(&[7, 33, 12], 33) == true'
+    why: 'El 33 está en el medio.'
+    failure: '¿Le preguntás a la lista por tu número?'
+  - id: t2
+    label: 'Todavía no'
+    expression: 'gane(&[7, 33, 12], 13) == false && gane(&[7, 33, 12], 12) == true'
+    why: 'El 12 salió último, y también vale.'
+    failure: '¿Se mira la lista entera?'
+  - id: t3
+    label: 'Recién empieza'
+    expression: 'gane(&[], 5) == false && gane(&[5], 5) == true'
+    why: 'En una lista vacía no hay nada.'
+    failure: 'Una lista vacía no es un problema: contesta que no.'
+hints:
+  - '¿Cómo lo harías a mano, con la lista escrita en un papel?'
+  - 'La lista sabe contestar esa pregunta: se llama contains.'
+  - 'Va cantados.contains(&numero)'
+review:
+  success: 'Le hiciste una pregunta a una lista. También podés preguntarle cuántos tiene, con len(), o si está vacía, con is_empty(), como a los textos.'
+  pitfall: 'contains mira uno por uno desde el principio. Con noventa números no se nota. Con millones, y preguntando a cada rato, conviene otra cosa: la vas a ver en el tema que sigue.'
+transfer: '¿Cómo contarías cuántos de tus quince números ya salieron?'
+prediction:
+  question: '¿Qué entrega [1, 2, 3].contains(&4)?'
+  options:
+    - 'true'
+    - 'false'
+    - '4'
+  answer: 1
+  explanation: 'El 4 no está. contains contesta sí o no.'
+sources:
+  - title: 'Rust · Lo que sabe hacer una lista'
+    url: https://doc.rust-lang.org/std/primitive.slice.html

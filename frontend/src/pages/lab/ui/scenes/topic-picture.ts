@@ -2,6 +2,7 @@ import { worldSceneFor } from '../../../../entities/campaign';
 import type { Point, Scene } from '../../../../shared/ui/miniature';
 import * as blocks from './building-blocks';
 import * as steps from './first-steps';
+import * as language from './language';
 import * as machines from './machines';
 import * as memory from './memory';
 import * as structures from './structures';
@@ -25,6 +26,19 @@ const picture = (scene: Scene, sky: Sky, origin: Point = [285, 215], unit = 40):
   sky,
 });
 
+const TYPEWRITER = picture(language.typewriter, 'rose', [250, 220], 37);
+const CASH_REGISTER = picture(language.cashRegister, 'mint', [255, 225], 36);
+const PODIUM = picture(language.podium, 'sun', [255, 225], 36);
+const CARD_CABINET = picture(language.cardCabinet, 'lilac', [265, 240], 37);
+const ELEVATOR = picture(language.elevator, 'lilac', [260, 285], 34);
+const CROSSROADS = picture(language.crossroads, 'mint', [265, 235], 36);
+const HEIGHT_GATE = picture(language.heightGate, 'rose', [265, 250], 36);
+const RULE_MACHINE = picture(language.ruleMachine, 'sun', [260, 225], 37);
+const STATION_BELT = picture(language.stationBelt, 'sun', [265, 220], 37);
+const SOCKETS = picture(language.sockets, 'lilac', [260, 225], 37);
+const LETTER_DESK = picture(language.letterDesk, 'mint', [260, 235], 37);
+const KITCHEN = picture(language.kitchen, 'sun', [265, 225], 37);
+const SMALL_SHOP = picture(language.smallShop, 'mint', [260, 255], 36);
 const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
 const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
@@ -120,6 +134,19 @@ const SHARED = {
   'essentials-values': PEDESTALS,
   'essentials-decisions': DOORS,
   'essentials-loops': CAROUSEL,
+  'essentials-texts': TYPEWRITER,
+  'essentials-numbers': CASH_REGISTER,
+  'essentials-list-tools': PODIUM,
+  'essentials-maps': CARD_CABINET,
+  'essentials-own-types': ELEVATOR,
+  'essentials-choices': CROSSROADS,
+  'essentials-errors': HEIGHT_GATE,
+  'essentials-functions': RULE_MACHINE,
+  'essentials-iterators': STATION_BELT,
+  'essentials-contracts': SOCKETS,
+  'essentials-input-output': LETTER_DESK,
+  'essentials-concurrency': KITCHEN,
+  'essentials-whole-program': SMALL_SHOP,
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

@@ -1,0 +1,43 @@
+title: 'El micro de las {9 5}'
+kind: reparar
+intro: 'La terminal de ómnibus estrenó carteles nuevos. «Rosario · sale a las {9 5}». La gente se queda mirando. ¿Son las nueve y cinco, o es la plataforma? Lo raro es que el programa sabe escribir bien la hora: hay un método que lo hace, y está perfecto.'
+why: 'Para mostrar una hora como se debe hay que poner dos cifras de cada lado, y eso ya lo hace el método que está arriba. Pero Cartel no lo llama: le da la hora a fmt.Sprint, y espera que se arregle solo. Con los tamaños de las fotos había funcionado. ¿Qué es distinto esta vez?'
+objective: 'Repará el programa, para que una hora se muestre como "09:05" en cualquier lugar donde fmt la escriba.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Escribí en tu computadora, o imaginá, fmt.Println(Hora{9, 5}) y fmt.Println(Hora{9, 5}.ToString()). ¿Qué muestra cada uno?'
+  - 'Arreglar sólo el cartel no alcanza: la próxima pantalla volvería a mostrar llaves.'
+tests:
+  - id: t1
+    label: 'El cartel'
+    expression: 'Cartel("Rosario", Hora{9, 5}) == "Rosario · sale a las 09:05"'
+    why: 'Así lo espera la gente en la plataforma.'
+    failure: '¿Cómo se entera fmt de que esta hora sabe mostrarse?'
+  - id: t2
+    label: 'La lista de salidas'
+    expression: 'fmt.Sprint([]Hora{{7, 0}, {23, 59}}) == "[07:00 23:59]" && fmt.Sprintf("%v", Hora{0, 0}) == "00:00"'
+    why: 'Acá Cartel no participa: muestra fmt solo.'
+    failure: '¿Funciona en todos lados, o sólo en el cartel?'
+  - id: t3
+    label: 'Con demora'
+    expression: 'Demorar(Hora{9, 50}, 15) == Hora{10, 5} && Demorar(Hora{23, 30}, 45) == Hora{0, 15}'
+    why: 'La cuenta de las demoras no tiene nada que ver. Eso ya anda.'
+    failure: 'Las horas siguen siendo dos números.'
+hints:
+  - 'En Go no se firma nada. Entonces, ¿cómo sabe fmt qué método usar?'
+  - 'Lo busca por el nombre, y tiene que ser exactamente ése. ¿Cómo se llamaba el de los tamaños de las fotos?'
+  - 'El método se tiene que llamar String: func (h Hora) String() string'
+review:
+  success: 'Un contrato que se cumple sin firmar también se puede dejar de cumplir sin que nadie avise. Una letra de más alcanza.'
+  pitfall: 'El que escribió el método lo probó llamándolo por su nombre, y daba bien. Nunca probó lo que iba a hacer el programa de verdad.'
+transfer: 'En Go se puede escribir var _ fmt.Stringer = Hora{} para que no compile si falta el método. ¿Dónde lo pondrías?'
+prediction:
+  question: 'Alguien te da un sobre con «Para: Juana». Vos te llamás Juan. ¿Lo abrís?'
+  options:
+    - 'Sí, es parecido'
+    - 'No, no es para mí'
+  answer: 1
+  explanation: 'Un nombre parecido no es el mismo nombre.'
+sources:
+  - title: 'A Tour of Go · Stringer'
+    url: https://go.dev/tour/methods/17

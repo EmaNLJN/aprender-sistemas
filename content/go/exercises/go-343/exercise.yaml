@@ -1,0 +1,45 @@
+title: 'El número de la rifa'
+imports:
+  - strconv
+intro: 'Vendés rifas, y cada uno escribe en un papelito el número que quiere. Uno puso 742. Otro puso «el de siempre». El programa lee los papelitos como texto, y tiene que sacar un número de ahí. O avisar que no hay ninguno.'
+why: 'strconv.Atoi intenta leer un número en un texto. Como puede fallar, entrega dos cosas a la vez: el número, y un error. Se reciben juntas, separadas por una coma: numero, err := strconv.Atoi(texto). Si salió bien, err vale nil, que quiere decir «ninguno».'
+objective: 'Entregá el número del papelito. Si no se puede leer, entregá -1.'
+instructions:
+  - 'El código inicial ignora el error con un guion bajo. Cuando no entiende el texto, el número que queda es 0, y parece que alguien eligió el 0.'
+  - 'Cambiá el guion bajo por err: ahora tenés que usarlo, porque Go no deja una variable sin usar.'
+  - 'if err != nil { … } entra sólo si hubo un error. Ahí va el return -1.'
+tests:
+  - id: t1
+    label: 'El de siempre'
+    expression: 'Rifa("el de siempre") == -1'
+    why: 'No hay ningún número en el papelito.'
+    failure: '¿Mirás el error antes de entregar el número?'
+  - id: t2
+    label: 'Casi un número'
+    expression: 'Rifa("") == -1 && Rifa("12a") == -1 && Rifa(" 5") == -1'
+    why: 'Atoi lee el texto entero, o falla. Un espacio también lo confunde.'
+    failure: '¿Alcanza con que una parte sea un número?'
+  - id: t3
+    label: 'Un número'
+    expression: 'Rifa("742") == 742 && Rifa("0") == 0'
+    why: 'Alguien eligió el 0, y está bien. Eso ya anda.'
+    failure: 'Si no hubo error, se entrega el número tal cual.'
+hints:
+  - '¿Cómo distinguís un 0 que eligió alguien de un 0 que quedó porque falló?'
+  - 'La primera línea queda numero, err := strconv.Atoi(texto).'
+  - 'Después van if err != nil { return -1 } y return numero'
+review:
+  success: 'Viste el dibujo más repetido de Go: pedir algo, mirar si hubo un error, y recién ahí seguir. Lo vas a escribir miles de veces.'
+  pitfall: 'El guion bajo sirve para tirar un valor que no hace falta. Un error casi nunca es uno de ésos: tirarlo es taparse los oídos.'
+transfer: '¿Qué harías si dos personas eligen el mismo número?'
+prediction:
+  question: 'strconv.Atoi("abc") falla. ¿Cuánto vale el número que entrega?'
+  options:
+    - '0'
+    - '-1'
+    - 'No entrega ninguno'
+  answer: 0
+  explanation: 'Entrega siempre las dos cosas. Por eso hay que mirar el error.'
+sources:
+  - title: 'Go · El paquete strconv'
+    url: https://pkg.go.dev/strconv

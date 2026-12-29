@@ -1,0 +1,47 @@
+title: '¿Quién habla más en el grupo?'
+imports:
+  - bufio
+  - io
+  - strings
+intro: 'El grupo de la familia tiene miles de mensajes. Todos dicen que la que más escribe es la tía Marta. La tía Marta dice que no. El teléfono puede guardar el chat en un archivo, con un mensaje por renglón: «Marta: buen día». Es hora de contar.'
+why: 'io.Reader es el contrato de los lugares de donde se puede leer: un archivo, el teclado, un texto. bufio.NewScanner le agrega algo muy cómodo: leer de a un renglón. lector.Scan() avanza al que sigue, y contesta si había. lector.Text() es el renglón, sin el salto de línea. Y for lector.Scan() da una vuelta por cada uno.'
+objective: 'Entregá cuántos mensajes mandó cada persona. Los renglones que no tienen ": " no son mensajes, y no cuentan.'
+instructions:
+  - 'El código inicial recorre el chat, y no cuenta a nadie. El return ya está bien: lector.Err() es el error de lectura, si hubo alguno.'
+  - 'strings.Cut corta un texto en la primera aparición de otro, y entrega tres cosas: lo de antes, lo de después, y si lo encontró.'
+  - 'nombre, _, ok := strings.Cut(lector.Text(), ": "). Si ok es verdadero, se suma uno a la cuenta de ese nombre.'
+tests:
+  - id: t1
+    label: 'La tía Marta'
+    expression: 'func() bool { cuentas, err := Mensajes(strings.NewReader("Marta: buen día\nLeo: hola\nMarta: ¿comieron?\nMarta: abríguense\n")); return err == nil && fmt.Sprint(cuentas) == "map[Leo:1 Marta:3]" }()'
+    why: 'strings.NewReader convierte un texto en algo que se puede leer.'
+    failure: '¿Sumás uno por cada mensaje, a la persona correcta?'
+  - id: t2
+    label: 'Avisos, y dos puntos de más'
+    expression: 'func() bool { cuentas, _ := Mensajes(strings.NewReader("Leo cambió la foto a las 9:30\nAna: ojo: es a las 9: puntual\n\nAna: ok")); return fmt.Sprint(cuentas) == "map[Ana:2]" }()'
+    why: 'El primero no es un mensaje. El segundo tiene más de un ": ", y es de Ana.'
+    failure: '¿Qué hacés con los renglones donde no se encontró ": "?'
+  - id: t3
+    label: 'Un grupo mudo'
+    expression: 'func() bool { cuentas, err := Mensajes(strings.NewReader("")); return err == nil && len(cuentas) == 0 }()'
+    why: 'Sin renglones, Scan dice que no desde el principio. Eso ya anda.'
+    failure: 'Un chat vacío no es un error.'
+hints:
+  - 'En «Marta: buen día», ¿qué parte te interesa, y qué te dice dónde termina?'
+  - 'cuentas[nombre]++ suma uno, aunque sea el primero.'
+  - 'Adentro del for: nombre, _, ok := strings.Cut(lector.Text(), ": "); if ok { cuentas[nombre]++ }'
+review:
+  success: 'Con este código se puede leer un chat de diez años: en la memoria hay un renglón por vez, y la cuenta.'
+  pitfall: 'Scan contesta que no cuando se terminó, y también cuando algo falló. Son dos cosas muy distintas. Por eso, después del for, se mira lector.Err().'
+transfer: '¿Cómo mostrarías a los tres que más escriben, de mayor a menor?'
+prediction:
+  question: 'lector.Scan() contestó false. ¿Qué pasó?'
+  options:
+    - 'Se terminó'
+    - 'Hubo un error'
+    - 'Una de las dos: hay que mirar Err()'
+  answer: 2
+  explanation: 'Scan no distingue, y Err sí.'
+sources:
+  - title: 'Go · bufio.Scanner'
+    url: https://pkg.go.dev/bufio#Scanner

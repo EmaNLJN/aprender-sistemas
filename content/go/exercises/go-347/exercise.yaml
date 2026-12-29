@@ -1,0 +1,46 @@
+title: 'El reloj de la carrera'
+imports:
+  - strings
+  - strconv
+intro: 'El reloj de una carrera dice 1:05:09. ¿Quién ganó, ése o el de 58:40? Para compararlos, conviene pasar todo a segundos. Y para mostrarlos, hay que volver: nadie entiende que alguien tardó 3909 segundos.'
+why: 'Para ir de texto a segundos hay un truco. Se empieza en 0, y con cada parte se hace lo mismo: multiplicar por 60 lo que había, y sumar la nueva. Sirve igual con horas o sin horas. Para volver se divide: cuántas horas entran, cuántos minutos en lo que sobra, y cuántos segundos quedan.'
+objective: 'Escribí las dos funciones. ASegundos lee un tiempo, y entrega -1 si alguna parte no es un número. ATexto lo escribe como 1:05:09.'
+instructions:
+  - 'strings.Split(texto, ":") corta en los dos puntos, y entrega una lista. El código inicial ya la recorre, pero suma las partes sin multiplicar, y no mira el error.'
+  - 'Una hora son 3600 segundos. Entre enteros, / entrega cuántas veces entra, y tira lo que sobra: 3909/3600 es 1. Entonces segundos/3600 son las horas. segundos/60%60, los minutos que sobran. segundos%60, los segundos que sobran. % es lo que sobra al dividir.'
+  - 'En el molde de Sprintf, %02d es un número con dos cifras: si tiene una sola, le pone un cero adelante. Las horas van con %d, sin completar.'
+tests:
+  - id: t1
+    label: 'A segundos'
+    expression: 'ASegundos("1:05:09") == 3909 && ASegundos("58:40") == 3520'
+    why: 'El segundo ganó, por más de seis minutos.'
+    failure: '¿Multiplicás por 60 lo que había antes de sumar?'
+  - id: t2
+    label: 'A texto'
+    expression: 'ATexto(3909) == "1:05:09" && ATexto(59) == "0:00:59" && ATexto(36000) == "10:00:00"'
+    why: 'Los minutos y los segundos llevan siempre dos cifras.'
+    failure: '¿Los minutos son los que sobran después de sacar las horas?'
+  - id: t3
+    label: 'Ida y vuelta'
+    expression: 'ATexto(ASegundos("2:03:04")) == "2:03:04" && ASegundos("7") == 7 && ASegundos("1:xx") == -1 && ASegundos("") == -1'
+    why: 'Volver al punto de partida es una buena manera de probar dos funciones a la vez.'
+    failure: '¿Entregás -1 apenas una parte no se puede leer?'
+hints:
+  - 'Con 1:05:09, ¿cuánto vale la cuenta después de cada parte? 1, después 65, y después…'
+  - 'Adentro del for: numero, err := strconv.Atoi(parte), el if con el return -1, y total = total*60 + numero.'
+  - 'En ATexto va return fmt.Sprintf("%d:%02d:%02d", segundos/3600, segundos/60%60, segundos%60)'
+review:
+  success: 'Guardaste el tiempo como un número, y lo convertiste sólo para leerlo y para mostrarlo. Es la costumbre más sana que hay: los cálculos se hacen con números, y el texto es para las personas.'
+  pitfall: '1:75 también da un resultado: 135 segundos. La función no sabe que no existen 75 segundos. Revisar que los datos tengan sentido es otro trabajo.'
+transfer: '¿Cómo calcularías el ritmo: cuántos minutos y segundos por kilómetro, en una carrera de 10?'
+prediction:
+  question: '¿Cuántos segundos son 2:10?'
+  options:
+    - '130'
+    - '210'
+    - '70'
+  answer: 0
+  explanation: '2 por 60, más 10.'
+sources:
+  - title: 'Go · El paquete fmt'
+    url: https://pkg.go.dev/fmt
