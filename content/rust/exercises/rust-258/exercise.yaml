@@ -1,0 +1,43 @@
+title: 'La orden que no es para vos'
+intro: 'En tu máquina, cualquier programa podía frenarlo todo: alcanzaba con un 0. En una computadora de verdad, un jueguito no puede apagar la máquina mientras otra persona escribe una carta. ¿Quién se lo impide? El propio procesador, que distingue a quién le está obedeciendo.'
+why: 'El procesador guarda en dos cables el nivel de quien está corriendo. A esos niveles se los llama anillos o, en inglés, rings. En el ring 0 corre el kernel, y puede todo. En el 3 corren los demás programas. Unas pocas órdenes están reservadas para el 0, como frenar la máquina. Si un programa intenta una, el procesador no la hace, y le avisa al kernel.'
+objective: 'Entregá true si el procesador hace la orden, y false si la rechaza.'
+instructions:
+  - 'ring es el nivel de quien está corriendo: 0 para el kernel, 3 para un programa.'
+  - 'reservadas es la lista de las órdenes que sólo puede dar el ring 0. Las demás las puede dar cualquiera.'
+  - 'Reemplazá la línea de todo!(…). Si es el kernel, no hay nada más que mirar. Si no, recorré la lista: for reservada in reservadas presta una por vuelta, y *reservada es su número.'
+tests:
+  - id: t1
+    label: 'Un programa'
+    expression: 'se_permite(3, 80, &[80, 81]) == false && se_permite(3, 81, &[80, 81]) == false && se_permite(3, 35, &[80, 81]) == true'
+    why: 'La 80 y la 81 están reservadas. La 35 es «sumar 3», una orden común.'
+    failure: '¿Mirás toda la lista antes de decir que sí?'
+  - id: t2
+    label: 'El kernel'
+    expression: 'se_permite(0, 80, &[80, 81]) == true && se_permite(0, 35, &[80, 81]) == true'
+    why: 'El ring 0 puede dar cualquier orden, también las reservadas.'
+    failure: 'Con ring en 0 no importa qué orden sea.'
+  - id: t3
+    label: 'Los del medio, y sin reservadas'
+    expression: 'se_permite(1, 80, &[80]) == false && se_permite(3, 80, &[]) == true'
+    why: 'Existen el 1 y el 2, y tampoco pueden. Si no hay ninguna reservada, todas se permiten.'
+    failure: 'Sólo el 0 puede todo. ¿Preguntás por el 0, o por el 3?'
+hints:
+  - '¿En qué único caso hay que rechazar la orden?'
+  - 'Adentro del for, si *reservada == orden, la respuesta es false.'
+  - 'Va if ring == 0 { return true; }, después for reservada in reservadas { if *reservada == orden { return false; } } y al final true'
+review:
+  success: 'Con dos cables y una lista corta, el procesador separa a quien manda del resto. En las PC de verdad hay cuatro anillos, y casi todos los sistemas usan sólo dos: el 0 y el 3.'
+  pitfall: 'El que decide es el procesador, y no el programa. Si cada programa tuviera que portarse bien por su cuenta, alcanzaría con uno solo que no quiera.'
+transfer: '¿Qué otras órdenes reservarías? Pensá en qué pasaría si cualquiera pudiera cambiar la lista de reservadas.'
+prediction:
+  question: 'Un programa en ring 3 da una orden que no está en la lista de reservadas. ¿Qué pasa?'
+  options:
+    - 'El procesador la hace'
+    - 'El procesador la rechaza'
+    - 'Le pregunta al kernel'
+  answer: 0
+  explanation: 'Casi todas las órdenes las puede dar cualquiera. Se frenan sólo las reservadas.'
+sources:
+  - title: 'Gustavo Duarte · Anillos y privilegios'
+    url: https://manybutfinite.com/post/cpu-rings-privilege-and-protection/

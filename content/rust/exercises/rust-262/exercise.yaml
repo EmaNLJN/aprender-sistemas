@@ -1,0 +1,43 @@
+title: '¿En nombre de quién?'
+intro: 'Un programa le pide al kernel: «copiame esto en tal terreno». El kernel puede entrar a todos, así que lo hace. ¿Y si el terreno era del propio kernel? El programa acaba de usarlo para romper algo que solo no podía tocar. Hace falta que el pedido diga en nombre de quién va.'
+why: 'Para elegir un terreno se usa un número que lleva dos cosas juntas: su lugar en la tabla, multiplicado por 8, más el nivel de quien lo pide. El 27 es el terreno 3, pedido en nombre del nivel 3. Ese nivel lo escribe el kernel, porque el programa podría mentir. El procesador mira los dos niveles, el de quien está corriendo y el del pedido, y se queda con el que menos puede, que es el número más grande.'
+objective: 'Entregá el lugar del terreno en la tabla, o None si no se puede usar.'
+instructions:
+  - 'niveles es la tabla: niveles[3] es el nivel del terreno 3. El del lugar 0 no se usa nunca: pedirlo es un error.'
+  - 'Separar el pedido ya está hecho, como con las órdenes: lugar es cuántas veces entra 8, y en_nombre_de, lo que sobra.'
+  - 'Reemplazá la línea de todo!(…). Son tres motivos para entregar None: el lugar es 0, el lugar no existe en la tabla, o el más grande de los dos niveles es mayor que el del terreno.'
+tests:
+  - id: t1
+    label: 'Pedidos comunes'
+    expression: 'elegir_terreno(&[0, 0, 0, 3, 3], 27, 3) == Some(3) && elegir_terreno(&[0, 0, 0, 3, 3], 8, 0) == Some(1) && elegir_terreno(&[0, 0, 0, 3, 3], 8, 3) == None'
+    why: 'El 27 es el terreno 3 en nombre del 3. El 8 es el terreno 1, del kernel, y un programa no puede.'
+    failure: 'Si se puede, se entrega el lugar en la tabla, y no el pedido.'
+  - id: t2
+    label: 'En nombre de otro'
+    expression: 'elegir_terreno(&[0, 0, 0, 3, 3], 11, 0) == None && elegir_terreno(&[0, 0, 0, 3, 3], 35, 0) == Some(4) && elegir_terreno(&[0, 0, 0, 3, 3], 24, 0) == Some(3)'
+    why: 'El 11 es el terreno 1, y corre el kernel, pero lo pide en nombre de un programa: no se puede. El 24 es el terreno 3, pedido por el propio kernel.'
+    failure: 'No alcanza con mirar quién corre. ¿Cuál de los dos niveles puede menos?'
+  - id: t3
+    label: 'Un programa que miente, el 0, y uno que no existe'
+    expression: 'elegir_terreno(&[0, 0, 3], 8, 3) == None && elegir_terreno(&[0, 0, 3], 0, 0) == None && elegir_terreno(&[0, 0, 3], 24, 0) == None'
+    why: 'En el primero, un programa dice que pide en nombre del 0. El 24 es el terreno 3, y la tabla llega hasta el 2.'
+    failure: '¿Rechazás el lugar 0? ¿Y comprobás que el lugar exista antes de mirar la tabla?'
+hints:
+  - 'El 27 dividido 8 da 3, y sobran 3. ¿Qué es cada uno?'
+  - 'ring.max(en_nombre_de) entrega el más grande de los dos.'
+  - 'Va if lugar == 0 || lugar >= niveles.len() { return None; } y if ring.max(en_nombre_de) > niveles[lugar] { return None; } y al final Some(lugar)'
+review:
+  success: 'Ese número se llama selector, y el nivel que lleva adentro existe justo para esto: que nadie use al kernel para llegar a donde solo no puede. El mismo problema aparece en los bancos, en las páginas web y en los permisos de un teléfono.'
+  pitfall: 'El peligro no es sólo que un programa entre donde no debe. Es que convenza a otro, que sí puede, de hacerlo por él.'
+transfer: '¿Qué número usarías para el terreno 2, pedido por el propio kernel? ¿Y para el 4, en nombre de un programa?'
+prediction:
+  question: 'Corre el kernel, en ring 0, y el pedido va en nombre del 3. ¿Con qué nivel se compara?'
+  options:
+    - 'Con el 0'
+    - 'Con el 3'
+    - 'Con el promedio'
+  answer: 1
+  explanation: 'Se usa el que menos puede, que es el número más grande.'
+sources:
+  - title: 'Gustavo Duarte · Anillos y privilegios'
+    url: https://manybutfinite.com/post/cpu-rings-privilege-and-protection/

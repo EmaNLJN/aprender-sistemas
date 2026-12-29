@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregados: Compuertas, Una máquina que obedece y Hablar con el mundo
+**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregados: Compuertas, Una máquina que obedece, Hablar con el mundo y Quién manda
 
 **Extiende a**: [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y, a través de ella, [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -19,14 +19,14 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | DIY · Compuertas (`243` a `247`) | Una sola pieza, que se apaga con las dos entradas prendidas | Armar las demás conectándola; un error por reparar: un cable mal conectado, y un aviso que olvida | Sumar ocho columnas en Rust; restar con el circuito que suma y una ALU chiquita en Go |
 | DIY · Una máquina que obedece (`248` a `252`) | Un cable que recuerda, porque su salida vuelve a entrar | Los registros en Rust y la dirección de un casillero en Go; un error por reparar: un salto que cae un paso después, y un regreso al lugar equivocado | Separar una orden en Rust y armarla en Go; una CPU chiquita que corre programas hechos de números |
 | DIY · Hablar con el mundo (`253` a `257`) | Una letra en la pantalla es un número en la memoria | El cursor en Rust y un número sin `fmt` en Go; un error por reparar: renglones que se pisan al subir, y una firma buscada un lugar antes | Un controlador de teclado y la marca Multiboot en Rust; corregir un renglón y una consola entera en Go |
+| DIY · Quién manda (`258` a `262`) | Unas órdenes que sólo puede dar el ring 0 | Terrenos de memoria con comienzo, largo y permisos; un error por reparar: una comparación de niveles al revés, y un pedido que termina afuera | Los números de la GDT cable por cable; en nombre de quién va un pedido en Rust, y una puerta para subir al ring 0 en Go |
 
 Los que siguen suman su fila al entregarse:
 
-1. **Quién manda:** la GDT, ring 0 y ring 3.
-2. **El timbre:** interrupciones, el reloj y los errores que frenan la máquina.
-3. **Cada uno en su mundo:** paginación, permisos y repartir la memoria.
-4. **Pedir permiso:** las llamadas al sistema, y desconfiar de lo que pide un programa.
-5. **Repartir turnos:** varios programas a la vez.
+1. **El timbre:** interrupciones, el reloj y los errores que frenan la máquina.
+2. **Cada uno en su mundo:** paginación, permisos y repartir la memoria.
+3. **Pedir permiso:** las llamadas al sistema, y desconfiar de lo que pide un programa.
+4. **Repartir turnos:** varios programas a la vez.
 
 ## El final: un kernel real
 

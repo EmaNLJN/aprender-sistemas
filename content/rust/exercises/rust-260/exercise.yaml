@@ -1,0 +1,44 @@
+title: 'La jefa se quedó afuera'
+kind: reparar
+intro: 'Cada terreno tiene escrito su nivel, y el procesador compara: ¿quien quiere entrar tiene permiso? Alguien escribió esa comparación, y anda cuando los dos niveles son iguales. Pero el kernel no puede entrar al terreno de un programa, y cualquier programa entra al del kernel.'
+why: 'El kernel tiene que poder entrar a todos lados: a su terreno, de nivel 0, y a los de nivel 3. Un programa, que corre en ring 3, sólo a los de nivel 3. El nombre engaña: el ring 0 no es el que menos puede, es el que más.'
+objective: 'Repará la función para que entregue true sólo si quien está corriendo puede usar el terreno.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'ring es el nivel de quien está corriendo, y nivel, el del terreno. Armá una tabla con los cuatro casos: 0 y 0, 0 y 3, 3 y 0, 3 y 3.'
+  - 'Cambiá un solo signo.'
+tests:
+  - id: t1
+    label: 'El kernel, en lo de un programa'
+    expression: 'puede_entrar(0, 3) == true && puede_entrar(1, 2) == true'
+    why: 'El ring 0 puede usar cualquier terreno. Y el 1, uno de nivel 2.'
+    failure: 'Poné los números en la comparación: ¿qué da con un 0 y un 3?'
+  - id: t2
+    label: 'Un programa, en lo del kernel'
+    expression: 'puede_entrar(3, 0) == false'
+    why: 'Si pudiera, no habría nada que proteger.'
+    failure: 'Es el caso anterior, al revés. ¿Qué da la comparación?'
+  - id: t3
+    label: 'Cada uno en lo suyo'
+    expression: 'puede_entrar(0, 0) == true && puede_entrar(3, 3) == true'
+    why: 'Los niveles son iguales. Eso ya anda.'
+    failure: 'Cada uno tiene que poder usar los terrenos de su nivel.'
+hints:
+  - '¿Quién puede más, el que tiene el número más chico o el más grande?'
+  - 'Para entrar, el número de quien corre tiene que ser menor o igual que el del terreno.'
+  - 'La línea queda ring <= nivel'
+review:
+  success: 'Cuanto más chico el número, más puede. Esa comparación la hace el procesador, y no el programa. Con la paginación va a volver, y es la pared entre tu navegador y el resto de la computadora.'
+  pitfall: 'Un control mal hecho es más peligroso que no tener ninguno: da confianza, y las pruebas fáciles pasan.'
+transfer: '¿Qué pasa con los anillos 1 y 2? ¿A qué terrenos podría entrar alguien en ring 1?'
+prediction:
+  question: 'Un terreno es de nivel 0. ¿Quién puede usarlo?'
+  options:
+    - 'Sólo el ring 0'
+    - 'Cualquiera'
+    - 'Sólo el ring 3'
+  answer: 0
+  explanation: 'Es el del kernel, y es el único que puede.'
+sources:
+  - title: 'Gustavo Duarte · Anillos y privilegios'
+    url: https://manybutfinite.com/post/cpu-rings-privilege-and-protection/

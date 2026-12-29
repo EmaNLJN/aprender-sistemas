@@ -1,0 +1,43 @@
+title: 'Cada uno en su terreno'
+intro: 'Las órdenes de un programa son números en la memoria, y nada impide que otro programa los cambie. La forma más vieja de evitarlo es repartir la memoria en terrenos: cada programa recibe uno, con un alambrado, y el procesador no lo deja salir.'
+why: 'Un terreno tiene un comienzo y un largo. El programa cuenta las casas desde 0, como si la memoria fuera toda suya, y el procesador le suma el comienzo. Si el terreno empieza en la casa 5000, la 3 del programa es la 5003. Pero antes mira dos cosas: que no se pase del largo, y que ahí se pueda escribir, si lo que quiere es escribir.'
+objective: 'Entregá la dirección de verdad, o None si no se puede.'
+instructions:
+  - 'terreno.desde es dónde empieza, y terreno.largo, cuántas casas tiene. lugar es la casa que pide el programa, contando desde 0.'
+  - 'escribe vale true si quiere escribir, y false si sólo quiere mirar. Mirar se puede siempre.'
+  - 'Reemplazá la línea de todo!(…): son dos motivos para entregar None. Si no se da ninguno, sumá.'
+tests:
+  - id: t1
+    label: 'Adentro del terreno'
+    expression: '{ let t = Terreno { desde: 5000, largo: 100, se_escribe: true }; direccion_real(&t, 3, true) == Some(5003) && direccion_real(&t, 99, false) == Some(5099) }'
+    why: 'La casa 3 del programa es la 5003, y la 99 es la última.'
+    failure: '¿Sumás el comienzo del terreno? ¿Y dejás escribir donde se puede?'
+  - id: t2
+    label: 'Pasarse'
+    expression: '{ let t = Terreno { desde: 5000, largo: 100, se_escribe: true }; direccion_real(&t, 100, false) == None && direccion_real(&t, 4294967295, true) == None }'
+    why: 'Tiene 100 casas: de la 0 a la 99. La 100 ya es de otro. Y el último es el número más grande que entra en un u32.'
+    failure: '¿La casa 100 está adentro, si se cuenta desde 0?'
+  - id: t3
+    label: 'Sólo mirar'
+    expression: '{ let t = Terreno { desde: 200, largo: 10, se_escribe: false }; direccion_real(&t, 4, true) == None && direccion_real(&t, 4, false) == Some(204) }'
+    why: 'En este terreno se puede mirar, y no escribir.'
+    failure: 'Son dos preguntas juntas: si quiere escribir, y si ahí se puede.'
+hints:
+  - 'El programa pide la casa 100 de un terreno de 100. ¿Es suya?'
+  - 'if lugar >= terreno.largo { return None; } es uno de los dos motivos.'
+  - 'Va también if escribe && !terreno.se_escribe { return None; } y al final Some(terreno.desde + lugar)'
+review:
+  success: 'Con dos números por programa ya no se pisan entre ellos. Cada terreno se llama segmento, y todos están anotados en una tabla, la GDT. En las PC de 64 bits, de separar la memoria se encarga otra cosa, la paginación, pero la tabla sigue ahí: es donde se anota el nivel.'
+  pitfall: 'Si se compara después de sumar, un número enorme puede dar la vuelta y caer adentro de un terreno ajeno. Primero se mira si entra, y recién después se suma.'
+transfer: '¿Qué ganás con un terreno en el que no se puede escribir? Pensá en dónde guardarías las órdenes de un programa.'
+prediction:
+  question: 'Un terreno empieza en la casa 300 y tiene 50. El programa pide la 20. ¿A cuál va?'
+  options:
+    - 'A la 20'
+    - 'A la 320'
+    - 'No se puede'
+  answer: 1
+  explanation: '20 es menos que 50, así que está adentro. Se le suma el comienzo.'
+sources:
+  - title: 'OSDev · La GDT'
+    url: https://wiki.osdev.org/GDT

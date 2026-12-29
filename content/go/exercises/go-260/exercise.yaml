@@ -1,0 +1,44 @@
+title: 'Entró bien, y se pasó'
+kind: reparar
+intro: 'Un programa le pide al kernel que escriba varios casilleros seguidos en su terreno. Antes de hacerlo, el kernel revisa que esté todo adentro. O eso cree: este control deja pasar pedidos que terminan en el terreno de al lado.'
+why: 'El programa dice dos cosas: en qué casillero empieza, contando desde 0 en su terreno, y cuántos quiere escribir. En un terreno de 10, empezar en el 8 y escribir 2 está bien: son el 8 y el 9. Empezar en el 8 y escribir 4, no.'
+objective: 'Repará la función para que entregue true sólo si todos los casilleros del pedido están adentro del terreno.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Terreno{5000, 10} empieza en el casillero 5000 y tiene 10. Seguí a mano el pedido que falla: empieza en el 8, y son 4. ¿Qué casilleros tocaría? ¿Cuáles mira la función?'
+  - 'Cambiá una sola línea.'
+tests:
+  - id: t1
+    label: 'Empieza adentro'
+    expression: 'EntraTodo(Terreno{5000, 10}, 8, 4) == false'
+    why: 'Tocaría del 8 al 11, y el terreno llega hasta el 9.'
+    failure: '¿Qué parte del pedido está mirando la función?'
+  - id: t2
+    label: 'Uno de más'
+    expression: 'EntraTodo(Terreno{5000, 10}, 0, 11) == false && EntraTodo(Terreno{5000, 10}, 9, 2) == false'
+    why: 'Por un solo casillero ya es de otro.'
+    failure: 'Empezar bien no alcanza. ¿Dónde está escrito cuántos son?'
+  - id: t3
+    label: 'Justo, y afuera del todo'
+    expression: 'EntraTodo(Terreno{5000, 10}, 0, 10) == true && EntraTodo(Terreno{5000, 10}, 8, 2) == true && EntraTodo(Terreno{5000, 10}, 10, 1) == false'
+    why: 'El terreno entero también es un pedido válido. Eso ya anda.'
+    failure: 'Lo que entra justo está bien.'
+hints:
+  - 'Si empieza en el 8 y son 4, ¿cuál es el primer casillero que ya no toca?'
+  - 'lugar + cuantos no puede ser más que el largo.'
+  - 'La línea queda return lugar+cuantos <= t.Largo'
+review:
+  success: 'Controlar sólo el comienzo es uno de los errores que más ataques permitió en la historia. Alguien manda poco, dice que es mucho, y se lleva lo que hay al lado, o lo pisa.'
+  pitfall: 'Los pedidos comunes pasan todos: empiezan adentro y terminan adentro. Este error no se ve hasta que alguien lo busca.'
+transfer: '¿Qué pasa si cuantos es un número negativo? ¿El control lo frena?'
+prediction:
+  question: 'Un terreno tiene 20 casilleros. Un pedido empieza en el 15. ¿Cuántos puede escribir como mucho?'
+  options:
+    - '4'
+    - '5'
+    - '15'
+  answer: 1
+  explanation: 'Del 15 al 19 son cinco.'
+sources:
+  - title: 'OSDev · La GDT'
+    url: https://wiki.osdev.org/GDT

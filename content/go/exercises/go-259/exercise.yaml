@@ -1,0 +1,43 @@
+title: 'Dos terrenos que se pisan'
+intro: 'Viste un programa que cambiaba sus propias órdenes. Con la misma facilidad podía cambiar las de otro. La forma más vieja de evitarlo es repartir la memoria en terrenos, uno para cada programa. Pero antes de darle uno nuevo, el kernel tiene que estar seguro de que no pise a ninguno.'
+why: 'Un terreno tiene un comienzo y un largo. El que empieza en el casillero 100 y tiene 50 llega hasta el 149, y el 150 ya es de otro. Pensar en todas las formas de pisarse marea: uno adentro del otro, uno que asoma por la izquierda, por la derecha. Es más fácil al revés: no se pisan si uno termina antes de que empiece el otro.'
+objective: 'Entregá true si los dos terrenos comparten aunque sea un casillero.'
+instructions:
+  - 'Terreno{100, 50} empieza en el casillero 100 y tiene 50. a.Desde + a.Largo es el primero que ya no es de a.'
+  - 'El código inicial mira sólo si empiezan en el mismo lugar.'
+  - 'Hay dos formas de no pisarse: que el terreno a termine antes de que empiece b, o al revés. En todo lo demás, se pisan.'
+tests:
+  - id: t1
+    label: 'Uno asoma en el otro'
+    expression: 'SePisan(Terreno{100, 50}, Terreno{149, 50}) == true && SePisan(Terreno{149, 50}, Terreno{100, 50}) == true'
+    why: 'El primero llega hasta el 149, y el otro empieza justo ahí: comparten uno. Da igual cuál se nombre primero.'
+    failure: '¿Mirás las dos puntas de los dos terrenos?'
+  - id: t2
+    label: 'Uno adentro del otro'
+    expression: 'SePisan(Terreno{100, 50}, Terreno{120, 5}) == true && SePisan(Terreno{120, 5}, Terreno{100, 50}) == true'
+    why: 'El chico está entero adentro del grande.'
+    failure: 'Ninguna punta del grande está adentro del chico. ¿Tu cuenta lo ve igual?'
+  - id: t3
+    label: 'Pegados, y lejos'
+    expression: 'SePisan(Terreno{100, 50}, Terreno{150, 50}) == false && SePisan(Terreno{150, 50}, Terreno{100, 50}) == false && SePisan(Terreno{500, 10}, Terreno{0, 10}) == false && SePisan(Terreno{7, 3}, Terreno{7, 3}) == true'
+    why: 'El primero llega hasta el 149, y el segundo empieza en el 150: están pegados, y no se pisan. Eso ya anda.'
+    failure: '¿Hacés las dos preguntas? El que llega hasta el 149 no pisa al que empieza en el 150.'
+hints:
+  - '¿Cuándo es seguro que no se pisan?'
+  - 'a.Desde+a.Largo <= b.Desde quiere decir que a termina antes de que empiece b.'
+  - 'Va if a.Desde+a.Largo <= b.Desde || b.Desde+b.Largo <= a.Desde { return false } y después return true'
+review:
+  success: 'La pregunta al revés tenía dos casos en lugar de cinco. Un kernel la hace cada vez que reparte memoria. Y es la misma que hace un juego para saber si dos cosas chocaron, y una agenda, para saber si dos reuniones se superponen.'
+  pitfall: 'Es fácil equivocarse por uno en la punta. El casillero Desde + Largo no es el último del terreno: es el primero que ya no es suyo.'
+transfer: '¿Cómo encontrarías lugar para un terreno nuevo entre varios que ya están?'
+prediction:
+  question: 'Un terreno empieza en el casillero 20 y tiene 10. ¿Cuál es el último que es suyo?'
+  options:
+    - 'El 29'
+    - 'El 30'
+    - 'El 31'
+  answer: 0
+  explanation: 'Van del 20 al 29: son diez.'
+sources:
+  - title: 'OSDev · La GDT'
+    url: https://wiki.osdev.org/GDT
