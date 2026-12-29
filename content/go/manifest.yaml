@@ -857,3 +857,15 @@ essentials:
       - go-325
       - go-326
       - go-327
+  - topicId: go-essentials-diy-virtual-machines
+    topic: DIY · Una computadora adentro de otra
+    minutes: 8
+    sources:
+      - title: Wikipedia · Una computadora de mentira
+        url: https://en.wikipedia.org/wiki/Virtual_machine
+    exercises:
+      - go-328
+      - go-329
+      - go-330
+      - go-331
+      - go-332

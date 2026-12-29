@@ -1,0 +1,43 @@
+title: 'Todos tienen una habitación 101'
+intro: 'Una cadena de hoteles tiene un edificio al lado del otro, todos iguales. En cada uno hay una habitación 101. Para el huésped, «la 101» alcanza. Para el camión que trae las sábanas, no: necesita saber de qué hotel.'
+why: 'Con un programa se puede armar una computadora de mentira, adentro de la tuya. Se llama máquina virtual. Cada una cree que su memoria empieza en el casillero 0. La manera más simple de darles memoria a varias es cortar la de verdad en pedazos iguales, uno detrás del otro, y correr cada dirección hasta el pedazo que le toca.'
+objective: 'Entregá en qué casillero está de verdad, o -1 si la máquina pide uno que no es suyo.'
+instructions:
+  - 'maquina es el número de máquina, desde 0. tamano es cuántos casilleros tiene cada una. casillero es el que pide, contando desde el comienzo de su memoria.'
+  - 'El código inicial entrega el mismo casillero que pidió, como si hubiera una sola.'
+  - 'Una máquina con 1000 casilleros puede pedir del 0 al 999. Cualquier otro, también los negativos, sería de una vecina.'
+tests:
+  - id: t1
+    label: 'Correr la dirección'
+    expression: 'DeVerdad(2, 1000, 101) == 2101 && DeVerdad(3, 4096, 2000) == 14288'
+    why: 'La máquina 0 ocupa los primeros 1000, y la 1, los que siguen. La 2 empieza en el 2000.'
+    failure: '¿Cuántos pedazos hay antes del suyo?'
+  - id: t2
+    label: 'Lo de la vecina'
+    expression: 'DeVerdad(0, 1000, 1000) == -1 && DeVerdad(1, 1000, -1) == -1 && DeVerdad(1, 1000, 999) == 1999'
+    why: 'El 1000 ya sería el primero de la máquina 1. El 999 es el último propio.'
+    failure: '¿Revisás lo que pide antes de sumar? ¿De los dos lados?'
+  - id: t3
+    label: 'La primera'
+    expression: 'DeVerdad(0, 1000, 101) == 101 && DeVerdad(0, 1000, 0) == 0'
+    why: 'La máquina 0 está justo al comienzo. Eso ya anda.'
+    failure: 'Para la primera, los números coinciden.'
+hints:
+  - '¿Dónde empieza el pedazo de la máquina 2, si cada uno mide 1000?'
+  - 'El pedazo empieza en maquina * tamano.'
+  - 'Va if casillero < 0 || casillero >= tamano { return -1 } y después return maquina*tamano + casillero'
+review:
+  success: 'Así repartían la memoria entre programas muchas computadoras de los años sesenta. Las primeras máquinas virtuales son de esa época, de IBM, y ya tenían cada una su mapa de páginas, como hoy. Lo que no cambió es la revisión: ninguna puede tocar lo de otra.'
+  pitfall: 'Con pedazos fijos, la memoria que una máquina no usa no le sirve a nadie. Y si una necesita más, no puede crecer: del otro lado está la vecina.'
+transfer: '¿Cómo harías para mover una máquina a otro pedazo, sin que se dé cuenta?'
+prediction:
+  question: 'Cada máquina tiene 500 casilleros. ¿Dónde empieza la memoria de la máquina 3?'
+  options:
+    - 'En el 3'
+    - 'En el 500'
+    - 'En el 1500'
+  answer: 2
+  explanation: 'Antes están la 0, la 1 y la 2: tres pedazos de 500.'
+sources:
+  - title: 'Wikipedia · Una computadora de mentira'
+    url: https://en.wikipedia.org/wiki/Virtual_machine

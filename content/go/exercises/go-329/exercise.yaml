@@ -1,0 +1,42 @@
+title: 'Anotá el camino entero'
+intro: 'Para ir a lo de tu tía tomás un colectivo hasta la estación, y ahí preguntás cuál sigue. Las primeras veces está bien. Si vas todos los días, conviene anotar el camino entero en un solo papel. El único problema es que, si cambian el recorrido de cualquiera de los dos, tu papel ya no sirve.'
+why: 'En una máquina virtual hay dos mapas. A la máquina de adentro se le dice invitada, y a la de afuera, anfitriona. El mapa de adentro, que arma el kernel invitado, dice en qué marco cree que está cada página. El de afuera dice dónde está de verdad cada uno de esos marcos. Los primeros procesadores sólo sabían usar un mapa. Entonces, quien maneja las máquinas armaba uno directo, con las dos cuentas hechas, y se lo daba al procesador.'
+objective: 'Entregá el mapa directo: para cada página del invitado, el marco de verdad.'
+instructions:
+  - 'invitado[pagina] es un marco del invitado, y anfitrion[marco], el marco de verdad. En los dos, un -1 quiere decir que falta.'
+  - 'El código inicial entrega el mapa del invitado, sin pasar por el otro.'
+  - 'Si falta en cualquiera de los dos, en el mapa directo también falta: -1. Fijate en el primero antes de buscar en el segundo: el lugar -1 de una lista no existe, y corta el programa. El mapa del invitado no se cambia.'
+tests:
+  - id: t1
+    label: 'Dos cuentas en una'
+    expression: 'fmt.Sprint(MapaDirecto([]int{2, 0, 1}, []int{7, 5, 9})) == "[9 7 5]" && fmt.Sprint(MapaDirecto([]int{1, 1}, []int{3, 8})) == "[8 8]"'
+    why: 'La página 0 está en el marco 2 del invitado, que de verdad es el 9.'
+    failure: '¿Buscás en el segundo mapa con lo que dice el primero?'
+  - id: t2
+    label: 'Lo que falta'
+    expression: 'func() bool { invitado := []int{-1, 1, 0}; directo := MapaDirecto(invitado, []int{6, -1}); return fmt.Sprint(directo) == "[-1 -1 6]" && fmt.Sprint(invitado) == "[-1 1 0]" }()'
+    why: 'La página 0 falta adentro. La 1 está adentro, y falta afuera.'
+    failure: '¿Revisás el -1 antes de usarlo como lugar? ¿Armás una lista nueva?'
+  - id: t3
+    label: 'Mapas iguales'
+    expression: 'fmt.Sprint(MapaDirecto([]int{0, 1}, []int{0, 1})) == "[0 1]" && len(MapaDirecto([]int{}, []int{4})) == 0'
+    why: 'Cada marco está en su mismo número. Eso ya anda.'
+    failure: 'Si el segundo mapa no cambia nada, el directo es igual al del invitado.'
+hints:
+  - 'Hace falta una lista nueva, con un lugar por página del invitado.'
+  - 'directo := make([]int, len(invitado)) y, en cada lugar, directo[pagina] = -1 para empezar.'
+  - 'Adentro del for van directo[pagina] = -1 y if marco != -1 { directo[pagina] = anfitrion[marco] }: si ahí hay un -1, queda -1'
+review:
+  success: 'Se lo llamó «mapa en la sombra». En 1999, con este truco, un programa llamado VMware logró lo que muchos creían imposible: Windows y Linux a la vez, en una PC común. Unos diez años después, los procesadores aprendieron a usar los dos mapas solos.'
+  pitfall: 'Cada vez que el kernel invitado cambia su mapa, el directo queda viejo. Hay que enterarse de cada cambio, y son miles por segundo cuando se abren programas. Mantener el papel al día costaba más que hacer el camino.'
+transfer: '¿Cómo podrías enterarte de que el invitado cambió su mapa, si él no sabe que hay alguien mirando? Pensá en los permisos de una página.'
+prediction:
+  question: 'Un colectivo te lleva de tu casa a la estación, y otro, de la estación a lo de tu tía. ¿Qué anota el papel directo?'
+  options:
+    - 'De tu casa a la estación'
+    - 'De tu casa a lo de tu tía'
+  answer: 1
+  explanation: 'Se saltea el paso del medio.'
+sources:
+  - title: 'Wikipedia · Máquinas virtuales en una PC'
+    url: https://en.wikipedia.org/wiki/X86_virtualization

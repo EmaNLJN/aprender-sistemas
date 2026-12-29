@@ -2615,6 +2615,46 @@
     "go-327": {
       "language": "go",
       "title": "Un cajoncito para cada tornillo"
+    },
+    "rust-328": {
+      "language": "rust",
+      "title": "Un mapa adentro de otro mapa"
+    },
+    "rust-329": {
+      "language": "rust",
+      "title": "¿Lo arreglo yo, o llamo al consorcio?"
+    },
+    "rust-330": {
+      "language": "rust",
+      "title": "El traductor del traductor"
+    },
+    "rust-331": {
+      "language": "rust",
+      "title": "El simulador de vuelo"
+    },
+    "rust-332": {
+      "language": "rust",
+      "title": "Un turno adentro de otro turno"
+    },
+    "go-328": {
+      "language": "go",
+      "title": "Todos tienen una habitación 101"
+    },
+    "go-329": {
+      "language": "go",
+      "title": "Anotá el camino entero"
+    },
+    "go-330": {
+      "language": "go",
+      "title": "La llave del vecino"
+    },
+    "go-331": {
+      "language": "go",
+      "title": "Un globo adentro de la valija"
+    },
+    "go-332": {
+      "language": "go",
+      "title": "Mudarse sin apagar la luz"
     }
   },
   "worlds": {

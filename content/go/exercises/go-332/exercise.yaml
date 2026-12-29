@@ -1,0 +1,43 @@
+title: 'Mudarse sin apagar la luz'
+intro: 'Un kiosco se muda a la vereda de enfrente, y no puede cerrar: siempre hay alguien comprando. Lo difícil es el cuaderno de cuentas. Lo copian entero, y mientras tanto se anotan doce ventas. Copian esas doce, y en el ratito se anotan dos más. Bajan la persiana un segundo, copian esas dos, y levantan la del otro lado. Nadie se quedó sin su alfajor.'
+why: 'Una máquina virtual es memoria, y la memoria se copia. Entonces se la puede mudar a otra computadora mientras funciona, con gente usándola. Se copia todo, y mientras tanto la máquina sigue y ensucia algunas páginas. Se copian ésas, y en ese rato, que es más corto, ensucia menos. Cuando quedan poquitas, se la pausa, se llevan las últimas, y sigue en la otra.'
+objective: 'Mudá la máquina. Entregá su memoria en el destino, y cuántas páginas hubo que llevar con la máquina en pausa.'
+instructions:
+  - 'rondas[i] son los cambios que hace la máquina mientras se copia la vuelta i. Cada Cambio escribe un Dato en una Pagina de memoria, y la deja sucia. tope es cuántas sucias se aceptan en la pausa: con ésas, o menos, ya se puede frenar.'
+  - 'Cuantas y Llevar ya están hechas. Al empezar no se llevó ninguna: están todas sucias. El código inicial pausa la máquina, y lleva todo.'
+  - 'Por cada ronda, si hay más sucias que el tope: se llevan, y después se hacen los cambios de esa ronda. Si no, la máquina ya está en pausa, y no cambia nada más. Al final, se llevan las que quedaron: ésas son las de la pausa.'
+tests:
+  - id: t1
+    label: 'El kiosco'
+    expression: 'func() bool { rondas := [][]Cambio{{{0, 10}, {3, 13}, {4, 14}}, {{3, 23}}, {{0, 99}}}; destino, pausa := Mudar([]int{1, 2, 3, 4, 5, 6}, rondas, 1); return pausa == 1 && fmt.Sprint(destino) == "[10 2 3 23 14 6]" }()'
+    why: 'Se llevan 6, después 3, y queda 1: se pausa. El 99 no llega a escribirse, porque la máquina ya está quieta.'
+    failure: '¿Se hacen los cambios de una ronda después de llevar las sucias? ¿Y se frena cuando ya entran en la pausa?'
+  - id: t2
+    label: 'Dos veces la misma'
+    expression: 'func() bool { rondas := [][]Cambio{{{1, 7}, {1, 8}, {2, 9}}}; destino, pausa := Mudar([]int{0, 0, 0, 0}, rondas, 0); return pausa == 2 && fmt.Sprint(destino) == "[0 8 9 0]" }()'
+    why: 'La página 1 cambia dos veces en el mismo rato. Se lleva una sola, como quedó.'
+    failure: '¿Marcás como sucia cada página que cambió? ¿El cambio también queda en la memoria?'
+  - id: t3
+    label: 'Muy poquita'
+    expression: 'func() bool { destino, pausa := Mudar([]int{4, 5}, [][]Cambio{{{0, 9}}}, 2); return pausa == 2 && fmt.Sprint(destino) == "[4 5]" }()'
+    why: 'Con dos páginas, conviene pausar de entrada. Eso ya anda.'
+    failure: 'Si ya son pocas, no hace falta ninguna vuelta.'
+hints:
+  - 'El código inicial tiene el principio y el final. ¿Qué falta en el medio?'
+  - 'for _, ronda := range rondas { if Cuantas(sucias) > tope { … } }'
+  - 'Adentro del if van Llevar(destino, memoria, sucias) y for _, cambio := range ronda { memoria[cambio.Pagina] = cambio.Dato; sucias[cambio.Pagina] = true }, en líneas separadas'
+review:
+  success: 'Las empresas que alquilan servidores lo hacen todo el tiempo: si una computadora está por romperse, mudan sus máquinas a otra, y los clientes no se enteran. La pausa suele durar menos de una décima de segundo. Es la suma de todo lo que viste: mapas, cables que avisan si cambió, y copiar sólo lo necesario.'
+  pitfall: 'Si la máquina ensucia páginas más rápido de lo que se copian, cada vuelta deja más que la anterior, y no se termina nunca. Entonces hay que elegir: frenarla un poco a propósito, o aceptar una pausa más larga.'
+transfer: '¿Y si se hiciera al revés: primero pausar, llevar casi nada, seguir en la otra computadora, y traer cada página cuando haga falta?'
+prediction:
+  question: 'Se copian 1000 páginas en 10 segundos. La máquina ensucia 20 por segundo. ¿Cuántas hay que volver a copiar después de la primera vuelta?'
+  options:
+    - '20'
+    - '200'
+    - '1000'
+  answer: 1
+  explanation: '20 por segundo, durante 10 segundos.'
+sources:
+  - title: 'Wikipedia · Mudar una máquina prendida'
+    url: https://en.wikipedia.org/wiki/Live_migration

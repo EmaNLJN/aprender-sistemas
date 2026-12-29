@@ -846,3 +846,15 @@ essentials:
       - rust-325
       - rust-326
       - rust-327
+  - topicId: rust-essentials-diy-virtual-machines
+    topic: DIY · Una computadora adentro de otra
+    minutes: 8
+    sources:
+      - title: Wikipedia · Una computadora de mentira
+        url: https://en.wikipedia.org/wiki/Virtual_machine
+    exercises:
+      - rust-328
+      - rust-329
+      - rust-330
+      - rust-331
+      - rust-332

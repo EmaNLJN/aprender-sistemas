@@ -116,3 +116,22 @@ export const cakeInHalves: Scene = (stage) => {
   stage.box([3.1, 4.1, 0], [0.5, 0.75, 0.3], PAINT.cream);
   stage.box([3.1, 4.1, 0.3], [0.5, 0.75, 0.14], PAINT.rose);
 };
+
+// A computer whose screen shows a computer, whose screen shows another one.
+export const nestedScreens: Scene = (stage) => {
+  stage.island([-1, -0.8], [8, 5.8], PAINT.lilac, 2.4);
+  stage.box([2, 0.3, 0], [2, 1.2, 0.4], PAINT.mist);
+  stage.box([0, 0.2, 0.4], [6, 1, 4.6], PAINT.paper);
+  stage.box([0.35, 1.2, 0.75], [5.3, 0.06, 3.9], PAINT.night);
+  stage.box([1.4, 1.26, 1], [3.4, 0.16, 2.8], PAINT.sky);
+  stage.box([1.65, 1.42, 1.25], [2.9, 0.06, 2.3], PAINT.night);
+  stage.box([2.25, 1.48, 1.4], [1.7, 0.16, 1.5], PAINT.sun);
+  stage.box([2.45, 1.64, 1.6], [1.3, 0.06, 1.1], PAINT.night);
+  stage.person([3.1, 1.72, 1.62], 0.42, RED);
+  stage.box([1.2, 2.9, 0], [3.4, 1.1, 0.2], PAINT.paper);
+  [0, 1, 2, 3, 4, 5].forEach((key) => {
+    stage.box([1.35 + key * 0.53, 3.05, 0.2], [0.4, 0.34, 0.12], PAINT.mist);
+    stage.box([1.35 + key * 0.53, 3.5, 0.2], [0.4, 0.34, 0.12], key === 4 ? PAINT.sun : PAINT.mist);
+  });
+  stage.person([5.6, 3.3, 0], 1, BLUE);
+};

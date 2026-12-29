@@ -1,0 +1,42 @@
+title: 'El simulador de vuelo'
+intro: 'Una piloto practica en un simulador. Tira de la palanca, y la cabina se inclina. Apaga un motor, y la aguja baja. Ningún avión se movió. Alguien, del otro lado, ve cada cosa que toca, y le muestra qué habría pasado. Si ella quisiera, podría hasta estrellarse.'
+why: 'El kernel invitado cree que manda: apaga los timbres, escribe en la pantalla, frena el procesador. No se lo puede dejar, porque es la computadora de otros también. Entonces, cada vez que intenta algo así, el procesador frena y avisa a quien maneja las máquinas. Ése mira qué quiso hacer, lo hace en la máquina de mentira, y la deja seguir.'
+objective: 'Atendé una orden del kernel invitado, y decí qué pasa con su máquina: "sigue", "duerme" o "se cierra".'
+instructions:
+  - '"apagar timbres" y "prender timbres" cambian maquina.timbres, y la máquina sigue. "mostrar" agrega letra al final de maquina.pantalla, y sigue.'
+  - '"dormir" es quedarse quieta hasta que suene un timbre. Pero si los apagó, no la va a despertar nadie: se cierra. "apagar" también la cierra.'
+  - 'Cualquier otra orden no existe: se cierra. Un match sobre orden deja un renglón por caso, y _ sirve para todo lo demás.'
+tests:
+  - id: t1
+    label: 'Los timbres'
+    expression: '{ let mut a = prender(); let b = prender(); atender(&mut a, "prender timbres", '' '') == "sigue" && a.timbres && atender(&mut a, "apagar timbres", '' '') == "sigue" && !a.timbres && b.timbres && atender(&mut a, "prender timbres", '' '') == "sigue" && a.timbres }'
+    why: 'Prende los suyos, que ya estaban prendidos. Después los apaga, y los vuelve a prender. Los de la otra máquina no cambian.'
+    failure: '¿Cada orden deja los timbres como dice, sin importar cómo estaban?'
+  - id: t2
+    label: 'Dormir'
+    expression: '{ let mut a = prender(); let duerme = atender(&mut a, "dormir", '' ''); let siguen = a.timbres; atender(&mut a, "apagar timbres", '' ''); duerme == "duerme" && siguen && atender(&mut a, "dormir", '' '') == "se cierra" }'
+    why: 'La primera vez, un timbre la puede despertar. La segunda, no.'
+    failure: '¿Mirás cómo están los timbres antes de dejarla dormir?'
+  - id: t3
+    label: 'La pantalla'
+    expression: '{ let mut a = prender(); atender(&mut a, "mostrar", ''o''); atender(&mut a, "mostrar", ''k''); a.pantalla == [''o'', ''k''] && a.timbres && atender(&mut a, "apagar", '' '') == "se cierra" && atender(&mut a, "volar", '' '') == "se cierra" }'
+    why: 'Escribe dos letras, y después se apaga. «Volar» no es una orden.'
+    failure: '¿Cada orden hace una sola cosa? ¿Qué pasa con las que no existen?'
+hints:
+  - '¿Qué órdenes cambian la máquina? ¿Cuáles sólo deciden qué pasa con ella?'
+  - 'match orden { "apagar timbres" => { maquina.timbres = false; "sigue" } … _ => "se cierra" }'
+  - 'En "mostrar" va maquina.pantalla.push(letra); y "sigue". En "dormir", if maquina.timbres { "duerme" } else { "se cierra" }. "apagar" puede quedar adentro de _'
+review:
+  success: 'Un programa muy usado para esto muestra, cuando el invitado duerme con los timbres apagados, un cartel famoso: el sistema operativo invitado desactivó el procesador. Tu kernel del kit ZIP, corriendo en QEMU, fue un invitado: QEMU atendió cada letra que mostraste.'
+  pitfall: 'Avisar y volver cuesta miles de órdenes del procesador. Una máquina que lo hace por cada letra anda lentísima. Por eso los invitados modernos saben que son invitados, y juntan muchos pedidos en un solo aviso.'
+transfer: '¿Cómo podría darse cuenta un kernel de que está adentro de una máquina virtual?'
+prediction:
+  question: 'El kernel invitado apaga los timbres. ¿Qué pasa con los de la computadora de verdad?'
+  options:
+    - 'Se apagan'
+    - 'Siguen como estaban'
+  answer: 1
+  explanation: 'Sólo cambian los de su máquina de mentira.'
+sources:
+  - title: 'Wikipedia · Quien maneja las máquinas'
+    url: https://en.wikipedia.org/wiki/Hypervisor

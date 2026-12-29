@@ -1,0 +1,42 @@
+title: 'Un turno adentro de otro turno'
+intro: 'En un torneo hay una sola cancha, y dos clubes. El encargado reparte: una hora para cada club, y vuelta a empezar. Cómo usa cada club su hora es problema suyo: si tiene cuatro equipos, los va rotando. El encargado no sabe ni cómo se llaman. ¿Cuánto juega cada equipo?'
+why: 'Con las máquinas virtuales hay dos repartidores. El de afuera reparte el procesador entre las máquinas, por turnos. El de adentro de cada máquina reparte el rato que le tocó entre sus programas, también por turnos. Ninguno de los dos ve al otro. Cada máquina se acuerda por dónde iba, aunque en el medio hayan corrido las demás.'
+objective: 'Entregá, para cada tic, qué máquina corrió y cuál de sus programas: (máquina, programa).'
+instructions:
+  - 'maquinas[i].programas es cuántos programas tiene, y se numeran desde 0. maquinas[i].turno es el próximo que le toca. Una máquina sin programas está dormida, y no gasta su turno.'
+  - 'proxima_con_programas ya está hecha: busca desde un lugar, y da la vuelta sola. Si ninguna tiene programas, entrega None, y en ese tic no corre nadie.'
+  - 'Se empieza por la máquina 0. En cada tic corre un solo programa. Después avanza el turno de esa máquina, que da la vuelta, y se pasa a la máquina siguiente.'
+tests:
+  - id: t1
+    label: 'Dos clubes'
+    expression: '{ let mut m = [Maquina { programas: 1, turno: 0 }, Maquina { programas: 2, turno: 0 }]; repartir(&mut m, 6) == [(0, 0), (1, 0), (0, 0), (1, 1), (0, 0), (1, 0)] && m[1].turno == 1 }'
+    why: 'Un tic para cada máquina. La segunda rota sus dos programas.'
+    failure: '¿Avanza el turno de la máquina que corrió, y sólo el de ésa?'
+  - id: t2
+    label: 'Una dormida'
+    expression: '{ let mut m = [Maquina { programas: 3, turno: 2 }, Maquina { programas: 0, turno: 0 }, Maquina { programas: 1, turno: 0 }]; repartir(&mut m, 5) == [(0, 2), (2, 0), (0, 0), (2, 0), (0, 1)] }'
+    why: 'La del medio no tiene nada que correr. La primera iba por su último programa.'
+    failure: '¿Buscás a partir de la siguiente a la que corrió? ¿Da la vuelta el turno de adentro?'
+  - id: t3
+    label: 'Nadie, o una sola'
+    expression: '{ let mut nadie = [Maquina { programas: 0, turno: 0 }]; let mut una = [Maquina { programas: 2, turno: 0 }]; repartir(&mut nadie, 3).len() == 0 && repartir(&mut una, 3) == [(0, 0), (0, 1), (0, 0)] }'
+    why: 'Sin programas no corre nada. Con una sola máquina, es el reparto de siempre.'
+    failure: 'Si no hay ninguna para correr, ese tic no se anota.'
+hints:
+  - '¿Qué hay que recordar entre un tic y el siguiente, además del turno de cada máquina?'
+  - 'let mut historia = vec![]; y let mut desde = 0;. En cada tic, if let Some(cual) = proxima_con_programas(maquinas, desde) { … }.'
+  - 'Adentro van historia.push((cual, maquinas[cual].turno)); maquinas[cual].turno = (maquinas[cual].turno + 1) % maquinas[cual].programas; y desde = cual + 1;'
+review:
+  success: 'Con esto, un programa puede tardar el doble sin que su kernel entienda por qué: el tiempo se lo llevó otra máquina. Linux lo llama tiempo robado: en el programa top, es el número que dice st. Si alquilás un servidor barato, miralo un día.'
+  pitfall: 'Repartir parejo entre máquinas no es repartir parejo entre programas. En la primera prueba, a la larga, el programa que está solo en su máquina corre el doble que cada uno de los otros dos.'
+transfer: '¿Qué pasa si adentro de una máquina un programa espera que otro termine algo, y justo le sacan el procesador a la máquina entera?'
+prediction:
+  question: 'Hay dos máquinas. Una tiene un programa, y la otra, cuatro. Se reparte un tic a cada máquina. ¿Qué programa corre más?'
+  options:
+    - 'El que está solo'
+    - 'Todos igual'
+  answer: 0
+  explanation: 'La mitad de los tics son para él. Los otros cuatro se reparten la otra mitad.'
+sources:
+  - title: 'Wikipedia · Quien maneja las máquinas'
+    url: https://en.wikipedia.org/wiki/Hypervisor
