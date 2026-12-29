@@ -1,0 +1,43 @@
+title: 'La mitad del mapa es de todos'
+intro: 'El kernel tiene que estar en el mapa de todos los programas, para poder atenderlos. Son miles de páginas. ¿Hay que copiarlas en cada mapa nuevo, y corregirlas en todos cada vez que cambia una? No: alcanza con copiar unos pocos renglones, los de arriba de todo.'
+why: 'La tabla del primer piso se divide en dos. La primera mitad de los renglones es de cada programa. La segunda, del kernel. Un mapa nuevo empieza con la primera mitad vacía, y con la segunda copiada de la tabla del kernel. Como esos renglones mandan a las mismas tablas del segundo piso, lo que el kernel cambie en ellas lo ven todos, sin hacer nada.'
+objective: 'Entregá la tabla del primer piso para un programa nuevo.'
+instructions:
+  - 'kernel es la tabla del primer piso del kernel. La nueva tiene que tener la misma cantidad de renglones, y un 0 es un renglón vacío.'
+  - 'El código inicial entrega una tabla vacía: el programa anda, y el kernel desaparece.'
+  - 'Tiene que ser una lista nueva. Si entregás la misma, lo que anote el programa lo ven todos.'
+tests:
+  - id: t1
+    label: 'La mitad de arriba'
+    expression: 'fmt.Sprint(MapaNuevo([]int{0, 0, 7, 9})) == "[0 0 7 9]" && fmt.Sprint(MapaNuevo([]int{4, 5, 7, 9, 1, 2, 3, 6})) == "[0 0 0 0 1 2 3 6]"'
+    why: 'Los renglones de la primera mitad son del programa, y empiezan vacíos.'
+    failure: '¿Copiás sólo la segunda mitad, y en el mismo lugar?'
+  - id: t2
+    label: 'Dos programas'
+    expression: 'func() bool { kernel := []int{4, 5, 7, 9}; a := MapaNuevo(kernel); b := MapaNuevo(kernel); a[0] = 3; return a[2] == 7 && b[2] == 7 && b[0] == 0 && kernel[0] == 4 }()'
+    why: 'Los dos mandan a la misma tabla 7, la del kernel. Lo que uno anota en su mitad no se ve en el otro, ni en la del kernel.'
+    failure: '¿Cada programa tiene su propia lista?'
+  - id: t3
+    label: 'Un kernel sin páginas'
+    expression: 'fmt.Sprint(MapaNuevo([]int{0, 0, 0, 0})) == "[0 0 0 0]" && len(MapaNuevo([]int{})) == 0'
+    why: 'No hay nada que copiar. Eso ya anda.'
+    failure: 'La tabla nueva mide lo mismo que la del kernel.'
+hints:
+  - 'Con 8 renglones, ¿cuáles son los del kernel?'
+  - 'mitad := len(kernel) / 2 es dónde empiezan.'
+  - 'Va nueva := make([]int, len(kernel)), después for i := len(kernel) / 2; i < len(kernel); i++ { nueva[i] = kernel[i] } y al final return nueva'
+review:
+  success: 'Con 256 renglones, 2 KB, el kernel entero está en el mapa de cada programa, siempre a mano. Y ningún programa lo puede ni mirar, porque sus renglones dicen que esas páginas son del kernel.'
+  pitfall: 'Desde 2018 se sabe que ni siquiera así alcanza: midiendo cuánto tarda el procesador, un programa podía adivinar lo que había en esa mitad. Desde entonces, muchos sistemas la sacan del mapa cada vez que vuelven al programa.'
+transfer: '¿Qué pasaría si el kernel agrega un renglón nuevo en su tabla del primer piso, después de haber creado los mapas?'
+prediction:
+  question: 'Hay 100 programas abiertos, y el kernel cambia una página en una de sus tablas del segundo piso. ¿En cuántos mapas hay que corregirla?'
+  options:
+    - 'En ninguno más'
+    - 'En los 100'
+    - 'En la mitad'
+  answer: 0
+  explanation: 'Todos mandan a esa misma tabla.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

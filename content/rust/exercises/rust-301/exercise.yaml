@@ -1,0 +1,43 @@
+title: 'Abrir una oficina cuando hace falta'
+intro: 'En un edificio vacío no hay oficinas: sólo la recepción. Cuando alguien necesita un lugar en el tercer piso, se abre la oficina del segundo que lleva a él, y la del tercero. Las demás siguen sin existir, y no gastan luz. Así se arma un mapa que mide sólo lo que se usa.'
+why: 'Agregar una página al mapa es recorrerlo, con una diferencia: donde el camino se corta, en lugar de rendirse, se crea una tabla nueva, vacía, y se la anota en el renglón. En el último piso no se crea nada: se escribe el marco. Una tabla nueva va al final de la lista, y su número es su lugar.'
+objective: 'Agregá al mapa la página de esa dirección, para que lleve a ese marco.'
+instructions:
+  - 'Son tres pisos, con tablas de 4 renglones. Los dos primeros se eligen corriendo la dirección 8 y 6 lugares, y el último, 4.'
+  - 'El for de los dos primeros pisos ya está. Reemplazá la línea de todo!(…): si el renglón dice 0, agregá una tabla y anotá su número. Después, seguí por lo que dice el renglón.'
+  - 'tablas.push([0; 4]) agrega una tabla vacía al final. Antes de agregarla, tablas.len() es el número que va a tener.'
+tests:
+  - id: t1
+    label: 'La primera página'
+    expression: '{ let mut t = vec![[0; 4]]; agregar(&mut t, 0b01_10_11_0000, 7); t == [[0, 1, 0, 0], [0, 0, 2, 0], [0, 0, 0, 7]] }'
+    why: 'Había sólo una tabla. Hicieron falta dos más.'
+    failure: '¿Anotás el número de la tabla nueva en el renglón que decía 0?'
+  - id: t2
+    label: 'Una vecina, y una lejana'
+    expression: '{ let mut t = vec![[0; 4]]; agregar(&mut t, 0b01_10_11_0000, 7); agregar(&mut t, 0b01_10_00_0000, 9); let dos = t.len(); agregar(&mut t, 0b11_00_00_0000, 5); dos == 3 && t.len() == 5 && t[2] == [9, 0, 0, 7] && t[0] == [0, 1, 0, 3] }'
+    why: 'La segunda usa las mismas tablas, y no crea ninguna. La tercera va por otro lado, y crea dos.'
+    failure: '¿Creás una tabla sólo cuando el camino se corta?'
+  - id: t3
+    label: 'Cambiar una que ya estaba'
+    expression: '{ let mut t = vec![[0; 4]]; agregar(&mut t, 0, 7); agregar(&mut t, 0b1111, 8); t.len() == 3 && t[2] == [8, 0, 0, 0] }'
+    why: 'Las dos direcciones son de la misma página. Queda el último marco.'
+    failure: 'El lugar adentro de la página no elige nada.'
+hints:
+  - '¿Cuántas tablas hay que crear para la primera página de un mapa vacío?'
+  - 'let renglon = direccion >> corrimiento & 3; y después if tablas[actual][renglon] == 0 { … }'
+  - 'Adentro del for van let renglon = direccion >> corrimiento & 3; if tablas[actual][renglon] == 0 { tablas[actual][renglon] = tablas.len(); tablas.push([0; 4]); } y actual = tablas[actual][renglon];'
+review:
+  success: 'Para una sola página alcanzan cuatro tablas, 16 mil casas, en lugar de 512 GB. Es la misma idea de los tries que hiciste en «Tries»: un camino que se abre recién cuando alguien lo necesita.'
+  pitfall: 'El orden importa: si agregás la tabla antes de anotar su número, tablas.len() ya cambió, y el renglón apunta a una que no existe.'
+transfer: '¿Cuándo conviene cerrar una oficina? ¿Cómo sabrías que nadie más la usa?'
+prediction:
+  question: 'En un mapa de tres pisos ya hay una página. Se agrega otra, que comparte los dos primeros renglones. ¿Cuántas tablas nuevas hacen falta?'
+  options:
+    - 'Ninguna'
+    - 'Una'
+    - 'Dos'
+  answer: 0
+  explanation: 'Está en la misma tabla del último piso, en otro renglón.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

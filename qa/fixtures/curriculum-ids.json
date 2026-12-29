@@ -2375,6 +2375,46 @@
     "go-297": {
       "language": "go",
       "title": "El mapa también vive en la memoria"
+    },
+    "rust-298": {
+      "language": "rust",
+      "title": "País, zona, central y teléfono"
+    },
+    "rust-299": {
+      "language": "rust",
+      "title": "Pregunte en el piso que sigue"
+    },
+    "rust-300": {
+      "language": "rust",
+      "title": "Llamó a otro país"
+    },
+    "rust-301": {
+      "language": "rust",
+      "title": "Abrir una oficina cuando hace falta"
+    },
+    "rust-302": {
+      "language": "rust",
+      "title": "El atajo de las páginas grandes"
+    },
+    "go-298": {
+      "language": "go",
+      "title": "Libro, capítulo, página y renglón"
+    },
+    "go-299": {
+      "language": "go",
+      "title": "El mapa que adelgazó"
+    },
+    "go-300": {
+      "language": "go",
+      "title": "Se mudó uno, y demolieron el edificio"
+    },
+    "go-301": {
+      "language": "go",
+      "title": "Cuatro viajes para una sola carta"
+    },
+    "go-302": {
+      "language": "go",
+      "title": "La mitad del mapa es de todos"
     }
   },
   "worlds": {

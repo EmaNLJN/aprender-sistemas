@@ -615,3 +615,23 @@ export const theatre: Scene = (stage) => {
     });
   });
 };
+
+// Four floors, each one smaller, and one lit door on each: the way down is one door at a time.
+export const fourFloors: Scene = (stage) => {
+  const floors = [PAINT.sky, PAINT.lilac, PAINT.rose, PAINT.sun];
+  stage.island([-1, -0.8], [7.6, 7], PAINT.mint, 2.4);
+  floors.forEach((paint, floor) => {
+    const inset = floor * 0.45;
+    const size = 4.8 - floor * 0.9;
+    const z = floor * 1.45;
+    stage.box([0.3 + inset, 0.1 + inset, z], [size, size, 1.3], paint);
+    stage.box([0.2 + inset, inset, z + 1.3], [size + 0.2, size + 0.2, 0.15], PAINT.cream);
+    const doors = 4 - floor;
+    for (let door = 0; door < doors; door += 1) {
+      const x = 0.6 + inset + (door * (size - 0.3)) / doors;
+      const lit = door === (floor === 0 ? 2 : 0);
+      stage.door('left', [x, 0.1 + inset + size, z], [0.5, 0.85], paint.top, lit ? LAMP : DARKNESS);
+    }
+  });
+  stage.person([2.9, 5.7, 0], 0.95, RED);
+};

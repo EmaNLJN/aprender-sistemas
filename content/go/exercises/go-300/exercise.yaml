@@ -1,0 +1,44 @@
+title: 'Se mudó uno, y demolieron el edificio'
+kind: reparar
+intro: 'En un edificio viven dos familias. Una se muda, y a la semana demuelen el edificio entero, con la otra adentro. Alguien pensó que, si se iba una, ya no quedaba nadie. Este kernel hace lo mismo con el mapa: un programa suelta una página, y desaparecen las de al lado.'
+why: 'El mapa tiene dos pisos. Indice dice, para cada grupo de cuatro páginas, en qué tabla están, o -1 si no hay ninguna. Las tablas tienen cuatro renglones, y un 0 es un renglón vacío. Cuando una tabla queda toda vacía no sirve para nada, y conviene soltarla: se pone -1 en el índice.'
+objective: 'Repará Soltar para que sacar una página no se lleve a las otras de su grupo.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'pagina>>2 es el grupo, y pagina&3, el renglón. cual es el número de su tabla. Vacia ya está hecha: dice si a una tabla no le queda ningún renglón en uso.'
+  - 'Seguí a mano qué pasa con la página 1 cuando se suelta la 0. Alcanza con agregar una pregunta.'
+tests:
+  - id: t1
+    label: 'Quedaba una vecina'
+    expression: 'func() bool { m := MapaDePrueba(); Soltar(m, 0); otro := MapaDePrueba(); Soltar(otro, 1); return MarcoEn(m, 0) == 0 && MarcoEn(m, 1) == 9 && MarcoEn(otro, 0) == 7 }()'
+    why: 'En el primero se va la página 0, y la 1 sigue en el marco 9. En el otro se va la 1, y se queda la 0.'
+    failure: '¿Qué le pasa al resto del grupo cuando se suelta una?'
+  - id: t2
+    label: 'Se va la última'
+    expression: 'func() bool { m := MapaDePrueba(); Soltar(m, 0); quedaba := m.Indice[0]; Soltar(m, 1); return quedaba == 1 && m.Indice[0] == -1 }()'
+    why: 'Después de la primera, la tabla sigue en uso. Después de la segunda, ya no.'
+    failure: '¿Cuándo una tabla deja de servir?'
+  - id: t3
+    label: 'Vivía sola'
+    expression: 'func() bool { m := MapaDePrueba(); Soltar(m, 4); return m.Indice[1] == -1 && MarcoEn(m, 4) == 0 && MarcoEn(m, 1) == 9 }()'
+    why: 'Era la única de su grupo, así que la tabla se suelta. Eso ya anda.'
+    failure: 'El renglón de la página se borra siempre.'
+hints:
+  - '¿Qué hay que averiguar antes de soltar una tabla?'
+  - 'Vacia(m.Tablas[cual]) lo contesta, después de borrar el renglón.'
+  - 'Va if Vacia(m.Tablas[cual]) { m.Indice[pagina>>2] = -1 } en lugar de soltarla siempre'
+review:
+  success: 'Algunos kernels llevan, por cada tabla, la cuenta de cuántos renglones se usan, para no mirar los 512 cada vez. Otros dejan las tablas vacías donde están, y las sueltan todas juntas cuando se cierra el programa.'
+  pitfall: 'El programa pierde una página que nunca soltó, y falla la próxima vez que la toca. Con una sola página por grupo, que es lo que uno prueba primero, no se ve nunca.'
+transfer: '¿Y si nunca se soltaran las tablas vacías? ¿Qué pasaría con un programa que anda durante meses?'
+prediction:
+  question: 'Un grupo tiene tres páginas en uso, y se suelta una. ¿Cuántas quedan en el mapa?'
+  options:
+    - 'Ninguna'
+    - 'Dos'
+    - 'Tres'
+  answer: 1
+  explanation: 'Las otras dos no se mueven.'
+sources:
+  - title: 'Wikipedia · La tabla de páginas'
+    url: https://en.wikipedia.org/wiki/Page_table

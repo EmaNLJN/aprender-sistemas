@@ -774,3 +774,15 @@ essentials:
       - rust-295
       - rust-296
       - rust-297
+  - topicId: rust-essentials-diy-page-levels
+    topic: DIY · Un mapa de cuatro pisos
+    minutes: 8
+    sources:
+      - title: Entender la paginación de 64 bits, paso a paso
+        url: https://zolutal.github.io/understanding-paging
+    exercises:
+      - rust-298
+      - rust-299
+      - rust-300
+      - rust-301
+      - rust-302

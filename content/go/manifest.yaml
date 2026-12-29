@@ -785,3 +785,15 @@ essentials:
       - go-295
       - go-296
       - go-297
+  - topicId: go-essentials-diy-page-levels
+    topic: DIY · Un mapa de cuatro pisos
+    minutes: 8
+    sources:
+      - title: Entender la paginación de 64 bits, paso a paso
+        url: https://zolutal.github.io/understanding-paging
+    exercises:
+      - go-298
+      - go-299
+      - go-300
+      - go-301
+      - go-302
