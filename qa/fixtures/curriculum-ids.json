@@ -2055,6 +2055,46 @@
     "go-257": {
       "language": "go",
       "title": "La consola"
+    },
+    "rust-258": {
+      "language": "rust",
+      "title": "La orden que no es para vos"
+    },
+    "rust-259": {
+      "language": "rust",
+      "title": "Cada uno en su terreno"
+    },
+    "rust-260": {
+      "language": "rust",
+      "title": "La jefa se quedó afuera"
+    },
+    "rust-261": {
+      "language": "rust",
+      "title": "Todo en un solo número"
+    },
+    "rust-262": {
+      "language": "rust",
+      "title": "¿En nombre de quién?"
+    },
+    "go-258": {
+      "language": "go",
+      "title": "El jueguito que quiso frenar todo"
+    },
+    "go-259": {
+      "language": "go",
+      "title": "Dos terrenos que se pisan"
+    },
+    "go-260": {
+      "language": "go",
+      "title": "Entró bien, y se pasó"
+    },
+    "go-261": {
+      "language": "go",
+      "title": "Leer la tabla del kernel"
+    },
+    "go-262": {
+      "language": "go",
+      "title": "Una puerta para subir"
     }
   },
   "worlds": {

@@ -1,0 +1,43 @@
+title: 'Una puerta para subir'
+intro: 'Un programa corre en ring 3, y necesita algo que sólo puede hacer el kernel, como leer un archivo. No puede pasar a ring 0 porque sí: si pudiera, no habría ninguna diferencia. Pero tampoco puede quedarse sin leer archivos. ¿Cómo sube, sin elegir a dónde va?'
+why: 'El kernel prepara unas puertas. Cada una lleva a un solo lugar, elegido por él, y tiene un nivel. Cuanto más chico el número, más puede: una puerta de nivel 3 la usa cualquiera, y una de nivel 0, sólo el ring 0. El programa elige la puerta, y nada más: el procesador lo sube a ring 0 y lo pone justo en el destino, donde hay órdenes del kernel.'
+objective: 'Pasá al procesador por la puerta y entregá true. Si la puerta no existe, o no es para su nivel, no cambies nada y entregá false.'
+instructions:
+  - 'p es la dirección del procesador: lo que cambies queda cambiado. puertas[cual] es la puerta elegida, y cual nunca es negativo. Puerta{950, 3} lleva al paso 950, y es de nivel 3.'
+  - 'El código inicial sube al ring 0 a cualquiera, y no lo lleva a ningún lado.'
+  - 'Antes de cambiar nada son dos preguntas: si cual está en la lista, y si p.Ring es menor o igual que el nivel de la puerta. Después, el ring y el paso.'
+tests:
+  - id: t1
+    label: 'Por la puerta correcta'
+    expression: 'func() bool { p := &Procesador{Ring: 3, Paso: 77}; return Cruzar(p, []Puerta{{900, 0}, {950, 3}}, 1) && p.Ring == 0 && p.Paso == 950 && Cruzar(&Procesador{Ring: 1}, []Puerta{{900, 2}}, 0) }()'
+    why: 'La puerta 1 es de nivel 3 y lleva al paso 950. El programa sube, y sigue donde decidió el kernel. Y alguien en ring 1 puede usar una de nivel 2.'
+    failure: '¿Quedó en el destino de la puerta, y en ring 0?'
+  - id: t2
+    label: 'Una que no es para él'
+    expression: 'func() bool { p := &Procesador{Ring: 3, Paso: 77}; return !Cruzar(p, []Puerta{{900, 0}, {950, 3}}, 0) && p.Ring == 3 && p.Paso == 77 }()'
+    why: 'La puerta 0 es de nivel 0. El programa se queda como estaba.'
+    failure: 'Si no se puede, no tiene que cambiar nada, tampoco el ring. ¿Preguntás antes?'
+  - id: t3
+    label: 'No existe, y el kernel por una de nivel 3'
+    expression: 'func() bool { p := &Procesador{Ring: 3, Paso: 77}; k := &Procesador{Ring: 0, Paso: 5}; v := []Puerta{{900, 3}}; return !Cruzar(p, v, 1) && p.Ring == 3 && Cruzar(k, v, 0) && k.Ring == 0 && k.Paso == 900 }()'
+    why: 'Hay una sola puerta, la 0. Y el kernel también puede usar las que son para los programas.'
+    failure: '¿Comprobás que cual sea menor que len(puertas) antes de mirarla?'
+hints:
+  - '¿Qué elige el programa, y qué elige el kernel?'
+  - 'if cual >= len(puertas) || p.Ring > puertas[cual].Nivel { return false } junta los dos motivos para no cruzar.'
+  - 'Después de ese if van p.Ring = 0, p.Paso = puertas[cual].Destino y return true'
+review:
+  success: 'Esta es la idea más importante de un sistema operativo. Quien no manda puede pedir, pero no elegir qué se ejecuta cuando sube. Por estas puertas entran las interrupciones, que son el tema que sigue, y más adelante, las llamadas al sistema.'
+  pitfall: 'Si el programa pudiera decir a qué paso saltar, saltearía todos los controles que el kernel puso al principio. La puerta lleva siempre al mismo lugar, justamente por eso.'
+transfer: '¿Cómo vuelve el programa a ring 3 cuando el kernel termina? ¿Por qué bajar no necesita ninguna puerta?'
+prediction:
+  question: 'Una puerta es de nivel 3. ¿Quién la puede usar?'
+  options:
+    - 'Sólo el kernel'
+    - 'Cualquiera'
+    - 'Sólo los programas'
+  answer: 1
+  explanation: 'El 0, el 1, el 2 y el 3 son todos menores o iguales que 3.'
+sources:
+  - title: 'OSDev · Pasar a ring 3'
+    url: https://wiki.osdev.org/Getting_to_Ring_3

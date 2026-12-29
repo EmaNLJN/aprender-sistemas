@@ -678,3 +678,15 @@ essentials:
       - rust-255
       - rust-256
       - rust-257
+  - topicId: rust-essentials-diy-rings
+    topic: DIY · Quién manda
+    minutes: 8
+    sources:
+      - title: OSDev · La GDT
+        url: https://wiki.osdev.org/GDT
+    exercises:
+      - rust-258
+      - rust-259
+      - rust-260
+      - rust-261
+      - rust-262

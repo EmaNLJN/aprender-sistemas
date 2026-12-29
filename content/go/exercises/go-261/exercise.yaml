@@ -1,0 +1,43 @@
+title: 'Leer la tabla del kernel'
+intro: 'Todos los terrenos están anotados en una tabla, que el procesador consulta cuando alguien elige uno. Se llama GDT. Si abrís la de un kernel, los permisos de cada terreno son un solo número: 154, 146, 250, 242. En casi todos los tutoriales aparecen así, sin explicación. Vas a leerlos vos.'
+why: 'Son ocho cables, y cada uno contesta una pregunta. El que vale 128 dice si el terreno existe. Los de 64 y 32, juntos, son el nivel: 0 para el kernel, 3 para los programas. El de 8 dice si adentro hay un programa, o datos. Para saber si un cable está prendido se divide por lo que vale, y se mira si el resultado es par o impar.'
+objective: 'Entregá de quién es el terreno y qué guarda. Si el cable de 128 está apagado, entregá "no existe".'
+instructions:
+  - 'permisos/128%2 vale 1 si el cable de 128 está prendido. Con los demás es igual: permisos/8%2 es el de 8.'
+  - 'El nivel son dos cables, así que se queda con cuatro valores: permisos/32%4 va de 0 a 3.'
+  - 'El código inicial contesta siempre lo mismo. Si el nivel no es 0, grupo pasa a ser "programas". Si el cable de 8 está apagado, guarda pasa a ser "datos".'
+tests:
+  - id: t1
+    label: 'Los de datos'
+    expression: 'LeerPermisos(146) == "kernel: datos" && LeerPermisos(242) == "programas: datos" && LeerPermisos(178) == "programas: datos" && LeerPermisos(210) == "programas: datos"'
+    why: '146 es 128 + 16 + 2. Los otros tienen además el de 64, el de 32, o los dos: de nivel 0 es sólo el kernel.'
+    failure: '¿El cable de 8 está prendido en 146? ¿Y mirás juntos los dos cables del nivel?'
+  - id: t2
+    label: 'Uno que no existe'
+    expression: 'LeerPermisos(26) == "no existe" && LeerPermisos(122) == "no existe" && LeerPermisos(250) == "programas: programa"'
+    why: 'El 26 es 154 sin el cable de 128, y el 122, 250 sin ese cable. El 250 es 128 + 64 + 32 + 16 + 8 + 2.'
+    failure: 'Lo primero que hay que mirar es si existe.'
+  - id: t3
+    label: 'El programa del kernel'
+    expression: 'LeerPermisos(154) == "kernel: programa"'
+    why: 'Es 128 + 16 + 8 + 2: el nivel es 0, y el cable de 8 está prendido. Eso ya anda.'
+    failure: 'Con el nivel en 0, el terreno es del kernel.'
+hints:
+  - '¿Qué cables están prendidos en 242? Restale 128, después 64, después 32.'
+  - 'if permisos/128%2 == 0 { return "no existe" } va antes que todo.'
+  - 'Van también if permisos/32%4 != 0 { grupo = "programas" } y if permisos/8%2 == 0 { guarda = "datos" }'
+review:
+  success: 'Son exactamente los cuatro números que usa un kernel de 64 bits. En los libros los vas a ver en base 16: 9A, 92, FA y F2. Ya no son magia: son preguntas de sí o no, una por cable.'
+  pitfall: 'Dos cables de más, y un terreno del kernel queda abierto para todos: 146 pasa a ser 242. Y no hay ningún error, porque el número es válido, y dice otra cosa.'
+transfer: 'El cable de 2 dice si en un terreno de datos se puede escribir. ¿Cómo lo agregarías a la respuesta?'
+prediction:
+  question: 'El número 40 es 32 más 8. ¿Está prendido el cable de 8?'
+  options:
+    - 'Sí'
+    - 'No'
+    - 'No se puede saber'
+  answer: 0
+  explanation: '40 dividido 8 da 5, que es impar: está prendido.'
+sources:
+  - title: 'OSDev · La GDT'
+    url: https://wiki.osdev.org/GDT

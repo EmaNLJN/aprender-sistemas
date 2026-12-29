@@ -689,3 +689,15 @@ essentials:
       - go-255
       - go-256
       - go-257
+  - topicId: go-essentials-diy-rings
+    topic: DIY · Quién manda
+    minutes: 8
+    sources:
+      - title: OSDev · La GDT
+        url: https://wiki.osdev.org/GDT
+    exercises:
+      - go-258
+      - go-259
+      - go-260
+      - go-261
+      - go-262

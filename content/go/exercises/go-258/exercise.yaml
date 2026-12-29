@@ -1,0 +1,43 @@
+title: 'El jueguito que quiso frenar todo'
+intro: 'En tu máquina, cualquier programa podía frenarla: alcanzaba con un 0. En una computadora de verdad corren muchos a la vez, y si un jueguito pudiera hacer eso, se llevaría puestos a todos los demás. ¿Quién se lo impide? El propio procesador.'
+why: 'El procesador guarda en dos cables el nivel de quien está corriendo. A esos niveles se los llama anillos o, en inglés, rings. En el ring 0 corre el kernel, y puede todo. En el 3 corren los demás programas. Unas pocas órdenes están reservadas para el 0. Si un programa intenta una, el procesador no la hace: lo frena ahí mismo, y le avisa al kernel.'
+objective: 'Entregá cuántas órdenes llega a hacer el programa antes de que lo frenen. Si no lo frenan, son todas.'
+instructions:
+  - 'ordenes es el programa, en orden. EsReservada(orden) ya está hecha, y dice si es una de las reservadas.'
+  - 'El código inicial deja pasar cualquier cosa.'
+  - 'Recorré las órdenes con su lugar. Si está en un ring que no es el 0, y la orden es reservada, el lugar dice cuántas hizo antes.'
+tests:
+  - id: t1
+    label: 'Lo frenan'
+    expression: 'HastaDonde([]string{"sumar", "parar", "sumar"}, 3) == 1 && HastaDonde([]string{"cambiar los permisos"}, 3) == 0'
+    why: 'Hizo una suma, y lo frenaron cuando quiso parar la máquina. El otro no llegó a hacer ninguna.'
+    failure: 'La orden prohibida no se hace, y las que siguen, tampoco.'
+  - id: t2
+    label: 'Los del medio'
+    expression: 'HastaDonde([]string{"sumar", "sumar", "cambiar los permisos"}, 1) == 2'
+    why: 'Existen el ring 1 y el 2, y tampoco pueden.'
+    failure: 'Sólo el 0 puede todo. ¿Preguntás por el 0, o por el 3?'
+  - id: t3
+    label: 'El kernel, y uno que se porta bien'
+    expression: 'HastaDonde([]string{"parar", "cambiar los permisos"}, 0) == 2 && HastaDonde([]string{"sumar", "guardar"}, 3) == 2'
+    why: 'El ring 0 puede dar cualquier orden. Y casi todas las puede dar cualquiera. Eso ya anda.'
+    failure: 'Si no hay ninguna prohibida para ese ring, se hacen todas.'
+hints:
+  - 'Si lo frenan en la orden del lugar 1, ¿cuántas hizo?'
+  - 'for lugar, orden := range ordenes te da las dos cosas.'
+  - 'Va for lugar, orden := range ordenes { if ring != 0 && EsReservada(orden) { return lugar } } y después return len(ordenes)'
+review:
+  success: 'Con dos cables y una lista corta, el procesador separa a quien manda del resto. En las PC de verdad hay cuatro anillos, y casi todos los sistemas usan sólo dos: el 0 y el 3.'
+  pitfall: 'El que decide es el procesador, y no el programa. Si cada uno tuviera que portarse bien por su cuenta, alcanzaría con uno solo que no quiera.'
+transfer: '¿Qué tendría que hacer el kernel con un programa al que acaban de frenar?'
+prediction:
+  question: 'Un programa en ring 3 da una orden que no está reservada. ¿Qué pasa?'
+  options:
+    - 'El procesador la hace'
+    - 'El procesador lo frena'
+    - 'Le pregunta al kernel'
+  answer: 0
+  explanation: 'Casi todas las órdenes las puede dar cualquiera. Se frenan sólo las reservadas.'
+sources:
+  - title: 'Gustavo Duarte · Anillos y privilegios'
+    url: https://manybutfinite.com/post/cpu-rings-privilege-and-protection/

@@ -1,0 +1,43 @@
+title: 'Todo en un solo número'
+intro: 'En la tabla de verdad, los permisos de cada terreno entran en un solo número de ocho cables. Cuando armes tu kernel vas a tener que escribir cuatro: 154, 146, 250 y 242. En casi todos los tutoriales aparecen así, sin explicación. Vas a calcularlos vos.'
+why: 'Cada cable contesta una pregunta, y vale lo que valen siempre: 128, 64, 32, 16, 8, 4, 2 y 1. El de 128 dice si el terreno existe. Los de 64 y 32, juntos, son el nivel. El de 16 está siempre prendido en estos terrenos. El de 8 dice si adentro hay un programa. Y el de 2 da un permiso más: escribir, si hay datos, o leer, si hay un programa.'
+objective: 'Entregá el número de un terreno que existe, según su nivel y si guarda un programa o datos. El cable de 2 va siempre prendido.'
+instructions:
+  - 'nivel va de 0 a 3, y ocupa los cables de 64 y 32. El 3 prende los dos: 64 más 32 son 96, que es 3 por 32.'
+  - 'Reemplazá la línea de todo!(…). Hay tres cables que están prendidos en todos los casos: el de 128, el de 16 y el de 2.'
+  - 'A eso sumale nivel por 32 y, si es_programa, un 8.'
+tests:
+  - id: t1
+    label: 'Los del kernel'
+    expression: 'permisos(0, true) == 154 && permisos(0, false) == 146'
+    why: 'De nivel 0, uno con un programa y otro con datos.'
+    failure: 'Con nivel 0 y sin programa quedan sólo los tres que están siempre: 128, 16 y 2.'
+  - id: t2
+    label: 'Los de los programas'
+    expression: 'permisos(3, true) == 250 && permisos(3, false) == 242'
+    why: 'Son los mismos, con los dos cables del nivel prendidos.'
+    failure: 'El nivel 3 suma 96. ¿Lo multiplicaste por 32?'
+  - id: t3
+    label: 'Los del medio'
+    expression: 'permisos(1, false) == 178 && permisos(2, true) == 218'
+    why: 'El nivel 1 prende el cable de 32, y el 2, el de 64.'
+    failure: '¿Cuánto suma cada nivel?'
+hints:
+  - '¿Cuánto suman los tres cables que están siempre prendidos?'
+  - '146 más nivel * 32 es la base.'
+  - 'Va let mut numero = 146 + nivel * 32; después if es_programa { numero = numero + 8; } y al final numero'
+review:
+  success: 'Son exactamente los cuatro números que usa un kernel de 64 bits para su tabla. En los libros los vas a ver en base 16: 9A, 92, FA y F2. Ya no son magia: son preguntas de sí o no, una por cable.'
+  pitfall: 'Dos cables de más, y un terreno del kernel queda abierto para todos: 146 pasa a ser 242. Y no hay ningún error, porque el número es válido, y dice otra cosa.'
+transfer: '¿Qué número tendría un terreno de datos, de nivel 3, en el que no se puede escribir?'
+prediction:
+  question: 'El nivel ocupa los cables de 64 y 32. ¿Cuánto suma el nivel 2?'
+  options:
+    - '2'
+    - '32'
+    - '64'
+  answer: 2
+  explanation: '2 por 32 son 64: queda prendido sólo el de 64.'
+sources:
+  - title: 'OSDev · La GDT'
+    url: https://wiki.osdev.org/GDT

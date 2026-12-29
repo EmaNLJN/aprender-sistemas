@@ -468,3 +468,25 @@ export const console: Scene = (stage) => {
   });
   stage.person([5.9, 3.6, 0], 0.9, BLUE);
 };
+
+// A tower inside a wall, and the small houses outside: only one gate goes in.
+export const ringWall: Scene = (stage) => {
+  const house = (x: number, y: number, paint: Paint) => {
+    stage.box([x, y, 0], [0.95, 0.95, 0.8], paint);
+    stage.box([x - 0.07, y - 0.07, 0.8], [1.09, 1.09, 0.16], PAINT.cream);
+  };
+  stage.island([-1.6, -1.4], [9.6, 7.4], PAINT.mint, 2.4);
+  house(-1, 1.5, PAINT.sky);
+  stage.box([0.8, 0, 0], [4.6, 0.4, 1], PAINT.paper);
+  stage.box([0.8, 0.4, 0], [0.4, 3.4, 1], PAINT.paper);
+  stage.box([2.1, 1, 0], [2, 1.9, 2.9], PAINT.lilac);
+  stage.box([1.96, 0.86, 2.9], [2.28, 2.18, 0.24], PAINT.cream);
+  stage.door('left', [2.7, 2.9, 0], [0.8, 1.3], PAINT.lilac.top, LAMP);
+  stage.flag([3.1, 1.9, 3.14], 1.3, FLAG_RED);
+  stage.box([5, 0.4, 0], [0.4, 3.4, 1], PAINT.paper);
+  stage.box([0.8, 3.8, 0], [1.6, 0.4, 1], PAINT.paper);
+  stage.box([3.8, 3.8, 0], [1.6, 0.4, 1], PAINT.paper);
+  house(6.4, 0.6, PAINT.rose);
+  house(-0.6, 4.4, PAINT.sun);
+  stage.person([3.3, 4.9, 0], 0.9, BLUE);
+};
