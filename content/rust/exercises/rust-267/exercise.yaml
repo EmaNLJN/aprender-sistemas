@@ -1,0 +1,43 @@
+title: 'Una falla adentro de otra'
+intro: 'Un programa falla, y suena el timbre. ¿Y si el kernel no preparó ese? El procesador no puede seguir, y tampoco puede quedarse quieto. Tiene un plan B. Y un plan C, que seguro viste alguna vez: la computadora se reinicia sola, sin decir nada.'
+why: 'Las fallas tienen número: 0 si alguien dividió por cero, 13 si usó una orden reservada, 14 si fue a una casa que no es suya. Si nadie preparó la que pasó, suena la 8, que se llama doble falla: es la última oportunidad del kernel para cerrar ese programa y seguir. Si tampoco preparó la 8, es una triple falla, y el procesador se reinicia.'
+objective: 'Entregá en qué lugar de la lista está la falla que reinicia la máquina, o None si aguanta todas.'
+instructions:
+  - 'tabla[14] vale true si el kernel preparó el timbre 14. fallas es lo que fue pasando, en orden: fallas[0] es el número de la primera.'
+  - 'Reemplazá la línea de todo!(…) por un for que recorra los lugares de fallas.'
+  - 'La máquina aguanta una falla si está preparado su timbre, o si está preparado el 8. Se reinicia en la primera que no tiene ninguno de los dos.'
+tests:
+  - id: t1
+    label: 'Sin la 8'
+    expression: 'primer_reinicio(&preparados(&[0, 13]), &[0, 13, 14, 0]) == Some(2)'
+    why: 'La 0 y la 13 están preparadas. La 14, en el lugar 2, no, y tampoco la 8.'
+    failure: 'Hay que entregar el lugar en la lista, y no el número de la falla.'
+  - id: t2
+    label: 'Con la 8 preparada'
+    expression: 'primer_reinicio(&preparados(&[0, 8]), &[14, 13, 0]) == None'
+    why: 'La 14 y la 13 no están preparadas, pero la 8 las ataja.'
+    failure: '¿Mirás también la 8 antes de reiniciar?'
+  - id: t3
+    label: 'Nada preparado, y ninguna falla'
+    expression: 'primer_reinicio(&preparados(&[]), &[13, 14]) == Some(0) && primer_reinicio(&preparados(&[]), &[]) == None'
+    why: 'Un kernel que no preparó nada se reinicia con la primera falla. Si no falla nadie, aguanta.'
+    failure: 'La primera que no se puede atender es la que reinicia. Las que siguen ya no pasan.'
+hints:
+  - '¿Qué dos cosas tienen que faltar para que se reinicie?'
+  - '!tabla[fallas[i]] dice que nadie preparó esa falla.'
+  - 'Va for i in 0..fallas.len() { if !tabla[fallas[i]] && !tabla[8] { return Some(i); } } y al final None'
+review:
+  success: 'Cuando escribas tu kernel, es lo primero que te va a pasar: un número mal puesto en la tabla, y la máquina virtual se reinicia una y otra vez, sin decir por qué. No está rota. Son tres fallas, una atrás de la otra.'
+  pitfall: 'Una máquina que se reinicia sola no deja ningún mensaje, porque para mostrarlo haría falta que alguien atienda. Por eso conviene preparar la 8 antes que todo lo demás.'
+transfer: '¿Y si falla también lo que atiende la 8?'
+prediction:
+  question: 'El kernel preparó sólo la 8. Un programa divide por cero. ¿Qué pasa?'
+  options:
+    - 'Se reinicia'
+    - 'Suena la 8'
+    - 'No pasa nada'
+  answer: 1
+  explanation: 'La 0 no está preparada, así que es una doble falla, y esa sí.'
+sources:
+  - title: 'OSDev · Las fallas y sus números'
+    url: https://wiki.osdev.org/Exceptions

@@ -701,3 +701,15 @@ essentials:
       - go-260
       - go-261
       - go-262
+  - topicId: go-essentials-diy-interrupts
+    topic: DIY · El timbre
+    minutes: 8
+    sources:
+      - title: OSDev · La tabla de interrupciones
+        url: https://wiki.osdev.org/Interrupt_Descriptor_Table
+    exercises:
+      - go-263
+      - go-264
+      - go-265
+      - go-266
+      - go-267

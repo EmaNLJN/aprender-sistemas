@@ -1,0 +1,44 @@
+title: 'El teléfono descolgado'
+kind: reparar
+intro: 'El teclado anda perfecto, hasta que alguien escribe demasiado rápido. A partir de ahí la computadora no responde más: ni teclas, ni reloj, ni nada. Y lo más raro es que el kernel no falló: sigue andando lo más bien, pero ya nadie le puede avisar nada.'
+why: 'Mientras el kernel cambia algo delicado, no quiere que otro timbre lo agarre por la mitad. Entonces los apaga, hace lo suyo, y los vuelve a prender. Timbres dice si están prendidos. En Cola entran hasta cuatro teclas que esperan. Si está llena, la nueva se pierde, y la función entrega false.'
+objective: 'Repará la función para que la computadora siga respondiendo, aunque la cola se llene.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano una tecla que llega con la cola llena, línea por línea. ¿Cuánto vale Timbres al salir de la función?'
+  - 'Agregá una sola línea. Mientras se mira o se cambia la cola, los timbres tienen que seguir apagados.'
+tests:
+  - id: t1
+    label: 'La cola está llena'
+    expression: 'func() bool { k := &Kernel{Timbres: true, Cola: []int{1, 2, 3, 4}}; anotada := AnotarTecla(k, 9); return !anotada && k.Timbres && len(k.Cola) == 4 }()'
+    why: 'La tecla se pierde, y la computadora sigue atendiendo.'
+    failure: '¿Qué líneas hace la función en este caso, y cuáles no?'
+  - id: t2
+    label: 'Escribir muy rápido'
+    expression: 'func() bool { k := &Kernel{Timbres: true}; for tecla := range 6 { AnotarTecla(k, tecla) }; return k.Timbres && fmt.Sprint(k.Cola) == "[0 1 2 3]" }()'
+    why: 'Llegan seis teclas, y entran cuatro.'
+    failure: 'Después de la última tecla, ¿alguien puede volver a tocar el timbre?'
+  - id: t3
+    label: 'Con lugar'
+    expression: 'func() bool { k := &Kernel{Timbres: true, Cola: []int{7}}; return AnotarTecla(k, 8) && k.Timbres && fmt.Sprint(k.Cola) == "[7 8]" }()'
+    why: 'La tecla se agrega al final. Eso ya anda.'
+    failure: 'Con lugar en la cola, todo tiene que seguir igual.'
+hints:
+  - 'La función tiene dos salidas. ¿En las dos queda todo como corresponde?'
+  - 'Antes de cada return, los timbres tienen que estar prendidos.'
+  - 'Va k.Timbres = true justo antes de return false'
+review:
+  success: 'Quien apaga los timbres los tiene que volver a prender, salga por donde salga. En los kernels grandes esto se escribe una sola vez, en una pieza que lo hace siempre, para que nadie se lo pueda olvidar.'
+  pitfall: 'Los caminos que casi nunca se usan son los que nadie prueba. Este error puede estar años en un programa, hasta que alguien escribe rápido.'
+transfer: '¿Se puede arreglar cambiando el orden de las líneas, sin agregar ninguna?'
+prediction:
+  question: 'Los timbres están apagados, y alguien aprieta una tecla. ¿Qué hace el procesador?'
+  options:
+    - 'Atiende enseguida'
+    - 'Sigue con lo suyo'
+    - 'Se reinicia'
+  answer: 1
+  explanation: 'Hace la próxima orden, como si no hubiera pasado nada.'
+sources:
+  - title: 'OSDev · El controlador de interrupciones'
+    url: https://wiki.osdev.org/PIC
