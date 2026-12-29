@@ -1,0 +1,43 @@
+title: 'Todos a la vez, con un solo procesador'
+intro: 'Llegó el momento de armar el truco completo. Varios programas, una pantalla, y un procesador que hace una orden de cada uno, tan rápido que parece que van todos juntos. Y con una sorpresa: un programa puede pedir que lo copien, y de ahí en más son dos.'
+why: 'Acá un programa es un texto, y cada letra, una orden. Casi todas quieren decir «mostrame». Hay dos especiales: "." es «terminé», y "+" es «hacé una copia de mí». El kernel tiene una fila. Saca al primero, le hace una sola orden, y lo manda al final con lo que le queda. Si se copió, van al final los dos, cada uno con lo que quedaba. El que terminó, o se quedó sin órdenes, no vuelve.'
+objective: 'Entregá todo lo que se vio en la pantalla, en orden, hasta que no quede ningún programa.'
+instructions:
+  - 'programa[0:1] es la primera orden, y programa[1:], las que le quedan. Un programa sin órdenes es "", y pedirle la primera corta todo.'
+  - 'El código inicial corre cada programa entero, uno después del otro.'
+  - 'Repetí mientras haya alguien en la fila: sacá al primero y, si le quedan órdenes, hacé una. La fila es la misma lista programas. Si no lo sacás, no termina nunca.'
+tests:
+  - id: t1
+    label: 'De a una orden, y terminar'
+    expression: 'Correr([]string{"hola", "12"}) == "h1o2la" && Correr([]string{"ab.cd", "123"}) == "a1b23"'
+    why: 'Cuando el segundo se queda sin órdenes, el primero sigue solo. En la otra, el primero termina antes de mostrar la c.'
+    failure: '¿Hacés una sola orden por turno, y lo mandás al final de la fila? ¿Y vuelve el que terminó?'
+  - id: t2
+    label: 'Copiarse'
+    expression: 'Correr([]string{"+a", "12"}) == "1aa2" && Correr([]string{"++a"}) == "aaaa"'
+    why: 'Después de copiarse son dos, y cada uno muestra su a. En la otra se copia, y se copian los dos: son cuatro.'
+    failure: '¿Van al final los dos, el que se copió y su copia, cada uno con lo que quedaba?'
+  - id: t3
+    label: 'Uno solo'
+    expression: 'Correr([]string{"hola"}) == "hola" && Correr([]string{}) == ""'
+    why: 'Sin nadie con quien turnarse, sale de corrido. Eso ya anda.'
+    failure: '¿Seguís mientras quede alguien en la fila? Un for con range decide cuántas vueltas da antes de empezar.'
+hints:
+  - '¿Cuántas veces vuelve a la fila un programa que mostró una letra? ¿Y uno que se copió?'
+  - 'for len(programas) > 0 { programa := programas[0]; programas = programas[1:] … } saca de a uno.'
+  - 'Si programa != "" && programa[0:1] != ".": con "+", va un append de programa[1:]; si no, se suma la letra a la pantalla. Y en los dos casos, al final, programas = append(programas, programa[1:])'
+review:
+  success: 'En Linux, los programas suelen nacer así: uno se copia, y la copia se convierte en otro. El primero de todos lo arranca el kernel, y los demás son sus nietos y bisnietos. Empezaste con una caja fuerte de dos llaves, y ahora sabés qué pasa entre que apretás el botón de encendido y todo parece andar a la vez.'
+  pitfall: 'Si el que se copió vuelve a la fila con el «+» sin gastar, se copia otra vez, y sus copias también: 2, 4, 8, 16, y no termina nunca. Con programas de verdad pasa lo mismo, y por eso los kernels le ponen un límite a cada persona.'
+transfer: '¿Cómo harías para que un programa pueda esperar a que termine su copia? ¿Qué orden agregarías?'
+prediction:
+  question: 'En la fila están "ab" y "xy". ¿Qué se ve en la pantalla?'
+  options:
+    - 'abxy'
+    - 'axby'
+    - 'xayb'
+  answer: 1
+  explanation: 'Una orden de cada uno, por turno: a, x, b, y.'
+sources:
+  - title: 'Wikipedia · Un programa que se copia'
+    url: https://en.wikipedia.org/wiki/Fork_(system_call)

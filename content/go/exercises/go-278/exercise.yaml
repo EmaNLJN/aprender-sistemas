@@ -1,0 +1,43 @@
+title: 'Una peluquera y dos clientas'
+intro: 'En la peluquería hay una sola peluquera. A una clienta le puso la tintura, que tiene que actuar media hora. ¿Se queda mirándola? No: mientras tanto le corta el pelo a otra. Cuando la tintura está lista, la primera no va directo al sillón: espera a que se desocupe. Un procesador atiende así a los programas.'
+why: 'Un programa está siempre en uno de cuatro estados. "listo": no le falta nada, sólo que le toque. "corriendo": tiene el procesador. "esperando": le falta algo, como una tecla, y no le sirve de nada tener el procesador. Y "terminado". Que llegue lo que esperaba no lo pone a correr: lo deja listo, porque a lo mejor en ese momento corre otro.'
+objective: 'Entregá en qué estado queda un programa después de lo que pasa. Si lo que pasa no tiene sentido en ese estado, queda como estaba.'
+instructions:
+  - 'pasa puede ser "le toca", "fin del turno", "pide", "llega" o "termina".'
+  - 'El código inicial conoce un solo cambio: al que está listo y le toca, pasa a "corriendo".'
+  - 'Los otros cuatro son: fin del turno, pide y termina, para el que está corriendo, y llega, para el que está esperando.'
+tests:
+  - id: t1
+    label: 'Pedir algo, y que llegue'
+    expression: 'Pasar("corriendo", "pide") == "esperando" && Pasar("esperando", "llega") == "listo"'
+    why: 'Cuando llega lo que esperaba, le falta que le toque el turno.'
+    failure: '¿A dónde va el que pide? ¿Y a dónde vuelve cuando llega lo que esperaba? A lo mejor, en ese momento corre otro.'
+  - id: t2
+    label: 'Dejar el procesador'
+    expression: 'Pasar("corriendo", "fin del turno") == "listo" && Pasar("corriendo", "termina") == "terminado"'
+    why: 'Al que se le acabó el turno no le falta nada: podría seguir ya mismo.'
+    failure: 'Al que se quedó sin turno, ¿le falta algo para seguir? ¿Y al que terminó?'
+  - id: t3
+    label: 'Lo que no cambia'
+    expression: 'Pasar("listo", "le toca") == "corriendo" && Pasar("esperando", "le toca") == "esperando" && Pasar("terminado", "llega") == "terminado" && Pasar("corriendo", "llega") == "corriendo" && Pasar("listo", "pide") == "listo" && Pasar("esperando", "termina") == "esperando" && Pasar("esperando", "fin del turno") == "esperando"'
+    why: 'Sólo puede pedir algo, terminar o quedarse sin turno el que está corriendo. Eso ya anda.'
+    failure: '¿Mirás también en qué estado estaba, y no sólo lo que pasa?'
+hints:
+  - 'Hacé un dibujo con cuatro círculos, y una flecha por cada cambio. ¿Cuántas salen de "corriendo"?'
+  - 'if estado == "corriendo" && pasa == "pide" { return "esperando" } es una de las flechas.'
+  - 'Van también "corriendo" con "fin del turno", que da "listo"; "corriendo" con "termina", que da "terminado"; y "esperando" con "llega", que da "listo"'
+review:
+  success: 'Este dibujo de círculos y flechas está en todos los libros de sistemas. Si abrís la lista de procesos de tu computadora, vas a ver que casi todos están esperando. Por eso un solo procesador alcanza para cientos.'
+  pitfall: 'Confundir listo con esperando sale caro. Si el kernel le da el procesador a uno que espera una tecla, se queda ocupado sin hacer nada, y los demás miran.'
+transfer: '¿Y si al que está esperando lo quieren cerrar? ¿Falta alguna flecha?'
+prediction:
+  question: 'Un programa estaba esperando una tecla, y la tecla llegó. ¿En qué estado queda?'
+  options:
+    - 'Listo'
+    - 'Corriendo'
+    - 'Terminado'
+  answer: 0
+  explanation: 'Ya puede seguir, pero le tiene que tocar el turno.'
+sources:
+  - title: 'Wikipedia · Cómo maneja los programas un sistema'
+    url: https://en.wikipedia.org/wiki/Process_management_(computing)

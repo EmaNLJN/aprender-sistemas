@@ -1,0 +1,43 @@
+title: 'La ronda de mate'
+intro: 'En una ronda, el mate va pasando de mano en mano. Si a quien le toca está hablando por teléfono, se lo saltea, y sigue el próximo. A nadie se le ocurre quedarse con el mate estirado hasta que corte. El kernel reparte el procesador igual.'
+why: 'No todos los programas pueden usar el procesador. Los que esperan una tecla, o que pase un rato, no tienen nada que hacer con él. El kernel recorre la ronda desde el que sigue, y se lo da al primero que esté listo. Si da la vuelta entera, puede volver a tocarle al mismo. Y si no hay ninguno listo, el procesador se duerme hasta el próximo timbre.'
+objective: 'Entregá a quién le toca después de actual, o None si no hay ninguno listo.'
+instructions:
+  - 'listos[2] vale true si el programa 2 puede usar el procesador. actual es el que lo tuvo hasta recién.'
+  - 'Reemplazá la línea de todo!(…) por un for que cuente los pasos: 1 es el que sigue, 2 el de después, y así, hasta dar la vuelta entera.'
+  - 'El último paso cae en actual otra vez, y hay que mirarlo: a lo mejor es el único listo. Si no contás los pasos, y no hay ninguno listo, la búsqueda no termina nunca.'
+tests:
+  - id: t1
+    label: 'El que sigue'
+    expression: 'proximo_listo(&[true, true, true], 0) == Some(1) && proximo_listo(&[true, true, true], 1) == Some(2) && proximo_listo(&[true, true, true], 2) == Some(0)'
+    why: 'Después del último viene el 0.'
+    failure: '¿Empezás por el que sigue? ¿Y das la vuelta con %?'
+  - id: t2
+    label: 'Saltear a los que esperan'
+    expression: 'proximo_listo(&[true, false, false, true], 0) == Some(3) && proximo_listo(&[false, true, false, false], 2) == Some(1)'
+    why: 'El segundo pasa por el 3 y por el 0 antes de llegar al 1.'
+    failure: '¿Seguís buscando cuando el que sigue no está listo?'
+  - id: t3
+    label: 'Uno solo, y ninguno'
+    expression: 'proximo_listo(&[false, true, false], 1) == Some(1) && proximo_listo(&[false, false], 0) == None'
+    why: 'En la primera, el único listo es el que ya lo tenía.'
+    failure: '¿Cuántos pasos hacen falta para volver al mismo lugar? ¿Y qué entregás si no hay ninguno listo?'
+hints:
+  - 'En una ronda de 4, desde el 2, ¿en quién caen los pasos 1, 2, 3 y 4?'
+  - '(actual + paso) % listos.len() es en quién cae cada paso.'
+  - 'Va for paso in 1..listos.len() + 1 { let candidato = (actual + paso) % listos.len(); if listos[candidato] { return Some(candidato); } } y al final None'
+review:
+  success: 'La mayor parte del tiempo, en tu computadora no hay ninguno listo. El procesador se duerme, y se enfría, hasta que suena un timbre. Cuando el ventilador hace ruido, es porque alguno está siempre listo.'
+  pitfall: 'Si la búsqueda empieza siempre por el 0, ese programa y los primeros se quedan con todo, y a los últimos casi nunca les toca.'
+transfer: '¿Y si uno de los programas es más importante que los demás? ¿Cómo cambiarías la ronda?'
+prediction:
+  question: 'Listos están sólo el 0 y el 3, y acaba de correr el 3. ¿A quién le toca?'
+  options:
+    - 'Al 0'
+    - 'Al 3'
+    - 'A ninguno'
+  answer: 0
+  explanation: 'Después del último viene el 0, y está listo.'
+sources:
+  - title: 'Apuntes de un curso de sistemas · Repartir el procesador'
+    url: https://people.cs.rutgers.edu/pxk/416/notes/07-scheduling.html

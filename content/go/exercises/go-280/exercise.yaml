@@ -1,0 +1,44 @@
+title: 'Un pizarrón para dos profesoras'
+kind: reparar
+intro: 'Dos profesoras comparten un aula con un solo pizarrón, y se turnan cada diez minutos. Cada una tiene un papel con lo suyo, para seguir por donde iba cuando le vuelve a tocar. Así parece que cada una tiene su pizarrón. Hasta que un día, una vuelve y encuentra en su papel la clase de la otra.'
+why: 'Un procesador hace una sola cosa por vez, y tiene un solo juego de registros. Todo lo que un programa está haciendo en un instante son esos números: los de sus cuentas, y por qué orden va. Cada programa tiene su ficha, y en el procesador están los números del que corre. El que deja el procesador no se entera de nada, si al volver encuentra todo igual.'
+objective: 'Repará Cambiar para que ninguno de los dos programas pierda sus números.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'c es el procesador, y *c, todos sus números juntos. fichas[1] es lo que tenía el programa 1 la última vez. sale es el que deja el procesador, y entra, el que lo recibe.'
+  - 'Seguí a mano el primer cambio, con un pizarrón para c y un papel para cada ficha. No hace falta escribir ninguna línea nueva.'
+tests:
+  - id: t1
+    label: 'La ficha del que sale'
+    expression: 'func() bool { c := &Compu{A: 7, B: 8, Paso: 3}; f := []Compu{{}, {A: 1, B: 2, Paso: 5}}; Cambiar(c, f, 0, 0); Cambiar(c, f, 0, 1); return f[0].A == 7 && f[0].B == 8 && f[0].Paso == 3 && f[1].A == 1 }()'
+    why: 'El programa 0 iba por el paso 3, con un 7 y un 8. La primera vez le toca otra vez a él, y no pierde nada.'
+    failure: '¿De quién son los números que quedaron en la ficha del 0?'
+  - id: t2
+    label: 'Ida y vuelta'
+    expression: 'func() bool { c := &Compu{A: 7, B: 8, Paso: 3}; f := []Compu{{}, {A: 1, B: 2, Paso: 5}}; Cambiar(c, f, 0, 1); c.Paso = 6; Cambiar(c, f, 1, 0); return c.A == 7 && c.Paso == 3 && f[1].A == 1 && f[1].Paso == 6 }()'
+    why: 'El 1 avanzó un paso mientras corría. El 0 vuelve, y sigue por donde iba.'
+    failure: 'Cada programa tiene que encontrar lo suyo al volver, y no lo del otro.'
+  - id: t3
+    label: 'La que entra'
+    expression: 'func() bool { c := &Compu{A: 7, B: 8, Paso: 3}; f := []Compu{{}, {A: 1, B: 2, Paso: 5}}; Cambiar(c, f, 0, 1); return c.A == 1 && c.B == 2 && c.Paso == 5 }()'
+    why: 'En el procesador quedan los números del programa 1. Eso ya anda.'
+    failure: 'El que entra tiene que recibir los de su ficha.'
+hints:
+  - 'Después de la primera línea, ¿dónde están los números del que sale?'
+  - 'Lo que se pisa sin guardar no se recupera. ¿Cuál de las dos líneas pisa, y cuál guarda?'
+  - 'Van las mismas dos líneas al revés: primero fichas[sale] = *c y después *c = fichas[entra]'
+review:
+  success: 'Se llama cambio de contexto, y pasa cientos de veces por segundo. Por eso, con un solo procesador, podés escuchar música mientras escribís: los dos programas creen que nunca pararon.'
+  pitfall: 'Con un solo programa abierto, esto no se nota nunca. Y con dos, el que falla no es el kernel, sino un programa que no hizo nada mal.'
+transfer: '¿Qué más tendría que cambiar el kernel, además de los registros, para que cada programa siga en su propio mundo?'
+prediction:
+  question: 'Hay tres programas abiertos y un procesador. ¿De cuántos hay números en los registros en un instante?'
+  options:
+    - 'De uno'
+    - 'De los tres'
+    - 'De ninguno'
+  answer: 0
+  explanation: 'Los otros dos están en su ficha, esperando.'
+sources:
+  - title: 'Wikipedia · Cambio de contexto'
+    url: https://en.wikipedia.org/wiki/Context_switch

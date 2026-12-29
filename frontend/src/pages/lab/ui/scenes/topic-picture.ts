@@ -32,6 +32,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const ROUND_OF_TURNS = picture(structures.roundOfTurns, 'blue', [250, 190], 33);
 const SERVICE_WINDOW = picture(structures.serviceWindow, 'lilac', [265, 185], 33);
 const TWO_WORLDS = picture(structures.twoWorlds, 'blue', [270, 262], 34);
 const BELL_TOWER = picture(structures.bellTower, 'rose', [255, 262], 30);
@@ -131,6 +132,7 @@ const SHARED = {
   'essentials-diy-interrupts': BELL_TOWER,
   'essentials-diy-paging': TWO_WORLDS,
   'essentials-diy-system-calls': SERVICE_WINDOW,
+  'essentials-diy-scheduling': ROUND_OF_TURNS,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

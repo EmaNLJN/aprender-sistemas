@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregados: Compuertas, Una máquina que obedece, Hablar con el mundo, Quién manda, El timbre, Cada uno en su mundo y Pedir permiso
+**Estado**: recorrido aprobado por el usuario el 2026-12-29. Entregados: Compuertas, Una máquina que obedece, Hablar con el mundo, Quién manda, El timbre, Cada uno en su mundo, Pedir permiso y Repartir turnos
 
 **Extiende a**: [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y, a través de ella, [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -23,10 +23,7 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | DIY · El timbre (`263` a `267`) | A dónde se salta con cada interrupción en Rust; preguntar cada tanto o esperar un timbre en Go | Guardar los registros, y atender entre dos órdenes; un error por reparar: una orden que se saltea después de una falla, y unos timbres que quedan apagados | Dormir hasta cierto tic y la triple falla en Rust; de quién fue la culpa y un despachador completo en Go |
 | DIY · Cada uno en su mundo (`268` a `272`) | La misma dirección en dos programas, con páginas, marcos y mapas | Los permisos de una página en Rust, y un mapa de dos pisos en Go; un error por reparar: limpiar el marco equivocado, y una dirección que quedó recordada | Repartir marcos y dar memoria recién cuando se usa en Rust; copiar al escribir y el algoritmo del reloj en Go |
 | DIY · Pedir permiso (`273` a `277`) | Un pedido es un número, y el kernel contesta otro | Revisar cada dirección en Rust y juntar letras antes de pedir en Go; un error por reparar: un número que cambia entre que se revisa y se usa, y una respuesta que nadie mira | Archivos abiertos y quien espera una tecla en Rust; permisos de archivos y un pedido completo en Go |
-
-Los que siguen suman su fila al entregarse:
-
-1. **Repartir turnos:** varios programas a la vez.
+| DIY · Repartir turnos (`278` a `282`) | Guardar los números de un programa y poner los de otro en Rust; los cuatro estados de un programa en Go | La ronda de los que están listos en Rust, y dos sumas que se pisan en Go; un error por reparar: un programa que nunca avanza, y uno que vuelve con los números de otro | Dos que se esperan para siempre y un tic completo en Rust; una llave con su fila y varios programas en una pantalla en Go |
 
 ## El final: un kernel real
 

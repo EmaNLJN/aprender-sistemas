@@ -1,0 +1,43 @@
+title: 'La llave del baño'
+intro: 'En la estación de servicio hay un baño, y una sola llave, atada a un pedazo de madera enorme para que nadie se la lleve. Quien la quiere, la pide. Si no está, hace fila. Y cuando alguien la devuelve, pasa directo a manos del primero. Con eso alcanza para que nunca haya dos adentro.'
+why: 'Hay cosas que los programas sólo pueden usar de a uno: una lista, un archivo, un pedazo de la pantalla. El kernel les pone una llave. Quien no la consigue no se queda preguntando: se anota en la fila, y se duerme. Al devolverla, si hay alguien en la fila, la llave no se cuelga: va directo al primero, y el kernel lo despierta.'
+objective: 'Escribí las dos funciones. Tomar entrega true si el programa se llevó la llave, y false si quedó en la fila. Soltar entrega a quién hay que despertar, o -1 si no había nadie.'
+instructions:
+  - 'l.Quien es el número del programa que la tiene, o -1 si está colgada. l.Fila son los que esperan, en orden de llegada.'
+  - 'El código inicial le da la llave a cualquiera que la pida, y nunca mira la fila.'
+  - 'En Soltar, el primero de la fila pasa a tener la llave, y sale de la fila.'
+tests:
+  - id: t1
+    label: 'Hay que esperar'
+    expression: 'func() bool { l := &Llave{Quien: -1}; return Tomar(l, 4) && !Tomar(l, 7) && l.Quien == 4 && len(l.Fila) == 1 && l.Fila[0] == 7 }()'
+    why: 'La tiene el 4, así que el 7 va a la fila.'
+    failure: '¿Mirás si la llave está colgada antes de darla?'
+  - id: t2
+    label: 'De mano en mano'
+    expression: 'func() bool { l := &Llave{Quien: -1}; Tomar(l, 4); Tomar(l, 7); Tomar(l, 2); uno := Soltar(l); tuvo := l.Quien; dos := Soltar(l); nadie := Soltar(l); return uno == 7 && tuvo == 7 && dos == 2 && nadie == -1 && l.Quien == -1 }()'
+    why: 'El 7 llegó antes que el 2. Cuando el 7 la recibe, ya es suya.'
+    failure: 'Al soltarla, ¿queda anotado quién la tiene ahora? ¿Y sale de la fila?'
+  - id: t3
+    label: 'Sin nadie más'
+    expression: 'func() bool { l := &Llave{Quien: -1}; return Tomar(l, 4) && Soltar(l) == -1 && l.Quien == -1 && Tomar(l, 9) && l.Quien == 9 }()'
+    why: 'Si la llave está colgada, se la lleva el que la pide. Eso ya anda.'
+    failure: 'Al soltarla sin nadie en la fila, vuelve a estar colgada.'
+hints:
+  - 'En Tomar, ¿qué dos casos hay? ¿Y en Soltar?'
+  - 'Si l.Quien no es -1, va l.Fila = append(l.Fila, programa) y return false.'
+  - 'En Soltar: si len(l.Fila) > 0, va primero := l.Fila[0], l.Fila = l.Fila[1:], l.Quien = primero y return primero. Si no, l.Quien = -1 y return -1'
+review:
+  success: 'Con esta llave, Ana y Bruno habrían contado bien las entradas: se pide antes de leer la libreta, y se devuelve después de escribir. En los libros se llama mutex, por exclusión mutua.'
+  pitfall: 'Si un programa se olvida de devolverla, los demás esperan para siempre. Y si uno tiene la llave de una puerta y espera la de otra, que tiene alguien que espera la suya, se traban los dos.'
+transfer: '¿Qué tendría que hacer el kernel si se cierra el programa que tenía la llave?'
+prediction:
+  question: 'La tiene el 3, y esperan el 8 y el 5, en ese orden. El 3 la devuelve. ¿Quién la tiene ahora?'
+  options:
+    - 'Nadie: está colgada'
+    - 'El 8'
+    - 'El 5'
+  answer: 1
+  explanation: 'Pasa directo al primero de la fila.'
+sources:
+  - title: 'Wikipedia · Uno por vez'
+    url: https://en.wikipedia.org/wiki/Mutual_exclusion

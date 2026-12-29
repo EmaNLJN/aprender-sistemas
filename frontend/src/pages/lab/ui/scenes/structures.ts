@@ -545,3 +545,20 @@ export const serviceWindow: Scene = (stage) => {
   stage.person([2.6, 4.1, 0], 0.9, BLUE);
   stage.person([0.6, 4.6, 0], 0.9, RED);
 };
+
+// A round in the square: a clock decides, and only one of them stands on the lit tile at a time.
+export const roundOfTurns: Scene = (stage) => {
+  stage.island([-1.4, -1.2], [8.6, 7.4], PAINT.mint, 2.4);
+  stage.box([-0.6, -0.4, 0], [1.7, 1.7, 3.8], PAINT.cream);
+  stage.box([-0.75, -0.55, 3.8], [2, 2, 0.24], PAINT.brick);
+  stage.box([-0.35, 1.3, 2.3], [1.2, 0.06, 1.2], PAINT.paper);
+  stage.box([0.2, 1.36, 2.85], [0.1, 0.04, 0.5], PAINT.night);
+  stage.box([0.2, 1.36, 2.8], [0.45, 0.04, 0.1], PAINT.night);
+  stage.box([2, 1.6, 0], [3.6, 3.6, 0.16], PAINT.paper);
+  stage.box([4.15, 3.85, 0.16], [1.2, 1.2, 0.12], PAINT.sun);
+  stage.person([3.7, 1.8, 0.16], 0.85, GREEN);
+  stage.person([5.1, 2.9, 0.16], 0.85, PURPLE);
+  stage.person([2.5, 3.5, 0.16], 0.85, RED);
+  stage.box([3.45, 3, 0.16], [0.7, 0.7, 0.5], PAINT.brick);
+  stage.person([4.75, 4.45, 0.28], 0.95, BLUE);
+};
