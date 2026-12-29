@@ -1025,19 +1025,19 @@ if (process.argv.includes('--engine-only')) {
   });
   if (real) {
     const catalog: Catalog = real;
-    test('Complete release catalog contains 25 workshops, 50 new cores and 474 unique exercises', () => {
+    test('Complete release catalog contains 25 workshops, 50 new cores and 484 unique exercises', () => {
       assert.equal(catalog.workshops.length, 25);
       assert.equal(catalog.labs.length, 50);
-      assert.equal(catalog.exercises.length, 474);
+      assert.equal(catalog.exercises.length, 484);
       assert.equal(new Set(catalog.workshops.map((w) => w.id)).size, 25);
-      assert.equal(new Set(catalog.exercises.map((e) => e.id)).size, 474);
+      assert.equal(new Set(catalog.exercises.map((e) => e.id)).size, 484);
       assert.equal(
         Object.keys(catalog.models).length,
         25,
         'Model names must not collide across domains.',
       );
       for (const lang of ['rust', 'go'] as const) {
-        assert.equal(catalog.exercises.filter((e) => e.language === lang).length, 237);
+        assert.equal(catalog.exercises.filter((e) => e.language === lang).length, 242);
         for (let id = 113; id <= 137; id++)
           assert(
             catalog.exercises.some((e) => e.id === `${lang}-${id}`),

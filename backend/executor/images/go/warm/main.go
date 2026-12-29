@@ -28,6 +28,7 @@ import (
 	_ "sync/atomic"
 	_ "testing"
 	_ "unicode"
+	_ "unsafe"
 )
 
 func main() { fmt.Println("listo") }

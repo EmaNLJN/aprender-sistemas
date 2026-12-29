@@ -396,3 +396,20 @@ export const treeHouses: Scene = (stage) => {
   platform([4.4, 1.6, 1.35], PAINT.rose);
   stage.person([2.2, 3.9, 0], 0.9, BLUE);
 };
+
+// Two towers and a plank between them, with no rail: nobody catches who walks past the end.
+export const plank: Scene = (stage) => {
+  const tower = (x: number, height: number, paint: Paint) => {
+    stage.box([x, 0.6, 0], [1.9, 1.9, height], paint);
+    stage.box([x - 0.12, 0.48, height], [2.14, 2.14, 0.2], PAINT.cream);
+  };
+  stage.island([-0.7, -0.2], [3.4, 3.6], PAINT.lilac, 2.4);
+  tower(0, 2.6, PAINT.lilac);
+  stage.door('left', [0.55, 2.5, 0], [0.8, 1.3], PAINT.lilac.top);
+  stage.island([6, -0.2], [3.4, 3.6], PAINT.rose, 2.4);
+  tower(6.7, 2.6, PAINT.rose);
+  stage.door('left', [7.25, 2.5, 0], [0.8, 1.3], PAINT.rose.top, LAMP);
+  stage.box([1.6, 1.35, 2.8], [5.4, 0.42, 0.1], PAINT.sun);
+  stage.flag([7.9, 1.2, 2.8], 1.4, FLAG_RED);
+  stage.person([4.1, 1.56, 2.9], 0.9, BLUE);
+};

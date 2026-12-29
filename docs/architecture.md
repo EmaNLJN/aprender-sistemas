@@ -106,8 +106,8 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   catálogo sale de su manifiesto, nunca del número del ID. El orden de claves de los
   ejercicios lo fija `tools/content/catalogs.ts`. Si un cambio no debe alterar los catálogos,
   `npm run curriculum` deja `build/curriculum.json` con los mismos bytes que antes.
-- El currículo actual tiene 100 ejercicios de Esenciales, 100 base, 12 desafíos nuevos de
-  campaña y 25 núcleos de Sistemas por lenguaje: 474 ejercicios en total. Hay 4 mundos y
+- El currículo actual tiene 105 ejercicios de Esenciales, 100 base, 12 desafíos nuevos de
+  campaña y 25 núcleos de Sistemas por lenguaje: 484 ejercicios en total. Hay 4 mundos y
   16 conceptos del Atlas por lenguaje, y 25 talleres de Sistemas compartidos.
   Una ampliación debe actualizar las expectativas del build, QA, interfaz y README.
 - DIY es una pestaña del Laboratorio, no un nivel ni un catálogo: `sectionOf`

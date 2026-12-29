@@ -1,0 +1,43 @@
+title: 'Sin red'
+intro: 'En «Leer un número como la máquina» calculabas a mano en qué casa empezaba cada dato. Rust también deja hacerlo de verdad, con direcciones de la memoria. Pero ahí no te cuida nadie: hay que escribir unsafe, que quiere decir «de esto me hago cargo yo».'
+why: '*const i32 es una dirección cruda. No tiene dueño, no sabe cuántos números hay después, y puede llevar a cualquier lado. inicio.add(2) hace la misma cuenta de aquel ejercicio: salta dos números, que son ocho casas. Tener una dirección no tiene riesgo. Moverla con add o ir a mirar, sí: nadie controla que siga adentro de la lista. Por eso las dos cosas van adentro de unsafe { … }.'
+objective: 'inicio es la dirección del primer número, y cuantos, cuántos hay seguidos: al menos uno. Entregá el más grande.'
+instructions:
+  - 'mayor empieza siendo el primero: *inicio es ir a mirar ahí, y ya está adentro de unsafe.'
+  - 'Reemplazá la línea de todo!(…) por un for que mire los demás. El que está en el lugar i se lee con unsafe { *inicio.add(i) }.'
+  - 'Guardalo en una variable, y si es más que mayor, mayor pasa a ser ese. No mires más allá de cuantos: la lista no te va a avisar.'
+tests:
+  - id: t1
+    label: 'Cinco números'
+    expression: '{ let v = [3, 5, 9, 4, 7]; el_mayor(v.as_ptr(), 5) == 9 }'
+    why: 'as_ptr() entrega la dirección del primer número de la lista.'
+    failure: '¿Mirás todos los lugares? ¿Y comparás cada número con mayor, el más grande hasta ahora?'
+  - id: t2
+    label: 'Ni uno más'
+    expression: '{ let v = [3, 4, 99]; el_mayor(v.as_ptr(), 2) == 4 && el_mayor(v.as_ptr(), 1) == 3 }'
+    why: 'Sólo hay que mirar los dos primeros. El 99 está ahí, y no es asunto tuyo.'
+    failure: 'Nada te frena si te pasás. ¿Dónde termina tu for?'
+  - id: t3
+    label: 'Todos negativos, y desde la mitad'
+    expression: '{ let v = [50, -7, -2, -9]; let inicio = v.as_ptr(); el_mayor(unsafe { inicio.add(1) }, 3) == -2 }'
+    why: 'Se puede empezar por cualquier dirección. Desde la segunda, el más grande es -2.'
+    failure: 'Si mayor empieza en 0, con todos negativos gana un número que no está en la lista.'
+hints:
+  - '¿Cuántos números ya miraste antes de empezar el for?'
+  - 'let numero = unsafe { *inicio.add(i) }; trae el del lugar i.'
+  - 'Va for i in 1..cuantos { let numero = unsafe { *inicio.add(i) }; if numero > mayor { mayor = numero; } }'
+review:
+  success: 'Recorriste la memoria a mano, como lo hace por dentro una lista. Todo lo que usaste hasta acá, Vec, Box, Rc, tiene en algún lugar un unsafe chiquito y muy revisado. La idea es esa: poco, encerrado y con una promesa clara de quien lo escribe.'
+  pitfall: 'Si te pasás de cuantos no hay ningún error. Leés lo que haya: otro número, un pedazo de otra cosa, o algo que corta el programa. Puede andar mil veces y fallar la siguiente.'
+transfer: '¿Qué tendría que prometer quien llama a el_mayor para que nunca salga mal? Escribilo en un comentario.'
+prediction:
+  question: 'inicio es la dirección de un i32. ¿Cuántas casas más adelante lleva inicio.add(3)?'
+  options:
+    - '3'
+    - '12'
+    - '24'
+  answer: 1
+  explanation: 'Salta tres números, y cada i32 ocupa cuatro casas.'
+sources:
+  - title: 'The Rust Book · Rust inseguro'
+    url: https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html

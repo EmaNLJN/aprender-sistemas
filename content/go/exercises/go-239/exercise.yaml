@@ -1,0 +1,43 @@
+title: 'Sacar uno sin caminar el tren'
+intro: 'Hay que sacar un vagón roto. En la lista de canciones había que caminar desde el principio para encontrar al anterior. Acá te dan la dirección del vagón, y con eso alcanza: él mismo sabe quiénes son sus vecinos.'
+why: 'Sacarlo es presentar a los vecinos entre ellos. Al de adelante hay que decirle quién viene ahora atrás, y al de atrás, quién va ahora adelante. Cualquiera de los dos puede faltar, si el vagón estaba en una punta. Y el que se va tiene que quedar sin flechas, para que nadie llegue al tren desde él.'
+objective: 'Sacá el vagón del tren: sus vecinos quedan enganchados entre ellos, y él, solo.'
+instructions:
+  - 'El código inicial suelta al vagón, pero sus vecinos lo siguen señalando.'
+  - 'Antes de esas dos líneas: si hay alguien adelante, su Atras pasa a ser el que el vagón tenía atrás.'
+  - 'Y si hay alguien atrás, su Adelante pasa a ser el que el vagón tenía adelante.'
+tests:
+  - id: t1
+    label: 'El del medio'
+    expression: 'func() bool { t := Tren([]int{1, 2, 3}); Desenganchar(t[1]); return fmt.Sprint(HaciaAtras(t[0])) == "[1 3]" && fmt.Sprint(HaciaAdelante(t[2])) == "[3 1]" }()'
+    why: 'Desde el 1 para atrás está el 3, y desde el 3 para adelante, el 1.'
+    failure: 'Hay dos flechas para rehacer, una en cada vecino. ¿Cambiaste las dos? ¿Y antes de soltar al vagón?'
+  - id: t2
+    label: 'Las puntas'
+    expression: 'func() bool { t := Tren([]int{1, 2, 3}); Desenganchar(t[0]); Desenganchar(t[2]); return fmt.Sprint(HaciaAtras(t[1])) == "[2]" && fmt.Sprint(HaciaAdelante(t[1])) == "[2]" }()'
+    why: 'Sin el primero y sin el último, el 2 queda solo.'
+    failure: 'El primero no tiene a nadie adelante, y el último, a nadie atrás. ¿Preguntás antes de usarlos?'
+  - id: t3
+    label: 'El que sacaste queda solo'
+    expression: 'func() bool { t := Tren([]int{1, 2, 3}); Desenganchar(t[1]); return t[1].Adelante == nil && t[1].Atras == nil }()'
+    why: 'El vagón roto no lleva a ningún lado. Eso ya anda.'
+    failure: 'Las dos líneas que lo sueltan van al final, después de presentar a los vecinos.'
+hints:
+  - 'Si soltás al vagón primero, ¿quién sabe quiénes eran sus vecinos?'
+  - 'vagon.Adelante.Atras es la flecha hacia atrás del vecino de adelante.'
+  - 'Va if vagon.Adelante != nil { vagon.Adelante.Atras = vagon.Atras } y después if vagon.Atras != nil { vagon.Atras.Adelante = vagon.Adelante }'
+review:
+  success: 'Sacaste un vagón sin recorrer el tren: cuesta lo mismo con diez que con un millón. Esa es la ventaja de conocer a los dos vecinos, y por eso se usa cuando hay que sacar cosas del medio todo el tiempo.'
+  pitfall: 'El orden importa. Si soltás al vagón antes de presentar a los vecinos, se pierden las dos direcciones, y el tren queda cortado: los vecinos lo siguen señalando, y él ya no lleva a ningún lado.'
+transfer: '¿Cómo sacarías tres vagones seguidos de una sola vez, sin llamar tres veces a la función?'
+prediction:
+  question: 'Un vagón conoce a los dos vecinos. Para sacarlo de un tren de mil, ¿cuántos vagones hay que mirar?'
+  options:
+    - 'Tres'
+    - 'Quinientos'
+    - 'Mil'
+  answer: 0
+  explanation: 'A él y a sus dos vecinos. Los demás ni se enteran.'
+sources:
+  - title: 'NIST · Lista doblemente enlazada'
+    url: https://xlinux.nist.gov/dads/HTML/doublyLinkedList.html

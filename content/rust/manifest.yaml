@@ -630,3 +630,15 @@ essentials:
       - rust-235
       - rust-236
       - rust-237
+  - topicId: rust-essentials-diy-shared-pointers
+    topic: DIY · Compartidos y peligrosos
+    minutes: 8
+    sources:
+      - title: The Rust Book · Rc, varios dueños
+        url: https://doc.rust-lang.org/book/ch15-04-rc.html
+    exercises:
+      - rust-238
+      - rust-239
+      - rust-240
+      - rust-241
+      - rust-242

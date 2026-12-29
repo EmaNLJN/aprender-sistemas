@@ -1,0 +1,44 @@
+title: 'El fantasma de la fila'
+kind: reparar
+intro: 'Una fila guarda dos direcciones: la primera persona, a quien le toca, y la última, para que quien llega se enganche sin caminar. Anda perfecto todo el día. Pero cuando la fila se vacía y llega alguien nuevo, esa persona desaparece.'
+why: 'Cada dirección guardada es una promesa: la ficha a la que lleva es la que dice ser. Al atender a la única persona que había, Primera pasa a ser nil. ¿Y Ultima? Fijate a quién se engancha la que llega después.'
+objective: 'Repará el programa para que nadie desaparezca, aunque la fila se vacíe y se vuelva a llenar.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano: llega el 5, lo atienden, llega el 7. Después de cada paso, anotá a dónde llevan Primera y Ultima.'
+  - 'Falta una sola pregunta en Atender: ¿la fila quedó vacía?'
+tests:
+  - id: t1
+    label: 'Se vacía y llega alguien'
+    expression: 'func() bool { f := &Fila{}; Llegar(f, 5); a := Atender(f); Llegar(f, 7); return a == 5 && Atender(f) == 7 }()'
+    why: 'Se atiende al 5, la fila queda vacía, y después llega el 7.'
+    failure: '¿A quién se enganchó el 7? Mirá a dónde llevaba Ultima cuando llegó.'
+  - id: t2
+    label: 'Varias veces en el día'
+    expression: 'func() bool { f := &Fila{}; suma := 0; for i := 1; i <= 4; i++ { Llegar(f, i); suma = suma + Atender(f) }; return suma == 10 && f.Primera == nil }()'
+    why: 'Llegan de a una, y a cada una la atienden enseguida.'
+    failure: 'La primera vez anda. ¿Qué queda distinto después de vaciar la fila?'
+  - id: t3
+    label: 'Sin vaciarse'
+    expression: 'func() bool { f := &Fila{}; Llegar(f, 1); Llegar(f, 2); Llegar(f, 3); a := Atender(f); Llegar(f, 4); return a == 1 && Atender(f) == 2 && Atender(f) == 3 && Atender(f) == 4 && Atender(f) == 0 }()'
+    why: 'Mientras quede alguien, todo anda. Con la fila vacía, Atender entrega 0. Eso ya anda.'
+    failure: 'Si queda gente esperando, Ultima no cambia: sigue siendo quien llegó al final.'
+hints:
+  - 'Con la fila vacía, ¿a dónde tendrían que llevar las dos direcciones?'
+  - 'Si después de atender Primera quedó en nil, la fila está vacía.'
+  - 'Va, después de cambiar Primera, if fila.Primera == nil { fila.Ultima = nil }'
+review:
+  success: 'Ultima seguía llevando a alguien que ya no estaba en la fila: un fantasma. El 7 se enganchó a él, y nadie podía llegar hasta ahí desde Primera. Cuando dos direcciones cuentan la misma historia, hay que cambiarlas juntas.'
+  pitfall: 'En algunos lenguajes, como C, esa ficha ya podría estar borrada, y escribir en ella rompería cualquier otra cosa. En Go sigue existiendo mientras alguien la señale, y por eso el error es silencioso.'
+transfer: '¿Se puede arreglar cambiando Llegar en lugar de Atender? ¿Cuál de las dos te parece más segura?'
+prediction:
+  question: 'La fila tiene una sola persona. ¿A dónde llevan Primera y Ultima?'
+  options:
+    - 'A la misma ficha'
+    - 'A dos fichas distintas'
+    - 'Ultima es nil'
+  answer: 0
+  explanation: 'La única persona es la primera y también la última.'
+sources:
+  - title: 'NIST · Cola'
+    url: https://xlinux.nist.gov/dads/HTML/queue.html
