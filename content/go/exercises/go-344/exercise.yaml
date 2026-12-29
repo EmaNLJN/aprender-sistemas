@@ -1,0 +1,43 @@
+title: 'El marcador de la tele'
+intro: 'En la pantalla del partido dice: Boca 2 - 1 River. Es una frase fija, con cuatro huecos. Se puede armar pegando textos con +, pero los goles son números, y hay que convertirlos uno por uno. Hay una manera más cómoda.'
+why: 'fmt.Sprintf arma un texto a partir de un molde. En el molde, cada hueco se marca con un %, y una letra que dice qué va ahí: %s es un texto, y %d, un número entero. Después del molde van los valores, separados por comas, en el mismo orden que los huecos.'
+objective: 'Entregá el marcador: el equipo local, sus goles, un guion, los goles de la visita, y su nombre.'
+instructions:
+  - 'El código inicial muestra sólo los nombres.'
+  - 'Los espacios y el guion van en el molde, tal cual. Son cuatro huecos.'
+  - 'Los valores van en el orden en que aparecen: local, golesLocal, golesVisita, visita.'
+tests:
+  - id: t1
+    label: 'El clásico'
+    expression: 'Marcador("Boca", 2, "River", 1) == "Boca 2 - 1 River"'
+    why: 'Los goles van del lado de adentro.'
+    failure: '¿Están los cuatro huecos? ¿Cada número en su lugar?'
+  - id: t2
+    label: 'Al revés'
+    expression: 'Marcador("River", 1, "Boca", 2) == "River 1 - 2 Boca"'
+    why: 'Los mismos equipos, en la otra cancha.'
+    failure: '¿Los valores están en el mismo orden que los huecos?'
+  - id: t3
+    label: 'Un empate'
+    expression: 'Marcador("Racing", 0, "San Lorenzo", 0) == "Racing 0 - 0 San Lorenzo"'
+    why: 'El 0 también se muestra.'
+    failure: '¿Usás %d para los números, y %s para los nombres?'
+hints:
+  - 'Escribí el marcador en un papel, y encerrá en un círculo lo que cambia en cada partido.'
+  - 'El molde queda "%s %d - %d %s".'
+  - 'Va return fmt.Sprintf("%s %d - %d %s", local, golesLocal, golesVisita, visita)'
+review:
+  success: 'Sprintf aparece en casi todos los programas de Go. La S del nombre es porque entrega un texto; su hermana, Printf, lo muestra en la pantalla.'
+  pitfall: 'Si los huecos y los valores no coinciden, Go no corta el programa: escribe cosas raras, como %!d(string=Boca), en el medio del texto.'
+transfer: '¿Cómo agregarías los minutos que van jugados, entre paréntesis?'
+prediction:
+  question: '¿Qué arma fmt.Sprintf("%d de %d", 3, 10)?'
+  options:
+    - '3 de 10'
+    - '10 de 3'
+    - 'd de d'
+  answer: 0
+  explanation: 'Los valores van entrando en orden.'
+sources:
+  - title: 'Go · El paquete fmt'
+    url: https://pkg.go.dev/fmt

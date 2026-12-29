@@ -1,0 +1,43 @@
+title: 'La contraseña que nadie ve'
+intro: 'Escribís tu contraseña, y en la pantalla aparecen asteriscos. Uno por letra: ni uno más, ni uno menos. Para hacerlo hay que recorrer el texto letra por letra, e ir armando otro.'
+why: 'Un for no sólo cuenta números: también puede pasar por los caracteres de un texto, que son sus letras, sus números, sus signos y sus espacios. for letra in clave.chars() { … } da una vuelta por cada uno. Para armar el resultado se empieza con un String vacío, String::new(), y en cada vuelta se le agrega algo al final con push. Es una caja que se va llenando.'
+objective: 'Entregá un texto con un asterisco por cada carácter de la clave.'
+instructions:
+  - 'let mut tapada = String::new(); crea el texto vacío. Lleva mut porque va a cambiar.'
+  - 'Reemplazá la línea de todo!(…): el texto vacío, un for que pase por clave.chars(), y al final, tapada. Si no usás la letra, en su lugar va un guion bajo, como en «El rumor que se duplica».'
+  - "tapada.push('*'); agrega un carácter al final. Un carácter solo va entre comillas simples, y un texto, entre dobles."
+tests:
+  - id: t1
+    label: 'Cuatro letras'
+    expression: 'tapar("hola") == "****"'
+    why: 'Una vuelta por letra, y un asterisco por vuelta.'
+    failure: '¿Agregás uno en cada vuelta? ¿La última línea es tapada, después de la llave del for?'
+  - id: t2
+    label: 'Con eñe y tilde'
+    expression: 'tapar("ñandú") == "*****"'
+    why: 'Son cinco letras. Con chars(), la ñ y la ú cuentan una cada una.'
+    failure: '¿Recorrés las letras con chars()?'
+  - id: t3
+    label: 'Con números, o sin nada'
+    expression: 'tapar("boca 2024") == "*********" && tapar("") == ""'
+    why: 'Los números y el espacio también se tapan: son nueve. Y sin clave, el for no da ninguna vuelta.'
+    failure: '¿Ponés un asterisco por cada carácter, sin preguntar qué es?'
+hints:
+  - '¿Qué hay en la caja antes de empezar? ¿Qué se agrega en cada vuelta?'
+  - 'for _ in clave.chars() { … } da una vuelta por letra.'
+  - "Va let mut tapada = String::new(); después for _ in clave.chars() { tapada.push('*'); } y al final, tapada"
+review:
+  success: 'Recorriste un texto y armaste otro. Con esas dos cosas se hacen casi todas las cuentas con textos: contar, limpiar, traducir, cambiar.'
+  pitfall: 'Las comillas importan. ''*'' es un carácter, y "*" es un texto que tiene uno solo. Para push hace falta el primero.'
+transfer: '¿Cómo mostrarías la última letra, y taparías las demás, como hacen los teléfonos?'
+prediction:
+  question: '¿Cuántas vueltas da for _ in "sol".chars() { … }?'
+  options:
+    - 'Una'
+    - 'Tres'
+    - 'Cuatro'
+  answer: 1
+  explanation: 'Una por letra: s, o, l.'
+sources:
+  - title: 'Rust · String, un texto tuyo'
+    url: https://doc.rust-lang.org/std/string/struct.String.html

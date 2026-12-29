@@ -1,0 +1,45 @@
+title: 'La planilla desordenada'
+kind: reparar
+imports:
+  - slices
+intro: 'La profesora le presta su planilla a un ayudante: «decime las notas de menor a mayor». El ayudante se las dice, perfecto. Pero cuando ella vuelve a mirar su planilla, la primera nota ya no es la de Ana, ni la segunda, la de Beto. No se sabe de quién es ninguna.'
+why: 'Cuando una función de Go recibe una lista, no recibe una copia. Recibe una manera de llegar a la misma lista, la que tiene quien la llamó. slices.Sort ordena la lista que le dan, ahí mismo, y no entrega nada.'
+objective: 'Repará la función: tiene que entregar las notas de menor a mayor, y la planilla de la profesora tiene que quedar como estaba.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La lista que se entrega está bien ordenada. ¿Qué le pasó a la otra?'
+  - 'En las pruebas, func() bool { … }() es un pedacito de programa: crea la planilla, llama a la función, y mira cómo quedó todo. fmt.Sprint escribe la lista como texto, para compararla.'
+tests:
+  - id: t1
+    label: 'La planilla no se toca'
+    expression: 'func() bool { planilla := []int{8, 3, 10}; DeMenorAMayor(planilla); return fmt.Sprint(planilla) == "[8 3 10]" }()'
+    why: 'Ana tenía 8, Beto 3 y Caro 10, y tiene que seguir así.'
+    failure: '¿En qué orden quedó la planilla de la profesora?'
+  - id: t2
+    label: 'Las dos cosas'
+    expression: 'func() bool { planilla := []int{5, 1, 4, 1}; notas := DeMenorAMayor(planilla); return fmt.Sprint(notas) == "[1 1 4 5]" && fmt.Sprint(planilla) == "[5 1 4 1]" }()'
+    why: 'Una ordenada, y la otra igual que antes.'
+    failure: '¿Cómo quedó la planilla después de la llamada?'
+  - id: t3
+    label: 'Ya venía ordenada'
+    expression: 'func() bool { planilla := []int{2, 6, 9}; return fmt.Sprint(DeMenorAMayor(planilla)) == "[2 6 9]" && len(DeMenorAMayor([]int{})) == 0 }()'
+    why: 'Ordenarla no cambia nada. Eso ya anda.'
+    failure: 'Se entregan todas las notas, de menor a mayor.'
+hints:
+  - 'El ayudante, ¿sobre qué papel tendría que haber trabajado?'
+  - 'slices.Clone(lista) entrega una lista nueva, con los mismos valores.'
+  - 'Van copia := slices.Clone(planilla), slices.Sort(copia) y return copia'
+review:
+  success: 'Antes de cambiar algo que te prestaron, hacé una copia. En Go nadie te avisa si te olvidás: compila igual, y el error aparece en otra parte del programa.'
+  pitfall: 'Es un error que se esconde bien: quien prueba la función mira lo que entrega, y eso está perfecto. Casi nadie vuelve a mirar lo que le dio.'
+transfer: '¿Cuándo convendría ordenar la lista ahí mismo, sin copiarla?'
+prediction:
+  question: 'Una función recibe una lista y le cambia el primer valor. ¿Lo ve quien la llamó?'
+  options:
+    - 'Sí'
+    - 'No'
+  answer: 0
+  explanation: 'Las dos miran la misma lista.'
+sources:
+  - title: 'Go · Cómo funciona una lista'
+    url: https://go.dev/blog/slices-intro

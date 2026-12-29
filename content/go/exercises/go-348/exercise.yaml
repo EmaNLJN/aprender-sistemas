@@ -1,0 +1,45 @@
+title: '¿En qué lugar de la fila estoy?'
+imports:
+  - slices
+intro: 'En la puerta de un recital hay una fila larguísima, y una lista con los nombres en orden. Querés saber en qué puesto estás. Se puede recorrer la lista con el dedo. O preguntarle a Go, que ya trae hecho casi todo lo que se te ocurra hacer con una lista.'
+why: 'Una lista guarda varios valores del mismo tipo, en orden. []string es una lista de textos, y se escribe []string{"Ana", "Beto"}. Sus lugares se cuentan desde 0: el primero está en el lugar 0. Las funciones para listas están en el paquete slices. slices.Index(lista, valor) entrega en qué lugar está un valor, o -1 si no está.'
+objective: 'Entregá tu puesto en la fila, contando desde 1 como cuentan las personas. Si no estás anotado, entregá 0.'
+instructions:
+  - 'El código inicial entrega el lugar como lo cuenta Go.'
+  - '¿Qué número entrega Index para el primero de la fila? ¿Qué número tendría que ver esa persona?'
+  - 'Fijate qué pasa si a lo que entrega Index le sumás siempre lo mismo. Probalo también con alguien que no está.'
+tests:
+  - id: t1
+    label: 'En el medio'
+    expression: 'Puesto([]string{"Caro", "Ana", "Beto"}, "Ana") == 2'
+    why: 'Está en el lugar 1 para Go, y es el segundo para todos los demás.'
+    failure: '¿Pasaste del conteo de Go al de las personas?'
+  - id: t2
+    label: 'El primero'
+    expression: 'Puesto([]string{"Caro", "Ana", "Beto"}, "Caro") == 1 && Puesto([]string{"Caro", "Ana", "Beto"}, "Beto") == 3'
+    why: 'El primero está en el lugar 0.'
+    failure: 'Nadie es el número 0 de la fila.'
+  - id: t3
+    label: 'No está'
+    expression: 'Puesto([]string{"Ana", "Beto"}, "Dani") == 0 && Puesto([]string{}, "Ana") == 0'
+    why: 'Index entrega -1, y con la misma cuenta da 0.'
+    failure: '¿Qué da -1 más 1?'
+hints:
+  - 'En la fila del primer ejemplo, ¿qué entrega slices.Index para cada uno?'
+  - 'Con sumar 1 alcanza para los que están.'
+  - 'Va return slices.Index(fila, nombre) + 1'
+review:
+  success: 'Le hiciste una pregunta a una lista, con una función que sirve para listas de cualquier cosa: de textos, de números, de lo que sea.'
+  pitfall: 'El -1 de «no está» es una costumbre, y hay que acordarse de mirarlo. Si lo usás como lugar en la lista, el programa se corta.'
+transfer: '¿Cómo le dirías a alguien cuántas personas tiene adelante?'
+prediction:
+  question: '¿Qué entrega slices.Index([]string{"a", "b"}, "a")?'
+  options:
+    - '0'
+    - '1'
+    - '-1'
+  answer: 0
+  explanation: 'La a está en el primer lugar, y Go cuenta desde 0.'
+sources:
+  - title: 'Go · El paquete slices'
+    url: https://pkg.go.dev/slices

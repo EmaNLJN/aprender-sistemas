@@ -1,0 +1,42 @@
+title: '¿Cuántos vienen al asado?'
+intro: 'Te mandan la lista por mensaje: «Ana, Beto,, Caro , ». Hay comas de más, y espacios por todos lados. Vos contás de un vistazo: tres. Para que lo haga la computadora, primero hay que cortar en las comas, después limpiar cada pedazo, y recién ahí contar los que tienen algo.'
+why: 'split corta un texto cada vez que encuentra un carácter, y un for puede pasar por los pedazos. Entre dos comas seguidas hay un pedazo vacío. trim le saca a un texto los espacios de las puntas, sin tocar los del medio. Ninguna de las dos cambia el texto original: entregan otro.'
+objective: 'Entregá cuántos nombres hay en la lista, sin contar los pedazos vacíos.'
+instructions:
+  - "for nombre in lista.split(',') { … } da una vuelta por pedazo."
+  - 'Reemplazá la línea de todo!(…): una cuenta que empieza en 0, el for, y al final, la cuenta.'
+  - 'Las funciones se pueden encadenar con puntos: nombre.trim().is_empty() primero le saca los espacios, y después pregunta si quedó vacío. Con un ! adelante es al revés, como en «El kiosco de la esquina». Y cuando un if es un paso, y no entrega ningún valor, puede ir sin else.'
+tests:
+  - id: t1
+    label: 'Con comas de más'
+    expression: 'cuantos_vienen("Ana, Beto,, Caro , ") == 3'
+    why: 'Son cinco pedazos. Uno está vacío, y otro tiene sólo un espacio.'
+    failure: '¿Salteás los pedazos que no tienen nada?'
+  - id: t2
+    label: 'Prolija'
+    expression: 'cuantos_vienen("Ana,Beto") == 2 && cuantos_vienen("María José") == 1'
+    why: 'El espacio de María José está en el medio: es un solo nombre.'
+    failure: '¿Cortás en las comas, y no en los espacios?'
+  - id: t3
+    label: 'Nadie'
+    expression: 'cuantos_vienen("") == 0 && cuantos_vienen("   ,  , ") == 0'
+    why: 'Un texto vacío tiene un solo pedazo, y está vacío. En el segundo ejemplo hay pedazos con varios espacios seguidos.'
+    failure: '¿Sacás los espacios antes de preguntar si está vacío?'
+hints:
+  - '¿En qué pedazos se corta la lista del ejemplo? Escribilos, con sus espacios.'
+  - 'if !nombre.trim().is_empty() { … } entra sólo si queda algo.'
+  - 'Adentro del if va cuantos = cuantos + 1; y antes del for, let mut cuantos = 0;'
+review:
+  success: 'Cortar, limpiar, y quedarse con lo que sirve. Es lo primero que hace cualquier programa con lo que escribe una persona.'
+  pitfall: 'Si preguntás is_empty sin el trim, un pedazo con un solo espacio cuenta como un invitado. Es un texto de un solo carácter, y ese carácter es un espacio.'
+transfer: '¿Y si algunos separaran los nombres con comas, y otros con una i griega, como en «Ana, Beto y Caro»?'
+prediction:
+  question: '¿Cuántos pedazos entrega "a,b,".split('','')?'
+  options:
+    - 'Dos'
+    - 'Tres'
+  answer: 1
+  explanation: 'a, b, y uno vacío después de la última coma.'
+sources:
+  - title: 'Rust · str, un texto prestado'
+    url: https://doc.rust-lang.org/std/primitive.str.html

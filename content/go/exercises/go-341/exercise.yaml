@@ -1,0 +1,44 @@
+title: 'El hashtag del mate'
+imports:
+  - strings
+intro: '«Me gusta el mate» se convierte en #MeGustaElMate. Se van los espacios, y cada palabra empieza con mayúscula, para que se pueda leer. Son tres pasos: separar las palabras, arreglar cada una, y pegarlas.'
+why: 'strings.Fields corta un texto en palabras, y no le importa cuántos espacios haya en el medio. Entrega una lista. Para pasar por una lista, for _, palabra := range lista da una vuelta por elemento. Adelante va el lugar, que acá no hace falta: por eso el guion bajo.'
+objective: 'Entregá la frase como hashtag: un #, y después las palabras pegadas, cada una con su primera letra en mayúscula.'
+instructions:
+  - 'El código inicial corta las palabras y las pega con strings.Join, que une una lista con lo que le digas en el medio: acá, nada. Le falta arreglar cada palabra antes de pegarla.'
+  - 'Empezá con hashtag := "#". En cada vuelta, a hashtag se le pega una palabra arreglada: hashtag = hashtag + …'
+  - 'Una palabra puede empezar con ñ o con una letra con tilde. Partila con letras := []rune(palabra): letras[:1] es la primera, y letras[1:], todas las demás. string(…) las vuelve texto, y strings.ToUpper las pone en mayúscula.'
+tests:
+  - id: t1
+    label: 'El mate'
+    expression: 'Hashtag("me gusta el mate") == "#MeGustaElMate"'
+    why: 'Cuatro palabras, y cuatro mayúsculas.'
+    failure: '¿Arreglás cada palabra antes de pegarla?'
+  - id: t2
+    label: 'Los ñoquis'
+    expression: 'Hashtag("  ñoquis  del   29 ") == "#ÑoquisDel29"'
+    why: 'Sobran espacios, y la primera letra ocupa dos bytes. Un número no tiene mayúscula, y queda igual.'
+    failure: '¿Cortás con strings.Fields? ¿Trabajás con letras enteras?'
+  - id: t3
+    label: 'Sin palabras'
+    expression: 'Hashtag("") == "#" && Hashtag("   ") == "#"'
+    why: 'No hay nada para pegar. Eso ya anda.'
+    failure: 'Sin palabras, el for no da ninguna vuelta.'
+hints:
+  - 'Hacelo a mano con «el mate». ¿Qué vale hashtag después de cada palabra?'
+  - 'for _, palabra := range strings.Fields(frase) { … } y adentro, primero letras := []rune(palabra).'
+  - 'La línea que pega es hashtag = hashtag + strings.ToUpper(string(letras[:1])) + string(letras[1:])'
+review:
+  success: 'Cortar, transformar cada parte, y volver a armar. Con esos tres pasos se escribe la mitad de los programas que trabajan con textos.'
+  pitfall: 'letras[1:] empieza en el lugar 1, y sigue hasta el final. Con una palabra de una sola letra queda vacío, y no pasa nada malo.'
+transfer: '¿Cómo harías el camino de vuelta: de #MeGustaElMate a «me gusta el mate»?'
+prediction:
+  question: '¿Qué entrega strings.Fields(" a  b ")?'
+  options:
+    - 'Una lista con a y b'
+    - 'Una lista con a, b y tres vacíos'
+  answer: 0
+  explanation: 'Junta todos los espacios, también los de las puntas.'
+sources:
+  - title: 'Go · El paquete strings'
+    url: https://pkg.go.dev/strings

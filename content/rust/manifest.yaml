@@ -870,3 +870,51 @@ essentials:
       - rust-335
       - rust-336
       - rust-337
+  - topicId: rust-essentials-texts
+    topic: Jugar con textos
+    minutes: 8
+    sources:
+      - title: Rust · String, un texto tuyo
+        url: https://doc.rust-lang.org/std/string/struct.String.html
+    exercises:
+      - rust-338
+      - rust-339
+      - rust-340
+      - rust-341
+      - rust-342
+  - topicId: rust-essentials-numbers
+    topic: Del texto al número, y al revés
+    minutes: 8
+    sources:
+      - title: Rust · parse
+        url: https://doc.rust-lang.org/std/primitive.str.html#method.parse
+    exercises:
+      - rust-343
+      - rust-344
+      - rust-345
+      - rust-346
+      - rust-347
+  - topicId: rust-essentials-list-tools
+    topic: Listas con ayuda
+    minutes: 8
+    sources:
+      - title: Rust · Lo que sabe hacer una lista
+        url: https://doc.rust-lang.org/std/primitive.slice.html
+    exercises:
+      - rust-348
+      - rust-349
+      - rust-350
+      - rust-351
+      - rust-352
+  - topicId: rust-essentials-maps
+    topic: Buscar por nombre
+    minutes: 8
+    sources:
+      - title: Rust · HashMap
+        url: https://doc.rust-lang.org/std/collections/struct.HashMap.html
+    exercises:
+      - rust-353
+      - rust-354
+      - rust-355
+      - rust-356
+      - rust-357

@@ -1,0 +1,42 @@
+title: 'La cuenta en la servilleta'
+intro: 'En la mesa del bar, alguien anotó en una servilleta: 1200 + 850 + 90. Hay que sumarlo. Si está todo bien, es fácil. Pero en otra servilleta dice 300 + gratis, y ahí no hay cuenta que valga: hay que avisar.'
+why: 'parse entrega un resultado, y con match se puede mirar qué trajo. Son dos casos: Ok(precio), si leyó un número, y ahí precio es ese número, o Err(_), si no pudo. return entrega algo en el momento, y la función termina ahí, aunque falten vueltas.'
+objective: 'Entregá la suma de la servilleta. Si alguna parte no es un número, entregá -1.'
+instructions:
+  - "cuenta.split('+') corta en los signos de más. Cada parte viene con espacios: sacáselos con trim()."
+  - 'parse::<i32>() le dice a parse qué clase de número buscar. Acá hace falta, porque nadie más lo aclara.'
+  - 'Reemplazá la línea de todo!(…): una suma que empieza en 0, un for, y adentro, un match con los dos casos. En uno, se suma. En el otro, return -1. Como en «El premio de cada puesto», cada caso termina con una coma, y no con punto y coma. Al final, la suma.'
+tests:
+  - id: t1
+    label: 'La primera servilleta'
+    expression: 'total_de("1200 + 850 + 90") == 2140'
+    why: 'Tres partes, y las tres son números.'
+    failure: '¿Sacás los espacios de cada parte? ¿Sumás en cada vuelta?'
+  - id: t2
+    label: 'La segunda'
+    expression: 'total_de("300 + gratis") == -1 && total_de("gratis + 300") == -1 && total_de("5 + + 5") == -1'
+    why: 'Una sola parte que no se entienda arruina la cuenta.'
+    failure: '¿Entregás -1 en el momento, sin seguir sumando?'
+  - id: t3
+    label: 'Una sola cosa'
+    expression: 'total_de("500") == 500 && total_de("10+20") == 30 && total_de("") == -1'
+    why: 'Sin ningún + hay una sola parte. Y un texto vacío no es un número.'
+    failure: '¿Sumás todas las partes? ¿Y qué entregás si la servilleta está vacía?'
+hints:
+  - '¿Qué dos cosas pueden pasar con cada parte?'
+  - 'match parte.trim().parse::<i32>() { Ok(precio) => …, Err(_) => … }'
+  - 'Los dos casos quedan Ok(precio) => suma = suma + precio, y Err(_) => return -1, con su coma. Antes del for va let mut suma = 0; y al final, suma'
+review:
+  success: 'Miraste un resultado, y decidiste qué hacer en cada caso. Rust no te deja olvidarte del Err: si falta, no compila.'
+  pitfall: 'Si al fallar siguieras sumando lo demás, la función entregaría un número razonable y equivocado. Es peor que un -1, porque nadie lo va a revisar.'
+transfer: '¿Cómo harías para que también entienda restas, como 1000 - 150?'
+prediction:
+  question: '¿Qué entrega "abc".parse::<i32>()?'
+  options:
+    - 'Un Ok con un 0'
+    - 'Un Err'
+  answer: 1
+  explanation: 'No hay ningún número que leer.'
+sources:
+  - title: 'Rust · Result'
+    url: https://doc.rust-lang.org/std/result/index.html

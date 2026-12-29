@@ -1,0 +1,44 @@
+title: 'La inicial que salió rota'
+kind: reparar
+intro: 'En una pantalla aparece la inicial de cada persona en un círculo. Marta tiene su M, y Pablo, su P. En el de Ángela hay un símbolo raro, como un signo de pregunta. En el de Ñusta, también. Nadie tocó nada.'
+why: 'La computadora no guarda letras: guarda números chiquitos, que se llaman bytes. Las letras del inglés entran en uno cada una. Las otras, como la Á o la Ñ, necesitan dos. Y en Go, nombre[:1] es sólo el primer byte: se cuenta desde 0, y el 1 ya no entra.'
+objective: 'Repará la función para que entregue siempre la primera letra entera.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas. nombre tiene siempre al menos una letra.'
+  - '¿Cuántos bytes ocupa la Á? ¿Cuántos se lleva la función?'
+  - 'Go tiene una palabra para una letra entera, ocupe lo que ocupe: runa, que se escribe rune. Con []rune(texto) se parte un texto en una lista de runas, y con string(…) se vuelve a armar.'
+tests:
+  - id: t1
+    label: 'Ángela'
+    expression: 'Inicial("Ángela") == "Á"'
+    why: 'La Á ocupa dos bytes.'
+    failure: '¿Qué parte de la Á se está entregando?'
+  - id: t2
+    label: 'Ñusta e Íñigo'
+    expression: 'Inicial("Ñusta") == "Ñ" && Inicial("Íñigo") == "Í"'
+    why: 'Las dos empiezan con una letra de dos bytes.'
+    failure: 'Un pedazo de letra no es una letra.'
+  - id: t3
+    label: 'Marta'
+    expression: 'Inicial("Marta") == "M" && Inicial("Pablo") == "P"'
+    why: 'La primera letra ocupa un solo byte. Eso ya anda.'
+    failure: 'Con las letras del inglés, un byte es una letra.'
+hints:
+  - 'No alcanza con llevarse más bytes: a Marta le sobraría uno.'
+  - 'letras := []rune(nombre) guarda la lista de letras enteras. En esa lista, letras[:1] es la primera.'
+  - 'Van letras := []rune(nombre) y return string(letras[:1]): string las vuelve a convertir en texto'
+review:
+  success: '[]rune es una lista de letras enteras. Ahí el lugar 1 es la segunda letra, y no la mitad de una.'
+  pitfall: 'Este error se escapa de casi todas las pruebas, porque uno prueba con «hola» y «test». Aparece el día que se anota la primera Ángela.'
+transfer: '¿Qué inicial tendría que aparecer si alguien pone un emoji adelante de su nombre?'
+prediction:
+  question: 'La letra é ocupa dos bytes. ¿Cuántos ocupa la palabra té?'
+  options:
+    - 'Dos'
+    - 'Tres'
+    - 'Cuatro'
+  answer: 1
+  explanation: 'Uno la t, y dos la é.'
+sources:
+  - title: 'Go · Textos, bytes y runas'
+    url: https://go.dev/blog/strings

@@ -51,8 +51,8 @@ it('imports the image content: the 22 tables, its record and one grading version
 
     $meta = imageMeta();
     expect(ContentDatabase::counts())->toBe([
-        'languages' => 2, 'catalogs' => 4, 'content_imports' => 1, 'topics' => 178, 'workshops' => 25, 'exercises' => 674,
-        'exercise_grading_versions' => 674, 'exercise_tests' => 2022, 'exercise_hints' => 2022, 'workshop_objectives' => 75,
+        'languages' => 2, 'catalogs' => 4, 'content_imports' => 1, 'topics' => 186, 'workshops' => 25, 'exercises' => 714,
+        'exercise_grading_versions' => 714, 'exercise_tests' => 2142, 'exercise_hints' => 2142, 'workshop_objectives' => 75,
         'workshop_steps' => 100, 'workshop_related_exercises' => 118, 'worlds' => 8, 'world_exercises' => 48,
         'atlas_concepts' => 32, 'guide_resources' => 15, 'guide_sources' => 9, 'guide_tracks' => 2, 'guide_modules' => 8,
         'guide_steps' => 24, 'guide_step_resources' => 56, 'harness_templates' => 2,
@@ -61,7 +61,7 @@ it('imports the image content: the 22 tables, its record and one grading version
     expect($import->document_hash)->toBe($meta['documentHash'])
         ->and($import->source_commit)->toBeNull()
         ->and(json_decode($import->portion_hashes, true))->toEqualCanonicalizing($meta['portions'])
-        ->and(json_decode($import->counts, true))->toMatchArray(['exercises' => 674, 'exercise_tests' => 2022, 'workshops' => 25, 'atlas_concepts' => 32])
+        ->and(json_decode($import->counts, true))->toMatchArray(['exercises' => 714, 'exercise_tests' => 2142, 'workshops' => 25, 'atlas_concepts' => 32])
         ->and(json_decode($import->changes, true)['new'])->toHaveCount(count($meta['exercises']))
         ->and(DB::table('exercises')->where('status', 'active')->count())->toBe(count($meta['exercises']))
         ->and(DB::table('harness_templates')->orderBy('language')->pluck('template', 'language')->all())
@@ -188,7 +188,7 @@ it('the first import after the step ids are published rewrites only the 100 work
         ->and(DB::table('content_imports')->count())->toBe(2)
         ->and($changedPortions)->toBe(['workshops.infra', 'workshops.lowlevel', 'workshops.pc', 'workshops.play'])
         ->and(DB::table('exercises')->orderBy('id')->get(['id', 'content_hash', 'grading_hash', 'starter_hash'])->all())->toEqual($exercises)
-        ->and(DB::table('exercise_grading_versions')->count())->toBe(674);
+        ->and(DB::table('exercise_grading_versions')->count())->toBe(714);
 
     $writes = ContentDatabase::contentWritesDuring(fn () => importContent());
     expect($writes)->toBe([]);

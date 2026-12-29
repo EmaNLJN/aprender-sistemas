@@ -1,0 +1,44 @@
+title: 'Los repetidos que no se iban'
+kind: reparar
+intro: 'En un sorteo, cada persona participa una sola vez, aunque haya llenado diez papelitos. Alguien usó dedup, que saca los repetidos, y lo probó con 5, 5, 5, 8: quedaron el 5 y el 8. Perfecto. El día del sorteo, un vecino participó tres veces.'
+why: 'dedup recorre la lista, y cada vez que encuentra uno igual al anterior, lo saca. Es rapidísimo, porque no se acuerda de nada más que del último que vio. Va mirando los papelitos en el orden en que cayeron en la urna.'
+objective: 'Repará la función: tiene que entregar los números de los que participan, sin repetidos y de menor a mayor.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Hacé de dedup: tapá la lista del primer ejemplo con la mano, y destapá de a uno, recordando sólo el anterior.'
+  - 'Hace falta agregar una sola línea, con algo que ya usaste en este tema.'
+tests:
+  - id: t1
+    label: 'El vecino'
+    expression: 'participan(&[8, 5, 8, 5, 8]) == [5, 8]'
+    why: 'Hay dos personas, y cinco papelitos mezclados.'
+    failure: '¿Cuándo se da cuenta dedup de que un número está repetido?'
+  - id: t2
+    label: 'Mezclados'
+    expression: 'participan(&[3, 1, 2, 1, 3]) == [1, 2, 3] && participan(&[9, 4]) == [4, 9]'
+    why: 'La segunda no tiene repetidos, y también se entrega de menor a mayor.'
+    failure: '¿En qué orden tienen que quedar?'
+  - id: t3
+    label: 'Como en la prueba'
+    expression: 'participan(&[5, 5, 5, 8]) == [5, 8] && participan(&[]) == []'
+    why: 'Los iguales ya vienen juntos. Eso ya anda.'
+    failure: 'Si los repetidos están uno al lado del otro, dedup alcanza.'
+hints:
+  - '¿En qué lista dedup sacaría todos los repetidos, sin que se le escape ninguno?'
+  - 'Tienen que quedar los iguales uno al lado del otro.'
+  - 'Antes de copia.dedup(); va copia.sort();'
+review:
+  success: 'dedup es veloz porque supone algo: que los iguales están juntos. Muchas herramientas son así. Leer qué suponen es parte de usarlas.'
+  pitfall: 'La prueba que hizo esa persona era justo la que anda. Cuando uno inventa ejemplos, los escribe prolijos, y los datos de verdad vienen mezclados.'
+transfer: '¿Y si hubiera que respetar el orden en que llegaron, en lugar de ordenarlos?'
+prediction:
+  question: 'dedup mira la lista 1, 1, 2, 1. ¿Cómo queda?'
+  options:
+    - '1, 2'
+    - '1, 2, 1'
+    - '2'
+  answer: 1
+  explanation: 'El último 1 no está al lado de los otros: el anterior es un 2.'
+sources:
+  - title: 'Rust · Vec'
+    url: https://doc.rust-lang.org/std/vec/struct.Vec.html

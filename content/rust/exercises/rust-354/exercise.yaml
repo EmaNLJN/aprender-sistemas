@@ -1,0 +1,43 @@
+title: '¿Qué gusto ganó?'
+intro: 'Hay que elegir el gusto del helado, y cada uno grita el suyo. Vos vas haciendo palitos en un papel. Aparece un gusto nuevo: lo anotás, con un palito. Aparece uno que ya estaba: un palito más. ¿Cómo se le explica eso a la computadora?'
+why: 'Con cada voto hay dos casos, y entry los resuelve juntos. entry busca la clave, y or_insert(0) dice qué poner si no estaba. Las dos juntas entregan un acceso al valor, para cambiarlo ahí mismo: *palitos = *palitos + 1. El * quiere decir «lo que hay en ese lugar».'
+objective: 'Entregá un mapa con cada gusto, y cuántos votos tuvo.'
+instructions:
+  - 'votos es una lista de textos prestados. La clave del mapa es un String: gusto.to_string() hace uno a partir del texto.'
+  - 'Reemplazá la línea de todo!(…): un mapa vacío, un for que pase por los votos, y al final, el mapa.'
+  - 'let mut cuenta = HashMap::new(); crea el mapa. Adentro del for, primero let palitos = cuenta.entry(gusto.to_string()).or_insert(0); y después, la línea que suma.'
+tests:
+  - id: t1
+    label: 'Cinco votos'
+    expression: 'contar(&["dulce de leche", "limón", "dulce de leche", "frutilla", "dulce de leche"])["dulce de leche"] == 3'
+    why: 'A un mapa también se le puede pedir un valor con corchetes, si uno está seguro de que está.'
+    failure: '¿Sumás uno con cada voto?'
+  - id: t2
+    label: 'Los demás'
+    expression: 'contar(&["limón", "menta", "limón"])["limón"] == 2 && contar(&["limón", "menta", "limón"]).len() == 2'
+    why: 'Hay dos gustos distintos.'
+    failure: '¿El primer voto de cada gusto también cuenta?'
+  - id: t3
+    label: 'Nadie votó'
+    expression: 'contar(&[]).is_empty() && contar(&["menta"])["menta"] == 1'
+    why: 'Sin votos, el mapa queda vacío.'
+    failure: 'Con un solo voto vale 1: ni 0, ni 2.'
+hints:
+  - 'Hacé los palitos a mano con el primer ejemplo. ¿Qué anotás la primera vez que aparece un gusto?'
+  - 'or_insert(0) lo anota con 0 si es nuevo. Después se suma 1 siempre, sea nuevo o no.'
+  - 'Va for gusto in votos { let palitos = cuenta.entry(gusto.to_string()).or_insert(0); *palitos = *palitos + 1; }'
+review:
+  success: 'Contar cuántas veces aparece cada cosa es de lo más útil que existe: palabras en un libro, visitas a una página, errores en un registro.'
+  pitfall: 'Los corchetes, cuenta["menta"], cortan el programa si la clave no está. Para preguntar sin arriesgarse está get.'
+transfer: 'Con la cuenta hecha, ¿cómo encontrarías el gusto ganador?'
+prediction:
+  question: 'Un mapa está vacío. Se hace entry("a").or_insert(0), y se le suma 1. ¿Cuánto vale "a"?'
+  options:
+    - '0'
+    - '1'
+    - 'Nada: no estaba'
+  answer: 1
+  explanation: 'Entró con un 0, y después se sumó 1.'
+sources:
+  - title: 'Rust · entry'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html#method.entry

@@ -1,0 +1,43 @@
+title: 'La edad del formulario'
+intro: 'En un formulario, todo lo que se escribe es texto. Aunque alguien ponga 34, para el programa son dos caracteres: un 3 y un 4. Y no falta quien escriba «ocho», o deje el casillero vacío. Hay que convertir lo que se pueda, y tener un plan para lo demás.'
+why: 'parse intenta leer un número en un texto. Como puede fallar, no entrega el número directamente: entrega un resultado, que trae el número o un error. unwrap_or(0) lo abre: si adentro hay un número, te lo da, y si hay un error, te da el 0 que pusiste.'
+objective: 'Entregá la edad escrita en el texto. Si no se puede leer, entregá 0.'
+instructions:
+  - 'texto.trim() le saca los espacios de las puntas. Con un espacio pegado, parse falla.'
+  - 'Reemplazá la línea de todo!(…). Las tres cosas se encadenan con puntos, en orden: limpiar, leer, y decidir qué hacer si falló.'
+  - 'No hace falta decir qué clase de número se busca. Como la función entrega un i32, Rust ya lo sabe.'
+tests:
+  - id: t1
+    label: 'Un número'
+    expression: 'edad("34") == 34'
+    why: 'Los caracteres 3 y 4 se leen como el número 34.'
+    failure: '¿Llamás a parse?'
+  - id: t2
+    label: 'Con espacios'
+    expression: 'edad(" 7 ") == 7 && edad("  80") == 80'
+    why: 'La gente escribe espacios sin querer.'
+    failure: '¿Limpiás antes de leer?'
+  - id: t3
+    label: 'No es un número'
+    expression: 'edad("ocho") == 0 && edad("") == 0 && edad("12 años") == 0'
+    why: 'parse lee el texto entero, o falla: no se queda con el 12.'
+    failure: '¿Qué se entrega cuando no se puede leer?'
+hints:
+  - '¿Qué podría salir mal al leer lo que escribió otra persona?'
+  - 'texto.trim().parse() ya es casi todo. Falta decidir qué hacer con el error.'
+  - 'Va texto.trim().parse().unwrap_or(0)'
+review:
+  success: 'Convertiste texto en número sin que el programa se caiga con lo que escriba la gente. Más adelante vas a ver cómo contarle a la persona qué estuvo mal.'
+  pitfall: 'Un 0 puede ser «no se entendió», o un bebé. Si las dos cosas importan, no alcanza con un número: hay que entregar algo que las distinga.'
+transfer: '¿Qué cambiarías para leer un precio con decimales, como 12.50?'
+prediction:
+  question: 'Se busca un número en "3 gatos", y el plan por si falla es un 9. ¿Qué queda?'
+  options:
+    - '3'
+    - '0'
+    - '9'
+  answer: 2
+  explanation: 'El texto entero no es un número, así que falla, y se usa el plan.'
+sources:
+  - title: 'Rust · parse'
+    url: https://doc.rust-lang.org/std/primitive.str.html#method.parse

@@ -1,0 +1,45 @@
+title: 'El grito de gol'
+imports:
+  - strings
+intro: 'El relator grita, y cada uno grita distinto: GOL, GOOOL, GOOOOOOOL. La primera letra y la última no cambian. Lo único que cambia es cuántas O hay en el medio.'
+why: 'Go trae muchas funciones ya hechas, guardadas en paquetes. El de los textos se llama strings, y sus funciones se usan con el nombre del paquete adelante: strings.Repeat("O", 3) entrega "OOO". El taller ya lo trae listo, y por eso no lo ves. En un archivo tuyo va import "strings" al principio. Go tiene una regla: si traés un paquete, lo tenés que usar, o no compila.'
+objective: 'Entregá el grito, con esa cantidad de letras O entre la G y la L.'
+instructions:
+  - 'Dos textos se pegan con +, como si se sumaran: "sa" + "po" es "sapo".'
+  - 'El código inicial ya repite la O. Le faltan las dos puntas.'
+  - 'Son tres partes pegadas: "G", las O repetidas, y "L".'
+tests:
+  - id: t1
+    label: 'Cinco O'
+    expression: 'Gol(5) == "GOOOOOL"'
+    why: 'Una G, cinco O y una L.'
+    failure: '¿Pegaste las tres partes, en ese orden?'
+  - id: t2
+    label: 'Uno corto'
+    expression: 'Gol(1) == "GOL"'
+    why: 'Con una sola O es la palabra de siempre.'
+    failure: '¿Cuántas O tiene que haber cuando oes vale 1?'
+  - id: t3
+    label: 'Sin aire'
+    expression: 'Gol(0) == "GL" && Gol(12) == "GOOOOOOOOOOOOL"'
+    why: 'Repetir cero veces entrega un texto vacío.'
+    failure: 'Las puntas van siempre, aunque no haya ninguna O.'
+hints:
+  - '¿Qué partes del grito son siempre iguales?'
+  - '"G" + strings.Repeat("O", oes) ya es casi todo.'
+  - 'Va return "G" + strings.Repeat("O", oes) + "L"'
+review:
+  success: 'Usaste tu primer paquete. Go trae decenas: para textos, para fechas, para internet. Antes de escribir algo a mano, conviene mirar si ya está hecho.'
+  pitfall: 'Repeat no acepta una cantidad negativa: corta el programa. Acá nunca pasa, porque nadie grita menos tres O.'
+transfer: '¿Cómo harías que termine con tantos signos de admiración como O tiene?'
+prediction:
+  question: '¿Qué entrega "a" + strings.Repeat("b", 2)?'
+  options:
+    - 'abb'
+    - 'ab2'
+    - 'abab'
+  answer: 0
+  explanation: 'Repeat repite sólo la b, y después se pega.'
+sources:
+  - title: 'Go · El paquete strings'
+    url: https://pkg.go.dev/strings

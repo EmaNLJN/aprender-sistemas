@@ -1,0 +1,43 @@
+title: 'Las figuritas para cambiar'
+intro: 'Abriste veinte paquetes de figuritas. De la 7 te salieron tres: una va al álbum, y las otras dos son para cambiar. ¿Cuántas tenés para cambiar en total? Hay que contar cada número, y eso es hacer palitos en un papel.'
+why: 'Un mapa sirve de papel: la clave es el número de figurita, y el valor, cuántas hay. Se crea vacío con map[int]int{}. Como una clave que no está vale 0, se le puede sumar uno sin preguntar nada: tengo[numero]++. La primera vez pasa de 0 a 1. Para recorrer un mapa, for _, cantidad := range tengo pasa por los valores.'
+objective: 'Entregá cuántas figuritas te sobran: de cada número, todas menos una.'
+instructions:
+  - 'El código inicial hace los palitos, y después cuenta mal: suma todas las que hay.'
+  - 'El primer for ya está bien: deja en el mapa cuántas hay de cada número.'
+  - 'En el segundo, cantidad es lo que hay de un número. ¿Cuántas de ésas van al álbum?'
+tests:
+  - id: t1
+    label: 'Tres de la 7'
+    expression: 'Sobran([]int{7, 3, 7, 12, 7}) == 2'
+    why: 'La 3 y la 12 están una sola vez.'
+    failure: '¿Dejás una de cada número para el álbum?'
+  - id: t2
+    label: 'Dos repetidas'
+    expression: 'Sobran([]int{1, 1, 2, 2, 5}) == 2 && Sobran([]int{4, 4, 4, 4}) == 3 && Sobran([]int{8, 9}) == 0'
+    why: 'Si son todas distintas, no sobra ninguna.'
+    failure: '¿Contás por número, y no en total?'
+  - id: t3
+    label: 'Ninguna'
+    expression: 'Sobran([]int{}) == 0'
+    why: 'Todavía no abriste nada. Eso ya anda.'
+    failure: 'Sin figuritas no hay nada para cambiar.'
+hints:
+  - 'Hacé los palitos a mano con el primer ejemplo. ¿Cuántas sobran de cada una?'
+  - 'De cada número sobran las que hay, menos una.'
+  - 'Adentro del segundo for va sobran = sobran + cantidad - 1'
+review:
+  success: 'Contar cuántas veces aparece cada cosa es de lo más útil que existe: palabras en un libro, visitas a una página, errores en un registro.'
+  pitfall: 'Un mapa se recorre en cualquier orden, y Go lo mezcla a propósito, para que nadie se confíe. Para sumar no importa. Para mostrar una lista, sí.'
+transfer: '¿Cómo entregarías los números que tenés repetidos, en lugar de cuántas sobran?'
+prediction:
+  question: 'Un mapa vacío de enteros. Se hace m[5]++ dos veces. ¿Cuánto vale m[5]?'
+  options:
+    - '1'
+    - '2'
+    - 'Corta el programa'
+  answer: 1
+  explanation: 'Empieza en 0: pasa a 1, y después a 2.'
+sources:
+  - title: 'Go · Mapas'
+    url: https://go.dev/blog/maps

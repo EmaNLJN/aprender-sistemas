@@ -1,0 +1,43 @@
+title: 'Las cajas de alfajores'
+intro: 'Un kiosco compra alfajores, y los guarda en cajas de cuatro, a medida que llegan. Cada uno tiene su precio. El dueño quiere saber cuánto vale cada caja, y ver primero la más cara. La última puede quedar a medio llenar, y también cuenta.'
+why: 'chunks(4) corta la lista en pedazos de cuatro, sin que se pise ninguno: con diez, salen dos de cuatro, y uno de dos. Para armar una lista nueva se empieza con una vacía, vec![], y se le agrega al final con push, igual que a un String.'
+objective: 'Entregá cuánto vale cada caja, de la más cara a la más barata.'
+instructions:
+  - 'por_caja dice cuántos entran en cada una, y siempre es 1 o más. Su tipo, usize, es el que usa Rust para contar cosas: un entero que nunca es negativo.'
+  - 'Reemplazá la línea de todo!(…). Primero, una lista vacía para los totales: let mut totales = vec![];. Después, for caja in precios.chunks(por_caja) { … }, que da una vuelta por caja. Adentro de cada vuelta, una suma que empieza en 0, y otro for que pase por los precios de esa caja. Un for adentro de otro: por cada vuelta del de afuera, el de adentro da todas las suyas.'
+  - 'El de adentro es for precio in caja { … }. Cada precio llega prestado: para usar el número va un * adelante, *precio. Después de sumar, el total va a la lista. Al final, falta ordenar.'
+tests:
+  - id: t1
+    label: 'Diez alfajores'
+    expression: 'cajas(&[10, 5, 40, 30, 5, 20, 5, 5, 90, 60], 4) == [150, 85, 35]'
+    why: 'Las cajas se llenan en el orden en que llegan. La última tiene sólo dos, y es la más cara.'
+    failure: '¿Cortás la lista tal como llegó? ¿Guardás también la caja que quedó a medio llenar?'
+  - id: t2
+    label: 'De a dos'
+    expression: 'cajas(&[1, 2, 3, 4], 2) == [7, 3] && cajas(&[8, 8], 5) == [16]'
+    why: 'Si entran todos en una, hay una sola caja.'
+    failure: '¿La suma empieza de nuevo en 0 con cada caja?'
+  - id: t3
+    label: 'De a uno'
+    expression: 'cajas(&[3, 9, 6], 1) == [9, 6, 3] && cajas(&[], 4) == []'
+    why: 'Con cajas de a uno, cada total es un precio.'
+    failure: '¿Ordenás al final, de mayor a menor?'
+hints:
+  - 'Hacelo a mano con el primer ejemplo: ¿qué alfajores van en cada caja?'
+  - 'La suma de cada caja se crea adentro del primer for, para que empiece de nuevo cada vez.'
+  - 'Adentro: let mut suma = 0; for precio in caja { suma = suma + *precio; } totales.push(suma);. Al final: totales.sort(); totales.reverse(); totales'
+review:
+  success: 'Cortar, resumir cada parte y ordenar. Así se arma casi cualquier informe: ventas por semana, goles por fecha, gastos por mes.'
+  pitfall: 'windows y chunks se parecen, y hacen cosas distintas. En la ventana, los vecinos se repiten. En los pedazos, cada elemento aparece una sola vez.'
+transfer: '¿Y si la caja a medio llenar no se pudiera vender? Buscá qué hace chunks_exact.'
+prediction:
+  question: '¿En cuántos pedazos corta chunks(3) una lista de 7?'
+  options:
+    - 'Dos'
+    - 'Tres'
+    - 'Siete'
+  answer: 1
+  explanation: 'Dos de tres, y uno de uno.'
+sources:
+  - title: 'Rust · Lo que sabe hacer una lista'
+    url: https://doc.rust-lang.org/std/primitive.slice.html

@@ -1,0 +1,43 @@
+title: 'El mensaje secreto de César'
+intro: 'Julio César mandaba sus órdenes con las letras corridas. Si el mensajero caía preso, nadie entendía nada. La a se escribía d, la b se escribía e, y así. Con la x, la y y la z hay que dar la vuelta: vuelven a la a, la b y la c.'
+why: "Para la computadora, una letra es un número: la a es el 97, y las demás vienen atrás, en orden. En Go, una letra sola va entre comillas simples: 'a'. Entonces letra - 'a' dice qué lugar ocupa: 0 la a, 1 la b, 25 la z. Al sumar el salto te podés pasar de 25. Ahí ayuda %, que es lo que sobra al dividir: 27 % 26 es 1."
+objective: 'Entregá el mensaje con cada letra de la a a la z corrida tantos lugares como diga salto. Lo demás queda igual.'
+instructions:
+  - 'for _, letra := range mensaje da una vuelta por letra, y letra es una runa: una letra entera. El código inicial ya las recorre, y las va pegando sin cambiarlas. salto va de 0 a 25.'
+  - "Hay que cambiar letra antes de pegarla, y sólo si está entre 'a' y 'z'. Las mayúsculas, los números y los signos no se tocan."
+  - "Son tres cuentas: qué lugar ocupa, sumarle rune(salto), y dar la vuelta con % 26. Después se le suma 'a', para que vuelva a ser una letra. Ojo con el orden: % se calcula antes que +, así que la suma va entre paréntesis."
+tests:
+  - id: t1
+    label: 'Tres lugares'
+    expression: 'EnClave("hola", 3) == "krod"'
+    why: 'La h pasa a k, la o a r, la l a o, y la a, a d.'
+    failure: '¿Sumás el salto al lugar de cada letra?'
+  - id: t2
+    label: 'Dar la vuelta'
+    expression: 'EnClave("xyz", 3) == "abc" && EnClave(EnClave("nos vemos a las 8", 5), 21) == "nos vemos a las 8"'
+    why: 'Correr 5, y después 21, son 26: la vuelta entera.'
+    failure: '¿Sumás antes de hacer % 26? ¿Los espacios y los números quedan igual?'
+  - id: t3
+    label: 'Sin correr'
+    expression: 'EnClave("hola", 0) == "hola" && EnClave("¡8:30 AM!", 4) == "¡8:30 AM!"'
+    why: 'Con salto 0 no cambia nada. Los signos, los números y las mayúsculas no se corren nunca. Eso ya anda.'
+    failure: 'Sólo se corren las letras de la a a la z, en minúscula.'
+hints:
+  - '¿Qué lugar ocupa la y? ¿Y si le sumás 3? ¿Qué lugar tendría que quedar?'
+  - "if letra >= 'a' && letra <= 'z' { … } va antes de pegarla."
+  - "Adentro va letra = 'a' + (letra-'a'+rune(salto))%26"
+review:
+  success: 'Descifrar es correr lo que falta para 26. Se rompe en un minuto, probando los 25 saltos. Pero la idea de tratar las letras como números es la de todos los cifrados que vinieron después.'
+  pitfall: 'Con + para pegar textos, en cada vuelta se arma uno nuevo desde cero. Con un mensaje no se nota. Con un libro entero, sí: para eso está strings.Builder, que junta todo en una sola caja.'
+transfer: '¿Cómo lo harías para que funcione también con las mayúsculas?'
+prediction:
+  question: '¿Cuánto es 28 % 26?'
+  options:
+    - '1'
+    - '2'
+    - '28'
+  answer: 1
+  explanation: '26 entra una vez, y sobran 2.'
+sources:
+  - title: 'Go · Textos, bytes y runas'
+    url: https://go.dev/blog/strings

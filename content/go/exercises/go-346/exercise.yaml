@@ -1,0 +1,46 @@
+title: 'La receta para más gente'
+imports:
+  - strings
+  - strconv
+intro: 'La receta es para cuatro, y vienen doce. Hay que multiplicar todo por tres: 200 g de harina pasan a ser 600, y 2 huevos, 6. Pero el último renglón dice «sal a gusto», y ahí no hay nada que multiplicar.'
+why: 'Cada renglón empieza con la cantidad, si es que tiene. strings.Fields lo corta en palabras, y entrega una lista: partes[0] es la primera. Una lista también se puede cambiar: partes[0] = "600" pone otra cosa en ese lugar. Y strings.Join vuelve a pegar las palabras, con lo que le digas en el medio.'
+objective: 'Entregá el renglón con la cantidad multiplicada. Si no empieza con un número, entregalo igual.'
+instructions:
+  - 'renglon tiene siempre al menos una palabra. El dato veces dice por cuánto hay que multiplicar.'
+  - 'El código inicial ya corta el renglón, mira si empieza con un número y lo vuelve a pegar. Pero el número que leyó, lo tira.'
+  - 'Cambiá el guion bajo por un nombre, para quedarte con la cantidad. Después, guardá en partes[0] la cantidad nueva. Es un número, y ahí van textos: hay que convertirla con strconv.Itoa.'
+tests:
+  - id: t1
+    label: 'La harina'
+    expression: 'Escalar("200 g de harina", 3) == "600 g de harina"'
+    why: 'Cambia la primera palabra, y las demás quedan.'
+    failure: '¿Guardás la cantidad nueva en partes[0]? ¿La convertiste en texto?'
+  - id: t2
+    label: 'Los huevos'
+    expression: 'Escalar("2 huevos", 3) == "6 huevos" && Escalar("4 latas de 400 g", 3) == "12 latas de 400 g"'
+    why: 'Sólo cuenta el número que está al principio.'
+    failure: '¿Leés la primera palabra, y nada más?'
+  - id: t3
+    label: 'A gusto'
+    expression: 'Escalar("sal a gusto", 3) == "sal a gusto" && Escalar("5 dientes de ajo", 1) == "5 dientes de ajo"'
+    why: 'La primera no empieza con un número. Eso ya anda.'
+    failure: 'Si no hay cantidad, no hay nada que cambiar.'
+hints:
+  - '¿Cómo te das cuenta de que «sal» no es una cantidad?'
+  - 'La línea de Atoi queda cantidad, err := strconv.Atoi(partes[0]).'
+  - 'Lo que falta es partes[0] = strconv.Itoa(cantidad * veces)'
+review:
+  success: 'Acá el error no es un problema: es la respuesta a la pregunta «¿esto es un número?». Un error es información, y vos decidís qué hacer con ella.'
+  pitfall: 'Fields y Join no son exactamente ida y vuelta. Si el renglón tenía dos espacios seguidos, al volver a pegarlo queda uno solo.'
+transfer: '¿Cómo harías con «1.5 litros», que tiene un número con decimales?'
+prediction:
+  question: '¿Qué entrega strings.Join(lista, "-"), si la lista tiene a, b y c?'
+  options:
+    - 'abc'
+    - 'a-b-c'
+    - '-a-b-c-'
+  answer: 1
+  explanation: 'El guion va entre medio, y no en las puntas.'
+sources:
+  - title: 'Go · El paquete strconv'
+    url: https://pkg.go.dev/strconv

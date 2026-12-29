@@ -1,0 +1,43 @@
+title: '¿Quién quedó adentro?'
+intro: 'En la puerta del gimnasio hay un lector de tarjetas. No sabe si entrás o salís: sólo anota tu nombre. A la hora de cerrar, el encargado tiene la lista del día, y una pregunta: ¿queda alguien adentro?'
+why: 'Si estabas afuera, la tarjeta quiere decir que entraste, y si estabas adentro, que te fuiste. Un mapa puede recordar quiénes están: la clave es el nombre, y el valor, un true. Acá el valor no importa, sólo si la clave está. Para borrar una, delete(mapa, clave). len(mapa) dice cuántas hay.'
+objective: 'Entregá cuántas personas quedaron adentro después de todas las pasadas.'
+instructions:
+  - 'El código inicial anota a los que pasan, y no borra a nadie.'
+  - 'Adentro del for hay dos casos: si la persona estaba adentro, hay que borrarla; si no, anotarla.'
+  - 'adentro[nombre] entrega true si está, y si no está, el valor vacío de un bool, que es false. Se puede usar directamente en un if.'
+tests:
+  - id: t1
+    label: 'Entró y salió'
+    expression: 'QuedanAdentro([]string{"Ana", "Beto", "Ana"}) == 1'
+    why: 'Ana pasó dos veces, y Beto, una.'
+    failure: '¿Borrás a quien ya estaba?'
+  - id: t2
+    label: 'Vuelve'
+    expression: 'QuedanAdentro([]string{"Ana", "Ana", "Ana"}) == 1 && QuedanAdentro([]string{"Ana", "Beto", "Beto", "Ana"}) == 0'
+    why: 'La tercera vez, Ana volvió a entrar.'
+    failure: '¿Cada pasada cambia lo que era?'
+  - id: t3
+    label: 'Nadie salió'
+    expression: 'QuedanAdentro([]string{"Ana", "Beto"}) == 2 && QuedanAdentro([]string{}) == 0'
+    why: 'Cada uno pasó una sola vez. Eso ya anda.'
+    failure: 'Si alguien pasó una vez, está adentro.'
+hints:
+  - 'Anotá a mano quiénes están adentro después de cada pasada del primer ejemplo.'
+  - 'if adentro[nombre] { … } else { … } tiene los dos casos.'
+  - 'En el if va delete(adentro, nombre), y en el else, adentro[nombre] = true'
+review:
+  success: 'Un mapa con valores true es la manera de Go de tener un conjunto: cosas que están, o no están, sin repetir.'
+  pitfall: 'Guardar un false no es lo mismo que borrar. adentro["Ana"] = false deja la clave ahí, y len la sigue contando.'
+transfer: '¿Cómo le dirías al encargado los nombres, y no sólo cuántos son?'
+prediction:
+  question: 'Un mapa tiene dos claves. Se hace delete con una que no está. ¿Qué pasa?'
+  options:
+    - 'Nada: siguen siendo dos'
+    - 'Corta el programa'
+    - 'Queda una'
+  answer: 0
+  explanation: 'Borrar lo que no está no hace nada.'
+sources:
+  - title: 'A Tour of Go · Mapas'
+    url: https://go.dev/tour/moretypes/22

@@ -1,0 +1,42 @@
+title: 'El índice del final del libro'
+intro: 'En la última hoja de un libro de historia dice: «Belgrano, 3, 17, 40». Alguien tuvo que leerlo entero, y anotar en qué páginas aparece cada nombre. Vas a escribir un programa que lo haga en un instante.'
+why: 'El valor de un mapa puede ser cualquier cosa, también una lista. Acá, cada palabra lleva a la lista de sus páginas. Cuando aparece por primera vez hay que crearle una lista vacía, y de eso se encarga or_insert(vec![]). Lo que entrega es esa lista, para agregarle una página con push.'
+objective: 'Entregá en qué páginas aparece una palabra, leyendo todo el libro. Cada página va una sola vez.'
+instructions:
+  - 'libro es una lista de textos, uno por página. Las páginas se cuentan desde 1, y las palabras se separan con espacios. armar_indice arma el mapa entero, y paginas_de, que ya está hecha, lo consulta.'
+  - 'Reemplazá la línea de todo!(…): un mapa vacío, una cuenta con el número de página, for texto in libro { … }, que pasa por las páginas, y adentro, otro for que pase por las palabras de ese texto.'
+  - 'texto.split_whitespace() corta en palabras. La lista de cada una sale con indice.entry(palabra.to_lowercase()).or_insert(vec![]). Antes de agregar, fijate si la página ya está, con contains: una palabra puede aparecer dos veces en la misma.'
+tests:
+  - id: t1
+    label: 'Belgrano'
+    expression: 'paginas_de(&["Belgrano nació en Buenos Aires", "San Martín cruzó los Andes", "belgrano creó la bandera"], "Belgrano") == [1, 3]'
+    why: 'Con mayúscula o con minúscula, es la misma palabra.'
+    failure: '¿Contás las páginas desde 1? ¿Pasás las palabras a minúscula?'
+  - id: t2
+    label: 'Dos veces en la misma'
+    expression: 'paginas_de(&["la casa y la plaza", "el río", "la luna"], "la") == [1, 3]'
+    why: 'En la primera página está dos veces, y se anota una.'
+    failure: '¿Mirás si la página ya estaba en la lista?'
+  - id: t3
+    label: 'No está'
+    expression: 'paginas_de(&["uno dos", "tres"], "cuatro") == [] && paginas_de(&[], "uno") == [] && paginas_de(&["uno dos", "tres"], "tres") == [2]'
+    why: 'Si la palabra no está en el índice, no hay ninguna página.'
+    failure: '¿Avanza el número de página después de leer cada una?'
+hints:
+  - 'Hacé el índice a mano con el segundo ejemplo. ¿Qué queda al lado de cada palabra?'
+  - 'Antes de los for: let mut indice = HashMap::new(); y let mut pagina = 1;. Al terminar cada página, pagina = pagina + 1;.'
+  - 'Adentro de los dos for: let paginas = indice.entry(palabra.to_lowercase()).or_insert(vec![]); y if !paginas.contains(&pagina) { paginas.push(pagina); }'
+review:
+  success: 'Es la idea que hay detrás de los buscadores. No leen todas las páginas cada vez que preguntás: ya las leyeron, y consultan el índice.'
+  pitfall: 'Con «bandera.» y «bandera» no va a coincidir: el punto quedó pegado. Limpiar los signos es el paso que sigue, y ya sabés cómo hacerlo.'
+transfer: '¿Cómo buscarías las páginas donde aparecen dos palabras a la vez?'
+prediction:
+  question: 'Un índice tiene "sol" con las páginas 2 y 5. Aparece sol en la página 5 otra vez. ¿Cómo queda?'
+  options:
+    - '2, 5, 5'
+    - '2, 5'
+  answer: 1
+  explanation: 'La página ya estaba anotada.'
+sources:
+  - title: 'Rust · HashMap'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html

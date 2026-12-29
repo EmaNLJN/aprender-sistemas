@@ -1,0 +1,45 @@
+title: 'El turno A'
+kind: reparar
+imports:
+  - strconv
+intro: 'En una carnicería, la pantalla llama a los clientes. Después del 63 tendría que decir «Turno 64», y dice «Turno @». Después viene «Turno A». El que tiene el 65 en la mano no se da por aludido. El programa no dio ningún error.'
+why: 'Para la computadora, cada letra tiene un número: la A es el 65, la B, el 66, y así con todas las del mundo. Un número y el texto de un número son dos cosas distintas. El 65 es una cantidad. "65" son dos letras, una al lado de la otra.'
+objective: 'Repará la función: con el turno actual, entregá el cartel del que sigue. Si lo que hay en la pantalla no es un número, entregá "Cerrado".'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'La primera parte está bien: lee el turno actual, y mira el error. El problema está en cómo se arma el cartel.'
+  - 'string(…) convierte, pero no hace lo que parece. ¿Qué entrega para el 65?'
+tests:
+  - id: t1
+    label: 'Después del 64'
+    expression: 'Proximo("64") == "Turno 65"'
+    why: 'Tiene que decir 65, con sus dos cifras.'
+    failure: '¿Se ve un número? ¿Y es el del turno que sigue?'
+  - id: t2
+    label: 'Otros turnos'
+    expression: 'Proximo("6") == "Turno 7" && Proximo("8363") == "Turno 8364"'
+    why: 'El 7 no tiene una letra que se pueda ver. El 8364 es el signo del euro.'
+    failure: '¿Se ve el número, o la letra que tiene ese número?'
+  - id: t3
+    label: 'Cerrado'
+    expression: 'Proximo("vuelvo en 5") == "Cerrado" && Proximo("") == "Cerrado"'
+    why: 'No hay ningún turno que leer. Eso ya anda.'
+    failure: 'Si no se puede leer, no hay próximo.'
+hints:
+  - 'string(65) entrega la letra que tiene el número 65.'
+  - 'En «El número de la rifa» usaste strconv.Atoi, que va de texto a número. Su hermana va para el otro lado: strconv.Itoa.'
+  - 'La última línea queda return "Turno " + strconv.Itoa(actual+1)'
+review:
+  success: 'Atoi va de texto a número, e Itoa, de número a texto. La i es de integer, entero, y la a, de ASCII, una tabla muy vieja que le puso un número a cada letra.'
+  pitfall: 'Go deja escribir string(numero) porque a veces sirve: para las runas. Los editores lo marcan con una advertencia, porque casi siempre es un error.'
+transfer: '¿Qué se vería con string(128512)? Podés verlo agregando un fmt.Println en la función.'
+prediction:
+  question: '¿Qué es "7" + "3" en Go?'
+  options:
+    - '10'
+    - '73'
+  answer: 1
+  explanation: 'Son dos textos, y + los pega.'
+sources:
+  - title: 'Go · El paquete strconv'
+    url: https://pkg.go.dev/strconv

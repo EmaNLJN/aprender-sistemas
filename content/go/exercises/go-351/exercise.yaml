@@ -1,0 +1,45 @@
+title: 'La agenda siempre ordenada'
+imports:
+  - slices
+intro: 'En una agenda de papel, los nombres van en orden, y agregar uno en el medio es imposible: hay que escribirlo todo de nuevo. En la de la computadora, se busca el lugar justo, los demás se corren, y listo. Y si ya estaba anotado, no se lo anota dos veces.'
+why: 'En una lista ordenada no hace falta mirar uno por uno: se abre por la mitad, y se descarta media lista de una vez. Eso hace slices.BinarySearch, y entrega dos cosas: el lugar, y si estaba. Si no estaba, ese lugar es justo donde tendría que ir. slices.Insert pone un valor en un lugar, corre los demás, y entrega la lista nueva.'
+objective: 'Entregá la agenda con el nombre agregado en el lugar que le toca. Si ya está, entregala como estaba.'
+instructions:
+  - 'agenda ya viene ordenada, y sin repetidos.'
+  - 'El código inicial lo busca bien. Si no está, lo agrega al final de una copia: append agrega un valor al final de una lista.'
+  - 'lugar, esta := slices.BinarySearch(agenda, nombre). Insert lleva tres cosas: la lista, el lugar, y el valor, y entrega la lista con el valor puesto. Para correr los demás, puede escribir en la misma lista que le diste: dale una copia, como en «La planilla desordenada».'
+tests:
+  - id: t1
+    label: 'En el medio'
+    expression: 'fmt.Sprint(Agendar([]string{"Ana", "Caro", "Dani"}, "Beto")) == "[Ana Beto Caro Dani]"'
+    why: 'Va entre Ana y Caro.'
+    failure: '¿Usás el lugar que entregó la búsqueda?'
+  - id: t2
+    label: 'En la punta'
+    expression: 'fmt.Sprint(Agendar([]string{"Beto", "Caro"}, "Ana")) == "[Ana Beto Caro]" && func() bool { hoja := []string{"Ana", "Caro", "Dani"}; nueva := Agendar(hoja[:2], "Beto"); return fmt.Sprint(nueva) == "[Ana Beto Caro]" && fmt.Sprint(hoja) == "[Ana Caro Dani]" }()'
+    why: 'El lugar puede ser el 0. En el segundo ejemplo se le da sólo el comienzo de una hoja, hoja[:2], y la hoja tiene que quedar como estaba.'
+    failure: '¿Se corren los que venían después? ¿Y quedó igual la hoja original?'
+  - id: t3
+    label: 'Al final, o repetido'
+    expression: 'fmt.Sprint(Agendar([]string{"Ana", "Beto"}, "Zoe")) == "[Ana Beto Zoe]" && fmt.Sprint(Agendar([]string{"Ana", "Beto"}, "Ana")) == "[Ana Beto]" && fmt.Sprint(Agendar([]string{}, "Ana")) == "[Ana]"'
+    why: 'Zoe va última, y Ana ya estaba. Eso ya anda.'
+    failure: 'Si ya está, no hay nada que agregar.'
+hints:
+  - '¿En qué lugar tendría que quedar Beto, contando desde 0?'
+  - 'El lugar que entrega BinarySearch sirve aunque el nombre no esté.'
+  - 'La última línea queda return slices.Insert(slices.Clone(agenda), lugar, nombre)'
+review:
+  success: 'Con mil nombres, buscar así lleva diez preguntas, y no mil. Con un millón, veinte. Es la razón por la que tantas cosas se guardan en orden.'
+  pitfall: 'BinarySearch confía en vos: si la lista no está ordenada, no se queja, y contesta cualquier cosa. Y el orden de Go no es el del diccionario: la Z va antes que la a, y la Á y la ñ, después de la z.'
+transfer: '¿Cómo sacarías un nombre de la agenda? Buscá slices.Delete.'
+prediction:
+  question: 'En la lista 10, 20, 30, ¿en qué lugar entraría el 25?'
+  options:
+    - 'En el 1'
+    - 'En el 2'
+    - 'En el 3'
+  answer: 1
+  explanation: 'Después del 20, que está en el 1, y antes del 30.'
+sources:
+  - title: 'Go · El paquete slices'
+    url: https://pkg.go.dev/slices

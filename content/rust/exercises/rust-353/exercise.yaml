@@ -1,0 +1,43 @@
+title: '¿Cuánto sale un tostado?'
+intro: 'En la carta de un bar no se busca por número de renglón: se busca por nombre. Tostado, y al lado, el precio. Ese dibujo, un nombre que lleva a un valor, aparece en todos lados: la agenda, el diccionario, el DNI de cada persona.'
+why: 'En Rust se llama HashMap, y guarda pares: una clave, que es por lo que se busca, y su valor. HashMap<String, i32> es un mapa de textos a enteros. Como no se usa en todos los programas, hay que pedirlo: eso hace la línea que empieza con use. get busca una clave. Como puede no estar, no entrega el precio directamente. Entrega un Option, que es una caja con dos posibilidades: Some, con algo adentro, o None, vacía.'
+objective: 'Entregá el precio del plato. Si no está en la carta, entregá -1.'
+instructions:
+  - 'carta.get(plato) entrega la caja. Adentro no está el precio, sino un préstamo del precio.'
+  - 'if let Some(precio) = carta.get(plato) { … } abre la caja: si hay algo, le pone el nombre precio, y entra. Si está vacía, sigue de largo.'
+  - 'Reemplazá la línea de todo!(…): el if let, con return *precio; adentro, y después de su llave, -1. El * es para usar el número, y no el préstamo.'
+tests:
+  - id: t1
+    label: 'Un tostado'
+    expression: 'precio_de(&carta(), "tostado") == 4200'
+    why: 'Está en la carta.'
+    failure: '¿Buscás con el nombre que recibe la función?'
+  - id: t2
+    label: 'No hay'
+    expression: 'precio_de(&carta(), "sushi") == -1 && precio_de(&carta(), "Café") == -1'
+    why: 'La carta dice café, con minúscula: para el mapa es otra clave.'
+    failure: '¿Qué entregás cuando la caja está vacía?'
+  - id: t3
+    label: 'El agua es gratis'
+    expression: 'precio_de(&carta(), "agua") == 0 && precio_de(&carta(), "café") == 1500'
+    why: 'Que salga 0 no quiere decir que no esté.'
+    failure: '¿Distinguís «vale 0» de «no está»?'
+hints:
+  - '¿Qué dos cosas pueden pasar cuando buscás un plato en la carta?'
+  - 'La caja se abre con if let Some(precio) = carta.get(plato).'
+  - 'Va if let Some(precio) = carta.get(plato) { return *precio; } y después, -1'
+review:
+  success: 'Buscaste por nombre, y no por lugar. Un HashMap con un millón de nombres también contesta en un instante: no los recorre uno por uno.'
+  pitfall: 'Los pares no están en ningún orden. Si corrés el programa dos veces, pueden salir en otro orden. Cuando el orden importa, hay que ordenar.'
+transfer: '¿Cómo harías para que encuentre el café aunque lo escriban con mayúscula?'
+prediction:
+  question: 'Un mapa tiene la clave "sol" con el valor 5. ¿Qué entrega get("luna")?'
+  options:
+    - '0'
+    - 'None'
+    - 'Un error que corta el programa'
+  answer: 1
+  explanation: 'La caja vacía: esa clave no está.'
+sources:
+  - title: 'Rust · HashMap'
+    url: https://doc.rust-lang.org/std/collections/struct.HashMap.html

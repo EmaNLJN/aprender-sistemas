@@ -881,3 +881,51 @@ essentials:
       - go-335
       - go-336
       - go-337
+  - topicId: go-essentials-texts
+    topic: Jugar con textos
+    minutes: 8
+    sources:
+      - title: Go · El paquete strings
+        url: https://pkg.go.dev/strings
+    exercises:
+      - go-338
+      - go-339
+      - go-340
+      - go-341
+      - go-342
+  - topicId: go-essentials-numbers
+    topic: Del texto al número, y al revés
+    minutes: 8
+    sources:
+      - title: Go · El paquete strconv
+        url: https://pkg.go.dev/strconv
+    exercises:
+      - go-343
+      - go-344
+      - go-345
+      - go-346
+      - go-347
+  - topicId: go-essentials-list-tools
+    topic: Listas con ayuda
+    minutes: 8
+    sources:
+      - title: Go · El paquete slices
+        url: https://pkg.go.dev/slices
+    exercises:
+      - go-348
+      - go-349
+      - go-350
+      - go-351
+      - go-352
+  - topicId: go-essentials-maps
+    topic: Buscar por nombre
+    minutes: 8
+    sources:
+      - title: Go · Mapas
+        url: https://go.dev/blog/maps
+    exercises:
+      - go-353
+      - go-354
+      - go-355
+      - go-356
+      - go-357

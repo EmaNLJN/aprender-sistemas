@@ -1,0 +1,43 @@
+title: '¿Cuánto sale una medialuna?'
+intro: 'En la lista de precios de una panadería no se busca por número de renglón: se busca por nombre. Medialuna, y al lado, el precio. Ese dibujo, un nombre que lleva a un valor, aparece en todos lados: la agenda, el diccionario, el DNI de cada persona.'
+why: 'En Go se llama map, y guarda pares: una clave, que es por lo que se busca, y su valor. map[string]int quiere decir «claves de texto, valores enteros». precios["pan"] busca una clave. Si no está, no falla: entrega un 0. Para saber si estaba, se piden dos cosas: precio, encontrado := precios["pan"].'
+objective: 'Entregá el precio. Si no está en la lista, entregá -1.'
+instructions:
+  - 'El código inicial entrega lo que diga el mapa, y no distingue un producto gratis de uno que no existe.'
+  - 'La segunda variable, encontrado, vale true si la clave estaba en el mapa.'
+  - 'Un ! adelante da vuelta un bool: if !encontrado { … } entra cuando no estaba.'
+tests:
+  - id: t1
+    label: 'No hay'
+    expression: 'Precio(map[string]int{"medialuna": 800, "pan": 2500}, "sushi") == -1'
+    why: 'Para el mapa, una clave que no está vale 0.'
+    failure: '¿Preguntás si estaba antes de entregar el precio?'
+  - id: t2
+    label: 'Con mayúscula'
+    expression: 'Precio(map[string]int{"medialuna": 800}, "Medialuna") == -1 && Precio(map[string]int{}, "pan") == -1'
+    why: 'Medialuna con mayúscula es otra clave.'
+    failure: '¿Qué pasa si el mapa está vacío?'
+  - id: t3
+    label: 'Está'
+    expression: 'Precio(map[string]int{"medialuna": 800, "bolsa": 0}, "medialuna") == 800 && Precio(map[string]int{"medialuna": 800, "bolsa": 0}, "bolsa") == 0'
+    why: 'La bolsa está en la lista, y es gratis. Eso ya anda.'
+    failure: 'Que valga 0 no quiere decir que no esté.'
+hints:
+  - '¿Cómo le dirías a alguien que la bolsa es gratis, y que el sushi no existe?'
+  - 'precio, encontrado := precios[producto] te da las dos cosas.'
+  - 'Después van if !encontrado { return -1 } y return precio'
+review:
+  success: 'Buscaste por nombre, y no por lugar. Un mapa con un millón de nombres también contesta en un instante: no los recorre uno por uno.'
+  pitfall: 'Que entregue un 0 en silencio es cómodo para contar, y peligroso para casi todo lo demás. Si el 0 puede ser un valor de verdad, preguntá siempre si estaba.'
+transfer: '¿Cómo harías para que encuentre la medialuna aunque la escriban con mayúscula?'
+prediction:
+  question: 'edades tiene sólo a Ana. ¿Qué entrega edades["Beto"]?'
+  options:
+    - '0'
+    - '-1'
+    - 'Corta el programa'
+  answer: 0
+  explanation: 'Una clave que no está entrega el valor vacío de su tipo.'
+sources:
+  - title: 'A Tour of Go · Mapas'
+    url: https://go.dev/tour/moretypes/22

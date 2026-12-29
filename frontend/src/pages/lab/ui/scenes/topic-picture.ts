@@ -2,6 +2,7 @@ import { worldSceneFor } from '../../../../entities/campaign';
 import type { Point, Scene } from '../../../../shared/ui/miniature';
 import * as blocks from './building-blocks';
 import * as steps from './first-steps';
+import * as language from './language';
 import * as machines from './machines';
 import * as memory from './memory';
 import * as structures from './structures';
@@ -25,6 +26,10 @@ const picture = (scene: Scene, sky: Sky, origin: Point = [285, 215], unit = 40):
   sky,
 });
 
+const TYPEWRITER = picture(language.typewriter, 'rose', [250, 220], 37);
+const CASH_REGISTER = picture(language.cashRegister, 'mint', [255, 225], 36);
+const PODIUM = picture(language.podium, 'sun', [255, 225], 36);
+const CARD_CABINET = picture(language.cardCabinet, 'lilac', [265, 240], 37);
 const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
 const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
@@ -120,6 +125,10 @@ const SHARED = {
   'essentials-values': PEDESTALS,
   'essentials-decisions': DOORS,
   'essentials-loops': CAROUSEL,
+  'essentials-texts': TYPEWRITER,
+  'essentials-numbers': CASH_REGISTER,
+  'essentials-list-tools': PODIUM,
+  'essentials-maps': CARD_CABINET,
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

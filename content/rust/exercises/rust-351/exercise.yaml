@@ -1,0 +1,43 @@
+title: '¿Cuántos días subió la temperatura?'
+intro: 'Tenés las temperaturas de la semana, y querés saber cuántas veces hizo más calor que el día anterior. Un número solo no alcanza para contestar: hay que mirarlos de a dos. Hoy con ayer, mañana con hoy.'
+why: 'windows(2) pasa por la lista con una ventanita en la que entran dos. Con 20, 22, 19 muestra primero 20 y 22, y después 22 y 19: el del medio aparece dos veces. Cada vuelta te da una lista chiquita, y a sus elementos se llega por su lugar, contando desde 0: par[0] es el primero, y par[1], el segundo.'
+objective: 'Entregá cuántos días hizo más calor que el día anterior.'
+instructions:
+  - 'for par in temperaturas.windows(2) { … } da una vuelta por cada par de vecinos.'
+  - 'Reemplazá la línea de todo!(…): una cuenta en 0, el for con un if adentro, y al final, la cuenta.'
+  - 'En cada par, par[0] es el día anterior. Si la temperatura quedó igual, no cuenta.'
+tests:
+  - id: t1
+    label: 'Una semana'
+    expression: 'subidas(&[20, 22, 19, 21, 21, 25, 18]) == 3'
+    why: 'De 20 a 22, de 19 a 21, y de 21 a 25.'
+    failure: '¿Comparás cada día con el anterior? ¿Contás sólo cuando es más alta?'
+  - id: t2
+    label: 'Siempre para arriba'
+    expression: 'subidas(&[1, 2, 3, 4]) == 3 && subidas(&[4, 3, 2, 1]) == 0'
+    why: 'Con cuatro días hay tres pares.'
+    failure: '¿Cuál de los dos es el día anterior: par[0] o par[1]?'
+  - id: t3
+    label: 'Pocos días'
+    expression: 'subidas(&[30]) == 0 && subidas(&[]) == 0 && subidas(&[7, 7]) == 0'
+    why: 'Con un solo día no hay con qué comparar, y windows no da ninguna vuelta.'
+    failure: 'Con un día, o con ninguno, son 0. Y quedar igual no es subir.'
+hints:
+  - 'Escribí los pares de la primera semana. ¿Cuántos son?'
+  - 'La condición es par[1] > par[0].'
+  - 'Va let mut cuantas = 0; for par in temperaturas.windows(2) { if par[1] > par[0] { cuantas = cuantas + 1; } } cuantas'
+review:
+  success: 'Mirar los datos con una ventana que se corre sirve para muchísimo: tendencias, picos, promedios de los últimos días.'
+  pitfall: 'También se puede hacer con los lugares, comparando el i con el i - 1. Anda, y es donde más gente se equivoca: el primero no tiene anterior, y ahí el programa se corta.'
+transfer: '¿Cómo contarías cuántas veces subió tres días seguidos?'
+prediction:
+  question: '¿Cuántos pares muestra windows(2) con una lista de 5?'
+  options:
+    - '5'
+    - '4'
+    - '2'
+  answer: 1
+  explanation: 'El último ya no tiene a nadie después.'
+sources:
+  - title: 'Rust · Lo que sabe hacer una lista'
+    url: https://doc.rust-lang.org/std/primitive.slice.html
