@@ -1,0 +1,43 @@
+title: 'La canción que va primera'
+intro: 'Tenés una lista de canciones para una fiesta, y alguien pide que la suya vaya primera. Con una lista común hay que correr a todas. Pero si cada canción sabe cuál viene después, alcanza con enganchar la nueva adelante.'
+why: '&Cancion{Numero: 7} arma una ficha nueva y te da su dirección. La ficha sigue viva cuando la función termina, mientras alguien tenga su dirección. Cuando nadie la tiene, Go vuelve a usar ese lugar. Una lista de canciones es sólo la dirección de la primera, y si está vacía, nil.'
+objective: 'Recibís la dirección de la primera canción, que puede ser nil, y el número de una nueva. Entregá la lista con la nueva adelante.'
+instructions:
+  - 'El struct y la otra función ya están hechos. No los cambies: los usan las pruebas.'
+  - 'El código inicial entrega la lista como estaba. Armá una ficha nueva con ese número y, en Siguiente, lo que ahora va a quedar segundo.'
+  - 'Entregá la dirección de la ficha nueva: desde ella se llega a todas las demás.'
+tests:
+  - id: t1
+    label: 'La primera de todas'
+    expression: 'fmt.Sprint(Numeros(PonerPrimera(nil, 5))) == "[5]"'
+    why: 'Con la lista vacía, la nueva queda sola.'
+    failure: '¿Entregás la dirección de la ficha nueva?'
+  - id: t2
+    label: 'Adelante de otra'
+    expression: 'fmt.Sprint(Numeros(PonerPrimera(PonerPrimera(nil, 2), 1))) == "[1 2]"'
+    why: 'Primero se pone la 2, y adelante, la 1.'
+    failure: '¿Qué pusiste en Siguiente? Si quedó en nil, las que ya estaban se pierden.'
+  - id: t3
+    label: 'Nadie se movió'
+    expression: 'func() bool { vieja := PonerPrimera(nil, 3); nueva := PonerPrimera(vieja, 8); return nueva.Siguiente == vieja && fmt.Sprint(Numeros(vieja)) == "[3]" }()'
+    why: 'La ficha de la 3 es la misma de antes, en el mismo lugar.'
+    failure: 'Hay que enganchar la ficha que ya estaba, no armar otra igual.'
+hints:
+  - '¿Qué va en Siguiente? ¿Hay que armar algo, o ya lo tenés?'
+  - 'La ficha es Cancion{Numero: numero, Siguiente: lista}. Con & adelante, te da la dirección.'
+  - 'Va return &Cancion{Numero: numero, Siguiente: lista}'
+review:
+  success: 'Se armó una sola ficha, haya tres canciones o tres millones atrás. Nadie se movió: sólo cambió cuál es la primera. Funciona también con la lista vacía, sin ningún if, porque Siguiente queda en nil.'
+  pitfall: 'A cambio, no hay forma de ir directo a la quinta canción. Las fichas están desparramadas por la memoria, y sólo la cuarta sabe dónde está la quinta.'
+transfer: 'Una lista tiene tres canciones. Dos personas arman la suya a partir de ella: cada una pone otra adelante. ¿Cuántas fichas hay en total?'
+prediction:
+  question: 'La lista es 2, 3. Ponés la 1 adelante. ¿Cuántas fichas hay que mover?'
+  options:
+    - 'Ninguna'
+    - 'Dos'
+    - 'Tres'
+  answer: 0
+  explanation: 'La 2 y la 3 se quedan donde están. La nueva se engancha a la 2.'
+sources:
+  - title: 'A Tour of Go · Literales de struct'
+    url: https://go.dev/tour/moretypes/5

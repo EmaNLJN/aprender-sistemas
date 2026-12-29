@@ -1815,6 +1815,46 @@
     "go-227": {
       "language": "go",
       "title": "Un tren, vagón por vagón"
+    },
+    "rust-228": {
+      "language": "rust",
+      "title": "Enganchar un eslabón"
+    },
+    "rust-229": {
+      "language": "rust",
+      "title": "Buscar sin romper la cadena"
+    },
+    "rust-230": {
+      "language": "rust",
+      "title": "Rust no deja huecos"
+    },
+    "rust-231": {
+      "language": "rust",
+      "title": "Dar vuelta la cadena"
+    },
+    "rust-232": {
+      "language": "rust",
+      "title": "Una función que se llama a sí misma"
+    },
+    "go-228": {
+      "language": "go",
+      "title": "La canción que va primera"
+    },
+    "go-229": {
+      "language": "go",
+      "title": "La canción que va última"
+    },
+    "go-230": {
+      "language": "go",
+      "title": "Quitar una y perder el resto"
+    },
+    "go-231": {
+      "language": "go",
+      "title": "La fiesta al revés"
+    },
+    "go-232": {
+      "language": "go",
+      "title": "La tortuga y la liebre"
     }
   },
   "worlds": {

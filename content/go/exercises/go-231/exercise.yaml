@@ -1,0 +1,43 @@
+title: 'La fiesta al revés'
+intro: 'Una pregunta famosa de las entrevistas de trabajo: dar vuelta la lista sin armar fichas nuevas. La última canción pasa a ser la primera, y cada una queda enganchada a la que antes tenía adelante.'
+why: 'Hay que dar vuelta una flecha por vez, y para eso hacen falta dos variables: anterior, lo que ya está dado vuelta, y actual, la canción que toca ahora. var anterior *Cancion empieza en nil, porque todavía no hay nada dado vuelta. El problema es que, al dar vuelta la flecha de actual, se pierde el camino hacia las que faltan.'
+objective: 'Entregá la lista al revés: la dirección de la que antes era la última.'
+instructions:
+  - 'Seguí a mano el código inicial con 1, 2, 3. Al llegar a la última línea del for, ¿a dónde lleva actual.Siguiente?'
+  - 'Falta una variable que guarde cuál viene después, antes de dar vuelta la flecha.'
+  - 'Al final de cada paso del for, actual pasa a ser esa que guardaste.'
+tests:
+  - id: t1
+    label: 'Cuatro'
+    expression: 'fmt.Sprint(Numeros(Invertir(Armar([]int{1, 2, 3, 4})))) == "[4 3 2 1]"'
+    why: 'La 1 queda última, y la 4, primera.'
+    failure: 'Al dar vuelta la primera flecha, ¿cómo llegás después a la 2?'
+  - id: t2
+    label: 'Las mismas fichas'
+    expression: 'func() bool { l := Armar([]int{4, 9}); r := Invertir(l); return r.Numero == 9 && r.Siguiente == l && l.Siguiente == nil }()'
+    why: 'La 4 es la misma ficha de antes. Ahora la señala la 9, y ella no señala a nadie.'
+    failure: 'No hay que armar fichas nuevas ni cambiar los números: sólo las flechas. ¿Guardás cuál sigue antes de cambiar la suya?'
+  - id: t3
+    label: 'Una vacía y una de una'
+    expression: 'fmt.Sprint(Numeros(Invertir(nil))) == "[]" && fmt.Sprint(Numeros(Invertir(Armar([]int{7})))) == "[7]"'
+    why: 'No hay nada que cambiar. Eso ya anda.'
+    failure: 'Con nil no hay ninguna vuelta del for, y se entrega nil.'
+hints:
+  - 'Después de actual.Siguiente = anterior, ¿quién sabe dónde está la que seguía?'
+  - 'La variable nueva se llena primero de todo: siguiente := actual.Siguiente'
+  - 'Adentro del for, los pasos son siguiente := actual.Siguiente, actual.Siguiente = anterior, anterior = actual y actual = siguiente'
+review:
+  success: 'Diste vuelta la lista cambiando sólo las flechas. No importa cuántas canciones haya: la memoria extra son tres variables. Al final, actual es nil, y anterior quedó en la que era la última.'
+  pitfall: 'El orden de los pasos es todo. Dar vuelta la flecha antes de guardar cuál seguía pierde el resto de la lista, sin ningún aviso. Y si anterior avanza antes de tiempo, la canción queda enganchada a sí misma, y recorrerla no termina nunca.'
+transfer: '¿Cómo invertirías sólo las primeras tres canciones, dejando el resto como está?'
+prediction:
+  question: 'Ya se dieron vuelta la 1 y la 2 de la lista 1, 2, 3, 4. Empezando por anterior, ¿qué se lee?'
+  options:
+    - '1, 2'
+    - '2, 1'
+    - '4, 3'
+  answer: 1
+  explanation: 'anterior está en la 2, que ahora señala a la 1.'
+sources:
+  - title: 'A Tour of Go · Punteros a structs'
+    url: https://go.dev/tour/moretypes/4

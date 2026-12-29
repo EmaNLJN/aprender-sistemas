@@ -1,0 +1,43 @@
+title: 'Dar vuelta la cadena'
+intro: 'Una pregunta famosa de las entrevistas de trabajo: dar vuelta una cadena sin armar eslabones nuevos. El primero tiene que quedar último, y cada uno, enganchado al que antes tenía adelante.'
+why: 'Pensalo con dos cadenas: la que te dieron, y una vacía. Desenganchás el primero de una y lo ponés adelante en la otra. Después el que sigue, y así hasta que no queda ninguno. Lo que estaba adelante de todo terminó atrás de todo, y nadie copió nada: cada eslabón cambió de cadena.'
+objective: 'Entregá la cadena dada vuelta.'
+instructions:
+  - 'origen es lo que falta pasar, y destino, la cadena nueva. Al terminar el while, destino tiene todo.'
+  - 'Reemplazá la línea de todo!(…) por while let Some(mut eslabon) = origen. El mut es porque ahora el eslabón es tuyo, y lo vas a cambiar.'
+  - 'Adentro son tres pasos, y el orden importa: guardar en origen lo que venía atrás, con take(); engancharle destino atrás; y que destino pase a ser ese eslabón, envuelto en Some. No hace falta Box::new, porque ya viene en su Box.'
+tests:
+  - id: t1
+    label: 'Tres'
+    expression: 'valores(&dar_vuelta(armar(&[1, 2, 3]))) == [3, 2, 1]'
+    why: 'El 1 queda último, y el 3, primero.'
+    failure: 'Seguí a mano el primer paso del while. Al terminar, destino tiene sólo el 1, y origen, el 2 y el 3.'
+  - id: t2
+    label: 'Una vacía y una de uno'
+    expression: 'valores(&dar_vuelta(None)) == [] && valores(&dar_vuelta(armar(&[7]))) == [7]'
+    why: 'No hay nada que cambiar.'
+    failure: 'Con uno solo, el while da un solo paso, y atrás de él no queda nadie.'
+  - id: t3
+    label: 'Ida y vuelta'
+    expression: 'valores(&dar_vuelta(dar_vuelta(armar(&[4, 9, 9, 2])))) == [4, 9, 9, 2] && valores(&dar_vuelta(armar(&[4, 9]))) == [9, 4]'
+    why: 'Dándola vuelta dos veces queda como al principio.'
+    failure: 'No se tiene que perder ninguno. ¿Guardás lo que venía atrás antes de cambiar siguiente?'
+hints:
+  - 'Si primero le enganchás destino atrás, ¿dónde quedó lo que venía después?'
+  - 'Los tres pasos usan sólo origen, eslabon.siguiente y destino.'
+  - 'Va while let Some(mut eslabon) = origen { origen = eslabon.siguiente.take(); eslabon.siguiente = destino; destino = Some(eslabon); }'
+review:
+  success: 'Diste vuelta la cadena cambiando sólo los enganches. No importa cuántos eslabones haya: la memoria extra son dos variables. Rust cuidó que cada eslabón tuviera siempre un solo dueño. El orden de los pasos lo cuidaste vos.'
+  pitfall: 'El error típico es enganchar primero y guardar después. Compila, y el resto de la cadena se pierde sin ningún aviso, también en Rust.'
+transfer: '¿Cómo darías vuelta sólo los primeros tres eslabones, dejando el resto como está?'
+prediction:
+  question: 'Pasaste el 1 y el 2 de la cadena 1, 2, 3, 4. ¿Cómo está destino?'
+  options:
+    - '1, 2'
+    - '2, 1'
+    - '4, 3'
+  answer: 1
+  explanation: 'Primero entró el 1, y después el 2 se puso adelante.'
+sources:
+  - title: 'Rust · Option::take'
+    url: https://doc.rust-lang.org/std/option/enum.Option.html#method.take

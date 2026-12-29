@@ -1,0 +1,44 @@
+title: 'Rust no deja huecos'
+kind: reparar
+intro: 'Querés sacar el primer eslabón de una cadena prestada y quedarte con su número. Este programa lo intenta de la forma más natural, y no compila. El error parece caprichoso, y tiene una razón muy buena.'
+why: 'if let Some(eslabon) = … es como while let, pero pregunta una sola vez. La cadena es prestada, y el programa quiere llevarse el eslabón que tiene adentro. Por un instante, quien prestó la cadena se quedaría con un hueco: una variable que dice tener algo, y no lo tiene. ¿Qué se podría dejar en ese lugar?'
+objective: 'Repará la función para que saque el primer eslabón de la cadena y entregue su número. Si la cadena está vacía, tiene que entregar None.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» y leé el error E0507. ¿Qué está queriendo mover el programa, y de quién es?'
+  - 'Option tiene un método pensado para esto, take(). Te da el sobre como estaba, y en su lugar deja uno vacío, None.'
+  - 'Alcanza con cambiar una línea: la del if let. La que sigue ya pone en la cadena lo que venía atrás.'
+tests:
+  - id: t1
+    label: 'Sacar uno'
+    expression: '{ let mut c = armar(&[1, 2, 3]); sacar_primero(&mut c) == Some(1) && valores(&c) == [2, 3] }'
+    why: 'Se va el 1, y el 2 queda primero.'
+    failure: '¿La cadena quedó con lo que venía atrás del que sacaste?'
+  - id: t2
+    label: 'De una vacía'
+    expression: '{ let mut c = None; sacar_primero(&mut c) == None && valores(&c) == [] }'
+    why: 'No hay nada que sacar.'
+    failure: 'Si no hay eslabón, no se entra al if let, y se llega al None del final.'
+  - id: t3
+    label: 'Hasta que no queda ninguno'
+    expression: '{ let mut c = armar(&[7, 8]); sacar_primero(&mut c) == Some(7) && sacar_primero(&mut c) == Some(8) && sacar_primero(&mut c) == None }'
+    why: 'Cada llamada parte de lo que dejó la anterior.'
+    failure: '¿Qué quedó en la cadena después de la primera llamada?'
+hints:
+  - 'Si te llevás lo que hay en una casa ajena, ¿qué queda ahí?'
+  - 'take() se le pide a la cadena: cadena.take().'
+  - 'La línea queda if let Some(eslabon) = cadena.take() {'
+review:
+  success: 'take se lleva lo que había y deja None. Nunca hay un hueco: en cada instante, la cadena tiene algo válido. Ahora el eslabón es tuyo, y podés repartir sus partes: siguiente vuelve a la cadena, y valor se entrega.'
+  pitfall: 'El error sugiere sacar el asterisco. Con eso el eslabón queda prestado, y falla la línea que sigue: no se puede cambiar la cadena mientras alguien está mirando uno de sus eslabones.'
+transfer: 'enganchar y sacar_primero trabajan sobre el mismo extremo. ¿Qué estructura de las que ya hiciste acabás de armar, sin ninguna lista?'
+prediction:
+  question: 'take() se lleva lo que hay en una variable. Primero va let mut x = Some(5); Después, let y = x.take(); ¿Qué quedó en x?'
+  options:
+    - 'Some(5)'
+    - 'None'
+    - 'Un 0'
+  answer: 1
+  explanation: 'El Some(5) está en y. En x quedó un sobre vacío.'
+sources:
+  - title: 'Rust · Option::take'
+    url: https://doc.rust-lang.org/std/option/enum.Option.html#method.take

@@ -346,3 +346,33 @@ export const sharedHouse: Scene = (stage) => {
   stage.box([5.9, 4.3, 0], [1.4, 1, 0.3], PAINT.rose);
   stage.person([6.6, 4.8, 0.3], 1, GREEN);
 };
+
+// Every wagon only knows the one hooked behind it; the last one has a flag.
+export const train: Scene = (stage) => {
+  const wheels = (x: number, length: number) =>
+    [0.25, length - 0.65].forEach((offset) =>
+      stage.arch('left', [x + offset, 2.2, -0.02], 0.4, 0.32, DARKNESS),
+    );
+  const wagon = (x: number, paint: Paint) => {
+    stage.box([x, 0.8, 0.2], [1.9, 1.4, 1], paint);
+    stage.box([x - 0.05, 0.75, 1.2], [2, 1.5, 0.14], PAINT.cream);
+    stage.door('left', [x + 0.65, 2.2, 0.45], [0.6, 0.6], paint.top, LAMP);
+    wheels(x, 1.9);
+  };
+  const hook = (x: number) => stage.box([x, 1.35, 0.35], [0.5, 0.3, 0.2], PAINT.sun);
+  stage.island([-0.8, -0.3], [10.4, 4.4], PAINT.cream, 2.4);
+  stage.box([-0.8, 0.95, 0], [10.4, 0.14, 0.06], PAINT.brick);
+  stage.box([-0.8, 1.9, 0], [10.4, 0.14, 0.06], PAINT.brick);
+  wagon(0, PAINT.lilac);
+  stage.flag([0.25, 1.5, 1.34], 1.2, FLAG_RED);
+  hook(1.9);
+  wagon(2.4, PAINT.mint);
+  hook(4.3);
+  wagon(4.8, PAINT.sky);
+  hook(6.7);
+  stage.box([7.2, 0.8, 0.2], [0.9, 1.4, 1.5], PAINT.brick);
+  stage.box([8.1, 0.95, 0.2], [1, 1.1, 0.85], PAINT.brick);
+  stage.box([8.5, 1.3, 1.05], [0.4, 0.4, 0.55], PAINT.sun);
+  wheels(7.2, 1.9);
+  stage.person([3.4, 3.4, 0], 0.85, BLUE);
+};

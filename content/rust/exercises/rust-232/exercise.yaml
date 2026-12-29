@@ -1,0 +1,43 @@
+title: 'Una función que se llama a sí misma'
+intro: 'Una cadena está ordenada de menor a mayor, y llega un número nuevo. Tiene que ir justo en su lugar. Se puede caminar hasta ahí, pero hay una idea mucho más corta, y es la que vas a necesitar para los árboles.'
+why: 'Mirá la cadena 1, 3, 5 de otra manera: es un 1 y, atrás, otra cadena, 3, 5. Si el número que llega no va adelante del 1, entonces va en algún lugar de la que está atrás. Y ese es el mismo problema, con una cadena más corta. Una función se puede llamar a sí misma para resolverlo. Cada llamada tiene su propio eslabon, y espera a que la que sigue le entregue la cadena de atrás.'
+objective: 'Recibís una cadena ordenada y un número. Entregá la cadena con ese número en su lugar.'
+instructions:
+  - 'Dos casos ya están resueltos: si la cadena está vacía, el nuevo queda solo; y si el número es menor o igual que el primero, va adelante de todo.'
+  - 'Falta el otro: el número va más atrás. Reemplazá la línea de todo!(…).'
+  - 'Son dos pasos. A lo que venía atrás, eslabon.siguiente.take(), insertale el número con esta misma función, y guardá lo que entrega en eslabon.siguiente. Después entregá el eslabón, con return y envuelto en Some.'
+tests:
+  - id: t1
+    label: 'En la mitad'
+    expression: 'valores(&insertar_en_orden(armar(&[1, 3, 5]), 4)) == [1, 3, 4, 5]'
+    why: 'El 4 va después del 3.'
+    failure: '¿Guardaste en eslabon.siguiente lo que entregó la llamada?'
+  - id: t2
+    label: 'En las puntas'
+    expression: 'valores(&insertar_en_orden(armar(&[2, 3]), 1)) == [1, 2, 3] && valores(&insertar_en_orden(armar(&[2, 3, 5, 8]), 9)) == [2, 3, 5, 8, 9]'
+    why: 'Puede ir adelante de todos o después de todos.'
+    failure: 'Para que quede último, la función se llama a sí misma hasta llegar a la cadena vacía. ¿Le pasás lo que viene atrás?'
+  - id: t3
+    label: 'Ordenar de a uno'
+    expression: '{ let mut c = None; for i in 0..4 { c = insertar_en_orden(c, [3, 1, 4, 1][i]); } valores(&c) == [1, 1, 3, 4] }'
+    why: 'Si cada uno entra en su lugar, al final queda todo ordenado.'
+    failure: 'La cadena que entregás tiene que seguir entera: con el eslabón donde estabas, y todo lo de atrás.'
+hints:
+  - 'Si el número no va adelante del primero, ¿en qué cadena hay que insertarlo?'
+  - 'insertar_en_orden(eslabon.siguiente.take(), numero) entrega lo de atrás, ya con el número en su lugar.'
+  - 'Va eslabon.siguiente = insertar_en_orden(eslabon.siguiente.take(), numero); y después return Some(eslabon);'
+review:
+  success: 'La función resolvió un solo eslabón, y le pidió el resto a otra igual. A eso se le dice recursión. Funciona porque cada llamada recibe una cadena más corta, y la vacía ya está resuelta. Un dato más: con Box, una cadena nunca puede cerrarse en círculo, porque cada eslabón tiene un solo dueño.'
+  pitfall: 'Una función que se llama a sí misma siempre con lo mismo no termina nunca: se corta cuando se acaba la memoria para llamadas. Preguntate qué se achica en cada llamada, y cuál es el caso que ya no llama.'
+transfer: 'Escribí con esta misma idea una función que sume todos los valores. ¿Cuánto suma una cadena vacía?'
+prediction:
+  question: 'La cadena es 1, 3, 5 y llega un 4. ¿Cuántas veces se llama la función en total?'
+  options:
+    - 'Una'
+    - 'Tres'
+    - 'Cinco'
+  answer: 1
+  explanation: 'Con 1, 3, 5; con 3, 5; y con 5, donde el 4 va adelante.'
+sources:
+  - title: 'The Rust Book · Box para datos en otro lugar'
+    url: https://doc.rust-lang.org/book/ch15-01-box.html

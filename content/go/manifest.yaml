@@ -617,3 +617,15 @@ essentials:
       - go-225
       - go-226
       - go-227
+  - topicId: go-essentials-diy-linked-list
+    topic: DIY · Una cadena de verdad
+    minutes: 8
+    sources:
+      - title: NIST · Lista enlazada
+        url: https://xlinux.nist.gov/dads/HTML/linkedList.html
+    exercises:
+      - go-228
+      - go-229
+      - go-230
+      - go-231
+      - go-232
