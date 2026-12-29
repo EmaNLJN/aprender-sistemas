@@ -1,0 +1,43 @@
+title: 'El podio'
+intro: 'Hay que mostrar la tabla de posiciones, del puntaje más alto al más bajo. Nadie quiere ordenar nada otra vez: el orden ya está adentro del árbol. Sólo hay que caminarlo de la manera justa.'
+why: 'Del lado de Mas están los que sacaron más, y del lado de Menos, los que sacaron menos. Entonces primero va todo lo de Mas, después esta ficha, y al final todo lo de Menos. lista va pasando de llamada en llamada. Como append puede mudarla, cada llamada entrega la lista como quedó, y hay que guardarla.'
+objective: 'Agregá a la lista los puntajes del árbol, del más alto al más bajo, y entregala.'
+instructions:
+  - 'El código inicial agrega sólo la ficha de arriba.'
+  - 'Antes de esa línea, agregá todos los de Mas con esta misma función: lista = Podio(tabla.Mas, lista). Lo que entrega hay que guardarlo.'
+  - 'Después, los de Menos de la misma manera, y recién ahí entregá la lista.'
+tests:
+  - id: t1
+    label: 'Tres'
+    expression: 'fmt.Sprint(Podio(Nuevo(50, Solo(20), Solo(80)), []int{})) == "[80 50 20]"'
+    why: 'El 80 sacó más que el 50, y va antes.'
+    failure: '¿Qué lado va primero? ¿Y en qué momento agregás la ficha de arriba?'
+  - id: t2
+    label: 'Uno más alto'
+    expression: 'fmt.Sprint(Podio(Nuevo(50, Nuevo(20, Solo(10), Solo(30)), Nuevo(80, Solo(60), nil)), []int{})) == "[80 60 50 30 20 10]"'
+    why: 'Antes del 50 va todo su lado de Mas: 80 y 60.'
+    failure: 'Cada lado se agrega entero. ¿Guardás lo que entrega cada llamada?'
+  - id: t3
+    label: 'Vacío, y una lista que ya tenía algo'
+    expression: 'fmt.Sprint(Podio(nil, []int{7})) == "[7]" && fmt.Sprint(Podio(Nuevo(5, nil, Solo(6)), []int{9})) == "[9 6 5]"'
+    why: 'Los puntajes se agregan al final, y lo que ya estaba se queda.'
+    failure: 'No hay que empezar una lista nueva: se agrega a la que te dieron.'
+hints:
+  - '¿Qué puntajes tienen que estar en la lista antes que el de arriba?'
+  - 'lista = Podio(tabla.Mas, lista) agrega todos los de ese lado, ya en orden.'
+  - 'Va lista = Podio(tabla.Mas, lista), después lista = append(lista, tabla.Puntos), y al final return Podio(tabla.Menos, lista)'
+review:
+  success: 'Cada puntaje se agrega una sola vez, y nadie comparó nada: el orden lo daba el árbol. Y si intercambiás los dos lados, salen de menor a mayor.'
+  pitfall: 'Podio(tabla.Mas, lista) sin guardar lo que entrega compila, y pierde esos puntajes. Con append, Go no te deja olvidarlo. Con tus funciones, no avisa.'
+transfer: '¿Cómo mostrarías sólo los tres primeros, sin recorrer el árbol entero?'
+prediction:
+  question: 'En el árbol con 50 arriba, 20 en Menos y 80 en Mas, ¿cuál es el último del podio?'
+  options:
+    - 'El 50'
+    - 'El 20'
+    - 'El 80'
+  answer: 1
+  explanation: 'Todo lo de Menos va después de la ficha de arriba.'
+sources:
+  - title: 'NIST · Árbol binario de búsqueda'
+    url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html

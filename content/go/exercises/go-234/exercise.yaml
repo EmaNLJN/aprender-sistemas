@@ -1,0 +1,43 @@
+title: 'Encontrar la ficha'
+intro: 'Alguien pregunta si su puntaje está en la tabla. En una lista había que mirar uno por uno. En este árbol, cada ficha dice para qué lado seguir, y el otro lado ni se mira.'
+why: 'Del lado de Menos están todos los que sacaron menos, y del lado de Mas, todos los que sacaron más. Si buscás un 60 y estás parado en un 80, el 60 sólo puede estar del lado de Menos. Cada paso descarta un lado entero. Acá no hace falta recursión: como se elige un solo camino, alcanza con un for.'
+objective: 'Entregá la dirección de la ficha que tiene esos puntos, o nil si no está.'
+instructions:
+  - 'El código inicial baja siempre por Menos. Hay que elegir: si los puntos que buscás son más que los de esta ficha, se baja por Mas; si no, por Menos.'
+  - 'actual tiene que cambiar en cada vuelta. Si no cambia, el for no termina nunca. Y si baja dos veces sin volver a preguntar, se saltea fichas.'
+  - 'Si actual llega a nil, no estaba. La última línea ya lo resuelve.'
+tests:
+  - id: t1
+    label: 'Un poco de cada lado'
+    expression: 'func() bool { b := Solo(60); c := Solo(90); t := Nuevo(50, Solo(20), Nuevo(80, b, c)); return Buscar(t, 60) == b && Buscar(t, 90) == c }()'
+    why: 'De 50 a 80, y de ahí al 60 o al 90. La prueba compara direcciones: tiene que ser esa misma ficha.'
+    failure: '¿Para qué lado se va desde el 50? ¿Y desde el 80?'
+  - id: t2
+    label: 'No está'
+    expression: 'Buscar(Nuevo(50, Solo(20), Solo(80)), 70) == nil && Buscar(nil, 70) == nil'
+    why: 'El 70 tendría que estar del lado de Menos del 80, y ahí no hay nadie.'
+    failure: 'Cuando se llega a nil, no hay más fichas en ese camino.'
+  - id: t3
+    label: 'El de arriba, y uno del lado de Menos'
+    expression: 'func() bool { a := Solo(20); t := Nuevo(50, a, Solo(80)); return Buscar(t, 50) == t && Buscar(t, 20) == a }()'
+    why: 'El primero que se mira es el de arriba. Eso ya anda.'
+    failure: '¿Preguntás si es esta ficha antes de bajar?'
+hints:
+  - 'Si buscás un 60 y estás en un 50, ¿para qué lado vas?'
+  - 'Son tres casos: es esta, está del lado de Menos o está del lado de Mas.'
+  - 'Adentro del for va if puntos == actual.Puntos { return actual }, después if puntos < actual.Puntos { actual = actual.Menos } else { actual = actual.Mas }'
+review:
+  success: 'En un árbol parejo con un millón de puntajes hacen falta unos veinte pasos. Y no entregaste una copia: con la dirección de la ficha, quien la pidió puede cambiar lo que hay en ella.'
+  pitfall: 'Con la dirección se puede cambiar cualquier cosa, también Puntos. Si alguien lo hace, la ficha queda en el lugar equivocado y ya nadie la encuentra.'
+transfer: '¿Cómo encontrarías el puntaje más alto de la tabla, sin mirar todas las fichas?'
+prediction:
+  question: 'Buscás un 30 en un árbol con un 50 arriba. ¿Qué parte no hace falta mirar?'
+  options:
+    - 'La de Menos'
+    - 'La de Mas'
+    - 'Hay que mirar todo'
+  answer: 1
+  explanation: 'Del lado de Mas están los que son más que 50.'
+sources:
+  - title: 'NIST · Árbol binario de búsqueda'
+    url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html

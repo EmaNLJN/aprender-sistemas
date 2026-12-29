@@ -629,3 +629,15 @@ essentials:
       - go-230
       - go-231
       - go-232
+  - topicId: go-essentials-diy-pointer-tree
+    topic: DIY · Un árbol con punteros
+    minutes: 8
+    sources:
+      - title: NIST · Árbol binario de búsqueda
+        url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html
+    exercises:
+      - go-233
+      - go-234
+      - go-235
+      - go-236
+      - go-237

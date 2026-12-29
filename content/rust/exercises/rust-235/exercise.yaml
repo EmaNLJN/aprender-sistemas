@@ -1,0 +1,44 @@
+title: 'El árbol que desaparece al mirarlo'
+kind: reparar
+intro: 'Un árbol guarda lo que vendió cada sucursal, y esta función suma todo. La cuenta da bien. Pero si la pedís dos veces, la segunda da 0: el árbol desapareció.'
+why: 'take() se lleva lo que hay y deja None. En los ejercicios anteriores servía para quedarse con un nodo y cambiarlo de lugar. ¿Qué necesita una función que sólo suma?'
+objective: 'Repará la función para que entregue el total sin cambiar el árbol.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la primera llamada con nodo(5, hoja(2), hoja(8)). Después de la línea del if let, ¿qué quedó en arbol?'
+  - 'Cambiá una sola línea: la del if let. arbol ya es un préstamo: para mirar lo de adentro no hace falta sacar nada, ni pedirlo prestado otra vez.'
+tests:
+  - id: t1
+    label: 'Dos veces seguidas'
+    expression: '{ let mut a = nodo(5, hoja(2), hoja(8)); sumar_ventas(&mut a) == 15 && sumar_ventas(&mut a) == 15 }'
+    why: 'Sumar no cambia nada, así que da lo mismo pedirlo una vez o cien.'
+    failure: 'Si «El total» pasa, la primera suma está bien. ¿Qué árbol encontró la segunda?'
+  - id: t2
+    label: 'El árbol sigue ahí'
+    expression: '{ let mut a = hoja(7); sumar_ventas(&mut a); a.is_some() }'
+    why: 'La prueba suma, y después pregunta si el árbol sigue teniendo su nodo.'
+    failure: 'Alguien se llevó el nodo. ¿En qué línea pasó?'
+  - id: t3
+    label: 'El total'
+    expression: 'sumar_ventas(&mut nodo(5, hoja(2), hoja(8))) == 15 && sumar_ventas(&mut None) == 0'
+    why: '5 más 2 más 8 son 15. Eso ya anda.'
+    failure: 'La raíz y los dos lados se suman. Un árbol vacío no vendió nada.'
+hints:
+  - '¿Qué deja take() en el lugar de donde saca?'
+  - 'Se puede preguntar directamente por el préstamo, sin sacar nada, como hiciste al buscar en la cadena.'
+  - 'La línea queda if let Some(raiz) = arbol {'
+review:
+  success: 'Ahora la función sólo pide prestado. take es para cuando hay que mover algo de lugar. Para mirar alcanza con el préstamo. De hecho, ya ni siquiera hace falta que sea &mut.'
+  pitfall: 'Una función que promete contar y además cambia algo es de las más difíciles de encontrar: su resultado está bien, y lo que falla es otra cosa, más tarde y en otro lado.'
+transfer: 'Cambiá la firma para que reciba &Arbol. ¿Qué otras partes hay que tocar? ¿Qué te garantiza ahora el compilador?'
+prediction:
+  question: 'Una función usa take() sobre cada lado de un árbol y no guarda nada de vuelta. ¿Cómo queda el árbol?'
+  options:
+    - 'Igual'
+    - 'Dado vuelta'
+    - 'Sin esos lados'
+  answer: 2
+  explanation: 'take deja None en cada lugar, y nadie volvió a poner lo que había.'
+sources:
+  - title: 'Rust · Option::take'
+    url: https://doc.rust-lang.org/std/option/enum.Option.html#method.take

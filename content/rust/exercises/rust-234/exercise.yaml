@@ -1,0 +1,44 @@
+title: 'De qué lado va'
+intro: 'Vuelve el árbol de búsqueda: a la izquierda de cada nodo, los más chicos, y a la derecha, los más grandes. Llega un número nuevo. Con la idea que usaste en la cadena alcanza, y ahora en cada paso hay que elegir un lado.'
+why: 'Si el número es más chico que la raíz, no puede ir en ningún lugar de la derecha. Entonces va en el árbol de la izquierda, que es más chico, y ahí el problema es el mismo. Cuando el árbol está vacío, encontró su lugar.'
+objective: 'Entregá el árbol con ese número en el lugar que le toca. Si ya está, el árbol queda igual.'
+instructions:
+  - 'En las pruebas, 5(2(-,3),8) es un 5 con el 2 a la izquierda y el 8 a la derecha. El 2 tiene un 3 a la derecha, y el guion quiere decir que ahí no hay nadie.'
+  - 'El caso del árbol vacío ya está resuelto en la última línea: el número queda solo, como una hoja.'
+  - 'Reemplazá la línea de todo!(…): si el número es más chico que raiz.valor, insertalo en la izquierda; si no, y si es más grande, en la derecha.'
+  - 'Como en la cadena, son dos cosas a la vez: sacar ese lado con take(), y guardar ahí mismo lo que entrega la llamada. La línea que sigue ya entrega la raíz.'
+tests:
+  - id: t1
+    label: 'Dos pasos abajo'
+    expression: 'forma(&insertar(nodo(5, hoja(2), hoja(8)), 3)) == "5(2(-,3),8)"'
+    why: '3 es menos que 5, y más que 2: queda a la derecha del 2.'
+    failure: '¿Guardaste lo que entregó la llamada, y en el mismo lado que sacaste?'
+  - id: t2
+    label: 'El primero, y del otro lado'
+    expression: 'forma(&insertar(None, 7)) == "7" && forma(&insertar(nodo(5, hoja(2), hoja(8)), 9)) == "5(2,8(-,9))"'
+    why: 'En un árbol vacío queda solo. El 9 va a la derecha del 8.'
+    failure: 'Hay dos lados, y cada uno tiene su comparación. ¿El segundo también guarda lo que entrega la llamada?'
+  - id: t3
+    label: 'Uno que ya estaba, y uno abajo de todo'
+    expression: 'forma(&insertar(nodo(5, hoja(2), hoja(8)), 8)) == "5(2,8)" && forma(&insertar(nodo(5, nodo(2, hoja(1), None), hoja(8)), 0)) == "5(2(1(0,-),-),8)"'
+    why: 'El 8 ya está, y no se agrega otra vez. El 0 baja tres veces a la izquierda.'
+    failure: 'Si es igual no va a ningún lado. ¿Tu comparación de la derecha es con >, y no con un else solo?'
+hints:
+  - '¿En qué lado va un 3, si la raíz es un 5?'
+  - 'raiz.izquierda = insertar(raiz.izquierda.take(), numero); resuelve un lado entero.'
+  - 'Va if numero < raiz.valor { raiz.izquierda = insertar(raiz.izquierda.take(), numero); } else if numero > raiz.valor { raiz.derecha = insertar(raiz.derecha.take(), numero); }'
+review:
+  success: 'Se tocó un solo camino, de la raíz hasta el lugar vacío. Todo lo que está del otro lado ni se miró. En un árbol parejo con un millón de números, son unos veinte pasos.'
+  pitfall: 'Si te olvidás de guardar lo que entrega la llamada, take() ya se llevó ese lado, y se pierde entero. Compila sin ningún aviso.'
+transfer: 'Insertá los números 1, 2, 3, 4 y 5, en ese orden, y mirá la forma. ¿A qué se parece? ¿Dónde lo viste antes?'
+prediction:
+  question: 'La raíz es 10 y llega un 12. ¿Qué parte del árbol no hace falta mirar?'
+  options:
+    - 'La izquierda'
+    - 'La derecha'
+    - 'Hay que mirar todo'
+  answer: 0
+  explanation: 'A la izquierda están los que son menos que 10. El 12 no puede ir ahí.'
+sources:
+  - title: 'Rust · Option::take'
+    url: https://doc.rust-lang.org/std/option/enum.Option.html#method.take

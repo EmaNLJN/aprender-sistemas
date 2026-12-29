@@ -1855,6 +1855,46 @@
     "go-232": {
       "language": "go",
       "title": "La tortuga y la liebre"
+    },
+    "rust-233": {
+      "language": "rust",
+      "title": "Contar un árbol"
+    },
+    "rust-234": {
+      "language": "rust",
+      "title": "De qué lado va"
+    },
+    "rust-235": {
+      "language": "rust",
+      "title": "El árbol que desaparece al mirarlo"
+    },
+    "rust-236": {
+      "language": "rust",
+      "title": "Ordenados sin ordenar"
+    },
+    "rust-237": {
+      "language": "rust",
+      "title": "La rotación, con nodos de verdad"
+    },
+    "go-233": {
+      "language": "go",
+      "title": "Preguntarle a cada lado"
+    },
+    "go-234": {
+      "language": "go",
+      "title": "Encontrar la ficha"
+    },
+    "go-235": {
+      "language": "go",
+      "title": "El inspector distraído"
+    },
+    "go-236": {
+      "language": "go",
+      "title": "El podio"
+    },
+    "go-237": {
+      "language": "go",
+      "title": "Borrar al que tiene dos"
     }
   },
   "worlds": {

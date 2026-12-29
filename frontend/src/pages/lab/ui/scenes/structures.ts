@@ -5,6 +5,7 @@ import {
   type Paint,
   type Point,
   type Scene,
+  type Spot,
   type Stage,
 } from '../../../../shared/ui/miniature';
 import { BLUE, FLAG_GOLD, FLAG_RED, GREEN, PURPLE, RED, YELLOW } from './looks';
@@ -375,4 +376,23 @@ export const train: Scene = (stage) => {
   stage.box([8.5, 1.3, 1.05], [0.4, 0.4, 0.55], PAINT.sun);
   wheels(7.2, 1.9);
   stage.person([3.4, 3.4, 0], 0.85, BLUE);
+};
+
+// A tree that holds its own houses: from each fork, one branch to the left and one to the right.
+export const treeHouses: Scene = (stage) => {
+  const platform = ([x, y, z]: Spot, paint: Paint) => {
+    stage.box([x, y, z], [1.7, 1.5, 0.16], PAINT.cream);
+    stage.box([x + 0.3, y + 0.25, z + 0.16], [1.1, 0.9, 0.95], paint);
+    stage.dome([x + 0.85, y + 0.7, z + 1.11], 0.62, PAINT.leaf);
+    stage.door('left', [x + 0.55, y + 1.15, z + 0.16], [0.55, 0.7], paint.top, LAMP);
+  };
+  stage.island([-0.4, -0.4], [7, 5.4], PAINT.mint, 2.4);
+  stage.box([2.75, 1.9, 0], [0.7, 0.7, 2.1], PAINT.brick);
+  stage.box([1.1, 2.05, 1.5], [1.7, 0.35, 0.35], PAINT.brick);
+  platform([0, 1.6, 1.85], PAINT.sky);
+  stage.box([2.95, 2.05, 2.1], [0.35, 0.35, 1.5], PAINT.brick);
+  platform([2.3, 1.5, 3.6], PAINT.lilac);
+  stage.box([3.4, 2.05, 1], [1.7, 0.35, 0.35], PAINT.brick);
+  platform([4.4, 1.6, 1.35], PAINT.rose);
+  stage.person([2.2, 3.9, 0], 0.9, BLUE);
 };
