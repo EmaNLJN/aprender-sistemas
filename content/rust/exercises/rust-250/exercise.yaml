@@ -1,0 +1,44 @@
+title: 'La receta que se salteaba un paso'
+kind: reparar
+intro: 'Una receta se lee en orden, del paso 0 en adelante. A veces dice «volvé al paso 2», y hay que saltar. Un procesador lee su programa igual, con un registro que dice por qué paso va. Este, cuando salta, cae siempre un paso más allá.'
+why: 'El registro que dice por dónde va se llama contador de programa. Después de cada orden pasan dos cosas posibles: si no hay salto, el que sigue es el de al lado, uno más. Si hay salto, el que sigue es el destino. Una cosa o la otra.'
+objective: 'Repará la función para que entregue el paso que sigue: el destino si salta, o el de al lado si no.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano el paso 3 con un salto al 7. ¿Cuánto vale lugar después del if? ¿Y qué se entrega?'
+  - 'El 1 se tiene que sumar en un solo caso. Hay más de una forma de escribirlo.'
+tests:
+  - id: t1
+    label: 'Un salto'
+    expression: 'proximo_paso(3, true, 7) == 7'
+    why: 'La orden dice que hay que ir al 7.'
+    failure: '¿Qué le pasa a lugar después de tomar el destino?'
+  - id: t2
+    label: 'Para atrás, y al principio'
+    expression: 'proximo_paso(9, true, 2) == 2 && proximo_paso(4, true, 0) == 0'
+    why: 'Volver para atrás es lo que hace que algo se repita. Y el primer paso es el 0.'
+    failure: 'En los dos casos hay salto. ¿Cae justo en el destino?'
+  - id: t3
+    label: 'Sin salto'
+    expression: 'proximo_paso(3, false, 7) == 4 && proximo_paso(0, false, 0) == 1'
+    why: 'Sigue el de al lado, y el destino no importa. Eso ya anda.'
+    failure: 'Si no hay salto, hay que avanzar uno.'
+hints:
+  - '¿En cuál de los dos casos hay que sumar 1?'
+  - 'Se puede empezar con let mut lugar = contador + 1; y cambiarlo sólo si salta.'
+  - 'Va let mut lugar = contador + 1; después if salta { lugar = destino; } y al final lugar'
+review:
+  success: 'Con un contador y un salto, una máquina puede repetir y puede elegir. Cada for, cada if y cada función que escribiste terminan siendo eso: un número que casi siempre avanza de a uno, y a veces salta.'
+  pitfall: 'Un salto que cae un lugar más allá no siempre se nota. Si el paso salteado no era importante, el programa termina igual, con un resultado apenas distinto.'
+transfer: '¿Qué pasa si una orden salta a sí misma? ¿Para qué podría servirle eso a un kernel?'
+prediction:
+  question: 'Está en el paso 6, y la orden dice que no salte. ¿Qué paso sigue?'
+  options:
+    - 'El 5'
+    - 'El 6'
+    - 'El 7'
+  answer: 2
+  explanation: 'Si no hay salto, sigue el de al lado.'
+sources:
+  - title: 'Nand to Tetris · La computadora'
+    url: https://www.nand2tetris.org/project05

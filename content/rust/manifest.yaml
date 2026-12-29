@@ -654,3 +654,15 @@ essentials:
       - rust-245
       - rust-246
       - rust-247
+  - topicId: rust-essentials-diy-tiny-machine
+    topic: DIY · Una máquina que obedece
+    minutes: 8
+    sources:
+      - title: Nand to Tetris · La computadora
+        url: https://www.nand2tetris.org/project05
+    exercises:
+      - rust-248
+      - rust-249
+      - rust-250
+      - rust-251
+      - rust-252

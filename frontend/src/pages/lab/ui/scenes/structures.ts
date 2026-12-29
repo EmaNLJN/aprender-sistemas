@@ -432,3 +432,21 @@ export const circuit: Scene = (stage) => {
   stage.dome([6.9, 1.9, 1.5], 0.42, PAINT.brick);
   stage.person([5.7, 3.7, 0], 0.9, BLUE);
 };
+
+// A small factory with four drawers in front, and the orders that wait their turn in a row.
+export const tinyMachine: Scene = (stage) => {
+  const drawers = [PAINT.rose, PAINT.sun, PAINT.mint, PAINT.sky];
+  stage.island([-0.8, -0.6], [8.8, 5.8], PAINT.lilac, 2.4);
+  stage.box([2.6, 0, 0], [3.6, 2.4, 2.3], PAINT.cream);
+  stage.box([2.48, -0.12, 2.3], [3.84, 2.64, 0.2], PAINT.night);
+  stage.box([5.1, 0.7, 2.5], [0.6, 0.6, 1.1], PAINT.brick);
+  stage.dome([3.4, 1.2, 2.5], 0.5, PAINT.sun);
+  stage.door('left', [4.9, 2.4, 0], [0.8, 1.3], PAINT.night.top, LAMP);
+  drawers.forEach((paint, index) => {
+    stage.box([2.75 + index * 0.5, 2.4, 0.5 + (index % 2) * 0.75], [0.45, 0.35, 0.55], paint);
+  });
+  for (const place of [0, 1, 2]) {
+    stage.box([-0.3 + place * 0.95, 3.5, 0], [0.7, 0.7, 0.7], drawers[place] ?? PAINT.paper);
+  }
+  stage.person([4.3, 4.2, 0], 0.9, BLUE);
+};

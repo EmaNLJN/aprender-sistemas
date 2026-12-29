@@ -665,3 +665,15 @@ essentials:
       - go-245
       - go-246
       - go-247
+  - topicId: go-essentials-diy-tiny-machine
+    topic: DIY · Una máquina que obedece
+    minutes: 8
+    sources:
+      - title: Nand to Tetris · La computadora
+        url: https://www.nand2tetris.org/project05
+    exercises:
+      - go-248
+      - go-249
+      - go-250
+      - go-251
+      - go-252

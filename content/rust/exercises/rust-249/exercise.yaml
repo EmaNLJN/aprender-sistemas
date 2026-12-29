@@ -1,0 +1,43 @@
+title: 'El escritorio del procesador'
+intro: 'La memoria de una computadora es enorme, y queda lejos. Por eso el procesador tiene un escritorio: unos pocos lugares donde deja los números con los que está trabajando. Se llaman registros. El nuestro tiene cuatro, y cada uno guarda ocho cables.'
+why: 'Casi todo lo que hace un procesador es de esta forma: tomá lo que hay en estos dos registros, sumalo, y dejalo en este otro. Algunos, como los RISC-V, agregan un truco: el registro 0 vale siempre 0, y lo que se guarda ahí se pierde. Parece un desperdicio, pero con eso copiar un registro es sumarle 0.'
+objective: 'Sumá lo que hay en los registros origen1 y origen2, y dejá el resultado en destino. Si destino es el 0, no cambies nada.'
+instructions:
+  - 'registros son cuatro lugares, y en cada uno entra un número de 0 a 255. Es un préstamo que se puede cambiar: registros[2] es lo que hay en el registro 2.'
+  - 'Son ocho cables, así que la suma puede no entrar. Con +, Rust cortaría el programa. x.wrapping_add(y) da la vuelta y sigue, como el circuito de las ocho columnas.'
+  - 'Reemplazá la línea de todo!(…). Primero preguntá por el destino.'
+tests:
+  - id: t1
+    label: 'Sumar dos'
+    expression: '{ let mut r = [0, 5, 7, 0]; sumar_en(&mut r, 3, 1, 2); r == [0, 5, 7, 12] }'
+    why: '5 más 7, y queda en el registro 3. Los otros no cambian.'
+    failure: 'origen1, origen2 y destino son números de registro, no los valores.'
+  - id: t2
+    label: 'Copiar, y guardar encima'
+    expression: '{ let mut r = [0, 5, 7, 0]; sumar_en(&mut r, 3, 1, 0); sumar_en(&mut r, 2, 1, 2); sumar_en(&mut r, 1, 1, 1); sumar_en(&mut r, 1, 1, 2); r == [0, 22, 12, 5] }'
+    why: 'Sumarle el registro 0 es copiar. Y el destino puede ser uno de los que se suman, o los dos.'
+    failure: 'Si destino también se suma, hay que leerlo antes de escribir. ¿Hacés toda la cuenta de una vez?'
+  - id: t3
+    label: 'El registro 0, y una que no entra'
+    expression: '{ let mut r = [0, 200, 100, 9]; sumar_en(&mut r, 0, 1, 2); sumar_en(&mut r, 3, 1, 2); r == [0, 200, 100, 44] }'
+    why: 'El registro 0 sigue en 0. Y 200 más 100 da la vuelta: 300 menos 256 son 44.'
+    failure: '¿El registro 0 cambió? ¿O el programa se cortó porque la suma no entra en ocho cables?'
+hints:
+  - '¿Qué hay que preguntar antes de guardar?'
+  - 'registros[origen1].wrapping_add(registros[origen2]) es la suma.'
+  - 'Va if destino != 0 { registros[destino] = registros[origen1].wrapping_add(registros[origen2]); }'
+review:
+  success: 'Con esa sola función se suma, se copia y se duplica. Los procesadores de verdad tienen unos 16 o 32 registros, y casi todo lo que hacen pasa por ahí, porque llegar hasta la memoria tarda muchísimo más.'
+  pitfall: 'Hay que distinguir el número de un registro de lo que tiene adentro. origen1 es un lugar, y registros[origen1], el valor. Es la misma diferencia que había entre una dirección y lo que hay en esa casa.'
+transfer: '¿Cómo pondrías un 1 en un registro, si sólo se puede sumar entre registros? ¿Qué le falta a esta máquina?'
+prediction:
+  question: 'Los registros valen 0, 3, 8 y 0. Se guarda en el 3 la suma del 2 y el 0. ¿Qué queda en el 3?'
+  options:
+    - '2'
+    - '8'
+    - '11'
+  answer: 1
+  explanation: 'El registro 2 tiene un 8, y el 0 vale siempre 0.'
+sources:
+  - title: 'Nand to Tetris · Memoria'
+    url: https://www.nand2tetris.org/project03

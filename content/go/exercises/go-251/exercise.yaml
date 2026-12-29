@@ -1,0 +1,43 @@
+title: 'El traductor de órdenes'
+intro: 'Un procesador sólo entiende números, y acordarse de que «sumar» es el 2 es muy incómodo. Las primeras personas que programaron los escribían a mano, hasta que alguien tuvo una idea: que la computadora misma traduzca las palabras.'
+why: 'Cada orden dice qué hacer y con qué casillero, y las dos cosas viajan en un solo número. Son ocho cables: los cuatro que más valen dicen qué hacer, y los otros cuatro, con cuál. Por eso qué hacer se multiplica por 16. «sumar 3» es 2 por 16, más 3: 35.'
+objective: 'Entregá el número de la orden, o -1 si esa orden no existe.'
+instructions:
+  - 'En nombres, el lugar de cada palabra es su número: "parar" es 0, "traer" es 1, "sumar" es 2 y "guardar" es 3.'
+  - 'El código inicial entrega sólo el casillero, y se olvida de qué hay que hacer.'
+  - 'Buscá la palabra en nombres con un for. Si la encontrás, armá el número y entregalo ahí mismo.'
+tests:
+  - id: t1
+    label: 'Sumar y traer'
+    expression: 'Codificar("sumar", 3) == 35 && Codificar("traer", 4) == 20'
+    why: '2 por 16 más 3, y 1 por 16 más 4.'
+    failure: '¿Multiplicás por 16 el lugar de la palabra, y no el casillero? ¿Y seguís buscando si la primera no es?'
+  - id: t2
+    label: 'La última, y una que no existe'
+    expression: 'Codificar("guardar", 15) == 63 && Codificar("volar", 2) == -1'
+    why: '3 por 16 más 15 da 63. «volar» no está en la lista.'
+    failure: 'Si terminaste de recorrer la lista sin encontrarla, la orden no existe.'
+  - id: t3
+    label: 'Parar'
+    expression: 'Codificar("parar", 0) == 0'
+    why: 'La orden 0, con un 0. Eso ya anda.'
+    failure: '«parar» está en el lugar 0 de la lista.'
+hints:
+  - '¿En qué lugar de nombres está la palabra? ¿Por cuánto hay que multiplicarlo?'
+  - 'for accion, nombre := range nombres te da el lugar y la palabra.'
+  - 'Adentro del for va if nombre == orden { return accion*16 + casillero }, y después del for, return -1'
+review:
+  success: 'Hiciste un ensamblador, el primer traductor de la historia de la programación. Un compilador hace algo parecido, con un idioma mucho más cómodo del otro lado. Los dos entregan lo mismo: números.'
+  pitfall: 'Si casillero vale más de 15, invade los cables que dicen qué hacer, y sale otra orden. Codificar("traer", 20) da 36, que es «sumar 4», y nadie avisa.'
+transfer: '¿Cómo rechazarías un casillero que no entra en cuatro cables?'
+prediction:
+  question: '¿Qué número es «guardar 0»?'
+  options:
+    - '3'
+    - '48'
+    - '30'
+  answer: 1
+  explanation: 'Guardar es la orden 3, y 3 por 16 son 48.'
+sources:
+  - title: 'Nand to Tetris · Lenguaje de máquina'
+    url: https://www.nand2tetris.org/project04

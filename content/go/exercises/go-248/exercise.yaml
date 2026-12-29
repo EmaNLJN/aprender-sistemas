@@ -1,0 +1,43 @@
+title: 'El precio de la nafta'
+intro: 'En una estación de servicio, el cartel de la ruta muestra el precio con luces. En la oficina lo cambian varias veces mientras hacen cuentas, y el cartel sigue igual. Recién cambia cuando alguien aprieta el botón. ¿Cómo hace un montón de cables para recordar un número?'
+why: 'Un cable no recuerda nada: muestra lo que le llega en este momento. El truco es que la salida del cartel vuelva a entrar. Mientras nadie aprieta el botón, cada cable recibe lo que él mismo mostraba. Cuando lo aprietan, por un instante, recibe el nuevo. Es la pieza que elegía entre dos cámaras.'
+objective: 'Entregá los cables que muestra el cartel: los de antes si el botón vale 0, o los nuevos si vale 1.'
+instructions:
+  - 'anterior son los cables que el cartel mostraba hace un instante, y nuevo, los que manda la oficina. Son la misma cantidad.'
+  - 'El código inicial muestra siempre lo de la oficina, aunque nadie apriete el botón.'
+  - 'Armá una lista con un cable por vez: Elegir(anterior[i], nuevo[i], boton). El mismo botón va a todos.'
+tests:
+  - id: t1
+    label: 'Nadie aprieta'
+    expression: 'fmt.Sprint(Cartel([]int{1, 0, 1, 0}, []int{0, 1, 1, 1}, 0)) == "[1 0 1 0]"'
+    why: 'La oficina manda otro número, y el cartel no cambia.'
+    failure: 'Con el botón en 0, cada cable recibe lo que ya mostraba.'
+  - id: t2
+    label: 'Aprietan, y sueltan'
+    expression: 'func() bool { n := []int{0, 1, 1, 1}; c := Cartel([]int{1, 0, 1, 0}, n, 1); n[0] = 1; c = Cartel(c, n, 0); return fmt.Sprint(c) == "[0 1 1 1]" }()'
+    why: 'Con el botón entra el número nuevo. Después la oficina cambia el suyo, y el cartel no se entera.'
+    failure: '¿Entra el número nuevo con el botón en 1, y se queda al soltarlo? Si entregás la misma lista de la oficina, el cartel cambia con ella.'
+  - id: t3
+    label: 'Ocho cables'
+    expression: 'fmt.Sprint(Cartel([]int{1, 1, 1, 1, 0, 0, 0, 0}, []int{0, 0, 0, 0, 1, 1, 1, 1}, 1)) == "[0 0 0 0 1 1 1 1]"'
+    why: 'No importa cuántos cables sean. Eso ya anda.'
+    failure: '¿Recorrés todos los cables, y en el mismo orden?'
+hints:
+  - 'Con el botón en 0, ¿qué tiene que recibir cada cable?'
+  - 'cartel = append(cartel, Elegir(anterior[i], nuevo[i], boton)) va adentro del for.'
+  - 'Va cartel := []int{}, después for i := range anterior { cartel = append(cartel, Elegir(anterior[i], nuevo[i], boton)) } y al final return cartel'
+review:
+  success: 'Eso es un registro: unos cables que se sostienen solos, y un permiso para cambiarlos. La memoria que está adentro del procesador está hecha así. Y por eso, si se corta la luz, se olvida de todo.'
+  pitfall: 'El botón tiene que ser el mismo para todos los cables. Si algunos toman el número nuevo y otros se quedan con el de antes, el cartel muestra un precio que nunca existió.'
+transfer: '¿Qué pasaría si el botón quedara apretado todo el tiempo? ¿El cartel seguiría recordando?'
+prediction:
+  question: 'El cartel muestra 1, 0, 1, 0, y la oficina manda 1, 1, 1, 1. Nadie aprieta el botón. ¿Qué muestra?'
+  options:
+    - '1, 0, 1, 0'
+    - '1, 1, 1, 1'
+    - '0, 0, 0, 0'
+  answer: 0
+  explanation: 'Sin el botón, no cambia nada.'
+sources:
+  - title: 'Nand to Tetris · Memoria'
+    url: https://www.nand2tetris.org/project03
