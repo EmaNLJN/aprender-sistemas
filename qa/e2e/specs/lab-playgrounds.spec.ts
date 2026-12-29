@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures';
 import { urls } from '../lib/urls';
 
-// One exercise of each kernel topic can be played with: what to touch, and what it answers.
+// One exercise of each topic, from the gates to the MMU, can be played with: what to touch, and what it answers.
 const PLAYGROUNDS = [
   ['rust-243', 'switch', 'Entrada a', 'nand(true, false) → true'],
   ['go-243', 'switch', 'Entrada a', 'Nand(1, 0) → 1'],
@@ -53,6 +53,68 @@ const PLAYGROUNDS = [
     'button',
     'Suena el reloj',
     'Sonó el reloj: al 0 se le terminó el turno, y le toca al 1.',
+  ],
+  ['rust-283', 'button', 'Correr a la derecha', 'Se corrieron un lugar a la derecha: 12 pasó a 6.'],
+  ['go-283', 'switch', 'Cable de 1', '8 + 4 + 1: vale 13.'],
+  ['go-288', 'button', 'Pasar por la llave', 'El 72 pasó por la llave 20, y quedó 92.'],
+  ['rust-292', 'switch', 'Cable de 1', 'Hay 1 cable distinto entre las dos huellas.'],
+  ['rust-293', 'button', 'Avanzar 10', 'La casa 4100: página 1, lugar 4.'],
+  ['go-293', 'button', '16', 'El casillero 4090: página 255, lugar 10.'],
+  [
+    'rust-299',
+    'button',
+    'Mirar el renglón',
+    'Primer piso, tabla 0: el renglón 0 dice 1. Hay que seguir en la tabla 1.',
+  ],
+  [
+    'go-301',
+    'button',
+    'Mirar el renglón',
+    'Lectura 1, casillero 16: dice 20. Ahí empieza la otra tabla.',
+  ],
+  ['rust-304', 'button', '6', 'La página 6 va en el gancho 2, que estaba vacío: es un fallo.'],
+  ['go-304', 'button', '6', 'La página 6 no estaba: es un fallo. Se anota al final.'],
+  ['rust-309', 'button', 'Pedir', 'Un programa quiere leer: pasa, y ni se entera.'],
+  ['go-312', 'button', 'Pedir', 'Un programa quiere leer: pasa, y ni se entera.'],
+  [
+    'rust-313',
+    'button',
+    '4096',
+    'La casa 4096 es de la página 1, que no tenía marco: el kernel le consigue uno.',
+  ],
+  ['go-317', 'button', '8', 'La página 8 no estaba: un viaje al disco, y llegan la 8 y la 9.'],
+  ['rust-318', 'button', 'Usar la que sigue', 'Usó la 1. No estaba: un viaje al disco.'],
+  ['go-319', 'button', 'Usar la que sigue', 'Usó la 1. No estaba: un viaje al disco.'],
+  ['rust-323', 'button', '2 seguidos', 'Entra, desde el broche 4.'],
+  [
+    'go-324',
+    'button',
+    '4 seguidos',
+    'Está repartido: hay 5 libres, y el hueco más grande es de 2.',
+  ],
+  [
+    'rust-328',
+    'button',
+    'Buscar en el mapa que sigue',
+    'El mapa de la invitada manda la página 0 a su marco 1.',
+  ],
+  [
+    'go-329',
+    'button',
+    'Buscar en el mapa que sigue',
+    'El mapa de la invitada manda la página 0 a su marco 1.',
+  ],
+  [
+    'rust-337',
+    'button',
+    'Pedir',
+    'La MMU no se acordaba, y caminó el mapa. La página no estaba, y el kernel le consiguió el marco 6. Los permisos alcanzan: pasa.',
+  ],
+  [
+    'go-337',
+    'button',
+    'Programa 1',
+    'Pasó al programa 1: cambia el mapa, y los recuerdos empiezan de cero.',
   ],
 ] as const;
 

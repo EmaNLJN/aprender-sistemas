@@ -17,8 +17,8 @@ const sceneOf = (id: string) => (
   </ExerciseScene>
 );
 
-// From the gates to the scheduler: the eight topics of the kernel.
-const KERNEL_TOPICS = [
+// The eight topics of the kernel, and the eleven of the path to the MMU.
+const PLAYABLE_TOPICS = [
   'gates',
   'tiny-machine',
   'screen-and-keys',
@@ -27,11 +27,22 @@ const KERNEL_TOPICS = [
   'paging',
   'system-calls',
   'scheduling',
+  'bits',
+  'bit-tricks',
+  'address-translation',
+  'page-levels',
+  'tlb',
+  'page-faults',
+  'virtual-memory',
+  'page-replacement',
+  'memory-allocation',
+  'virtual-machines',
+  'complete-mmu',
 ];
 
 describe('ExerciseScene', () => {
   it.each(
-    KERNEL_TOPICS.flatMap((topic) => [
+    PLAYABLE_TOPICS.flatMap((topic) => [
       `rust-essentials-diy-${topic}`,
       `go-essentials-diy-${topic}`,
     ]),

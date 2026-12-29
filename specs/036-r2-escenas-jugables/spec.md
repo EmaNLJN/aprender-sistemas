@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. En curso: las ocho del kernel.
+**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas; las once del camino a la MMU, en curso.
 
 **Extiende a**: [`032-r1-miniatura`](../032-r1-miniatura/spec.md), donde un solo ejercicio se podía jugar.
 
@@ -25,6 +25,24 @@ Una por tema, en el ejercicio donde más ayuda. En los demás queda el dibujo de
 | Pedir permiso | `273` | `273` | El menú de pedidos, y uno que no existe |
 | Repartir turnos | `279` | `278` | El reloj, los que esperan una tecla o un archivo, y a quién le toca |
 
+## Las del camino a la MMU
+
+También una por tema. Cuando los dos lenguajes cuentan historias distintas, la escena también lo es.
+
+| Tema | Rust | Go | Qué se toca |
+| --- | --- | --- | --- |
+| Bits | `283` | `283` | Ocho cables, cuánto valen, y correrlos todos juntos |
+| Trucos con bits | `292` | `288` | En Rust, los cables de una foto, y cuántos son distintos de los de otra; en Go, un mensaje que pasa por la llave |
+| Traducir una dirección | `293` | `293` | Caminar por la memoria, con páginas grandes o chicas |
+| Un mapa de cuatro pisos | `299` | `301` | Un renglón por vez. En Go se cuentan las lecturas |
+| Recordar lo buscado | `304` | `304` | Qué página se pide. En Rust, cada una tiene su gancho; en Go, se va la más vieja |
+| Permisos y fallas | `309` | `312` | Los papeles de la página, quién la quiere y para qué, y la nota que queda. En Go también se ejecuta |
+| Memoria virtual | `313` | `317` | En Rust, escribir en la memoria reservada; en Go, usar páginas que se traen de a varias |
+| ¿A quién sacar? | `318` | `319` | A quién sacar cuando no hay lugar. En Rust se ve la última vez de cada una; en Go, lo que viene |
+| Repartir la memoria | `323` | `324` | Pedir lugares seguidos y sacar lo que molesta. Go dice el motivo |
+| Una computadora adentro de otra | `328` | `329` | Una página que pasa por dos mapas. En Go, algunas no llegan |
+| La MMU completa | `337` | `337` | Un pedido que pasa por los recuerdos, el mapa, el kernel y los permisos. En Go hay dos programas |
+
 ## Reglas
 
 - **Deja probar, y también equivocarse.** Una escena no corrige: cuenta qué pasó.
@@ -39,5 +57,5 @@ Los ejercicios, sus textos, sus pruebas y lo que se guarda.
 
 ## Cómo se comprueba
 
-- Vitest prueba qué contesta cada escena, y que cada tema del kernel tenga una por lenguaje.
+- Vitest prueba qué contesta cada escena, y que cada tema del kernel y de la MMU tenga una por lenguaje.
 - `qa/e2e/specs/lab-playgrounds.spec.ts` las usa con el teclado, a 360 px, y mira que no se guarde nada.
