@@ -1,0 +1,43 @@
+title: 'Un pedido con número'
+intro: 'Un programa no puede escribir en la pantalla, ni leer un archivo, ni saber qué hora es: todo eso es del kernel. Pero lo puede pedir. Deja un número en un registro, toca un timbre a propósito, y espera la respuesta. Cada cosa útil que hace un programa pasa por acá.'
+why: 'Se llama llamada al sistema. El kernel tiene una lista de pedidos, cada uno con su número. En éste, el 1 es mostrar letras, el 2, preguntar cuántos tics pasaron desde que se prendió, y el 3, dormir. El programa manda el número y un dato: cuántas letras, o cuántos tics quiere dormir. Si el pedido no existe, el kernel no se rompe: contesta que no, y sigue.'
+objective: 'Entregá la respuesta de cada pedido: en el 1, cuántas letras se mostraron; en el 2, los tics que pasaron; en el 3, en qué tic se va a despertar; y en cualquier otro, None.'
+instructions:
+  - 'numero dice qué pide, dato trae cuántas letras o cuántos tics, y tics es cuántos pasaron hasta ahora.'
+  - 'Reemplazá la línea de todo!(…) por un match sobre numero, con un renglón por pedido: 1 => Some(…), y así.'
+  - 'El último renglón es _ => None, y vale para todos los que no nombraste.'
+tests:
+  - id: t1
+    label: 'Los tres pedidos'
+    expression: 'atender_pedido(1, 24, 500) == Some(24) && atender_pedido(2, 0, 500) == Some(500) && atender_pedido(3, 30, 500) == Some(530)'
+    why: 'Se muestran 24 letras, pasaron 500 tics, y si duerme 30, se despierta en el 530.'
+    failure: '¿Cada número contesta con lo que le corresponde? El que duerme se despierta contando desde ahora.'
+  - id: t2
+    label: 'Uno que no existe'
+    expression: 'atender_pedido(9, 24, 500) == None && atender_pedido(0, 24, 500) == None'
+    why: 'El kernel no conoce el 9 ni el 0.'
+    failure: 'Un pedido desconocido no puede frenar al kernel, ni contestarse como si fuera otro.'
+  - id: t3
+    label: 'Otros datos'
+    expression: 'atender_pedido(1, 0, 7) == Some(0) && atender_pedido(2, 99, 7) == Some(7) && atender_pedido(3, 0, 7) == Some(7)'
+    why: 'Mostrar cero letras también es un pedido válido. Y el 2 no mira el dato.'
+    failure: '¿Contestás con dato, con tics o con la suma, según el pedido?'
+hints:
+  - '¿Cuál de los tres necesita los dos números?'
+  - 'Los primeros dos renglones son 1 => Some(dato), y 2 => Some(tics),'
+  - 'Va match numero { 1 => Some(dato), 2 => Some(tics), 3 => Some(tics + dato), _ => None }'
+review:
+  success: 'Así de simple es la puerta de un kernel: un número y unos datos. Linux tiene más de trescientos pedidos. En una PC de 64 bits, el 1 también es para escribir, y el 60, para terminar el programa.'
+  pitfall: 'Los números no se pueden cambiar nunca más. Si mañana el 2 pasara a ser otra cosa, todos los programas que ya existen pedirían mal, sin enterarse.'
+transfer: '¿Qué pedido agregarías? ¿Qué dato necesita, y qué tendría que contestar?'
+prediction:
+  question: 'Un programa manda el pedido 77, que no existe. ¿Qué hace el kernel?'
+  options:
+    - 'Se frena'
+    - 'Contesta que no, y sigue'
+    - 'Atiende el más parecido'
+  answer: 1
+  explanation: 'El programa se equivocó, y el kernel no tiene por qué romperse.'
+sources:
+  - title: 'Linux · Todas las llamadas al sistema'
+    url: https://www.man7.org/linux/man-pages/man2/syscalls.2.html

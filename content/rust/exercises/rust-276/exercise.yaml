@@ -1,0 +1,43 @@
+title: '¿Por dónde ibas?'
+intro: 'Un programa abre un archivo, y el kernel no le da el archivo: le da un número, como el de un guardarropa. Con ese número pide letras de a pedazos, y siempre sigue desde donde había quedado. ¿Quién se acuerda de por dónde iba? No es el programa.'
+why: 'El kernel tiene, por cada programa, una lista de los archivos que abrió, y el número es el lugar en esa lista. De cada uno sabe cuántas letras tiene y cuántas ya se leyeron. Un programa puede pedir más de las que quedan. Entonces se le dan las que hay, y se le avisa cuántas fueron. Cuando no queda ninguna, la respuesta es 0: así se sabe que terminó.'
+objective: 'Entregá cuántas letras se leyeron esta vez, y dejá anotado por dónde va. Si ese número no es de ningún archivo abierto, entregá None.'
+instructions:
+  - 'archivos[2] es Some con el archivo número 2, o None si ahí no hay ninguno abierto.'
+  - 'Reemplazá la línea de todo!(…). Primero mirá que el número esté en la lista. Después, if let Some(abierto) = &mut archivos[numero] te presta el archivo para cambiarlo.'
+  - 'Lo que queda por leer es abierto.largo - abierto.leido. a.min(b) entrega el más chico de los dos.'
+tests:
+  - id: t1
+    label: 'De a pedazos'
+    expression: '{ let mut a = [Some(Abierto { largo: 10, leido: 0 })]; leer_archivo(&mut a, 0, 4) == Some(4) && leer_archivo(&mut a, 0, 4) == Some(4) && leer_archivo(&mut a, 0, 4) == Some(2) }'
+    why: 'Son diez letras: cuatro, cuatro, y quedan dos.'
+    failure: '¿Anotás en leido las que entregaste? ¿Y no entregás más de las que quedan?'
+  - id: t2
+    label: 'El final'
+    expression: '{ let mut a = [None, Some(Abierto { largo: 9, leido: 6 })]; leer_archivo(&mut a, 1, 50) == Some(3) && leer_archivo(&mut a, 1, 50) == Some(0) && leer_archivo(&mut a, 1, 50) == Some(0) }'
+    why: 'De nueve, ya había leído seis. La segunda vez no queda nada, y la respuesta es 0 todas las veces que pregunte.'
+    failure: '¿Le sumás a leido las que entregaste, o las que pidió? Llegar al final no es un error: la respuesta es 0.'
+  - id: t3
+    label: 'Un número que no es de nadie'
+    expression: '{ let mut a = [Some(Abierto { largo: 3, leido: 0 }), None]; leer_archivo(&mut a, 1, 5) == None && leer_archivo(&mut a, 2, 5) == None && leer_archivo(&mut a, 0, 1) == Some(1) }'
+    why: 'En el 1 no hay ninguno abierto, y la lista termina ahí: no hay un 2.'
+    failure: '¿Mirás que el número esté en la lista antes de usarlo?'
+hints:
+  - 'Quedan 2 letras y pide 4. ¿Cuántas se le dan? ¿Y cuánto suma leido?'
+  - 'let entrega = pide.min(abierto.largo - abierto.leido); es cuántas.'
+  - 'Va if numero >= archivos.len() { return None; } después if let Some(abierto) = &mut archivos[numero] { let entrega = pide.min(abierto.largo - abierto.leido); abierto.leido = abierto.leido + entrega; return Some(entrega); } y al final None'
+review:
+  success: 'Ese número se llama descriptor de archivo. Un programa arranca con tres ya abiertos: el 0 es el teclado, y el 1 y el 2, la pantalla. Que todo se use igual, con un número y pidiendo letras, es una de las grandes ideas de Unix.'
+  pitfall: 'Pedir 4 y recibir 2 es normal, y muchos programas se olvidan de mirar cuántas llegaron. Usan las cuatro, y dos son basura de antes.'
+transfer: '¿Qué pasa si dos programas abren el mismo archivo? ¿Van por el mismo lugar?'
+prediction:
+  question: 'Un archivo tiene 100 letras, y ya se leyeron 90. El programa pide 30. ¿Cuántas recibe?'
+  options:
+    - '0'
+    - '10'
+    - '30'
+  answer: 1
+  explanation: 'Quedan diez, y se le dan esas.'
+sources:
+  - title: 'Wikipedia · El número de un archivo abierto'
+    url: https://en.wikipedia.org/wiki/File_descriptor

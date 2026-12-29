@@ -1,0 +1,43 @@
+title: 'El que espera no molesta'
+intro: 'Un programa pide una tecla, y nadie apretó ninguna. Podría preguntar una y otra vez, y gastar el procesador entero en eso. En lugar de eso, el kernel lo anota y lo pone a dormir. Cuando alguien aprieta algo, lo despierta con la tecla en la mano.'
+why: 'Hay dos listas, y una de las dos está siempre vacía. guardadas son las teclas que llegaron y nadie pidió todavía. esperan son los programas que pidieron y todavía no recibieron nada. Lo que llega primero, sea una tecla o un pedido, espera. Lo que llega después lo encuentra, y se van juntos.'
+objective: 'Escribí las dos funciones. pedir_tecla entrega la tecla si hay una guardada; si no, anota al programa y entrega None. llego_tecla entrega a qué programa hay que despertar; si no espera ninguno, guarda la tecla y entrega None.'
+instructions:
+  - 'En las dos listas se atiende al que llegó primero. lista.remove(0) lo saca y lo entrega, y los demás se corren.'
+  - 'Reemplazá las dos líneas de todo!(…). Las dos funciones tienen la misma forma: si hay algo en la otra lista, sacá el primero; si no, anotá en la propia.'
+  - 'lista.is_empty() dice si está vacía. Mirá eso antes de sacar: remove(0) corta el programa si no hay nada.'
+tests:
+  - id: t1
+    label: 'Primero piden'
+    expression: "{ let mut t = Teclado { guardadas: vec![], esperan: vec![] }; pedir_tecla(&mut t, 3) == None && pedir_tecla(&mut t, 8) == None && llego_tecla(&mut t, 'a') == Some(3) && llego_tecla(&mut t, 'b') == Some(8) && t.guardadas == [] && t.esperan == [] }"
+    why: 'El programa 3 pidió antes que el 8, así que se despierta primero.'
+    failure: '¿Atendés al que llegó primero? ¿Y lo sacás de la lista?'
+  - id: t2
+    label: 'Primero llegan las teclas'
+    expression: "{ let mut t = Teclado { guardadas: vec![], esperan: vec![] }; llego_tecla(&mut t, 'a') == None && llego_tecla(&mut t, 'b') == None && pedir_tecla(&mut t, 5) == Some('a') && pedir_tecla(&mut t, 5) == Some('b') && pedir_tecla(&mut t, 5) == None && t.esperan == [5] }"
+    why: 'Las teclas esperan en orden. Cuando se terminan, el programa queda esperando.'
+    failure: '¿Entregás la que llegó primero, y la sacás de la lista? Y si había una guardada, el programa no tiene que quedar anotado.'
+  - id: t3
+    label: 'De todo un poco'
+    expression: "{ let mut t = Teclado { guardadas: vec![], esperan: vec![] }; pedir_tecla(&mut t, 2); let despierta = llego_tecla(&mut t, 'x'); let guarda = llego_tecla(&mut t, 'y'); despierta == Some(2) && guarda == None && pedir_tecla(&mut t, 9) == Some('y') }"
+    why: 'La x es para el 2, que ya esperaba. La y no la espera nadie, y queda para el que sigue.'
+    failure: 'Una tecla se usa una sola vez: o despierta a alguien, o se guarda.'
+hints:
+  - 'Llega una tecla. ¿Qué lista hay que mirar primero?'
+  - 'En pedir_tecla: if !teclado.guardadas.is_empty() { return Some(teclado.guardadas.remove(0)); }, y si no, teclado.esperan.push(programa);'
+  - 'En llego_tecla va if !teclado.esperan.is_empty() { return Some(teclado.esperan.remove(0)); } y después teclado.guardadas.push(tecla); y None'
+review:
+  success: 'Esperar sin gastar nada: eso es lo que hace casi todo lo que tenés abierto ahora mismo. De cien programas, noventa y tantos están dormidos en una lista como ésta, y el procesador ni se acuerda de ellos.'
+  pitfall: 'Si un programa que ya recibió su tecla queda igual en la lista, la próxima también va para él, aunque no haya pedido nada. El que esperaba de verdad no se despierta nunca.'
+transfer: '¿Qué pasa si se cierra un programa que estaba esperando? ¿Qué habría que hacer con la lista?'
+prediction:
+  question: 'No hay teclas guardadas, y esperan los programas 4 y 6, en ese orden. Llega una tecla. ¿Quién se despierta?'
+  options:
+    - 'El 4'
+    - 'El 6'
+    - 'Los dos'
+  answer: 0
+  explanation: 'Se atiende al que llegó primero, y la tecla es una sola.'
+sources:
+  - title: 'Llamadas al sistema, en un libro abierto de sistemas'
+    url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html

@@ -725,3 +725,15 @@ essentials:
       - go-270
       - go-271
       - go-272
+  - topicId: go-essentials-diy-system-calls
+    topic: DIY · Pedir permiso
+    minutes: 8
+    sources:
+      - title: Llamadas al sistema, en un libro abierto de sistemas
+        url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html
+    exercises:
+      - go-273
+      - go-274
+      - go-275
+      - go-276
+      - go-277

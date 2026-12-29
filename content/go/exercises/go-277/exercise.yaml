@@ -1,0 +1,43 @@
+title: 'Un pedido, de punta a punta'
+intro: 'Es hora de armar el camino completo de un pedido, del programa al kernel y de vuelta. Un programa quiere mostrar unas letras. Deja todo anotado en los registros, toca el timbre, y el resto te toca a vos.'
+why: 'El procesador sube a ring 0. El kernel mira qué le piden: el 1 es mostrar, y cualquier otro número se contesta con -38. Después revisa si las letras están adentro de la memoria del programa, y si no, contesta -14, que quiere decir «esa dirección no es tuya». El kernel puede leer toda la memoria: si no revisa, muestra lo de otro. Si todo está bien, las muestra, y contesta cuántas fueron. Pase lo que pase, al final hay que volver a ring 3.'
+objective: 'Atendé el pedido: revisá, mostrá si corresponde, dejá la respuesta, y devolvé el procesador en ring 3.'
+instructions:
+  - 'c.Numero, c.Desde y c.Cuantas son lo que mandó el programa. c.Memoria son sus letras, y c.Memoria[a:b], las que van de a hasta una antes de b.'
+  - 'El código inicial muestra sin revisar nada, y no contesta.'
+  - 'Son tres caminos: no existe, se sale de la memoria, o está bien. Desde y Cuantas pueden venir en negativo. Y los tres terminan en el mismo lugar: ring 3.'
+tests:
+  - id: t1
+    label: 'Un buen pedido'
+    expression: 'func() bool { c := &Compu{Ring: 3, Numero: 1, Desde: 2, Cuantas: 4, Memoria: "..hola..", Pantalla: "> "}; Llamada(c); return c.Pantalla == "> hola" && c.Respuesta == 4 && c.Ring == 3 }()'
+    why: 'Desde la 2, cuatro letras. En la pantalla ya había algo, y no cuenta.'
+    failure: '¿Dejaste en Respuesta cuántas letras se mostraron?'
+  - id: t2
+    label: 'Pedidos que hay que rechazar'
+    expression: 'func() bool { a := &Compu{Ring: 3, Numero: 9, Cuantas: 2, Memoria: "hola"}; b := &Compu{Ring: 3, Numero: 1, Desde: 2, Cuantas: 3, Memoria: "hola"}; d := &Compu{Ring: 3, Numero: 1, Desde: -1, Cuantas: 2, Memoria: "hola"}; e := &Compu{Ring: 3, Numero: 1, Desde: 3, Cuantas: -2, Memoria: "hola"}; Llamada(a); Llamada(b); Llamada(d); Llamada(e); return a.Respuesta == -38 && b.Respuesta == -14 && d.Respuesta == -14 && e.Respuesta == -14 && a.Pantalla+b.Pantalla+d.Pantalla+e.Pantalla == "" && a.Ring+b.Ring+d.Ring+e.Ring == 12 }()'
+    why: 'El 9 no existe. El segundo se pasa por una letra. El tercero empieza antes de la memoria, y el cuarto pide menos dos letras.'
+    failure: '¿Volvés a ring 3 también cuando el pedido se rechaza? ¿Y revisás los dos números, también si son negativos?'
+  - id: t3
+    label: 'Dos seguidos'
+    expression: 'func() bool { c := &Compu{Ring: 3, Numero: 1, Desde: 0, Cuantas: 2, Memoria: "hola"}; Llamada(c); c.Desde = 2; Llamada(c); return c.Pantalla == "hola" && c.Ring == 3 }()'
+    why: 'La pantalla guarda lo que ya había. Eso ya anda.'
+    failure: 'Lo nuevo se agrega al final de la pantalla.'
+hints:
+  - '¿Cuáles son las tres respuestas posibles?'
+  - 'if c.Desde < 0 || c.Cuantas < 0 || c.Desde+c.Cuantas > len(c.Memoria) es el segundo camino.'
+  - 'Con c.Ring = 0 al principio y c.Ring = 3 al final, en el medio va if c.Numero != 1 { c.Respuesta = -38 } else if … { c.Respuesta = -14 } else { las dos líneas que muestran y contestan }'
+review:
+  success: 'Esto es lo que pasa cada vez que un programa muestra algo, y ahora conocés todas las piezas: los registros, el timbre, los rings, la memoria de cada uno y la pantalla. Un kernel de verdad hace este mismo camino miles de veces por segundo.'
+  pitfall: 'El camino más peligroso es el que sale antes de tiempo. Si al rechazar un pedido el kernel vuelve sin bajar de ring, el programa se queda en ring 0, y desde ahí puede hacer lo que quiera.'
+transfer: '¿Qué pasa si Desde es el número más grande que existe, y Cuantas es 1? ¿La suma da lo que esperás?'
+prediction:
+  question: 'El pedido se rechaza. ¿En qué ring tiene que quedar el programa?'
+  options:
+    - 'En el 0'
+    - 'En el 3'
+    - 'Depende del error'
+  answer: 1
+  explanation: 'El programa siempre vuelve como llegó: en ring 3.'
+sources:
+  - title: 'Llamadas al sistema, en un libro abierto de sistemas'
+    url: https://w3.cs.jmu.edu/kirkpams/OpenCSF/Books/csf/html/Syscall.html

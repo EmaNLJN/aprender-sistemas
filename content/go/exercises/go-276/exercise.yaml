@@ -1,0 +1,43 @@
+title: '¿Quién puede abrir este archivo?'
+intro: 'En una computadora que usan varias personas, cada archivo tiene alguien que lo creó. Esa persona decide qué puede hacer ella, y qué pueden hacer los demás. Seguro viste alguna vez un número raro, como 64 o 644, pegado a un archivo. Es la respuesta a esa pregunta.'
+why: 'Son dos cifras: la primera es para quien creó el archivo, y la segunda, para todos los demás. Cada una es un número de tres cables: el de 4 es para leer, el de 2, para escribir, y el de 1, para ejecutarlo. Un 6 es 4 más 2: leer y escribir. Con 64, quien lo creó lee y escribe, y los demás sólo leen. Y hay una excepción: la persona 0 administra todo, y puede siempre.'
+objective: 'Entregá true si esa persona puede hacer lo que pide con el archivo.'
+instructions:
+  - 'persona es el número de quien pide, y autora, el de quien creó el archivo. accion es 4, 2 o 1: leer, escribir o ejecutar.'
+  - 'El código inicial le permite todo a cualquiera.'
+  - 'Primero la excepción. Después elegí la cifra: permisos/10 es la primera, y permisos%10, la segunda. Y al final, si el cable de esa acción está prendido en la cifra.'
+tests:
+  - id: t1
+    label: 'Quien lo creó, y otra persona'
+    expression: 'PuedeUsar(7, 7, 64, 2) == true && PuedeUsar(8, 7, 64, 4) == true && PuedeUsar(8, 7, 64, 2) == false && PuedeUsar(7, 7, 64, 1) == false'
+    why: 'La 7 lo creó, y puede escribir. La 8 sólo puede leer. Nadie lo puede ejecutar.'
+    failure: '¿Elegís la cifra según quién pide? ¿Y mirás el cable, no si el número es más grande?'
+  - id: t2
+    label: 'Al revés de lo habitual'
+    expression: 'PuedeUsar(7, 7, 46, 2) == false && PuedeUsar(8, 7, 46, 2) == true && PuedeUsar(8, 7, 60, 4) == false && PuedeUsar(8, 7, 75, 1) == true'
+    why: 'En el 46, quien lo creó se dio menos permisos que a los demás. Es raro, y vale igual. En el 75, los demás leen y ejecutan.'
+    failure: 'La primera cifra es sólo para quien lo creó, y la segunda, sólo para los demás.'
+  - id: t3
+    label: 'Quien administra'
+    expression: 'PuedeUsar(0, 7, 60, 2) == true && PuedeUsar(0, 7, 0, 4) == true'
+    why: 'La persona 0 puede siempre, diga lo que diga el número. Eso ya anda.'
+    failure: 'La excepción se mira antes que las cifras.'
+hints:
+  - 'Con permisos 64, ¿qué cifra le toca a alguien que no creó el archivo?'
+  - 'cifra/accion%2 == 1 dice si ese cable está prendido.'
+  - 'Va if persona == 0 { return true }, después cifra := permisos % 10, if persona == autora { cifra = permisos / 10 } y al final return cifra/accion%2 == 1'
+review:
+  success: 'En Linux y en Mac son tres cifras, como 644: la del medio es para un grupo de personas. Ahora, cuando un tutorial te diga que escribas chmod 777, ya sabés qué te está pidiendo: que cualquiera pueda leer, cambiar y ejecutar ese archivo. Un detalle: en Linux, para ejecutar, hasta la persona 0 necesita ese cable prendido en alguna cifra.'
+  pitfall: 'Esta pregunta la tiene que hacer el kernel, y no el programa que abre el archivo. Si la hiciera el programa, alcanzaría con escribir otro que no pregunte.'
+transfer: '¿Por qué conviene usar todos los días una cuenta que no sea la 0?'
+prediction:
+  question: 'Los permisos son 40. ¿Qué pueden hacer los demás con el archivo?'
+  options:
+    - 'Leerlo'
+    - 'Leerlo y escribirlo'
+    - 'Nada'
+  answer: 2
+  explanation: 'La segunda cifra es 0: ningún cable prendido.'
+sources:
+  - title: 'Wikipedia · Permisos de archivos'
+    url: https://en.wikipedia.org/wiki/File-system_permissions

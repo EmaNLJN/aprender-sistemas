@@ -1,0 +1,44 @@
+title: 'El número que cambió en el medio'
+kind: reparar
+intro: 'El kernel revisa un pedido: son 5 letras, y está bien. Un instante después copia 500, y pisa la memoria de otro. Nadie hizo mal ninguna cuenta. El programa tenía dos partes corriendo a la vez, y una cambió el número justo en el medio.'
+why: 'El programa deja en su memoria cuántas letras quiere copiar, y el kernel va a mirar. Esa memoria sigue siendo del programa, que la puede cambiar cuando quiera. En las pruebas, valores son los números que se van viendo: con 5 y 500, la primera vez que se mira hay un 5, y la segunda, un 500.'
+objective: 'Repará la función para que nunca entregue un número que no revisó.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano la prueba con 5 y 500. ¿Qué número compara la función con el límite? ¿Y cuál entrega?'
+  - 'El arreglo es chico, y va todo en cuantas_copiar. mirar está bien.'
+tests:
+  - id: t1
+    label: 'Un programa tramposo'
+    expression: 'cuantas_copiar(&mut Programa { valores: vec![5, 500] }, 10) == Some(5)'
+    why: 'Al revisar había un 5, y está permitido. Lo que haya después no importa.'
+    failure: '¿Es el mismo número el que revisa y el que entrega?'
+  - id: t2
+    label: 'Un cambio que no molesta'
+    expression: 'cuantas_copiar(&mut Programa { valores: vec![3, 4] }, 10) == Some(3)'
+    why: 'Los dos números están permitidos, y se tiene que entregar el que se revisó.'
+    failure: 'Aunque los dos sean válidos, revisar uno y usar otro es el mismo error.'
+  - id: t3
+    label: 'Sin trampas'
+    expression: 'cuantas_copiar(&mut Programa { valores: vec![10] }, 10) == Some(10) && cuantas_copiar(&mut Programa { valores: vec![500, 5] }, 10) == None'
+    why: 'Si no cambia, se entrega, también si es justo el límite. Y si al revisar era demasiado, no se copia nada. Eso ya anda.'
+    failure: 'Un número más grande que el límite no se acepta.'
+hints:
+  - '¿Cuántas veces va la función a la memoria del programa?'
+  - 'Conviene mirar una sola vez, y guardar lo que se vio en un lugar que el programa no pueda tocar.'
+  - 'Va let cuantas = mirar(programa); después if cuantas > limite { return None; } y al final Some(cuantas)'
+review:
+  success: 'La regla es copiar primero, y revisar la copia. Este error tiene nombre propio, TOCTOU, y aparece en todos lados: en los bancos, en las puertas con tarjeta, en los turnos que se dan dos veces.'
+  pitfall: 'Con un programa que se porta bien, no pasa nunca. Y con uno tramposo, falla una vez cada miles, porque hay que cambiar el número justo a tiempo. Un atacante tiene todo el día para probar.'
+transfer: '¿Dónde más podría cambiar algo entre que se revisa y se usa? Pensá en un archivo.'
+prediction:
+  question: 'El kernel miró, y había un 5. ¿Cuándo puede cambiarlo el programa?'
+  options:
+    - 'Ya no puede'
+    - 'En cualquier momento'
+    - 'Recién cuando el kernel termine'
+  answer: 1
+  explanation: 'Esa memoria es del programa, y escribe en ella cuando quiere.'
+sources:
+  - title: 'Wikipedia · Revisar una cosa y usar otra'
+    url: https://en.wikipedia.org/wiki/Time-of-check_to_time-of-use

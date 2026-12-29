@@ -1,0 +1,44 @@
+title: 'El mensaje que llegó por la mitad'
+kind: reparar
+intro: 'Mandás «nos vemos a las ocho», y del otro lado llega «nos». El programa no dio ningún error, y el kernel tampoco. Los dos hicieron lo que tenían que hacer. El problema es que uno contestó algo, y el otro no lo escuchó.'
+why: 'Cuando un programa pide mandar un texto, el kernel manda lo que puede en ese momento, y contesta cuántas letras fueron. No es una falla: a lo mejor no había más lugar. ¿Quién se ocupa del resto? Acá, l.Entran dice cuántas letras entran en cada pedido, y cambia de una línea a otra.'
+objective: 'Repará EnviarTodo para que mande el texto entero, por largo que sea.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano el envío de "hola mundo". ¿Qué entrega Enviar la primera vez? ¿Quién usa ese número?'
+  - 'Cambiá sólo EnviarTodo. texto[2:] es el texto sin sus primeras dos letras. Si usás un for, algo tiene que cambiar en cada vuelta: si no, no termina nunca.'
+tests:
+  - id: t1
+    label: 'Un texto largo'
+    expression: 'func() bool { l := &Linea{Entran: 3}; EnviarTodo(l, "hola mundo"); return l.Enviado == "hola mundo" && l.Pedidos == 4 }()'
+    why: 'Son diez letras, y entran de a tres: tres, tres, tres y una.'
+    failure: '¿Qué hace la función con las letras que no entraron? ¿Y cuando quedan pocas?'
+  - id: t2
+    label: 'Justo dos pedidos'
+    expression: 'func() bool { l := &Linea{Entran: 4}; EnviarTodo(l, "abcdefgh"); return l.Enviado == "abcdefgh" && l.Pedidos == 2 }()'
+    why: 'En esta línea entran de a cuatro.'
+    failure: '¿Llegaron todas, una sola vez y en orden? ¿Y pediste sólo lo que hacía falta?'
+  - id: t3
+    label: 'Corto, y vacío'
+    expression: 'func() bool { l := &Linea{Entran: 5}; EnviarTodo(l, "hola"); EnviarTodo(l, ""); return l.Enviado == "hola" }()'
+    why: 'En esta entran cinco, así que alcanza un pedido. Eso ya anda.'
+    failure: 'Si no hay nada para mandar, no hay que mandar nada.'
+hints:
+  - '¿Hasta cuándo hay que seguir pidiendo?'
+  - 'Mientras quede texto, se manda, y se le sacan las letras que ya fueron.'
+  - 'Va for len(texto) > 0 { cuantas := Enviar(l, texto) y, en otra línea, texto = texto[cuantas:] }'
+review:
+  success: 'Así son los pedidos de leer y de escribir: por la red, en un archivo, del teclado. Contestan cuánto hicieron, y puede ser menos de lo que pediste. Ignorar esa respuesta es uno de los errores más comunes que existen.'
+  pitfall: 'En tu computadora, con mensajes cortos, anda siempre. El error aparece el día que el mensaje es largo, o la red está lenta.'
+transfer: '¿Y si Enviar contestara 0, porque se cortó la línea? ¿Qué le pasaría a tu función?'
+prediction:
+  question: 'Pedís mandar 10 letras, y el kernel contesta 7. ¿Qué pasó?'
+  options:
+    - 'Un error'
+    - 'Se mandaron 7, y faltan 3'
+    - 'Se mandaron las 10'
+  answer: 1
+  explanation: 'La respuesta dice cuántas fueron.'
+sources:
+  - title: 'Linux · Todas las llamadas al sistema'
+    url: https://www.man7.org/linux/man-pages/man2/syscalls.2.html
