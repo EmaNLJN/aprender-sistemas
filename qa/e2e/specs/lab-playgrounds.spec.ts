@@ -141,6 +141,18 @@ test.describe('the scenes that can be played with', () => {
       expect(await storage.writes()).toEqual([]);
     });
 
+  test('an exercise opens with its picture when the scenes do not arrive', async ({
+    shell,
+    page,
+  }) => {
+    await page.route('**/assets/playground-*.js', (route) => route.abort());
+    await shell.goto(urls.exercise('rust-283', 'learn'));
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Tachar tres cifras' })).toBeVisible();
+    await expect(page.locator('.exercise-scene .miniature')).toBeVisible();
+    await expect(page.locator('.exercise-bench')).toHaveCount(0);
+  });
+
   test('the whole panel can be reached in a low window', async ({ shell, page }) => {
     await page.setViewportSize({ width: 1280, height: 585 });
     await shell.goto(urls.exercise('go-253', 'learn'));

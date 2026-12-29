@@ -48,6 +48,7 @@ También una por tema. Cuando los dos lenguajes cuentan historias distintas, la 
 - **Deja probar, y también equivocarse.** Una escena no corrige: cuenta qué pasó.
 - **No da la solución.** Muestra qué tiene que pasar, y no cómo se escribe. Tampoco contesta la predicción del ejercicio: hay que tocar algo para verlo y, si se puede, con otros datos.
 - **Habla con las palabras del ejercicio.** «Casa» en Rust, «casillero» y «dirección» en Go, y los valores como los escribe cada lenguaje.
+- **Llega aparte.** Las escenas viajan en su propio módulo ([ADR 0013](../../docs/adr/0013-escenas-aparte.md)). Mientras no está, se ve el dibujo del tema.
 - **No guarda nada.** Al salir, vuelve a empezar, y no cuenta como progreso.
 - **Se usa sin mirar el dibujo.** Todo lo que se toca es un botón, y lo que pasó se anuncia con un texto. El dibujo repite, y no agrega. Ningún botón se deshabilita: si algo no se puede, la escena dice por qué.
 
@@ -58,4 +59,4 @@ Los ejercicios, sus textos, sus pruebas y lo que se guarda.
 ## Cómo se comprueba
 
 - Vitest prueba qué contesta cada escena, y que cada tema del kernel y de la MMU tenga una por lenguaje.
-- `qa/e2e/specs/lab-playgrounds.spec.ts` las usa con el teclado, a 360 px, y mira que no se guarde nada.
+- `qa/e2e/specs/lab-playgrounds.spec.ts` las usa con el teclado, a 360 px, y mira que no se guarde nada. También comprueba que, sin ese módulo, el ejercicio se abra igual.

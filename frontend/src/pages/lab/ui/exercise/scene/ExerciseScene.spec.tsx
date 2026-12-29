@@ -54,9 +54,13 @@ describe('ExerciseScene', () => {
     expect(playable).toHaveLength(1);
   });
 
-  it('shows only the picture of the topic in the others', () => {
-    render(sceneOf('rust-244'));
+  it('shows the scene in its exercise, and only the picture of the topic in the others', async () => {
+    const { rerender } = render(sceneOf('rust-283'));
+    expect(await screen.findByRole('status')).toHaveTextContent('8 + 4: vale 12.');
+
+    rerender(sceneOf('rust-284'));
 
     expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByText('Volver')).toBeInTheDocument();
   });
 });

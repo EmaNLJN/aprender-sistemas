@@ -13,13 +13,23 @@ import { repoRoot as root } from './lib/sources.ts';
 import { KERNEL_KIT_FILE, kernelKitArchive } from '../tools/content/kernel-kit.ts';
 
 const BOOT_SIZE_LIMIT = 1500000;
-const ADMIN_SIZE_LIMIT = 150000;
-// What only an admin reads: «Cuentas», «Invitaciones» and «Uso del taller» (ADR 0011).
-const ADMIN_TEXTS = [
-  'Cuentas del taller, por nombre',
-  'Crear las invitaciones',
-  'Vistas de Uso del taller',
-];
+// The modules that the page asks for later, by the name of their file, with texts that only they carry.
+const MODULES_APART = [
+  {
+    // What only an admin reads: «Cuentas», «Invitaciones» and «Uso del taller» (ADR 0011).
+    file: 'admin',
+    content: 'the administration',
+    limit: 150000,
+    texts: ['Cuentas del taller, por nombre', 'Crear las invitaciones', 'Vistas de Uso del taller'],
+  },
+  {
+    // The scenes that can be played with: a panel of each group (ADR 0013).
+    file: 'playground',
+    content: 'the scenes of the exercises',
+    limit: 150000,
+    texts: ['Tocar el timbre', 'Buscar en el mapa que sigue', 'Usar la que sigue'],
+  },
+] as const;
 // FR-020: a bigger HTML embeds code or the curriculum again.
 const HTML_SIZE_LIMIT = 20000;
 // Vite's html.cspNonce placeholder: Nginx replaces it on each response (research R8).
@@ -40,8 +50,8 @@ function assertPublishedAssets(): void {
   const typefaces = assets.filter((name) => name.endsWith('.woff2'));
   assert.equal(
     scripts.length,
-    2,
-    `dist/assets must hold the module of the start and the administration, and holds ${scripts.join(', ')}`,
+    1 + MODULES_APART.length,
+    `dist/assets must hold the module of the start, the administration and the scenes, and holds ${scripts.join(', ')}`,
   );
   assert.equal(styles.length, 1, 'dist/assets must hold one stylesheet');
   assert.deepEqual(
@@ -115,23 +125,20 @@ function assertParsesAsModule(script: { name: string; source: string }): void {
   }
 }
 
-function assertAdministrationApart(page: BuiltPage): void {
+function assertModulesApart(page: BuiltPage): void {
   assert.equal(page.scripts.length, 1, 'the page starts with one module');
-  const [administration] = page.scriptsApart;
-  assert(administration, 'the administration travels apart');
-  assert.match(
-    administration.name,
-    /\/admin-[\w-]{8}\.js$/,
-    'the other module is the administration',
-  );
-  for (const text of ADMIN_TEXTS) {
-    assert(administration.source.includes(text), `the administration must carry «${text}»`);
-    assert(!page.bootText.includes(text), `«${text}» must not travel at the start`);
+  for (const { file, content, limit, texts } of MODULES_APART) {
+    const apart = page.scriptsApart.find(({ name }) => name.startsWith(`dist/assets/${file}-`));
+    assert(apart, `${content} must travel apart, in ${file}`);
+    for (const text of texts) {
+      assert(apart.source.includes(text), `${file} must carry «${text}»`);
+      assert(!page.bootText.includes(text), `«${text}» must not travel at the start`);
+    }
+    assert(
+      apart.source.length < limit,
+      `${content} weighs ${apart.source.length} characters and the limit is ${limit}`,
+    );
   }
-  assert(
-    administration.source.length < ADMIN_SIZE_LIMIT,
-    `the administration weighs ${administration.source.length} characters and the limit is ${ADMIN_SIZE_LIMIT}`,
-  );
 }
 
 function assertRetainedLicenses(page: BuiltPage): void {
@@ -195,7 +202,7 @@ assertNothingInline(page.html);
 assertLocalReferences(page.html);
 assertNonceTags(page.html);
 [...page.scripts, ...page.scriptsApart].forEach(assertParsesAsModule);
-assertAdministrationApart(page);
+assertModulesApart(page);
 assertRetainedLicenses(page);
 assert(
   page.html.length <= HTML_SIZE_LIMIT,
@@ -206,6 +213,7 @@ assert(
   `the page weighs ${page.bootSize} characters and the limit is ${BOOT_SIZE_LIMIT}: the curriculum must not travel inside the HTML`,
 );
 assertContentStaysOutside(page);
+const sizesApart = page.scriptsApart.map(({ name, source }) => `${name}: ${source.length}`);
 console.log(
-  `Vite produced the module of the start, the administration apart and one stylesheet, with retained licenses (boot size ${page.bootSize}, administration ${page.scriptsApart[0].source.length}). PASS`,
+  `Vite produced the module of the start, the modules apart and one stylesheet, with retained licenses (boot size ${page.bootSize}, ${sizesApart.join(', ')}). PASS`,
 );
