@@ -1,0 +1,43 @@
+title: 'El teclado no manda letras'
+intro: 'Apretás la a, y el teclado no manda una a. Manda el 30, que es el número de esa tecla. Al soltarla, manda otro. Y si estabas apretando la de mayúsculas, tampoco lo dice: el número es el mismo, y alguien se tiene que acordar.'
+why: 'Cada tecla tiene un código. Al apretarla llega ese número, y al soltarla, el mismo más 128: la a manda 30 y después 158. La de mayúsculas de la izquierda, Shift, es la 42, así que al soltarla llega 170. Entre un código y otro, el kernel se acuerda en una variable de si esa tecla sigue apretada.'
+objective: 'Entregá la letra que corresponde al código, o None si no es ninguna. Y dejá anotado, en mayusculas, si la tecla Shift sigue apretada.'
+instructions:
+  - 'mayusculas es un préstamo de un bool que vive afuera, y dura de una tecla a la otra: *mayusculas es lo que dice.'
+  - 'letra(…) ya está hecha: mira juntas las dos cosas, el código y si va grande. Para los códigos de soltar, y para la 42, entrega None.'
+  - 'El código inicial no anota nada. Antes de la última línea agregá los dos casos: cuando llega 42, y cuando llega 170.'
+tests:
+  - id: t1
+    label: 'Con mayúsculas'
+    expression: "{ let mut m = false; que_tecla(42, &mut m); que_tecla(42, &mut m); let grande = que_tecla(30, &mut m); que_tecla(158, &mut m); grande == Some('A') && que_tecla(48, &mut m) == Some('B') }"
+    why: 'Se mantiene apretada la de mayúsculas, y el teclado repite el 42. Se aprieta y se suelta la a, y después, la b.'
+    failure: '¿Qué queda anotado cuando llega el 42, aunque llegue dos veces? ¿Y cuando se suelta otra tecla?'
+  - id: t2
+    label: 'Al soltarla'
+    expression: "{ let mut m = false; que_tecla(42, &mut m); let grande = que_tecla(2, &mut m); que_tecla(170, &mut m); grande == Some('!') && que_tecla(2, &mut m) == Some('1') }"
+    why: 'La tecla del 1, con mayúsculas, es el signo de admiración. Después de soltar, vuelve a ser un 1.'
+    failure: 'El 170 es 42 más 128: alguien soltó la de mayúsculas.'
+  - id: t3
+    label: 'Sin mayúsculas'
+    expression: "{ let mut m = false; que_tecla(30, &mut m) == Some('a') && que_tecla(158, &mut m) == None && que_tecla(42, &mut m) == None }"
+    why: 'Soltar una letra no escribe nada, y la de mayúsculas sola, tampoco. Eso ya anda.'
+    failure: 'Soltar la a manda 158, y no cambia nada de lo anotado.'
+hints:
+  - '¿Cuánto tiene que valer *mayusculas después de un 42? ¿Y después de un 170?'
+  - 'if codigo == 42 { *mayusculas = true; } es uno de los dos casos.'
+  - 'Va también if codigo == 170 { *mayusculas = false; }'
+review:
+  success: 'Eso es un controlador de teclado, chiquito y completo: traduce códigos, y se acuerda de lo que hace falta. Que el teclado mande teclas y no letras parece incómodo, pero por eso el mismo sirve para cualquier idioma: sólo cambia la tabla.'
+  pitfall: 'Si anotás que las mayúsculas están apretadas, y nunca que se soltaron, todo sale en mayúsculas para siempre. Pasa de verdad, cuando se pierde el aviso de soltar.'
+transfer: 'La tecla que traba las mayúsculas funciona distinto: se aprieta una vez para prender y otra para apagar. ¿Cómo la agregarías?'
+prediction:
+  question: 'La tecla b tiene el código 48. ¿Qué llega al soltarla?'
+  options:
+    - '48'
+    - '176'
+    - 'Nada'
+  answer: 1
+  explanation: 'El mismo código, más 128.'
+sources:
+  - title: 'Wikipedia · Los códigos del teclado'
+    url: https://en.wikipedia.org/wiki/Scancode

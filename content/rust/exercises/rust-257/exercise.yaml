@@ -1,0 +1,43 @@
+title: '¿Hay un kernel acá adentro?'
+intro: 'Le das un archivo a la máquina virtual y le decís: arrancá con esto. ¿Cómo sabe que es un kernel, y no una foto? No mira el nombre. Busca adentro una marca que sólo pondría alguien que quiso hacer un kernel.'
+why: 'La marca son tres números seguidos: una firma, que es siempre la misma, unas opciones, y uno más, elegido para que los tres sumados den justo 0. Suena imposible, pero estos números son de 32 cables, y al pasarse dan la vuelta, como las ocho columnas. Así, es casi imposible que aparezca de casualidad.'
+objective: 'Entregá en qué lugar del archivo empieza la marca, o None si no hay ninguna.'
+instructions:
+  - 'const le da nombre a un número que no cambia. FIRMA está escrita con 0x adelante: quiere decir que está en base 16, donde después del 9 siguen la A, la B, y así hasta la F. Es un número como cualquier otro.'
+  - 'El while ya recorre los lugares donde entran tres números. Reemplazá la línea de todo!(…) por un if: si en i está la firma, y los tres suman 0, entregá Some(i).'
+  - 'Con +, Rust corta el programa cuando la suma no entra. Usá wrapping_add, que da la vuelta: x.wrapping_add(y).wrapping_add(z).'
+tests:
+  - id: t1
+    label: 'Al principio'
+    expression: 'buscar_marca(&[FIRMA, 0, 3830599678, 7]) == Some(0)'
+    why: 'La firma, sin opciones, y el número que falta para dar la vuelta justo a 0.'
+    failure: '¿Sumás los tres, desde i hasta i + 2, con wrapping_add?'
+  - id: t2
+    label: 'Una trampa antes'
+    expression: 'buscar_marca(&[5, FIRMA, 1, 2, FIRMA, 3, 3830599675]) == Some(4)'
+    why: 'En el lugar 1 está la firma, pero los tres no suman 0. La de verdad empieza en el 4.'
+    failure: 'La firma sola no alcanza. ¿Pedís las dos cosas a la vez, y seguís buscando si no se cumplen?'
+  - id: t3
+    label: 'No hay'
+    expression: 'buscar_marca(&[1, 2, 3, 4]) == None && buscar_marca(&[0, 0, 0]) == None && buscar_marca(&[FIRMA, 0]) == None'
+    why: 'Tres ceros suman 0, y no tienen la firma. Y la última está cortada.'
+    failure: 'Que sumen 0 tampoco alcanza: tiene que estar la firma.'
+hints:
+  - '¿Qué dos cosas se tienen que cumplir a la vez?'
+  - 'archivo[i].wrapping_add(archivo[i + 1]).wrapping_add(archivo[i + 2]) es la suma de los tres.'
+  - 'Va let suma = archivo[i].wrapping_add(archivo[i + 1]).wrapping_add(archivo[i + 2]); y después if archivo[i] == FIRMA && suma == 0 { return Some(i); }'
+review:
+  success: 'Esto hace QEMU cuando le das un kernel, y se llama encabezado Multiboot. Lo busca sólo cerca del principio del archivo: por eso, cuando armes el tuyo, vas a escribir esos tres números antes que nada. Si uno está mal, la máquina ni lo intenta.'
+  pitfall: 'El tercer número no es un secreto ni una clave: cualquiera lo puede calcular. No sirve para saber quién hizo el kernel, sólo para no confundirlo con otra cosa.'
+transfer: '¿Cómo calcularías el tercer número a partir de los otros dos? Con ocho cables, a 200 le faltan 56 para volver justo a 0.'
+prediction:
+  question: '¿Cuántos números hay que mirar para decidir si la marca empieza en un lugar?'
+  options:
+    - 'Uno'
+    - 'Dos'
+    - 'Tres'
+  answer: 2
+  explanation: 'La firma, las opciones y el que hace que la suma dé 0.'
+sources:
+  - title: 'GNU · El encabezado Multiboot'
+    url: https://www.gnu.org/software/grub/manual/multiboot/html_node/Header-magic-fields.html

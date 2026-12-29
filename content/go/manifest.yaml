@@ -677,3 +677,15 @@ essentials:
       - go-250
       - go-251
       - go-252
+  - topicId: go-essentials-diy-screen-and-keys
+    topic: DIY · Hablar con el mundo
+    minutes: 8
+    sources:
+      - title: Writing an OS in Rust · La pantalla de texto
+        url: https://os.phil-opp.com/vga-text-mode/
+    exercises:
+      - go-253
+      - go-254
+      - go-255
+      - go-256
+      - go-257

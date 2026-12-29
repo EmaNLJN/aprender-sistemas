@@ -1,0 +1,43 @@
+title: 'Blanco sobre azul'
+intro: 'Cuando una computadora vieja se colgaba, mostraba una pantalla azul con letras blancas. ¿Quién dibujaba eso, si todo lo demás había dejado de andar? Nadie dibuja: la pantalla muestra, todo el tiempo, un pedazo de la memoria. Alcanza con escribir ahí.'
+why: 'Cada letra ocupa dos casilleros, uno al lado del otro: en el primero va el número de la letra, y en el segundo, el de los colores. Cada letra tiene un número: la A es el 65. Los colores son dos, y comparten un solo número: el del fondo se multiplica por 16, y se le suma el de la letra. Azul es 1 y blanco, 15: blanco sobre azul es 31.'
+objective: 'Escribí una letra en un lugar de la pantalla, contando desde 0, con el color de la letra y el del fondo. La función no entrega nada: cambia la memoria.'
+instructions:
+  - 'letra es un texto de una sola letra. int(letra[0]) es su número.'
+  - 'lugar cuenta letras, y no casilleros. La letra del lugar 1 empieza en el casillero 2.'
+  - 'tinta es el color de la letra, y fondo, el de atrás. El código inicial guarda sólo la letra, y siempre en el lugar 0: arreglá el casillero, y agregá la línea de los colores.'
+tests:
+  - id: t1
+    label: 'La primera, blanca sobre azul'
+    expression: 'func() bool { p := make([]int, 4); Pintar(p, 0, "A", 15, 1); return fmt.Sprint(p) == "[65 31 0 0]" }()'
+    why: 'La A es el 65. 1 por 16 más 15 da 31.'
+    failure: '¿El color de atrás es el que se multiplica por 16?'
+  - id: t2
+    label: 'La tercera'
+    expression: 'func() bool { p := make([]int, 6); Pintar(p, 2, "k", 2, 0); return fmt.Sprint(p) == "[0 0 0 0 107 2]" }()'
+    why: 'Antes hay dos letras, que ocupan cuatro casilleros. El 2 es verde, y el fondo 0, negro.'
+    failure: '¿Cuántos casilleros hay que saltar para llegar a la tercera letra?'
+  - id: t3
+    label: 'Cambiar una'
+    expression: 'func() bool { p := []int{110, 7, 111, 7}; Pintar(p, 0, "y", 4, 7); return fmt.Sprint(p) == "[121 116 111 7]" }()'
+    why: 'Decía «no». Ahora dice «yo», con la y roja sobre gris. La o no cambia.'
+    failure: 'La letra de al lado, y su color, tienen que quedar igual.'
+hints:
+  - '¿En qué casillero empieza la letra del lugar 3?'
+  - 'El color va al lado de la letra: en pantalla[lugar*2+1].'
+  - 'Va pantalla[lugar*2] = int(letra[0]) y pantalla[lugar*2+1] = fondo*16 + tinta'
+review:
+  success: 'Así escribe su primer «hola» un kernel. En las PC, esos casilleros empiezan en el 753664, y cualquiera que mande en la máquina puede escribir ahí. Por eso se podía mostrar algo aunque lo demás estuviera roto.'
+  pitfall: 'Si contás un solo casillero por letra, la segunda letra cae donde van los colores de la primera, y la pantalla se llena de manchas.'
+transfer: '¿Qué color sale si el de la letra y el del fondo son el mismo? ¿Para qué podría servir?'
+prediction:
+  question: 'El verde es 2 y el rojo es 4. ¿Qué número es letra roja sobre fondo verde?'
+  options:
+    - '6'
+    - '36'
+    - '66'
+  answer: 1
+  explanation: 'El fondo, 2, por 16, más la letra, 4: 32 más 4.'
+sources:
+  - title: 'OSDev · Modo texto'
+    url: https://wiki.osdev.org/Text_mode

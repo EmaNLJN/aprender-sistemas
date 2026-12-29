@@ -1,0 +1,43 @@
+title: 'Un número en la pantalla'
+intro: 'Querés mostrar cuánta memoria hay: 407. Pero la pantalla sólo sabe de letras, y 407 es un número. Hasta ahora lo resolvía fmt. Un kernel arranca sin nada: no hay ningún fmt hasta que alguien lo escribe.'
+why: 'Hay que sacar las cifras de a una, y convertir cada una en letra. La última es fácil: es lo que sobra al dividir por 10. 407 dividido 10 da 40, y sobra 7. Con el 40 se hace lo mismo, y sobra 0. Con el 4, sobra 4. Salen al revés, de la última a la primera, así que cada una va adelante de las que ya estaban.'
+objective: 'Entregá el número escrito como texto. Los números son de 0 en adelante.'
+instructions:
+  - 'cifras[7:8] es el pedazo de texto que va del lugar 7 al 8, sin contar el 8: "7". Así un número se convierte en su letra.'
+  - 'El código inicial entrega sólo la última cifra. El trato de este ejercicio: sin fmt.'
+  - 'Creá texto, vacío, y repetí mientras quede número: poné la cifra adelante de texto, y dividí numero por 10. El 0 es un caso aparte: no tiene nada que dividir, y hay que mostrarlo igual.'
+tests:
+  - id: t1
+    label: 'Tres cifras'
+    expression: 'EnTexto(407) == "407"'
+    why: 'Salen un 7, un 0 y un 4, y se escriben al revés.'
+    failure: '¿Cada cifra nueva va adelante de las que ya estaban?'
+  - id: t2
+    label: 'Con ceros al final'
+    expression: 'EnTexto(1000) == "1000" && EnTexto(52) == "52"'
+    why: 'Los tres ceros del final también son cifras.'
+    failure: 'El for sigue mientras quede número, no mientras la cifra sea distinta de 0.'
+  - id: t3
+    label: 'Una sola, y el 0'
+    expression: 'EnTexto(7) == "7" && EnTexto(0) == "0"'
+    why: 'El 0 tiene una cifra, y se tiene que ver. Eso ya anda.'
+    failure: 'Con el 0, un for que sigue mientras quede número no da ninguna vuelta.'
+hints:
+  - '¿Qué sobra al dividir 407 por 10? ¿Y con qué número seguís?'
+  - 'texto = cifras[cifra:cifra+1] + texto pone la cifra adelante.'
+  - 'Va if numero == 0 { return "0" }, después texto := "" y for numero > 0 { cifra := numero % 10; texto = cifras[cifra:cifra+1] + texto; numero = numero / 10 }, y al final return texto'
+review:
+  success: 'Eso es lo que hace fmt por dentro cada vez que mostrás un número. Cambiando el 10 por un 2 salen los cables. Y por un 16, sumándole a cifras las letras de la A a la F, la base en la que se escriben las direcciones de memoria.'
+  pitfall: 'Si agregás cada cifra al final, 407 sale como 704, y con un número como 55 no se nota. Y si numero no se achica en cada vuelta, el for no termina nunca.'
+transfer: '¿Cómo mostrarías un número negativo? ¿Y uno en base 2?'
+prediction:
+  question: 'Querés mostrar el 52. ¿Qué cifra sale primero?'
+  options:
+    - 'El 5'
+    - 'El 2'
+    - 'Las dos juntas'
+  answer: 1
+  explanation: '52 dividido 10 da 5, y sobra 2.'
+sources:
+  - title: 'Writing an OS in Rust · La pantalla de texto'
+    url: https://os.phil-opp.com/vga-text-mode/

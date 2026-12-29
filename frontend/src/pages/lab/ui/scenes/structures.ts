@@ -450,3 +450,21 @@ export const tinyMachine: Scene = (stage) => {
   }
   stage.person([4.3, 4.2, 0], 0.9, BLUE);
 };
+
+// An old computer as big as a house: a screen with lines of text, and the keys in front of it.
+export const console: Scene = (stage) => {
+  const lines = [2.6, 1.7, 2.1];
+  const keys = [PAINT.rose, PAINT.cream, PAINT.sun, PAINT.cream];
+  stage.island([-0.8, -0.6], [7.8, 6], PAINT.mist, 2.4);
+  stage.box([0.6, 0, 0], [4.6, 1.8, 0.5], PAINT.cream);
+  stage.box([0.4, 0, 0.5], [5, 1.5, 3.2], PAINT.cream);
+  stage.box([0.8, 1.5, 0.95], [4.2, 0.08, 2.35], PAINT.night);
+  lines.forEach((width, index) => {
+    stage.box([1.1, 1.58, 2.7 - index * 0.6], [width, 0.05, 0.24], PAINT.mint);
+  });
+  stage.box([0.7, 2.7, 0], [4.4, 1.5, 0.3], PAINT.cream);
+  keys.forEach((paint, index) => {
+    stage.box([0.95 + index * 1.02, 3, 0.3], [0.78, 0.85, 0.24], paint);
+  });
+  stage.person([5.9, 3.6, 0], 0.9, BLUE);
+};

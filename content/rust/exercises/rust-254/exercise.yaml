@@ -1,0 +1,43 @@
+title: 'La máquina de escribir'
+intro: 'En una máquina de escribir, el papel se corre después de cada letra. Al final del renglón, una palanca lo lleva al comienzo del que sigue. En la pantalla, el lugar donde va la próxima letra se llama cursor, y alguien lo tiene que mover.'
+why: 'En la memoria no hay renglones: es una sola fila larguísima, y después de la última letra de uno viene la primera del que sigue. Con renglones de 80, el lugar 83 está en el renglón 1, porque 83 dividido 80 da 1. La palanca también es una letra, con su número. En Rust se escribe b''\n'', y se llama salto de renglón.'
+objective: 'Entregá a dónde va el cursor después de escribir una letra: al lugar de al lado o, si es un salto de renglón, al comienzo del renglón que sigue.'
+instructions:
+  - 'cursor es un lugar de la fila larga, y ancho, cuántas letras entran en un renglón.'
+  - 'El código inicial avanza siempre uno. Agregá un if para cuando letra es b''\n''.'
+  - 'Son dos cuentas: en qué renglón está el cursor, y en qué lugar empieza el que sigue.'
+tests:
+  - id: t1
+    label: 'En el medio de un renglón'
+    expression: 'mover_cursor(3, b''\n'', 80) == 80 && mover_cursor(83, b''\n'', 80) == 160 && mover_cursor(25, b''\n'', 10) == 30'
+    why: 'Desde cualquier lugar del renglón 0 se va al comienzo del 1. No todos los renglones son de 80.'
+    failure: '¿En qué renglón está el cursor? El que sigue es uno más.'
+  - id: t2
+    label: 'En las puntas'
+    expression: 'mover_cursor(80, b''\n'', 80) == 160 && mover_cursor(79, b''\n'', 80) == 80'
+    why: 'El 80 es el comienzo del renglón 1, y el 79, el final del 0.'
+    failure: 'El lugar 80 ya está en el renglón 1. El que sigue es el 2.'
+  - id: t3
+    label: 'Una letra común'
+    expression: "mover_cursor(3, b'a', 80) == 4 && mover_cursor(79, b'a', 80) == 80"
+    why: 'Avanza uno, y si el renglón se termina, sigue solo en el otro. Eso ya anda.'
+    failure: 'Una letra que no es el salto avanza un solo lugar.'
+hints:
+  - '¿En qué renglón está el lugar 25, si son de 10? ¿Dónde empieza el que sigue?'
+  - 'cursor / ancho es el renglón en el que está.'
+  - 'Va if letra == b''\n'' { return (cursor / ancho + 1) * ancho; } antes de la última línea'
+review:
+  success: 'El salto de renglón no dibuja nada: es una letra que mueve el cursor. Por eso un archivo de texto es una sola fila de números, y los renglones aparecen recién cuando alguien lo muestra.'
+  pitfall: 'Sumar ancho al cursor baja un renglón, pero queda en la misma columna, y el texto sale en escalera.'
+transfer: 'La tecla de tabulación también es una letra que mueve el cursor. ¿Cómo lo llevarías al próximo lugar que sea múltiplo de 8?'
+prediction:
+  question: 'Los renglones son de 80. ¿En qué renglón está el lugar 170, contando desde 0?'
+  options:
+    - 'En el 1'
+    - 'En el 2'
+    - 'En el 3'
+  answer: 1
+  explanation: '170 dividido 80 da 2, y sobran 10.'
+sources:
+  - title: 'OSDev · Modo texto'
+    url: https://wiki.osdev.org/Text_mode

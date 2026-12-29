@@ -1,0 +1,43 @@
+title: 'Borrar mientras escribís'
+intro: 'Escribís «hoj», te das cuenta, apretás la tecla de borrar, y seguís: «hola». Parece que la computadora supiera de palabras. Pero le llegan sólo números, uno por tecla, y la de borrar es uno más. ¿Cómo sale «hola» de ahí?'
+why: 'Acá las teclas ya llegan traducidas, y hay dos que no son letras. La de borrar es un 8, y saca la última que se escribió. Enter es un 10, y quiere decir que el renglón está listo: lo que venga después es de otro. Las demás se agregan al final. Agregar al final y sacar del final: eso ya lo conocés.'
+objective: 'Entregá los números de las letras que quedaron en el renglón cuando se apretó Enter.'
+instructions:
+  - 'teclas son los números que llegaron, en orden. Enter ya está resuelto.'
+  - 'El código inicial guarda también las de borrar, como si fueran letras.'
+  - 'Si llega un 8, sacá la última de renglon. Y si no hay ninguna, no hagas nada: se puede apretar borrar con el renglón vacío.'
+tests:
+  - id: t1
+    label: 'Corregir una letra'
+    expression: 'Texto(LeerRenglon(Teclas("hoj<la."))) == "hola"'
+    why: 'En las pruebas, < es la tecla de borrar, y el punto, Enter.'
+    failure: '¿El 8 saca una letra? ¿O se guarda como si fuera una?'
+  - id: t2
+    label: 'Borrar de más'
+    expression: 'Texto(LeerRenglon(Teclas("<ab<<c."))) == "c" && Texto(LeerRenglon(Teclas("ab<<<c."))) == "c"'
+    why: 'Se borra con el renglón vacío, y no pasa nada: tampoco se guarda el 8.'
+    failure: 'Antes de sacar, ¿preguntás si hay alguna? Y si no hay, ¿el 8 queda guardado?'
+  - id: t3
+    label: 'Lo de después de Enter'
+    expression: 'Texto(LeerRenglon(Teclas("si.no"))) == "si" && Texto(LeerRenglon(Teclas("."))) == ""'
+    why: 'El renglón termina en el primer Enter. Eso ya anda.'
+    failure: 'Con Enter se entrega lo que había, sin mirar más.'
+hints:
+  - '¿Qué estructura saca siempre lo último que se puso?'
+  - 'renglon = renglon[:len(renglon)-1] saca la última.'
+  - 'Va if tecla == 8 { if len(renglon) > 0 { renglon = renglon[:len(renglon)-1] } } else { renglon = append(renglon, tecla) }'
+review:
+  success: 'Era una pila. Cada vez que escribís en una terminal, alguien hace esto mismo antes de entregarle el renglón al programa. Por eso podés corregir todo lo que quieras hasta apretar Enter.'
+  pitfall: 'La tecla de borrar no borra nada en el teclado: manda un número. Si el programa lo ignora, no pasa nada, y si lo guarda, queda una letra rara en el medio.'
+transfer: '¿Cómo agregarías una tecla que borre la última palabra entera?'
+prediction:
+  question: 'Llegan las teclas s, i, borrar, borrar, n, o y Enter. ¿Qué queda?'
+  options:
+    - 'sino'
+    - 'no'
+    - 'sno'
+  answer: 1
+  explanation: 'Las dos de borrar sacan la i y la s, y después se escribe «no».'
+sources:
+  - title: 'Wikipedia · ASCII, un número para cada letra'
+    url: https://en.wikipedia.org/wiki/ASCII
