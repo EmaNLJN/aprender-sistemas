@@ -618,3 +618,15 @@ essentials:
       - rust-230
       - rust-231
       - rust-232
+  - topicId: rust-essentials-diy-pointer-tree
+    topic: DIY · Un árbol con punteros
+    minutes: 8
+    sources:
+      - title: The Rust Book · Box para datos en otro lugar
+        url: https://doc.rust-lang.org/book/ch15-01-box.html
+    exercises:
+      - rust-233
+      - rust-234
+      - rust-235
+      - rust-236
+      - rust-237

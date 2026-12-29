@@ -1,0 +1,43 @@
+title: 'Preguntarle a cada lado'
+intro: 'Un juego guarda los puntajes en un árbol: cada ficha sabe dónde está la de quienes sacaron menos y la de quienes sacaron más. ¿Cuántos pisos tiene? Con una lista alcanzaba un for. Acá, en cada ficha el camino se abre en dos.'
+why: 'Mirá el árbol de esta forma: es una ficha y dos árboles más chicos, uno de cada lado. O es nil, y no hay nada. Si supieras cuántos pisos tiene cada lado, la cuenta sería fácil: el más alto de los dos, más el piso de esta ficha. ¿Y quién te lo dice? Esta misma función. Se puede llamar a sí misma, y a eso se le dice recursión. Cada llamada tiene sus propias variables, y espera a las que hizo. Con Solo(20), las dos reciben nil y entregan 0, así que da 1.'
+objective: 'Entregá cuántos pisos tiene el árbol: cuántas fichas hay en el camino más largo de arriba hasta abajo. Uno vacío tiene 0.'
+instructions:
+  - 'En las pruebas, Nuevo(50, Solo(20), Solo(80)) es una ficha de 50 puntos con otra de 20 del lado de Menos y una de 80 del lado de Mas.'
+  - 'El código inicial baja sólo por Menos. Guardá en dos variables los pisos de cada lado, llamando a esta misma función.'
+  - 'Entregá 1 más el mayor de los dos. Podés compararlos con un if.'
+tests:
+  - id: t1
+    label: 'Dos lados distintos'
+    expression: 'Altura(Nuevo(50, Solo(20), Nuevo(80, nil, Solo(90)))) == 3'
+    why: 'El camino más largo es 50, 80, 90.'
+    failure: '¿Mirás los dos lados, o sólo uno?'
+  - id: t2
+    label: 'Vacío, una sola, y dos lados iguales'
+    expression: 'Altura(nil) == 0 && Altura(Solo(7)) == 1 && Altura(Nuevo(50, Solo(20), Solo(80))) == 2'
+    why: 'Una ficha sola es un piso. Con los dos lados iguales, da lo mismo cuál se elija. Eso ya anda.'
+    failure: 'Con una ficha sola, los dos lados dan 0. ¿Quién cuenta su piso? Y con nil, ¿la función sigue entregando 0?'
+  - id: t3
+    label: 'Un zigzag'
+    expression: 'Altura(Nuevo(50, Nuevo(20, nil, Nuevo(30, Solo(25), nil)), Solo(80))) == 4'
+    why: 'El camino más largo es 50, 20, 30, 25, que cambia de lado en cada paso.'
+    failure: 'Cada llamada tiene que elegir el lado más alto de su propio árbol. ¿Entregás el mayor, o la suma?'
+hints:
+  - 'Si un lado tiene 2 pisos y el otro 5, ¿cuántos tiene el árbol?'
+  - 'pisosMenos := Altura(tabla.Menos) guarda los pisos de ese lado.'
+  - 'Va pisosMenos := Altura(tabla.Menos), pisosMas := Altura(tabla.Mas), después if pisosMenos > pisosMas { return 1 + pisosMenos } y al final return 1 + pisosMas'
+review:
+  success: 'La función resolvió una sola ficha, y les pidió el resto a otras dos llamadas iguales. Funciona porque cada una recibe un árbol más chico, y nil ya está resuelto. De recordar qué faltaba en cada ficha se encargaron las llamadas: cada una espera a las dos que hizo.'
+  pitfall: 'Cada llamada tiene que recibir un árbol más chico. Si le pasás el mismo, no termina nunca, y el programa se corta. Lo demás no hace falta seguirlo con la cabeza: confiá en que resuelve bien uno más chico, y fijate qué hacés con sus dos respuestas.'
+transfer: 'Con muy pocos cambios, esta función puede contar cuántas fichas hay. ¿Cuáles?'
+prediction:
+  question: 'Un lado del árbol tiene 3 pisos y el otro, 5. ¿Cuántos tiene en total?'
+  options:
+    - '5'
+    - '6'
+    - '8'
+  answer: 1
+  explanation: 'Vale el más alto, y se suma el piso de la ficha de arriba.'
+sources:
+  - title: 'A Tour of Go · Árboles binarios equivalentes'
+    url: https://go.dev/tour/concurrency/7

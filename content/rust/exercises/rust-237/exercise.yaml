@@ -1,0 +1,43 @@
+title: 'La rotación, con nodos de verdad'
+intro: 'En «La rotación» movías números en dos listas para enderezar un árbol torcido. Ahora los nodos se mueven de verdad: el hijo de la izquierda sube, y la raíz baja a su derecha. Es el paso que usan por dentro los árboles que se balancean solos.'
+why: 'Hay una sola dificultad: el hijo que sube quizás ya tenía a alguien a la derecha, y ese lugar ahora es para la raíz. Pero lo que había ahí es más grande que el hijo y más chico que la raíz. Queda justo en el lugar que la raíz acaba de liberar: su izquierda.'
+objective: 'Entregá el árbol rotado: el hijo de la izquierda arriba, y la raíz a su derecha. Si no hay hijo a la izquierda, el árbol queda igual.'
+instructions:
+  - 'raiz.izquierda.take() ya sacó al hijo. En este momento, la izquierda de la raíz está vacía.'
+  - 'Reemplazá la línea de todo!(…). Primero, lo que hijo tiene a la derecha pasa a la izquierda de raiz. Usá take() para sacarlo.'
+  - 'Después, raiz pasa a la derecha de hijo, envuelta en Some. Al final, entregá hijo, con return y también en Some.'
+tests:
+  - id: t1
+    label: 'Dos en fila'
+    expression: 'forma(&rotar_derecha(nodo(3, nodo(2, hoja(1), None), None))) == "2(1,3)"'
+    why: 'El 2 sube, y el 3 baja a su derecha.'
+    failure: '¿Quién queda arriba? ¿Y a quién entregás?'
+  - id: t2
+    label: 'Con alguien en el medio'
+    expression: 'forma(&rotar_derecha(nodo(5, nodo(2, hoja(1), hoja(3)), hoja(8)))) == "2(1,5(3,8))"'
+    why: 'El 3 estaba a la derecha del 2. Ahora está a la izquierda del 5.'
+    failure: 'El 3 no se tiene que perder, y el 8 tampoco. ¿Sacaste al 3 de hijo antes de poner ahí a raiz? ¿De qué lado de raiz lo pusiste?'
+  - id: t3
+    label: 'Sin hijo a la izquierda'
+    expression: 'forma(&rotar_derecha(nodo(4, None, hoja(6)))) == "4(-,6)" && forma(&rotar_derecha(None)) == "-"'
+    why: 'No hay quién suba. Eso ya está resuelto.'
+    failure: 'Si esta falla, cambiaste algo más que la línea de todo!(…).'
+hints:
+  - '¿Qué lugar de raiz quedó vacío? ¿Y qué lugar de hijo hay que vaciar?'
+  - 'raiz.izquierda = hijo.derecha.take(); mueve al del medio.'
+  - 'Va raiz.izquierda = hijo.derecha.take(); después hijo.derecha = Some(raiz); y al final return Some(hijo);'
+review:
+  success: 'Tres enganches cambiaron, y ningún nodo se copió. El árbol sigue ordenado, y es un piso más bajo de ese lado. Con esta función y su espejo se balancean los árboles AVL y los rojo-negro.'
+  pitfall: 'Si te olvidás de lo que hijo tenía a la derecha, al poner ahí a raiz se pierde, sin ningún aviso. En cambio, si te acordás tarde, no compila: raiz ya cambió de dueño, y no se la puede tocar.'
+transfer: 'Escribí rotar_izquierda. ¿Qué forma queda si hacés las dos rotaciones, una después de la otra?'
+prediction:
+  question: 'El hijo que sube tenía a alguien a la derecha. ¿Dónde queda?'
+  options:
+    - 'Se pierde'
+    - 'A la izquierda de la raíz que bajó'
+    - 'A la derecha de la raíz que bajó'
+  answer: 1
+  explanation: 'Sus valores están entre los del hijo y los de la raíz, así que ese es su lugar.'
+sources:
+  - title: 'NIST · Árbol binario de búsqueda'
+    url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html

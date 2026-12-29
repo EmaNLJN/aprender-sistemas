@@ -1,0 +1,43 @@
+title: 'Ordenados sin ordenar'
+intro: 'Un árbol de búsqueda tiene los números repartidos en ramas. ¿Se pueden sacar todos de menor a mayor, sin compararlos otra vez? Sí: el orden ya está adentro del árbol. Sólo hay que caminarlo de la manera justa.'
+why: 'A la izquierda de un nodo están los más chicos, y a la derecha, los más grandes. Entonces primero va todo lo de la izquierda, después el nodo, y al final todo lo de la derecha. lista es &mut Vec<i32>: una sola lista que pasa de llamada en llamada, y todas escriben en ella.'
+objective: 'Agregá a la lista todos los números del árbol, de menor a mayor. La función no entrega nada: cambia la lista que te prestaron.'
+instructions:
+  - 'Reemplazá la línea de todo!(…) por un if let Some(raiz) = arbol. Si el árbol está vacío no hay nada que agregar.'
+  - 'Adentro son tres pasos, y el orden importa: la izquierda, la raíz, la derecha.'
+  - 'Para los lados se llama a esta misma función. lista ya es un préstamo: se pasa sola, sin &mut. Para la raíz alcanza con lista.push(raiz.valor);'
+tests:
+  - id: t1
+    label: 'Tres'
+    expression: '{ let mut l = vec![]; en_orden(&nodo(5, hoja(2), hoja(8)), &mut l); l == [2, 5, 8] }'
+    why: 'El 2 está a la izquierda, y va antes que el 5.'
+    failure: '¿Qué lado va primero? ¿Y en qué momento agregás la raíz?'
+  - id: t2
+    label: 'Uno más alto'
+    expression: '{ let mut l = vec![]; en_orden(&nodo(5, nodo(2, hoja(1), hoja(3)), nodo(9, hoja(7), None)), &mut l); l == [1, 2, 3, 5, 7, 9] }'
+    why: 'Antes del 5 va todo lo de su izquierda: 1, 2 y 3.'
+    failure: 'Cada lado se agrega entero, con esta misma función. ¿O estás agregando sólo el hijo?'
+  - id: t3
+    label: 'Una lista que ya tenía algo'
+    expression: '{ let mut l = vec![9]; en_orden(&None, &mut l); en_orden(&nodo(6, hoja(4), None), &mut l); l == [9, 4, 6] }'
+    why: 'Los números se agregan al final, y lo que ya estaba se queda en su lugar.'
+    failure: 'No hay que vaciar la lista, ni ordenarla, ni armar otra: se agrega a la que te prestaron.'
+hints:
+  - '¿Qué números tienen que estar en la lista antes que la raíz?'
+  - 'en_orden(&raiz.izquierda, lista); agrega todos los de la izquierda, ya en orden.'
+  - 'Va if let Some(raiz) = arbol { en_orden(&raiz.izquierda, lista); lista.push(raiz.valor); en_orden(&raiz.derecha, lista); }'
+review:
+  success: 'Si insertás en un árbol los números de una lista y después lo recorrés así, salen ordenados, y sin repetidos. Y con cambiar el lugar de una sola línea salen otros recorridos: la raíz primero sirve para copiar el árbol, y la raíz al final, para borrarlo.'
+  pitfall: 'Si cada llamada armara su propia lista, habría que juntarlas después. Prestar siempre la misma evita copiar los números una y otra vez.'
+transfer: '¿Qué dos líneas intercambiarías para que salgan de mayor a menor?'
+prediction:
+  question: 'En el árbol de búsqueda con raíz 5, hijo izquierdo 2 e hijo derecho 8, ¿cuál sale primero?'
+  options:
+    - 'El 5'
+    - 'El 2'
+    - 'El 8'
+  answer: 1
+  explanation: 'Todo lo de la izquierda va antes que la raíz.'
+sources:
+  - title: 'The Rust Book · Referencias y préstamos'
+    url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html

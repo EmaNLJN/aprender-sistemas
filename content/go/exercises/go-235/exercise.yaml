@@ -1,0 +1,44 @@
+title: 'El inspector distraído'
+kind: reparar
+intro: 'Este inspector revisa si un árbol está bien armado: del lado de Menos, sólo puntajes más bajos, y del lado de Mas, sólo más altos. Aprueba árboles que están mal, y es un error tan común que lo preguntan en las entrevistas de trabajo.'
+why: 'En el árbol 50, 80, 30, donde el 30 está abajo del 80 del lado de Menos, cada ficha está bien con la de arriba suyo: 80 es más que 50, y 30 es menos que 80. Pero el 30 está del lado de Mas del 50. Por eso la función revisar recibe dos fichas más: hay que tener más que minimo, y menos que maximo. nil quiere decir que no hay límite.'
+objective: 'Repará la función revisar para que BienArmada entregue true sólo si cada ficha respeta a todas las que tiene arriba.'
+instructions:
+  - 'Tocá «Ejecutar y revisar» sin cambiar nada: compila, y fallan dos pruebas.'
+  - 'Seguí a mano el árbol del ejemplo. Cuando la función llega al 30, ¿cuánto valen minimo y maximo? ¿Cuánto tendrían que valer?'
+  - 'Cambiá una sola línea: la última, la que baja por los dos lados.'
+tests:
+  - id: t1
+    label: 'Mal, dos pisos más abajo'
+    expression: '!BienArmada(Nuevo(50, Solo(20), Nuevo(80, Solo(30), Solo(90))))'
+    why: 'El 30 está del lado de Mas del 50, y es menos.'
+    failure: 'Al bajar por Menos del 80, ¿la función se sigue acordando del 50?'
+  - id: t2
+    label: 'Del otro lado, y más profundo'
+    expression: '!BienArmada(Nuevo(50, Nuevo(20, Solo(10), Solo(60)), Solo(80))) && !BienArmada(Nuevo(50, nil, Nuevo(90, Nuevo(80, Nuevo(40, nil, nil), nil), nil)))'
+    why: 'El 60 está del lado de Menos del 50. Y el 40 está tres pisos abajo, del lado de Mas.'
+    failure: 'Cuando la función llega al 60, ¿qué límites recibe? ¿Y cuáles tendría que respetar?'
+  - id: t3
+    label: 'Bien armados, y mal a simple vista'
+    expression: 'BienArmada(Nuevo(50, Nuevo(20, Solo(10), Solo(30)), Nuevo(80, Solo(60), Solo(90)))) && BienArmada(nil) && !BienArmada(Nuevo(50, Solo(70), nil))'
+    why: 'El primero está bien, y uno vacío también. En el último, el 70 está del lado de Menos del 50. Eso ya anda.'
+    failure: 'Si rechaza uno que está bien, algún límite quedó del lado equivocado.'
+hints:
+  - 'Al bajar por Menos, maximo pasa a ser esta ficha. ¿Y minimo?'
+  - 'El límite que no cambia hay que pasarlo igual, no reemplazarlo por nil.'
+  - 'La línea queda return revisar(tabla.Menos, minimo, tabla) && revisar(tabla.Mas, tabla, maximo)'
+review:
+  success: 'Cada ficha tiene que respetar a todas las que tiene arriba, no sólo a la más cercana. Al bajar, un límite se ajusta y el otro se hereda. Los límites son direcciones, y nil quiere decir «sin límite»: así no hizo falta inventar un número enorme.'
+  pitfall: 'Mirar sólo a la ficha de arriba parece suficiente, y pasa casi todas las pruebas que uno inventa a mano. Este error se ve con tres pisos, no con dos.'
+transfer: 'Hay otra forma: recorrer el árbol en orden y mirar que cada puntaje sea más que el anterior. ¿Cuál te parece más clara?'
+prediction:
+  question: 'Bajás del 50 por Mas, y después del 80 por Menos. ¿Entre qué valores tiene que estar esa ficha?'
+  options:
+    - 'Menos de 80'
+    - 'Entre 50 y 80'
+    - 'Más de 50'
+  answer: 1
+  explanation: 'Es más que 50, porque se bajó por Mas, y menos que 80, porque se bajó por Menos.'
+sources:
+  - title: 'NIST · Árbol binario de búsqueda'
+    url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html

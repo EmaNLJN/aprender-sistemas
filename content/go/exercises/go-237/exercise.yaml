@@ -1,0 +1,43 @@
+title: 'Borrar al que tiene dos'
+intro: 'Alguien hizo trampa, y hay que sacar su puntaje. Si abajo no tiene a nadie, o tiene a uno solo, es fácil. ¿Y si tiene a los dos? Si sube uno, quizás ya tiene ocupado el lugar que le tocaría al otro. Es la parte más difícil de un árbol de búsqueda.'
+why: 'El truco es no sacar la ficha, sino cambiarle los puntos por otros que también queden bien ahí. ¿Cuáles? Los que vienen justo después en orden: el menor de los que sacaron más. Se encuentra yendo un paso por Mas, y después siempre por Menos. Y esa ficha, la que prestó sus puntos, es fácil de borrar, porque del lado de Menos no tiene a nadie.'
+objective: 'Entregá la tabla sin ese puntaje, con todos los demás en orden. Si no está, la tabla no cambia.'
+instructions:
+  - 'Casi todo está hecho: bajar hasta la ficha, y sacarla si tiene un lado vacío. El código inicial falla sólo si tiene los dos, porque se queda con uno y pierde el otro.'
+  - 'Reemplazá la última línea. Primero buscá reemplazo: empezá en tabla.Mas, y bajá por Menos mientras haya.'
+  - 'Después copiá sus puntos en tabla, y borrá esos puntos del lado de Mas, con esta misma función. Guardá lo que entrega, y al final entregá tabla.'
+tests:
+  - id: t1
+    label: 'Con uno de cada lado'
+    expression: 'fmt.Sprint(EnLista(Borrar(Nuevo(50, Solo(20), Solo(80)), 50))) == "[20 80]"'
+    why: 'Se va el 50, y los otros dos siguen en orden.'
+    failure: 'Tienen que quedar los dos, y una sola vez. ¿Quién ocupó el lugar del 50? ¿Guardaste lo que entregó la llamada?'
+  - id: t2
+    label: 'Con mucho de cada lado'
+    expression: 'fmt.Sprint(EnLista(Borrar(Nuevo(50, Nuevo(20, Solo(10), Solo(30)), Nuevo(80, Nuevo(60, nil, Solo(70)), Solo(90))), 50))) == "[10 20 30 60 70 80 90]"'
+    why: 'El que sigue al 50 es el 60. Sube, y el 70 que tenía abajo no se pierde.'
+    failure: '¿Tu reemplazo es el menor de los de Mas? ¿Y lo borraste de donde estaba?'
+  - id: t3
+    label: 'Los casos fáciles'
+    expression: 'fmt.Sprint(EnLista(Borrar(Nuevo(50, Solo(20), Solo(80)), 20))) == "[50 80]" && fmt.Sprint(EnLista(Borrar(Nuevo(50, nil, Solo(80)), 50))) == "[80]" && fmt.Sprint(EnLista(Borrar(Solo(5), 9))) == "[5]" && Borrar(Solo(5), 5) == nil'
+    why: 'Sin nadie abajo, con uno solo, y uno que no está. Eso ya anda.'
+    failure: 'Si esta falla, cambiaste algo más que la última línea.'
+hints:
+  - '¿Qué puntaje viene justo después del 50? ¿Dónde está, siempre?'
+  - 'reemplazo := tabla.Mas, y un for que baja por Menos mientras reemplazo.Menos no sea nil.'
+  - 'Va reemplazo := tabla.Mas, for reemplazo.Menos != nil { reemplazo = reemplazo.Menos }, tabla.Puntos = reemplazo.Puntos, tabla.Mas = Borrar(tabla.Mas, reemplazo.Puntos) y return tabla'
+review:
+  success: 'Convertiste el caso difícil en uno fácil, y para el fácil ya tenías la función. Pedir ayuda a la misma función con un problema más simple es una de las ideas más útiles que hay. Ya sabés buscar, recorrer, revisar y borrar en un árbol de búsqueda. Te falta agregar, que sale con la misma idea.'
+  pitfall: 'Si copiás los puntos del reemplazo y te olvidás de borrarlo de donde estaba, el puntaje queda dos veces. La lista sigue en orden, así que es fácil no darse cuenta. Y si lo borrás en tabla, y no en tabla.Mas, la función se llama a sí misma sin terminar nunca.'
+transfer: 'También sirve el mayor de los que sacaron menos. Si se borra muchas veces, ¿qué le pasa a la forma del árbol si se elige siempre el mismo lado?'
+prediction:
+  question: 'El árbol tiene 10, 20, 30, 50, 60, 80 y 90, con el 50 arriba. ¿Quién puede ocupar su lugar sin romper el orden?'
+  options:
+    - 'El 20 o el 80'
+    - 'El 30 o el 60'
+    - 'El 10 o el 90'
+  answer: 1
+  explanation: 'Son los vecinos del 50 en orden. Con cualquier otro, alguien quedaría del lado equivocado.'
+sources:
+  - title: 'NIST · Árbol binario de búsqueda'
+    url: https://xlinux.nist.gov/dads/HTML/binarySearchTree.html

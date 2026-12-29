@@ -1,0 +1,43 @@
+title: 'Contar un árbol'
+intro: 'En «Árbol binario» guardabas un árbol en una lista, y una cuenta decía quién estaba abajo de quién. Ahora cada nodo, que es cada parte del árbol, sabe dónde están los suyos: uno a la izquierda y otro a la derecha. Es la cadena del tema anterior, con dos enganches en lugar de uno.'
+why: 'Mirá un árbol de esta forma: es un nodo y dos árboles más chicos, uno de cada lado. O es None, y no hay nadie. Eso dice el tipo Arbol: Option<Box<Nodo>>, el mismo enganche de la cadena. Por eso la recursión le queda justa. Para contar el árbol entero contás el nodo, y le pedís a la misma función que cuente cada lado.'
+objective: 'Entregá cuántos nodos tiene el árbol. Uno vacío tiene 0.'
+instructions:
+  - 'En las pruebas, nodo(2, hoja(1), hoja(3)) es un 2 con un 1 a la izquierda y un 3 a la derecha. hoja(1) es un nodo sin nadie abajo.'
+  - 'Reemplazá la línea de todo!(…) por un if let Some(raiz) = arbol: si hay un nodo, entregá 1 más lo que hay en cada lado.'
+  - 'Cada lado se cuenta con esta misma función, y hay que prestárselo: &raiz.izquierda. La última línea ya resuelve el árbol vacío.'
+tests:
+  - id: t1
+    label: 'Tres nodos'
+    expression: 'contar(&nodo(2, hoja(1), hoja(3))) == 3'
+    why: 'El 2, el 1 y el 3.'
+    failure: '¿Contaste el nodo de arriba, y también los dos lados?'
+  - id: t2
+    label: 'Nadie, y uno solo'
+    expression: 'contar(&None) == 0 && contar(&hoja(7)) == 1'
+    why: 'Una hoja tiene los dos lados vacíos, y cada uno aporta 0.'
+    failure: 'Con una hoja, las dos llamadas reciben None. ¿Qué entrega la función en ese caso?'
+  - id: t3
+    label: 'Uno torcido'
+    expression: 'contar(&nodo(5, nodo(4, nodo(3, hoja(2), None), None), nodo(8, None, hoja(9)))) == 6'
+    why: 'No importa la forma: los que hay de cada lado se suman.'
+    failure: '¿Le pedís a la función que cuente cada lado entero, o sólo mirás si hay alguien?'
+hints:
+  - 'Si ya supieras cuántos hay de cada lado, ¿qué cuenta harías?'
+  - 'contar(&raiz.izquierda) entrega cuántos hay de ese lado.'
+  - 'Va if let Some(raiz) = arbol { return 1 + contar(&raiz.izquierda) + contar(&raiz.derecha); }'
+review:
+  success: 'En la lista hacía falta una cuenta para encontrar a los de abajo, y una pila para no olvidarse de nadie. Acá el camino está en los enganches, y de recordar lo que falta se encargan las llamadas: cada una espera a las dos que hizo.'
+  pitfall: 'No hace falta seguir con la cabeza todas las llamadas. Confiá en que la función cuenta bien un árbol más chico, y fijate sólo en qué hacés con sus dos respuestas.'
+transfer: 'Con dos palabras de diferencia, esta función puede sumar todos los valores. ¿Cuáles cambiarías?'
+prediction:
+  question: 'Un árbol tiene 4 nodos a la izquierda de la raíz y 2 a la derecha. ¿Cuántos tiene en total?'
+  options:
+    - '6'
+    - '7'
+    - '8'
+  answer: 1
+  explanation: 'Los dos lados suman 6, y falta contar la raíz.'
+sources:
+  - title: 'The Rust Book · Box para datos en otro lugar'
+    url: https://doc.rust-lang.org/book/ch15-01-box.html
