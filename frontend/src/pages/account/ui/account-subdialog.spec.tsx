@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { stubDialogs } from '../../../features/sign-in/ui/render-access';
 import AccountSubdialog from './AccountSubdialog';
 
@@ -28,6 +29,7 @@ const Harness = ({ onClose }: HarnessProps) => {
 };
 
 beforeAll(stubDialogs);
+afterEach(() => vi.unstubAllGlobals());
 
 describe('AccountSubdialog', () => {
   it('closes its modal before giving the focus back, without calling onClose again', async () => {
@@ -60,5 +62,37 @@ describe('AccountSubdialog', () => {
       new Event('cancel', { bubbles: false, cancelable: true }),
     );
     expect(onOuterCancel).not.toHaveBeenCalled();
+  });
+
+  it('lets Escape through as soon as the answer is on the screen', async () => {
+    // Without act, React paints the answer and runs the passive effects later, as in the browser.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    const draw = (busy: boolean, text: string) =>
+      root.render(
+        <AccountSubdialog title="Acción" busy={busy} onClose={vi.fn()}>
+          <p>{text}</p>
+        </AccountSubdialog>,
+      );
+    const pressEscape = () => {
+      const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      document.body.dispatchEvent(key);
+      return key.defaultPrevented;
+    };
+    draw(true, 'Enviando');
+    await vi.waitFor(() => expect(pressEscape()).toBe(true));
+
+    const blocked = new Promise<boolean>((resolve) => {
+      new MutationObserver((_changes, observer) => {
+        observer.disconnect();
+        resolve(pressEscape());
+      }).observe(container, { subtree: true, characterData: true, childList: true });
+    });
+    draw(false, 'No se pudo');
+    expect(await blocked).toBe(false);
+    expect(container.textContent).toContain('No se pudo');
+    root.unmount();
+    container.remove();
   });
 });

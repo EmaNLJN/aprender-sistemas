@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 interface AccountSubdialogProps {
   readonly title: string;
@@ -34,7 +34,8 @@ const AccountSubdialog = ({
     };
   }, []);
   // Chromium closes a dialog after a few Escapes even if its cancel is prevented; the key is not.
-  useEffect(() => {
+  // A layout effect lets the key go in the same commit that shows the answer, not after the paint.
+  useLayoutEffect(() => {
     if (!busy) return undefined;
     const keepOpen = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') event.preventDefault();
