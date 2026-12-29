@@ -1,0 +1,43 @@
+title: 'Amigos en común'
+intro: 'Entrás al perfil de alguien y dice: «12 amigos en común». La red tiene que comparar tu lista con la otra, y hacerlo millones de veces por segundo. Buscar a cada uno de los tuyos en la lista de enfrente sería lentísimo. Con cables, se comparan 64 personas en una sola cuenta.'
+why: 'Cada persona de la red tiene un número, y en tu lista, un cable: prendido si es tu amiga. Un uint64 es un número de 64 cables, así que hacen falta varios. La persona 135 está en el tercero, porque 135 dividido 64 da 2, y es su cable 7, que es lo que sobra. Para saber quiénes están en las dos listas se juntan número con número, con &, y se cuentan los que quedaron prendidos.'
+objective: 'Escribí las dos funciones. HacerAmigos prende el cable de una persona. AmigosEnComun entrega cuántas personas están en las dos listas.'
+instructions:
+  - 'a.Cables es la lista de números, y ya tiene el tamaño que hace falta. persona/64 dice cuál, y persona%64, qué cable.'
+  - 'El código inicial no agrega a nadie, y siempre dice que no hay ninguno en común.'
+  - 'Para contar los prendidos: x & (x-1) apaga uno. Se repite hasta que x quede en 0. No cambies las listas: la cuenta se puede pedir otra vez.'
+tests:
+  - id: t1
+    label: 'Agregar'
+    expression: 'func() bool { a := Con([]int{0, 3, 100, 130, 130}); return a.Cables[0] == 9 && a.Cables[1] == 1<<36 && a.Cables[2] == 4 }()'
+    why: 'La 100 es el cable 36 del segundo número. La 130 se agregó dos veces, y es una sola.'
+    failure: '¿Elegís bien el número y el cable? ¿Y agregar dos veces no cambia nada?'
+  - id: t2
+    label: 'En común'
+    expression: 'func() bool { a := Con([]int{1, 5, 6, 70, 200}); b := Con([]int{5, 6, 70, 71, 200}); una := AmigosEnComun(a, b); return una == 4 && AmigosEnComun(a, b) == 4 }() && AmigosEnComun(Con([]int{63, 64}), Con([]int{64, 65})) == 1'
+    why: 'Son la 5, la 6, la 70 y la 200, y preguntar otra vez da lo mismo. La 63 y la 64 están en números distintos.'
+    failure: '¿Juntás cada número con el que está en el mismo lugar de la otra lista? ¿Y contás los de todos?'
+  - id: t3
+    label: 'Nadie'
+    expression: 'AmigosEnComun(Con([]int{1, 2}), Con([]int{3, 4})) == 0 && AmigosEnComun(Con([]int{}), Con([]int{9})) == 0'
+    why: 'No comparten a nadie. Eso ya anda.'
+    failure: 'Si no hay ninguno, la cuenta da 0.'
+hints:
+  - '¿En qué número y en qué cable está la persona 70?'
+  - 'a.Cables[persona/64] = a.Cables[persona/64] | 1<<(persona%64) agrega a una.'
+  - 'En AmigosEnComun: for i := range a.Cables { x := a.Cables[i] & b.Cables[i]; for x != 0 { x = x & (x - 1); cuantas++ } }, con cuantas := 0 antes y return cuantas al final'
+review:
+  success: 'Con cables, una lista de un millón de personas ocupa 125 mil casilleros, y compararla con otra son 15625 cuentas. Así responden los buscadores qué páginas tienen las tres palabras que escribiste. Empezaste contando con los dedos, y ya estás haciendo lo que hace una red social.'
+  pitfall: 'Si cada persona tiene pocos amigos, esas listas son casi todas ceros, y ocupan lo mismo. Los programas de verdad mezclan las dos formas: números sueltos cuando son pocos, y cables cuando son muchos.'
+transfer: '¿Qué cuenta harías para saber quiénes son amigos tuyos y no del otro?'
+prediction:
+  question: 'Cada número tiene 64 cables. ¿En cuál está la persona 64?'
+  options:
+    - 'En el primero'
+    - 'En el segundo'
+    - 'En el que está en el lugar 64'
+  answer: 1
+  explanation: 'En el primero están de la 0 a la 63.'
+sources:
+  - title: 'Wikipedia · Conjuntos hechos de cables'
+    url: https://en.wikipedia.org/wiki/Bit_array

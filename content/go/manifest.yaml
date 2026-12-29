@@ -761,3 +761,15 @@ essentials:
       - go-285
       - go-286
       - go-287
+  - topicId: go-essentials-diy-bit-tricks
+    topic: DIY · Trucos con bits
+    minutes: 8
+    sources:
+      - title: Wikipedia · Conjuntos hechos de cables
+        url: https://en.wikipedia.org/wiki/Bit_array
+    exercises:
+      - go-288
+      - go-289
+      - go-290
+      - go-291
+      - go-292

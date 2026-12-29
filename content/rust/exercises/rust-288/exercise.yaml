@@ -1,0 +1,43 @@
+title: 'El cable que se apaga solo'
+intro: 'Votaron 32 personas, y cada voto es un cable: prendido si fue que sí. ¿Cuántos votos a favor hubo? Se puede mirar uno por uno, y son siempre 32 vueltas, aunque haya uno solo. Hay un truco viejo y precioso que da sólo tantas vueltas como votos a favor. Se basa en algo que pasa al restar 1.'
+why: 'Mirá qué hace restarle 1 a 0b101000: da 0b100111. El prendido de más a la derecha se apagó, y todos los apagados que tenía a su derecha se prendieron. Los de la izquierda no se enteraron. Si ahora se juntan los dos números con &, lo de la derecha desaparece, y queda 0b100000: el mismo de antes, sin ese cable. Sin saber dónde estaba.'
+objective: 'Entregá cuántos votos a favor hay.'
+instructions:
+  - 'n & (n - 1) apaga, en n, el prendido de más a la derecha, sea cual sea.'
+  - 'Reemplazá la línea de todo!(…). Mientras quede alguno, apagá uno y contá. Fijate que el número cambie en cada vuelta: si no, no termina nunca.'
+  - 'A 0 no se le puede restar 1: el programa se corta. Preguntá antes.'
+tests:
+  - id: t1
+    label: 'Unos pocos'
+    expression: 'votos_a_favor(0b101000) == 2 && votos_a_favor(0b1011) == 3 && votos_a_favor(2147483648) == 1'
+    why: 'El último es un solo cable, el 31: con el truco, es una sola vuelta.'
+    failure: '¿Contás una vez por cada cable que apagás?'
+  - id: t2
+    label: 'Todos'
+    expression: 'votos_a_favor(4294967295) == 32 && votos_a_favor(255) == 8 && votos_a_favor(1) == 1'
+    why: 'El primero es el número más grande que entra en 32 cables. El último tiene uno solo, y es todo lo que tiene.'
+    failure: '¿Seguís hasta que no quede ninguno?'
+  - id: t3
+    label: 'Ninguno'
+    expression: 'votos_a_favor(0) == 0'
+    why: 'No hay nada que apagar.'
+    failure: '¿Qué pasa con el 0 antes de la primera resta?'
+hints:
+  - '¿Qué da 0b110 & 0b101? ¿Y después, otra vez lo mismo con el resultado?'
+  - 'Hace falta una copia que se pueda cambiar: let mut pendientes = votos;'
+  - 'Van let mut pendientes = votos; let mut total = 0; después while pendientes != 0 { pendientes = pendientes & (pendientes - 1); total = total + 1; } y al final total'
+review:
+  success: 'La cuenta es tan útil que los procesadores tienen una orden que la hace de un golpe, y Rust la llama count_ones. Se usa para buscar fotos parecidas, para jugar al ajedrez y para comprimir archivos.'
+  pitfall: 'Con el mismo truco se sabe si un número es 1, 2, 4, 8 y así: al apagarle un solo cable, queda 0. Pero ojo con el 0, que no es ninguno de ésos.'
+transfer: '¿Cómo escribirías, en una sola línea, si un número tiene un único cable prendido?'
+prediction:
+  question: 'En 0b10110, ¿qué queda si se apaga el prendido de más a la derecha?'
+  options:
+    - '0b10100'
+    - '0b00110'
+    - '0b10101'
+  answer: 0
+  explanation: 'El de más a la derecha es el de 2.'
+sources:
+  - title: 'Wikipedia · Contar los cables prendidos'
+    url: https://en.wikipedia.org/wiki/Hamming_weight

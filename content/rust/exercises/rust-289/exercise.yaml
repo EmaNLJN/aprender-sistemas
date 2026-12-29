@@ -1,0 +1,43 @@
+title: 'El próximo casillero de la rayuela'
+intro: 'En una rayuela hay que caer adentro de un cuadrado: si quedás entre dos, vas al que sigue. A la memoria le pasa lo mismo. Muchas cosas sólo pueden empezar en una casa múltiplo de 8, o de 4096. Hay que correrse hasta la próxima, y hacerlo rapidísimo.'
+why: 'Una dirección es múltiplo de 16 cuando sus últimos 4 cables están apagados. Apagarlos redondea para abajo: 0b10110 pasa a 0b10000. Para redondear para arriba, primero se suma casi un paso entero, 15, y después se apagan. Si ya era múltiplo, esos 15 no alcanzan para llegar al siguiente, y queda donde estaba.'
+objective: 'Entregá la primera casa que sea múltiplo de paso, desde direccion en adelante.'
+instructions:
+  - 'paso es siempre 1, 2, 4, 8, 16 y así: un solo cable prendido. Si paso es 16, paso - 1 es 15: los cuatro cables que hay que apagar.'
+  - 'Reemplazá la línea de todo!(…). Se puede sin dividir y sin preguntar nada.'
+  - 'Primero la suma, y después apagar. Para apagar esos cables, ya sabés usar & con !.'
+tests:
+  - id: t1
+    label: 'Quedó entre dos'
+    expression: 'alinear(5000, 4096) == 8192 && alinear(13, 8) == 16 && alinear(1, 16) == 16'
+    why: 'Entre 4096 y 8192, hay que ir al que sigue.'
+    failure: '¿Sumás antes de apagar? Si no, redondea para abajo.'
+  - id: t2
+    label: 'Ya estaba bien'
+    expression: 'alinear(8192, 4096) == 8192 && alinear(16, 8) == 16 && alinear(0, 16) == 0'
+    why: 'No hay que moverse.'
+    failure: '¿Cuánto sumás? Con un paso entero, el que ya estaba bien se va al siguiente.'
+  - id: t3
+    label: 'De a uno'
+    expression: 'alinear(77, 1) == 77 && alinear(4095, 4096) == 4096'
+    why: 'Con paso 1, todas las casas sirven.'
+    failure: 'Con paso 1, no hay que apagar ningún cable.'
+hints:
+  - 'Con paso 8, ¿a dónde tienen que ir el 9, el 15 y el 16?'
+  - 'direccion + (paso - 1) es la suma. !(paso - 1) deja pasar todo menos los últimos cables.'
+  - 'Va (direccion + (paso - 1)) & !(paso - 1)'
+review:
+  success: 'Se llama alinear, y es de las líneas más copiadas de la historia: está en todos los kernels, y en cada pedido de memoria de cada programa. Reconocerla de un vistazo es saludo de gente del oficio.'
+  pitfall: 'Sólo anda si paso tiene un único cable prendido. Con 10 o con 12 entrega cualquier cosa, y nadie avisa.'
+transfer: '¿Cómo quedaría la que redondea para abajo? Es más corta.'
+prediction:
+  question: 'Las páginas miden 4096. ¿Cuál es la primera casa de una página, desde la 4097 en adelante?'
+  options:
+    - '4097'
+    - '8192'
+    - '4096'
+  answer: 1
+  explanation: 'La 4096 ya quedó atrás.'
+sources:
+  - title: 'Wikipedia · Datos alineados en la memoria'
+    url: https://en.wikipedia.org/wiki/Data_structure_alignment

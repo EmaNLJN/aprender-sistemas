@@ -1,0 +1,42 @@
+title: 'El cable que delata'
+intro: 'Mandás un número por radio, y en el camino una interferencia da vuelta uno de sus cables. Del otro lado llega otro número, y nadie se entera. Con un solo cable de más, que no lleva ningún dato, el que recibe puede saber que algo se rompió.'
+why: 'El truco es mandar siempre una cantidad par de cables prendidos. Si el número tiene una cantidad impar, el cable de más va prendido; si no, apagado. Si en el camino se da vuelta uno, la cantidad queda impar, y se nota. Para contarlos hay un truco: numero & (numero-1) apaga el prendido de más a la derecha, sea cual sea. Por ejemplo, 12 es 1100, y 11 es 1011: juntos con &, queda 1000.'
+objective: 'Completá Impares: tiene que entregar 1 si el número tiene una cantidad impar de cables prendidos, y 0 si es par.'
+instructions:
+  - 'Proteger y LlegoBien ya están hechas, y usan tu función.'
+  - 'El código inicial supone que siempre hay una cantidad par.'
+  - 'Mientras quede algún cable prendido, apagá uno. Por cada uno, la respuesta pasa de 0 a 1, o de 1 a 0: eso lo hace respuesta ^ 1. Fijate que el número cambie en cada vuelta: si no, no termina nunca.'
+tests:
+  - id: t1
+    label: 'Contar'
+    expression: 'Impares(7) == 1 && Impares(8) == 1 && Impares(1) == 1 && Impares(255) == 0 && Impares(511) == 1'
+    why: 'El 7 son tres prendidos. El 511, nueve.'
+    failure: '¿Das vuelta la respuesta una vez por cada cable?'
+  - id: t2
+    label: 'Se rompió uno'
+    expression: '!LlegoBien(Proteger(12)^4) && !LlegoBien(Proteger(7)^1) && LlegoBien(Proteger(7))'
+    why: 'Proteger(12) es 24. Con un cable cambiado, tiene que notarse.'
+    failure: 'Proteger agrega el cable que hace falta para que la cantidad sea par.'
+  - id: t3
+    label: 'Llegó bien'
+    expression: 'LlegoBien(Proteger(12)) && LlegoBien(Proteger(0)) && Impares(0) == 0'
+    why: 'El 12 tiene dos prendidos, y el 0, ninguno. Eso ya anda.'
+    failure: 'Si la cantidad es par, no hace falta prender nada.'
+hints:
+  - 'El 7 son tres cables. ¿Cómo va cambiando la respuesta al apagarlos de a uno?'
+  - 'for numero != 0 { … } se repite mientras quede alguno.'
+  - 'Antes va respuesta := 0. Adentro del for van numero = numero & (numero - 1) y respuesta = respuesta ^ 1, y al final return respuesta'
+review:
+  success: 'Se llama paridad, y viaja en casi todo: en las memorias de las computadoras serias, en los cables que las unen y en lo que mandan las sondas espaciales. Con unos pocos cables más, no sólo se sabe que hubo un error: se sabe cuál fue, y se arregla.'
+  pitfall: 'Si se dan vuelta dos cables, la cantidad vuelve a ser par, y el error pasa. Cada truco cuida de lo que cuida, y conviene saber de qué no.'
+transfer: '¿Cuántos cables de más harían falta para saber cuál se rompió, en un número de 4?'
+prediction:
+  question: 'Se manda el 5, que es 101, con su cable de paridad. ¿Cómo va ese cable?'
+  options:
+    - 'Prendido'
+    - 'Apagado'
+  answer: 1
+  explanation: 'Ya hay dos prendidos, que es par.'
+sources:
+  - title: 'Wikipedia · El cable de paridad'
+    url: https://en.wikipedia.org/wiki/Parity_bit

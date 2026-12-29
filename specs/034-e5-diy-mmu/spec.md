@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits
+**Estado**: recorrido aprobado por el usuario el 2026-12-29, y ampliado por él ese mismo día. Entregados: Bits y Trucos con bits
 
 **Extiende a**: [`033-e4-diy-kernel`](../033-e4-diy-kernel/spec.md) y, a través de ella, [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md) y [`029-e2-contenido-esenciales`](../029-e2-contenido-esenciales/spec.md). Valen su tono, sus temas de cinco ejercicios por lenguaje, sus apartes y su forma de comprobar cada tema.
 
@@ -17,19 +17,19 @@ Van al final de la sección `essentials`, en este orden. Cada uno supone los ant
 | Tema | Gatear | Caminar | Correr |
 | --- | --- | --- | --- |
 | DIY · Bits (`283` a `287`) | Dividir y multiplicar corriendo cables en Rust; leer un número escrito con cables en Go | Prender y preguntar por uno; un error por reparar: apagar una luz dándola vuelta, y sacar una figurita restando | Máscaras: sacar un dato de un número que lleva varios, y cambiarlo sin tocar los otros |
+| DIY · Trucos con bits (`288` a `292`) | Contar los prendidos en pocas vueltas en Rust; cifrar con la misma cuenta que descifra en Go | Alinear una dirección en Rust y el cable de paridad en Go; un error por reparar: encontrar al que no tiene pareja, y un número leído al revés | Buscar un lugar libre de a 64 y la imagen más parecida en Rust; recorrer todas las combinaciones y comparar dos conjuntos en Go |
 
 Los que siguen suman su fila al entregarse:
 
-1. **Trucos con bits:** contar, alinear, paridad, cifrar con o exclusivo, y conjuntos hechos de cables.
-2. **Traducir una dirección:** la página y el lugar, el tamaño de página y un renglón de la tabla.
-3. **Un mapa de cuatro pisos:** recorrerlo, armarlo, soltarlo y el atajo de las páginas grandes.
-4. **Recordar lo buscado:** la TLB, con sus aciertos, sus fallos y a quién reemplazar, también por turnos.
-5. **Permisos y fallas:** leer, escribir y ejecutar, y qué hacer con cada falla.
-6. **Memoria virtual:** el mundo de cada programa, reservar sin gastar, archivos en memoria, la pila que crece y el disco de repuesto.
-7. **¿A quién sacar?:** paginación, por llegada, por turnos y por uso, y qué pasa cuando la máquina no da más.
-8. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
-9. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
-10. **La MMU completa:** todo junto.
+1. **Traducir una dirección:** la página y el lugar, el tamaño de página y un renglón de la tabla.
+2. **Un mapa de cuatro pisos:** recorrerlo, armarlo, soltarlo y el atajo de las páginas grandes.
+3. **Recordar lo buscado:** la TLB, con sus aciertos, sus fallos y a quién reemplazar, también por turnos.
+4. **Permisos y fallas:** leer, escribir y ejecutar, y qué hacer con cada falla.
+5. **Memoria virtual:** el mundo de cada programa, reservar sin gastar, archivos en memoria, la pila que crece y el disco de repuesto.
+6. **¿A quién sacar?:** paginación, por llegada, por turnos y por uso, y qué pasa cuando la máquina no da más.
+7. **Repartir la memoria:** partir y juntar bloques, y los huecos que quedan.
+8. **Una computadora adentro de otra:** virtualización, traducir dos veces y repartir el procesador.
+9. **La MMU completa:** todo junto.
 
 ## Qué es propio de estos temas
 

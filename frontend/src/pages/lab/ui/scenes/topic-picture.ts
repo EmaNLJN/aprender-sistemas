@@ -32,6 +32,7 @@ const TREE = picture(structures.binaryTree, 'mint', [300, 262], 38);
 const SEARCH_TREE = picture(structures.searchTree, 'blue', [300, 262], 38);
 const SKIP_LIST = picture(structures.skipList, 'lilac', [190, 170], 33);
 const B_TREE = picture(structures.bTree, 'sun', [225, 215], 36);
+const WORKBENCH = picture(structures.workbench, 'mint', [245, 200], 33);
 const SWITCHBOARD = picture(structures.switchboard, 'lilac', [225, 185], 33);
 const ROUND_OF_TURNS = picture(structures.roundOfTurns, 'blue', [250, 190], 33);
 const SERVICE_WINDOW = picture(structures.serviceWindow, 'lilac', [265, 185], 33);
@@ -135,6 +136,7 @@ const SHARED = {
   'essentials-diy-system-calls': SERVICE_WINDOW,
   'essentials-diy-scheduling': ROUND_OF_TURNS,
   'essentials-diy-bits': SWITCHBOARD,
+  'essentials-diy-bit-tricks': WORKBENCH,
   'systems-cache': HASHING,
   'systems-heap': PARKING,
   'systems-mmu': VILLAGE,

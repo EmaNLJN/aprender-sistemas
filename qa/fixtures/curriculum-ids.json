@@ -2295,6 +2295,46 @@
     "go-287": {
       "language": "go",
       "title": "Me equivoqué de mes"
+    },
+    "rust-288": {
+      "language": "rust",
+      "title": "El cable que se apaga solo"
+    },
+    "rust-289": {
+      "language": "rust",
+      "title": "El próximo casillero de la rayuela"
+    },
+    "rust-290": {
+      "language": "rust",
+      "title": "La media sin pareja"
+    },
+    "rust-291": {
+      "language": "rust",
+      "title": "Sesenta y cuatro de un vistazo"
+    },
+    "rust-292": {
+      "language": "rust",
+      "title": "¿Dónde vi esta foto?"
+    },
+    "go-288": {
+      "language": "go",
+      "title": "Un candado que se abre con lo mismo que se cierra"
+    },
+    "go-289": {
+      "language": "go",
+      "title": "El cable que delata"
+    },
+    "go-290": {
+      "language": "go",
+      "title": "La foto de 16 millones de puntos de ancho"
+    },
+    "go-291": {
+      "language": "go",
+      "title": "Todas las pizzas posibles"
+    },
+    "go-292": {
+      "language": "go",
+      "title": "Amigos en común"
     }
   },
   "worlds": {
