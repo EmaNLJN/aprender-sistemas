@@ -1,0 +1,215 @@
+title: '¿Cuándo hace más calor?'
+minutes: 35
+intro: 'Mirás el pronóstico para saber cuántos días faltan para uno más cálido. Hay días que esperan uno solo, días que esperan semanas y días que no lo van a ver nunca.'
+why: |-
+  La espera de un día son los días que pasan hasta el primero más cálido que viene después. Si las temperaturas son 20, 18 y 22, el primer día espera dos días, y el segundo, uno.
+  Tiene que ser más cálido: con la misma temperatura se sigue esperando.
+  Un día que no tiene ninguno más cálido después no espera.
+objective: 'La lista guarda la temperatura de cada día, en orden. Entregá la espera más larga, o 0 si nadie espera.'
+instructions:
+  - 'Hay entre 0 y 300 000 días.'
+  - 'Las temperaturas van de -1 000 000 000 a 1 000 000 000: también se usa en otros planetas.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'espera_mas_larga(&[20, 18, 17, 22]) == 3'
+    why: 'Temperaturas: 20, 18, 17, 22. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'espera_mas_larga(&[30, 25, 20]) == 0'
+    why: 'Temperaturas: 30, 25, 20. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'espera_mas_larga(&[15, 15, 16]) == 2'
+    why: 'Temperaturas: 15, 15, 16. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'espera_mas_larga(&[]) == 0'
+    why: 'No hay ningún día. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'espera_mas_larga(&[25]) == 0'
+    why: 'Temperaturas: 25. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'espera_mas_larga(&[10, 11, 12, 13]) == 1'
+    why: 'Temperaturas: 10, 11, 12, 13. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t7
+    label: 'Caso 7'
+    expression: 'espera_mas_larga(&[20, 20, 20]) == 0'
+    why: 'Temperaturas: 20, 20, 20. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'espera_mas_larga(&[20, 21]) == 1'
+    why: 'Temperaturas: 20, 21. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'espera_mas_larga(&[21, 20]) == 0'
+    why: 'Temperaturas: 21, 20. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'espera_mas_larga(&[20, 20, 21]) == 2'
+    why: 'Temperaturas: 20, 20, 21. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'espera_mas_larga(&[20, 19, 20, 21]) == 3'
+    why: 'Temperaturas: 20, 19, 20, 21. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t12
+    label: 'Caso 12'
+    expression: 'espera_mas_larga(&[18, 25, 12, 14, 13, 30]) == 4'
+    why: 'Temperaturas: 18, 25, 12, 14, 13, 30. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'espera_mas_larga(&[30, 10, 11, 9, 8, 12]) == 3'
+    why: 'Temperaturas: 30, 10, 11, 9, 8, 12. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'espera_mas_larga(&[-5, -7, -4]) == 2'
+    why: 'Temperaturas: -5, -7, -4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'espera_mas_larga(&[0, -1, 0, 1]) == 3'
+    why: 'Temperaturas: 0, -1, 0, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'espera_mas_larga(&[-3, -3, -3, -2]) == 3'
+    why: 'Temperaturas: -3, -3, -3, -2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'espera_mas_larga(&[35, 20, 19, 18, 21, 34, 33, 36]) == 7'
+    why: 'Temperaturas: 35, 20, 19, 18, 21, 34, 33, 36. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'espera_mas_larga(&[22, 21, 23, 20, 19, 18, 24]) == 4'
+    why: 'Temperaturas: 22, 21, 23, 20, 19, 18, 24. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'espera_mas_larga(&[12, 14, 13, 13, 13, 14, 15]) == 5'
+    why: 'Temperaturas: 12, 14, 13, 13, 13, 14, 15. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'espera_mas_larga(&[40, 1, 2, 1, 1, 1, 3, 39]) == 4'
+    why: 'Temperaturas: 40, 1, 2, 1, 1, 1, 3, 39. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'espera_mas_larga(&[9, 8, 9, 8, 9, 10]) == 5'
+    why: 'Temperaturas: 9, 8, 9, 8, 9, 10. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'espera_mas_larga(&[50, 49, 48, 47, 50]) == 3'
+    why: 'Temperaturas: 50, 49, 48, 47, 50. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'espera_mas_larga(&[49, 48, 47, 50, 50]) == 3'
+    why: 'Temperaturas: 49, 48, 47, 50, 50. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'espera_mas_larga(&[-1000000000, 1000000000]) == 1'
+    why: 'Temperaturas: -1 000 000 000, 1 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'espera_mas_larga(&[5, 3, 4, 2, 3, 1, 2, 6, 7]) == 7'
+    why: 'Temperaturas: 5, 3, 4, 2, 3, 1, 2, 6, 7. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'espera_mas_larga(&(0..300000).map(|i| 300000 - i).collect::<Vec<_>>()) == 0'
+    why: 'Temperaturas: 300 000 números, del 300 000 al 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t27
+    label: 'Caso 27'
+    expression: 'espera_mas_larga(&[vec![20].repeat(299999), vec![21].repeat(1)].concat()) == 299999'
+    why: 'Temperaturas: 20, 299 999 veces; y después 21, 1 veces. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t28
+    label: 'Caso 28'
+    expression: 'espera_mas_larga(&[vec![20].repeat(300000)].concat()) == 0'
+    why: 'Temperaturas: 20, 300 000 veces. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'espera_mas_larga(&[vec![30].repeat(1), vec![20].repeat(299998), vec![31].repeat(1)].concat()) == 299999'
+    why: 'Temperaturas: 30, 1 veces; y después 20, 299 998 veces; y después 31, 1 veces. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'espera_mas_larga(&[vec![25, 24].repeat(149999), vec![26].repeat(1)].concat()) == 299998'
+    why: 'Temperaturas: 25, 24, 149 999 veces; y después 26, 1 veces. Se espera 299 998.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'espera_mas_larga(&(0..300000).map(|i| if i == 299999 { 1000000 } else { 300000 - i }).collect::<Vec<_>>()) == 299999'
+    why: 'Temperaturas: 300 000 números, del 300 000 al 2, y al final un 1 000 000. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando llega un día cálido, ¿a cuáles de los anteriores les termina la espera?'
+  - 'Mirá a los que todavía esperan, en orden. ¿El último en llegar puede ser más cálido que los demás?'
+  - 'Los que esperan forman una pila. El día de hoy saca de arriba a todos los que son más fríos que él.'
+review:
+  success: 'Cada día entra a la pila una vez y sale a lo sumo una. Por eso alcanza con una pasada, aunque algunos esperen muchísimo.'
+  pitfall: 'Los ejemplos son cortos. Antes de ejecutar, leé las restricciones y armá un pronóstico que haga trabajar de más a tu función.'
+transfer: '¿Qué cambiarías para entregar también cuál es el día que más espera?'
+prediction:
+  question: 'Las temperaturas son 19, 17, 19 y 21. ¿Cuántos días espera el primero?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'El tercer día tiene la misma temperatura, y con eso no alcanza. El primero más cálido es el cuarto, tres días después.'

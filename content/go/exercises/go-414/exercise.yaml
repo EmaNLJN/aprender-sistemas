@@ -1,0 +1,226 @@
+title: 'La raíz que cambia'
+minutes: 35
+imports:
+  - slices
+intro: 'Guardás una película partida en pedazos, y tenés anotada la raíz de sus huellas. Ahora alguien va reemplazando pedazos de a uno, y después de cada cambio hay que publicar la raíz nueva.'
+why: |-
+  La huella de un pedazo es su número, y la de un par es el resto de dividir por 1 009 la cuenta izquierda * 31 + derecha. Se juntan de a pares vecinos hasta que queda una sola, la raíz: con 12, 40, 7 y 31, arriba quedan 412 y 248, y la raíz es 912.
+  Cada cambio queda hecho: los que siguen parten de ahí.
+  Después de cada cambio se publica la raíz, aunque sea igual a la anterior.
+  Sin cambios no se publica nada, y la suma es 0.
+objective: 'pedazos guarda el número de cada uno, y cada cambio dice qué pedazo, contando desde 0, y qué número nuevo pasa a tener. Entregá la suma de las raíces que se publican, una por cambio.'
+instructions:
+  - 'La cantidad de pedazos es 1, 2, 4, 8, 16 y así, siempre el doble, hasta 131 072.'
+  - 'Hay entre 0 y 100 000 cambios.'
+  - 'Los números van de 0 a 1 008.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'sumaDeRaices([]int{12, 40}, [][2]int{{0, 5}}) == 195'
+    why: 'Pedazos: 12, 40. Cambios, cada uno como pedazo-número nuevo: 0-5. Se espera 195.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'sumaDeRaices([]int{12, 40, 7, 31}, [][2]int{{2, 7}}) == 912'
+    why: 'Pedazos: 12, 40, 7, 31. Cambios, cada uno como pedazo-número nuevo: 2-7. Se espera 912.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'sumaDeRaices([]int{1, 2, 3, 4}, [][2]int{{0, 0}, {3, 9}}) == 323'
+    why: 'Pedazos: 1, 2, 3, 4. Cambios, cada uno como pedazo-número nuevo: 0-0, 3-9. Se espera 323.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'sumaDeRaices([]int{500}, [][2]int{{0, 3}}) == 3'
+    why: 'Pedazos: 500. Cambios, cada uno como pedazo-número nuevo: 0-3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'sumaDeRaices([]int{8}, [][2]int{}) == 0'
+    why: 'Pedazos: 8. No hay ningún cambio. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'sumaDeRaices([]int{0, 0}, [][2]int{{1, 6}}) == 6'
+    why: 'Pedazos: 0, 0. Cambios, cada uno como pedazo-número nuevo: 1-6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t7
+    label: 'Caso 7'
+    expression: 'sumaDeRaices([]int{9, 4, 2, 7}, [][2]int{}) == 0'
+    why: 'Pedazos: 9, 4, 2, 7. No hay ningún cambio. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'sumaDeRaices([]int{5}, [][2]int{{0, 1008}, {0, 0}, {0, 1008}}) == 2016'
+    why: 'Pedazos: 5. Cambios, cada uno como pedazo-número nuevo: 0-1 008, 0-0, 0-1 008. Se espera 2 016.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'sumaDeRaices([]int{1, 0}, [][2]int{{0, 1}}) == 31'
+    why: 'Pedazos: 1, 0. Cambios, cada uno como pedazo-número nuevo: 0-1. Se espera 31.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'sumaDeRaices([]int{0, 1}, [][2]int{{1, 1}}) == 1'
+    why: 'Pedazos: 0, 1. Cambios, cada uno como pedazo-número nuevo: 1-1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'sumaDeRaices([]int{10, 20}, [][2]int{{0, 10}}) == 330'
+    why: 'Pedazos: 10, 20. Cambios, cada uno como pedazo-número nuevo: 0-10. Se espera 330.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'sumaDeRaices([]int{3, 8}, [][2]int{{1, 2}, {1, 9}}) == 197'
+    why: 'Pedazos: 3, 8. Cambios, cada uno como pedazo-número nuevo: 1-2, 1-9. Se espera 197.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'sumaDeRaices([]int{100, 200}, [][2]int{{0, 300}, {1, 400}}) == 1038'
+    why: 'Pedazos: 100, 200. Cambios, cada uno como pedazo-número nuevo: 0-300, 1-400. Se espera 1 038.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'sumaDeRaices([]int{1008, 1008}, [][2]int{{0, 1008}}) == 977'
+    why: 'Pedazos: 1 008, 1 008. Cambios, cada uno como pedazo-número nuevo: 0-1 008. Se espera 977.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'sumaDeRaices([]int{1, 2, 3, 4}, [][2]int{{1, 5}}) == 204'
+    why: 'Pedazos: 1, 2, 3, 4. Cambios, cada uno como pedazo-número nuevo: 1-5. Se espera 204.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'sumaDeRaices([]int{1, 2, 3, 4}, [][2]int{{2, 5}}) == 173'
+    why: 'Pedazos: 1, 2, 3, 4. Cambios, cada uno como pedazo-número nuevo: 2-5. Se espera 173.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'sumaDeRaices([]int{1, 2, 3, 4}, [][2]int{{3, 4}, {3, 4}, {3, 4}}) == 333'
+    why: 'Pedazos: 1, 2, 3, 4. Cambios, cada uno como pedazo-número nuevo: 3-4, 3-4, 3-4. Se espera 333.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'sumaDeRaices([]int{6, 6, 6, 6}, [][2]int{{0, 7}, {0, 6}}) == 132'
+    why: 'Pedazos: 6, 6, 6, 6. Cambios, cada uno como pedazo-número nuevo: 0-7, 0-6. Se espera 132.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'sumaDeRaices([]int{50, 60, 70, 80}, [][2]int{{0, 1}, {1, 2}, {2, 3}, {3, 4}}) == 570'
+    why: 'Pedazos: 50, 60, 70, 80. Cambios, cada uno como pedazo-número nuevo: 0-1, 1-2, 2-3, 3-4. Se espera 570.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'sumaDeRaices([]int{50, 60, 70, 80}, [][2]int{{3, 4}, {2, 3}, {1, 2}, {0, 1}}) == 2088'
+    why: 'Pedazos: 50, 60, 70, 80. Cambios, cada uno como pedazo-número nuevo: 3-4, 2-3, 1-2, 0-1. Se espera 2 088.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'sumaDeRaices([]int{0, 0, 0, 0}, [][2]int{{0, 1}, {3, 1}}) == 1923'
+    why: 'Pedazos: 0, 0, 0, 0. Cambios, cada uno como pedazo-número nuevo: 0-1, 3-1. Se espera 1 923.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'sumaDeRaices([]int{9, 8, 7, 6, 5, 4, 3, 2}, [][2]int{{0, 100}}) == 986'
+    why: 'Pedazos: 9, 8, 7, 6, 5, 4, 3, 2. Cambios, cada uno como pedazo-número nuevo: 0-100. Se espera 986.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'sumaDeRaices([]int{9, 8, 7, 6, 5, 4, 3, 2}, [][2]int{{7, 100}}) == 277'
+    why: 'Pedazos: 9, 8, 7, 6, 5, 4, 3, 2. Cambios, cada uno como pedazo-número nuevo: 7-100. Se espera 277.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'sumaDeRaices([]int{9, 8, 7, 6, 5, 4, 3, 2}, [][2]int{{4, 1}, {3, 1}, {4, 5}, {3, 6}}) == 790'
+    why: 'Pedazos: 9, 8, 7, 6, 5, 4, 3, 2. Cambios, cada uno como pedazo-número nuevo: 4-1, 3-1, 4-5, 3-6. Se espera 790.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'sumaDeRaices([]int{1, 1, 1, 1, 1, 1, 1, 1}, [][2]int{{5, 500}, {2, 900}, {5, 1}, {2, 1}}) == 2049'
+    why: 'Pedazos: 1, 1, 1, 1, 1, 1, 1, 1. Cambios, cada uno como pedazo-número nuevo: 5-500, 2-900, 5-1, 2-1. Se espera 2 049.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'sumaDeRaices([]int{11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132, 143, 154, 165, 176}, [][2]int{{0, 1}, {15, 1}, {8, 1}, {7, 1}, {8, 99}}) == 2590'
+    why: 'Pedazos: 11, 22, 33, 44, 55, 66, 77, 88, 99, 110, 121, 132, 143, 154, 165, 176. Cambios, cada uno como pedazo-número nuevo: 0-1, 15-1, 8-1, 7-1, 8-99. Se espera 2 590.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'sumaDeRaices([]int{1008, 0, 1008, 0}, [][2]int{{1, 1008}, {3, 1008}, {0, 0}, {2, 0}}) == 3912'
+    why: 'Pedazos: 1 008, 0, 1 008, 0. Cambios, cada uno como pedazo-número nuevo: 1-1 008, 3-1 008, 0-0, 2-0. Se espera 3 912.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t28
+    label: 'Caso 28'
+    expression: 'sumaDeRaices(func() []int { l := make([]int, 131072); for i := range l { l[i] = (i * 7) % 1009 }; return l }(), func() [][2]int { l := make([][2]int, 100000); for i := range l { l[i] = [2]int{i * 7919 % 131072, i % 1009} }; return l }()) == 50389847'
+    why: 'Pedazos: 131 072: el número del pedazo i es el resto de dividir i * 7 por 1 009. Cambios, cada uno como pedazo-número nuevo: 100 000 cambios salteados: el número i cambia el pedazo que sale del resto de i * 7919 por 131 072, y pone el resto de i por 1 009. Se espera 50 389 847.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'sumaDeRaices(func() []int { l := make([]int, 131072); for i := range l { l[i] = (i * 7) % 1009 }; return l }(), func() [][2]int { l := make([][2]int, 100000); for i := range l { l[i] = [2]int{131071, i % 1009} }; return l }()) == 50446216'
+    why: 'Pedazos: 131 072: el número del pedazo i es el resto de dividir i * 7 por 1 009. Cambios, cada uno como pedazo-número nuevo: 100 000 cambios, todos en el último pedazo: ponen 0, 1, 2… hasta 1 008, y vuelven a empezar. Se espera 50 446 216.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'sumaDeRaices(func() []int { l := make([]int, 131072); for i := range l { l[i] = i * 0 }; return l }(), func() [][2]int { l := make([][2]int, 100000); for i := range l { l[i] = [2]int{i, 1} }; return l }()) == 50497273'
+    why: 'Pedazos: 131 072, todos con un 0. Cambios, cada uno como pedazo-número nuevo: 100 000 cambios que ponen un 1 en los pedazos 0, 1, 2… hasta el 99 999. Se espera 50 497 273.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'sumaDeRaices(func() []int { l := make([]int, 131072); for i := range l { l[i] = (i * 7) % 1009 }; return l }(), slices.Repeat([][2]int{{0, 5}}, 100000)) == 77500000'
+    why: 'Pedazos: 131 072: el número del pedazo i es el resto de dividir i * 7 por 1 009. Cambios, cada uno como pedazo-número nuevo: 0-5, 100 000 veces. Se espera 77 500 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'sumaDeRaices(func() []int { l := make([]int, 131072); for i := range l { l[i] = (i * 7) % 1009 }; return l }(), func() [][2]int { l := make([][2]int, 100000); for i := range l { l[i] = [2]int{131071 - i, 1008} }; return l }()) == 50326546'
+    why: 'Pedazos: 131 072: el número del pedazo i es el resto de dividir i * 7 por 1 009. Cambios, cada uno como pedazo-número nuevo: 100 000 cambios que bajan desde el último pedazo, de a uno, y ponen siempre 1 008. Se espera 50 326 546.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando cambia un solo pedazo, ¿cuántas de las huellas que ya habías calculado dejan de servir?'
+  - 'Las huellas que no están en el camino desde ese pedazo hasta la raíz siguen iguales. ¿Cómo las podrías tener a mano?'
+  - 'Guardá el árbol entero en una lista y, en cada cambio, rehacé sólo las huellas que están arriba de ese pedazo, subiendo de a un nivel.'
+review:
+  success: 'Guardaste todas las huellas, y cada cambio rehízo apenas una por nivel en lugar de todo el árbol.'
+  pitfall: 'Los ejemplos tienen pocos pedazos. Releé las reglas, y calculá cuántos pasos daría tu función con los tamaños de las restricciones.'
+transfer: 'Si dos personas tienen la película y las raíces no coinciden, ¿cómo encontrarían los pedazos que cambiaron?'
+prediction:
+  question: 'Los pedazos son 2 y 3, y hay un solo cambio: el pedazo 0 pasa a tener un 1. ¿Cuánto es la suma?'
+  options:
+    - '34'
+    - '65'
+    - '94'
+  answer: 0
+  explanation: 'Después del cambio quedan 1 y 3. La raíz es 1 * 31 + 3, y 65 era la de antes.'

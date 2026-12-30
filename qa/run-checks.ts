@@ -19,6 +19,7 @@ const webChecks = [
   'atlas-check.ts',
   'guide-content-check.ts',
   'content-check.ts',
+  'challenge-oracle-check.ts',
   'exercise-evidence-check.ts',
   'lab-state-check.ts',
   'campaign-check.ts',

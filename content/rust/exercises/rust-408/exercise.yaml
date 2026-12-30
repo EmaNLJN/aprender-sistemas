@@ -1,0 +1,223 @@
+title: 'El camino más largo'
+minutes: 30
+intro: 'Entrás a una casa rara: además de la puerta por la que entraste, cada cuarto tiene a lo sumo otras dos, y nunca hay dos caminos para llegar al mismo lugar. Querés saber cuál es la caminata más larga que se puede hacer adentro sin pisar dos veces un cuarto.'
+why: |-
+  Los cuartos tienen números, y el 0 es la entrada. El lugar i de la lista dice desde qué cuarto se entra al cuarto i, y por esa puerta se puede pasar para los dos lados. Con 0, 0, 0, 1, al cuarto 1 y al 2 se entra desde el 0, y al 3, desde el 1.
+  La entrada no tiene cuarto anterior: el lugar 0 de la lista trae un 0 que no cuenta.
+  De cada cuarto se entra a lo sumo a otros dos, y el cuarto desde el que se entra tiene siempre un número menor.
+  Un camino va de un cuarto cualquiera a otro cualquiera, sin pasar dos veces por el mismo, y su largo es la cantidad de puertas que cruza.
+objective: 'La lista dice desde qué cuarto se entra a cada uno. Entregá cuántas puertas cruza el camino más largo entre dos cuartos, o 0 si hay uno solo.'
+instructions:
+  - 'Hay entre 1 y 300 000 cuartos.'
+  - 'Los cuartos van del 0 en adelante, sin saltear números.'
+  - 'Pueden estar todos en fila, uno después del otro.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'camino_mas_largo(&[0, 0, 0]) == 2'
+    why: 'Se entra desde: 0, 0, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'camino_mas_largo(&[0, 0, 1, 2]) == 3'
+    why: 'Se entra desde: 0, 0, 1, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1]) == 3'
+    why: 'Se entra desde: 0, 0, 0, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'camino_mas_largo(&[0]) == 0'
+    why: 'Se entra desde: 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'camino_mas_largo(&[0, 0]) == 1'
+    why: 'Se entra desde: 0, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'camino_mas_largo(&[0, 0, 1]) == 2'
+    why: 'Se entra desde: 0, 0, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'camino_mas_largo(&[0, 0, 1, 1]) == 2'
+    why: 'Se entra desde: 0, 0, 1, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 2]) == 4'
+    why: 'Se entra desde: 0, 0, 0, 1, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t9
+    label: 'Caso 9'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 2, 2]) == 4'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 2, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t10
+    label: 'Caso 10'
+    expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 3]) == 4'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 3, 4, 5]) == 6'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 3, 4, 5. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 2, 3, 4]) == 6'
+    why: 'Se entra desde: 0, 0, 0, 1, 2, 3, 4. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'camino_mas_largo(&[0, 0, 0, 2, 3, 4]) == 5'
+    why: 'Se entra desde: 0, 0, 0, 2, 3, 4. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 3, 4]) == 5'
+    why: 'Se entra desde: 0, 0, 0, 1, 3, 4. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 3, 4, 5, 6]) == 6'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 3, 4, 5, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'camino_mas_largo(&[0, 0, 0, 2, 2, 3, 4, 5, 6]) == 6'
+    why: 'Se entra desde: 0, 0, 0, 2, 2, 3, 4, 5, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'camino_mas_largo(&[0, 0, 1, 2, 3, 3, 4, 5]) == 5'
+    why: 'Se entra desde: 0, 0, 1, 2, 3, 3, 4, 5. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'camino_mas_largo(&[0, 0, 1, 2, 2, 4, 5, 6]) == 6'
+    why: 'Se entra desde: 0, 0, 1, 2, 2, 4, 5, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]) == 6'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'camino_mas_largo(&[0, 0, 0, 2, 1, 4, 3, 6, 5]) == 8'
+    why: 'Se entra desde: 0, 0, 0, 2, 1, 4, 3, 6, 5. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'camino_mas_largo(&[0, 0, 1, 0, 2, 4, 3, 6, 7]) == 8'
+    why: 'Se entra desde: 0, 0, 1, 0, 2, 4, 3, 6, 7. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 2, 3, 4, 6, 8]) == 7'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 2, 3, 4, 6, 8. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 3, 3, 4, 5, 6, 7, 8]) == 7'
+    why: 'Se entra desde: 0, 0, 0, 1, 3, 3, 4, 5, 6, 7, 8. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'camino_mas_largo(&[0, 0, 1, 2, 3, 2, 5, 6, 0]) == 6'
+    why: 'Se entra desde: 0, 0, 1, 2, 3, 2, 5, 6, 0. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'camino_mas_largo(&[0, 0, 0, 2, 2, 4, 3, 5, 6]) == 6'
+    why: 'Se entra desde: 0, 0, 0, 2, 2, 4, 3, 5, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'camino_mas_largo(&[0, 0, 1, 1, 3, 3, 5, 5, 7, 7]) == 5'
+    why: 'Se entra desde: 0, 0, 1, 1, 3, 3, 5, 5, 7, 7. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'camino_mas_largo(&[0, 0, 0, 1, 2, 2, 4, 5, 7, 6, 9]) == 7'
+    why: 'Se entra desde: 0, 0, 0, 1, 2, 2, 4, 5, 7, 6, 9. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'camino_mas_largo(&(0..300000).map(|i| if i == 0 { 0 } else { i - 1 }).collect::<Vec<_>>()) == 299999'
+    why: 'La casa tiene 300 000 cuartos en fila: a cada uno se entra desde el anterior. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'camino_mas_largo(&(0..300000).map(|i| if i < 2 { 0 } else { i - 2 }).collect::<Vec<_>>()) == 299999'
+    why: 'La casa tiene 300 000 cuartos en dos filas que salen de la entrada: a los cuartos 1 y 2 se entra desde el 0, y a cada uno de los demás, desde el que tiene dos menos. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'camino_mas_largo(&(0..300000).map(|i| if i == 0 { 0 } else if i <= 1000 { i - 1 } else if i <= 1002 { 1000 } else { i - 2 }).collect::<Vec<_>>()) == 298999'
+    why: 'La casa tiene 300 000 cuartos: una fila hasta el 1 000, y de ese salen dos filas, con los pares por un lado y los impares por el otro. Se espera 298 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'camino_mas_largo(&(0..300000).map(|i| if i < 2 { 0 } else if i % 2 == 0 { i - 1 } else { i - 2 }).collect::<Vec<_>>()) == 150000'
+    why: 'La casa tiene 300 000 cuartos: un pasillo de cuartos impares, cada uno con un cuarto par al costado. Se espera 150 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'camino_mas_largo(&(0..300000).map(|i| if i == 0 { 0 } else { (i - 1) / 2 }).collect::<Vec<_>>()) == 35'
+    why: 'La casa tiene 300 000 cuartos repartidos parejo: a cada uno se entra desde el que está en (su número - 1) / 2, sin decimales. Se espera 35.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Si un camino sube hasta un cuarto y después vuelve a bajar, ¿qué dos cosas necesitás saber de ese cuarto para medirlo?'
+  - 'Para cada cuarto, ¿cuántas puertas se pueden cruzar yendo sólo hacia cuartos de número más grande? ¿En qué orden conviene calcularlo?'
+  - 'Recorré los cuartos del último al primero: cuando llegás a uno, ya sabés hasta dónde baja. Al pasarle ese dato al anterior, juntalo con lo que ya bajaba por el otro lado.'
+review:
+  success: 'Cada cuarto se mira una sola vez, porque lo que necesita de los cuartos de más abajo ya está anotado cuando le toca.'
+  pitfall: 'Los ejemplos son casas chicas. Dibujá otras con formas distintas, medilas a mano y compará, y releé las restricciones antes de ejecutar.'
+transfer: '¿Cómo entregarías también en qué dos cuartos empieza y termina ese camino?'
+prediction:
+  question: 'La lista es 0, 0, 1, 2, 2. ¿Cuántas puertas cruza el camino más largo?'
+  options:
+    - '3'
+    - '4'
+    - '5'
+  answer: 0
+  explanation: 'Va del cuarto 0 al 3, o del 0 al 4: tres puertas. Del 3 al 4 son sólo dos.'

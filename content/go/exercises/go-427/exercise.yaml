@@ -1,0 +1,243 @@
+title: 'Un timbre adentro de otro'
+minutes: 40
+intro: 'Los aparatos avisan que necesitan atención haciendo sonar un timbre. Algunos son urgentes y no pueden esperar, ni siquiera a que se termine de atender a otro. ¿Cuánto terminan esperando todos?'
+why: |-
+  Cada timbre llega en un minuto, lleva una cantidad de minutos de atención y tiene una prioridad: cuanto más alto el número, más importante. Se atiende de a uno. La espera de un timbre es el tiempo que pasa desde que llega hasta que termina, menos lo que dura su atención. Por ejemplo, si llega en el minuto 2, dura 3 y termina en el 9, esperó 4.
+  En cada momento se atiende al de prioridad más alta entre los que ya llegaron y no terminaron; entre iguales, al que llegó antes.
+  Si llega uno de prioridad más alta que el que se está atendiendo, éste se interrumpe y más tarde sigue por donde iba.
+  Los timbres vienen en orden de llegada, y entre los que llegan en el mismo minuto, llegó antes el que está antes en la lista.
+  Si no hay ninguno pendiente, no se atiende nada hasta que llegue el próximo.
+objective: 'Recibís cuándo llega cada timbre, cuánto dura y su prioridad. Entregá la suma de las esperas de todos.'
+instructions:
+  - 'Hay entre 0 y 100 000 timbres, y las tres listas son igual de largas.'
+  - 'Cada minuto de llegada va de 0 a 1 000 000 000, y la lista viene ordenada de menor a mayor.'
+  - 'Cada atención dura de 1 a 100 000 000 minutos.'
+  - 'Cada prioridad va de 1 a 100 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'sumaDeEsperas([]int{0, 1}, []int{5, 2}, []int{1, 1}) == 4'
+    why: 'Llegadas: 0, 1. Duraciones: 5, 2. Prioridades: 1, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'sumaDeEsperas([]int{0, 2}, []int{5, 1}, []int{1, 2}) == 1'
+    why: 'Llegadas: 0, 2. Duraciones: 5, 1. Prioridades: 1, 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'sumaDeEsperas([]int{0, 10, 11}, []int{3, 4, 1}, []int{2, 2, 1}) == 3'
+    why: 'Llegadas: 0, 10, 11. Duraciones: 3, 4, 1. Prioridades: 2, 2, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'sumaDeEsperas([]int{}, []int{}, []int{}) == 0'
+    why: 'No suena ningún timbre. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'sumaDeEsperas([]int{7}, []int{3}, []int{4}) == 0'
+    why: 'Llegadas: 7. Duraciones: 3. Prioridades: 4. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'sumaDeEsperas([]int{0, 1}, []int{10, 1}, []int{5, 5}) == 9'
+    why: 'Llegadas: 0, 1. Duraciones: 10, 1. Prioridades: 5, 5. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'sumaDeEsperas([]int{0, 0}, []int{5, 1}, []int{1, 2}) == 1'
+    why: 'Llegadas: 0, 0. Duraciones: 5, 1. Prioridades: 1, 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'sumaDeEsperas([]int{0, 0}, []int{5, 1}, []int{3, 3}) == 5'
+    why: 'Llegadas: 0, 0. Duraciones: 5, 1. Prioridades: 3, 3. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'sumaDeEsperas([]int{0, 0}, []int{1, 5}, []int{3, 3}) == 1'
+    why: 'Llegadas: 0, 0. Duraciones: 1, 5. Prioridades: 3, 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'sumaDeEsperas([]int{0, 3}, []int{3, 2}, []int{1, 9}) == 0'
+    why: 'Llegadas: 0, 3. Duraciones: 3, 2. Prioridades: 1, 9. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'sumaDeEsperas([]int{0, 1, 3}, []int{3, 2, 1}, []int{5, 1, 9}) == 3'
+    why: 'Llegadas: 0, 1, 3. Duraciones: 3, 2, 1. Prioridades: 5, 1, 9. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'sumaDeEsperas([]int{0, 100}, []int{5, 5}, []int{1, 1}) == 0'
+    why: 'Llegadas: 0, 100. Duraciones: 5, 5. Prioridades: 1, 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'sumaDeEsperas([]int{0, 1, 2}, []int{5, 3, 3}, []int{1, 5, 1}) == 9'
+    why: 'Llegadas: 0, 1, 2. Duraciones: 5, 3, 3. Prioridades: 1, 5, 1. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'sumaDeEsperas([]int{0, 1, 2, 3}, []int{10, 10, 10, 10}, []int{1, 2, 3, 4}) == 60'
+    why: 'Llegadas: 0, 1, 2, 3. Duraciones: 10, 10, 10, 10. Prioridades: 1, 2, 3, 4. Se espera 60.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'sumaDeEsperas([]int{0, 1, 2, 3}, []int{10, 10, 10, 10}, []int{4, 3, 2, 1}) == 54'
+    why: 'Llegadas: 0, 1, 2, 3. Duraciones: 10, 10, 10, 10. Prioridades: 4, 3, 2, 1. Se espera 54.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'sumaDeEsperas([]int{0, 2, 4, 6}, []int{3, 3, 3, 3}, []int{2, 2, 2, 2}) == 6'
+    why: 'Llegadas: 0, 2, 4, 6. Duraciones: 3, 3, 3, 3. Prioridades: 2, 2, 2, 2. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'sumaDeEsperas([]int{1000000000, 1000000000}, []int{1, 1}, []int{1, 100000}) == 1'
+    why: 'Llegadas: 1 000 000 000, 1 000 000 000. Duraciones: 1, 1. Prioridades: 1, 100 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'sumaDeEsperas([]int{0, 1000000000}, []int{2, 2}, []int{1, 1}) == 0'
+    why: 'Llegadas: 0, 1 000 000 000. Duraciones: 2, 2. Prioridades: 1, 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'sumaDeEsperas([]int{5, 6, 20, 21}, []int{4, 1, 4, 1}, []int{1, 2, 1, 2}) == 2'
+    why: 'Llegadas: 5, 6, 20, 21. Duraciones: 4, 1, 4, 1. Prioridades: 1, 2, 1, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'sumaDeEsperas([]int{0, 1, 2, 2}, []int{8, 4, 2, 1}, []int{1, 2, 3, 3}) == 12'
+    why: 'Llegadas: 0, 1, 2, 2. Duraciones: 8, 4, 2, 1. Prioridades: 1, 2, 3, 3. Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'sumaDeEsperas([]int{0, 0, 0, 0}, []int{4, 3, 2, 1}, []int{1, 1, 1, 1}) == 20'
+    why: 'Llegadas: 0, 0, 0, 0. Duraciones: 4, 3, 2, 1. Prioridades: 1, 1, 1, 1. Se espera 20.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'sumaDeEsperas([]int{0, 0, 0, 0}, []int{4, 3, 2, 1}, []int{1, 2, 3, 4}) == 10'
+    why: 'Llegadas: 0, 0, 0, 0. Duraciones: 4, 3, 2, 1. Prioridades: 1, 2, 3, 4. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'sumaDeEsperas([]int{0, 2, 3, 5, 9}, []int{6, 2, 5, 1, 3}, []int{2, 5, 2, 9, 1}) == 14'
+    why: 'Llegadas: 0, 2, 3, 5, 9. Duraciones: 6, 2, 5, 1, 3. Prioridades: 2, 5, 2, 9, 1. Se espera 14.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'sumaDeEsperas([]int{1, 1, 4, 4, 4, 12}, []int{2, 6, 1, 3, 2, 2}, []int{3, 1, 3, 4, 1, 2}) == 22'
+    why: 'Llegadas: 1, 1, 4, 4, 4, 12. Duraciones: 2, 6, 1, 3, 2, 2. Prioridades: 3, 1, 3, 4, 1, 2. Se espera 22.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'sumaDeEsperas([]int{0, 4, 5, 6, 7}, []int{5, 3, 3, 3, 3}, []int{2, 2, 3, 2, 3}) == 16'
+    why: 'Llegadas: 0, 4, 5, 6, 7. Duraciones: 5, 3, 3, 3, 3. Prioridades: 2, 2, 3, 2, 3. Se espera 16.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'sumaDeEsperas([]int{0, 1, 2}, []int{3, 1, 1}, []int{1, 1, 100000}) == 4'
+    why: 'Llegadas: 0, 1, 2. Duraciones: 3, 1, 1. Prioridades: 1, 1, 100 000. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t27
+    label: 'Caso 27'
+    expression: 'sumaDeEsperas([]int{0, 1, 2}, []int{5, 1, 1}, []int{1, 1, 9}) == 6'
+    why: 'Llegadas: 0, 1, 2. Duraciones: 5, 1, 1. Prioridades: 1, 1, 9. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t28
+    label: 'Caso 28'
+    expression: 'sumaDeEsperas([]int{3, 4, 30, 31, 32}, []int{9, 2, 5, 5, 5}, []int{5, 6, 1, 2, 3}) == 17'
+    why: 'Llegadas: 3, 4, 30, 31, 32. Duraciones: 9, 2, 5, 5, 5. Prioridades: 5, 6, 1, 2, 3. Se espera 17.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'sumaDeEsperas([]int{0, 0, 1, 7, 7, 8, 9}, []int{3, 3, 4, 2, 5, 1, 1}, []int{2, 4, 4, 1, 6, 6, 2}) == 36'
+    why: 'Llegadas: 0, 0, 1, 7, 7, 8, 9. Duraciones: 3, 3, 4, 2, 5, 1, 1. Prioridades: 2, 4, 4, 1, 6, 6, 2. Se espera 36.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t30
+    label: 'Caso 30'
+    expression: 'sumaDeEsperas([]int{0, 0, 0, 0, 0, 0, 0}, []int{1, 2, 3, 1, 2, 3, 1}, []int{1, 2, 5, 6, 7, 3, 4}) == 40'
+    why: 'Llegadas: 0, 0, 0, 0, 0, 0, 0. Duraciones: 1, 2, 3, 1, 2, 3, 1. Prioridades: 1, 2, 5, 6, 7, 3, 4. Se espera 40.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t31
+    label: 'Caso 31'
+    expression: 'sumaDeEsperas(func() []int { l := make([]int, 100000); for i := range l { l[i] = 0 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 100000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 1 }; return l }()) == 499995000000000000'
+    why: 'Llegadas: 100 000, todas en el minuto 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: todas 1. Se espera 499 995 000 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'sumaDeEsperas(func() []int { l := make([]int, 100000); for i := range l { l[i] = i }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 100000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i + 1 }; return l }()) == 499995000000000000'
+    why: 'Llegadas: 100 000, una en cada minuto desde el 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: cada una más alta que la anterior, desde 1. Se espera 499 995 000 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'sumaDeEsperas(func() []int { l := make([]int, 100000); for i := range l { l[i] = i }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 100000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 100000 - i }; return l }()) == 499994995000050000'
+    why: 'Llegadas: 100 000, una en cada minuto desde el 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: cada una más baja que la anterior, desde 100 000. Se espera 499 994 995 000 050 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'sumaDeEsperas(func() []int { l := make([]int, 100000); for i := range l { l[i] = 1000000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = (i*7919%100000 + 1) * 1000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i%1000 + 1 }; return l }()) == 249999643925000000'
+    why: 'Llegadas: 100 000, todas en el minuto 1 000 000 000. Duraciones: salteadas, de 1 000 a 100 000 000 de minutos. Prioridades: de 1 a 1 000, en orden y repitiéndose. Se espera 249 999 643 925 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t35
+    label: 'Caso 35'
+    expression: 'sumaDeEsperas(func() []int { l := make([]int, 100000); for i := range l { l[i] = 0 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 100000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*7919%100000 + 1 }; return l }()) == 499995000000000000'
+    why: 'Llegadas: 100 000, todas en el minuto 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: de 1 a 100 000, todas distintas y salteadas. Se espera 499 995 000 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Mientras no llegue nadie nuevo y no termine el que se está atendiendo, ¿puede cambiar a quién le toca?'
+  - 'El tiempo puede saltar de un momento interesante al siguiente. ¿Cuáles son esos momentos? ¿Y qué le preguntás a la lista de pendientes en cada uno?'
+  - 'Guardá los pendientes de forma que sacar al más importante sea rápido, como un árbol donde cada padre va antes que sus hijos, y avanzá de una llegada o un final al siguiente.'
+review:
+  success: 'Avanzaste de un cambio al siguiente en lugar de minuto por minuto, y encontraste al más importante sin revisar a todos los que esperaban.'
+  pitfall: 'Antes de ejecutar, dibujá una línea de tiempo con pocos timbres y marcá quién se atiende en cada tramo.'
+transfer: 'Con esta forma de elegir, ¿puede un timbre quedarse esperando para siempre si siguen llegando otros? ¿Cómo lo evitarías?'
+prediction:
+  question: 'El primer timbre llega en el minuto 0, dura 4 y tiene prioridad 1. El segundo llega en el 1, dura 2 y tiene prioridad 3. ¿Cuánto suman las esperas?'
+  options:
+    - '2'
+    - '3'
+    - '5'
+  answer: 0
+  explanation: 'El segundo interrumpe al primero y no espera. El primero termina en el minuto 6 y dura 4: esperó 2.'

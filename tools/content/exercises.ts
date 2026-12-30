@@ -9,6 +9,7 @@ import {
   type Language,
   type SystemsDomain,
 } from './catalogs.ts';
+import { CASE_KINDS, checkCases, publishedCases } from './closed-cases.ts';
 import { child, fail, filePlace, type Place } from './content-error.ts';
 import {
   checkQuestion,
@@ -88,13 +89,19 @@ function checkTests(value: unknown, place: Place): unknown[] {
   const keys = new Set<string>();
   tests.forEach((item, index) => {
     const at = child(place, index);
-    const test = checkRecord(item, at, {
-      id: expectText,
-      label: expectText,
-      expression: expectText,
-      why: expectText,
-      failure: expectText,
-    });
+    const test = checkRecord(
+      item,
+      at,
+      {
+        id: expectText,
+        label: expectText,
+        expression: expectText,
+        why: expectText,
+        failure: expectText,
+        covers: oneOf(CASE_KINDS),
+      },
+      ['covers'],
+    );
     const key = test.id as string;
     const keyPlace = child(at, 'id');
     if (!TEST_KEY.test(key)) {
@@ -314,7 +321,10 @@ function buildExercise(root: string, slot: Slot): JsonRecord {
     starter: readCode(root, folder, slot.language, 'starter'),
     solution: readCode(root, folder, slot.language, 'solution'),
   };
-  return orderExercise(fields, slot.catalog, place);
+  const exercise = orderExercise(fields, slot.catalog, place);
+  const tests = exercise.tests as JsonRecord[];
+  checkCases(slot.stage.topicId as string, tests, child(place, 'tests'));
+  return { ...exercise, tests: publishedCases(tests) };
 }
 
 export function loadLanguage(root: string, language: Language): LanguageExercises {

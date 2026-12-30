@@ -1,0 +1,211 @@
+title: '¿Cuánta memoria hace falta?'
+minutes: 30
+intro: 'Antes de comprar memoria para un servidor querés saber cuánta necesitó en su peor momento. Tenés anotado cada pedazo que se pidió: cuándo, cuánto ocupaba y cuándo se soltó.'
+why: |-
+  Cada pedazo ocupa su tamaño desde el minuto en que se pide. En el minuto en que se suelta ya no ocupa. Si un pedazo de 5 va del minuto 1 al 4 y otro de 3 va del 2 al 6, en el minuto 2 hay 8 ocupados.
+  Las tres listas tienen el mismo largo: en el mismo lugar de cada una están los datos de un mismo pedazo.
+  Los pedazos vienen en cualquier orden.
+  Cada pedazo se suelta en un minuto posterior a aquel en que se pide.
+objective: 'Recibís en qué minuto se pide cada pedazo, en cuál se suelta y cuánto ocupa. Entregá la mayor cantidad de memoria ocupada al mismo tiempo, o 0 si no hubo pedazos.'
+instructions:
+  - 'Hay de 0 a 200 000 pedazos.'
+  - 'Los minutos van de 0 a 1 000 000 000 000.'
+  - 'Cada pedazo ocupa de 1 a 1 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'pico(&[1, 2], &[5, 7], &[10, 20]) == 30'
+    why: 'Minutos en que se piden: 1, 2. Minutos en que se sueltan: 5, 7. Tamaños: 10, 20. Se espera 30.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'pico(&[1, 6], &[4, 9], &[8, 3]) == 8'
+    why: 'Minutos en que se piden: 1, 6. Minutos en que se sueltan: 4, 9. Tamaños: 8, 3. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'pico(&[0, 0, 0], &[2, 9, 9], &[1, 2, 3]) == 6'
+    why: 'Minutos en que se piden: 0, 0, 0. Minutos en que se sueltan: 2, 9, 9. Tamaños: 1, 2, 3. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'pico(&[], &[], &[]) == 0'
+    why: 'No hay ningún pedazo. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'pico(&[3], &[4], &[7]) == 7'
+    why: 'Minutos en que se piden: 3. Minutos en que se sueltan: 4. Tamaños: 7. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'pico(&[1, 5], &[5, 9], &[4, 6]) == 6'
+    why: 'Minutos en que se piden: 1, 5. Minutos en que se sueltan: 5, 9. Tamaños: 4, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'pico(&[5, 1], &[9, 5], &[6, 4]) == 6'
+    why: 'Minutos en que se piden: 5, 1. Minutos en que se sueltan: 9, 5. Tamaños: 6, 4. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'pico(&[1, 4], &[5, 9], &[4, 6]) == 10'
+    why: 'Minutos en que se piden: 1, 4. Minutos en que se sueltan: 5, 9. Tamaños: 4, 6. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'pico(&[2, 2, 2], &[3, 3, 3], &[5, 5, 5]) == 15'
+    why: 'Minutos en que se piden: 2, 2, 2. Minutos en que se sueltan: 3, 3, 3. Tamaños: 5, 5, 5. Se espera 15.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'pico(&[0], &[1000000000000], &[1000000000]) == 1000000000'
+    why: 'Minutos en que se piden: 0. Minutos en que se sueltan: 1 000 000 000 000. Tamaños: 1 000 000 000. Se espera 1 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'pico(&[0, 0, 0, 0, 0], &[1, 1, 1, 1, 1], &[1000000000, 1000000000, 1000000000, 1000000000, 1000000000]) == 5000000000'
+    why: 'Minutos en que se piden: 0, 0, 0, 0, 0. Minutos en que se sueltan: 1, 1, 1, 1, 1. Tamaños: 1 000 000 000, 1 000 000 000, 1 000 000 000, 1 000 000 000, 1 000 000 000. Se espera 5 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'pico(&[1, 2, 3], &[10, 9, 8], &[1, 2, 3]) == 6'
+    why: 'Minutos en que se piden: 1, 2, 3. Minutos en que se sueltan: 10, 9, 8. Tamaños: 1, 2, 3. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'pico(&[1, 3, 5], &[3, 5, 7], &[9, 2, 4]) == 9'
+    why: 'Minutos en que se piden: 1, 3, 5. Minutos en que se sueltan: 3, 5, 7. Tamaños: 9, 2, 4. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'pico(&[10, 0], &[20, 30], &[5, 6]) == 11'
+    why: 'Minutos en que se piden: 10, 0. Minutos en que se sueltan: 20, 30. Tamaños: 5, 6. Se espera 11.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'pico(&[8, 1, 4], &[12, 5, 9], &[3, 10, 2]) == 12'
+    why: 'Minutos en que se piden: 8, 1, 4. Minutos en que se sueltan: 12, 5, 9. Tamaños: 3, 10, 2. Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'pico(&[1, 2, 6], &[4, 20, 9], &[50, 1, 10]) == 51'
+    why: 'Minutos en que se piden: 1, 2, 6. Minutos en que se sueltan: 4, 20, 9. Tamaños: 50, 1, 10. Se espera 51.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'pico(&[0, 1, 2, 3], &[9, 2, 3, 4], &[1, 7, 7, 7]) == 8'
+    why: 'Minutos en que se piden: 0, 1, 2, 3. Minutos en que se sueltan: 9, 2, 3, 4. Tamaños: 1, 7, 7, 7. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'pico(&[5, 0, 5], &[6, 5, 7], &[2, 8, 3]) == 8'
+    why: 'Minutos en que se piden: 5, 0, 5. Minutos en que se sueltan: 6, 5, 7. Tamaños: 2, 8, 3. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'pico(&[7, 3, 1, 9], &[9, 7, 3, 11], &[4, 5, 6, 7]) == 7'
+    why: 'Minutos en que se piden: 7, 3, 1, 9. Minutos en que se sueltan: 9, 7, 3, 11. Tamaños: 4, 5, 6, 7. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'pico(&[2, 4, 6, 8], &[20, 18, 16, 14], &[3, 1, 4, 1]) == 9'
+    why: 'Minutos en que se piden: 2, 4, 6, 8. Minutos en que se sueltan: 20, 18, 16, 14. Tamaños: 3, 1, 4, 1. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'pico(&[0, 2, 2, 5], &[2, 5, 6, 8], &[10, 4, 4, 9]) == 13'
+    why: 'Minutos en que se piden: 0, 2, 2, 5. Minutos en que se sueltan: 2, 5, 6, 8. Tamaños: 10, 4, 4, 9. Se espera 13.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'pico(&[1, 10, 20], &[2, 11, 21], &[5, 9, 7]) == 9'
+    why: 'Minutos en que se piden: 1, 10, 20. Minutos en que se sueltan: 2, 11, 21. Tamaños: 5, 9, 7. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'pico(&[999999999999, 999999999998], &[1000000000000, 999999999999], &[2, 3]) == 3'
+    why: 'Minutos en que se piden: 999 999 999 999, 999 999 999 998. Minutos en que se sueltan: 1 000 000 000 000, 999 999 999 999. Tamaños: 2, 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'pico(&[4, 1, 7, 2, 6], &[6, 8, 12, 3, 10], &[5, 1, 2, 9, 4]) == 10'
+    why: 'Minutos en que se piden: 4, 1, 7, 2, 6. Minutos en que se sueltan: 6, 8, 12, 3, 10. Tamaños: 5, 1, 2, 9, 4. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'pico(&[3, 3, 8, 8], &[8, 8, 12, 13], &[6, 1, 5, 5]) == 10'
+    why: 'Minutos en que se piden: 3, 3, 8, 8. Minutos en que se sueltan: 8, 8, 12, 13. Tamaños: 6, 1, 5, 5. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'pico(&[12, 0, 6, 3, 9], &[15, 4, 10, 7, 13], &[8, 2, 8, 2, 8]) == 16'
+    why: 'Minutos en que se piden: 12, 0, 6, 3, 9. Minutos en que se sueltan: 15, 4, 10, 7, 13. Tamaños: 8, 2, 8, 2, 8. Se espera 16.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'pico(&(0..200000).map(|i| i).collect::<Vec<_>>(), &(0..200000).map(|i| 1000000000000 - i).collect::<Vec<_>>(), &[vec![1000000000].repeat(200000)].concat()) == 200000000000000'
+    why: 'Minutos en que se piden: 200 000, uno por minuto desde el 0. Minutos en que se sueltan: el primero en el 1 000 000 000 000 y cada uno un minuto antes que el anterior. Tamaños: 1 000 000 000, 200 000 veces. Se espera 200 000 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t28
+    label: 'Caso 28'
+    expression: 'pico(&(0..200000).map(|i| i * 5000000).collect::<Vec<_>>(), &(0..200000).map(|i| (i + 1) * 5000000).collect::<Vec<_>>(), &(0..200000).map(|i| i % 1000 + 1).collect::<Vec<_>>()) == 1000'
+    why: 'Minutos en que se piden: 200 000, uno cada 5 000 000 de minutos desde el 0. Minutos en que se sueltan: cada uno cuando se pide el siguiente. Tamaños: 1, 2, 3 y así hasta 1 000, y vuelta a empezar. Se espera 1 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'pico(&[vec![0].repeat(200000)].concat(), &[vec![1000000000000].repeat(200000)].concat(), &[vec![1000000000].repeat(200000)].concat()) == 200000000000000'
+    why: 'Minutos en que se piden: 0, 200 000 veces. Minutos en que se sueltan: 1 000 000 000 000, 200 000 veces. Tamaños: 1 000 000 000, 200 000 veces. Se espera 200 000 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'pico(&(0..200000).map(|i| (199999 - i) * 1000).collect::<Vec<_>>(), &(0..200000).map(|i| (199999 - i) * 1000 + 1000000).collect::<Vec<_>>(), &(0..200000).map(|i| i * 0 + 7).collect::<Vec<_>>()) == 7000'
+    why: 'Minutos en que se piden: 200 000, uno cada 1 000 minutos, del último al primero. Minutos en que se sueltan: cada uno 1 000 000 de minutos después de pedirlo. Tamaños: 7 cada uno. Se espera 7 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿En qué momentos puede cambiar la memoria ocupada? ¿Hace falta mirar los demás minutos?'
+  - 'Cada pedazo produce dos cambios, uno que suma y otro que resta. ¿En qué orden te conviene verlos?'
+  - 'Juntá todos los cambios, ordenalos por minuto y recorrelos una vez, llevando cuánto hay ocupado y el máximo que viste.'
+review:
+  success: 'No recorriste los minutos ni comparaste cada pedazo con todos: ordenaste los momentos en que algo cambia y los miraste una sola vez.'
+  pitfall: 'Antes de ejecutar, mirá qué tan lejos pueden estar dos minutos entre sí.'
+transfer: '¿Cómo entregarías además en qué minuto se llegó a ese máximo por primera vez?'
+prediction:
+  question: 'Hay tres pedazos: uno de 4 del minuto 0 al 10, uno de 3 del 2 al 5 y uno de 6 del 5 al 8. ¿Cuál es la mayor cantidad ocupada a la vez?'
+  options:
+    - '7'
+    - '10'
+    - '13'
+  answer: 1
+  explanation: 'En el minuto 5 el de 3 ya no ocupa: quedan el de 4 y el de 6, que suman 10.'

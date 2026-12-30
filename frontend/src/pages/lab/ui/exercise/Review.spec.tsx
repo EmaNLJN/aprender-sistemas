@@ -17,6 +17,7 @@ import Review from './Review';
 
 const exercise = {
   id: 'rust-01',
+  topicId: 'rust-basics',
   language: 'rust',
   starter: 'fn inicio() {}',
   tests: [{ id: 't1', label: 'Caso uno', expression: 'true', why: 'Porque.', failure: 'Falla.' }],

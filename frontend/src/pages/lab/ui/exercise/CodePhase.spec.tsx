@@ -38,6 +38,7 @@ const { default: CodePhase } = await import('./CodePhase');
 
 const exercise = {
   id: 'rust-01',
+  topicId: 'rust-basics',
   language: 'rust',
   starter: 'fn inicio() {}',
   solution: 'fn solucion() {}',

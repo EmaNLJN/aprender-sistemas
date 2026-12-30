@@ -1,0 +1,234 @@
+title: 'Un circuito de compuertas'
+minutes: 30
+intro: 'Con una sola pieza, repetida muchas veces, se arman todos los circuitos de una computadora. Ahora te toca hacer andar uno: te dicen cómo está conectado y tenés que averiguar qué sale.'
+why: |-
+  Cada cable está en true o en false. La única pieza es la compuerta NAND: recibe dos cables y entrega false sólo si los dos están en true. Los cables se numeran de corrido desde el 0: primero las entradas y después la salida de cada compuerta, en el orden de la lista. Con dos entradas, la primera compuerta entrega el cable 2 y la segunda, el 3.
+  Cada compuerta dice qué dos cables usa, y los dos tienen un número menor que el del cable que ella entrega.
+  Una compuerta puede usar el mismo cable las dos veces, y un cable puede servirles a muchas compuertas.
+  Si no hay ninguna compuerta, entregá el valor de la última entrada.
+objective: 'Recibís el valor de las entradas y la lista de compuertas. Entregá lo que da la última compuerta.'
+instructions:
+  - 'Hay entre 1 y 1 000 entradas.'
+  - 'Hay entre 0 y 300 000 compuertas, y pueden estar todas en fila.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: '!salida(&[true, true], &[(0, 1)])'
+    why: 'Entradas: true, true. Compuertas: 0-1. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'salida(&[true, false], &[(0, 1)])'
+    why: 'Entradas: true, false. Compuertas: 0-1. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'salida(&[true, true], &[(0, 1), (2, 2)])'
+    why: 'Entradas: true, true. Compuertas: 0-1, 2-2. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'salida(&[true], &[])'
+    why: 'Entradas: true. No hay compuertas. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: '!salida(&[false], &[])'
+    why: 'Entradas: false. No hay compuertas. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: '!salida(&[true, false], &[])'
+    why: 'Entradas: true, false. No hay compuertas. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'salida(&[false, false, true], &[])'
+    why: 'Entradas: false, false, true. No hay compuertas. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: '!salida(&[true], &[(0, 0)])'
+    why: 'Entradas: true. Compuertas: 0-0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'salida(&[false], &[(0, 0)])'
+    why: 'Entradas: false. Compuertas: 0-0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'salida(&[false, false], &[(0, 1)])'
+    why: 'Entradas: false, false. Compuertas: 0-1. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'salida(&[false, true], &[(0, 1)])'
+    why: 'Entradas: false, true. Compuertas: 0-1. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: '!salida(&[false, true], &[(1, 1)])'
+    why: 'Entradas: false, true. Compuertas: 1-1. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: '!salida(&[true, false], &[(0, 0)])'
+    why: 'Entradas: true, false. Compuertas: 0-0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'salida(&[true, false], &[(0, 0), (1, 1), (2, 3)])'
+    why: 'Entradas: true, false. Compuertas: 0-0, 1-1, 2-3. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: '!salida(&[false, false], &[(0, 0), (1, 1), (2, 3)])'
+    why: 'Entradas: false, false. Compuertas: 0-0, 1-1, 2-3. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'salida(&[true, true], &[(0, 0), (1, 1), (2, 3)])'
+    why: 'Entradas: true, true. Compuertas: 0-0, 1-1, 2-3. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: '!salida(&[true, true], &[(0, 1), (0, 2), (1, 2), (3, 4)])'
+    why: 'Entradas: true, true. Compuertas: 0-1, 0-2, 1-2, 3-4. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'salida(&[true, false], &[(0, 1), (0, 2), (1, 2), (3, 4)])'
+    why: 'Entradas: true, false. Compuertas: 0-1, 0-2, 1-2, 3-4. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: '!salida(&[false, false], &[(0, 1), (0, 2), (1, 2), (3, 4)])'
+    why: 'Entradas: false, false. Compuertas: 0-1, 0-2, 1-2, 3-4. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: '!salida(&[true, true], &[(0, 1), (0, 0)])'
+    why: 'Entradas: true, true. Compuertas: 0-1, 0-0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t21
+    label: 'Caso 21'
+    expression: 'salida(&[true, false], &[(0, 1), (0, 1), (1, 1)])'
+    why: 'Entradas: true, false. Compuertas: 0-1, 0-1, 1-1. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'salida(&[true, true, false], &[(0, 1), (3, 2)])'
+    why: 'Entradas: true, true, false. Compuertas: 0-1, 3-2. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'salida(&[true, true, true], &[(0, 1), (3, 2)])'
+    why: 'Entradas: true, true, true. Compuertas: 0-1, 3-2. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'salida(&[false, true, true], &[(1, 2), (0, 3), (4, 3)])'
+    why: 'Entradas: false, true, true. Compuertas: 1-2, 0-3, 4-3. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: '!salida(&[true, false, false], &[(1, 2), (0, 0)])'
+    why: 'Entradas: true, false, false. Compuertas: 1-2, 0-0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: '!salida(&[true], &[(0, 0), (1, 1), (2, 2)])'
+    why: 'Entradas: true. Compuertas: 0-0, 1-1, 2-2. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: '!salida(&[true], &[(0, 0), (1, 0), (2, 1), (3, 2)])'
+    why: 'Entradas: true. Compuertas: 0-0, 1-0, 2-1, 3-2. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'salida(&[true, false, true, false], &[(0, 2), (1, 3), (4, 5), (6, 0), (7, 6)])'
+    why: 'Entradas: true, false, true, false. Compuertas: 0-2, 1-3, 4-5, 6-0, 7-6. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'salida(&[true, true], &[(0, 1), (2, 2), (3, 3), (4, 0), (5, 1), (6, 5)])'
+    why: 'Entradas: true, true. Compuertas: 0-1, 2-2, 3-3, 4-0, 5-1, 6-5. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t30
+    label: 'Caso 30'
+    expression: 'salida(&[true], &(0..300000).map(|i| (i, i)).collect::<Vec<_>>())'
+    why: 'Entradas: true. Compuertas: 300 000 en fila: cada una usa dos veces el cable anterior. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: '!salida(&[true], &(0..299999).map(|i| (i, i)).collect::<Vec<_>>())'
+    why: 'Entradas: true. Compuertas: 299 999 en fila: cada una usa dos veces el cable anterior. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: '!salida(&[true, false], &(0..300000).map(|i| (i, i + 1)).collect::<Vec<_>>())'
+    why: 'Entradas: true, false. Compuertas: 300 000: cada una usa los dos cables anteriores. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'salida(&(0..1000).map(|i| i % 2 == 0).collect::<Vec<bool>>(), &(0..300000).map(|i| (i % 1000, i + 999)).collect::<Vec<_>>())'
+    why: 'Entradas: 1 000: true, false, true, false y así. Compuertas: 300 000: cada una usa el cable anterior y una entrada, recorriendo las entradas en orden. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: '!salida(&[false], &(0..300000).map(|i| (i, i)).collect::<Vec<_>>())'
+    why: 'Entradas: false. Compuertas: 300 000 en fila: cada una usa dos veces el cable anterior. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Qué necesitás saber para calcular una compuerta, y en qué momento ya lo sabés?'
+  - 'Cada compuerta usa sólo cables con un número menor. ¿Qué orden te asegura que ya estén calculados?'
+  - 'Guardá en una lista el valor de cada cable, en orden de número, y agregá la salida de cada compuerta al final.'
+review:
+  success: 'Calculaste cada cable una sola vez y lo guardaste: muchas compuertas pueden usarlo sin volver a hacer la cuenta.'
+  pitfall: 'Antes de ejecutar, numerá los cables de un circuito chico en un papel y fijate que tu código use los mismos números.'
+transfer: 'Si cambiara una sola entrada, ¿tendrías que volver a calcular todas las compuertas?'
+prediction:
+  question: 'Hay dos entradas, false y true, y dos compuertas: la primera usa los cables 0 y 1, y la segunda, los cables 2 y 1. ¿Qué da la última?'
+  options:
+    - 'true'
+    - 'false'
+    - 'No se puede saber'
+  answer: 1
+  explanation: 'La primera da true, porque uno de sus cables está en false: ése es el cable 2. La segunda recibe dos true y da false.'

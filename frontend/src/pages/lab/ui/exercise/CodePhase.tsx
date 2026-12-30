@@ -2,10 +2,12 @@ import { useRef, useState, useSyncExternalStore } from 'react';
 import {
   draftOf,
   ensureRecord,
+  isChallenge,
   labStore,
   loadSolutionPatch,
   normalizeCustomTest,
   restoreStarterPatch,
+  reviewStateOf,
   type Exercise,
   type LabRecord,
 } from '../../../../entities/exercise';
@@ -23,18 +25,16 @@ import { copyText } from '../../lib/copy-text';
 import { saveLab } from '../../model/mission-engines';
 import { viewOf } from '../../model/record-view';
 import ConfirmDialog, { type Confirmation } from './ConfirmDialog';
+import ChallengeBrief from './ChallengeBrief';
 import CustomTestPanel from './CustomTestPanel';
 import ExecutionGuide from './ExecutionGuide';
 import HintsPanel from './HintsPanel';
 import Review from './Review';
+import ProgramPanel from './ProgramPanel';
 import SolutionPanel from './SolutionPanel';
 import useReviewInView from './useReviewInView';
 
 const DRAFT_LIMIT = 30000;
-const PROGRAM_NOTE =
-  'Este es el programa que el taller arma con tu borrador al ejecutar. Incluye la entrada del programa y las comprobaciones. Los números de línea del compilador corresponden a este programa completo. Al ejecutar, cada marca de prueba lleva un código propio de esa ejecución, que acá se muestra con ceros. Podés copiarlo y explorar cómo cada condición produce un resultado.';
-const PROGRAM_UNAVAILABLE =
-  'La vista previa no está disponible ahora: el taller todavía no mandó la plantilla del programa. Ejecutar y revisar sigue funcionando.';
 const COPY_UNAVAILABLE =
   'Todavía no se puede copiar el programa completo: falta la plantilla del taller.';
 const RESTORE_COPY = {
@@ -59,6 +59,20 @@ interface CodePhaseProps {
   onPhase: (phase: ExercisePhase) => void;
 }
 
+const Mission = ({ exercise }: { exercise: Exercise }) =>
+  isChallenge(exercise) ? (
+    <ChallengeBrief exercise={exercise} />
+  ) : (
+    <section className="exercise-task">
+      <h2 className="sr-only">Tu misión.</h2>
+      <ol>
+        {exercise.instructions.map((instruction) => (
+          <li key={instruction}>{instruction}</li>
+        ))}
+      </ol>
+    </section>
+  );
+
 const CodePhase = ({
   exercise,
   record,
@@ -69,6 +83,9 @@ const CodePhase = ({
   notify,
   onPhase,
 }: CodePhaseProps) => {
+  const challenge = isChallenge(exercise);
+  // The solution and the program show what the cases look for, so in a challenge they open at the end.
+  const locked = challenge && reviewStateOf(exercise, record, false).kind !== 'passed';
   const languageName = exercise.language === 'rust' ? 'Rust' : 'Go';
   const runButtonRef = useRef<HTMLButtonElement>(null);
   const customPanelRef = useRef<HTMLDetailsElement>(null);
@@ -150,14 +167,7 @@ const CodePhase = ({
 
   return (
     <>
-      <section className="exercise-task">
-        <h2 className="sr-only">Tu misión.</h2>
-        <ol>
-          {exercise.instructions.map((instruction) => (
-            <li key={instruction}>{instruction}</li>
-          ))}
-        </ol>
-      </section>
+      <Mission exercise={exercise} />
       <div className="exercise-editor">
         <span className="exercise-file">
           {exercise.language === 'rust' ? 'experimento.rs' : 'experimento.go'}
@@ -220,6 +230,7 @@ const CodePhase = ({
       </aside>
       <SolutionPanel
         exercise={exercise}
+        locked={locked}
         onLoadSolution={() =>
           confirm(LOAD_SOLUTION_COPY, () => replaceDraft(loadSolutionPatch(exercise)))
         }
@@ -232,27 +243,13 @@ const CodePhase = ({
         inputRef={customInputRef}
         onChange={(value) => writeField('customTest', value)}
       />
-      <details className="exercise-fold exercise-program">
-        <summary>Ver el programa completo y sus pruebas</summary>
-        <p id="lab-program-note">{program === null ? PROGRAM_UNAVAILABLE : PROGRAM_NOTE}</p>
-        <pre
-          id="lab-program-source"
-          tabIndex={0}
-          aria-label="Programa completo con pruebas"
-          translate="no"
-          hidden={program === null}
-        >
-          {program}
-        </pre>
-      </details>
-      <button className="exercise-quiet" onClick={copyProgram}>
-        Copiar programa completo
-      </button>
-      <ExecutionGuide />
+      {!locked && <ProgramPanel program={program} onCopy={copyProgram} />}
+      {!challenge && <ExecutionGuide />}
       <div className="exercise-footer">
         <p>
-          Que compile es el primer paso. Abrí cada prueba para entender qué comprueba y qué deja
-          afuera.
+          {challenge
+            ? 'Cuando pasen todos, contá con tus palabras por qué tu idea alcanza.'
+            : 'Que compile es el primer paso. Abrí cada prueba para entender qué comprueba y qué deja afuera.'}
         </p>
         <button className="button secondary" onClick={() => onPhase('reflect')}>
           Ponerlo en palabras

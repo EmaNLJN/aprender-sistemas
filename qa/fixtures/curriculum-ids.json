@@ -3196,6 +3196,166 @@
       "language": "rust",
       "title": "La lista del súper, entera"
     },
+    "rust-403": {
+      "language": "rust",
+      "title": "Minutos ocupados"
+    },
+    "rust-404": {
+      "language": "rust",
+      "title": "Deshacer y rehacer"
+    },
+    "rust-405": {
+      "language": "rust",
+      "title": "El molinete"
+    },
+    "rust-406": {
+      "language": "rust",
+      "title": "La misma plata"
+    },
+    "rust-407": {
+      "language": "rust",
+      "title": "¿Cuándo hace más calor?"
+    },
+    "rust-408": {
+      "language": "rust",
+      "title": "El camino más largo"
+    },
+    "rust-409": {
+      "language": "rust",
+      "title": "¿Está bien ordenado?"
+    },
+    "rust-410": {
+      "language": "rust",
+      "title": "Varillas torcidas"
+    },
+    "rust-411": {
+      "language": "rust",
+      "title": "El tren que saltea"
+    },
+    "rust-412": {
+      "language": "rust",
+      "title": "El archivero"
+    },
+    "rust-413": {
+      "language": "rust",
+      "title": "Las letras justas"
+    },
+    "rust-414": {
+      "language": "rust",
+      "title": "La raíz que cambia"
+    },
+    "rust-415": {
+      "language": "rust",
+      "title": "La punta de la cadena"
+    },
+    "rust-416": {
+      "language": "rust",
+      "title": "La sala de espera"
+    },
+    "rust-417": {
+      "language": "rust",
+      "title": "¿Quién va ganando?"
+    },
+    "rust-418": {
+      "language": "rust",
+      "title": "La vuelta de los papeles"
+    },
+    "rust-419": {
+      "language": "rust",
+      "title": "Correr la fila"
+    },
+    "rust-420": {
+      "language": "rust",
+      "title": "¿Dónde se juntan?"
+    },
+    "rust-421": {
+      "language": "rust",
+      "title": "Los que tapan"
+    },
+    "rust-422": {
+      "language": "rust",
+      "title": "El último apaga la luz"
+    },
+    "rust-423": {
+      "language": "rust",
+      "title": "Un circuito de compuertas"
+    },
+    "rust-424": {
+      "language": "rust",
+      "title": "Repetir adentro de repetir"
+    },
+    "rust-425": {
+      "language": "rust",
+      "title": "El renglón de arriba"
+    },
+    "rust-426": {
+      "language": "rust",
+      "title": "Hasta dónde llega"
+    },
+    "rust-427": {
+      "language": "rust",
+      "title": "Un timbre adentro de otro"
+    },
+    "rust-428": {
+      "language": "rust",
+      "title": "Vecinos sin saberlo"
+    },
+    "rust-429": {
+      "language": "rust",
+      "title": "Pedidos de confianza"
+    },
+    "rust-430": {
+      "language": "rust",
+      "title": "¿Cuándo termina el mío?"
+    },
+    "rust-431": {
+      "language": "rust",
+      "title": "Cuántas luces"
+    },
+    "rust-432": {
+      "language": "rust",
+      "title": "El que vino solo"
+    },
+    "rust-433": {
+      "language": "rust",
+      "title": "Viajes a la memoria"
+    },
+    "rust-434": {
+      "language": "rust",
+      "title": "¿Cuántas hojas tiene el mapa?"
+    },
+    "rust-435": {
+      "language": "rust",
+      "title": "El cuaderno de atajos"
+    },
+    "rust-436": {
+      "language": "rust",
+      "title": "Copiar recién al escribir"
+    },
+    "rust-437": {
+      "language": "rust",
+      "title": "Todo lo que entra"
+    },
+    "rust-438": {
+      "language": "rust",
+      "title": "La que hace más tiempo que no se usa"
+    },
+    "rust-439": {
+      "language": "rust",
+      "title": "El hueco más grande"
+    },
+    "rust-440": {
+      "language": "rust",
+      "title": "Un mapa adentro de otro"
+    },
+    "rust-441": {
+      "language": "rust",
+      "title": "¿Cuánto tarda?"
+    },
+    "rust-442": {
+      "language": "rust",
+      "title": "¿Cuánta memoria hace falta?"
+    },
     "go-398": {
       "language": "go",
       "title": "«Anotame a las diez»"
@@ -3215,6 +3375,166 @@
     "go-402": {
       "language": "go",
       "title": "La peluquería, entera"
+    },
+    "go-403": {
+      "language": "go",
+      "title": "Minutos ocupados"
+    },
+    "go-404": {
+      "language": "go",
+      "title": "Deshacer y rehacer"
+    },
+    "go-405": {
+      "language": "go",
+      "title": "El molinete"
+    },
+    "go-406": {
+      "language": "go",
+      "title": "La misma plata"
+    },
+    "go-407": {
+      "language": "go",
+      "title": "¿Cuándo hace más calor?"
+    },
+    "go-408": {
+      "language": "go",
+      "title": "El camino más largo"
+    },
+    "go-409": {
+      "language": "go",
+      "title": "¿Está bien ordenado?"
+    },
+    "go-410": {
+      "language": "go",
+      "title": "Varillas torcidas"
+    },
+    "go-411": {
+      "language": "go",
+      "title": "El tren que saltea"
+    },
+    "go-412": {
+      "language": "go",
+      "title": "El archivero"
+    },
+    "go-413": {
+      "language": "go",
+      "title": "Las letras justas"
+    },
+    "go-414": {
+      "language": "go",
+      "title": "La raíz que cambia"
+    },
+    "go-415": {
+      "language": "go",
+      "title": "La punta de la cadena"
+    },
+    "go-416": {
+      "language": "go",
+      "title": "La sala de espera"
+    },
+    "go-417": {
+      "language": "go",
+      "title": "¿Quién va ganando?"
+    },
+    "go-418": {
+      "language": "go",
+      "title": "La vuelta de los papeles"
+    },
+    "go-419": {
+      "language": "go",
+      "title": "Correr la fila"
+    },
+    "go-420": {
+      "language": "go",
+      "title": "¿Dónde se juntan?"
+    },
+    "go-421": {
+      "language": "go",
+      "title": "Los que tapan"
+    },
+    "go-422": {
+      "language": "go",
+      "title": "El último apaga la luz"
+    },
+    "go-423": {
+      "language": "go",
+      "title": "Un circuito de compuertas"
+    },
+    "go-424": {
+      "language": "go",
+      "title": "Repetir adentro de repetir"
+    },
+    "go-425": {
+      "language": "go",
+      "title": "El renglón de arriba"
+    },
+    "go-426": {
+      "language": "go",
+      "title": "Hasta dónde llega"
+    },
+    "go-427": {
+      "language": "go",
+      "title": "Un timbre adentro de otro"
+    },
+    "go-428": {
+      "language": "go",
+      "title": "Vecinos sin saberlo"
+    },
+    "go-429": {
+      "language": "go",
+      "title": "Pedidos de confianza"
+    },
+    "go-430": {
+      "language": "go",
+      "title": "¿Cuándo termina el mío?"
+    },
+    "go-431": {
+      "language": "go",
+      "title": "Cuántas luces"
+    },
+    "go-432": {
+      "language": "go",
+      "title": "El que vino solo"
+    },
+    "go-433": {
+      "language": "go",
+      "title": "Viajes a la memoria"
+    },
+    "go-434": {
+      "language": "go",
+      "title": "¿Cuántas hojas tiene el mapa?"
+    },
+    "go-435": {
+      "language": "go",
+      "title": "El cuaderno de atajos"
+    },
+    "go-436": {
+      "language": "go",
+      "title": "Copiar recién al escribir"
+    },
+    "go-437": {
+      "language": "go",
+      "title": "Todo lo que entra"
+    },
+    "go-438": {
+      "language": "go",
+      "title": "La que hace más tiempo que no se usa"
+    },
+    "go-439": {
+      "language": "go",
+      "title": "El hueco más grande"
+    },
+    "go-440": {
+      "language": "go",
+      "title": "Un mapa adentro de otro"
+    },
+    "go-441": {
+      "language": "go",
+      "title": "¿Cuánto tarda?"
+    },
+    "go-442": {
+      "language": "go",
+      "title": "¿Cuánta memoria hace falta?"
     }
   },
   "worlds": {

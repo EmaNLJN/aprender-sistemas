@@ -39,6 +39,8 @@ const SOCKETS = picture(language.sockets, 'lilac', [260, 225], 37);
 const LETTER_DESK = picture(language.letterDesk, 'mint', [260, 235], 37);
 const KITCHEN = picture(language.kitchen, 'sun', [265, 225], 37);
 const SMALL_SHOP = picture(language.smallShop, 'mint', [260, 255], 36);
+// The same mountain for the eight topics of challenges, each one under its own sky.
+const summitUnder = (sky: Sky) => picture(structures.summit, sky, [235, 215], 34);
 const LISTS = picture(structures.lists, 'rose', [205, 185], 31);
 const STACKS = picture(structures.stacks, 'blue', [300, 262], 43);
 const QUEUES = picture(structures.queues, 'sun', [205, 165], 37);
@@ -147,6 +149,14 @@ const SHARED = {
   'essentials-input-output': LETTER_DESK,
   'essentials-concurrency': KITCHEN,
   'essentials-whole-program': SMALL_SHOP,
+  'essentials-diy-challenges-structures': summitUnder('rose'),
+  'essentials-diy-challenges-trees': summitUnder('mint'),
+  'essentials-diy-challenges-letters': summitUnder('sun'),
+  'essentials-diy-challenges-pointers': summitUnder('lilac'),
+  'essentials-diy-challenges-kernel': summitUnder('night'),
+  'essentials-diy-challenges-bits': summitUnder('blue'),
+  'essentials-diy-challenges-mmu': summitUnder('sun'),
+  'essentials-diy-challenges-memory': summitUnder('rose'),
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

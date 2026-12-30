@@ -1,0 +1,210 @@
+title: 'Minutos ocupados'
+minutes: 30
+intro: 'La sala de reuniones está siempre tomada, o eso dicen. Para saberlo de verdad hay que mirar la agenda: las reuniones se pisan, algunas quedan adentro de otras, y nadie las anotó en orden.'
+why: |-
+  Cada reunión guarda el minuto en que empieza y el minuto en que termina. En el que termina, la sala ya está libre: una reunión de 10 a 12 ocupa dos minutos, el 10 y el 11.
+  Un minuto con varias reuniones a la vez cuenta una sola vez.
+  Vienen en cualquier orden, y puede haber dos iguales.
+  Una reunión que empieza y termina en el mismo minuto no ocupa nada.
+objective: 'Entregá cuántos minutos estuvo ocupada la sala.'
+instructions:
+  - 'Hay entre 0 y 200 000 reuniones.'
+  - 'Los minutos van de 0 a 4 000 000 000, y ninguna reunión termina antes de empezar.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'minutos_ocupados(&[(10, 20), (15, 30)]) == 20'
+    why: 'Reuniones: 10-20, 15-30. Se espera 20.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'minutos_ocupados(&[(30, 40), (10, 20)]) == 20'
+    why: 'Reuniones: 30-40, 10-20. Se espera 20.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'minutos_ocupados(&[(10, 50), (20, 30)]) == 40'
+    why: 'Reuniones: 10-50, 20-30. Se espera 40.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'minutos_ocupados(&[]) == 0'
+    why: 'No hay ninguna reunión. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'minutos_ocupados(&[(5, 9)]) == 4'
+    why: 'Reuniones: 5-9. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'minutos_ocupados(&[(7, 7)]) == 0'
+    why: 'Reuniones: 7-7. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'minutos_ocupados(&[(10, 20), (20, 30)]) == 20'
+    why: 'Reuniones: 10-20, 20-30. Se espera 20.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'minutos_ocupados(&[(10, 20), (10, 20)]) == 10'
+    why: 'Reuniones: 10-20, 10-20. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'minutos_ocupados(&[(10, 20), (21, 30)]) == 19'
+    why: 'Reuniones: 10-20, 21-30. Se espera 19.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t10
+    label: 'Caso 10'
+    expression: 'minutos_ocupados(&[(50, 60), (10, 20), (30, 40)]) == 30'
+    why: 'Reuniones: 50-60, 10-20, 30-40. Se espera 30.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t11
+    label: 'Caso 11'
+    expression: 'minutos_ocupados(&[(10, 100), (20, 30), (40, 50)]) == 90'
+    why: 'Reuniones: 10-100, 20-30, 40-50. Se espera 90.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'minutos_ocupados(&[(10, 100), (20, 30), (90, 120)]) == 110'
+    why: 'Reuniones: 10-100, 20-30, 90-120. Se espera 110.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'minutos_ocupados(&[(1, 4), (2, 6), (8, 10), (15, 18)]) == 10'
+    why: 'Reuniones: 1-4, 2-6, 8-10, 15-18. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'minutos_ocupados(&[(10, 20), (10, 40)]) == 30'
+    why: 'Reuniones: 10-20, 10-40. Se espera 30.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'minutos_ocupados(&[(10, 40), (30, 40)]) == 30'
+    why: 'Reuniones: 10-40, 30-40. Se espera 30.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'minutos_ocupados(&[(5, 8), (1, 3), (2, 6)]) == 7'
+    why: 'Reuniones: 5-8, 1-3, 2-6. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'minutos_ocupados(&[(0, 1)]) == 1'
+    why: 'Reuniones: 0-1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'minutos_ocupados(&[(0, 0), (5, 5)]) == 0'
+    why: 'Reuniones: 0-0, 5-5. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'minutos_ocupados(&[(10, 30), (15, 15), (40, 41)]) == 21'
+    why: 'Reuniones: 10-30, 15-15, 40-41. Se espera 21.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'minutos_ocupados(&[(9, 12), (3, 5), (4, 10), (20, 21), (20, 25)]) == 14'
+    why: 'Reuniones: 9-12, 3-5, 4-10, 20-21, 20-25. Se espera 14.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'minutos_ocupados(&[(0, 4000000000)]) == 4000000000'
+    why: 'Reuniones: 0-4 000 000 000. Se espera 4 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'minutos_ocupados(&[(3999999999, 4000000000), (0, 1)]) == 2'
+    why: 'Reuniones: 3 999 999 999-4 000 000 000, 0-1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'minutos_ocupados(&[(1, 100), (2, 3), (4, 5), (99, 101)]) == 100'
+    why: 'Reuniones: 1-100, 2-3, 4-5, 99-101. Se espera 100.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'minutos_ocupados(&[(6, 7), (4, 5), (2, 3), (0, 1)]) == 4'
+    why: 'Reuniones: 6-7, 4-5, 2-3, 0-1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'minutos_ocupados(&[(1, 2), (2, 3), (3, 4), (6, 8)]) == 5'
+    why: 'Reuniones: 1-2, 2-3, 3-4, 6-8. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'minutos_ocupados(&(0..200000).map(|i| (i * 10, i * 10 + 5)).collect::<Vec<_>>()) == 1000000'
+    why: 'Reuniones: 200 000 de 5 minutos, una cada 10, desde el minuto 0. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t27
+    label: 'Caso 27'
+    expression: 'minutos_ocupados(&(0..200000).map(|i| ((199999 - i) * 10, (199999 - i) * 10 + 5)).collect::<Vec<_>>()) == 1000000'
+    why: 'Reuniones: 200 000 de 5 minutos, una cada 10, de la última a la primera. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t28
+    label: 'Caso 28'
+    expression: 'minutos_ocupados(&(0..200000).map(|i| (i, 4000000000 - i)).collect::<Vec<_>>()) == 4000000000'
+    why: 'Reuniones: 200 000, cada una un minuto más adentro que la anterior; la primera va de 0 a 4 000 000 000. Se espera 4 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'minutos_ocupados(&vec![(100, 200)].repeat(200000)) == 100'
+    why: 'Reuniones: 100-200, 200 000 veces. Se espera 100.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'minutos_ocupados(&(0..200000).map(|i| (i * 19000, i * 19000 + 30000)).collect::<Vec<_>>()) == 3800011000'
+    why: 'Reuniones: 200 000 de 30 000 minutos, una cada 19 000, desde el minuto 0. Se espera 3 800 011 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Si las reuniones vinieran en otro orden, ¿sería más fácil? ¿En cuál?'
+  - 'Con las reuniones ordenadas por su comienzo, ¿qué alcanza con recordar de todas las que ya pasaron?'
+  - 'Recordá hasta qué minuto está ocupada la sala. De cada reunión se suma sólo la parte que pasa de ahí.'
+review:
+  success: 'Ordenar te dejó mirar cada reunión una sola vez: lo único que hacía falta recordar era hasta cuándo estaba tomada la sala.'
+  pitfall: 'Pasar los ejemplos no alcanza. Leé otra vez las reglas y las restricciones, y dibujá agendas que intenten romper tu función.'
+transfer: '¿Cómo entregarías también el hueco más largo entre dos reuniones?'
+prediction:
+  question: 'Hay una reunión de 10 a 20 y otra de 12 a 15. ¿Cuántos minutos estuvo ocupada la sala?'
+  options:
+    - '10'
+    - '13'
+    - '15'
+  answer: 0
+  explanation: 'La segunda queda adentro de la primera: esos tres minutos ya estaban contados.'

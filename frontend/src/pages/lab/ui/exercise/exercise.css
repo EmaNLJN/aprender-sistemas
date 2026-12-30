@@ -1011,3 +1011,41 @@
   position: fixed;
   left: -9999px;
 }
+
+.exercise-challenge {
+  margin-bottom: 1.5rem;
+}
+.exercise-challenge h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+.exercise-challenge ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.exercise-case-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.exercise-case-grid li {
+  display: grid;
+  place-items: center;
+  min-height: 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--paint-lilac-top);
+  font-weight: var(--font-weight-600);
+  font-variant-numeric: tabular-nums;
+}
+.exercise-case-grid li.passed {
+  background: var(--paint-mint-top);
+}
+.exercise-case-grid li.failed {
+  background: var(--paint-rose-top);
+  text-decoration: underline;
+}

@@ -635,3 +635,20 @@ export const fourFloors: Scene = (stage) => {
   });
   stage.person([2.9, 5.7, 0], 0.95, RED);
 };
+
+const SUMMIT_STEPS = 5;
+
+// The challenges: a stair of closed doors that nobody explains, with a flag at the top.
+export const summit: Scene = (stage) => {
+  stage.island([-0.9, -0.8], [8.8, 5.6], PAINT.leaf, 2.4);
+  for (let step = 0; step < SUMMIT_STEPS; step += 1) {
+    const x = step * 1.4;
+    const height = (SUMMIT_STEPS - step) * 0.95;
+    stage.box([x, 0, 0], [1.4, 2.4, height], step % 2 === 0 ? PAINT.paper : PAINT.cream);
+    stage.box([x + 0.35, 2.4, 0], [0.7, 0.06, 0.8], PAINT.night);
+    stage.box([x + 0.85, 2.46, 0.34], [0.12, 0.05, 0.14], PAINT.sun);
+  }
+  stage.flag([0.7, 1.1, SUMMIT_STEPS * 0.95], 1.6, FLAG_RED);
+  stage.person([3.5, 1.2, 2.85], 0.95, YELLOW);
+  stage.person([6.6, 3.7, 0], 0.95, BLUE);
+};

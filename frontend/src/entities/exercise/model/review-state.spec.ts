@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reviewStateOf } from './review-state';
 
 const EXERCISE = {
+  topicId: 'rust-basics',
   language: 'rust' as const,
   starter: 'fn inicio() {}',
   tests: [
@@ -128,6 +129,33 @@ describe('reviewStateOf', () => {
       kind: 'partial',
       passedCount: 0,
       failure: 'Cuidado.',
+    });
+  });
+
+  describe('when the program runs out of time', () => {
+    const outOfTime = {
+      draft: 'a',
+      result: result({
+        success: false,
+        stderr: 'La ejecución superó el tiempo límite del taller y se cortó.',
+        tests: [],
+      }),
+    };
+    const actionOf = (exercise: typeof EXERCISE) => {
+      const review = reviewStateOf(exercise, outOfTime, false);
+      return review.kind === 'error' ? review.diagnosis.action : null;
+    };
+
+    it('looks for an endless loop in an exercise', () => {
+      expect(actionOf(EXERCISE)).toMatch(/^Revisá bucles que no terminan/);
+    });
+
+    it('counts the steps of the solution in a challenge', () => {
+      const challenge = { ...EXERCISE, topicId: 'rust-essentials-diy-challenges-structures' };
+
+      expect(actionOf(challenge)).toBe(
+        'Si con entradas chicas termina, no es un bucle sin fin: da demasiados pasos con las grandes. Mirá las restricciones y contá cuántos pasos da con la entrada más larga.',
+      );
     });
   });
 });

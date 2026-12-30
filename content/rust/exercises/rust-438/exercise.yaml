@@ -1,0 +1,211 @@
+title: 'La que hace más tiempo que no se usa'
+minutes: 35
+intro: 'La memoria está llena y llega una página nueva: alguna se tiene que ir. Una apuesta muy usada es sacar la que hace más tiempo que nadie toca.'
+why: |-
+  La memoria tiene una cantidad fija de marcos, y en cada uno entra una página. Cada pedido que encuentra su página adentro la usa y listo. Si no la encuentra, es una falta: la página se trae, y si no hay un marco libre, sale la que hace más tiempo que no se usa. Con 1 marco, los pedidos 4, 4, 9 tienen dos faltas.
+  La memoria empieza vacía.
+  Una página se usa cada vez que la piden, tanto si ya estaba como si hay que traerla.
+  Sólo se saca una página cuando hay que traer otra y no queda ningún marco libre.
+objective: 'Recibís las páginas pedidas, en orden, y la cantidad de marcos. Entregá cuántas faltas hubo.'
+instructions:
+  - 'Hay de 0 a 300 000 pedidos.'
+  - 'Hay de 1 a 100 000 marcos.'
+  - 'Las páginas van de 0 a 4 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'faltas(&[1, 2, 3, 1, 2, 3], 3) == 3'
+    why: 'Pedidos: 1, 2, 3, 1, 2, 3. Marcos: 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'faltas(&[5, 6, 7, 5], 2) == 4'
+    why: 'Pedidos: 5, 6, 7, 5. Marcos: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'faltas(&[4, 4, 9, 4], 2) == 2'
+    why: 'Pedidos: 4, 4, 9, 4. Marcos: 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'faltas(&[], 4) == 0'
+    why: 'No hay ningún pedido. Marcos: 4. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'faltas(&[8], 1) == 1'
+    why: 'Pedidos: 8. Marcos: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'faltas(&[3, 3, 3, 3, 3], 1) == 1'
+    why: 'Pedidos: 3, 3, 3, 3, 3. Marcos: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'faltas(&[1, 2, 1, 2], 1) == 4'
+    why: 'Pedidos: 1, 2, 1, 2. Marcos: 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'faltas(&[1, 2, 3], 10) == 3'
+    why: 'Pedidos: 1, 2, 3. Marcos: 10. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'faltas(&[1, 2, 3, 3, 2, 1], 3) == 3'
+    why: 'Pedidos: 1, 2, 3, 3, 2, 1. Marcos: 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'faltas(&[0, 4000000000, 0, 4000000000], 2) == 2'
+    why: 'Pedidos: 0, 4 000 000 000, 0, 4 000 000 000. Marcos: 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'faltas(&[1, 2, 2, 2, 1], 2) == 2'
+    why: 'Pedidos: 1, 2, 2, 2, 1. Marcos: 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'faltas(&[1, 2, 1, 3, 1], 2) == 3'
+    why: 'Pedidos: 1, 2, 1, 3, 1. Marcos: 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'faltas(&[1, 2, 1, 3, 2], 2) == 4'
+    why: 'Pedidos: 1, 2, 1, 3, 2. Marcos: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'faltas(&[1, 2, 3, 1, 4, 1], 3) == 4'
+    why: 'Pedidos: 1, 2, 3, 1, 4, 1. Marcos: 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'faltas(&[1, 2, 3, 4, 1, 2, 3, 4], 3) == 8'
+    why: 'Pedidos: 1, 2, 3, 4, 1, 2, 3, 4. Marcos: 3. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'faltas(&[1, 2, 3, 2, 1, 4, 2, 1], 3) == 4'
+    why: 'Pedidos: 1, 2, 3, 2, 1, 4, 2, 1. Marcos: 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'faltas(&[7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2], 3) == 9'
+    why: 'Pedidos: 7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2. Marcos: 3. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'faltas(&[7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2], 4) == 6'
+    why: 'Pedidos: 7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2. Marcos: 4. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'faltas(&[1, 1, 2, 1, 1, 3, 1, 1, 2], 2) == 4'
+    why: 'Pedidos: 1, 1, 2, 1, 1, 3, 1, 1, 2. Marcos: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'faltas(&[2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2], 3) == 7'
+    why: 'Pedidos: 2, 3, 2, 1, 5, 2, 4, 5, 3, 2, 5, 2. Marcos: 3. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'faltas(&[1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3], 4) == 7'
+    why: 'Pedidos: 1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3. Marcos: 4. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'faltas(&[5, 4, 3, 2, 1, 5, 4, 3, 2, 1], 5) == 5'
+    why: 'Pedidos: 5, 4, 3, 2, 1, 5, 4, 3, 2, 1. Marcos: 5. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'faltas(&[1, 2, 3, 1, 1, 1, 4, 1, 5, 1], 2) == 6'
+    why: 'Pedidos: 1, 2, 3, 1, 1, 1, 4, 1, 5, 1. Marcos: 2. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'faltas(&[9, 8, 9, 7, 9, 6, 9, 5, 9], 2) == 5'
+    why: 'Pedidos: 9, 8, 9, 7, 9, 6, 9, 5, 9. Marcos: 2. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'faltas(&[1, 2, 3, 2, 3, 2, 3, 1], 2) == 4'
+    why: 'Pedidos: 1, 2, 3, 2, 3, 2, 3, 1. Marcos: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'faltas(&[10, 20, 10, 30, 10, 20, 40, 10, 30], 3) == 5'
+    why: 'Pedidos: 10, 20, 10, 30, 10, 20, 40, 10, 30. Marcos: 3. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'faltas(&(0..300000).map(|i| if i < 100000 { i } else { 40000 + i % 50000 }).collect::<Vec<_>>(), 100000) == 100000'
+    why: 'Pedidos: 300 000: de la página 0 a la 99 999, y después cuatro vueltas de la 40 000 a la 89 999. Marcos: 100 000. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t28
+    label: 'Caso 28'
+    expression: 'faltas(&(0..300000).map(|i| i % 100001).collect::<Vec<_>>(), 100000) == 300000'
+    why: 'Pedidos: 300 000: de la página 0 a la 100 000, y otra vez desde la 0, una vuelta tras otra. Marcos: 100 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'faltas(&(0..300000).map(|i| i % 100000).collect::<Vec<_>>(), 100000) == 100000'
+    why: 'Pedidos: 300 000: tres vueltas de la página 0 a la 99 999. Marcos: 100 000. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'faltas(&(0..300000).map(|i| i * 13000).collect::<Vec<_>>(), 100000) == 300000'
+    why: 'Pedidos: 300 000, de 13 000 en 13 000 desde la página 0. Marcos: 100 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando hay que sacar una, ¿qué dato de cada página necesitás conocer?'
+  - 'Si recorrés los pedidos viejos desde el más antiguo, ¿cuáles ya no sirven para decidir, porque esa página se volvió a usar después?'
+  - 'Anotá el último pedido en que se usó cada página de la memoria, y avanzá un marcador por los pedidos viejos hasta encontrar uno que siga siendo el último de su página.'
+review:
+  success: 'No ordenaste nada en cada pedido: el marcador de la más vieja sólo avanza, y recorre la lista una vez como mucho.'
+  pitfall: 'Antes de ejecutar, pensá cuántos pasos da un solo pedido cuando la memoria tiene muchísimos marcos.'
+transfer: 'Si la memoria tuviera un marco más, ¿podría haber más faltas que antes con esta regla?'
+prediction:
+  question: 'Hay 2 marcos y los pedidos son 6, 8, 6, 9, 8. ¿Cuántas faltas hay?'
+  options:
+    - '3'
+    - '4'
+    - '5'
+  answer: 1
+  explanation: 'La 6 y la 8 son faltas, y después la 6 ya está. Al traer la 9 sale la 8, que hace más que no se usa, así que el último pedido es otra falta.'

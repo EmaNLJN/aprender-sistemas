@@ -116,8 +116,40 @@ describe('verdictOfRun (A4, «Del resultado del servidor a lo que ve el alumno»
     },
   );
 
+  describe('a program that is cut', () => {
+    const marker = (key: string, outcome: string) =>
+      `__TALLER_TEST__${RUN_NONCE}:${key}:${outcome}\n`;
+    const stdout = `hola\n${marker('t1', 'PASS')}${marker('t2', 'FAIL')}`;
+
+    it.each(['timeout', 'runtime_error'] as const)(
+      '%s: keeps the tests that had passed, and is not a success',
+      (status) => {
+        const verdict = verdictOfRun(runOf({ status, stdout, tests: [] }), EXERCISE);
+
+        expect(verdict).toMatchObject({
+          success: false,
+          stdout: 'hola\n',
+          tests: new Map([
+            ['t1', true],
+            ['t2', false],
+            ['t3', false],
+          ]),
+        });
+      },
+    );
+
+    it('says nothing of the tests when part of the output is missing', () => {
+      const run = runOf({ status: 'timeout', stdout, truncated: true, tests: [] });
+
+      expect(verdictOfRun(run, EXERCISE)).toMatchObject({ tests: NONE_PASSED });
+    });
+  });
+
   it('a timeout without output keeps only the explanation', () => {
-    const verdict = verdictOfRun(runOf({ status: 'timeout', stderr: null, tests: [] }), EXERCISE);
+    const verdict = verdictOfRun(
+      runOf({ status: 'timeout', stdout: '', stderr: null, tests: [] }),
+      EXERCISE,
+    );
 
     expect(verdict).toMatchObject({
       stderr: 'La ejecución superó el tiempo límite del taller y se cortó.',

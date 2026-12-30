@@ -1,0 +1,222 @@
+title: '¿Cuántas hojas tiene el mapa?'
+minutes: 35
+intro: 'El mapa de la memoria de un programa no se escribe entero: sería enorme y estaría casi todo en blanco. Se arma con tablas chicas, como un cuaderno al que se le agregan hojas sólo cuando hace falta escribir en ellas.'
+why: |-
+  El mapa tiene cuatro pisos de tablas, y cada tabla tiene 512 renglones. El número de una página, escrito en binario, tiene 36 cifras, que se parten en cuatro grupos de 9: el grupo más alto elige un renglón de la tabla de arriba, que lleva a una tabla del segundo piso, el grupo que sigue elige un renglón ahí, y así hasta la tabla de abajo, donde el último grupo elige el renglón en que se anota la página. Los grupos de la página 600, por ejemplo, son 0, 0, 1 y 88.
+  La tabla de arriba existe siempre, aunque no haya ninguna página.
+  Las otras tablas se crean recién cuando una página las necesita, y después las comparten todas las páginas que pasan por el mismo camino.
+  La misma página puede venir más de una vez.
+objective: 'Recibís los números de las páginas que se anotan en un mapa vacío. Entregá cuántas tablas tiene el mapa después de anotarlas todas.'
+instructions:
+  - 'Hay entre 0 y 300 000 páginas.'
+  - 'Cada número de página va de 0 a 68 719 476 735.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantas_tablas(&[7]) == 4'
+    why: 'Páginas anotadas: 7. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantas_tablas(&[0, 1, 600]) == 5'
+    why: 'Páginas anotadas: 0, 1, 600. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantas_tablas(&[3, 300000]) == 6'
+    why: 'Páginas anotadas: 3, 300 000. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantas_tablas(&[]) == 1'
+    why: 'No se anota ninguna página. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantas_tablas(&[0]) == 4'
+    why: 'Páginas anotadas: 0. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantas_tablas(&[68719476735]) == 4'
+    why: 'Páginas anotadas: 68 719 476 735. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantas_tablas(&[5, 5, 5]) == 4'
+    why: 'Páginas anotadas: 5, 5, 5. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantas_tablas(&[0, 511]) == 4'
+    why: 'Páginas anotadas: 0, 511. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantas_tablas(&[511, 512]) == 5'
+    why: 'Páginas anotadas: 511, 512. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantas_tablas(&[262143, 262144]) == 6'
+    why: 'Páginas anotadas: 262 143, 262 144. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantas_tablas(&[134217727, 134217728]) == 7'
+    why: 'Páginas anotadas: 134 217 727, 134 217 728. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantas_tablas(&[0, 68719476735]) == 7'
+    why: 'Páginas anotadas: 0, 68 719 476 735. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantas_tablas(&[0, 134217728]) == 7'
+    why: 'Páginas anotadas: 0, 134 217 728. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantas_tablas(&[262144, 134479872]) == 7'
+    why: 'Páginas anotadas: 262 144, 134 479 872. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantas_tablas(&[1536, 263680]) == 6'
+    why: 'Páginas anotadas: 1 536, 263 680. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantas_tablas(&[9, 134217737, 268435465]) == 10'
+    why: 'Páginas anotadas: 9, 134 217 737, 268 435 465. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantas_tablas(&[1000, 2000, 3000]) == 6'
+    why: 'Páginas anotadas: 1 000, 2 000, 3 000. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantas_tablas(&[2000, 10, 2001, 11, 2000]) == 5'
+    why: 'Páginas anotadas: 2 000, 10, 2 001, 11, 2 000. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantas_tablas(&[0, 512, 1024, 1536, 2048]) == 8'
+    why: 'Páginas anotadas: 0, 512, 1 024, 1 536, 2 048. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantas_tablas(&[0, 262144, 524288]) == 8'
+    why: 'Páginas anotadas: 0, 262 144, 524 288. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantas_tablas(&[1, 513, 262145, 262657]) == 8'
+    why: 'Páginas anotadas: 1, 513, 262 145, 262 657. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantas_tablas(&[134217728, 134217729, 134218240]) == 5'
+    why: 'Páginas anotadas: 134 217 728, 134 217 729, 134 218 240. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantas_tablas(&[5000000000, 4, 5000000001, 4]) == 7'
+    why: 'Páginas anotadas: 5 000 000 000, 4, 5 000 000 001, 4. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantas_tablas(&[68719476735, 68719476224, 68719476223]) == 5'
+    why: 'Páginas anotadas: 68 719 476 735, 68 719 476 224, 68 719 476 223. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantas_tablas(&[0, 1, 512, 262144, 134217728]) == 10'
+    why: 'Páginas anotadas: 0, 1, 512, 262 144, 134 217 728. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantas_tablas(&[68000000000, 34000000000, 17000000000, 0]) == 13'
+    why: 'Páginas anotadas: 68 000 000 000, 34 000 000 000, 17 000 000 000, 0. Se espera 13.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantas_tablas(&[134217728, 133955584, 134479872]) == 9'
+    why: 'Páginas anotadas: 134 217 728, 133 955 584, 134 479 872. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantas_tablas(&(0..300000).map(|i| i * 512).collect::<Vec<_>>()) == 300589'
+    why: 'Páginas anotadas: 300 000 páginas, de 512 en 512 desde la 0. Se espera 300 589.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantas_tablas(&(0..300000).map(|i| (i * 7919 % 300000) * 512).collect::<Vec<_>>()) == 300589'
+    why: 'Páginas anotadas: 300 000 páginas, las de 512 en 512 desde la 0, en orden mezclado. Se espera 300 589.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantas_tablas(&(0..300000).map(|i| i * 228000).collect::<Vec<_>>()) == 561436'
+    why: 'Páginas anotadas: 300 000 páginas, de 228 000 en 228 000 desde la 0. Se espera 561 436.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'cuantas_tablas(&(0..300000).map(|i| 68719476735 - i * 1000).collect::<Vec<_>>()) == 301149'
+    why: 'Páginas anotadas: 300 000 páginas, de 1000 en 1000 hacia atrás desde la última, la 68 719 476 735. Se espera 301 149.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'cuantas_tablas(&(0..300000).map(|i| 68719476735 + i * 0).collect::<Vec<_>>()) == 4'
+    why: 'Páginas anotadas: 300 000 veces la última página, la 68 719 476 735. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Si anotás dos páginas, ¿qué tienen que tener en común para compartir la tabla de abajo?'
+  - 'Una tabla queda identificada por todo el camino que lleva hasta ella, no sólo por el último renglón que se eligió.'
+  - 'Para cada piso, el camino son las cifras de arriba del número de página. Contá cuántos caminos distintos hay en cada piso.'
+review:
+  success: 'No hizo falta armar las tablas: cada una se reconoce por su camino, y alcanzó con contar caminos distintos.'
+  pitfall: 'Antes de ejecutar, pensá cuántos pasos da tu función para cada página cuando ya se anotaron muchísimas.'
+transfer: '¿Cuánta memoria ocupan las tablas si cada renglón mide 8 bytes, y en qué caso se desperdicia más?'
+prediction:
+  question: 'Se anotan las páginas 0, 262 144 y 262 145 en un mapa vacío. ¿Cuántas tablas hay?'
+  options:
+    - '6'
+    - '8'
+    - '10'
+  answer: 0
+  explanation: 'La 262 144 es 512 por 512: desde el tercer piso va por otro camino que la 0, así que hay una tabla de arriba, una del segundo, dos del tercero y dos de abajo. La 262 145 usa las mismas que la 262 144.'

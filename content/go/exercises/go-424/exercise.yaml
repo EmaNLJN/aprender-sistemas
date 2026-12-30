@@ -1,0 +1,244 @@
+title: 'Repetir adentro de repetir'
+minutes: 35
+imports:
+  - slices
+intro: 'Las máquinas obedecen órdenes de a una, y con una orden que repite un pedazo, un programa cortito puede hacer muchísimo trabajo. Tu tarea es saber dónde termina la máquina.'
+why: |-
+  La máquina tiene un solo número, que empieza en 0. Cada orden son dos números: (1, n) le suma n; (2, n) abre un bloque que se hace n veces; (3, 0) cierra el último bloque que quedó abierto. Por ejemplo, (2, 3), (1, 5), (3, 0) suma 5 tres veces, y la máquina queda en 15.
+  Un bloque puede tener adentro sumas y otros bloques, y también puede estar vacío.
+  Todo bloque que se abre se cierra más adelante, y cada (3, 0) cierra un bloque abierto.
+  Un bloque que se hace 0 veces no suma nada de lo que tiene adentro.
+objective: 'Recibís la lista de órdenes. Entregá el resto de dividir por 1 000 000 007 el número en el que queda la máquina.'
+instructions:
+  - 'Hay entre 0 y 300 000 órdenes.'
+  - 'En las órdenes 1 y 2, n va de 0 a 1 000 000 000.'
+  - 'Los bloques pueden estar todos uno adentro del otro.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'dondeQueda([][2]int{{1, 5}, {1, 3}}) == 8'
+    why: 'Órdenes: (1, 5), (1, 3). Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'dondeQueda([][2]int{{2, 3}, {1, 2}, {3, 0}}) == 6'
+    why: 'Órdenes: (2, 3), (1, 2), (3, 0). Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'dondeQueda([][2]int{{1, 1}, {2, 2}, {1, 10}, {2, 3}, {1, 1}, {3, 0}, {3, 0}}) == 27'
+    why: 'Órdenes: (1, 1), (2, 2), (1, 10), (2, 3), (1, 1), (3, 0), (3, 0). Se espera 27.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'dondeQueda([][2]int{}) == 0'
+    why: 'Órdenes: ninguna. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'dondeQueda([][2]int{{1, 7}}) == 7'
+    why: 'Órdenes: (1, 7). Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'dondeQueda([][2]int{{1, 0}}) == 0'
+    why: 'Órdenes: (1, 0). Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'dondeQueda([][2]int{{2, 0}, {1, 5}, {3, 0}}) == 0'
+    why: 'Órdenes: (2, 0), (1, 5), (3, 0). Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'dondeQueda([][2]int{{2, 5}, {3, 0}}) == 0'
+    why: 'Órdenes: (2, 5), (3, 0). Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'dondeQueda([][2]int{{1, 4}, {2, 0}, {1, 9}, {3, 0}, {1, 1}}) == 5'
+    why: 'Órdenes: (1, 4), (2, 0), (1, 9), (3, 0), (1, 1). Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'dondeQueda([][2]int{{2, 1}, {1, 9}, {3, 0}}) == 9'
+    why: 'Órdenes: (2, 1), (1, 9), (3, 0). Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'dondeQueda([][2]int{{1, 4}, {2, 5}, {3, 0}, {1, 1}}) == 5'
+    why: 'Órdenes: (1, 4), (2, 5), (3, 0), (1, 1). Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'dondeQueda([][2]int{{2, 2}, {1, 1}, {3, 0}, {2, 3}, {1, 10}, {3, 0}}) == 32'
+    why: 'Órdenes: (2, 2), (1, 1), (3, 0), (2, 3), (1, 10), (3, 0). Se espera 32.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'dondeQueda([][2]int{{2, 2}, {1, 1}, {2, 3}, {1, 10}, {3, 0}, {3, 0}}) == 62'
+    why: 'Órdenes: (2, 2), (1, 1), (2, 3), (1, 10), (3, 0), (3, 0). Se espera 62.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'dondeQueda([][2]int{{2, 2}, {1, 1}, {3, 0}, {1, 100}, {2, 2}, {1, 5}, {3, 0}}) == 112'
+    why: 'Órdenes: (2, 2), (1, 1), (3, 0), (1, 100), (2, 2), (1, 5), (3, 0). Se espera 112.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'dondeQueda([][2]int{{2, 3}, {2, 4}, {1, 1}, {3, 0}, {3, 0}}) == 12'
+    why: 'Órdenes: (2, 3), (2, 4), (1, 1), (3, 0), (3, 0). Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'dondeQueda([][2]int{{2, 3}, {2, 4}, {1, 1}, {3, 0}, {1, 2}, {3, 0}}) == 18'
+    why: 'Órdenes: (2, 3), (2, 4), (1, 1), (3, 0), (1, 2), (3, 0). Se espera 18.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'dondeQueda([][2]int{{2, 3}, {1, 2}, {2, 4}, {1, 1}, {3, 0}, {3, 0}, {1, 5}}) == 23'
+    why: 'Órdenes: (2, 3), (1, 2), (2, 4), (1, 1), (3, 0), (3, 0), (1, 5). Se espera 23.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'dondeQueda([][2]int{{2, 4}, {2, 0}, {1, 8}, {3, 0}, {1, 1}, {3, 0}}) == 4'
+    why: 'Órdenes: (2, 4), (2, 0), (1, 8), (3, 0), (1, 1), (3, 0). Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'dondeQueda([][2]int{{2, 0}, {2, 7}, {1, 8}, {3, 0}, {1, 1}, {3, 0}, {1, 2}}) == 2'
+    why: 'Órdenes: (2, 0), (2, 7), (1, 8), (3, 0), (1, 1), (3, 0), (1, 2). Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'dondeQueda([][2]int{{2, 2}, {2, 3}, {3, 0}, {1, 4}, {3, 0}}) == 8'
+    why: 'Órdenes: (2, 2), (2, 3), (3, 0), (1, 4), (3, 0). Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'dondeQueda([][2]int{{1, 1000000000}, {1, 7}}) == 0'
+    why: 'Órdenes: (1, 1 000 000 000), (1, 7). Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'dondeQueda([][2]int{{1, 1000000000}, {1, 8}}) == 1'
+    why: 'Órdenes: (1, 1 000 000 000), (1, 8). Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {1, 1}, {3, 0}}) == 1000000000'
+    why: 'Órdenes: (2, 1 000 000 000), (1, 1), (3, 0). Se espera 1 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {1, 1000000000}, {3, 0}}) == 49'
+    why: 'Órdenes: (2, 1 000 000 000), (1, 1 000 000 000), (3, 0). Se espera 49.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {2, 1000000000}, {1, 1}, {3, 0}, {3, 0}}) == 49'
+    why: 'Órdenes: (2, 1 000 000 000), (2, 1 000 000 000), (1, 1), (3, 0), (3, 0). Se espera 49.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {2, 1000000000}, {2, 1000000000}, {1, 1000000000}, {3, 0}, {3, 0}, {3, 0}}) == 2401'
+    why: 'Órdenes: (2, 1 000 000 000), (2, 1 000 000 000), (2, 1 000 000 000), (1, 1 000 000 000), (3, 0), (3, 0), (3, 0). Se espera 2 401.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {1, 1000000000}, {3, 0}, {2, 1000000000}, {1, 1000000000}, {3, 0}, {2, 1000000000}, {1, 999}, {3, 0}}) == 999993112'
+    why: 'Órdenes: (2, 1 000 000 000), (1, 1 000 000 000), (3, 0), (2, 1 000 000 000), (1, 1 000 000 000), (3, 0), (2, 1 000 000 000), (1, 999), (3, 0). Se espera 999 993 112.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t28
+    label: 'Caso 28'
+    expression: 'dondeQueda([][2]int{{2, 1000000}, {2, 1000000}, {1, 3}, {3, 0}, {3, 0}, {1, 5}}) == 999979012'
+    why: 'Órdenes: (2, 1 000 000), (2, 1 000 000), (1, 3), (3, 0), (3, 0), (1, 5). Se espera 999 979 012.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'dondeQueda([][2]int{{2, 1000000000}, {2, 1000000000}, {3, 0}, {3, 0}, {1, 6}}) == 6'
+    why: 'Órdenes: (2, 1 000 000 000), (2, 1 000 000 000), (3, 0), (3, 0), (1, 6). Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t30
+    label: 'Caso 30'
+    expression: 'dondeQueda([][2]int{{1, 2}, {2, 5}, {1, 3}, {2, 2}, {1, 7}, {3, 0}, {1, 1}, {3, 0}, {1, 4}}) == 96'
+    why: 'Órdenes: (1, 2), (2, 5), (1, 3), (2, 2), (1, 7), (3, 0), (1, 1), (3, 0), (1, 4). Se espera 96.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t31
+    label: 'Caso 31'
+    expression: 'dondeQueda(slices.Concat(slices.Repeat([][2]int{{2, 2}}, 149999), slices.Repeat([][2]int{{1, 1}}, 1), slices.Repeat([][2]int{{3, 0}}, 149999))) == 873415265'
+    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 2 veces, uno adentro del otro, y en el medio, un (1, 1). Se espera 873 415 265.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'dondeQueda(slices.Concat(slices.Repeat([][2]int{{2, 1000000000}}, 149999), slices.Repeat([][2]int{{1, 1000000000}}, 1), slices.Repeat([][2]int{{3, 0}}, 149999))) == 704179117'
+    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 1 000 000 000 de veces, uno adentro del otro, y en el medio, un (1, 1 000 000 000). Se espera 704 179 117.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'dondeQueda(slices.Concat(slices.Repeat([][2]int{{2, 1000000000}, {1, 7}, {3, 0}}, 100000))) == 995100007'
+    why: 'Órdenes: 100 000 bloques seguidos, cada uno de 1 000 000 000 de veces y con un (1, 7). Se espera 995 100 007.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'dondeQueda(slices.Concat(slices.Repeat([][2]int{{2, 3}}, 74999), slices.Repeat([][2]int{{1, 1}, {3, 0}}, 74999))) == 441616291'
+    why: 'Órdenes: 74 999 bloques de 3 veces, uno adentro del otro, y cada uno con un (1, 1) antes de cerrarse. Se espera 441 616 291.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t35
+    label: 'Caso 35'
+    expression: 'dondeQueda(slices.Concat(slices.Repeat([][2]int{{1, 1000000000}}, 300000))) == 997900007'
+    why: 'Órdenes: 300 000 órdenes, todas (1, 1 000 000 000). Se espera 997 900 007.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Si un bloque suma 10 en una vuelta, ¿necesitás hacer las otras vueltas para saber cuánto suma en total?'
+  - 'Cuando se cierra un bloque, ¿qué necesitás recordar de lo que había antes de abrirlo?'
+  - 'Calculá una sola vez lo que suma cada bloque, multiplicalo por sus veces y agregalo al bloque de afuera, guardando en una lista los que siguen abiertos.'
+review:
+  success: 'Nunca hiciste las vueltas: calculaste cuánto suma una y multiplicaste. Y como fuiste tomando el resto en el camino, los números no se hicieron enormes.'
+  pitfall: 'Los ejemplos son programas cortos. Leé las restricciones, y seguí a mano uno que inventes vos, con bloques adentro de bloques.'
+transfer: '¿Qué cambiaría si hubiera una orden que multiplica el número de la máquina por n?'
+prediction:
+  question: 'La máquina recibe (2, 2), (1, 1), (2, 3), (1, 2), (3, 0), (3, 0). ¿En qué número queda?'
+  options:
+    - '9'
+    - '14'
+    - '18'
+  answer: 1
+  explanation: 'El bloque de adentro suma 2 tres veces, o sea 6. El de afuera hace dos veces 1 más 6, y eso da 14.'

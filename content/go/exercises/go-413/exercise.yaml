@@ -1,0 +1,227 @@
+title: 'Las letras justas'
+minutes: 35
+imports:
+  - slices
+  - strings
+intro: 'Un buscador conoce una lista de palabras y completa la tuya apenas ya no puede ser otra. Querés saber cuánto vas a tener que teclear para escribirlas todas.'
+why: |-
+  Para cada palabra hay que escribir letras hasta que sea la única que empieza así. Con casa y cama, para casa hay que escribir cas: con ca todavía pueden ser las dos.
+  Por cada palabra se escribe al menos una letra.
+  Si una palabra es el comienzo de otra, hay que escribirla entera.
+  No hay dos palabras iguales, y los números que aparezcan cuentan como letras.
+objective: 'palabras trae las del buscador, separadas por un espacio. Entregá cuántas letras hacen falta en total para escribirlas todas, una por vez.'
+instructions:
+  - 'Hay entre 0 y 100 000 palabras, con un solo espacio entre una y otra. Un texto vacío no tiene palabras.'
+  - 'Entre todas suman como mucho 1 000 000 de letras, sin contar los espacios.'
+  - 'Sólo hay letras minúsculas, de la a a la z, y números del 0 al 9.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae los paquetes slices y strings.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'letrasJustas("casa perro") == 2'
+    why: 'Las palabras son «casa perro». Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'letrasJustas("casa cama") == 6'
+    why: 'Las palabras son «casa cama». Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'letrasJustas("sol luna sal") == 5'
+    why: 'Las palabras son «sol luna sal». Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'letrasJustas("") == 0'
+    why: 'No hay ninguna palabra. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'letrasJustas("a") == 1'
+    why: 'Las palabras son «a». Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'letrasJustas("extraordinario") == 1'
+    why: 'Las palabras son «extraordinario». Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'letrasJustas("uno dos tres") == 3'
+    why: 'Las palabras son «uno dos tres». Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t8
+    label: 'Caso 8'
+    expression: 'letrasJustas("casa casamiento") == 9'
+    why: 'Las palabras son «casa casamiento». Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'letrasJustas("casamiento casa") == 9'
+    why: 'Las palabras son «casamiento casa». Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'letrasJustas("a ab abc abcd") == 10'
+    why: 'Las palabras son «a ab abc abcd». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'letrasJustas("abcd abc ab a") == 10'
+    why: 'Las palabras son «abcd abc ab a». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'letrasJustas("abc abd abe") == 9'
+    why: 'Las palabras son «abc abd abe». Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'letrasJustas("gato gota gata") == 10'
+    why: 'Las palabras son «gato gota gata». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'letrasJustas("tren trapo trigo") == 9'
+    why: 'Las palabras son «tren trapo trigo». Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'letrasJustas("pata rata lata") == 3'
+    why: 'Las palabras son «pata rata lata». Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'letrasJustas("submarino subte sub suma") == 14'
+    why: 'Las palabras son «submarino subte sub suma». Se espera 14.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'letrasJustas("ana banana anana ban") == 14'
+    why: 'Las palabras son «ana banana anana ban». Se espera 14.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'letrasJustas("mar pez maremoto") == 8'
+    why: 'Las palabras son «mar pez maremoto». Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'letrasJustas("flor flecha frio fuego") == 10'
+    why: 'Las palabras son «flor flecha frio fuego». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'letrasJustas("canto zorro cantar azul canta") == 18'
+    why: 'Las palabras son «canto zorro cantar azul canta». Se espera 18.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'letrasJustas("1 10 100 1000") == 10'
+    why: 'Las palabras son «1 10 100 1000». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'letrasJustas("r2d2 r2 c3po c4") == 9'
+    why: 'Las palabras son «r2d2 r2 c3po c4». Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'letrasJustas("7a 7b 77 a7") == 7'
+    why: 'Las palabras son «7a 7b 77 a7». Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'letrasJustas("avion ave abeja arbol") == 10'
+    why: 'Las palabras son «avion ave abeja arbol». Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'letrasJustas("zzzzzzzza zzzzzzzzb") == 18'
+    why: 'Las palabras son «zzzzzzzza zzzzzzzzb». Se espera 18.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'letrasJustas("perla pera perro per pez") == 18'
+    why: 'Las palabras son «perla pera perro per pez». Se espera 18.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'letrasJustas("rio ri r roca ropa") == 12'
+    why: 'Las palabras son «rio ri r roca ropa». Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'letrasJustas("mesa silla mesada sillon mes") == 22'
+    why: 'Las palabras son «mesa silla mesada sillon mes». Se espera 22.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 100000); for i := range l { l[i] = fmt.Sprintf("%010d", i) }; return l }(), " ")) == 1000000'
+    why: 'La lista tiene 100 000 palabras de 10 cifras: los números del 0 al 99 999, completados con ceros adelante. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'letrasJustas(func() string { l := make([]string, 100000); for i := range l { l[i] = fmt.Sprintf("p%08d", i) }; slices.Reverse(l); return strings.Join(l, " ") }()) == 900000'
+    why: 'La lista tiene 100 000 palabras: una p seguida del número en 8 cifras, desde p00099999 hasta p00000000. Se espera 900 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 500); for i := range l { l[i] = strings.Repeat("a", 494) + fmt.Sprintf("%06d", i) }; return l }(), " ")) == 250000'
+    why: 'La lista tiene 500 palabras de 500 letras: 494 veces «a», y después un número del 0 al 499 en 6 cifras. Se espera 250 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 700); for i := range l { l[i] = strings.Repeat("a", i+1) }; return l }(), " ")) == 245350'
+    why: 'La lista tiene 700 palabras: «a», «aa», «aaa»… cada una con una letra más, hasta 700. Se espera 245 350.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Para una palabra en particular, ¿cuáles de las otras son las que la obligan a escribir más letras?'
+  - 'Si las palabras estuvieran en el orden del diccionario, ¿dónde quedarían las que empiezan parecido?'
+  - 'Ordenadas, cada palabra sólo necesita compararse con la de antes y la de después: la que más comienzo comparta decide cuántas letras hacen falta.'
+review:
+  success: 'Juntaste las palabras que empiezan parecido, y así cada una se comparó con muy pocas en lugar de con todas.'
+  pitfall: 'Los ejemplos usan pocas palabras cortas. Antes de ejecutar, calculá cuántos pasos daría tu función con los tamaños de las restricciones.'
+transfer: 'Si las palabras llegaran de a una, ¿cómo mantendrías la cuenta sin rehacerla entera?'
+prediction:
+  question: 'Las palabras son sol, solo y sal. ¿Cuántas letras hacen falta en total?'
+  options:
+    - '7'
+    - '9'
+    - '10'
+  answer: 1
+  explanation: 'Para sal alcanza con sa. Sol es el comienzo de solo, así que se escribe entera, y solo necesita sus cuatro letras: 2 + 3 + 4.'

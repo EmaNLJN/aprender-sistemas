@@ -1026,3 +1026,99 @@ essentials:
       - rust-400
       - rust-401
       - rust-402
+  - topicId: rust-essentials-diy-challenges-structures
+    topic: 'DIY · Desafíos de estructuras'
+    minutes: 30
+    sources:
+      - title: Rust · Colecciones de la biblioteca estándar
+        url: https://doc.rust-lang.org/std/collections/
+    exercises:
+      - rust-403
+      - rust-404
+      - rust-405
+      - rust-406
+      - rust-407
+  - topicId: rust-essentials-diy-challenges-trees
+    topic: 'DIY · Desafíos de árboles'
+    minutes: 30
+    sources:
+      - title: Rust · Colecciones de la biblioteca estándar
+        url: https://doc.rust-lang.org/std/collections/
+    exercises:
+      - rust-408
+      - rust-409
+      - rust-410
+      - rust-411
+      - rust-412
+  - topicId: rust-essentials-diy-challenges-letters
+    topic: 'DIY · Desafíos de árboles, segunda parte'
+    minutes: 30
+    sources:
+      - title: The Rust Book · Textos
+        url: https://doc.rust-lang.org/book/ch08-02-strings.html
+    exercises:
+      - rust-413
+      - rust-414
+      - rust-415
+      - rust-416
+      - rust-417
+  - topicId: rust-essentials-diy-challenges-pointers
+    topic: 'DIY · Desafíos de punteros'
+    minutes: 30
+    sources:
+      - title: The Rust Book · Referencias y préstamos
+        url: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html
+    exercises:
+      - rust-418
+      - rust-419
+      - rust-420
+      - rust-421
+      - rust-422
+  - topicId: rust-essentials-diy-challenges-kernel
+    topic: 'DIY · Desafíos del kernel'
+    minutes: 30
+    sources:
+      - title: Rust · Los tipos de números
+        url: https://doc.rust-lang.org/std/#primitives
+    exercises:
+      - rust-423
+      - rust-424
+      - rust-425
+      - rust-426
+      - rust-427
+  - topicId: rust-essentials-diy-challenges-bits
+    topic: 'DIY · Desafíos del kernel y los bits'
+    minutes: 30
+    sources:
+      - title: Rust · Operaciones con u64
+        url: https://doc.rust-lang.org/std/primitive.u64.html
+    exercises:
+      - rust-428
+      - rust-429
+      - rust-430
+      - rust-431
+      - rust-432
+  - topicId: rust-essentials-diy-challenges-mmu
+    topic: 'DIY · Desafíos de la MMU'
+    minutes: 30
+    sources:
+      - title: Rust · Operaciones con u64
+        url: https://doc.rust-lang.org/std/primitive.u64.html
+    exercises:
+      - rust-433
+      - rust-434
+      - rust-435
+      - rust-436
+      - rust-437
+  - topicId: rust-essentials-diy-challenges-memory
+    topic: 'DIY · Desafíos de la memoria'
+    minutes: 30
+    sources:
+      - title: Rust · VecDeque
+        url: https://doc.rust-lang.org/std/collections/struct.VecDeque.html
+    exercises:
+      - rust-438
+      - rust-439
+      - rust-440
+      - rust-441
+      - rust-442

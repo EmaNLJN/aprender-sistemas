@@ -1,0 +1,221 @@
+title: 'El que vino solo'
+minutes: 35
+intro: 'A la fiesta todos vinieron de a tres: cada número de la lista aparece tres veces. Todos menos uno, que vino solo. Hay que encontrarlo.'
+why: |-
+  En la lista, cada número aparece exactamente tres veces, salvo uno, que aparece una sola vez. Los números pueden venir en cualquier orden: en 4, 9, 4, 4 el que vino solo es el 9.
+  Siempre hay exactamente un número que vino solo.
+  Los demás aparecen tres veces cada uno, juntos o desparramados.
+objective: 'Recibís la lista de números. Entregá el que aparece una sola vez.'
+instructions:
+  - 'La lista tiene de 1 a 600 001 números.'
+  - 'Cada número va de -2 147 483 648 a 2 147 483 647.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'el_solitario(&[2, 2, 3, 2]) == 3'
+    why: 'Lista: 2, 2, 3, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'el_solitario(&[5, 8, 1, 5, 8, 5, 8]) == 1'
+    why: 'Lista: 5, 8, 1, 5, 8, 5, 8. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'el_solitario(&[7, 4, 4, 4]) == 7'
+    why: 'Lista: 7, 4, 4, 4. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'el_solitario(&[9]) == 9'
+    why: 'Lista: 9. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'el_solitario(&[0]) == 0'
+    why: 'Lista: 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'el_solitario(&[1, 1, 1, 0]) == 0'
+    why: 'Lista: 1, 1, 1, 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'el_solitario(&[0, 0, 6, 0]) == 6'
+    why: 'Lista: 0, 0, 6, 0. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'el_solitario(&[-3, -3, -7, -3]) == -7'
+    why: 'Lista: -3, -3, -7, -3. Se espera -7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'el_solitario(&[4, 4, -4, 4]) == -4'
+    why: 'Lista: 4, 4, -4, 4. Se espera -4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'el_solitario(&[-1, 1, -1, -1]) == 1'
+    why: 'Lista: -1, 1, -1, -1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'el_solitario(&[5, -5, 5, -5, 0, 5, -5]) == 0'
+    why: 'Lista: 5, -5, 5, -5, 0, 5, -5. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'el_solitario(&[-2147483648]) == -2147483648'
+    why: 'Lista: -2 147 483 648. Se espera -2 147 483 648.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'el_solitario(&[12, 12, -2147483648, 12]) == -2147483648'
+    why: 'Lista: 12, 12, -2 147 483 648, 12. Se espera -2 147 483 648.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'el_solitario(&[2147483647, 3, 3, 3]) == 2147483647'
+    why: 'Lista: 2 147 483 647, 3, 3, 3. Se espera 2 147 483 647.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'el_solitario(&[2147483647, 2147483647, -1, 2147483647]) == -1'
+    why: 'Lista: 2 147 483 647, 2 147 483 647, -1, 2 147 483 647. Se espera -1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'el_solitario(&[-2147483648, 2147483647, -2147483648, -2147483648]) == 2147483647'
+    why: 'Lista: -2 147 483 648, 2 147 483 647, -2 147 483 648, -2 147 483 648. Se espera 2 147 483 647.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'el_solitario(&[vec![2000000000].repeat(3), vec![5].repeat(1)].concat()) == 5'
+    why: 'Lista: 2 000 000 000, 3 veces; y después 5, 1 veces. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'el_solitario(&[1, 2, 3, 1, 2, 3, 1, 2, 3, 4]) == 4'
+    why: 'Lista: 1, 2, 3, 1, 2, 3, 1, 2, 3, 4. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'el_solitario(&[10, 20, 30, 40, 30, 20, 10, 10, 20, 30]) == 40'
+    why: 'Lista: 10, 20, 30, 40, 30, 20, 10, 10, 20, 30. Se espera 40.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'el_solitario(&[6, 1, 6, 1, 6, 1, 7]) == 7'
+    why: 'Lista: 6, 1, 6, 1, 6, 1, 7. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'el_solitario(&[3, 5, 6, 3, 5, 3, 5]) == 6'
+    why: 'Lista: 3, 5, 6, 3, 5, 3, 5. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'el_solitario(&[1, 2, 4, 8, 1, 2, 8, 1, 2, 8]) == 4'
+    why: 'Lista: 1, 2, 4, 8, 1, 2, 8, 1, 2, 8. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'el_solitario(&[100, -100, 100, 50, -100, 100, -100]) == 50'
+    why: 'Lista: 100, -100, 100, 50, -100, 100, -100. Se espera 50.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'el_solitario(&[8, 9, 8, 9, 2, 8, 9]) == 2'
+    why: 'Lista: 8, 9, 8, 9, 2, 8, 9. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'el_solitario(&[-8, -9, -8, -9, -2, -8, -9]) == -2'
+    why: 'Lista: -8, -9, -8, -9, -2, -8, -9. Se espera -2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'el_solitario(&[1023, 1, 1024, 1023, 1024, 1023, 1024]) == 1'
+    why: 'Lista: 1 023, 1, 1 024, 1 023, 1 024, 1 023, 1 024. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'el_solitario(&[77, 33, 33, 77, 11, 33, 77]) == 11'
+    why: 'Lista: 77, 33, 33, 77, 11, 33, 77. Se espera 11.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'el_solitario(&(0..600001).map(|i| if i < 600000 { i % 200000 - 100000 } else { 1000000 }).collect::<Vec<_>>()) == 1000000'
+    why: 'Lista: 600 001 números: del -100 000 al 99 999, tres veces seguidas esa tanda, y al final un 1 000 000. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'el_solitario(&(0..600001).map(|i| if i == 0 { -2147483648 } else { (i - 1) % 200000 * 10000 - 1000000000 }).collect::<Vec<_>>()) == -2147483648'
+    why: 'Lista: 600 001 números: primero -2 147 483 648, y después 200 000 distintos, de 10 000 en 10 000 desde -1 000 000 000, tres veces esa tanda. Se espera -2 147 483 648.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'el_solitario(&(0..600001).map(|i| if i == 300000 { 0 } else { (i - i / 300001) % 200000 + 1 }).collect::<Vec<_>>()) == 0'
+    why: 'Lista: 600 001 números: del 1 al 200 000, tres veces esa tanda, y un 0 justo en el medio. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'el_solitario(&(0..600001).map(|i| if i < 600000 { i / 3 + 1 } else { -1 }).collect::<Vec<_>>()) == -1'
+    why: 'Lista: 600 001 números: 1, 1, 1, 2, 2, 2 y así hasta el 200 000, y al final un -1. Se espera -1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'el_solitario(&(0..600001).map(|i| if i < 600000 { (599999 - i) % 200000 * -10000 } else { 2147483647 }).collect::<Vec<_>>()) == 2147483647'
+    why: 'Lista: 600 001 números: 200 000 distintos, el 0 y negativos de 10 000 en 10 000, tres veces esa tanda, y al final 2 147 483 647. Se espera 2 147 483 647.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Si escribís todos los números en binario, uno debajo del otro, y mirás una sola columna, ¿cuántos 1 aporta cada número que vino de a tres?'
+  - 'En cada columna, contá los 1 y sacá de a tres. ¿Lo que sobra de quién es?'
+  - 'La columna que deja resto al dividir por 3 está prendida en el número solo. Se puede contar columna por columna, o llevar dos números que recuerden qué columnas van una vez y cuáles dos.'
+review:
+  success: 'Encontraste al que vino solo sin comparar cada número con todos los demás: alcanzó con pasar una vez por la lista y recordar muy poco.'
+  pitfall: 'Probá tu función con entradas tuyas y variadas. Y calculá cuántos pasos daría con la lista más larga.'
+transfer: '¿Qué cambiarías si los demás aparecieran cinco veces en lugar de tres?'
+prediction:
+  question: 'En la lista -1, 8, 8, -1, 3, 8, -1, ¿cuál vino solo?'
+  options:
+    - '-1'
+    - '3'
+    - '8'
+  answer: 1
+  explanation: 'El -1 y el 8 aparecen tres veces cada uno. El 3 aparece una sola.'

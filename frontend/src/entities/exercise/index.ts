@@ -16,6 +16,7 @@ export {
   normalizeCustomTest,
   practicePointsOf,
 } from './model/selectors';
+export { isChallenge } from './model/challenge';
 export { SECTION_LABELS, sectionOf } from './model/section';
 export type { SectionId } from './model/section';
 export {
