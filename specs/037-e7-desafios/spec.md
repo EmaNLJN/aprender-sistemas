@@ -66,11 +66,11 @@ Uno por cada tema DIY, y cuatro de repaso. Son los mismos en Rust y en Go, en oc
 | Del kernel y los bits | `430` · ¿Cuándo termina el mío? | Repartir turnos | 33 |
 | Del kernel y los bits | `431` · Cuántas luces | Bits | 33 |
 | Del kernel y los bits | `432` · El que vino solo | Trucos con bits | 32 |
-| De la mmu | `433` · Viajes a la memoria | Traducir una dirección | 34 |
-| De la mmu | `434` · ¿Cuántas hojas tiene el mapa? | Un mapa de cuatro pisos | 32 |
-| De la mmu | `435` · El cuaderno de atajos | Recordar lo buscado | 33 |
-| De la mmu | `436` · Copiar recién al escribir | Permisos y fallas | 32 |
-| De la mmu | `437` · Todo lo que entra | Memoria virtual | 30 |
+| De la MMU | `433` · Viajes a la memoria | Traducir una dirección | 34 |
+| De la MMU | `434` · ¿Cuántas hojas tiene el mapa? | Un mapa de cuatro pisos | 32 |
+| De la MMU | `435` · El cuaderno de atajos | Recordar lo buscado | 33 |
+| De la MMU | `436` · Copiar recién al escribir | Permisos y fallas | 32 |
+| De la MMU | `437` · Todo lo que entra | Memoria virtual | 30 |
 | De la memoria | `438` · La que hace más tiempo que no se usa | ¿A quién sacar? | 30 |
 | De la memoria | `439` · El hueco más grande | Repartir la memoria | 32 |
 | De la memoria | `440` · Un mapa adentro de otro | Una computadora adentro de otra | 32 |
