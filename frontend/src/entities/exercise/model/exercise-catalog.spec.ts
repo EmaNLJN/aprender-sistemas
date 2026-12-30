@@ -105,7 +105,7 @@ describe('createExerciseCatalog', () => {
         'rust-129',
         'rust-137',
       ]);
-      expect(ids[803]).toBe('go-137');
+      expect(ids[883]).toBe('go-137');
     });
 
     it('finds one exercise of each group by id', () => {

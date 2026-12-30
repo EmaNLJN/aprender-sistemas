@@ -1,8 +1,9 @@
-import { essentials } from '../../../build/curriculum.json' with { type: 'json' };
 import { expect, test } from '../fixtures';
+import { builtEssential } from '../lib/built-curriculum';
 import type { ExerciseUnderTest } from '../lib/compiler-results';
+import { urls } from '../lib/urls';
 
-const CHALLENGE = essentials.rust.find(({ id }) => id === 'rust-403')!;
+const CHALLENGE = builtEssential('rust-403');
 const UNDER_TEST = {
   id: CHALLENGE.id,
   language: 'rust',
@@ -17,7 +18,7 @@ const outcomes = (failing: readonly string[]) =>
 test.describe('a challenge (E7)', () => {
   test.beforeEach(async ({ shell, page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await shell.goto('/?ejercicio=rust-403&fase=code#laboratorio');
+    await shell.goto(urls.exercise(CHALLENGE.id, 'code'));
   });
 
   test('gives its rules, its constraints and three examples, and keeps the other cases closed', async ({

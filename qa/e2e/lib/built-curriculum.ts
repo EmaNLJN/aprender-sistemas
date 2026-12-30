@@ -6,6 +6,7 @@ interface BuiltExercise {
   id: string;
   language: Language;
   topicId: string;
+  tests: { id: string; label: string; why: string }[];
 }
 
 interface BuiltCurriculum {
@@ -27,6 +28,12 @@ function exercisesOf(language: Language): BuiltExercise[] {
     ...built.quests[language],
     ...cores.filter((exercise) => exercise.language === language),
   ];
+}
+
+export function builtEssential(id: string): BuiltExercise {
+  const exercise = [...built.essentials.rust, ...built.essentials.go].find((one) => one.id === id);
+  if (exercise === undefined) throw new Error(`The curriculum has no ${id}`);
+  return exercise;
 }
 
 export function essentialsIds(language: Language): string[] {
