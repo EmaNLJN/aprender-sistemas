@@ -146,7 +146,10 @@ describe('verdictOfRun (A4, «Del resultado del servidor a lo que ve el alumno»
   });
 
   it('a timeout without output keeps only the explanation', () => {
-    const verdict = verdictOfRun(runOf({ status: 'timeout', stdout: '', stderr: null, tests: [] }), EXERCISE);
+    const verdict = verdictOfRun(
+      runOf({ status: 'timeout', stdout: '', stderr: null, tests: [] }),
+      EXERCISE,
+    );
 
     expect(verdict).toMatchObject({
       stderr: 'La ejecución superó el tiempo límite del taller y se cortó.',
