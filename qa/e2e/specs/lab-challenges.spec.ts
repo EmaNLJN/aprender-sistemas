@@ -1,0 +1,60 @@
+import { essentials } from '../../../build/curriculum.json' with { type: 'json' };
+import { expect, test } from '../fixtures';
+import type { ExerciseUnderTest } from '../lib/compiler-results';
+
+const CHALLENGE = essentials.rust.find(({ id }) => id === 'rust-403')!;
+const UNDER_TEST = {
+  id: CHALLENGE.id,
+  language: 'rust',
+  testIds: CHALLENGE.tests.map(({ id }) => id),
+} as ExerciseUnderTest;
+const FIRST_FAILURE = CHALLENGE.tests[11];
+const LATER_FAILURE = CHALLENGE.tests[19];
+
+const outcomes = (failing: readonly string[]) =>
+  UNDER_TEST.testIds.map((key) => ({ key, outcome: failing.includes(key) ? 'fail' : 'pass' }));
+
+test.describe('a challenge (E7)', () => {
+  test.beforeEach(async ({ shell, page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await shell.goto('/?ejercicio=rust-403&fase=code#laboratorio');
+  });
+
+  test('gives its rules, its constraints and three examples, and keeps the other cases closed', async ({
+    page,
+  }) => {
+    for (const name of ['Reglas', 'Ejemplos', 'Restricciones'])
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(page.getByText(CHALLENGE.tests[2].why)).toBeVisible();
+    await expect(page.getByText(CHALLENGE.tests[3].why)).toHaveCount(0);
+    await expect(page.getByText('Ver una solución razonada')).toHaveCount(0);
+    await expect(page.getByText('Ver el programa completo y sus pruebas')).toHaveCount(0);
+  });
+
+  test('opens only the first case that does not pass, and the solution when they all do', async ({
+    page,
+    compiler,
+  }) => {
+    await compiler.finishWith(UNDER_TEST, {
+      status: 'failed',
+      tests: outcomes([FIRST_FAILURE.id, LATER_FAILURE.id]),
+    });
+    await page.getByRole('button', { name: 'Ejecutar y revisar' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: `${FIRST_FAILURE.label}: el primero que no pasa` }),
+    ).toBeVisible();
+    await expect(page.getByText(FIRST_FAILURE.why)).toBeVisible();
+    await expect(page.getByText(LATER_FAILURE.why)).toHaveCount(0);
+    await expect(page.getByText('Ver una solución razonada')).toHaveCount(0);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(0);
+
+    await compiler.answer(UNDER_TEST, 'passed');
+    await page.getByRole('button', { name: 'Ejecutar y revisar' }).click();
+    await expect(page.getByText('Ver una solución razonada')).toBeVisible();
+    await expect(page.getByText('Ver el programa completo y sus pruebas')).toBeVisible();
+  });
+});

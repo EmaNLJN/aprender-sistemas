@@ -61,11 +61,24 @@ const ids = new Set<string>();
 let count = 0;
 let tests = 0;
 
+const isChallenge = (ex: Exercise) => ex.topicId.includes('-essentials-diy-challenges-');
+
+function checkCaseCount(ex: Exercise): void {
+  if (!isChallenge(ex)) {
+    assert.equal(ex.tests.length, 3, ex.id + ': three verification cases');
+    return;
+  }
+  assert.ok(ex.tests.length >= 10 && ex.tests.length <= 100, ex.id + ': 10 to 100 closed cases');
+  for (const test of ex.tests)
+    assert.ok(!('covers' in test), ex.id + ': what a case looks for is not published');
+  assert.match(ex.starter, /todo!\(\)|panic\("pendiente"\)/, ex.id + ': only the signature');
+}
+
 function checkTestCases(ex: Exercise): void {
-  assert.equal(ex.tests.length, 3, ex.id + ': three verification cases');
+  checkCaseCount(ex);
   assert.equal(
     new Set(ex.tests.map((test) => test.expression)).size,
-    3,
+    ex.tests.length,
     ex.id + ': duplicate test expressions',
   );
   const keys = ex.tests.map((test) => test.id);

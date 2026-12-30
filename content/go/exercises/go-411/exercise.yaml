@@ -1,0 +1,233 @@
+title: 'El tren que saltea'
+minutes: 35
+imports:
+  - slices
+intro: 'Un ramal larguísimo tiene varias líneas sobre la misma vía. La línea 1 para en todas las estaciones, y las de número más alto saltean cada vez más. El que viaja empieza en la más rápida y va bajando a medida que se acerca.'
+why: |-
+  estaciones[i] es el número de la estación i, y lineas[i] dice cuántas líneas paran ahí, contando desde la 1: un 3 quiere decir que paran la 1, la 2 y la 3. Con las estaciones 2, 5 y 9 y las líneas 2, 1 y 2, para ir al 9 se toma la línea 2 y se llega con una sola parada.
+  Cada viaje sale de la primera estación, en la línea más alta que existe: en la primera paran todas.
+  Si la próxima parada de la línea en la que vas no se pasa del destino, avanzás hasta ella y eso cuenta como una parada.
+  Si se pasa, o esa línea no tiene más paradas, bajás a la línea siguiente sin moverte, y el viaje termina cuando llegaste o cuando la línea 1 tampoco puede avanzar.
+objective: 'Las estaciones vienen en orden creciente, y viajes guarda el destino de cada viaje. Entregá cuántas paradas hicieron todos los viajes juntos.'
+instructions:
+  - 'Hay entre 1 y 200 000 estaciones, sin números repetidos, y entre 0 y 100 000 viajes.'
+  - 'En cada estación paran de 1 a 20 líneas, y en la primera, tantas como en la que más.'
+  - 'Ningún viaje hace más de 100 paradas.'
+  - 'Los números de estaciones y destinos van de 0 a 4 000 000 000, y ningún destino es menor que la primera estación.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'paradas([]int{1, 3, 5, 7, 9}, []int{2, 1, 2, 1, 2}, []int{9}) == 2'
+    why: 'Las estaciones son 1, 3, 5, 7, 9. Las líneas de cada una: 2, 1, 2, 1, 2. Los viajes van hasta 9. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'paradas([]int{10, 20, 30, 40}, []int{2, 1, 2, 1}, []int{40}) == 2'
+    why: 'Las estaciones son 10, 20, 30, 40. Las líneas de cada una: 2, 1, 2, 1. Los viajes van hasta 40. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'paradas([]int{10, 20, 30}, []int{1, 1, 1}, []int{30, 20}) == 3'
+    why: 'Las estaciones son 10, 20, 30. Las líneas de cada una: 1, 1, 1. Los viajes van hasta 30, 20. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'paradas([]int{5}, []int{1}, []int{5}) == 0'
+    why: 'Las estaciones son 5. Las líneas de cada una: 1. Los viajes van hasta 5. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'paradas([]int{2, 4, 6}, []int{2, 1, 2}, []int{}) == 0'
+    why: 'Las estaciones son 2, 4, 6. Las líneas de cada una: 2, 1, 2. No hay ningún viaje. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'paradas([]int{1, 2, 3, 4, 5}, []int{2, 1, 1, 1, 2}, []int{5}) == 1'
+    why: 'Las estaciones son 1, 2, 3, 4, 5. Las líneas de cada una: 2, 1, 1, 1, 2. Los viajes van hasta 5. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t7
+    label: 'Caso 7'
+    expression: 'paradas([]int{10, 20, 30}, []int{3, 2, 1}, []int{10}) == 0'
+    why: 'Las estaciones son 10, 20, 30. Las líneas de cada una: 3, 2, 1. Los viajes van hasta 10. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'paradas([]int{10, 20, 30}, []int{1, 1, 1}, []int{19}) == 0'
+    why: 'Las estaciones son 10, 20, 30. Las líneas de cada una: 1, 1, 1. Los viajes van hasta 19. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'paradas([]int{10, 20, 30}, []int{1, 1, 1}, []int{25}) == 1'
+    why: 'Las estaciones son 10, 20, 30. Las líneas de cada una: 1, 1, 1. Los viajes van hasta 25. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'paradas([]int{10, 20, 30}, []int{2, 1, 2}, []int{999}) == 1'
+    why: 'Las estaciones son 10, 20, 30. Las líneas de cada una: 2, 1, 2. Los viajes van hasta 999. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'paradas([]int{7}, []int{20}, []int{7, 8, 4000000000}) == 0'
+    why: 'Las estaciones son 7. Las líneas de cada una: 20. Los viajes van hasta 7, 8, 4 000 000 000. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'paradas([]int{1, 2, 3, 4, 5}, []int{3, 1, 2, 1, 3}, []int{4}) == 2'
+    why: 'Las estaciones son 1, 2, 3, 4, 5. Las líneas de cada una: 3, 1, 2, 1, 3. Los viajes van hasta 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6, 7}, []int{3, 1, 2, 1, 3, 1, 2}, []int{7}) == 2'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6, 7. Las líneas de cada una: 3, 1, 2, 1, 3, 1, 2. Los viajes van hasta 7. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6, 7}, []int{3, 1, 2, 1, 3, 1, 2}, []int{6, 6, 6}) == 6'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6, 7. Las líneas de cada una: 3, 1, 2, 1, 3, 1, 2. Los viajes van hasta 6, 6, 6. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6, 7}, []int{3, 1, 2, 1, 3, 1, 2}, []int{7, 2, 5, 1}) == 4'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6, 7. Las líneas de cada una: 3, 1, 2, 1, 3, 1, 2. Los viajes van hasta 7, 2, 5, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'paradas([]int{0, 1, 2, 3, 4}, []int{5, 1, 1, 1, 5}, []int{3}) == 3'
+    why: 'Las estaciones son 0, 1, 2, 3, 4. Las líneas de cada una: 5, 1, 1, 1, 5. Los viajes van hasta 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'paradas([]int{0, 1, 2, 3, 4, 5}, []int{5, 3, 1, 1, 3, 2}, []int{5}) == 3'
+    why: 'Las estaciones son 0, 1, 2, 3, 4, 5. Las líneas de cada una: 5, 3, 1, 1, 3, 2. Los viajes van hasta 5. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'paradas([]int{3, 8, 9, 15, 21, 22, 40}, []int{4, 2, 4, 1, 3, 1, 4}, []int{39, 22, 40}) == 8'
+    why: 'Las estaciones son 3, 8, 9, 15, 21, 22, 40. Las líneas de cada una: 4, 2, 4, 1, 3, 1, 4. Los viajes van hasta 39, 22, 40. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'paradas([]int{0, 5, 10, 15, 20}, []int{20, 19, 2, 19, 20}, []int{20, 19, 16}) == 5'
+    why: 'Las estaciones son 0, 5, 10, 15, 20. Las líneas de cada una: 20, 19, 2, 19, 20. Los viajes van hasta 20, 19, 16. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6}, []int{6, 5, 4, 3, 2, 1}, []int{6, 3}) == 7'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6. Las líneas de cada una: 6, 5, 4, 3, 2, 1. Los viajes van hasta 6, 3. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6}, []int{6, 1, 2, 3, 4, 5}, []int{6, 5}) == 2'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6. Las líneas de cada una: 6, 1, 2, 3, 4, 5. Los viajes van hasta 6, 5. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6, 7, 8}, []int{3, 3, 1, 3, 1, 1, 2, 1}, []int{8, 7}) == 7'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6, 7, 8. Las líneas de cada una: 3, 3, 1, 3, 1, 1, 2, 1. Los viajes van hasta 8, 7. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'paradas([]int{0, 1000000000, 4000000000}, []int{2, 1, 2}, []int{4000000000}) == 1'
+    why: 'Las estaciones son 0, 1 000 000 000, 4 000 000 000. Las líneas de cada una: 2, 1, 2. Los viajes van hasta 4 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'paradas([]int{0, 1000000000, 4000000000}, []int{1, 1, 1}, []int{3999999999}) == 1'
+    why: 'Las estaciones son 0, 1 000 000 000, 4 000 000 000. Las líneas de cada una: 1, 1, 1. Los viajes van hasta 3 999 999 999. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'paradas([]int{4, 6, 9, 13, 18, 24}, []int{2, 2, 1, 1, 2, 1}, []int{5, 12, 23, 100}) == 7'
+    why: 'Las estaciones son 4, 6, 9, 13, 18, 24. Las líneas de cada una: 2, 2, 1, 1, 2, 1. Los viajes van hasta 5, 12, 23, 100. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'paradas([]int{2, 3, 5, 8, 13, 21, 34, 55}, []int{4, 1, 1, 3, 1, 2, 1, 4}, []int{54, 33, 4}) == 6'
+    why: 'Las estaciones son 2, 3, 5, 8, 13, 21, 34, 55. Las líneas de cada una: 4, 1, 1, 3, 1, 2, 1, 4. Los viajes van hasta 54, 33, 4. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'paradas([]int{1, 2, 3, 4, 5, 6, 7, 8, 9}, []int{2, 1, 1, 1, 1, 1, 1, 1, 1}, []int{9}) == 8'
+    why: 'Las estaciones son 1, 2, 3, 4, 5, 6, 7, 8, 9. Las líneas de cada una: 2, 1, 1, 1, 1, 1, 1, 1, 1. Los viajes van hasta 9. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'paradas([]int{1, 3, 5, 7, 9, 11}, []int{3, 1, 3, 1, 3, 1}, []int{2, 6, 10, 12}) == 6'
+    why: 'Las estaciones son 1, 3, 5, 7, 9, 11. Las líneas de cada una: 3, 1, 3, 1, 3, 1. Los viajes van hasta 2, 6, 10, 12. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'paradas(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 10 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { t, z := i, 1; for t%2 == 0 && z < 18 { t /= 2; z++ }; return z }() }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*19 + 7 }; return l }()) == 859166'
+    why: 'Las estaciones son 0, 10, 20… hasta 1 999 990, en total 200 000. Las líneas de cada una: la estación i, contando desde 0, tiene una línea más por cada vez que i se puede dividir por 2, sin pasar de 18, y la 0 tiene 18. Los viajes van hasta 7, 26, 45… de 19 en 19, en total 100 000 destinos. Se espera 859 166.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'paradas(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 10 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { t, z := i, 1; for t%2 == 0 && z < 18 { t /= 2; z++ }; return z }() }; return l }(), slices.Concat(slices.Repeat([]int{1999999}, 100000))) == 1100000'
+    why: 'Las estaciones son 0, 10, 20… hasta 1 999 990, en total 200 000. Las líneas de cada una: la estación i, contando desde 0, tiene una línea más por cada vez que i se puede dividir por 2, sin pasar de 18, y la 0 tiene 18. Los viajes van hasta 1 999 999, 100 000 veces. Se espera 1 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'paradas(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 10 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { t, z := i, 1; for t%2 == 0 && z < 18 { t /= 2; z++ }; return z }() }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 1999999 - i*19 }; return l }()) == 876550'
+    why: 'Las estaciones son 0, 10, 20… hasta 1 999 990, en total 200 000. Las líneas de cada una: la estación i, contando desde 0, tiene una línea más por cada vez que i se puede dividir por 2, sin pasar de 18, y la 0 tiene 18. Los viajes van hasta 1 999 999, 1 999 980… bajando de 19 en 19, en total 100 000 destinos. Se espera 876 550.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'paradas(func() []int { l := make([]int, 200000); for i := range l { l[i] = i }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { t, z := i, 1; for t%2 == 0 && z < 18 { t /= 2; z++ }; return z }() }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*2 + 1 }; return l }()) == 915024'
+    why: 'Las estaciones son 0, 1, 2… hasta 199 999, en total 200 000. Las líneas de cada una: la estación i, contando desde 0, tiene una línea más por cada vez que i se puede dividir por 2, sin pasar de 18, y la 0 tiene 18. Los viajes van hasta 1, 3, 5… hasta 199 999, en total 100 000 destinos. Se espera 915 024.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'paradas(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 20000 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { t, z := i, 1; for t%2 == 0 && z < 18 { t /= 2; z++ }; return z }() }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = (i*7919%100000)*40000 + 13 }; return l }()) == 815024'
+    why: 'Las estaciones son 0, 20 000, 40 000… hasta 3 999 980 000, en total 200 000. Las líneas de cada una: la estación i, contando desde 0, tiene una línea más por cada vez que i se puede dividir por 2, sin pasar de 18, y la 0 tiene 18. Los viajes van hasta 13 más 40 000 por el resto de dividir j * 7919 por 100 000, con j desde 0 hasta 99 999. Se espera 815 024.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando estás en una estación y en una línea, ¿cuánto trabajo te cuesta saber cuál es la próxima parada?'
+  - 'La red no cambia entre un viaje y otro. ¿Qué podrías anotar una sola vez, antes del primer viaje, para no tener que buscar después?'
+  - 'Para cada estación anotá, línea por línea, cuál es la próxima donde para. Se arma recorriendo las estaciones de la última a la primera.'
+review:
+  success: 'Preparaste la red una vez, y después cada viaje salta de parada en parada sin mirar las estaciones que pasa de largo.'
+  pitfall: 'Los ejemplos tienen pocas estaciones y un viaje o dos. Antes de ejecutar, calculá cuántos pasos daría tu función con los tamaños de las restricciones.'
+transfer: 'Si tuvieras que elegir en qué estaciones para cada línea, ¿cómo lo harías para que ningún viaje sea largo?'
+prediction:
+  question: 'Las estaciones son 2, 4, 6 y 8, y paran 3, 1, 2 y 1 líneas. ¿Cuántas paradas hace un viaje hasta el 7?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 0
+  explanation: 'La línea 3 no tiene más paradas. La 2 avanza hasta el 6. Después, la línea 1 iría al 8, que se pasa.'

@@ -1,0 +1,227 @@
+title: 'Los que tapan'
+minutes: 40
+intro: 'En un recital sin gradas, cada persona de la fila tiene delante a algunas más altas que le tapan el escenario. La organización quiere medir qué tan mal quedó armada la fila.'
+why: |-
+  La lista guarda las alturas de adelante hacia atrás: la primera es la de quien está pegado al escenario. A cada persona la tapan las más altas que tiene delante, es decir, antes en la lista. Con 3, 1, 2, a la segunda la tapa una y a la tercera también una: son 2 en total.
+  A cada persona se le cuentan todas las más altas que tiene delante, no sólo la que está justo antes.
+  Alguien de la misma altura no tapa.
+objective: 'Entregá la suma de las cuentas de todas las personas.'
+instructions:
+  - 'Hay entre 0 y 200 000 personas.'
+  - 'Las alturas van de 1 a 1 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantosTapan([]int{180, 170, 175}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 180, 170, 175. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantosTapan([]int{160, 170, 180}) == 0'
+    why: 'Alturas, de adelante hacia atrás: 160, 170, 180. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantosTapan([]int{190, 185, 180}) == 3'
+    why: 'Alturas, de adelante hacia atrás: 190, 185, 180. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantosTapan([]int{}) == 0'
+    why: 'No hay nadie en la fila. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantosTapan([]int{170}) == 0'
+    why: 'Alturas, de adelante hacia atrás: 170. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantosTapan([]int{170, 170}) == 0'
+    why: 'Alturas, de adelante hacia atrás: 170, 170. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantosTapan([]int{170, 170, 170, 170}) == 0'
+    why: 'Alturas, de adelante hacia atrás: 170, 170, 170, 170. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantosTapan([]int{1, 2}) == 0'
+    why: 'Alturas, de adelante hacia atrás: 1, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantosTapan([]int{2, 1}) == 1'
+    why: 'Alturas, de adelante hacia atrás: 2, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantosTapan([]int{2, 1, 1}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 2, 1, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantosTapan([]int{2, 2, 1}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 2, 2, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantosTapan([]int{1, 2, 1}) == 1'
+    why: 'Alturas, de adelante hacia atrás: 1, 2, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantosTapan([]int{3, 1, 2}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 3, 1, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantosTapan([]int{2, 3, 1}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 2, 3, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantosTapan([]int{5, 4, 3, 2, 1}) == 10'
+    why: 'Alturas, de adelante hacia atrás: 5, 4, 3, 2, 1. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantosTapan([]int{1, 3, 2, 4, 6, 5}) == 2'
+    why: 'Alturas, de adelante hacia atrás: 1, 3, 2, 4, 6, 5. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantosTapan([]int{1000000000, 1}) == 1'
+    why: 'Alturas, de adelante hacia atrás: 1 000 000 000, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantosTapan([]int{1, 1000000000, 999999999}) == 1'
+    why: 'Alturas, de adelante hacia atrás: 1, 1 000 000 000, 999 999 999. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantosTapan([]int{4, 1, 3, 1, 4, 2}) == 7'
+    why: 'Alturas, de adelante hacia atrás: 4, 1, 3, 1, 4, 2. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantosTapan([]int{175, 160, 175, 190, 160, 181}) == 5'
+    why: 'Alturas, de adelante hacia atrás: 175, 160, 175, 190, 160, 181. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantosTapan([]int{10, 10, 9, 9, 8, 8}) == 12'
+    why: 'Alturas, de adelante hacia atrás: 10, 10, 9, 9, 8, 8. Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantosTapan([]int{9, 1, 2, 3, 4, 5}) == 5'
+    why: 'Alturas, de adelante hacia atrás: 9, 1, 2, 3, 4, 5. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantosTapan([]int{2, 3, 4, 5, 1}) == 4'
+    why: 'Alturas, de adelante hacia atrás: 2, 3, 4, 5, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantosTapan([]int{50, 20, 60, 10, 40, 30}) == 9'
+    why: 'Alturas, de adelante hacia atrás: 50, 20, 60, 10, 40, 30. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantosTapan([]int{7, 3, 9, 1, 8, 2, 6, 4, 5}) == 20'
+    why: 'Alturas, de adelante hacia atrás: 7, 3, 9, 1, 8, 2, 6, 4, 5. Se espera 20.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantosTapan([]int{100, 300, 200, 300, 100, 200, 100}) == 10'
+    why: 'Alturas, de adelante hacia atrás: 100, 300, 200, 300, 100, 200, 100. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantosTapan([]int{6, 7, 8, 1, 2, 3}) == 9'
+    why: 'Alturas, de adelante hacia atrás: 6, 7, 8, 1, 2, 3. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = i + 1 }; return l }()) == 0'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: miden 1, 2, 3… hasta 200 000, en ese orden. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = 200000 - i }; return l }()) == 19999900000'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: miden desde 200 000 bajando de a uno hasta 1. Se espera 19 999 900 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = 1000000000 - i*5000 }; return l }()) == 19999900000'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: la primera mide 1 000 000 000 y cada una, 5000 menos que la de adelante. Se espera 19 999 900 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = i*5000 + 1 }; return l }()) == 0'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: la primera mide 1 y cada una, 5000 más que la de adelante. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = (i*7919)%1009*900000 + 1 }; return l }()) == 9990439047'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: con 1009 alturas distintas, de 1 a 907 200 001, mezcladas. Se espera 9 990 439 047.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'cuantosTapan(func() []int { l := make([]int, 200000); for i := range l { l[i] = func() int { if i < 100000 { return 2 }; return 1 }() }; return l }()) == 10000000000'
+    why: 'Alturas, de adelante hacia atrás: 200 000 personas: las primeras 100 000 miden 2, y las otras 100 000 miden 1. Se espera 10 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Qué te ahorrarías si las personas de adelante estuvieran ordenadas por altura?'
+  - 'Partí la fila en dos mitades. Si ya sabés la cuenta de cada una, ¿qué parejas faltan contar?'
+  - 'Ordená por mitades mientras contás: al juntar dos mitades ya ordenadas, cada vez que entra una persona de la de atrás, la tapan todas las que quedan sin entrar de la de adelante.'
+review:
+  success: 'Contaste de a grupos enteros en lugar de pareja por pareja. Cada nivel de mitades recorre la fila una vez, y hay muy pocos niveles.'
+  pitfall: 'Antes de ejecutar, leé las restricciones y pensá qué fila sería la más incómoda para tu idea.'
+transfer: '¿Cómo entregarías cuántos tapan a cada persona, y no sólo la suma?'
+prediction:
+  question: 'La fila es 5, 3, 5, 4. ¿Cuánto suman las cuentas?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'A la segunda la tapa el primer 5. A la tercera no la tapa nadie, porque el 5 de adelante mide lo mismo. A la cuarta la tapan los dos 5, pero no el 3: son 3 en total.'

@@ -1,0 +1,235 @@
+title: 'La sala de espera'
+minutes: 40
+intro: 'En la guardia del hospital no se atiende por orden de llegada: pasa primero el caso más urgente. Al final del día, la dirección quiere saber cuánto llegó a esperar alguien.'
+why: |-
+  La lista cuenta lo que pasa en la guardia, minuto por minuto, y en cada minuto pasa una sola cosa: un número mayor que 0 es una persona que llega con esa urgencia, y un 0 es que se atiende a alguien. Con 3, 8, 0 se atiende en el minuto 2 a la persona de urgencia 8, que llegó en el minuto 1: esperó un minuto.
+  Se atiende a la persona más urgente, la del número más alto, entre las que están esperando.
+  Entre dos igual de urgentes, pasa la que llegó antes.
+  Si toca atender y no hay nadie, en ese minuto no pasa nada.
+  La espera de una persona son los minutos entre su llegada y su atención.
+objective: 'Entregá cuántos minutos esperó quien más esperó entre las personas atendidas, o 0 si no se atendió a nadie.'
+instructions:
+  - 'Hay entre 0 y 300 000 minutos.'
+  - 'Cada número va de 0 a 1 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'laEsperaMasLarga([]int{3, 8, 0, 0}) == 3'
+    why: 'Minuto por minuto: 3, 8, 0, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'laEsperaMasLarga([]int{5, 0, 2, 0}) == 1'
+    why: 'Minuto por minuto: 5, 0, 2, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'laEsperaMasLarga([]int{1, 2, 3, 0}) == 1'
+    why: 'Minuto por minuto: 1, 2, 3, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'laEsperaMasLarga([]int{}) == 0'
+    why: 'No pasa ningún minuto. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'laEsperaMasLarga([]int{0}) == 0'
+    why: 'Minuto por minuto: 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'laEsperaMasLarga([]int{7}) == 0'
+    why: 'Minuto por minuto: 7. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'laEsperaMasLarga([]int{4, 0}) == 1'
+    why: 'Minuto por minuto: 4, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t8
+    label: 'Caso 8'
+    expression: 'laEsperaMasLarga([]int{0, 0, 0}) == 0'
+    why: 'Minuto por minuto: 0, 0, 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'laEsperaMasLarga([]int{4, 6, 9}) == 0'
+    why: 'Minuto por minuto: 4, 6, 9. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'laEsperaMasLarga([]int{0, 5, 0}) == 1'
+    why: 'Minuto por minuto: 0, 5, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'laEsperaMasLarga([]int{0, 0, 5, 3, 0, 0}) == 2'
+    why: 'Minuto por minuto: 0, 0, 5, 3, 0, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'laEsperaMasLarga([]int{5, 5, 0, 0}) == 2'
+    why: 'Minuto por minuto: 5, 5, 0, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'laEsperaMasLarga([]int{5, 5, 5, 0, 0, 0}) == 3'
+    why: 'Minuto por minuto: 5, 5, 5, 0, 0, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'laEsperaMasLarga([]int{2, 2, 0}) == 2'
+    why: 'Minuto por minuto: 2, 2, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'laEsperaMasLarga([]int{1, 9, 0}) == 1'
+    why: 'Minuto por minuto: 1, 9, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'laEsperaMasLarga([]int{9, 1, 0}) == 2'
+    why: 'Minuto por minuto: 9, 1, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'laEsperaMasLarga([]int{1, 0, 0, 0, 1, 0}) == 1'
+    why: 'Minuto por minuto: 1, 0, 0, 0, 1, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'laEsperaMasLarga([]int{2, 9, 0, 9, 0, 9, 0, 0}) == 7'
+    why: 'Minuto por minuto: 2, 9, 0, 9, 0, 9, 0, 0. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'laEsperaMasLarga([]int{1, 2, 3, 4, 5, 0, 0, 0, 0, 0}) == 9'
+    why: 'Minuto por minuto: 1, 2, 3, 4, 5, 0, 0, 0, 0, 0. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'laEsperaMasLarga([]int{5, 4, 3, 2, 1, 0, 0, 0, 0, 0}) == 5'
+    why: 'Minuto por minuto: 5, 4, 3, 2, 1, 0, 0, 0, 0, 0. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'laEsperaMasLarga([]int{3, 3, 7, 0, 3, 7, 0, 0, 0, 0}) == 7'
+    why: 'Minuto por minuto: 3, 3, 7, 0, 3, 7, 0, 0, 0, 0. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'laEsperaMasLarga([]int{1, 5, 0, 5, 0, 5, 0}) == 1'
+    why: 'Minuto por minuto: 1, 5, 0, 5, 0, 5, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'laEsperaMasLarga([]int{4, 4, 8, 4, 0, 0, 4, 0, 0, 0}) == 6'
+    why: 'Minuto por minuto: 4, 4, 8, 4, 0, 0, 4, 0, 0, 0. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'laEsperaMasLarga([]int{6, 2, 6, 0, 2, 0, 0, 9, 0, 0}) == 5'
+    why: 'Minuto por minuto: 6, 2, 6, 0, 2, 0, 0, 9, 0, 0. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'laEsperaMasLarga([]int{0, 8, 1, 0, 0, 0, 1, 8, 0, 0}) == 3'
+    why: 'Minuto por minuto: 0, 8, 1, 0, 0, 0, 1, 8, 0, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'laEsperaMasLarga([]int{2, 1, 3, 0, 1, 3, 0, 2, 0, 0, 0, 0}) == 9'
+    why: 'Minuto por minuto: 2, 1, 3, 0, 1, 3, 0, 2, 0, 0, 0, 0. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'laEsperaMasLarga([]int{10, 20, 30, 0, 40, 5, 0, 0, 25, 0, 0, 0}) == 10'
+    why: 'Minuto por minuto: 10, 20, 30, 0, 40, 5, 0, 0, 25, 0, 0, 0. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'laEsperaMasLarga([]int{1000000000, 999999999, 1000000000, 0, 0, 0}) == 4'
+    why: 'Minuto por minuto: 1 000 000 000, 999 999 999, 1 000 000 000, 0, 0, 0. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t29
+    label: 'Caso 29'
+    expression: 'laEsperaMasLarga([]int{7, 7, 0, 8, 7, 0, 7, 0, 0, 0, 0}) == 6'
+    why: 'Minuto por minuto: 7, 7, 0, 8, 7, 0, 7, 0, 0, 0, 0. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t30
+    label: 'Caso 30'
+    expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return 5 }; return 0 }() }; return l }()) == 200000'
+    why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, todas con urgencia 5, y después 100 000 ceros. Se espera 200 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return i + 1 }; return 0 }() }; return l }()) == 199999'
+    why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias 1, 2, 3… hasta 200 000, y después 100 000 ceros. Se espera 199 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return 200000 - i }; return 0 }() }; return l }()) == 200000'
+    why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias desde 200 000 bajando hasta 1, y después 100 000 ceros. Se espera 200 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return (i*7919)%1009 + 1 }; return 0 }() }; return l }()) == 299580'
+    why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias mezcladas de 1 a 1009, y después 100 000 ceros. Se espera 299 580.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i >= 150000 && i%2 == 0 { return 0 }; return i%1000 + 1 }() }; return l }()) == 299000'
+    why: 'Minuto por minuto: 300 000 minutos: primero llegan 150 000 personas, con urgencias que van de 1 a 1000 y vuelven a empezar, y después, hasta el final, se alternan una atención y una llegada. Se espera 299 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando toca atender, ¿hace falta comparar a todas las personas que esperan?'
+  - 'Hace falta tener a mano a quien pasa primero, y que anotar a alguien más siga siendo barato. ¿Qué árbol de este taller hacía eso?'
+  - 'Un montículo en una lista, con el que pasa primero arriba de todo. De cada persona guardá su urgencia y su minuto de llegada, y comparalas por las dos cosas.'
+review:
+  success: 'El montículo mantiene arriba a quien pasa primero, y cada llegada y cada atención cuestan apenas unos pocos cambios, aunque la sala esté llena.'
+  pitfall: 'Antes de ejecutar, leé las restricciones y pensá cuántos pasos daría tu función con la sala repleta.'
+transfer: '¿Cómo cambiarías tu solución si quien espera más de una hora pasara delante de todos?'
+prediction:
+  question: 'Pasa esto: 4, 9, 0, 6, 0, 0. ¿Cuántos minutos esperó la persona de urgencia 4?'
+  options:
+    - '2'
+    - '4'
+    - '5'
+  answer: 2
+  explanation: 'Primero pasa la de urgencia 9 y después la de 6. La de 4 llegó en el minuto 0 y la atienden en el minuto 5.'

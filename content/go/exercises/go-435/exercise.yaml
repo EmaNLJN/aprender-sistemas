@@ -1,0 +1,228 @@
+title: 'El cuaderno de atajos'
+minutes: 35
+intro: 'Buscar en el mapa dónde está una página cuesta varios viajes a la memoria. Por eso el procesador anota en un cuaderno chico los últimos atajos que averiguó. Cuando el cuaderno se llena, algo se tiene que borrar.'
+why: |-
+  Te llegan los pedidos de páginas, en orden. Si la página está anotada en el cuaderno, no pasa nada. Si no está, es un fallo: se la anota, y si no había lugar, se borra la que se anotó hace más tiempo.
+  Se borra la que se anotó hace más tiempo, aunque se la haya pedido recién.
+  Un 0 en la lista no es una página: es un cambio de programa, que borra todo el cuaderno y no cuenta como fallo.
+  En un cuaderno de 0 lugares no se puede anotar nada: cada pedido de una página es un fallo.
+objective: 'Recibís los pedidos y cuántas páginas entran en el cuaderno, que empieza vacío. Entregá cuántos fallos hubo.'
+instructions:
+  - 'Hay entre 0 y 300 000 pedidos, y el cuaderno tiene de 0 a 100 000 lugares.'
+  - 'Cada pedido va de 0 a 4 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'fallos([]int{1, 2, 1, 3}, 2) == 3'
+    why: 'Pedidos: 1, 2, 1, 3. Lugares del cuaderno: 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'fallos([]int{1, 2, 3, 1}, 2) == 4'
+    why: 'Pedidos: 1, 2, 3, 1. Lugares del cuaderno: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'fallos([]int{4, 0, 4}, 3) == 2'
+    why: 'Pedidos: 4, 0, 4. Lugares del cuaderno: 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'fallos([]int{}, 5) == 0'
+    why: 'No se pide nada. Lugares del cuaderno: 5. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'fallos([]int{9}, 1) == 1'
+    why: 'Pedidos: 9. Lugares del cuaderno: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'fallos([]int{0}, 1) == 0'
+    why: 'Pedidos: 0. Lugares del cuaderno: 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'fallos([]int{0, 0, 0}, 2) == 0'
+    why: 'Pedidos: 0, 0, 0. Lugares del cuaderno: 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'fallos([]int{7, 7, 7}, 0) == 3'
+    why: 'Pedidos: 7, 7, 7. Lugares del cuaderno: 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'fallos([]int{1, 0, 1}, 0) == 2'
+    why: 'Pedidos: 1, 0, 1. Lugares del cuaderno: 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'fallos([]int{0, 6, 6, 0}, 4) == 1'
+    why: 'Pedidos: 0, 6, 6, 0. Lugares del cuaderno: 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'fallos([]int{5, 5, 5, 5}, 1) == 1'
+    why: 'Pedidos: 5, 5, 5, 5. Lugares del cuaderno: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'fallos([]int{1, 2, 1, 2, 1}, 1) == 5'
+    why: 'Pedidos: 1, 2, 1, 2, 1. Lugares del cuaderno: 1. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'fallos([]int{1, 2, 1, 3, 1}, 2) == 4'
+    why: 'Pedidos: 1, 2, 1, 3, 1. Lugares del cuaderno: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'fallos([]int{1, 2, 3, 1, 4, 1, 2}, 3) == 6'
+    why: 'Pedidos: 1, 2, 3, 1, 4, 1, 2. Lugares del cuaderno: 3. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'fallos([]int{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}, 3) == 9'
+    why: 'Pedidos: 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5. Lugares del cuaderno: 3. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'fallos([]int{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}, 4) == 10'
+    why: 'Pedidos: 1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5. Lugares del cuaderno: 4. Se espera 10.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'fallos([]int{1, 2, 0, 1, 2, 1, 2}, 2) == 4'
+    why: 'Pedidos: 1, 2, 0, 1, 2, 1, 2. Lugares del cuaderno: 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'fallos([]int{5, 0, 6, 5, 5}, 2) == 3'
+    why: 'Pedidos: 5, 0, 6, 5, 5. Lugares del cuaderno: 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'fallos([]int{1, 2, 3, 0, 3, 2, 1}, 3) == 6'
+    why: 'Pedidos: 1, 2, 3, 0, 3, 2, 1. Lugares del cuaderno: 3. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'fallos([]int{1, 2, 0, 3, 4, 5, 3, 0, 5}, 2) == 7'
+    why: 'Pedidos: 1, 2, 0, 3, 4, 5, 3, 0, 5. Lugares del cuaderno: 2. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'fallos([]int{8, 6, 8, 6, 2, 8, 6, 2}, 2) == 6'
+    why: 'Pedidos: 8, 6, 8, 6, 2, 8, 6, 2. Lugares del cuaderno: 2. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'fallos([]int{3, 1, 3, 2, 3, 1, 3, 4}, 3) == 4'
+    why: 'Pedidos: 3, 1, 3, 2, 3, 1, 3, 4. Lugares del cuaderno: 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'fallos([]int{10, 20, 30, 10, 20, 30}, 100000) == 3'
+    why: 'Pedidos: 10, 20, 30, 10, 20, 30. Lugares del cuaderno: 100 000. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'fallos([]int{2, 2, 4, 4, 6, 6, 2, 4, 6}, 2) == 6'
+    why: 'Pedidos: 2, 2, 4, 4, 6, 6, 2, 4, 6. Lugares del cuaderno: 2. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'fallos([]int{4000000000, 1, 4000000000, 3999999999}, 2) == 3'
+    why: 'Pedidos: 4 000 000 000, 1, 4 000 000 000, 3 999 999 999. Lugares del cuaderno: 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'fallos([]int{1, 1, 2, 1, 3, 1, 4, 1, 5, 1}, 3) == 6'
+    why: 'Pedidos: 1, 1, 2, 1, 3, 1, 4, 1, 5, 1. Lugares del cuaderno: 3. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'fallos([]int{7, 8, 9, 0, 9, 8, 7, 9, 8}, 2) == 8'
+    why: 'Pedidos: 7, 8, 9, 0, 9, 8, 7, 9, 8. Lugares del cuaderno: 2. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = i + 1 }; return l }(), 100000) == 300000'
+    why: 'Pedidos: 300 000 páginas distintas: 1, 2, 3 y así. Lugares del cuaderno: 100 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = i%100000 + 1 }; return l }(), 100000) == 100000'
+    why: 'Pedidos: 300 000 pedidos: del 1 al 100 000, tres veces. Lugares del cuaderno: 100 000. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = i%100001 + 1 }; return l }(), 100000) == 300000'
+    why: 'Pedidos: 300 000 pedidos: del 1 al 100 001, y de nuevo desde el 1, hasta completar. Lugares del cuaderno: 100 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = (i%150001 + 1) * (1 - i%150001/150000) }; return l }(), 100000) == 299999'
+    why: 'Pedidos: 300 000 pedidos: del 1 al 150 000, un 0, y del 1 en adelante otra vez. Lugares del cuaderno: 100 000. Se espera 299 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = 4000000000 - i }; return l }(), 100000) == 300000'
+    why: 'Pedidos: 300 000 páginas distintas, desde la 4 000 000 000 hacia abajo. Lugares del cuaderno: 100 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'fallos(func() []int { l := make([]int, 300000); for i := range l { l[i] = (i%7 + 1) * (1 - i%10/9) }; return l }(), 100000) == 210000'
+    why: 'Pedidos: 300 000 pedidos: páginas del 1 al 7 en ronda, pero cada décimo pedido es un 0. Lugares del cuaderno: 100 000. Se espera 210 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Qué preguntas le hacés al cuaderno con cada pedido? Pensá cuáles son y qué tan rápido querés contestar cada una.'
+  - 'Hay que saber si una página está, y aparte cuál se anotó primero. ¿Una sola colección contesta rápido las dos?'
+  - 'Un conjunto dice enseguida si la página está, y una cola guarda el orden en que se anotaron. Las dos se actualizan juntas.'
+review:
+  success: 'Cada pedido se resolvió sin revisar el cuaderno entero: una colección contesta si está y la otra quién se va.'
+  pitfall: 'Seguí a mano una lista corta que inventes vos, y anotá cómo queda el cuaderno después de cada pedido.'
+transfer: '¿Qué cambiarías para que se borre la que hace más tiempo que nadie pide?'
+prediction:
+  question: 'El cuaderno tiene 2 lugares. Se piden las páginas 7, 8, 7, 9 y 7. ¿Cuántos fallos hay?'
+  options:
+    - '3'
+    - '4'
+    - '5'
+  answer: 1
+  explanation: 'Fallan la 7 y la 8, y la 7 está anotada. La 9 borra a la 7, que es la que se anotó primero. Por eso la última 7 vuelve a fallar: son 4.'

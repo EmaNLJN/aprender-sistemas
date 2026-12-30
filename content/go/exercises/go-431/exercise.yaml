@@ -1,0 +1,226 @@
+title: 'Cuántas luces'
+minutes: 35
+intro: 'Un tablero tiene una fila de cables, cada uno con su luz. Va mostrando los números desde el 0, uno por uno, en binario. Te preguntan cuántas veces se prendió una luz, contando todos los números.'
+why: |-
+  En cada número, cada cable en 1 es una luz prendida. Del 0 al 3 el tablero muestra 00, 01, 10 y 11: son 0, 1, 1 y 2 luces, o sea 4 en total.
+  El 0 y el n también se muestran.
+  Si la misma luz está prendida en dos números, cuenta dos veces.
+objective: 'Recibís n, el último número que muestra el tablero. Entregá cuántas luces se prenden en total, sumando todos los números del 0 al n.'
+instructions:
+  - 'n va de 0 a 100 000 000 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'luces(2) == 2'
+    why: 'El tablero muestra del 0 al 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'luces(5) == 7'
+    why: 'El tablero muestra del 0 al 5. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'luces(10) == 17'
+    why: 'El tablero muestra del 0 al 10. Se espera 17.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'luces(0) == 0'
+    why: 'El tablero muestra del 0 al 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'luces(1) == 1'
+    why: 'El tablero muestra del 0 al 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'luces(3) == 4'
+    why: 'El tablero muestra del 0 al 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'luces(4) == 5'
+    why: 'El tablero muestra del 0 al 4. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'luces(6) == 9'
+    why: 'El tablero muestra del 0 al 6. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t9
+    label: 'Caso 9'
+    expression: 'luces(7) == 12'
+    why: 'El tablero muestra del 0 al 7. Se espera 12.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'luces(8) == 13'
+    why: 'El tablero muestra del 0 al 8. Se espera 13.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'luces(12) == 22'
+    why: 'El tablero muestra del 0 al 12. Se espera 22.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t12
+    label: 'Caso 12'
+    expression: 'luces(15) == 32'
+    why: 'El tablero muestra del 0 al 15. Se espera 32.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'luces(16) == 33'
+    why: 'El tablero muestra del 0 al 16. Se espera 33.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'luces(17) == 35'
+    why: 'El tablero muestra del 0 al 17. Se espera 35.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'luces(22) == 48'
+    why: 'El tablero muestra del 0 al 22. Se espera 48.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'luces(31) == 80'
+    why: 'El tablero muestra del 0 al 31. Se espera 80.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'luces(32) == 81'
+    why: 'El tablero muestra del 0 al 32. Se espera 81.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'luces(37) == 93'
+    why: 'El tablero muestra del 0 al 37. Se espera 93.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'luces(63) == 192'
+    why: 'El tablero muestra del 0 al 63. Se espera 192.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'luces(64) == 193'
+    why: 'El tablero muestra del 0 al 64. Se espera 193.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t21
+    label: 'Caso 21'
+    expression: 'luces(100) == 319'
+    why: 'El tablero muestra del 0 al 100. Se espera 319.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'luces(1000) == 4938'
+    why: 'El tablero muestra del 0 al 1 000. Se espera 4 938.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'luces(1023) == 5120'
+    why: 'El tablero muestra del 0 al 1 023. Se espera 5 120.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'luces(1025) == 5123'
+    why: 'El tablero muestra del 0 al 1 025. Se espera 5 123.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'luces(12345) == 82199'
+    why: 'El tablero muestra del 0 al 12 345. Se espera 82 199.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'luces(65536) == 524289'
+    why: 'El tablero muestra del 0 al 65 536. Se espera 524 289.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t27
+    label: 'Caso 27'
+    expression: 'luces(99999) == 815024'
+    why: 'El tablero muestra del 0 al 99 999. Se espera 815 024.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'luces(100000000000000000) == 2804216299269586964'
+    why: 'El tablero muestra del 0 al 100 000 000 000 000 000. Se espera 2 804 216 299 269 586 964.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'luces(99999999999999999) == 2804216299269586944'
+    why: 'El tablero muestra del 0 al 99 999 999 999 999 999. Se espera 2 804 216 299 269 586 944.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'luces(72057594037927935) == 2017612633061982208'
+    why: 'El tablero muestra del 0 al 72 057 594 037 927 935. Se espera 2 017 612 633 061 982 208.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'luces(72057594037927936) == 2017612633061982209'
+    why: 'El tablero muestra del 0 al 72 057 594 037 927 936. Se espera 2 017 612 633 061 982 209.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'luces(72057594037927937) == 2017612633061982211'
+    why: 'El tablero muestra del 0 al 72 057 594 037 927 937. Se espera 2 017 612 633 061 982 211.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'luces(77777777777777777) == 2171965487923791911'
+    why: 'El tablero muestra del 0 al 77 777 777 777 777 777. Se espera 2 171 965 487 923 791 911.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Escribí en una columna los números del 0 al 7 en binario. ¿Qué dibujo hacen las luces de un mismo cable, de arriba hacia abajo?'
+  - 'El cable de la derecha se apaga y se prende cada un número, el siguiente cada dos, el otro cada cuatro. ¿Cuántas veces entra cada dibujo completo en la lista?'
+  - 'Contá cable por cable en lugar de número por número: los ciclos completos se cuentan con una división, y lo que sobra al final se mira aparte.'
+review:
+  success: 'Dejaste de recorrer números y recorriste cables. Son menos de 60, por grande que sea n.'
+  pitfall: 'Antes de ejecutar, preguntate cuánto tardaría tu función con el n más grande que permiten las restricciones.'
+transfer: '¿Cómo contarías las luces que se prenden entre dos números cualesquiera?'
+prediction:
+  question: 'El tablero muestra del 0 al 4. ¿Cuántas luces se prenden en total?'
+  options:
+    - '4'
+    - '5'
+    - '8'
+  answer: 1
+  explanation: 'Del 0 al 3 son 4 luces, y el 4 es 100: una más. En total, 5.'

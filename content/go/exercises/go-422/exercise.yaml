@@ -1,0 +1,235 @@
+title: 'El último apaga la luz'
+minutes: 30
+intro: 'En un sistema hay cosas que muchos usan a la vez: un archivo abierto, un pedazo de memoria. Nadie puede tirarlas mientras alguien las esté usando, y alguien tiene que darse cuenta de cuándo ya no las usa nadie.'
+why: |-
+  Hay cajas numeradas desde el 1. Una caja puede guardar otra, y varias pueden guardar la misma. Al principio, además, cada caja tiene una variable que la usa. Una caja se libera cuando ya no la usa nadie, ni su variable ni una caja que la guarde. Al liberarse deja de usar a la que guardaba, y por eso ésa puede liberarse también.
+  guarda[i] es el número de la caja que guarda la caja i, o 0 si está vacía; el lugar 0 de guarda no se usa y siempre vale 0.
+  sueltan dice, en orden, qué cajas suelta su variable, y soltar una que ya se había soltado no hace nada.
+  Una caja usa a la que guarda mientras no se libere, aunque su propia variable ya la haya soltado, y eso vale también si se guarda a sí misma.
+objective: 'Recibís guarda y sueltan. Entregá cuántas cajas quedaron liberadas al final.'
+instructions:
+  - 'Hay entre 0 y 300 000 cajas, y guarda tiene un lugar más que la cantidad de cajas.'
+  - 'sueltan tiene entre 0 y 300 000 números, y cada uno es el número de una caja.'
+  - 'Cada lugar de guarda es 0 o el número de una caja.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantasSeLiberan([]int{0, 2, 0}, []int{2, 1}) == 2'
+    why: 'En guarda: 0, 2, 0. En sueltan: 2, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantasSeLiberan([]int{0, 0, 0, 0}, []int{2}) == 1'
+    why: 'En guarda: 0, 0, 0, 0. En sueltan: 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantasSeLiberan([]int{0, 3, 3, 0}, []int{3, 1}) == 1'
+    why: 'En guarda: 0, 3, 3, 0. En sueltan: 3, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantasSeLiberan([]int{0}, []int{}) == 0'
+    why: 'En guarda: 0. Nadie suelta nada. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantasSeLiberan([]int{0, 0, 0, 0}, []int{}) == 0'
+    why: 'En guarda: 0, 0, 0, 0. Nadie suelta nada. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantasSeLiberan([]int{0, 0}, []int{1}) == 1'
+    why: 'En guarda: 0, 0. En sueltan: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantasSeLiberan([]int{0, 0}, []int{1, 1}) == 1'
+    why: 'En guarda: 0, 0. En sueltan: 1, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantasSeLiberan([]int{0, 2, 0}, []int{2}) == 0'
+    why: 'En guarda: 0, 2, 0. En sueltan: 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantasSeLiberan([]int{0, 2, 0}, []int{2, 2}) == 0'
+    why: 'En guarda: 0, 2, 0. En sueltan: 2, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantasSeLiberan([]int{0, 2, 0}, []int{1}) == 1'
+    why: 'En guarda: 0, 2, 0. En sueltan: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantasSeLiberan([]int{0, 1}, []int{1}) == 0'
+    why: 'En guarda: 0, 1. En sueltan: 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantasSeLiberan([]int{0, 2, 1}, []int{1, 2}) == 0'
+    why: 'En guarda: 0, 2, 1. En sueltan: 1, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 4, 0}, []int{4, 3, 2, 1}) == 4'
+    why: 'En guarda: 0, 2, 3, 4, 0. En sueltan: 4, 3, 2, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 4, 0}, []int{1, 2, 3, 4}) == 4'
+    why: 'En guarda: 0, 2, 3, 4, 0. En sueltan: 1, 2, 3, 4. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 4, 0}, []int{4, 3, 2}) == 0'
+    why: 'En guarda: 0, 2, 3, 4, 0. En sueltan: 4, 3, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 4, 0}, []int{1, 3}) == 1'
+    why: 'En guarda: 0, 2, 3, 4, 0. En sueltan: 1, 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantasSeLiberan([]int{0, 3, 3, 0}, []int{3, 1, 2}) == 3'
+    why: 'En guarda: 0, 3, 3, 0. En sueltan: 3, 1, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantasSeLiberan([]int{0, 3, 3, 0}, []int{1, 2}) == 2'
+    why: 'En guarda: 0, 3, 3, 0. En sueltan: 1, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantasSeLiberan([]int{0, 2, 1, 1}, []int{3, 1, 2}) == 1'
+    why: 'En guarda: 0, 2, 1, 1. En sueltan: 3, 1, 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 2}, []int{1, 2, 3}) == 1'
+    why: 'En guarda: 0, 2, 3, 2. En sueltan: 1, 2, 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantasSeLiberan([]int{0, 2, 1, 0}, []int{3, 2, 1}) == 1'
+    why: 'En guarda: 0, 2, 1, 0. En sueltan: 3, 2, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 1}, []int{1, 2, 3}) == 0'
+    why: 'En guarda: 0, 2, 3, 1. En sueltan: 1, 2, 3. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantasSeLiberan([]int{0, 4, 4, 4, 0}, []int{4, 1, 2, 3}) == 4'
+    why: 'En guarda: 0, 4, 4, 4, 0. En sueltan: 4, 1, 2, 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantasSeLiberan([]int{0, 4, 4, 4, 0}, []int{4, 1, 2}) == 2'
+    why: 'En guarda: 0, 4, 4, 4, 0. En sueltan: 4, 1, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantasSeLiberan([]int{0, 0, 0}, []int{1, 1, 1, 2}) == 2'
+    why: 'En guarda: 0, 0, 0. En sueltan: 1, 1, 1, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 0}, []int{3, 1}) == 1'
+    why: 'En guarda: 0, 2, 3, 0. En sueltan: 3, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantasSeLiberan([]int{0, 2, 3, 0}, []int{3, 2, 2, 1}) == 3'
+    why: 'En guarda: 0, 2, 3, 0. En sueltan: 3, 2, 2, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantasSeLiberan([]int{0, 2, 0, 4, 0}, []int{1, 2, 4}) == 2'
+    why: 'En guarda: 0, 2, 0, 4, 0. En sueltan: 1, 2, 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantasSeLiberan([]int{0, 5, 5, 0, 3, 3}, []int{3, 5, 1, 2}) == 3'
+    why: 'En guarda: 0, 5, 5, 0, 3, 3. En sueltan: 3, 5, 1, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantasSeLiberan(func() []int { l := make([]int, 300001); for i := range l { l[i] = min(i, 1) * ((i + 1) % 300001) }; return l }(), func() []int { l := make([]int, 300000); for i := range l { l[i] = 300000 - i }; return l }()) == 300000'
+    why: 'En guarda: 300 000 cajas, cada una guarda a la del número siguiente y la última está vacía. En sueltan: todas las cajas, de la 300 000 a la 1. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'cuantasSeLiberan(func() []int { l := make([]int, 300001); for i := range l { l[i] = max(i-1, 0) }; return l }(), func() []int { l := make([]int, 300000); for i := range l { l[i] = i + 1 }; return l }()) == 300000'
+    why: 'En guarda: 300 000 cajas, cada una guarda a la del número anterior y la 1 está vacía. En sueltan: todas las cajas, de la 1 a la 300 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'cuantasSeLiberan(func() []int { l := make([]int, 300001); for i := range l { l[i] = 0 }; return l }(), func() []int { l := make([]int, 300000); for i := range l { l[i] = i + 1 }; return l }()) == 300000'
+    why: 'En guarda: 300 000 cajas vacías. En sueltan: todas las cajas, de la 1 a la 300 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'cuantasSeLiberan(func() []int { l := make([]int, 300001); for i := range l { l[i] = min(i, 1) * (i%300000 + 1) }; return l }(), func() []int { l := make([]int, 300000); for i := range l { l[i] = i + 1 }; return l }()) == 0'
+    why: 'En guarda: 300 000 cajas en ronda: cada una guarda a la siguiente y la última, a la 1. En sueltan: todas las cajas, de la 1 a la 300 000. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'cuantasSeLiberan(func() []int { l := make([]int, 300001); for i := range l { l[i] = min(i/2, 1) }; return l }(), func() []int { l := make([]int, 300000); for i := range l { l[i] = i + 1 }; return l }()) == 300000'
+    why: 'En guarda: 300 000 cajas: la 1 está vacía y todas las demás guardan a la 1. En sueltan: todas las cajas, de la 1 a la 300 000. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Para saber si una caja se libera, ¿qué número te alcanza con saber de ella?'
+  - 'Cuando una caja se libera, cambia una sola cosa en otra caja. ¿En cuál?'
+  - 'Contá cuántos usan cada caja. Cada vez que una cuenta llega a 0, restale uno a la que guardaba, y seguí así mientras haga falta.'
+review:
+  success: 'Cada caja sabe cuántos la usan, así que nunca tuviste que buscar quién la tenía. Cada cuenta baja a lo sumo tantas veces como usos había.'
+  pitfall: 'Antes de ejecutar, dibujá unas pocas cajas con flechas y seguí a mano qué pasa con cada cuenta.'
+transfer: 'Puede quedar memoria que nadie va a poder usar nunca más y que tampoco se libera. ¿Cómo la encontrarías?'
+prediction:
+  question: 'La caja 1 guarda la 2, y la 2 está vacía. Se suelta sólo la 1. ¿Cuántas cajas se liberan?'
+  options:
+    - '0'
+    - '1'
+    - '2'
+  answer: 1
+  explanation: 'La 1 se libera y deja de usar a la 2. Pero a la 2 todavía la usa su variable.'

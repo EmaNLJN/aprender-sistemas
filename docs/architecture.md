@@ -107,13 +107,16 @@ El front vive en `frontend/src/` por capas; el mapa va por responsabilidad:
   catálogo sale de su manifiesto, nunca del número del ID. El orden de claves de los
   ejercicios lo fija `tools/content/catalogs.ts`. Si un cambio no debe alterar los catálogos,
   `npm run curriculum` deja `build/curriculum.json` con los mismos bytes que antes.
-- El currículo actual tiene 265 ejercicios de Esenciales, 100 base, 12 desafíos nuevos de
-  campaña y 25 núcleos de Sistemas por lenguaje: 804 ejercicios en total. Hay 4 mundos y
+- El currículo actual tiene 305 ejercicios de Esenciales, 100 base, 12 desafíos nuevos de
+  campaña y 25 núcleos de Sistemas por lenguaje: 884 ejercicios en total. Hay 4 mundos y
   16 conceptos del Atlas por lenguaje, y 25 talleres de Sistemas compartidos.
   Una ampliación debe actualizar las expectativas del build, QA, interfaz y README.
 - DIY es una pestaña del Laboratorio, no un nivel ni un catálogo: `sectionOf`
   (`frontend/src/entities/exercise/model/section.ts`) separa de Esenciales los temas con
   `-essentials-diy-` en su `topicId`. Para la API, la administración y el progreso siguen en Esenciales.
+- Un desafío es un ejercicio de un tema con `-essentials-diy-challenges-` (`isChallenge`). Nunca muestra código ni qué
+  busca cada caso: la clave `covers` se queda en `content/`, y la solución y el programa con las pruebas se abren
+  cuando pasan todos los casos. Los casos salen de `qa/challenges/` (spec 037).
 - Separá resultados reales de compilación, simulaciones y etapas manuales. Un
   fallo de transporte o compilación nunca equivale a aprobar una prueba. La regla
   única de aprobación es `hasPassingEvidence` de `frontend/src/entities/exercise`; las

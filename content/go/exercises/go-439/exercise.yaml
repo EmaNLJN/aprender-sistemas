@@ -1,0 +1,222 @@
+title: 'El hueco más grande'
+minutes: 40
+intro: 'La memoria quedó partida en huecos de distintos tamaños, y van llegando pedidos. Una forma de repartir es cortar siempre del hueco más grande, para que lo que sobra todavía sirva.'
+why: |-
+  Cada pedido se corta del hueco más grande que haya en ese momento, y lo que sobra sigue siendo un hueco. Con huecos de 10 y 7, un pedido de 6 sale del de 10, y quedan huecos de 4 y 7.
+  Los pedidos se atienden en el orden de la lista.
+  Un pedido entra entero en un solo hueco: los huecos no se juntan.
+  Si no entra ni en el más grande, se rechaza, no cambia ningún hueco, y sigue el próximo.
+objective: 'Recibís los tamaños de los huecos y los de los pedidos. Entregá cuántos pedidos entraron.'
+instructions:
+  - 'Hay de 0 a 100 000 huecos y de 0 a 100 000 pedidos.'
+  - 'Cada hueco y cada pedido mide de 1 a 1 000 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'pedidosQueEntran([]int{10, 7}, []int{6, 7, 5}) == 2'
+    why: 'Huecos: 10, 7. Pedidos: 6, 7, 5. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'pedidosQueEntran([]int{20}, []int{8, 8, 8}) == 2'
+    why: 'Huecos: 20. Pedidos: 8, 8, 8. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'pedidosQueEntran([]int{3, 9, 4}, []int{2, 2}) == 2'
+    why: 'Huecos: 3, 9, 4. Pedidos: 2, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'pedidosQueEntran([]int{}, []int{1, 2}) == 0'
+    why: 'Huecos: ninguno. Pedidos: 1, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'pedidosQueEntran([]int{5, 6}, []int{}) == 0'
+    why: 'Huecos: 5, 6. Pedidos: ninguno. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'pedidosQueEntran([]int{}, []int{}) == 0'
+    why: 'Huecos: ninguno. Pedidos: ninguno. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'pedidosQueEntran([]int{100}, []int{1}) == 1'
+    why: 'Huecos: 100. Pedidos: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t8
+    label: 'Caso 8'
+    expression: 'pedidosQueEntran([]int{5}, []int{5}) == 1'
+    why: 'Huecos: 5. Pedidos: 5. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'pedidosQueEntran([]int{5}, []int{6}) == 0'
+    why: 'Huecos: 5. Pedidos: 6. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'pedidosQueEntran([]int{5}, []int{5, 1}) == 1'
+    why: 'Huecos: 5. Pedidos: 5, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'pedidosQueEntran([]int{4}, []int{9, 3, 1}) == 2'
+    why: 'Huecos: 4. Pedidos: 9, 3, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'pedidosQueEntran([]int{8}, []int{5, 4, 3}) == 2'
+    why: 'Huecos: 8. Pedidos: 5, 4, 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'pedidosQueEntran([]int{4, 4}, []int{8}) == 0'
+    why: 'Huecos: 4, 4. Pedidos: 8. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'pedidosQueEntran([]int{5, 10}, []int{5, 10}) == 1'
+    why: 'Huecos: 5, 10. Pedidos: 5, 10. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'pedidosQueEntran([]int{10, 6}, []int{5, 6, 5}) == 3'
+    why: 'Huecos: 10, 6. Pedidos: 5, 6, 5. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'pedidosQueEntran([]int{6, 10}, []int{6, 10}) == 1'
+    why: 'Huecos: 6, 10. Pedidos: 6, 10. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'pedidosQueEntran([]int{7, 12, 9}, []int{10, 8, 9, 7, 2}) == 4'
+    why: 'Huecos: 7, 12, 9. Pedidos: 10, 8, 9, 7, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'pedidosQueEntran([]int{15, 4, 4}, []int{3, 3, 12, 4, 4, 4}) == 5'
+    why: 'Huecos: 15, 4, 4. Pedidos: 3, 3, 12, 4, 4, 4. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'pedidosQueEntran([]int{9, 9, 9}, []int{5, 5, 5, 5, 4, 4}) == 5'
+    why: 'Huecos: 9, 9, 9. Pedidos: 5, 5, 5, 5, 4, 4. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'pedidosQueEntran([]int{30, 8}, []int{8, 8, 8, 8, 8}) == 4'
+    why: 'Huecos: 30, 8. Pedidos: 8, 8, 8, 8, 8. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'pedidosQueEntran([]int{2, 3, 5, 7, 11}, []int{6, 6, 5, 4, 3, 2, 1}) == 7'
+    why: 'Huecos: 2, 3, 5, 7, 11. Pedidos: 6, 6, 5, 4, 3, 2, 1. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'pedidosQueEntran([]int{1, 1, 1}, []int{1, 1, 1, 1}) == 3'
+    why: 'Huecos: 1, 1, 1. Pedidos: 1, 1, 1, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'pedidosQueEntran([]int{50, 20}, []int{60, 30, 25, 20, 15, 5}) == 4'
+    why: 'Huecos: 50, 20. Pedidos: 60, 30, 25, 20, 15, 5. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'pedidosQueEntran([]int{1000000000000, 1000000000000}, []int{1000000000000, 1, 999999999999, 1}) == 3'
+    why: 'Huecos: 1 000 000 000 000, 1 000 000 000 000. Pedidos: 1 000 000 000 000, 1, 999 999 999 999, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'pedidosQueEntran([]int{1000000000000}, []int{999999999999, 1, 1}) == 2'
+    why: 'Huecos: 1 000 000 000 000. Pedidos: 999 999 999 999, 1, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'pedidosQueEntran([]int{4294967297}, []int{4294967297, 1}) == 1'
+    why: 'Huecos: 4 294 967 297. Pedidos: 4 294 967 297, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t27
+    label: 'Caso 27'
+    expression: 'pedidosQueEntran([]int{13, 8, 21}, []int{9, 14, 13, 8, 4, 4, 4}) == 6'
+    why: 'Huecos: 13, 8, 21. Pedidos: 9, 14, 13, 8, 4, 4, 4. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'pedidosQueEntran(func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 1000000000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 1 }; return l }()) == 100000'
+    why: 'Huecos: 100 000 de 1 000 000 000 000. Pedidos: 100 000 de 1. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'pedidosQueEntran(func() []int { l := make([]int, 100000); for i := range l { l[i] = (i + 1) * 10000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 500000000000 }; return l }()) == 50002'
+    why: 'Huecos: 100 000: de 10 000 000, 20 000 000, 30 000 000 y así, hasta 1 000 000 000 000. Pedidos: 100 000 de 500 000 000 000. Se espera 50 002.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'pedidosQueEntran(func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 1000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = 1 + 1000*((i+1)%2) }; return l }()) == 50000'
+    why: 'Huecos: 100 000 de 1 000. Pedidos: 100 000: uno de 1 001 y uno de 1, así una y otra vez. Se espera 50 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'pedidosQueEntran(func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 1000000000000 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = (i + 1) * 100000 }; return l }()) == 100000'
+    why: 'Huecos: 100 000 de 1 000 000 000 000. Pedidos: 100 000: de 100 000, 200 000, 300 000 y así, hasta 10 000 000 000. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'pedidosQueEntran(func() []int { l := make([]int, 100000); for i := range l { l[i] = i + 1 }; return l }(), func() []int { l := make([]int, 100000); for i := range l { l[i] = i*0 + 3 }; return l }()) == 100000'
+    why: 'Huecos: 100 000: de 1, 2, 3 y así, hasta 100 000. Pedidos: 100 000 de 3. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'De todos los huecos, ¿cuántos necesitás mirar para saber si un pedido entra?'
+  - 'Después de cortar, sólo cambió un hueco. ¿Hace falta volver a ordenar o a revisar todos los demás?'
+  - 'Guardá los huecos en una estructura que tenga siempre el más grande a mano y lo reacomode en pocos pasos cuando cambia: un montículo.'
+review:
+  success: 'Cada pedido mira sólo el hueco de arriba del montículo, y reacomodarlo cuesta unos pocos pasos, aunque haya muchísimos huecos.'
+  pitfall: 'Antes de ejecutar, calculá cuántos pasos da tu función con las dos listas llenas.'
+transfer: '¿Qué cambiaría si además se pudieran devolver pedazos, y los huecos vecinos se juntaran?'
+prediction:
+  question: 'Los huecos miden 8 y 5, y los pedidos son 4, 5 y 4, en ese orden. ¿Cuántos entran?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 2
+  explanation: 'El 4 sale del 8 y quedan 4 y 5. El 5 entra justo en el 5. El último 4 entra justo en el 4 que quedaba.'

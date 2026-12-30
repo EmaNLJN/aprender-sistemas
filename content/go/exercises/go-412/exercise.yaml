@@ -1,0 +1,243 @@
+title: 'El archivero'
+minutes: 35
+imports:
+  - slices
+intro: 'Te toca guardar fichas numeradas en un archivero. Cada cajón tiene un tope, y correr todas las fichas para hacer lugar sería eterno. Cuando un cajón se llena de más, se parte en dos.'
+why: |-
+  Los cajones están uno al lado del otro, con las fichas en orden de menor a mayor. Con lugar para 2, llegan 10, 20 y 30: el único cajón quedaría con 10, 20 y 30, así que se parte en uno con el 10 y otro con el 20 y el 30.
+  Se empieza con un cajón vacío, y cada ficha va al último cajón cuya primera ficha no sea mayor que ella, o al primero si es menor que todas.
+  Una ficha cuyo número ya está guardado no se guarda otra vez.
+  Si con la nueva el cajón pasa su capacidad, se parte en dos vecinos: el primero se queda con la mitad de las fichas, y si son impares, el segundo lleva una más.
+objective: 'fichas guarda los números en el orden en que llegan, y capacidad, cuántas fichas entran en un cajón. Entregá cuántos cajones hay al final.'
+instructions:
+  - 'Llegan entre 0 y 100 000 fichas.'
+  - 'Los números van de 0 a 4 000 000 000, y la capacidad, de 2 a 1 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantosCajones([]int{10, 20, 30}, 4) == 1'
+    why: 'Las fichas llegan así: 10, 20, 30. En cada cajón entran 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantosCajones([]int{10, 20, 30}, 2) == 2'
+    why: 'Las fichas llegan así: 10, 20, 30. En cada cajón entran 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantosCajones([]int{40, 10, 30, 20}, 3) == 2'
+    why: 'Las fichas llegan así: 40, 10, 30, 20. En cada cajón entran 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantosCajones([]int{}, 3) == 1'
+    why: 'No llega ninguna ficha. En cada cajón entran 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantosCajones([]int{7}, 2) == 1'
+    why: 'Las fichas llegan así: 7. En cada cajón entran 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantosCajones([]int{5, 8}, 2) == 1'
+    why: 'Las fichas llegan así: 5, 8. En cada cajón entran 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantosCajones([]int{1, 2, 3, 4}, 4) == 1'
+    why: 'Las fichas llegan así: 1, 2, 3, 4. En cada cajón entran 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantosCajones([]int{1, 2, 3, 4, 5}, 4) == 2'
+    why: 'Las fichas llegan así: 1, 2, 3, 4, 5. En cada cajón entran 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantosCajones([]int{11, 27}, 2) == 1'
+    why: 'Las fichas llegan así: 11, 27. En cada cajón entran 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantosCajones([]int{5, 5, 5}, 2) == 1'
+    why: 'Las fichas llegan así: 5, 5, 5. En cada cajón entran 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantosCajones([]int{18, 4, 18}, 2) == 1'
+    why: 'Las fichas llegan así: 18, 4, 18. En cada cajón entran 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantosCajones([]int{5, 19, 21, 5}, 3) == 1'
+    why: 'Las fichas llegan así: 5, 19, 21, 5. En cada cajón entran 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantosCajones([]int{27, 5, 8, 8, 8}, 4) == 1'
+    why: 'Las fichas llegan así: 27, 5, 8, 8, 8. En cada cajón entran 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantosCajones([]int{3, 10, 14, 30}, 2) == 3'
+    why: 'Las fichas llegan así: 3, 10, 14, 30. En cada cajón entran 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantosCajones([]int{12, 5, 18, 4, 6, 15, 14}, 4) == 3'
+    why: 'Las fichas llegan así: 12, 5, 18, 4, 6, 15, 14. En cada cajón entran 4. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantosCajones([]int{21, 29, 16, 2}, 2) == 2'
+    why: 'Las fichas llegan así: 21, 29, 16, 2. En cada cajón entran 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantosCajones([]int{16, 18, 17, 25, 2, 27}, 3) == 2'
+    why: 'Las fichas llegan así: 16, 18, 17, 25, 2, 27. En cada cajón entran 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantosCajones([]int{15, 25, 30, 12, 4, 23, 3}, 4) == 2'
+    why: 'Las fichas llegan así: 15, 25, 30, 12, 4, 23, 3. En cada cajón entran 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantosCajones([]int{28, 17, 11, 13}, 2) == 2'
+    why: 'Las fichas llegan así: 28, 17, 11, 13. En cada cajón entran 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantosCajones([]int{24, 16, 29, 15, 23, 5}, 3) == 3'
+    why: 'Las fichas llegan así: 24, 16, 29, 15, 23, 5. En cada cajón entran 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantosCajones([]int{5, 27, 12, 26, 30, 19, 25}, 4) == 2'
+    why: 'Las fichas llegan así: 5, 27, 12, 26, 30, 19, 25. En cada cajón entran 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantosCajones([]int{90, 80, 70, 60, 50, 40, 30, 20, 10}, 3) == 4'
+    why: 'Las fichas llegan así: 90, 80, 70, 60, 50, 40, 30, 20, 10. En cada cajón entran 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantosCajones([]int{10, 20, 30, 40, 50, 60, 70, 80, 90}, 3) == 4'
+    why: 'Las fichas llegan así: 10, 20, 30, 40, 50, 60, 70, 80, 90. En cada cajón entran 3. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantosCajones([]int{50, 20, 80, 10, 30, 70, 90, 25, 27, 26}, 2) == 7'
+    why: 'Las fichas llegan así: 50, 20, 80, 10, 30, 70, 90, 25, 27, 26. En cada cajón entran 2. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantosCajones([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, 5) == 3'
+    why: 'Las fichas llegan así: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11. En cada cajón entran 5. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantosCajones([]int{10, 20, 30, 40, 0, 25, 25, 0}, 3) == 3'
+    why: 'Las fichas llegan así: 10, 20, 30, 40, 0, 25, 25, 0. En cada cajón entran 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantosCajones([]int{4000000000, 0, 2000000000}, 2) == 2'
+    why: 'Las fichas llegan así: 4 000 000 000, 0, 2 000 000 000. En cada cajón entran 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantosCajones([]int{9, 8, 7, 6, 5, 4}, 1000) == 1'
+    why: 'Las fichas llegan así: 9, 8, 7, 6, 5, 4. En cada cajón entran 1 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantosCajones([]int{33, 12, 47, 5, 29, 41, 18, 50, 2, 38, 24, 9}, 4) == 4'
+    why: 'Las fichas llegan así: 33, 12, 47, 5, 29, 41, 18, 50, 2, 38, 24, 9. En cada cajón entran 4. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = i }; return l }(), 2) == 99999'
+    why: 'Las fichas llegan así: 0, 1, 2… hasta 99 999. En cada cajón entran 2. Se espera 99 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = i * 1000 }; return l }(), 2) == 99999'
+    why: 'Las fichas llegan así: 0, 1 000, 2 000… hasta 99 999 000. En cada cajón entran 2. Se espera 99 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = i*7 + 5 }; return l }(), 3) == 50000'
+    why: 'Las fichas llegan así: 5, 12, 19… de 7 en 7, en total 100 000. En cada cajón entran 3. Se espera 50 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 50000); for i := range l { l[i] = (i * 7919) % 50000 }; return l }(), 2) == 32321'
+    why: 'Las fichas llegan así: los números del 0 al 49 999, todos mezclados. En cada cajón entran 2. Se espera 32 321.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = 99999 - i }; return l }(), 1000) == 199'
+    why: 'Las fichas llegan así: 99 999, 99 998… bajando de a una hasta 0. En cada cajón entran 1 000. Se espera 199.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t35
+    label: 'Caso 35'
+    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = i % 1000 }; return l }(), 2) == 999'
+    why: 'Las fichas llegan así: del 0 al 999, una y otra vez, hasta completar 100 000 fichas. En cada cajón entran 2. Se espera 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando llega una ficha, ¿hace falta mirar todos los cajones para saber en cuál va?'
+  - 'Las primeras fichas de los cajones están en orden, de un cajón al siguiente. ¿Cómo se busca en algo que está ordenado?'
+  - 'Guardá una lista de cajones y buscá el que corresponde partiendo por la mitad una y otra vez, mirando la primera ficha de cada uno.'
+review:
+  success: 'Como los cajones están en orden, cada ficha encontró el suyo descartando la mitad en cada paso, y partir sólo movió las fichas de un cajón.'
+  pitfall: 'Los ejemplos tienen un puñado de fichas. Armá a mano otros donde las fichas lleguen desordenadas, y releé las reglas antes de ejecutar.'
+transfer: 'Si hubiera tantos cajones que la lista de cajones tampoco entrara en uno, ¿qué harías con ella?'
+prediction:
+  question: 'En cada cajón entran 4 fichas y llegan 1, 2, 3, 4 y 5. ¿Cómo quedan los cajones?'
+  options:
+    - '1, 2, 3 y 4, 5'
+    - '1, 2 y 3, 4, 5'
+    - '1, 2, 3, 4 y 5'
+  answer: 1
+  explanation: 'Con el 5 el cajón pasa su capacidad. Son cinco fichas: el primero se queda con dos, y el segundo lleva tres.'

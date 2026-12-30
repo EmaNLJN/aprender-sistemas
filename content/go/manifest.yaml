@@ -1038,7 +1038,7 @@ essentials:
       - go-401
       - go-402
   - topicId: go-essentials-diy-challenges-structures
-    topic: DIY · Desafíos de estructuras
+    topic: 'DIY · Desafíos de estructuras'
     minutes: 30
     sources:
       - title: Go · Mapas
@@ -1049,3 +1049,87 @@ essentials:
       - go-405
       - go-406
       - go-407
+  - topicId: go-essentials-diy-challenges-trees
+    topic: 'DIY · Desafíos de árboles'
+    minutes: 30
+    sources:
+      - title: Go · slices
+        url: https://pkg.go.dev/slices
+    exercises:
+      - go-408
+      - go-409
+      - go-410
+      - go-411
+      - go-412
+  - topicId: go-essentials-diy-challenges-letters
+    topic: 'DIY · Desafíos de árboles, segunda parte'
+    minutes: 30
+    sources:
+      - title: Go · strings
+        url: https://pkg.go.dev/strings
+    exercises:
+      - go-413
+      - go-414
+      - go-415
+      - go-416
+      - go-417
+  - topicId: go-essentials-diy-challenges-pointers
+    topic: 'DIY · Desafíos de punteros'
+    minutes: 30
+    sources:
+      - title: Go · Punteros
+        url: https://go.dev/tour/moretypes/1
+    exercises:
+      - go-418
+      - go-419
+      - go-420
+      - go-421
+      - go-422
+  - topicId: go-essentials-diy-challenges-kernel
+    topic: 'DIY · Desafíos del kernel'
+    minutes: 30
+    sources:
+      - title: Go · Los tipos de números
+        url: https://go.dev/ref/spec#Numeric_types
+    exercises:
+      - go-423
+      - go-424
+      - go-425
+      - go-426
+      - go-427
+  - topicId: go-essentials-diy-challenges-bits
+    topic: 'DIY · Desafíos del kernel y los bits'
+    minutes: 30
+    sources:
+      - title: Go · Operadores aritméticos
+        url: https://go.dev/ref/spec#Arithmetic_operators
+    exercises:
+      - go-428
+      - go-429
+      - go-430
+      - go-431
+      - go-432
+  - topicId: go-essentials-diy-challenges-mmu
+    topic: 'DIY · Desafíos de la MMU'
+    minutes: 30
+    sources:
+      - title: Go · Mapas
+        url: https://go.dev/blog/maps
+    exercises:
+      - go-433
+      - go-434
+      - go-435
+      - go-436
+      - go-437
+  - topicId: go-essentials-diy-challenges-memory
+    topic: 'DIY · Desafíos de la memoria'
+    minutes: 30
+    sources:
+      - title: Go · Slices
+        url: https://go.dev/blog/slices-intro
+    exercises:
+      - go-438
+      - go-439
+      - go-440
+      - go-441
+      - go-442

@@ -1,8 +1,8 @@
 # Taller · Rust y Go
 
-Una guía y laboratorio en español para aprender construyendo: **804 ejercicios originales, 402 de Rust y 402 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
+Una guía y laboratorio en español para aprender construyendo: **884 ejercicios originales, 442 de Rust y 442 de Go**, un Atlas de 32 temas, una campaña de ocho mundos y **25 talleres de Sistemas con 50 núcleos programables**. Conserva el recorrido, la biblioteca de 15 recursos, las notas y 12 misiones de proyecto externo.
 
-Los 50 núcleos de Sistemas forman parte de los 804 ejercicios. Cada lenguaje tiene 265 ejercicios de Esenciales, para quien nunca programó, 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
+Los 50 núcleos de Sistemas forman parte de los 884 ejercicios. Cada lenguaje tiene 305 ejercicios de Esenciales, para quien nunca programó (los últimos 40 son desafíos), 100 ejercicios del recorrido, 12 desafíos nuevos de campaña y 25 núcleos de Sistemas. Los modelos visuales y las etapas manuales complementan esos ejercicios; no aumentan el conteo.
 
 ## Levantar con Docker
 
@@ -282,11 +282,12 @@ content/harness/                     rust.tpl y go.tpl, la plantilla del program
 
 Para agregar un ejercicio:
 
-1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (804 ejercicios, 402 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
-2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)). En `essentials`, un tema con `-essentials-diy-` en su `topicId` aparece en la pestaña DIY.
+1. Elegí un ID que nunca se haya usado: los IDs indexan el progreso guardado. El generador toma el orden y la etapa del manifiesto, pero `qa/content-check.ts` ata cada ID a su posición (`rust-01`, `rust-02`…), calcula la etapa a partir de ella y espera 100 ejercicios de recorrido, 12 desafíos y 25 núcleos por lenguaje, y los de Esenciales de a cinco, desde el 138; y `qa/systems-check.ts` fija el total (884 ejercicios, 442 por lenguaje, con los núcleos en los IDs 113 a 137): un ejercicio nuevo cambia esos asserts en el mismo commit.
+2. Agregalo a la lista `exercises` de su etapa en `content/<lenguaje>/manifest.yaml`. Una etapa nueva va al final de su sección; fuera de `essentials`, es un cambio con su propio ADR, porque corre la etapa de las que siguen ([ADR 0010](docs/adr/0010-esenciales-ids-y-etapas.md)). En `essentials`, un tema con `-essentials-diy-` en su `topicId` aparece en la pestaña DIY, y uno con `-essentials-diy-challenges-` es de desafíos: se muestra sin código, con las reglas y las restricciones, y con sus casos cerrados ([spec 037](specs/037-e7-desafios/spec.md)).
 3. Creá `content/<lenguaje>/exercises/<id>/` con tres archivos:
    - `exercise.yaml`, sólo con lo que difiere de `defaults` y de la etapa: título, textos, instrucciones, tres pruebas con su clave `id`, tres pistas, revisión, transferencia y predicción; si hace falta, también `level`, `kind`, `minutes`, `imports`, `visual` o `sources`. El generador además exige que un núcleo de infra lleve `workshopId` y `challengeType`; que un desafío no declare `challengeType`, porque lo fija su posición en el mundo (reparación, kata o jefe); y que cada mundo de desafíos tenga exactamente tres ejercicios. En la sección `essentials`, el nivel lo fija la sección: ni la etapa ni el ejercicio lo declaran;
    - `starter.<rs|go>` y `solution.<rs|go>`, con el código tal cual. Los `.go` empiezan con `package main` y una línea en blanco.
+   Un desafío no lleva tres pruebas sino entre 10 y 100, y no se escriben a mano: salen de su oráculo, en `qa/challenges/`, con `node qa/challenge-oracle-check.ts --write`. Su `why` tiene el enunciado en la primera línea y una regla en cada una de las siguientes, e `instructions` son las restricciones.
 4. Corré `npm run curriculum`, que valida todo `content/` y nombra el archivo y el campo de cada error. Después, `npm test`.
 5. Para verlo en el taller, `docker compose up --build -d --wait`: el servicio `migrate` importa el contenido nuevo a MySQL, de donde lo lee la API. `npm run dev` y la vista previa muestran el contenido del stack, no el de `content/`.
 

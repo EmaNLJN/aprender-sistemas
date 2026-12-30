@@ -1,0 +1,243 @@
+title: '¿Está bien ordenado?'
+minutes: 30
+imports:
+  - slices
+intro: 'En la biblioteca, cada cartel tiene un número y dos flechas. Buscar es rápido sólo si todos están donde corresponde. Alguien estuvo cambiando carteles de lugar, y hay que revisar.'
+why: |-
+  numero[i] es el número del cartel del lugar i; izquierda[i] y derecha[i] son los lugares a los que llevan sus flechas. El lugar 0 no se usa: un 0 en una flecha quiere decir que por ahí no hay nada. El cartel de la entrada está en el lugar 1.
+  Todo lo que cuelga a la izquierda de un cartel tiene que ser menor que su número, y todo lo que cuelga a la derecha, mayor.
+  Dos números iguales no pueden estar uno debajo del otro: menor y mayor no incluyen a los iguales.
+  El lugar de cada cartel es mayor que el del que lleva a él, y a cada lugar desde el 2 lleva una sola flecha.
+objective: 'Las tres listas describen el árbol. Entregá true si todos los carteles están bien ordenados, y false si no.'
+instructions:
+  - 'Hay entre 1 y 200 000 carteles. Las tres listas tienen un lugar más, el 0.'
+  - 'Los números van de -2 147 483 648 a 2 147 483 647.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'estaOrdenado([]int{0, 10, 5, 15}, []int{0, 2, 0, 0}, []int{0, 3, 0, 0})'
+    why: 'Los números son 0, 10, 5, 15. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 3, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: '!estaOrdenado([]int{0, 10, 15, 5}, []int{0, 2, 0, 0}, []int{0, 3, 0, 0})'
+    why: 'Los números son 0, 10, 15, 5. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 3, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'estaOrdenado([]int{0, 1, 2, 3}, []int{0, 0, 0, 0}, []int{0, 2, 3, 0})'
+    why: 'Los números son 0, 1, 2, 3. A la izquierda: 0, 0, 0, 0. A la derecha: 0, 2, 3, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'estaOrdenado([]int{0, 7}, []int{0, 0}, []int{0, 0})'
+    why: 'Los números son 0, 7. A la izquierda: 0, 0. A la derecha: 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'estaOrdenado([]int{0, 5, 3}, []int{0, 2, 0}, []int{0, 0, 0})'
+    why: 'Los números son 0, 5, 3. A la izquierda: 0, 2, 0. A la derecha: 0, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t6
+    label: 'Caso 6'
+    expression: '!estaOrdenado([]int{0, 5, 5}, []int{0, 2, 0}, []int{0, 0, 0})'
+    why: 'Los números son 0, 5, 5. A la izquierda: 0, 2, 0. A la derecha: 0, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: '!estaOrdenado([]int{0, 5, 5}, []int{0, 0, 0}, []int{0, 2, 0})'
+    why: 'Los números son 0, 5, 5. A la izquierda: 0, 0, 0. A la derecha: 0, 2, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'estaOrdenado([]int{0, -2147483648}, []int{0, 0}, []int{0, 0})'
+    why: 'Los números son 0, -2 147 483 648. A la izquierda: 0, 0. A la derecha: 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'estaOrdenado([]int{0, 2147483647}, []int{0, 0}, []int{0, 0})'
+    why: 'Los números son 0, 2 147 483 647. A la izquierda: 0, 0. A la derecha: 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'estaOrdenado([]int{0, 0, -2147483648, 2147483647}, []int{0, 2, 0, 0}, []int{0, 3, 0, 0})'
+    why: 'Los números son 0, 0, -2 147 483 648, 2 147 483 647. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 3, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'estaOrdenado([]int{0, -2147483648, 2147483647}, []int{0, 0, 0}, []int{0, 2, 0})'
+    why: 'Los números son 0, -2 147 483 648, 2 147 483 647. A la izquierda: 0, 0, 0. A la derecha: 0, 2, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'estaOrdenado([]int{0, 2147483647, -2147483648}, []int{0, 2, 0}, []int{0, 0, 0})'
+    why: 'Los números son 0, 2 147 483 647, -2 147 483 648. A la izquierda: 0, 2, 0. A la derecha: 0, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: '!estaOrdenado([]int{0, -2147483648, -2147483648}, []int{0, 0, 0}, []int{0, 2, 0})'
+    why: 'Los números son 0, -2 147 483 648, -2 147 483 648. A la izquierda: 0, 0, 0. A la derecha: 0, 2, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: '!estaOrdenado([]int{0, 10, 5, 12}, []int{0, 2, 0, 0}, []int{0, 0, 3, 0})'
+    why: 'Los números son 0, 10, 5, 12. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 0, 3, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: '!estaOrdenado([]int{0, 10, 15, 8}, []int{0, 0, 3, 0}, []int{0, 2, 0, 0})'
+    why: 'Los números son 0, 10, 15, 8. A la izquierda: 0, 0, 3, 0. A la derecha: 0, 2, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: '!estaOrdenado([]int{0, 10, 5, 10}, []int{0, 2, 0, 0}, []int{0, 0, 3, 0})'
+    why: 'Los números son 0, 10, 5, 10. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 0, 3, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: '!estaOrdenado([]int{0, 10, 15, 10}, []int{0, 0, 3, 0}, []int{0, 2, 0, 0})'
+    why: 'Los números son 0, 10, 15, 10. A la izquierda: 0, 0, 3, 0. A la derecha: 0, 2, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'estaOrdenado([]int{0, 4, 2, 6, 1, 3, 5, 7}, []int{0, 2, 4, 6, 0, 0, 0, 0}, []int{0, 3, 5, 7, 0, 0, 0, 0})'
+    why: 'Los números son 0, 4, 2, 6, 1, 3, 5, 7. A la izquierda: 0, 2, 4, 6, 0, 0, 0, 0. A la derecha: 0, 3, 5, 7, 0, 0, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: '!estaOrdenado([]int{0, 4, 2, 6, 1, 5, 3, 7}, []int{0, 2, 4, 6, 0, 0, 0, 0}, []int{0, 3, 5, 7, 0, 0, 0, 0})'
+    why: 'Los números son 0, 4, 2, 6, 1, 5, 3, 7. A la izquierda: 0, 2, 4, 6, 0, 0, 0, 0. A la derecha: 0, 3, 5, 7, 0, 0, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'estaOrdenado([]int{0, -10, -20, -5}, []int{0, 2, 0, 0}, []int{0, 3, 0, 0})'
+    why: 'Los números son 0, -10, -20, -5. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 3, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'estaOrdenado([]int{0, 5, 0, 9}, []int{0, 2, 0, 0}, []int{0, 3, 0, 0})'
+    why: 'Los números son 0, 5, 0, 9. A la izquierda: 0, 2, 0, 0. A la derecha: 0, 3, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'estaOrdenado([]int{0, 1, 9, 2, 8, 3}, []int{0, 0, 3, 0, 5, 0}, []int{0, 2, 0, 4, 0, 0})'
+    why: 'Los números son 0, 1, 9, 2, 8, 3. A la izquierda: 0, 0, 3, 0, 5, 0. A la derecha: 0, 2, 0, 4, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: '!estaOrdenado([]int{0, 1, 9, 2, 8, 10}, []int{0, 0, 3, 0, 5, 0}, []int{0, 2, 0, 4, 0, 0})'
+    why: 'Los números son 0, 1, 9, 2, 8, 10. A la izquierda: 0, 0, 3, 0, 5, 0. A la derecha: 0, 2, 0, 4, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'estaOrdenado([]int{0, 50, 30, 70, 20, 40, 45}, []int{0, 2, 4, 0, 0, 0, 0}, []int{0, 3, 5, 0, 0, 6, 0})'
+    why: 'Los números son 0, 50, 30, 70, 20, 40, 45. A la izquierda: 0, 2, 4, 0, 0, 0, 0. A la derecha: 0, 3, 5, 0, 0, 6, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: '!estaOrdenado([]int{0, 50, 30, 70, 20, 40, 55}, []int{0, 2, 4, 0, 0, 0, 0}, []int{0, 3, 5, 0, 0, 6, 0})'
+    why: 'Los números son 0, 50, 30, 70, 20, 40, 55. A la izquierda: 0, 2, 4, 0, 0, 0, 0. A la derecha: 0, 3, 5, 0, 0, 6, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'estaOrdenado([]int{0, 20, 40, 10, 30, 50, 15}, []int{0, 3, 4, 0, 0, 0, 0}, []int{0, 2, 5, 6, 0, 0, 0})'
+    why: 'Los números son 0, 20, 40, 10, 30, 50, 15. A la izquierda: 0, 3, 4, 0, 0, 0, 0. A la derecha: 0, 2, 5, 6, 0, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: '!estaOrdenado([]int{0, 20, 40, 10, 30, 50, 25}, []int{0, 3, 4, 0, 0, 0, 0}, []int{0, 2, 5, 6, 0, 0, 0})'
+    why: 'Los números son 0, 20, 40, 10, 30, 50, 25. A la izquierda: 0, 3, 4, 0, 0, 0, 0. A la derecha: 0, 2, 5, 6, 0, 0, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'estaOrdenado([]int{0, 8, 3, 1, 6, 2}, []int{0, 2, 3, 0, 0, 0}, []int{0, 0, 4, 5, 0, 0})'
+    why: 'Los números son 0, 8, 3, 1, 6, 2. A la izquierda: 0, 2, 3, 0, 0, 0. A la derecha: 0, 0, 4, 5, 0, 0. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: '!estaOrdenado([]int{0, 3, 2, 1, 4}, []int{0, 2, 3, 0, 0}, []int{0, 0, 0, 4, 0})'
+    why: 'Los números son 0, 3, 2, 1, 4. A la izquierda: 0, 2, 3, 0, 0. A la derecha: 0, 0, 0, 4, 0. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t30
+    label: 'Caso 30'
+    expression: 'estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = i }; return l }(), slices.Concat(slices.Repeat([]int{0}, 200001)), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }())'
+    why: 'Los números son 0 en el lugar 0, y después 1, 2, 3… hasta 200 000. A la izquierda: 0, 200 001 veces. A la derecha: cada cartel lleva al siguiente. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = -i }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }(), slices.Concat(slices.Repeat([]int{0}, 200001)))'
+    why: 'Los números son 0, -1, -2… hasta -200 000, cada número en el lugar de su mismo tamaño. A la izquierda: cada cartel lleva al siguiente. A la derecha: 0, 200 001 veces. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i%2 == 1 { return (i - 1) / 2 }; if i == 0 { return 0 }; return 1000000 - i/2 }() }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i%2 == 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i%2 == 1 && i < 200000 { return i + 1 }; return 0 }() }; return l }())'
+    why: 'Los números son 0 en el lugar 0; después, en los lugares impares, 0, 1, 2…, y en los pares, 999 999, 999 998…, cada vez más cerca unos de otros. A la izquierda: los lugares pares llevan al siguiente. A la derecha: los lugares impares llevan al siguiente. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: '!estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i == 200000 { return 2000000 }; if i%2 == 1 { return (i - 1) / 2 }; if i == 0 { return 0 }; return 1000000 - i/2 }() }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i%2 == 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i%2 == 1 && i < 200000 { return i + 1 }; return 0 }() }; return l }())'
+    why: 'Los números son 0 en el lugar 0; después, en los lugares impares, 0, 1, 2…, y en los pares, 999 999, 999 998…, salvo en el último, que tiene 2 000 000. A la izquierda: los lugares pares llevan al siguiente. A la derecha: los lugares impares llevan al siguiente. Se espera false.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i == 0 { return 0 }; return -2147483648 + (i - 1) }() }; return l }(), slices.Concat(slices.Repeat([]int{0}, 200001)), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }())'
+    why: 'Los números son 0 en el lugar 0, y desde el lugar 1, 200 000 seguidos que empiezan en -2 147 483 648. A la izquierda: 0, 200 001 veces. A la derecha: cada cartel lleva al siguiente. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t35
+    label: 'Caso 35'
+    expression: 'estaOrdenado(func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i == 0 { return 0 }; return 2147483647 - (i - 1) }() }; return l }(), func() []int { l := make([]int, 200001); for i := range l { l[i] = func() int { if i > 0 && i < 200000 { return i + 1 }; return 0 }() }; return l }(), slices.Concat(slices.Repeat([]int{0}, 200001)))'
+    why: 'Los números son 0 en el lugar 0, y desde el lugar 1, 200 000 seguidos que bajan desde 2 147 483 647. A la izquierda: cada cartel lleva al siguiente. A la derecha: 0, 200 001 veces. Se espera true.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Alcanza con mirar cada cartel junto a los dos que le siguen para estar seguro de que todo lo de abajo está bien?'
+  - '¿Qué dos datos de todo un costado te bastan para saber si ese costado cumple con el cartel de arriba?'
+  - 'Recorré los lugares del último al primero y anotá, para cada cartel, el número más chico y el más grande que hay desde él hasta abajo.'
+review:
+  success: 'De cada costado alcanza con saber su número más chico y su número más grande, y esos dos datos se arman una sola vez por cartel.'
+  pitfall: 'Que los ejemplos pasen dice poco. Dibujá árboles propios, incluí números de las puntas de las restricciones y releé las reglas.'
+transfer: 'Si los carteles están bien ordenados, ¿cómo encontrarías el que tiene el número más cercano a uno que te dan?'
+prediction:
+  question: 'El cartel de la entrada tiene 20. A su izquierda está el 10, y a la derecha del 10, el 25. ¿Está bien ordenado?'
+  options:
+    - 'Sí, porque 25 es mayor que 10'
+    - 'No, porque 25 cuelga a la izquierda del 20'
+    - 'No, porque el 10 no puede tener nada a su derecha'
+  answer: 1
+  explanation: 'El 25 está bien respecto del 10, pero cuelga del lado izquierdo del 20, donde todo tiene que ser menor que 20.'

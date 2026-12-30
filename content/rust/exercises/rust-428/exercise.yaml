@@ -1,0 +1,222 @@
+title: 'Vecinos sin saberlo'
+minutes: 25
+intro: 'Cada programa cree que tiene la memoria para él solo. En realidad, el sistema guarda sus datos en pedazos de la memoria de verdad, y dos programas pueden terminar usando el mismo pedazo sin enterarse.'
+why: |-
+  La memoria de un programa se divide en páginas, y la de verdad, en marcos numerados. Cada programa tiene un mapa: en el lugar de cada página está el número del marco donde se guarda, o un 0 si esa página no está en la memoria. Por ejemplo, el mapa 8, 0, 3 usa los marcos 8 y 3.
+  Un marco es compartido si aparece en los dos mapas, sin importar en qué página está en cada uno.
+  Cada marco compartido se cuenta una sola vez, aunque un programa lo use en varias páginas.
+  El 0 no es un marco: esas páginas no usan ninguno.
+objective: 'Recibís los mapas de dos programas. Entregá cuántos marcos distintos usan los dos.'
+instructions:
+  - 'Cada mapa tiene entre 0 y 300 000 páginas, y los dos pueden tener distinta cantidad.'
+  - 'Cada lugar de un mapa va de 0 a 4 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'marcos_compartidos(&[3, 0, 7], &[7, 4]) == 1'
+    why: 'El mapa de un programa: 3, 0, 7. El del otro: 7, 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'marcos_compartidos(&[1, 2], &[3, 4]) == 0'
+    why: 'El mapa de un programa: 1, 2. El del otro: 3, 4. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'marcos_compartidos(&[5, 6, 8], &[8, 9, 5]) == 2'
+    why: 'El mapa de un programa: 5, 6, 8. El del otro: 8, 9, 5. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'marcos_compartidos(&[], &[]) == 0'
+    why: 'El mapa de un programa: no tiene páginas. El del otro: no tiene páginas. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'marcos_compartidos(&[], &[1, 2]) == 0'
+    why: 'El mapa de un programa: no tiene páginas. El del otro: 1, 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'marcos_compartidos(&[1, 2], &[]) == 0'
+    why: 'El mapa de un programa: 1, 2. El del otro: no tiene páginas. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'marcos_compartidos(&[0, 0], &[0, 0, 0]) == 0'
+    why: 'El mapa de un programa: 0, 0. El del otro: 0, 0, 0. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'marcos_compartidos(&[0, 5], &[5, 0]) == 1'
+    why: 'El mapa de un programa: 0, 5. El del otro: 5, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'marcos_compartidos(&[4, 4, 4], &[4]) == 1'
+    why: 'El mapa de un programa: 4, 4, 4. El del otro: 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'marcos_compartidos(&[4], &[4, 4, 4]) == 1'
+    why: 'El mapa de un programa: 4. El del otro: 4, 4, 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'marcos_compartidos(&[4, 4], &[4, 4]) == 1'
+    why: 'El mapa de un programa: 4, 4. El del otro: 4, 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'marcos_compartidos(&[1, 2], &[2, 1]) == 2'
+    why: 'El mapa de un programa: 1, 2. El del otro: 2, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'marcos_compartidos(&[9], &[9]) == 1'
+    why: 'El mapa de un programa: 9. El del otro: 9. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'marcos_compartidos(&[9], &[8]) == 0'
+    why: 'El mapa de un programa: 9. El del otro: 8. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'marcos_compartidos(&[4000000000, 1], &[4000000000]) == 1'
+    why: 'El mapa de un programa: 4 000 000 000, 1. El del otro: 4 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'marcos_compartidos(&[4000000000, 3999999999], &[3999999998, 3999999999]) == 1'
+    why: 'El mapa de un programa: 4 000 000 000, 3 999 999 999. El del otro: 3 999 999 998, 3 999 999 999. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'marcos_compartidos(&[2, 4, 6, 8], &[1, 3, 5, 7]) == 0'
+    why: 'El mapa de un programa: 2, 4, 6, 8. El del otro: 1, 3, 5, 7. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'marcos_compartidos(&[2, 4, 6, 8], &[8, 6, 4, 2]) == 4'
+    why: 'El mapa de un programa: 2, 4, 6, 8. El del otro: 8, 6, 4, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'marcos_compartidos(&[10], &[1, 2, 3, 10]) == 1'
+    why: 'El mapa de un programa: 10. El del otro: 1, 2, 3, 10. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'marcos_compartidos(&[1, 2, 3, 10], &[10]) == 1'
+    why: 'El mapa de un programa: 1, 2, 3, 10. El del otro: 10. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'marcos_compartidos(&[7, 0, 7, 3, 0], &[0, 3, 3, 7, 7]) == 2'
+    why: 'El mapa de un programa: 7, 0, 7, 3, 0. El del otro: 0, 3, 3, 7, 7. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'marcos_compartidos(&[1, 1, 2, 2, 3, 3], &[3, 3, 1, 1]) == 2'
+    why: 'El mapa de un programa: 1, 1, 2, 2, 3, 3. El del otro: 3, 3, 1, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'marcos_compartidos(&[5, 5, 5, 6], &[5, 7, 7, 7]) == 1'
+    why: 'El mapa de un programa: 5, 5, 5, 6. El del otro: 5, 7, 7, 7. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'marcos_compartidos(&[0, 1, 0, 2], &[2, 0, 3, 0]) == 1'
+    why: 'El mapa de un programa: 0, 1, 0, 2. El del otro: 2, 0, 3, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'marcos_compartidos(&[100, 200, 300], &[300, 300, 0, 100, 400, 100]) == 2'
+    why: 'El mapa de un programa: 100, 200, 300. El del otro: 300, 300, 0, 100, 400, 100. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'marcos_compartidos(&[11, 12, 13, 14, 15], &[0, 15, 0, 11]) == 2'
+    why: 'El mapa de un programa: 11, 12, 13, 14, 15. El del otro: 0, 15, 0, 11. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'marcos_compartidos(&[6, 0, 1, 9, 6, 2], &[2, 2, 9, 0, 0, 5, 1]) == 3'
+    why: 'El mapa de un programa: 6, 0, 1, 9, 6, 2. El del otro: 2, 2, 9, 0, 0, 5, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'marcos_compartidos(&(0..300000).map(|i| i + 1).collect::<Vec<_>>(), &(0..300000).map(|i| 300001 + i).collect::<Vec<_>>()) == 0'
+    why: 'El mapa de un programa: los marcos del 1 al 300 000, en orden. El del otro: los marcos del 300 001 al 600 000, en orden. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'marcos_compartidos(&(0..300000).map(|i| i + 1).collect::<Vec<_>>(), &(0..300000).map(|i| 300000 - i).collect::<Vec<_>>()) == 300000'
+    why: 'El mapa de un programa: los marcos del 1 al 300 000, en orden. El del otro: los marcos del 300 000 al 1, al revés. Se espera 300 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'marcos_compartidos(&(0..300000).map(|i| 4000000000 - 2 * i).collect::<Vec<_>>(), &(0..300000).map(|i| 4000000000 - 3 * i).collect::<Vec<_>>()) == 100000'
+    why: 'El mapa de un programa: 300 000 marcos desde el 4 000 000 000, bajando de a 2. El del otro: 300 000 marcos desde el 4 000 000 000, bajando de a 3. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'marcos_compartidos(&(0..300000).map(|i| i % 2 * i).collect::<Vec<_>>(), &(0..300000).map(|i| (i + 1) % 2 * (i + 1)).collect::<Vec<_>>()) == 150000'
+    why: 'El mapa de un programa: 300 000 páginas, las de lugar par sin marco y las de lugar impar en el marco de su número. El del otro: 300 000 páginas, las de lugar par en el marco de su número más 1 y las otras sin marco. Se espera 150 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'marcos_compartidos(&[vec![7].repeat(300000)].concat(), &[vec![0, 7].repeat(150000)].concat()) == 1'
+    why: 'El mapa de un programa: 7, 300 000 veces. El del otro: 0, 7, 150 000 veces. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Para saber si un marco del segundo programa está en el primero, ¿hace falta mirar todo el primer mapa cada vez?'
+  - '¿Qué podés preparar con el primer mapa, una sola vez, para que después cada pregunta sea rápida? ¿Y cómo evitás contar dos veces el mismo?'
+  - 'Juntá en un conjunto los marcos del primer mapa. Al recorrer el segundo, contá los que estén y sacalos para no volver a contarlos.'
+review:
+  success: 'Preparaste una vez lo que ibas a preguntar muchas veces: cada página de los dos mapas se miró una sola vez.'
+  pitfall: 'Antes de ejecutar, contá a mano cuántas comparaciones haría tu función con dos mapas muy grandes.'
+transfer: '¿Cómo harías si fueran cien programas y quisieras los marcos que usa más de uno?'
+prediction:
+  question: 'Un mapa es 2, 2, 5 y el otro, 5, 0, 2, 2. ¿Cuántos marcos comparten?'
+  options:
+    - '2'
+    - '3'
+    - '4'
+  answer: 0
+  explanation: 'Los marcos que están en los dos son el 2 y el 5. Cada uno cuenta una vez, y el 0 no es un marco.'

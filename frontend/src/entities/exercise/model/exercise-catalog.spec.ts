@@ -82,14 +82,14 @@ describe('createExerciseCatalog', () => {
       ids = catalog.exercises.map((exercise) => exercise.id);
     });
 
-    it('has the 804 ids of the frozen fixture, without repeats', () => {
-      expect(ids).toHaveLength(804);
-      expect(new Set(ids).size).toBe(804);
+    it('has the 884 ids of the frozen fixture, without repeats', () => {
+      expect(ids).toHaveLength(884);
+      expect(new Set(ids).size).toBe(884);
       expect([...ids].sort()).toEqual(Object.keys(fixture.exercises).sort());
     });
 
     it('puts each group where it starts, in order', () => {
-      const firstOfEachGroup = [0, 265, 530, 630, 642, 742, 754, 770, 786, 802].map(
+      const firstOfEachGroup = [0, 305, 610, 710, 722, 822, 834, 850, 866, 882].map(
         (index) => ids[index],
       );
 

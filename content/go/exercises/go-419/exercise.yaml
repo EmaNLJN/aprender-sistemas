@@ -1,0 +1,226 @@
+title: 'Correr la fila'
+minutes: 30
+imports:
+  - slices
+intro: 'En la fila de la calesita, de a ratos los últimos pasan adelante de todos. La fila la tiene quien te llama: no te pide una fila nueva, sino que acomodes esa.'
+why: |-
+  Correr un lugar es esto: la última persona pasa adelante de todas y las demás van un lugar hacia atrás. La fila 1, 2, 3 corrida un lugar queda 3, 1, 2. Correr dos lugares es hacerlo dos veces seguidas.
+  La función no entrega nada: la misma fila que recibe tiene que quedar corrida.
+  Los lugares pueden ser muchos más que las personas que hay en la fila.
+  Una fila vacía queda igual.
+objective: 'Recibís la fila y cuántos lugares hay que correrla. Entregá la fila cambiada en el mismo lugar donde está.'
+instructions:
+  - 'Hay entre 0 y 1 000 000 de personas en la fila.'
+  - 'Los lugares van de 0 a 1 000 000 000.'
+  - 'El número de cada persona va de -1 000 000 000 a 1 000 000 000.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+  - 'El taller ya trae el paquete slices.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4, 5}; correr(l, 2); return l }(), []int{4, 5, 1, 2, 3})'
+    why: 'Fila: 1, 2, 3, 4, 5. Lugares: 2. Se espera 4, 5, 1, 2, 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'slices.Equal(func() []int { l := []int{7, 8, 9}; correr(l, 1); return l }(), []int{9, 7, 8})'
+    why: 'Fila: 7, 8, 9. Lugares: 1. Se espera 9, 7, 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'slices.Equal(func() []int { l := []int{4, 6}; correr(l, 3); return l }(), []int{6, 4})'
+    why: 'Fila: 4, 6. Lugares: 3. Se espera 6, 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'len(func() []int { l := []int{}; correr(l, 0); return l }()) == 0'
+    why: 'La fila está vacía. Lugares: 0. Se espera una lista vacía.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'len(func() []int { l := []int{}; correr(l, 5); return l }()) == 0'
+    why: 'La fila está vacía. Lugares: 5. Se espera una lista vacía.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'slices.Equal(func() []int { l := []int{9}; correr(l, 0); return l }(), []int{9})'
+    why: 'Fila: 9. Lugares: 0. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'slices.Equal(func() []int { l := []int{5, 3, 8}; correr(l, 0); return l }(), []int{5, 3, 8})'
+    why: 'Fila: 5, 3, 8. Lugares: 0. Se espera 5, 3, 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t8
+    label: 'Caso 8'
+    expression: 'slices.Equal(func() []int { l := []int{9}; correr(l, 1000000000); return l }(), []int{9})'
+    why: 'Fila: 9. Lugares: 1 000 000 000. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4}; correr(l, 4); return l }(), []int{1, 2, 3, 4})'
+    why: 'Fila: 1, 2, 3, 4. Lugares: 4. Se espera 1, 2, 3, 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4}; correr(l, 8); return l }(), []int{1, 2, 3, 4})'
+    why: 'Fila: 1, 2, 3, 4. Lugares: 8. Se espera 1, 2, 3, 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4}; correr(l, 5); return l }(), []int{4, 1, 2, 3})'
+    why: 'Fila: 1, 2, 3, 4. Lugares: 5. Se espera 4, 1, 2, 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4}; correr(l, 3); return l }(), []int{2, 3, 4, 1})'
+    why: 'Fila: 1, 2, 3, 4. Lugares: 3. Se espera 2, 3, 4, 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2}; correr(l, 1); return l }(), []int{2, 1})'
+    why: 'Fila: 1, 2. Lugares: 1. Se espera 2, 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3}; correr(l, 1000000000); return l }(), []int{3, 1, 2})'
+    why: 'Fila: 1, 2, 3. Lugares: 1 000 000 000. Se espera 3, 1, 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4, 5, 6}; correr(l, 2); return l }(), []int{5, 6, 1, 2, 3, 4})'
+    why: 'Fila: 1, 2, 3, 4, 5, 6. Lugares: 2. Se espera 5, 6, 1, 2, 3, 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4, 5, 6}; correr(l, 4); return l }(), []int{3, 4, 5, 6, 1, 2})'
+    why: 'Fila: 1, 2, 3, 4, 5, 6. Lugares: 4. Se espera 3, 4, 5, 6, 1, 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'slices.Equal(func() []int { l := []int{1, 2, 3, 4, 5, 6}; correr(l, 3); return l }(), []int{4, 5, 6, 1, 2, 3})'
+    why: 'Fila: 1, 2, 3, 4, 5, 6. Lugares: 3. Se espera 4, 5, 6, 1, 2, 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'slices.Equal(func() []int { l := []int{10, 20, 30, 40, 50}; correr(l, 1); return l }(), []int{50, 10, 20, 30, 40})'
+    why: 'Fila: 10, 20, 30, 40, 50. Lugares: 1. Se espera 50, 10, 20, 30, 40.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'slices.Equal(func() []int { l := []int{10, 20, 30, 40, 50}; correr(l, 12); return l }(), []int{40, 50, 10, 20, 30})'
+    why: 'Fila: 10, 20, 30, 40, 50. Lugares: 12. Se espera 40, 50, 10, 20, 30.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'slices.Equal(func() []int { l := []int{7, 7, 7}; correr(l, 2); return l }(), []int{7, 7, 7})'
+    why: 'Fila: 7, 7, 7. Lugares: 2. Se espera 7, 7, 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t21
+    label: 'Caso 21'
+    expression: 'slices.Equal(func() []int { l := []int{5, 5, 1, 5}; correr(l, 1); return l }(), []int{5, 5, 5, 1})'
+    why: 'Fila: 5, 5, 1, 5. Lugares: 1. Se espera 5, 5, 5, 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'slices.Equal(func() []int { l := []int{-1, 0, -2, 0}; correr(l, 3); return l }(), []int{0, -2, 0, -1})'
+    why: 'Fila: -1, 0, -2, 0. Lugares: 3. Se espera 0, -2, 0, -1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'slices.Equal(func() []int { l := []int{1000000000, -1000000000, 0}; correr(l, 1); return l }(), []int{0, 1000000000, -1000000000})'
+    why: 'Fila: 1 000 000 000, -1 000 000 000, 0. Lugares: 1. Se espera 0, 1 000 000 000, -1 000 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'slices.Equal(func() []int { l := []int{2, 4, 6, 8, 10, 12, 14}; correr(l, 10); return l }(), []int{10, 12, 14, 2, 4, 6, 8})'
+    why: 'Fila: 2, 4, 6, 8, 10, 12, 14. Lugares: 10. Se espera 10, 12, 14, 2, 4, 6, 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'slices.Equal(func() []int { l := []int{3, 1, 4, 1, 5, 9, 2, 6}; correr(l, 5); return l }(), []int{1, 5, 9, 2, 6, 3, 1, 4})'
+    why: 'Fila: 3, 1, 4, 1, 5, 9, 2, 6. Lugares: 5. Se espera 1, 5, 9, 2, 6, 3, 1, 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'slices.Equal(func() []int { l := []int{8, 6, 7, 5, 3, 0, 9}; correr(l, 999999999); return l }(), []int{7, 5, 3, 0, 9, 8, 6})'
+    why: 'Fila: 8, 6, 7, 5, 3, 0, 9. Lugares: 999 999 999. Se espera 7, 5, 3, 0, 9, 8, 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'slices.Equal(func() []int { l := []int{11, 12, 13, 14, 15, 16, 17, 18, 19}; correr(l, 100); return l }(), []int{19, 11, 12, 13, 14, 15, 16, 17, 18})'
+    why: 'Fila: 11, 12, 13, 14, 15, 16, 17, 18, 19. Lugares: 100. Se espera 19, 11, 12, 13, 14, 15, 16, 17, 18.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'func() int { s := 0; for i, v := range func() []int { l := func() []int { l := make([]int, 1000000); for i := range l { l[i] = i + 1 }; return l }(); correr(l, 500000); return l }() { s += (i + 1) * v }; return s }() == 208333833333500000'
+    why: 'Fila: los números del 1 al 1 000 000, en orden. Lugares: 500 000. Se espera una lista de 1 000 000, que empieza con 500 001, 500 002, 500 003 y termina con 500 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'func() int { s := 0; for i, v := range func() []int { l := func() []int { l := make([]int, 1000000); for i := range l { l[i] = i + 1 }; return l }(); correr(l, 999999); return l }() { s += (i + 1) * v }; return s }() == 333333333334000000'
+    why: 'Fila: los números del 1 al 1 000 000, en orden. Lugares: 999 999. Se espera una lista de 1 000 000, que empieza con 2, 3, 4 y termina con 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'func() int { s := 0; for i, v := range func() []int { l := func() []int { l := make([]int, 1000000); for i := range l { l[i] = i + 1 }; return l }(); correr(l, 999999999); return l }() { s += (i + 1) * v }; return s }() == 333333333334000000'
+    why: 'Fila: los números del 1 al 1 000 000, en orden. Lugares: 999 999 999. Se espera una lista de 1 000 000, que empieza con 2, 3, 4 y termina con 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'func() int { s := 0; for i, v := range func() []int { l := func() []int { l := make([]int, 1000000); for i := range l { l[i] = i + 1 }; return l }(); correr(l, 333333); return l }() { s += (i + 1) * v }; return s }() == 222222777778000000'
+    why: 'Fila: los números del 1 al 1 000 000, en orden. Lugares: 333 333. Se espera una lista de 1 000 000, que empieza con 666 668, 666 669, 666 670 y termina con 666 667.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'func() int { s := 0; for i, v := range func() []int { l := func() []int { l := make([]int, 999999); for i := range l { l[i] = i + 1 }; return l }(); correr(l, 1000000000); return l }() { s += (i + 1) * v }; return s }() == 332833334332999500'
+    why: 'Fila: los números del 1 al 999 999, en orden. Lugares: 1 000 000 000. Se espera una lista de 999 999, que empieza con 999 000, 999 001, 999 002 y termina con 998 999.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Después de correr la fila, ¿a qué lugar va a parar cada persona?'
+  - 'La fila queda partida en dos tramos que cambian de orden entre sí. ¿Cuál es el largo de cada uno?'
+  - 'Primero descontá las vueltas enteras. Después alcanza con acomodar los dos tramos en un solo movimiento, por ejemplo dando vuelta la fila entera y luego cada tramo.'
+review:
+  success: 'Cada persona se movió unas pocas veces como mucho, sin importar cuántos lugares había que correr, y quien te llamó ve el cambio en su propia fila.'
+  pitfall: 'Fijate qué ve quien llamó a tu función cuando termina, no sólo lo que ves vos adentro.'
+transfer: '¿Qué cambiarías para correr la fila hacia el otro lado?'
+prediction:
+  question: 'La fila es 4, 5, 6, 7 y se corre 3 lugares. ¿Cómo queda?'
+  options:
+    - '7, 4, 5, 6'
+    - '5, 6, 7, 4'
+    - '6, 7, 4, 5'
+  answer: 1
+  explanation: 'Los tres últimos pasan adelante en el mismo orden, y el 4 queda al final.'

@@ -1,0 +1,221 @@
+title: 'La vuelta de los papeles'
+minutes: 25
+intro: 'Otra búsqueda del tesoro, pero sin tesoro: en cada casa hay un papel que te manda a otra, o a la misma. Si seguís los papeles, no terminás nunca.'
+why: |-
+  Las casas se numeran desde el 0, y papeles dice, para cada una, a qué casa manda la suya. Con 1, 2, 1 se va de la casa 0 a la 1, de la 1 a la 2 y de la 2 otra vez a la 1. Tarde o temprano volvés a una casa en la que ya estuviste, y desde ahí das siempre la misma vuelta.
+  Siempre empezás en la casa 0.
+  La vuelta son las casas que se repiten para siempre, cada una contada una vez.
+objective: 'Entregá cuántas casas tiene la vuelta.'
+instructions:
+  - 'Hay entre 1 y 1 000 000 de casas.'
+  - 'Todos los papeles mandan a una casa que existe.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'casas_en_la_vuelta(&[1, 2, 0]) == 3'
+    why: 'Papeles, desde la casa 0: 1, 2, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'casas_en_la_vuelta(&[1, 2, 3, 1]) == 3'
+    why: 'Papeles, desde la casa 0: 1, 2, 3, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'casas_en_la_vuelta(&[2, 0, 3, 2]) == 2'
+    why: 'Papeles, desde la casa 0: 2, 0, 3, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'casas_en_la_vuelta(&[0]) == 1'
+    why: 'Papeles, desde la casa 0: 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'casas_en_la_vuelta(&[1, 0]) == 2'
+    why: 'Papeles, desde la casa 0: 1, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'casas_en_la_vuelta(&[1, 1]) == 1'
+    why: 'Papeles, desde la casa 0: 1, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'casas_en_la_vuelta(&[0, 0]) == 1'
+    why: 'Papeles, desde la casa 0: 0, 0. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'casas_en_la_vuelta(&[0, 2, 1]) == 1'
+    why: 'Papeles, desde la casa 0: 0, 2, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'casas_en_la_vuelta(&[1, 2, 2]) == 1'
+    why: 'Papeles, desde la casa 0: 1, 2, 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'casas_en_la_vuelta(&[2, 1, 2]) == 1'
+    why: 'Papeles, desde la casa 0: 2, 1, 2. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'casas_en_la_vuelta(&[1, 2, 3, 3]) == 1'
+    why: 'Papeles, desde la casa 0: 1, 2, 3, 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'casas_en_la_vuelta(&[1, 2, 3, 0]) == 4'
+    why: 'Papeles, desde la casa 0: 1, 2, 3, 0. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'casas_en_la_vuelta(&[3, 0, 1, 2]) == 4'
+    why: 'Papeles, desde la casa 0: 3, 0, 1, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'casas_en_la_vuelta(&[1, 0, 3, 4, 2]) == 2'
+    why: 'Papeles, desde la casa 0: 1, 0, 3, 4, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'casas_en_la_vuelta(&[2, 1, 3, 0]) == 3'
+    why: 'Papeles, desde la casa 0: 2, 1, 3, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'casas_en_la_vuelta(&[1, 2, 3, 4, 2]) == 3'
+    why: 'Papeles, desde la casa 0: 1, 2, 3, 4, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'casas_en_la_vuelta(&[4, 0, 1, 2, 3]) == 5'
+    why: 'Papeles, desde la casa 0: 4, 0, 1, 2, 3. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'casas_en_la_vuelta(&[3, 3, 3, 1]) == 2'
+    why: 'Papeles, desde la casa 0: 3, 3, 3, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'casas_en_la_vuelta(&[2, 2, 4, 0, 1]) == 3'
+    why: 'Papeles, desde la casa 0: 2, 2, 4, 0, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'casas_en_la_vuelta(&[5, 4, 3, 2, 1, 0]) == 2'
+    why: 'Papeles, desde la casa 0: 5, 4, 3, 2, 1, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'casas_en_la_vuelta(&[1, 3, 5, 2, 4, 4]) == 1'
+    why: 'Papeles, desde la casa 0: 1, 3, 5, 2, 4, 4. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'casas_en_la_vuelta(&[4, 2, 3, 1, 5, 2]) == 3'
+    why: 'Papeles, desde la casa 0: 4, 2, 3, 1, 5, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'casas_en_la_vuelta(&[2, 5, 4, 1, 6, 3, 2]) == 3'
+    why: 'Papeles, desde la casa 0: 2, 5, 4, 1, 6, 3, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'casas_en_la_vuelta(&[1, 2, 3, 4, 5, 6, 7, 6]) == 2'
+    why: 'Papeles, desde la casa 0: 1, 2, 3, 4, 5, 6, 7, 6. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t25
+    label: 'Caso 25'
+    expression: 'casas_en_la_vuelta(&[7, 0, 1, 2, 3, 4, 5, 6]) == 8'
+    why: 'Papeles, desde la casa 0: 7, 0, 1, 2, 3, 4, 5, 6. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'casas_en_la_vuelta(&[6, 4, 7, 1, 2, 0, 3, 5, 8]) == 8'
+    why: 'Papeles, desde la casa 0: 6, 4, 7, 1, 2, 0, 3, 5, 8. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'casas_en_la_vuelta(&[8, 8, 8, 8, 8, 8, 8, 8, 2]) == 2'
+    why: 'Papeles, desde la casa 0: 8, 8, 8, 8, 8, 8, 8, 8, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'casas_en_la_vuelta(&(0..1000000).map(|i| (i + 1) % 1000000).collect::<Vec<_>>()) == 1000000'
+    why: 'Papeles, desde la casa 0: 1 000 000 de casas: cada una lleva a la siguiente, y la última, a la 0. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'casas_en_la_vuelta(&(0..1000000).map(|i| if i == 999999 { 999999 } else { i + 1 }).collect::<Vec<_>>()) == 1'
+    why: 'Papeles, desde la casa 0: 1 000 000 de casas: cada una lleva a la siguiente, y la última, a sí misma. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'casas_en_la_vuelta(&(0..1000000).map(|i| if i == 999999 { 500000 } else { i + 1 }).collect::<Vec<_>>()) == 500000'
+    why: 'Papeles, desde la casa 0: 1 000 000 de casas: cada una lleva a la siguiente, y la última, a la 500 000. Se espera 500 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'casas_en_la_vuelta(&(0..1000000).map(|i| (i + 7919) % 1000000).collect::<Vec<_>>()) == 1000000'
+    why: 'Papeles, desde la casa 0: 1 000 000 de casas: cada una lleva a la que está 7919 más adelante, y después de la última se sigue contando desde la 0. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'casas_en_la_vuelta(&(0..1000000).map(|i| if i == 999999 { 999997 } else { i + 1 }).collect::<Vec<_>>()) == 3'
+    why: 'Papeles, desde la casa 0: 1 000 000 de casas: cada una lleva a la siguiente, y la última, a la 999 997. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Cómo te das cuenta de que ya estuviste en una casa sin repasar todo tu recorrido?'
+  - 'Las casas tienen número. ¿Qué podés anotar de cada una la primera vez que pasás?'
+  - 'Anotá en una lista en qué paso llegaste a cada casa. Cuando caés en una que ya tiene anotación, la diferencia entre los dos pasos dice cuánto duró la vuelta.'
+review:
+  success: 'Cada casa se visitó una sola vez, y saber si ya habías pasado costó un solo vistazo, aunque el recorrido fuera larguísimo.'
+  pitfall: 'Seguí a mano tu función con pocas casas y papeles que vos elijas, lo más raros que puedas.'
+transfer: '¿Podrías resolverlo sin anotar nada, con dos personas que caminan a distinta velocidad?'
+prediction:
+  question: 'Los papeles dicen 2, 0, 3, 3. ¿Cuántas casas tiene la vuelta?'
+  options:
+    - '1'
+    - '3'
+    - '4'
+  answer: 0
+  explanation: 'Se va de la 0 a la 2 y de la 2 a la 3, que manda a sí misma. La vuelta es sólo la casa 3.'

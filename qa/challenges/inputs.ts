@@ -59,7 +59,7 @@ export const flags = (...value: boolean[]): Input<readonly boolean[]> => ({
   value,
   rust: `&[${value.join(', ')}]`,
   go: `[]bool{${value.join(', ')}}`,
-  say: value.length === 0 ? 'ninguno' : value.map((one) => (one ? 'sí' : 'no')).join(', '),
+  say: value.length === 0 ? 'ninguno' : value.join(', '),
 });
 
 export type Pair = readonly [number, number];

@@ -1,0 +1,222 @@
+title: '¿Dónde se juntan?'
+minutes: 30
+intro: 'Dos cadenas de mensajes reenviados empiezan en lugares distintos. A veces llegan al mismo mensaje, y desde ahí siguen juntas. Querés saber dónde fue.'
+why: |-
+  Los eslabones se numeran desde el 1. En la lista siguiente, el lugar de cada eslabón dice cuál viene después, y un 0 dice que ahí termina la cadena. El lugar 0 de la lista no se usa. Con 0, 3, 3, 0, la cadena que empieza en el 1 es 1, 3, y la que empieza en el 2 es 2, 3: se juntan en el 3.
+  Una cadena empieza en el eslabón que te dan y sigue hasta llegar a un 0.
+  Cuando dos cadenas llegan al mismo eslabón, desde ahí son la misma.
+objective: 'Recibís la lista y los eslabones donde empiezan dos cadenas, una y otra. Entregá el primer eslabón que comparten, o 0 si no comparten ninguno.'
+instructions:
+  - 'Hay entre 1 y 500 000 eslabones, y la lista tiene un lugar más por el 0.'
+  - 'una y otra son siempre eslabones que existen.'
+  - 'Ninguna cadena da vueltas.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'donde_se_juntan(&[0, 3, 3, 4, 0], 1, 2) == 3'
+    why: 'Lista siguiente: 0, 3, 3, 4, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'donde_se_juntan(&[0, 2, 0, 4, 0], 1, 3) == 0'
+    why: 'Lista siguiente: 0, 2, 0, 4, 0. Las cadenas empiezan en el 1 y en el 3. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0, 5, 2], 1, 4) == 2'
+    why: 'Lista siguiente: 0, 2, 3, 0, 5, 2. Las cadenas empiezan en el 1 y en el 4. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'donde_se_juntan(&[0, 0], 1, 1) == 1'
+    why: 'Lista siguiente: 0, 0. Las cadenas empiezan en el 1 y en el 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'donde_se_juntan(&[0, 0, 0], 1, 2) == 0'
+    why: 'Lista siguiente: 0, 0, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0], 1, 1) == 1'
+    why: 'Lista siguiente: 0, 2, 3, 0. Las cadenas empiezan en el 1 y en el 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0], 2, 2) == 2'
+    why: 'Lista siguiente: 0, 2, 3, 0. Las cadenas empiezan en el 2 y en el 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0], 1, 3) == 3'
+    why: 'Lista siguiente: 0, 2, 3, 0. Las cadenas empiezan en el 1 y en el 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0], 3, 1) == 3'
+    why: 'Lista siguiente: 0, 2, 3, 0. Las cadenas empiezan en el 3 y en el 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'donde_se_juntan(&[0, 2, 3, 0], 1, 2) == 2'
+    why: 'Lista siguiente: 0, 2, 3, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'donde_se_juntan(&[0, 3, 3, 0], 1, 2) == 3'
+    why: 'Lista siguiente: 0, 3, 3, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'donde_se_juntan(&[0, 0, 1, 1], 2, 3) == 1'
+    why: 'Lista siguiente: 0, 0, 1, 1. Las cadenas empiezan en el 2 y en el 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'donde_se_juntan(&[0, 2, 0, 2], 3, 1) == 2'
+    why: 'Lista siguiente: 0, 2, 0, 2. Las cadenas empiezan en el 3 y en el 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'donde_se_juntan(&[0, 4, 5, 6, 7, 6, 7, 0], 1, 2) == 7'
+    why: 'Lista siguiente: 0, 4, 5, 6, 7, 6, 7, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'donde_se_juntan(&[0, 4, 5, 6, 7, 6, 7, 0], 1, 3) == 7'
+    why: 'Lista siguiente: 0, 4, 5, 6, 7, 6, 7, 0. Las cadenas empiezan en el 1 y en el 3. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'donde_se_juntan(&[0, 2, 3, 4, 5, 6, 0, 4], 1, 7) == 4'
+    why: 'Lista siguiente: 0, 2, 3, 4, 5, 6, 0, 4. Las cadenas empiezan en el 1 y en el 7. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'donde_se_juntan(&[0, 2, 3, 4, 5, 6, 0, 6], 7, 1) == 6'
+    why: 'Lista siguiente: 0, 2, 3, 4, 5, 6, 0, 6. Las cadenas empiezan en el 7 y en el 1. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'donde_se_juntan(&[0, 0, 1, 2, 3, 4], 5, 2) == 2'
+    why: 'Lista siguiente: 0, 0, 1, 2, 3, 4. Las cadenas empiezan en el 5 y en el 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'donde_se_juntan(&[0, 6, 5, 2, 3, 0, 4], 1, 5) == 5'
+    why: 'Lista siguiente: 0, 6, 5, 2, 3, 0, 4. Las cadenas empiezan en el 1 y en el 5. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'donde_se_juntan(&[0, 5, 4, 8, 0, 2, 3, 1, 4], 6, 7) == 4'
+    why: 'Lista siguiente: 0, 5, 4, 8, 0, 2, 3, 1, 4. Las cadenas empiezan en el 6 y en el 7. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'donde_se_juntan(&[0, 9, 9, 0, 1, 2, 4, 5, 6, 3], 7, 8) == 9'
+    why: 'Lista siguiente: 0, 9, 9, 0, 1, 2, 4, 5, 6, 3. Las cadenas empiezan en el 7 y en el 8. Se espera 9.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'donde_se_juntan(&[0, 2, 0, 4, 5, 0, 7, 3], 6, 1) == 0'
+    why: 'Lista siguiente: 0, 2, 0, 4, 5, 0, 7, 3. Las cadenas empiezan en el 6 y en el 1. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'donde_se_juntan(&[0, 3, 4, 5, 6, 7, 8, 0, 0], 1, 2) == 0'
+    why: 'Lista siguiente: 0, 3, 4, 5, 6, 7, 8, 0, 0. Las cadenas empiezan en el 1 y en el 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'donde_se_juntan(&[0, 7, 7, 7, 1, 4, 5, 0], 6, 3) == 7'
+    why: 'Lista siguiente: 0, 7, 7, 7, 1, 4, 5, 0. Las cadenas empiezan en el 6 y en el 3. Se espera 7.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'donde_se_juntan(&[0, 8, 1, 2, 3, 4, 5, 6, 0], 7, 1) == 1'
+    why: 'Lista siguiente: 0, 8, 1, 2, 3, 4, 5, 6, 0. Las cadenas empiezan en el 7 y en el 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t26
+    label: 'Caso 26'
+    expression: 'donde_se_juntan(&[0, 4, 6, 1, 0, 2, 4, 3], 7, 5) == 4'
+    why: 'Lista siguiente: 0, 4, 6, 1, 0, 2, 4, 3. Las cadenas empiezan en el 7 y en el 5. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'donde_se_juntan(&[0, 0, 6, 6, 3, 3, 1, 2], 4, 7) == 6'
+    why: 'Lista siguiente: 0, 0, 6, 6, 3, 3, 1, 2. Las cadenas empiezan en el 4 y en el 7. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'donde_se_juntan(&(0..500001).map(|i| if i == 0 { 0 } else if i + 2 <= 500000 { i + 2 } else { 0 }).collect::<Vec<_>>(), 1, 2) == 0'
+    why: 'Lista siguiente: 500 000 eslabones: después de cada uno viene el que tiene dos números más, mientras exista. Las cadenas empiezan en el 1 y en el 2. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'donde_se_juntan(&(0..500001).map(|i| if i == 0 { 0 } else if i > 2 { i - 2 } else { 0 }).collect::<Vec<_>>(), 500000, 499999) == 0'
+    why: 'Lista siguiente: 500 000 eslabones: después de cada uno viene el que tiene dos números menos, mientras exista. Las cadenas empiezan en el 500 000 y en el 499 999. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'donde_se_juntan(&(0..500001).map(|i| if i == 0 { 0 } else if i == 500000 { 0 } else if i == 499999 { 500000 } else { i + 2 }).collect::<Vec<_>>(), 1, 2) == 500000'
+    why: 'Lista siguiente: 500 000 eslabones: después de cada uno viene el que tiene dos números más, y tanto después del 499 999 como del 499 998 viene el 500 000, donde termina. Las cadenas empiezan en el 1 y en el 2. Se espera 500 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'donde_se_juntan(&(0..500001).map(|i| if i == 0 { 0 } else if i == 492082 { 0 } else if i == 242082 { 492082 } else { (i - 1 + 7919) % 500000 + 1 }).collect::<Vec<_>>(), 1, 250001) == 492082'
+    why: 'Lista siguiente: 500 000 eslabones: después de cada uno viene el que está 7919 más adelante, volviendo a contar desde el 1 al pasar el último, menos después del 242 082, que viene el 492 082, donde termina. Las cadenas empiezan en el 1 y en el 250 001. Se espera 492 082.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'donde_se_juntan(&(0..500001).map(|i| if i == 0 { 0 } else if i == 492082 || i == 242082 { 0 } else { (i - 1 + 7919) % 500000 + 1 }).collect::<Vec<_>>(), 1, 250001) == 0'
+    why: 'Lista siguiente: 500 000 eslabones: después de cada uno viene el que está 7919 más adelante, volviendo a contar desde el 1 al pasar el último, y las cadenas terminan en el 242 082 y en el 492 082. Las cadenas empiezan en el 1 y en el 250 001. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Parado en un eslabón de la segunda cadena, ¿cómo sabrías si la primera pasa por ahí sin volver a recorrerla?'
+  - '¿Qué podrías anotar mientras caminás la primera cadena?'
+  - 'Recorré la primera y marcá en una lista cada eslabón. Después caminá la segunda hasta pisar uno marcado o llegar al final.'
+review:
+  success: 'Cada cadena se recorrió una sola vez. La marca contesta de un vistazo si un eslabón era de la primera.'
+  pitfall: 'Dibujá las cadenas con flechas antes de programar, y probá formas que los ejemplos no muestran.'
+transfer: '¿Podrías resolverlo sin guardar marcas, sabiendo sólo cuán larga es cada cadena?'
+prediction:
+  question: 'La lista es 0, 2, 4, 4, 0. Una cadena empieza en el 1 y la otra en el 3. ¿Dónde se juntan?'
+  options:
+    - 'En el 2'
+    - 'En el 4'
+    - 'No se juntan'
+  answer: 1
+  explanation: 'La primera es 1, 2, 4 y la otra es 3, 4: el primero que comparten es el 4.'

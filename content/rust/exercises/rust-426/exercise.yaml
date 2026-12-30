@@ -1,0 +1,231 @@
+title: 'Hasta dónde llega'
+minutes: 35
+intro: 'El procesador no deja que cualquier programa haga cualquier cosa. A cada uno le pone un nivel, el anillo, y según ese nivel hay lugares a los que puede pasar y otros a los que no. ¿Hasta dónde puede llegar un programa?'
+why: |-
+  Las piezas están numeradas desde 0, y cada una tiene un anillo, de 0 a 3: el 0 es el que más puede y el 3, el que menos. El programa empieza en la pieza 0, y siempre tiene el anillo de la pieza en la que está. Cada puerta lleva de una pieza a otra y tiene un permiso: el número de anillo más alto que la puede usar. Por una puerta con permiso 1 pasan los anillos 0 y 1.
+  anillo[i] es el anillo de la pieza i, y permiso[j] es el permiso de la puerta j.
+  Una puerta (a, b) sólo sirve para ir de la pieza a hasta la pieza b.
+  Al entrar a una pieza, el programa pasa a tener el anillo de esa pieza y deja el que tenía.
+  El programa puede pasar las veces que quiera por una misma pieza y por una misma puerta.
+objective: 'Recibís el anillo de cada pieza, las puertas y el permiso de cada una. Entregá a cuántas piezas puede llegar el programa, contando la primera.'
+instructions:
+  - 'Hay entre 1 y 100 000 piezas.'
+  - 'Hay entre 0 y 300 000 puertas, y la lista de permisos es igual de larga.'
+  - 'Cada anillo y cada permiso van de 0 a 3.'
+  - 'Puede haber puertas repetidas y puertas que salen y entran en la misma pieza.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantas_piezas(&[3, 3, 3], &[(0, 1), (1, 2)], &[3, 3]) == 3'
+    why: 'Anillos de las piezas: 3, 3, 3. Puertas: 0-1, 1-2. Permisos: 3, 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantas_piezas(&[3, 0, 0], &[(0, 1), (0, 2)], &[3, 0]) == 2'
+    why: 'Anillos de las piezas: 3, 0, 0. Puertas: 0-1, 0-2. Permisos: 3, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantas_piezas(&[1, 1, 1, 1], &[(0, 1), (2, 3)], &[2, 2]) == 2'
+    why: 'Anillos de las piezas: 1, 1, 1, 1. Puertas: 0-1, 2-3. Permisos: 2, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantas_piezas(&[2], &[], &[]) == 1'
+    why: 'Anillos de las piezas: 2. No hay puertas. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantas_piezas(&[0, 0, 0], &[], &[]) == 1'
+    why: 'Anillos de las piezas: 0, 0, 0. No hay puertas. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantas_piezas(&[0, 0], &[(1, 0)], &[3]) == 1'
+    why: 'Anillos de las piezas: 0, 0. Puertas: 1-0. Permisos: 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantas_piezas(&[0, 0, 0], &[(0, 1), (2, 1)], &[3, 3]) == 2'
+    why: 'Anillos de las piezas: 0, 0, 0. Puertas: 0-1, 2-1. Permisos: 3, 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantas_piezas(&[2, 2], &[(0, 1)], &[2]) == 2'
+    why: 'Anillos de las piezas: 2, 2. Puertas: 0-1. Permisos: 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantas_piezas(&[2, 2], &[(0, 1)], &[1]) == 1'
+    why: 'Anillos de las piezas: 2, 2. Puertas: 0-1. Permisos: 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantas_piezas(&[0, 0], &[(0, 1)], &[0]) == 2'
+    why: 'Anillos de las piezas: 0, 0. Puertas: 0-1. Permisos: 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantas_piezas(&[1, 3, 3], &[(0, 1), (1, 2)], &[1, 1]) == 2'
+    why: 'Anillos de las piezas: 1, 3, 3. Puertas: 0-1, 1-2. Permisos: 1, 1. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantas_piezas(&[3, 0, 1], &[(0, 1), (1, 2)], &[3, 0]) == 3'
+    why: 'Anillos de las piezas: 3, 0, 1. Puertas: 0-1, 1-2. Permisos: 3, 0. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantas_piezas(&[0, 3, 0], &[(0, 1), (1, 2)], &[0, 2]) == 2'
+    why: 'Anillos de las piezas: 0, 3, 0. Puertas: 0-1, 1-2. Permisos: 0, 2. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantas_piezas(&[0, 3, 0], &[(0, 1), (1, 2)], &[0, 3]) == 3'
+    why: 'Anillos de las piezas: 0, 3, 0. Puertas: 0-1, 1-2. Permisos: 0, 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantas_piezas(&[1], &[(0, 0)], &[3]) == 1'
+    why: 'Anillos de las piezas: 1. Puertas: 0-0. Permisos: 3. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantas_piezas(&[1, 1], &[(0, 0), (0, 1), (0, 1)], &[3, 3, 3]) == 2'
+    why: 'Anillos de las piezas: 1, 1. Puertas: 0-0, 0-1, 0-1. Permisos: 3, 3, 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantas_piezas(&[2, 2], &[(0, 1), (0, 1)], &[0, 3]) == 2'
+    why: 'Anillos de las piezas: 2, 2. Puertas: 0-1, 0-1. Permisos: 0, 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantas_piezas(&[2, 2], &[(0, 1), (0, 1)], &[3, 0]) == 2'
+    why: 'Anillos de las piezas: 2, 2. Puertas: 0-1, 0-1. Permisos: 3, 0. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantas_piezas(&[3, 3, 3], &[(1, 2), (0, 1)], &[3, 3]) == 3'
+    why: 'Anillos de las piezas: 3, 3, 3. Puertas: 1-2, 0-1. Permisos: 3, 3. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantas_piezas(&[0, 0, 0, 0], &[(0, 1), (1, 2), (2, 0), (2, 3)], &[0, 0, 0, 0]) == 4'
+    why: 'Anillos de las piezas: 0, 0, 0, 0. Puertas: 0-1, 1-2, 2-0, 2-3. Permisos: 0, 0, 0, 0. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantas_piezas(&[0, 1, 2, 3], &[(0, 1), (1, 2), (2, 3)], &[0, 1, 2]) == 4'
+    why: 'Anillos de las piezas: 0, 1, 2, 3. Puertas: 0-1, 1-2, 2-3. Permisos: 0, 1, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantas_piezas(&[0, 1, 2, 3], &[(0, 1), (1, 2), (2, 3)], &[0, 1, 1]) == 3'
+    why: 'Anillos de las piezas: 0, 1, 2, 3. Puertas: 0-1, 1-2, 2-3. Permisos: 0, 1, 1. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantas_piezas(&[3, 2, 1, 0], &[(0, 1), (1, 2), (2, 3)], &[3, 2, 1]) == 4'
+    why: 'Anillos de las piezas: 3, 2, 1, 0. Puertas: 0-1, 1-2, 2-3. Permisos: 3, 2, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantas_piezas(&[1, 3, 1, 1], &[(0, 1), (1, 2), (0, 2), (2, 3)], &[2, 1, 1, 1]) == 4'
+    why: 'Anillos de las piezas: 1, 3, 1, 1. Puertas: 0-1, 1-2, 0-2, 2-3. Permisos: 2, 1, 1, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantas_piezas(&[1, 0, 3, 0], &[(0, 1), (0, 2), (1, 3), (2, 3)], &[3, 3, 0, 2]) == 4'
+    why: 'Anillos de las piezas: 1, 0, 3, 0. Puertas: 0-1, 0-2, 1-3, 2-3. Permisos: 3, 3, 0, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantas_piezas(&[3, 0, 3, 0], &[(0, 1), (1, 2), (2, 3)], &[3, 0, 2]) == 3'
+    why: 'Anillos de las piezas: 3, 0, 3, 0. Puertas: 0-1, 1-2, 2-3. Permisos: 3, 0, 2. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantas_piezas(&[2, 2, 0, 3, 1], &[(0, 1), (1, 2), (2, 3), (3, 4), (1, 4)], &[2, 3, 0, 2, 1]) == 4'
+    why: 'Anillos de las piezas: 2, 2, 0, 3, 1. Puertas: 0-1, 1-2, 2-3, 3-4, 1-4. Permisos: 2, 3, 0, 2, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantas_piezas(&[1, 2, 2, 0, 0, 3], &[(3, 4), (0, 1), (1, 2), (2, 0), (4, 5), (2, 3)], &[3, 1, 2, 2, 3, 2]) == 6'
+    why: 'Anillos de las piezas: 1, 2, 2, 0, 0, 3. Puertas: 3-4, 0-1, 1-2, 2-0, 4-5, 2-3. Permisos: 3, 1, 2, 2, 3, 2. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantas_piezas(&[vec![0].repeat(100000)].concat(), &(0..300000).map(|i| (99998usize.saturating_sub(i), 99999usize.saturating_sub(i))).collect::<Vec<_>>(), &[vec![3].repeat(300000)].concat()) == 100000'
+    why: 'Anillos de las piezas: 0, 100 000 veces. Puertas: 300 000: un pasillo de la 0 a la 99 999 anotado desde el fondo hacia el principio, y las que sobran van de la 0 a la 0. Permisos: 3, 300 000 veces. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantas_piezas(&(0..100000).map(|i| i % 4).collect::<Vec<_>>(), &(0..300000).map(|i| (99998usize.saturating_sub(i), 99999usize.saturating_sub(i))).collect::<Vec<_>>(), &(0..300000).map(|i| 99998u32.saturating_sub(i) % 4).collect::<Vec<_>>()) == 100000'
+    why: 'Anillos de las piezas: 100 000 piezas, con anillos 0, 1, 2, 3, 0, 1 y así. Puertas: 300 000: un pasillo de la 0 a la 99 999 anotado desde el fondo hacia el principio, y las que sobran van de la 0 a la 0. Permisos: cada puerta del pasillo, el anillo de la pieza de donde sale. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t31
+    label: 'Caso 31'
+    expression: 'cuantas_piezas(&[vec![1].repeat(100000)].concat(), &(0..300000).map(|i| (0, i % 99999 + 1)).collect::<Vec<_>>(), &[vec![1].repeat(300000)].concat()) == 100000'
+    why: 'Anillos de las piezas: 1, 100 000 veces. Puertas: 300 000, todas salen de la pieza 0 y van pasando por las demás en orden. Permisos: 1, 300 000 veces. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t32
+    label: 'Caso 32'
+    expression: 'cuantas_piezas(&[vec![2].repeat(100000)].concat(), &(0..300000).map(|i| (99998usize.saturating_sub(i), 99999usize.saturating_sub(i))).collect::<Vec<_>>(), &(0..300000).map(|i| if i == 49999 { 1 } else { 2 }).collect::<Vec<_>>()) == 50000'
+    why: 'Anillos de las piezas: 2, 100 000 veces. Puertas: 300 000: un pasillo de la 0 a la 99 999 anotado desde el fondo hacia el principio, y las que sobran van de la 0 a la 0. Permisos: todos 2, salvo la puerta que sale de la pieza 49 999, que tiene 1. Se espera 50 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t33
+    label: 'Caso 33'
+    expression: 'cuantas_piezas(&[vec![3].repeat(100000)].concat(), &(0..300000).map(|i| (99998usize.saturating_sub(i), 99999usize.saturating_sub(i))).collect::<Vec<_>>(), &[vec![3].repeat(300000)].concat()) == 100000'
+    why: 'Anillos de las piezas: 3, 100 000 veces. Puertas: 300 000: un pasillo de la 0 a la 99 999 anotado desde el fondo hacia el principio, y las que sobran van de la 0 a la 0. Permisos: 3, 300 000 veces. Se espera 100 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando el programa está en una pieza, ¿de qué depende que pueda usar una puerta?'
+  - 'Si estás en una pieza, ¿necesitás mirar todas las puertas para saber cuáles salen de ahí?'
+  - 'Armá primero, para cada pieza, la lista de las puertas que salen de ella y se pueden usar. Después recorré desde la 0, anotando las piezas ya vistas.'
+review:
+  success: 'Cada pieza y cada puerta se miraron una vez: tener las salidas de cada pieza juntas te ahorró buscarlas entre todas.'
+  pitfall: 'Antes de ejecutar, calculá cuántas veces mira tu función una puerta cuando hay muchas piezas y muchas puertas.'
+transfer: '¿Cómo entregarías, además, cuál es el anillo más poderoso que el programa llega a tener?'
+prediction:
+  question: 'Las piezas 0, 1 y 2 tienen anillos 0, 2 y 0. La puerta de la 0 a la 1 tiene permiso 0, y la de la 1 a la 2, permiso 1. ¿A cuántas piezas se llega?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Desde la 0 se pasa a la 1, porque el anillo es 0. En la 1 el programa tiene anillo 2, y la puerta que sigue sólo deja pasar hasta el 1.'
