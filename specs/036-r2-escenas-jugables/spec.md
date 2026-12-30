@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las del kernel, las del camino a la MMU y las de punteros están publicadas. Las de pilas, colas, hashing y árboles, aprobadas por el usuario el 2026-12-29. Con ellas, cada tema DIY tiene la suya.
+**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las del kernel, las del camino a la MMU, las de punteros y las de pilas, colas, hashing y árboles están publicadas (la última tanda, en el PR #190). Con ellas, cada tema DIY tiene la suya.
 
 **Extiende a**: [`032-r1-miniatura`](../032-r1-miniatura/spec.md), donde un solo ejercicio se podía jugar.
 
