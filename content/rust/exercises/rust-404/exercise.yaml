@@ -1,0 +1,258 @@
+title: 'Deshacer y rehacer'
+minutes: 30
+intro: 'Todos los editores tienen el mismo par de flechas: una deshace el último cambio y la otra lo vuelve a hacer. Parecen simples hasta que alguien borra, deshace, escribe otra cosa y quiere rehacer.'
+why: |-
+  Te llegan las teclas que alguien apretó, en orden. Una letra se agrega al final del texto. El signo - borra la última letra. El signo < deshace el último cambio. El signo > vuelve a hacer el último que se deshizo.
+  Un cambio es escribir una letra o borrar una. Las dos cosas se pueden deshacer y rehacer.
+  Un cambio nuevo olvida todo lo que se podía rehacer.
+  Si no hay nada para borrar, para deshacer o para rehacer, esa tecla no hace nada, y no cuenta como cambio.
+objective: 'Entregá el texto que queda después de todas las teclas.'
+instructions:
+  - 'Entran entre 0 y 100 000 teclas.'
+  - 'Sólo hay letras de la a a la z, y los signos -, < y >.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'texto_final("ab<") == "a"'
+    why: 'Entra «ab<». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'texto_final("ab<>") == "ab"'
+    why: 'Entra «ab<>». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'texto_final("ab-<") == "ab"'
+    why: 'Entra «ab-<». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'texto_final("hola") == "hola"'
+    why: 'Entra «hola». Se espera «hola».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t5
+    label: 'Caso 5'
+    expression: 'texto_final("") == ""'
+    why: 'No entra ninguna tecla. Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'texto_final("<<<") == ""'
+    why: 'Entra «<<<». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'texto_final(">") == ""'
+    why: 'Entra «>». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t8
+    label: 'Caso 8'
+    expression: 'texto_final("-") == ""'
+    why: 'Entra «-». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'texto_final("-a<") == ""'
+    why: 'Entra «-a<». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'texto_final("a<<b") == "b"'
+    why: 'Entra «a<<b». Se espera «b».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'texto_final("a>b") == "ab"'
+    why: 'Entra «a>b». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'texto_final("ab<c>") == "ac"'
+    why: 'Entra «ab<c>». Se espera «ac».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t13
+    label: 'Caso 13'
+    expression: 'texto_final("ab<<c>>") == "c"'
+    why: 'Entra «ab<<c>>». Se espera «c».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t14
+    label: 'Caso 14'
+    expression: 'texto_final("a<->") == "a"'
+    why: 'Entra «a<->». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t15
+    label: 'Caso 15'
+    expression: 'texto_final("ab<<->>") == "ab"'
+    why: 'Entra «ab<<->>». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t16
+    label: 'Caso 16'
+    expression: 'texto_final("abc--<") == "ab"'
+    why: 'Entra «abc--<». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'texto_final("abc--<<") == "abc"'
+    why: 'Entra «abc--<<». Se espera «abc».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'texto_final("abc--<<<") == "ab"'
+    why: 'Entra «abc--<<<». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'texto_final("ab-c<<") == "ab"'
+    why: 'Entra «ab-c<<». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t20
+    label: 'Caso 20'
+    expression: 'texto_final("ab-<>") == "a"'
+    why: 'Entra «ab-<>». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t21
+    label: 'Caso 21'
+    expression: 'texto_final("ab-<>>") == "a"'
+    why: 'Entra «ab-<>>». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t22
+    label: 'Caso 22'
+    expression: 'texto_final("a-<>-") == ""'
+    why: 'Entra «a-<>-». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'texto_final("a--<") == "a"'
+    why: 'Entra «a--<». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t24
+    label: 'Caso 24'
+    expression: 'texto_final("ab<-<") == "a"'
+    why: 'Entra «ab<-<». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'texto_final("ab<-<>") == ""'
+    why: 'Entra «ab<-<>». Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'texto_final("abc<<>d>") == "abd"'
+    why: 'Entra «abc<<>d>». Se espera «abd».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t27
+    label: 'Caso 27'
+    expression: 'texto_final("abcd<<<>>-<>") == "ab"'
+    why: 'Entra «abcd<<<>>-<>». Se espera «ab».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t28
+    label: 'Caso 28'
+    expression: 'texto_final("sol-<<>mar<>--<") == "solma"'
+    why: 'Entra «sol-<<>mar<>--<». Se espera «solma».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t29
+    label: 'Caso 29'
+    expression: 'texto_final("aaa<a>") == "aaa"'
+    why: 'Entra «aaa<a>». Se espera «aaa».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t30
+    label: 'Caso 30'
+    expression: 'texto_final("abc<->") == "a"'
+    why: 'Entra «abc<->». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t31
+    label: 'Caso 31'
+    expression: 'texto_final("abcd<<-<>>") == "a"'
+    why: 'Entra «abcd<<-<>>». Se espera «a».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t32
+    label: 'Caso 32'
+    expression: 'texto_final("xy<<>>><<z<>") == "z"'
+    why: 'Entra «xy<<>>><<z<>». Se espera «z».'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t33
+    label: 'Caso 33'
+    expression: 'texto_final(&("a".repeat(100000))) == "a".repeat(100000)'
+    why: 'Entra «a» 100 000 veces. Se espera «a» 100 000 veces.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t34
+    label: 'Caso 34'
+    expression: 'texto_final(&("a".repeat(50000) + &"-".repeat(50000))) == ""'
+    why: 'Entra «a» 50 000 veces, y después «-» 50 000 veces. Se espera un texto vacío.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t35
+    label: 'Caso 35'
+    expression: 'texto_final(&("ab-<>".repeat(20000))) == "a".repeat(20000)'
+    why: 'Entra «ab-<>» 20 000 veces. Se espera «a» 20 000 veces.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t36
+    label: 'Caso 36'
+    expression: 'texto_final(&("a".repeat(33333) + &"<".repeat(33333) + &">".repeat(33333))) == "a".repeat(33333)'
+    why: 'Entra «a» 33 333 veces, y después «<» 33 333 veces, y después «>» 33 333 veces. Se espera «a» 33 333 veces.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t37
+    label: 'Caso 37'
+    expression: 'texto_final(&("a".repeat(40000) + &"<>".repeat(30000))) == "a".repeat(40000)'
+    why: 'Entra «a» 40 000 veces, y después «<>» 30 000 veces. Se espera «a» 40 000 veces.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t38
+    label: 'Caso 38'
+    expression: 'texto_final(&("<".repeat(50000) + &"a".repeat(50000))) == "a".repeat(50000)'
+    why: 'Entra «<» 50 000 veces, y después «a» 50 000 veces. Se espera «a» 50 000 veces.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - '¿Qué tenés que recordar de cada cambio para poder volver atrás? ¿Y para volver a hacerlo?'
+  - 'Lo último que se hizo es lo primero que se deshace. ¿Y lo último que se deshizo?'
+  - 'Hacen falta dos pilas, y cada cambio pasa de una a la otra. ¿Cuándo se vacía la segunda?'
+review:
+  success: 'Guardaste los cambios en lugar de las versiones: por eso alcanza con recordar una letra por tecla, y no un texto entero.'
+  pitfall: 'Pasar los ejemplos no alcanza. Antes de ejecutar, releé las reglas y armá entradas tuyas que intenten romper tu función.'
+transfer: '¿Cómo cambiarías tu solución si sólo se pudieran deshacer los últimos cien cambios?'
+prediction:
+  question: 'Alguien aprieta a, b, <, c y >. ¿Qué queda escrito?'
+  options:
+    - 'abc'
+    - 'ac'
+    - 'acb'
+  answer: 1
+  explanation: 'Escribir la c es un cambio nuevo: olvida que la b se podía rehacer. Cuando llega > ya no hay nada para volver a hacer.'

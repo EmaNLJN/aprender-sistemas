@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import {
   SECTION_LABELS,
   labStore,
+  isChallenge,
   reviewStateOf,
   sectionOf,
   type Exercise,
@@ -27,6 +28,11 @@ interface ExerciseViewProps {
   onStep: (offset: 1 | -1) => void;
   onPhase: (phase: ExercisePhase) => void;
   children: ReactNode;
+}
+
+function workLabelOf(exercise: Exercise): string {
+  if (isChallenge(exercise)) return 'Desafío';
+  return exercise.kind === 'reparar' ? 'Repará el código' : 'Construí una solución';
 }
 
 const ExerciseView = ({
@@ -66,7 +72,7 @@ const ExerciseView = ({
               exercise.language === 'rust' ? 'Rust' : 'Go',
               SECTION_LABELS[sectionOf(exercise)],
               exercise.topic,
-              exercise.kind === 'reparar' ? 'Repará el código' : 'Construí una solución',
+              workLabelOf(exercise),
             ].join(' / ')}
           </p>
           <h1 tabIndex={-1} ref={headingRef}>

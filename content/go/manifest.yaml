@@ -1037,3 +1037,15 @@ essentials:
       - go-400
       - go-401
       - go-402
+  - topicId: go-essentials-diy-challenges-structures
+    topic: DIY · Desafíos de estructuras
+    minutes: 30
+    sources:
+      - title: Go · Mapas
+        url: https://go.dev/blog/maps
+    exercises:
+      - go-403
+      - go-404
+      - go-405
+      - go-406
+      - go-407

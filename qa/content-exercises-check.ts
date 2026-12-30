@@ -684,6 +684,87 @@ test('essentials: the level does not go in exercise.yaml', () => {
   );
 });
 
+const CHALLENGE_KINDS = [
+  'ejemplo',
+  'ejemplo',
+  'ejemplo',
+  'tipico',
+  'mejor',
+  'borde',
+  'borde',
+  'tipico',
+  'peor',
+  'peor',
+];
+
+function challengeYaml(kinds: readonly (string | null)[], labelOf = (at: number) => `Caso ${at}`) {
+  const cases = kinds.map(
+    (kind, index) => `  - id: t${index + 1}
+    label: ${labelOf(index + 1)}
+    expression: suma(${index}, 1) == ${index + 1}
+    why: Entra ${index}. Se espera ${index + 1}.
+    failure: Seguilo a mano.
+${kind === null ? '' : `    covers: ${kind}\n`}`,
+  );
+  return EXERCISE.replace(/tests:\n[\s\S]*?hints:/, `tests:\n${cases.join('')}hints:`);
+}
+
+function rustWithChallenge(yaml: string): string {
+  return fixture({
+    'content/rust/manifest.yaml': `${DEFAULTS}lab:\n${labStage('rust-a', ['rust-01'])}essentials:\n${essentialsStage('rust-essentials-diy-challenges-e', ['rust-138'])}`,
+    ...exerciseFiles('rust', 'rust-01'),
+    ...exerciseFiles('rust', 'rust-138', yaml),
+  });
+}
+
+test('challenges: what each case looks for stays in the source', () => {
+  const { essentials } = loadLanguage(rustWithChallenge(challengeYaml(CHALLENGE_KINDS)), 'rust');
+  const published = essentials[0].tests as Record<string, unknown>[];
+  assert.equal(published.length, 10);
+  assert.deepEqual(Object.keys(published[9]), ['id', 'label', 'expression', 'why', 'failure']);
+});
+
+for (const [name, yaml, message] of [
+  [
+    'between ten and a hundred cases',
+    challengeYaml(CHALLENGE_KINDS.slice(1)),
+    'tests: un desafío lleva entre 10 y 100 casos, y hay 9',
+  ],
+  [
+    'the first three are the examples',
+    challengeYaml(['ejemplo', 'ejemplo', 'tipico', ...CHALLENGE_KINDS.slice(3)]),
+    'tests[2].covers: los tres primeros casos, y sólo ellos, son los ejemplos',
+  ],
+  [
+    'a best, a worst and an edge case',
+    challengeYaml(CHALLENGE_KINDS.map((kind) => (kind === 'peor' ? 'tipico' : kind))),
+    'tests: falta un caso que cubra «peor»',
+  ],
+  [
+    'every case says what it looks for',
+    challengeYaml([...CHALLENGE_KINDS.slice(0, 5), null, ...CHALLENGE_KINDS.slice(6)]),
+    'tests[5]: falta la clave «covers»',
+  ],
+  [
+    'the student is not told what each one looks for',
+    challengeYaml(CHALLENGE_KINDS, (at) => (at === 6 ? 'Lista vacía' : `Caso ${at}`)),
+    'tests[5].label: en un desafío va «Caso 6»: el alumno no sabe qué busca cada caso',
+  ],
+] as const)
+  test(`challenges: ${name}`, () => {
+    throwsContent(
+      () => loadLanguage(rustWithChallenge(yaml), 'rust'),
+      `content/rust/exercises/rust-138/exercise.yaml: ${message}`,
+    );
+  });
+
+test('challenges: only their cases say what they look for', () => {
+  throwsContent(
+    () => loadLanguage(rustWithEssentials(challengeYaml(CHALLENGE_KINDS)), 'rust'),
+    'content/rust/exercises/rust-138/exercise.yaml: tests[0].covers: sólo va en los casos de un desafío',
+  );
+});
+
 test('essentials: a stage of the section does not declare a level', () => {
   throwsContent(
     () => loadLanguage(rustWithEssentials(EXERCISE, '    level: medium\n'), 'rust'),

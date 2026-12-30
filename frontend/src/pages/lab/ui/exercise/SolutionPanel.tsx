@@ -10,10 +10,11 @@ import { saveLab } from '../../model/mission-engines';
 
 interface SolutionPanelProps {
   exercise: Exercise;
+  locked?: boolean;
   onLoadSolution: () => void;
 }
 
-const SolutionPanel = ({ exercise, onLoadSolution }: SolutionPanelProps) => {
+const SolutionPanel = ({ exercise, locked = false, onLoadSolution }: SolutionPanelProps) => {
   const solutionRef = useRef<HTMLDetailsElement>(null);
 
   const revealSolution = () => {
@@ -22,6 +23,12 @@ const SolutionPanel = ({ exercise, onLoadSolution }: SolutionPanelProps) => {
     saveLab();
   };
 
+  if (locked)
+    return (
+      <p className="exercise-note" id="lab-solution">
+        En los desafíos, la solución razonada se abre cuando tu función pasa todos los casos.
+      </p>
+    );
   return (
     <details className="exercise-fold exercise-solution" id="lab-solution" ref={solutionRef}>
       <summary onClick={revealSolution}>Ver una solución razonada</summary>

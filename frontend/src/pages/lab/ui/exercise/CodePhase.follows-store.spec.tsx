@@ -14,6 +14,7 @@ vi.mock('../../model/mission-engines', async () => {
 
 const exercise = {
   id: 'rust-01',
+  topicId: 'rust-basics',
   language: 'rust',
   starter: 'fn inicio() {}',
   solution: 'fn solucion() {}',

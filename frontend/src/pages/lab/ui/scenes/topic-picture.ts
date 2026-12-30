@@ -147,6 +147,7 @@ const SHARED = {
   'essentials-input-output': LETTER_DESK,
   'essentials-concurrency': KITCHEN,
   'essentials-whole-program': SMALL_SHOP,
+  'essentials-diy-challenges-structures': WORKBENCH,
   'essentials-diy-lists': LISTS,
   'essentials-diy-stacks': STACKS,
   'essentials-diy-queues': QUEUES,

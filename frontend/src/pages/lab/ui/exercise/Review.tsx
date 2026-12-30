@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from 'zustand';
 import {
   draftOf,
+  isChallenge,
   liveHint,
   reviewStateOf,
   type Exercise,
@@ -21,6 +22,7 @@ import { preformatted } from '../../lib/browser';
 import { NO_OPEN_CASES, afterResult, afterToggle } from '../../model/open-cases';
 import { viewOf } from '../../model/record-view';
 import { testStatusOf } from '../../model/test-status';
+import ChallengeCases from './ChallengeCases';
 import TestList from './TestList';
 
 interface ReviewProps {
@@ -38,6 +40,25 @@ interface CasePanels {
   openIds: readonly string[];
   onToggle: (testId: string, open: boolean) => void;
 }
+
+const Cases = ({
+  exercise,
+  result,
+  openIds,
+  onToggle,
+  onVariant,
+}: Pick<ReviewProps, 'exercise' | 'onVariant'> & CasePanels & { result: LabResultV1 | null }) =>
+  isChallenge(exercise) ? (
+    <ChallengeCases exercise={exercise} result={result} onVariant={onVariant} />
+  ) : (
+    <TestList
+      exercise={exercise}
+      result={result}
+      openIds={openIds}
+      onToggle={onToggle}
+      onVariant={onVariant}
+    />
+  );
 
 // Null while it runs: what comes next is compared with what was on the screen before.
 function failingCases(
@@ -109,7 +130,7 @@ const PendingReview = ({
   cases: CasePanels;
 }) => (
   <>
-    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
+    <Cases exercise={exercise} result={null} {...cases} onVariant={onVariant} />
     <div className="exercise-box exercise-box-lilac">
       <h3>{stale ? 'El código cambió. Revisémoslo.' : '¿Qué queremos comprobar?'}</h3>
       <p>
@@ -146,7 +167,7 @@ const TransportReview = ({
         seguir con las pistas y volver a ejecutar en un rato.
       </p>
     </div>
-    <TestList exercise={exercise} result={null} {...cases} onVariant={onVariant} />
+    <Cases exercise={exercise} result={null} {...cases} onVariant={onVariant} />
   </>
 );
 
@@ -161,7 +182,7 @@ const CustomResult = ({ result }: { result: LabResultV1 }) =>
       <strong>{`Tu caso extra: ${customStatus(result)}`}</strong>
       <code className="exercise-expression">{result.customTest}</code>
       <p>
-        Este experimento es independiente de los tres casos del taller. Un caso extra fallido es
+        Este experimento es independiente de los casos del taller. Un caso extra fallido es
         información nueva: revisá tanto tu expectativa como la implementación.
       </p>
     </div>
@@ -232,7 +253,7 @@ const FinishedReview = ({
           </>
         )}
       </div>
-      <TestList exercise={exercise} result={result} {...cases} onVariant={onVariant} />
+      <Cases exercise={exercise} result={result} {...cases} onVariant={onVariant} />
       <CustomResult result={result} />
       <details
         className="exercise-fold exercise-output"

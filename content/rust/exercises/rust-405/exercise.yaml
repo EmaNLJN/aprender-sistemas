@@ -1,0 +1,211 @@
+title: 'El molinete'
+minutes: 30
+intro: 'En la pileta hay un cupo: no puede haber más de cierta cantidad de personas nadando a la vez. Los servidores usan la misma regla para no atender a alguien que pide demasiado seguido.'
+why: |-
+  Cada persona que entra ocupa un lugar durante su turno, que dura lo mismo para todos, y después lo deja libre. Quien llega y encuentra el cupo lleno se va a su casa.
+  Las llegadas vienen en orden. Pueden llegar varias en el mismo minuto: entran en el orden de la lista.
+  Con un turno de 10 minutos, quien entra en el minuto 5 deja su lugar justo a tiempo para quien llega en el 15.
+  Quien no pudo entrar no ocupa ningún lugar.
+objective: 'La lista guarda en qué minuto llega cada persona. Entregá cuántas logran entrar.'
+instructions:
+  - 'Llegan de 0 a 1 000 000 personas.'
+  - 'Los minutos van de 0 a 4 000 000 000.'
+  - 'El cupo va de 0 a 1 000 000, y el turno, de 1 a 1 000 000 000 minutos.'
+  - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
+tests:
+  - id: t1
+    label: 'Caso 1'
+    expression: 'cuantos_entran(&[1, 2, 3, 11], 2, 10) == 3'
+    why: 'Llegan en los minutos 1, 2, 3, 11. El cupo es 2 y el turno, 10. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t2
+    label: 'Caso 2'
+    expression: 'cuantos_entran(&[1, 1, 1], 2, 10) == 2'
+    why: 'Llegan en los minutos 1, 1, 1. El cupo es 2 y el turno, 10. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t3
+    label: 'Caso 3'
+    expression: 'cuantos_entran(&[5, 6, 14, 15], 1, 10) == 2'
+    why: 'Llegan en los minutos 5, 6, 14, 15. El cupo es 1 y el turno, 10. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: ejemplo
+  - id: t4
+    label: 'Caso 4'
+    expression: 'cuantos_entran(&[], 3, 10) == 0'
+    why: 'No llega nadie. El cupo es 3 y el turno, 10. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t5
+    label: 'Caso 5'
+    expression: 'cuantos_entran(&[0], 1, 1) == 1'
+    why: 'Llegan en los minutos 0. El cupo es 1 y el turno, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t6
+    label: 'Caso 6'
+    expression: 'cuantos_entran(&[7, 8, 9], 0, 10) == 0'
+    why: 'Llegan en los minutos 7, 8, 9. El cupo es 0 y el turno, 10. Se espera 0.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t7
+    label: 'Caso 7'
+    expression: 'cuantos_entran(&[1, 2, 3], 5, 10) == 3'
+    why: 'Llegan en los minutos 1, 2, 3. El cupo es 5 y el turno, 10. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: mejor
+  - id: t8
+    label: 'Caso 8'
+    expression: 'cuantos_entran(&[0, 10], 1, 10) == 2'
+    why: 'Llegan en los minutos 0, 10. El cupo es 1 y el turno, 10. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t9
+    label: 'Caso 9'
+    expression: 'cuantos_entran(&[0, 9], 1, 10) == 1'
+    why: 'Llegan en los minutos 0, 9. El cupo es 1 y el turno, 10. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t10
+    label: 'Caso 10'
+    expression: 'cuantos_entran(&[0, 9, 10], 1, 10) == 2'
+    why: 'Llegan en los minutos 0, 9, 10. El cupo es 1 y el turno, 10. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t11
+    label: 'Caso 11'
+    expression: 'cuantos_entran(&[4, 4, 4, 4], 1, 1) == 1'
+    why: 'Llegan en los minutos 4, 4, 4, 4. El cupo es 1 y el turno, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t12
+    label: 'Caso 12'
+    expression: 'cuantos_entran(&[4, 5, 6, 7], 1, 1) == 4'
+    why: 'Llegan en los minutos 4, 5, 6, 7. El cupo es 1 y el turno, 1. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t13
+    label: 'Caso 13'
+    expression: 'cuantos_entran(&[0, 1, 2, 3], 1, 3) == 2'
+    why: 'Llegan en los minutos 0, 1, 2, 3. El cupo es 1 y el turno, 3. Se espera 2.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t14
+    label: 'Caso 14'
+    expression: 'cuantos_entran(&[1, 2, 3, 4, 5, 6, 7], 2, 3) == 5'
+    why: 'Llegan en los minutos 1, 2, 3, 4, 5, 6, 7. El cupo es 2 y el turno, 3. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t15
+    label: 'Caso 15'
+    expression: 'cuantos_entran(&[1, 1, 2, 2, 3, 3], 2, 2) == 4'
+    why: 'Llegan en los minutos 1, 1, 2, 2, 3, 3. El cupo es 2 y el turno, 2. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t16
+    label: 'Caso 16'
+    expression: 'cuantos_entran(&[1, 5, 9, 10, 11, 14, 15, 19, 20], 3, 10) == 6'
+    why: 'Llegan en los minutos 1, 5, 9, 10, 11, 14, 15, 19, 20. El cupo es 3 y el turno, 10. Se espera 6.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t17
+    label: 'Caso 17'
+    expression: 'cuantos_entran(&[2, 3, 4, 12, 12, 13], 2, 10) == 4'
+    why: 'Llegan en los minutos 2, 3, 4, 12, 12, 13. El cupo es 2 y el turno, 10. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t18
+    label: 'Caso 18'
+    expression: 'cuantos_entran(&[0, 0, 5, 5, 10, 10, 15], 2, 10) == 4'
+    why: 'Llegan en los minutos 0, 0, 5, 5, 10, 10, 15. El cupo es 2 y el turno, 10. Se espera 4.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t19
+    label: 'Caso 19'
+    expression: 'cuantos_entran(&[3999999999, 4000000000], 1, 1000000000) == 1'
+    why: 'Llegan en los minutos 3 999 999 999, 4 000 000 000. El cupo es 1 y el turno, 1 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t20
+    label: 'Caso 20'
+    expression: 'cuantos_entran(&[0, 999999999, 1000000000, 4000000000], 1, 1000000000) == 3'
+    why: 'Llegan en los minutos 0, 999 999 999, 1 000 000 000, 4 000 000 000. El cupo es 1 y el turno, 1 000 000 000. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t21
+    label: 'Caso 21'
+    expression: 'cuantos_entran(&[0, 1, 2], 1, 1000000000) == 1'
+    why: 'Llegan en los minutos 0, 1, 2. El cupo es 1 y el turno, 1 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t22
+    label: 'Caso 22'
+    expression: 'cuantos_entran(&[4000000000, 4000000000], 1, 1) == 1'
+    why: 'Llegan en los minutos 4 000 000 000, 4 000 000 000. El cupo es 1 y el turno, 1. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: borde
+  - id: t23
+    label: 'Caso 23'
+    expression: 'cuantos_entran(&[10, 20, 30, 40, 50], 1, 15) == 3'
+    why: 'Llegan en los minutos 10, 20, 30, 40, 50. El cupo es 1 y el turno, 15. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t24
+    label: 'Caso 24'
+    expression: 'cuantos_entran(&[10, 20, 30, 40, 50], 1, 20) == 3'
+    why: 'Llegan en los minutos 10, 20, 30, 40, 50. El cupo es 1 y el turno, 20. Se espera 3.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t25
+    label: 'Caso 25'
+    expression: 'cuantos_entran(&[1, 2, 2, 2, 3, 8, 8, 9], 3, 7) == 5'
+    why: 'Llegan en los minutos 1, 2, 2, 2, 3, 8, 8, 9. El cupo es 3 y el turno, 7. Se espera 5.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t26
+    label: 'Caso 26'
+    expression: 'cuantos_entran(&(0..1000000).map(|i| i).collect::<Vec<_>>(), 1000000, 1000000000) == 1000000'
+    why: 'Llegan en los minutos 0, 1, 2… hasta el 999 999, una persona por minuto. El cupo es 1 000 000 y el turno, 1 000 000 000. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t27
+    label: 'Caso 27'
+    expression: 'cuantos_entran(&(0..1000000).map(|i| i).collect::<Vec<_>>(), 400000, 500000) == 800000'
+    why: 'Llegan en los minutos 0, 1, 2… hasta el 999 999, una persona por minuto. El cupo es 400 000 y el turno, 500 000. Se espera 800 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t28
+    label: 'Caso 28'
+    expression: 'cuantos_entran(&(0..1000000).map(|i| i).collect::<Vec<_>>(), 1, 1) == 1000000'
+    why: 'Llegan en los minutos 0, 1, 2… hasta el 999 999, una persona por minuto. El cupo es 1 y el turno, 1. Se espera 1 000 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t29
+    label: 'Caso 29'
+    expression: 'cuantos_entran(&(0..1000000).map(|i| i / 1000).collect::<Vec<_>>(), 400000, 600) == 800000'
+    why: 'Llegan en los minutos 0 a 999, mil personas en cada uno. El cupo es 400 000 y el turno, 600. Se espera 800 000.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+  - id: t30
+    label: 'Caso 30'
+    expression: 'cuantos_entran(&(0..1000000).map(|i| i * 0).collect::<Vec<_>>(), 1, 1000000000) == 1'
+    why: 'Llegan en los minutos 0, un millón de personas juntas. El cupo es 1 y el turno, 1 000 000 000. Se espera 1.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: peor
+hints:
+  - 'Cuando alguien llega, ¿hace falta mirar a todos los que están adentro para saber quién ya se fue?'
+  - 'El primero que entró es el primero que se va. ¿Qué estructura guarda ese orden?'
+  - 'Con una cola de los que están adentro, antes de decidir salen por adelante los que ya cumplieron su tiempo.'
+review:
+  success: 'Cada persona entra a la cola una vez y sale una vez. Por eso un millón de llegadas se resuelve en un millón de pasos, sin volver a mirar a los que ya se fueron.'
+  pitfall: 'Los ejemplos son chicos y amables. Leé las restricciones, y probá tu función con entradas pensadas para hacerla fallar.'
+transfer: '¿Qué cambiarías para que quien no entra vuelva a probar cinco minutos después?'
+prediction:
+  question: 'El cupo es 1 y el turno, de 10 minutos. Llegan personas en los minutos 0, 9 y 10. ¿Cuántas entran?'
+  options:
+    - '1'
+    - '2'
+    - '3'
+  answer: 1
+  explanation: 'Entra la del 0. La del 9 encuentra el lugar ocupado y se va. La del 10 llega justo cuando se libera.'
