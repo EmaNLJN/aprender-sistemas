@@ -18,6 +18,8 @@ interface ExpectedTests {
 const EVIDENCE =
   /__TALLER_(?:TEST__[0-9a-f]{32}:[A-Za-z0-9_]{1,64}:(?:PASS|FAIL)|END__[0-9a-f]{32}:[0-9]+)/g;
 
+const PASSED_TEST = /__TALLER_TEST__[0-9a-f]{32}:([A-Za-z0-9_]{1,64}):PASS/g;
+
 const EXPLANATIONS: Readonly<Record<string, ServerExplanation>> = {
   'failed:output_limit': SERVER_EXPLANATIONS.outputLimit,
   'failed:evidence_invalid': SERVER_EXPLANATIONS.evidenceInvalid,
@@ -52,6 +54,16 @@ function succeeded(run: ServerRun, tests: ReadonlyMap<string, boolean>): boolean
   return [...tests.values()].includes(false);
 }
 
+// The server lists no tests for a program that was cut, but its output says which ones had passed.
+function passedKeysOf(run: ServerRun): ReadonlySet<string> {
+  const wasCut = run.status === 'timeout' || run.status === 'runtime_error';
+  if (wasCut && run.tests.length === 0) {
+    const output = run.truncated ? '' : (run.stdout ?? '');
+    return new Set(Array.from(output.matchAll(PASSED_TEST), ([, key]) => key));
+  }
+  return new Set(run.tests.filter((test) => test.outcome === 'pass').map((test) => test.key));
+}
+
 function failureMessage(run: ServerRun): string {
   if (run.status === 'infra_error') return WORKSHOP_FAILURE;
   return run.reason === 'account_disabled' ? ACCOUNT_DISABLED : RUN_CANCELED;
@@ -61,8 +73,8 @@ export function verdictOfRun(run: ServerRun, exercise: ExpectedTests): RunVerdic
   const attempt = run.attemptId === null ? {} : { attemptId: run.attemptId };
   if (run.status === 'infra_error' || run.status === 'canceled')
     return { kind: 'transport-failure', message: failureMessage(run), ...attempt };
-  const outcomes = new Map(run.tests.map((test) => [test.key, test.outcome === 'pass']));
-  const tests = new Map(exercise.tests.map((test) => [test.id, outcomes.get(test.id) === true]));
+  const passedKeys = passedKeysOf(run);
+  const tests = new Map(exercise.tests.map((test) => [test.id, passedKeys.has(test.id)]));
   return {
     kind: 'executed',
     success: succeeded(run, tests),

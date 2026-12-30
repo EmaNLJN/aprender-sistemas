@@ -11,6 +11,7 @@ describe('parseServerRun (contract of B2 with attemptId)', () => {
       queuePosition: null,
       stdout: `__TALLER_TEST__${RUN_NONCE}:t1:PASS\n__TALLER_TEST__${RUN_NONCE}:t2:PASS\n__TALLER_TEST__${RUN_NONCE}:t3:PASS\n__TALLER_END__${RUN_NONCE}:3\n`,
       stderr: '',
+      truncated: false,
       tests: [
         { key: 't1', outcome: 'pass' },
         { key: 't2', outcome: 'pass' },

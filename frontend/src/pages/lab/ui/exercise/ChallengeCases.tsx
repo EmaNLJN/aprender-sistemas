@@ -1,5 +1,5 @@
 import type { Exercise, LabResultV1 } from '../../../../entities/exercise';
-import { testStatusOf, type TestStatus } from '../../model/test-status';
+import { caseStatusesOf, type TestStatus } from '../../model/test-status';
 
 const SPOKEN: Readonly<Record<TestStatus, string>> = {
   passed: 'pasa',
@@ -14,7 +14,8 @@ interface ChallengeCasesProps {
 }
 
 const ChallengeCases = ({ exercise, result, onVariant }: ChallengeCasesProps) => {
-  const firstFailure = exercise.tests.find((test) => testStatusOf(test.id, result) === 'failed');
+  const statuses = caseStatusesOf(exercise.tests, result);
+  const firstFailure = exercise.tests.find((_, index) => statuses[index] === 'failed');
   return (
     <>
       {firstFailure && (
@@ -31,7 +32,7 @@ const ChallengeCases = ({ exercise, result, onVariant }: ChallengeCasesProps) =>
       </p>
       <ol className="exercise-case-grid" aria-label="Resultado de cada caso">
         {exercise.tests.map((test, index) => {
-          const status = testStatusOf(test.id, result);
+          const status = statuses[index];
           return (
             <li key={test.id} className={status}>
               <span aria-hidden="true">{index + 1}</span>

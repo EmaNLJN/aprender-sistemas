@@ -28,6 +28,7 @@ export interface ServerRun {
   readonly queuePosition: number | null;
   readonly stdout: string | null;
   readonly stderr: string | null;
+  readonly truncated: boolean;
   readonly tests: readonly ServerTest[];
   readonly customTest: TestOutcome | null;
   readonly attemptId: number | null;
@@ -89,6 +90,7 @@ export function parseServerRun(body: unknown): ServerRun | null {
     queuePosition: data.queuePosition as number | null,
     stdout: data.stdout as string | null,
     stderr: data.stderr as string | null,
+    truncated: data.truncated === true,
     tests,
     customTest: data.customTest as TestOutcome | null,
     attemptId: data.attemptId as number | null,

@@ -16,7 +16,7 @@ Un desafío da un problema que se resuelve con la estructura del tema. Lo difíc
 
 - La firma de la función, vacía. Nunca código que ya haga algo.
 - El enunciado, las reglas, tres ejemplos y las restricciones: tamaños, valores, 10 segundos y 256 MB para todos los casos juntos, y los paquetes de Go que ya están.
-- Los demás casos, cerrados: se ven como «Caso 1», «Caso 2»… y si pasan o no. Sólo se abre el primero que no pasa, con lo que entra y lo que se espera.
+- Los demás casos, cerrados: se ven como «Caso 1», «Caso 2»… y si pasan o no. Sólo se abre el primero que no pasa, con lo que entra y lo que se espera. Si el programa se corta, por tiempo, por memoria o por una función que se llama a sí misma demasiadas veces, ese es el caso en el que se cortó.
 - Tres pistas, si las pide.
 - La solución y el programa con todas las pruebas, recién cuando pasa todo.
 

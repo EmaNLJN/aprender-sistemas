@@ -38,6 +38,22 @@ describe('ChallengeCases', () => {
     expect(screen.getByText('Caso 8: pasa')).toBeInTheDocument();
   });
 
+  it('opens the case where the program was cut, and leaves the next ones without a result', () => {
+    const cut = { ...resultFailing('t7', 't8', 't9', 't10', 't11', 't12'), success: false };
+    render(<ChallengeCases exercise={exercise} result={cut} onVariant={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Caso 7: el primero que no pasa' })).toBeVisible();
+    expect(screen.getByText('Caso 6: pasa')).toBeInTheDocument();
+    expect(screen.getByText('Caso 7: no pasa')).toBeInTheDocument();
+    expect(screen.getByText('Caso 8: sin resultado')).toBeInTheDocument();
+  });
+
+  it('opens none when the program did not even compile', () => {
+    const broken = { ...resultFailing(...tests.map(({ id }) => id)), success: false };
+    render(<ChallengeCases exercise={exercise} result={broken} onVariant={vi.fn()} />);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText('Caso 1: sin resultado')).toBeInTheDocument();
+  });
+
   it('offers the case that does not pass as the case of the student', async () => {
     const onVariant = vi.fn();
     render(

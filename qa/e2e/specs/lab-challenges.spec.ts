@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import { builtEssential } from '../lib/built-curriculum';
-import type { ExerciseUnderTest } from '../lib/compiler-results';
+import { RUN_NONCE, type ExerciseUnderTest } from '../lib/compiler-results';
 import { urls } from '../lib/urls';
 
 const CHALLENGE = builtEssential('rust-403');
@@ -30,6 +30,23 @@ test.describe('a challenge (E7)', () => {
     await expect(page.getByText(CHALLENGE.tests[3].why)).toHaveCount(0);
     await expect(page.getByText('Ver una solución razonada')).toHaveCount(0);
     await expect(page.getByText('Ver el programa completo y sus pruebas')).toHaveCount(0);
+  });
+
+  test('opens the case where a slow function ran out of time', async ({ page, compiler }) => {
+    const passed = UNDER_TEST.testIds.slice(0, 11);
+    await compiler.finishWith(UNDER_TEST, {
+      status: 'timeout',
+      stdout: passed.map((key) => `__TALLER_TEST__${RUN_NONCE}:${key}:PASS\n`).join(''),
+    });
+    await page.getByRole('button', { name: 'Ejecutar y revisar' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: `${FIRST_FAILURE.label}: el primero que no pasa` }),
+    ).toBeVisible();
+    await expect(page.getByText(FIRST_FAILURE.why)).toBeVisible();
+    await expect(page.getByText(/da demasiados pasos con las grandes/)).toBeVisible();
+    await expect(page.getByText('Caso 11: pasa')).toBeAttached();
+    await expect(page.getByText('Caso 13: sin resultado')).toBeAttached();
   });
 
   test('opens only the first case that does not pass, and the solution when they all do', async ({
