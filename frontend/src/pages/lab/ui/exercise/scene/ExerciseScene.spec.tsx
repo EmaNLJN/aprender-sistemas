@@ -17,8 +17,20 @@ const sceneOf = (id: string) => (
   </ExerciseScene>
 );
 
-// The five topics of the pointers, the eight of the kernel and the eleven of the path to the MMU.
+// Every topic of the workshop that builds something from scratch.
 const PLAYABLE_TOPICS = [
+  'lists',
+  'stacks',
+  'queues',
+  'hashing',
+  'binary-tree',
+  'search-tree',
+  'balanced-trees',
+  'skip-list',
+  'b-tree',
+  'tries',
+  'merkle',
+  'blockchain-trees',
   'addresses',
   'sharing',
   'linked-list',
