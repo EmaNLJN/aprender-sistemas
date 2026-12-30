@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { CHAIN_VIEW, tortoiseRace } from '../../../scenes/play/chain';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import SceneBench from '../SceneBench';
 import { tally } from '../tally';
 import { startRace, step } from './tortoise-race';
@@ -29,12 +30,15 @@ const TortoiseRace = () => {
       />
       <SceneBench
         status={story}
+        noteLines={2}
         note={steps === 0 ? QUESTION : over ? count : `${count} ${QUESTION}`}
         actions={
           <>
-            <button className="button" onClick={() => setRace(over ? startRace(back) : step(race))}>
-              {over ? 'Otra vez' : 'Dar un paso'}
-            </button>
+            <NextButton
+              label="Dar un paso"
+              over={over}
+              onPress={() => setRace(over ? startRace(back) : step(race))}
+            />
             <Choice
               legend="Después de la 6 viene"
               options={LISTS}

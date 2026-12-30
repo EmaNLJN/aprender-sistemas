@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas. Las once del camino a la MMU, también. Las de los cinco temas de punteros y sus textos, aprobados por el usuario el 2026-12-29.
+**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las del kernel, las del camino a la MMU y las de punteros están publicadas. Las de pilas, colas, hashing y árboles, aprobadas por el usuario el 2026-12-29. Con ellas, cada tema DIY tiene la suya.
 
 **Extiende a**: [`032-r1-miniatura`](../032-r1-miniatura/spec.md), donde un solo ejercicio se podía jugar.
 
@@ -43,6 +43,29 @@ También una por tema. Cuando los dos lenguajes cuentan historias distintas, la 
 | Una computadora adentro de otra | `328` | `329` | Una página que pasa por dos mapas. En Go, algunas no llegan |
 | La MMU completa | `337` | `337` | Un pedido que pasa por los recuerdos, el mapa, el kernel y los permisos. En Go hay dos programas |
 
+## Las de las primeras estructuras
+
+«Listas» ya tenía la suya desde el rediseño: preguntar de a uno por un ticket (`162`, en los dos lenguajes).
+
+| Tema | Rust | Go | Qué se toca |
+| --- | --- | --- | --- |
+| Pilas | `166` | `164` | En Rust, abrir y cerrar muñecas rusas; en Go, abrir páginas y volver atrás |
+| Colas | `171` | `172` | En Rust, la ronda de la papa caliente; en Go, dos canastos que hacen una cola |
+| Hashing | `176` | `177` | En Rust, mudar las claves a una tabla del doble; en Go, con cuántos casilleros se reparten mejor los socios |
+
+## Las de árboles
+
+| Tema | Rust | Go | Qué se toca |
+| --- | --- | --- | --- |
+| Árbol binario | `182` | `181` | En Rust, quién llega a la guardia, y hasta dónde sube; en Go, qué carpeta se anota primero en la pila |
+| Árbol de búsqueda | `183` | `186` | En Rust, adivinar un número por el medio o desde el principio; en Go, bajar por la agenda hasta un lugar vacío |
+| Balancear | `189` | `192` | En Rust, colgar varillas de un móvil; en Go, pintar carteles hasta que se cumplan las dos reglas |
+| Skip list | `196` | `195` | En Rust, viajar cambiando de línea; en Go, tirar la moneda de cada piso |
+| B-Tree y B+Tree | `201` | `202` | En Rust, guardar fichas hasta que un cajón se parta; en Go, leer páginas hasta donde haga falta |
+| Tries | `204` | `206` | En Rust, guardar palabras que empiezan igual; en Go, escribir de a una letra |
+| Merkle | `212` | `211` | En Rust, bajar hasta el pedazo distinto; en Go, subir hasta la raíz con las vecinas |
+| Los árboles de las criptomonedas | `213` | `215` | En Rust, cambiar un bloque y arreglar los que siguen; en Go, las puertas de una cuenta |
+
 ## Las de punteros
 
 Una por tema y por lenguaje. En los dos, el mismo problema se cuenta distinto, y la escena también.
@@ -70,5 +93,5 @@ Los ejercicios, sus textos, sus pruebas y lo que se guarda.
 
 ## Cómo se comprueba
 
-- Vitest prueba qué contesta cada escena, y que cada tema de punteros, del kernel y de la MMU tenga una por lenguaje.
+- Vitest prueba qué contesta cada escena, y que cada tema DIY tenga una por lenguaje.
 - `qa/e2e/specs/lab-playgrounds.spec.ts` las usa con el teclado, a 360 px, y mira que no se guarde nada. También comprueba que, sin ese módulo, el ejercicio se abra igual.

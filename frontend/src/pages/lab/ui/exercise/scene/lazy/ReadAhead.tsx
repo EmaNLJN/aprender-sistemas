@@ -27,6 +27,7 @@ const ReadAhead = () => {
       />
       <SceneBench
         status={story}
+        noteLines={2}
         note={trips === 0 ? question : `${count} ${question}`}
         actions={
           <>

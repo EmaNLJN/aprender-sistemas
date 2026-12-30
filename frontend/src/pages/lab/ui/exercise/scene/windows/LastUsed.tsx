@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { DESK_VIEW, deskOfWindows } from '../../../scenes/play/windows';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { FIRST_DESK, WINDOWS, bringForward } from './last-used';
@@ -21,18 +22,13 @@ const LastUsed = () => {
         status={story}
         note="¿Y si hubiera quinientas ventanas?"
         actions={
-          <div className="exercise-choice" role="group" aria-label="Usar una ventana">
-            <span aria-hidden="true">Usar la</span>
-            {WINDOWS.map((number) => (
-              <button
-                key={number}
-                aria-label={`Usar la ${number}`}
-                onClick={() => setDesk(bringForward(desk, number))}
-              >
-                {number}
-              </button>
-            ))}
-          </div>
+          <KeyRow
+            label="Usar una ventana"
+            legend="Usar la"
+            keys={WINDOWS}
+            nameOf={(number) => `Usar la ${number}`}
+            onPress={(number) => setDesk(bringForward(desk, number))}
+          />
         }
       >
         <Notebook

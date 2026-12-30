@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { BELL_VIEW, savedRegisters } from '../../../scenes/play/bell';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { RINGING, answerBell, goOn, putBack, writeDown } from './saved-registers';
@@ -37,12 +38,12 @@ const SavedRegisters = () => {
                   {name}
                 </button>
               ))}
-            <button
-              className="button secondary"
-              onClick={() => setState(finished ? RINGING : goOn(state))}
-            >
-              {finished ? 'Otra vez' : 'Seguir con el programa'}
-            </button>
+            <NextButton
+              secondary
+              label="Seguir con el programa"
+              over={finished}
+              onPress={() => setState(finished ? RINGING : goOn(state))}
+            />
           </>
         }
       >

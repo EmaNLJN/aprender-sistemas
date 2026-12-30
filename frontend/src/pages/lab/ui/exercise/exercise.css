@@ -95,8 +95,8 @@
   box-shadow: var(--shadow-toast);
 }
 .exercise-bench [role='status'] {
-  /* Room for two lines: the buttons stay in place when the answer grows. */
-  min-height: 2lh;
+  /* Room for the longest answer: the buttons stay in place when it grows. */
+  min-height: calc(var(--lines) * 1lh);
   font-weight: var(--font-weight-700);
 }
 .exercise-bench-code {
@@ -112,6 +112,17 @@
 }
 .exercise-bench-actions {
   margin-top: 12px;
+}
+.exercise-next {
+  display: inline-grid;
+  align-content: center;
+  gap: 0;
+}
+.exercise-next::after {
+  content: attr(data-longest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .exercise-bench-note {
   margin-top: 10px;
@@ -249,6 +260,9 @@
 .exercise-notebook li > span {
   color: var(--color-muted);
 }
+.exercise-notebook .exercise-notebook-spare {
+  display: none;
+}
 .exercise-notebook:empty {
   min-height: 38px;
 }
@@ -270,6 +284,10 @@
   text-align: left;
 }
 @media (max-width: 480px) {
+  /* The longest answers take one more line on a phone. */
+  .exercise-bench [role='status'] {
+    min-height: calc((var(--lines) + 1) * 1lh);
+  }
   .exercise-notebook {
     grid-template-columns: repeat(var(--narrow), minmax(0, 1fr));
   }
@@ -306,6 +324,14 @@
   overflow-wrap: anywhere;
 }
 @media (min-width: 1000px) {
+  /* The panel stands on the bottom of the screen: whatever grows under its buttons pushes them up. */
+  .exercise-bench-note {
+    min-height: calc(var(--note-lines) * 1lh);
+  }
+  .exercise-notebook .exercise-notebook-spare {
+    display: grid;
+    visibility: hidden;
+  }
   .exercise {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);

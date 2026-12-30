@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LEAVING_VIEW, whoLeaves } from '../../../scenes/play/leaving';
+import KeyRow from '../KeyRow';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { tally } from '../tally';
@@ -28,27 +30,22 @@ const WhoLeaves = ({ rule }: { rule: LeavingRule }) => {
       />
       <SceneBench
         status={story}
+        noteLines={2}
         note={used === 0 ? rule.question : `${count} ${rule.question}`}
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setDay(over ? FIRST_USE : bringNext(rule, day))}
-            >
-              {over ? 'Otra vez' : 'Usar la que sigue'}
-            </button>
-            <div className="exercise-choice" role="group" aria-label="Sacar una página">
-              <span aria-hidden="true">Sacar del marco</span>
-              {PLACES.map((place) => (
-                <button
-                  key={place}
-                  aria-label={`Sacar del marco ${place}`}
-                  onClick={() => setDay(takeOut(rule, day, place))}
-                >
-                  {place}
-                </button>
-              ))}
-            </div>
+            <NextButton
+              label="Usar la que sigue"
+              over={over}
+              onPress={() => setDay(over ? FIRST_USE : bringNext(rule, day))}
+            />
+            <KeyRow
+              label="Sacar una página"
+              legend="Sacar del marco"
+              keys={PLACES}
+              nameOf={(place) => `Sacar del marco ${place}`}
+              onPress={(place) => setDay(takeOut(rule, day, place))}
+            />
           </>
         }
       >
