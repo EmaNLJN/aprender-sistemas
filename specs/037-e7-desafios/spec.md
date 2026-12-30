@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-30
 
-**Estado**: dificultad aprobada por el usuario el 2026-12-30 sobre una muestra de tres. Los textos de los cuarenta esperan su aprobación.
+**Estado**: dificultad aprobada por el usuario el 2026-12-30 sobre una muestra de tres. Los textos de los cuarenta y los de la pantalla, aprobados por el usuario el 2026-12-30.
 
 **Extiende a**: [`031-e3-diy-estructuras`](../031-e3-diy-estructuras/spec.md), [`033-e4-diy-kernel`](../033-e4-diy-kernel/spec.md) y [`034-e5-diy-mmu`](../034-e5-diy-mmu/spec.md), que presentan los temas. Vale la regla de Esenciales: los IDs siguen el correlativo y las etapas nuevas van al final ([ADR 0010](../../docs/adr/0010-esenciales-ids-y-etapas.md)).
 
