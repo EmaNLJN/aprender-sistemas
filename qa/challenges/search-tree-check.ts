@@ -94,8 +94,7 @@ export default challenge<[readonly number[], readonly number[], readonly number[
     }
     return [value, left, right];
   },
-  say: (value, left, right) =>
-    `Los números son ${value}. A la izquierda: ${left}. A la derecha: ${right}`,
+  say: (value, left, right) => `Números: ${value}. A la izquierda: ${left}. A la derecha: ${right}`,
   cases: [
     ['ejemplo', numbers(0, 10, 5, 15), numbers(0, 2, 0, 0), numbers(0, 3, 0, 0)],
     ['ejemplo', numbers(0, 10, 15, 5), numbers(0, 2, 0, 0), numbers(0, 3, 0, 0)],

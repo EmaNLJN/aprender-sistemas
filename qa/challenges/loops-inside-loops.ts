@@ -133,7 +133,7 @@ export default challenge<[readonly Pair[]], number>({
     [
       'peor',
       pieces(
-        '299 999 órdenes: 149 999 bloques de 2 veces, uno adentro del otro, y en el medio, suma 1',
+        '299 999 órdenes: 149 999 bloques de 2 veces, uno adentro del otro, y en el medio, un (1, 1)',
         [[repeat(2)], 149_999],
         [[add(1)], 1],
         [[end], 149_999],
@@ -142,7 +142,7 @@ export default challenge<[readonly Pair[]], number>({
     [
       'peor',
       pieces(
-        '299 999 órdenes: 149 999 bloques de 1 000 000 000 de veces, uno adentro del otro, y en el medio, suma 1 000 000 000',
+        '299 999 órdenes: 149 999 bloques de 1 000 000 000 de veces, uno adentro del otro, y en el medio, un (1, 1 000 000 000)',
         [[repeat(BILLION)], 149_999],
         [[add(BILLION)], 1],
         [[end], 149_999],
@@ -150,7 +150,7 @@ export default challenge<[readonly Pair[]], number>({
     ],
     [
       'peor',
-      pieces('100 000 bloques seguidos, cada uno de 1 000 000 000 de veces y con un suma 7', [
+      pieces('100 000 bloques seguidos, cada uno de 1 000 000 000 de veces y con un (1, 7)', [
         [repeat(BILLION), add(7), end],
         100_000,
       ]),
@@ -158,11 +158,11 @@ export default challenge<[readonly Pair[]], number>({
     [
       'peor',
       pieces(
-        '74 999 bloques de 3 veces, uno adentro del otro, y cada uno suma 1 antes de cerrarse',
+        '74 999 bloques de 3 veces, uno adentro del otro, y cada uno con un (1, 1) antes de cerrarse',
         [[repeat(3)], 74_999],
         [[add(1), end], 74_999],
       ),
     ],
-    ['peor', pieces('300 000 órdenes, todas suma 1 000 000 000', [[add(BILLION)], 300_000])],
+    ['peor', pieces('300 000 órdenes, todas (1, 1 000 000 000)', [[add(BILLION)], 300_000])],
   ],
 });

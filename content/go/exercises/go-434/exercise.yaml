@@ -2,7 +2,7 @@ title: '¿Cuántas hojas tiene el mapa?'
 minutes: 35
 intro: 'El mapa de la memoria de un programa no se escribe entero: sería enorme y estaría casi todo en blanco. Se arma con tablas chicas, como un cuaderno al que se le agregan hojas sólo cuando hace falta escribir en ellas.'
 why: |-
-  El mapa tiene cuatro pisos de tablas, y cada tabla tiene 512 renglones. El número de una página tiene 36 cables, que se parten en cuatro grupos de 9: el grupo más alto elige un renglón de la tabla de arriba, que lleva a una tabla del segundo piso, el grupo que sigue elige un renglón ahí, y así hasta la tabla de abajo, donde el último grupo elige el renglón en que se anota la página.
+  El mapa tiene cuatro pisos de tablas, y cada tabla tiene 512 renglones. El número de una página, escrito en binario, tiene 36 cifras, que se parten en cuatro grupos de 9: el grupo más alto elige un renglón de la tabla de arriba, que lleva a una tabla del segundo piso, el grupo que sigue elige un renglón ahí, y así hasta la tabla de abajo, donde el último grupo elige el renglón en que se anota la página. Los grupos de la página 600, por ejemplo, son 0, 0, 1 y 88.
   La tabla de arriba existe siempre, aunque no haya ninguna página.
   Las otras tablas se crean recién cuando una página las necesita, y después las comparten todas las páginas que pasan por el mismo camino.
   La misma página puede venir más de una vez.
@@ -207,7 +207,7 @@ tests:
 hints:
   - 'Si anotás dos páginas, ¿qué tienen que tener en común para compartir la tabla de abajo?'
   - 'Una tabla queda identificada por todo el camino que lleva hasta ella, no sólo por el último renglón que se eligió.'
-  - 'Para cada piso, el camino son los cables de arriba del número de página. Contá cuántos caminos distintos hay en cada piso.'
+  - 'Para cada piso, el camino son las cifras de arriba del número de página. Contá cuántos caminos distintos hay en cada piso.'
 review:
   success: 'No hizo falta armar las tablas: cada una se reconoce por su camino, y alcanzó con contar caminos distintos.'
   pitfall: 'Antes de ejecutar, pensá cuántos pasos da tu función para cada página cuando ya se anotaron muchísimas.'

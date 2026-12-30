@@ -124,7 +124,7 @@ export default challenge<Lists, number>({
         valueAt: (i) => (i % 1_000) + 1,
         rust: 'i % 1000 + 1',
         go: 'i%1000 + 1',
-        say: 'de 1, 2, 3 y así hasta 1 000, y vuelta a empezar',
+        say: '1, 2, 3 y así hasta 1 000, y vuelta a empezar',
       }),
     ],
     [
@@ -154,7 +154,7 @@ export default challenge<Lists, number>({
         valueAt: () => 7,
         rust: 'i * 0 + 7',
         go: 'i*0 + 7',
-        say: 'de 7',
+        say: '7 cada uno',
       }),
     ],
   ],

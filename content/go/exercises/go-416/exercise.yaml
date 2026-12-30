@@ -189,30 +189,36 @@ tests:
     covers: tipico
   - id: t30
     label: 'Caso 30'
+    expression: 'laEsperaMasLarga([]int{6, 9, 1, 8, 4, 1, 0, 0, 0}) == 8'
+    why: 'Minuto por minuto: 6, 9, 1, 8, 4, 1, 0, 0, 0. Se espera 8.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t31
+    label: 'Caso 31'
     expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return 5 }; return 0 }() }; return l }()) == 200000'
     why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, todas con urgencia 5, y después 100 000 ceros. Se espera 200 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t31
-    label: 'Caso 31'
+  - id: t32
+    label: 'Caso 32'
     expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return i + 1 }; return 0 }() }; return l }()) == 199999'
     why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias 1, 2, 3… hasta 200 000, y después 100 000 ceros. Se espera 199 999.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t32
-    label: 'Caso 32'
+  - id: t33
+    label: 'Caso 33'
     expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return 200000 - i }; return 0 }() }; return l }()) == 200000'
     why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias desde 200 000 bajando hasta 1, y después 100 000 ceros. Se espera 200 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t33
-    label: 'Caso 33'
+  - id: t34
+    label: 'Caso 34'
     expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i < 200000 { return (i*7919)%1009 + 1 }; return 0 }() }; return l }()) == 299580'
     why: 'Minuto por minuto: 300 000 minutos: primero llegan 200 000 personas, con urgencias mezcladas de 1 a 1009, y después 100 000 ceros. Se espera 299 580.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t34
-    label: 'Caso 34'
+  - id: t35
+    label: 'Caso 35'
     expression: 'laEsperaMasLarga(func() []int { l := make([]int, 300000); for i := range l { l[i] = func() int { if i >= 150000 && i%2 == 0 { return 0 }; return i%1000 + 1 }() }; return l }()) == 299000'
     why: 'Minuto por minuto: 300 000 minutos: primero llegan 150 000 personas, con urgencias que van de 1 a 1000 y vuelven a empezar, y después, hasta el final, se alternan una atención y una llegada. Se espera 299 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'

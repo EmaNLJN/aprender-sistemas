@@ -35,8 +35,8 @@ const many = (valueAt: (index: number) => Pair, rust: string, go: string, say: s
 // A review of trees: the sum of the leading score after each change.
 export default challenge<[readonly number[], readonly Pair[]], number>({
   number: 417,
-  rust: 'suma_de_punteros',
-  go: 'sumaDePunteros',
+  rust: 'suma_de_anuncios',
+  go: 'sumaDeAnuncios',
   wants: aNumber,
   oracle: (points, updates) => {
     const scores = [...points];

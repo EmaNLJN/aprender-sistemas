@@ -13,7 +13,14 @@ const MIXED_RUST_NUMBERS = new RegExp(
   `cannot (?:add|subtract|multiply|divide) ${RUST_NUMBER} (?:to|from|by) ${RUST_NUMBER}`,
 );
 
+const TOO_DEEP: DiagnosisRule = [
+  /stack overflow/,
+  'Una función se llamó a sí misma tantas veces seguidas que se quedó sin lugar para recordar por dónde iba.',
+  'Fijate que las llamadas terminen siempre. Si terminan, la entrada es demasiado larga para resolverla así: recorrela con un bucle, y guardá en una lista lo que queda pendiente.',
+];
+
 const RUST_RULES: readonly DiagnosisRule[] = [
+  TOO_DEEP,
   [
     /E0382|use of moved value|borrow of moved value/,
     'Ese valor ya se movió. Para tipos como String, asignar o pasar por valor puede transferir ownership; el nombre anterior deja de poder usarlo.',
@@ -72,6 +79,7 @@ const RUST_RULES: readonly DiagnosisRule[] = [
 ];
 
 const GO_RULES: readonly DiagnosisRule[] = [
+  TOO_DEEP,
   [
     /declared and not used|imported and not used/,
     'Go detectó una variable local o un import que no se usa. Eso suele indicar trabajo incompleto o código que ya no hace falta.',

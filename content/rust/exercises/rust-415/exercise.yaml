@@ -2,7 +2,7 @@ title: 'La punta de la cadena'
 minutes: 30
 intro: 'En una criptomoneda los bloques van formando una cadena. A veces dos personas enganchan su bloque al mismo, y la cadena se abre en ramas. Toda la red tiene que ponerse de acuerdo sobre cuál es la que vale.'
 why: |-
-  Los bloques están numerados según el orden en que llegaron, desde el 0, que es el primero de todos. Cada uno de los demás sigue a uno que llegó antes: en la lista de a quién sigue cada uno, el lugar 3 dice a cuál sigue el bloque 3, y el lugar 0 trae un 0 que no cuenta. Una rama es el camino desde el bloque 0 hasta un bloque, y su largo es la cantidad de bloques que tiene.
+  Los bloques están numerados según el orden en que llegaron, desde el 0, que es el primero de todos. Cada uno de los demás sigue a uno que llegó antes: en la lista sigue_a, el lugar 3 dice a cuál sigue el bloque 3, y el lugar 0 trae un 0 que no cuenta. Una rama es el camino desde el bloque 0 hasta un bloque, y su largo es la cantidad de bloques que tiene.
   La lista valido dice, para cada bloque, si es válido; el bloque 0 siempre lo es.
   Un bloque que no es válido no cuenta, y tampoco ninguno de los que vienen después de él en su rama.
   Gana la rama más larga de las que cuentan.

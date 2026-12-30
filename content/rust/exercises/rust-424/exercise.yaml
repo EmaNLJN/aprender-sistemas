@@ -10,6 +10,7 @@ objective: 'Recibís la lista de órdenes. Entregá el resto de dividir por 1 00
 instructions:
   - 'Hay entre 0 y 300 000 órdenes.'
   - 'En las órdenes 1 y 2, n va de 0 a 1 000 000 000.'
+  - 'Los bloques pueden estar todos uno adentro del otro.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:
   - id: t1
@@ -195,31 +196,31 @@ tests:
   - id: t31
     label: 'Caso 31'
     expression: 'donde_queda(&[vec![(2, 2)].repeat(149999), vec![(1, 1)].repeat(1), vec![(3, 0)].repeat(149999)].concat()) == 873415265'
-    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 2 veces, uno adentro del otro, y en el medio, suma 1. Se espera 873 415 265.'
+    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 2 veces, uno adentro del otro, y en el medio, un (1, 1). Se espera 873 415 265.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t32
     label: 'Caso 32'
     expression: 'donde_queda(&[vec![(2, 1000000000)].repeat(149999), vec![(1, 1000000000)].repeat(1), vec![(3, 0)].repeat(149999)].concat()) == 704179117'
-    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 1 000 000 000 de veces, uno adentro del otro, y en el medio, suma 1 000 000 000. Se espera 704 179 117.'
+    why: 'Órdenes: 299 999 órdenes: 149 999 bloques de 1 000 000 000 de veces, uno adentro del otro, y en el medio, un (1, 1 000 000 000). Se espera 704 179 117.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t33
     label: 'Caso 33'
     expression: 'donde_queda(&[vec![(2, 1000000000), (1, 7), (3, 0)].repeat(100000)].concat()) == 995100007'
-    why: 'Órdenes: 100 000 bloques seguidos, cada uno de 1 000 000 000 de veces y con un suma 7. Se espera 995 100 007.'
+    why: 'Órdenes: 100 000 bloques seguidos, cada uno de 1 000 000 000 de veces y con un (1, 7). Se espera 995 100 007.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t34
     label: 'Caso 34'
     expression: 'donde_queda(&[vec![(2, 3)].repeat(74999), vec![(1, 1), (3, 0)].repeat(74999)].concat()) == 441616291'
-    why: 'Órdenes: 74 999 bloques de 3 veces, uno adentro del otro, y cada uno suma 1 antes de cerrarse. Se espera 441 616 291.'
+    why: 'Órdenes: 74 999 bloques de 3 veces, uno adentro del otro, y cada uno con un (1, 1) antes de cerrarse. Se espera 441 616 291.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t35
     label: 'Caso 35'
     expression: 'donde_queda(&[vec![(1, 1000000000)].repeat(300000)].concat()) == 997900007'
-    why: 'Órdenes: 300 000 órdenes, todas suma 1 000 000 000. Se espera 997 900 007.'
+    why: 'Órdenes: 300 000 órdenes, todas (1, 1 000 000 000). Se espera 997 900 007.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:

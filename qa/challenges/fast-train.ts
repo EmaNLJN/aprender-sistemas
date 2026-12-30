@@ -95,7 +95,7 @@ export default challenge<[readonly number[], readonly number[], readonly number[
     ];
   },
   say: (stations, lines, destinations) =>
-    `Las estaciones son ${stations}. Las líneas de cada una: ${lines}. ${destinations === 'ninguno' ? 'No hay ningún viaje' : `Los viajes van hasta ${destinations}`}`,
+    `Estaciones: ${stations}. Líneas de cada una: ${lines}. ${destinations === 'ninguno' ? 'No hay ningún viaje' : `Destinos de los viajes: ${destinations}`}`,
   cases: [
     ['ejemplo', numbers(1, 3, 5, 7, 9), numbers(2, 1, 2, 1, 2), numbers(9)],
     ['ejemplo', numbers(10, 20, 30, 40), numbers(2, 1, 2, 1), numbers(40)],

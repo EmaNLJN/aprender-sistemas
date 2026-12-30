@@ -9,7 +9,7 @@ why: |-
 objective: 'Recibís el valor de las entradas y la lista de compuertas. Entregá lo que da la última compuerta.'
 instructions:
   - 'Hay entre 1 y 1 000 entradas.'
-  - 'Hay entre 0 y 300 000 compuertas.'
+  - 'Hay entre 0 y 300 000 compuertas, y pueden estar todas en fila.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:
   - id: t1

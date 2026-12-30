@@ -5,7 +5,7 @@ why: |-
   La lista guarda las alturas de adelante hacia atrás: la primera es la de quien está pegado al escenario. A cada persona la tapan las más altas que tiene delante, es decir, antes en la lista. Con 3, 1, 2, a la segunda la tapa una y a la tercera también una: son 2 en total.
   A cada persona se le cuentan todas las más altas que tiene delante, no sólo la que está justo antes.
   Alguien de la misma altura no tapa.
-objective: 'Entregá la suma de las cuentas de todas las personas.'
+objective: 'Contá cuántas tapan a cada persona, y entregá la suma.'
 instructions:
   - 'Hay entre 0 y 200 000 personas.'
   - 'Las alturas van de 1 a 1 000 000 000.'

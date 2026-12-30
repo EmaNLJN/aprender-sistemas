@@ -6,7 +6,7 @@ why: |-
   En cada momento se atiende al de prioridad más alta entre los que ya llegaron y no terminaron; entre iguales, al que llegó antes.
   Si llega uno de prioridad más alta que el que se está atendiendo, éste se interrumpe y más tarde sigue por donde iba.
   Los timbres vienen en orden de llegada, y entre los que llegan en el mismo minuto, llegó antes el que está antes en la lista.
-  Si no hay ninguno pendiente, se espera hasta que llegue el próximo.
+  Si no hay ninguno pendiente, no se atiende nada hasta que llegue el próximo.
 objective: 'Recibís cuándo llega cada timbre, cuánto dura y su prioridad. Entregá la suma de las esperas de todos.'
 instructions:
   - 'Hay entre 0 y 100 000 timbres, y las tres listas son igual de largas.'
@@ -191,30 +191,36 @@ tests:
     covers: tipico
   - id: t30
     label: 'Caso 30'
+    expression: 'suma_de_esperas(&[0, 0, 0, 0, 0, 0, 0], &[1, 2, 3, 1, 2, 3, 1], &[1, 2, 5, 6, 7, 3, 4]) == 40'
+    why: 'Llegadas: 0, 0, 0, 0, 0, 0, 0. Duraciones: 1, 2, 3, 1, 2, 3, 1. Prioridades: 1, 2, 5, 6, 7, 3, 4. Se espera 40.'
+    failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
+    covers: tipico
+  - id: t31
+    label: 'Caso 31'
     expression: 'suma_de_esperas(&(0..100000).map(|i| i * 0).collect::<Vec<_>>(), &(0..100000).map(|i| 100000000).collect::<Vec<_>>(), &(0..100000).map(|i| 1).collect::<Vec<_>>()) == 499995000000000000'
     why: 'Llegadas: 100 000, todas en el minuto 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: todas 1. Se espera 499 995 000 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t31
-    label: 'Caso 31'
+  - id: t32
+    label: 'Caso 32'
     expression: 'suma_de_esperas(&(0..100000).map(|i| i).collect::<Vec<_>>(), &(0..100000).map(|i| 100000000).collect::<Vec<_>>(), &(0..100000).map(|i| i + 1).collect::<Vec<_>>()) == 499995000000000000'
     why: 'Llegadas: 100 000, una en cada minuto desde el 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: cada una más alta que la anterior, desde 1. Se espera 499 995 000 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t32
-    label: 'Caso 32'
+  - id: t33
+    label: 'Caso 33'
     expression: 'suma_de_esperas(&(0..100000).map(|i| i).collect::<Vec<_>>(), &(0..100000).map(|i| 100000000).collect::<Vec<_>>(), &(0..100000).map(|i| 100000 - i).collect::<Vec<_>>()) == 499994995000050000'
     why: 'Llegadas: 100 000, una en cada minuto desde el 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: cada una más baja que la anterior, desde 100 000. Se espera 499 994 995 000 050 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t33
-    label: 'Caso 33'
+  - id: t34
+    label: 'Caso 34'
     expression: 'suma_de_esperas(&(0..100000).map(|i| 1000000000 + i * 0).collect::<Vec<_>>(), &(0..100000).map(|i| (i * 7919 % 100000 + 1) * 1000).collect::<Vec<_>>(), &(0..100000).map(|i| i % 1000 + 1).collect::<Vec<_>>()) == 249999643925000000'
     why: 'Llegadas: 100 000, todas en el minuto 1 000 000 000. Duraciones: salteadas, de 1 000 a 100 000 000 de minutos. Prioridades: de 1 a 1 000, en orden y repitiéndose. Se espera 249 999 643 925 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
-  - id: t34
-    label: 'Caso 34'
+  - id: t35
+    label: 'Caso 35'
     expression: 'suma_de_esperas(&(0..100000).map(|i| i * 0).collect::<Vec<_>>(), &(0..100000).map(|i| 100000000).collect::<Vec<_>>(), &(0..100000).map(|i| i * 7919 % 100000 + 1).collect::<Vec<_>>()) == 499995000000000000'
     why: 'Llegadas: 100 000, todas en el minuto 0. Duraciones: 100 000 000 de minutos cada una. Prioridades: de 1 a 100 000, todas distintas y salteadas. Se espera 499 995 000 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'

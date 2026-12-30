@@ -1,6 +1,6 @@
 package main
 
-func sumaDePunteros(puntos []int, cambios [][2]int) int {
+func sumaDeAnuncios(puntos []int, cambios [][2]int) int {
 	jugadores := len(puntos)
 	// torneo[jugadores+j] es el puntaje de j, y torneo[i] es el mayor de torneo[2*i] y torneo[2*i+1].
 	torneo := make([]int, 2*jugadores)

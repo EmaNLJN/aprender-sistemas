@@ -1,177 +1,178 @@
 title: 'El camino más largo'
 minutes: 30
-intro: 'Entrás a una casa rara: desde cada cuarto se pasa a lo sumo a otros dos, y nunca hay dos caminos para llegar al mismo lugar. Querés saber cuál es la caminata más larga que se puede hacer adentro sin pisar dos veces un cuarto.'
+intro: 'Entrás a una casa rara: además de la puerta por la que entraste, cada cuarto tiene a lo sumo otras dos, y nunca hay dos caminos para llegar al mismo lugar. Querés saber cuál es la caminata más larga que se puede hacer adentro sin pisar dos veces un cuarto.'
 why: |-
   Los cuartos tienen números, y el 0 es la entrada. El lugar i de la lista dice desde qué cuarto se entra al cuarto i, y por esa puerta se puede pasar para los dos lados. Con 0, 0, 0, 1, al cuarto 1 y al 2 se entra desde el 0, y al 3, desde el 1.
   La entrada no tiene cuarto anterior: el lugar 0 de la lista trae un 0 que no cuenta.
   De cada cuarto se entra a lo sumo a otros dos, y el cuarto desde el que se entra tiene siempre un número menor.
   Un camino va de un cuarto cualquiera a otro cualquiera, sin pasar dos veces por el mismo, y su largo es la cantidad de puertas que cruza.
-objective: 'La lista dice desde qué cuarto se entra a cada uno. Entregá cuántas puertas cruza el camino más largo entre dos cuartos.'
+objective: 'La lista dice desde qué cuarto se entra a cada uno. Entregá cuántas puertas cruza el camino más largo entre dos cuartos, o 0 si hay uno solo.'
 instructions:
   - 'Hay entre 1 y 300 000 cuartos.'
   - 'Los cuartos van del 0 en adelante, sin saltear números.'
+  - 'Pueden estar todos en fila, uno después del otro.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:
   - id: t1
     label: 'Caso 1'
     expression: 'camino_mas_largo(&[0, 0, 0]) == 2'
-    why: 'La lista es 0, 0, 0. Se espera 2.'
+    why: 'Se entra desde: 0, 0, 0. Se espera 2.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t2
     label: 'Caso 2'
     expression: 'camino_mas_largo(&[0, 0, 1, 2]) == 3'
-    why: 'La lista es 0, 0, 1, 2. Se espera 3.'
+    why: 'Se entra desde: 0, 0, 1, 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t3
     label: 'Caso 3'
     expression: 'camino_mas_largo(&[0, 0, 0, 1]) == 3'
-    why: 'La lista es 0, 0, 0, 1. Se espera 3.'
+    why: 'Se entra desde: 0, 0, 0, 1. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t4
     label: 'Caso 4'
     expression: 'camino_mas_largo(&[0]) == 0'
-    why: 'La lista es 0. Se espera 0.'
+    why: 'Se entra desde: 0. Se espera 0.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t5
     label: 'Caso 5'
     expression: 'camino_mas_largo(&[0, 0]) == 1'
-    why: 'La lista es 0, 0. Se espera 1.'
+    why: 'Se entra desde: 0, 0. Se espera 1.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: mejor
   - id: t6
     label: 'Caso 6'
     expression: 'camino_mas_largo(&[0, 0, 1]) == 2'
-    why: 'La lista es 0, 0, 1. Se espera 2.'
+    why: 'Se entra desde: 0, 0, 1. Se espera 2.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t7
     label: 'Caso 7'
     expression: 'camino_mas_largo(&[0, 0, 1, 1]) == 2'
-    why: 'La lista es 0, 0, 1, 1. Se espera 2.'
+    why: 'Se entra desde: 0, 0, 1, 1. Se espera 2.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t8
     label: 'Caso 8'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 2]) == 4'
-    why: 'La lista es 0, 0, 0, 1, 2. Se espera 4.'
+    why: 'Se entra desde: 0, 0, 0, 1, 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t9
     label: 'Caso 9'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 2, 2]) == 4'
-    why: 'La lista es 0, 0, 0, 1, 1, 2, 2. Se espera 4.'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 2, 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t10
     label: 'Caso 10'
     expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 3]) == 4'
-    why: 'La lista es 0, 0, 1, 1, 2, 3. Se espera 4.'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 3. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t11
     label: 'Caso 11'
     expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 3, 4, 5]) == 6'
-    why: 'La lista es 0, 0, 1, 1, 2, 3, 4, 5. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 3, 4, 5. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t12
     label: 'Caso 12'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 2, 3, 4]) == 6'
-    why: 'La lista es 0, 0, 0, 1, 2, 3, 4. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 0, 1, 2, 3, 4. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t13
     label: 'Caso 13'
     expression: 'camino_mas_largo(&[0, 0, 0, 2, 3, 4]) == 5'
-    why: 'La lista es 0, 0, 0, 2, 3, 4. Se espera 5.'
+    why: 'Se entra desde: 0, 0, 0, 2, 3, 4. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t14
     label: 'Caso 14'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 3, 4]) == 5'
-    why: 'La lista es 0, 0, 0, 1, 3, 4. Se espera 5.'
+    why: 'Se entra desde: 0, 0, 0, 1, 3, 4. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t15
     label: 'Caso 15'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 3, 4, 5, 6]) == 6'
-    why: 'La lista es 0, 0, 0, 1, 1, 3, 4, 5, 6. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 3, 4, 5, 6. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t16
     label: 'Caso 16'
     expression: 'camino_mas_largo(&[0, 0, 0, 2, 2, 3, 4, 5, 6]) == 6'
-    why: 'La lista es 0, 0, 0, 2, 2, 3, 4, 5, 6. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 0, 2, 2, 3, 4, 5, 6. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t17
     label: 'Caso 17'
     expression: 'camino_mas_largo(&[0, 0, 1, 2, 3, 3, 4, 5]) == 5'
-    why: 'La lista es 0, 0, 1, 2, 3, 3, 4, 5. Se espera 5.'
+    why: 'Se entra desde: 0, 0, 1, 2, 3, 3, 4, 5. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t18
     label: 'Caso 18'
     expression: 'camino_mas_largo(&[0, 0, 1, 2, 2, 4, 5, 6]) == 6'
-    why: 'La lista es 0, 0, 1, 2, 2, 4, 5, 6. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 1, 2, 2, 4, 5, 6. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t19
     label: 'Caso 19'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]) == 6'
-    why: 'La lista es 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t20
     label: 'Caso 20'
     expression: 'camino_mas_largo(&[0, 0, 0, 2, 1, 4, 3, 6, 5]) == 8'
-    why: 'La lista es 0, 0, 0, 2, 1, 4, 3, 6, 5. Se espera 8.'
+    why: 'Se entra desde: 0, 0, 0, 2, 1, 4, 3, 6, 5. Se espera 8.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t21
     label: 'Caso 21'
     expression: 'camino_mas_largo(&[0, 0, 1, 0, 2, 4, 3, 6, 7]) == 8'
-    why: 'La lista es 0, 0, 1, 0, 2, 4, 3, 6, 7. Se espera 8.'
+    why: 'Se entra desde: 0, 0, 1, 0, 2, 4, 3, 6, 7. Se espera 8.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t22
     label: 'Caso 22'
     expression: 'camino_mas_largo(&[0, 0, 1, 1, 2, 2, 3, 4, 6, 8]) == 7'
-    why: 'La lista es 0, 0, 1, 1, 2, 2, 3, 4, 6, 8. Se espera 7.'
+    why: 'Se entra desde: 0, 0, 1, 1, 2, 2, 3, 4, 6, 8. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t23
     label: 'Caso 23'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 3, 3, 4, 5, 6, 7, 8]) == 7'
-    why: 'La lista es 0, 0, 0, 1, 3, 3, 4, 5, 6, 7, 8. Se espera 7.'
+    why: 'Se entra desde: 0, 0, 0, 1, 3, 3, 4, 5, 6, 7, 8. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t24
     label: 'Caso 24'
     expression: 'camino_mas_largo(&[0, 0, 1, 2, 3, 2, 5, 6, 0]) == 6'
-    why: 'La lista es 0, 0, 1, 2, 3, 2, 5, 6, 0. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 1, 2, 3, 2, 5, 6, 0. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t25
     label: 'Caso 25'
     expression: 'camino_mas_largo(&[0, 0, 0, 2, 2, 4, 3, 5, 6]) == 6'
-    why: 'La lista es 0, 0, 0, 2, 2, 4, 3, 5, 6. Se espera 6.'
+    why: 'Se entra desde: 0, 0, 0, 2, 2, 4, 3, 5, 6. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t26
     label: 'Caso 26'
     expression: 'camino_mas_largo(&[0, 0, 1, 1, 3, 3, 5, 5, 7, 7]) == 5'
-    why: 'La lista es 0, 0, 1, 1, 3, 3, 5, 5, 7, 7. Se espera 5.'
+    why: 'Se entra desde: 0, 0, 1, 1, 3, 3, 5, 5, 7, 7. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t27
     label: 'Caso 27'
     expression: 'camino_mas_largo(&[0, 0, 0, 1, 2, 2, 4, 5, 7, 6, 9]) == 7'
-    why: 'La lista es 0, 0, 0, 1, 2, 2, 4, 5, 7, 6, 9. Se espera 7.'
+    why: 'Se entra desde: 0, 0, 0, 1, 2, 2, 4, 5, 7, 6, 9. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t28

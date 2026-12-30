@@ -1,6 +1,6 @@
 title: '¿Dónde se juntan?'
 minutes: 30
-intro: 'Dos cadenas de mensajes reenviados empiezan en lugares distintos. A veces llegan al mismo mensaje, y desde ahí siguen juntas. Querés saber dónde fue.'
+intro: 'Dos cadenas de mensajes reenviados a veces llegan al mismo mensaje, y desde ahí siguen juntas. Querés saber dónde fue.'
 why: |-
   Los eslabones se numeran desde el 1. En la lista siguiente, el lugar de cada eslabón dice cuál viene después, y un 0 dice que ahí termina la cadena. El lugar 0 de la lista no se usa. Con 0, 3, 3, 0, la cadena que empieza en el 1 es 1, 3, y la que empieza en el 2 es 2, 3: se juntan en el 3.
   Una cadena empieza en el eslabón que te dan y sigue hasta llegar a un 0.

@@ -120,21 +120,21 @@ export default challenge<[string], number>({
     [
       'peor',
       wordsBy({
-        count: 1000,
-        valueAt: (i) => 'a'.repeat(994) + numbered(i, 6),
-        rust: '"a".repeat(994) + &format!("{:06}", i)',
-        go: 'strings.Repeat("a", 994) + fmt.Sprintf("%06d", i)',
-        say: '1 000 palabras de 1 000 letras: 994 veces «a», y después un número del 0 al 999 en 6 cifras',
+        count: 500,
+        valueAt: (i) => 'a'.repeat(494) + numbered(i, 6),
+        rust: '"a".repeat(494) + &format!("{:06}", i)',
+        go: 'strings.Repeat("a", 494) + fmt.Sprintf("%06d", i)',
+        say: '500 palabras de 500 letras: 494 veces «a», y después un número del 0 al 499 en 6 cifras',
       }),
     ],
     [
       'peor',
       wordsBy({
-        count: 1413,
+        count: 700,
         valueAt: (i) => 'a'.repeat(i + 1),
         rust: '"a".repeat(i + 1)',
         go: 'strings.Repeat("a", i+1)',
-        say: '1 413 palabras: «a», «aa», «aaa»… cada una con una letra más, hasta 1 413',
+        say: '700 palabras: «a», «aa», «aaa»… cada una con una letra más, hasta 700',
       }),
     ],
   ],

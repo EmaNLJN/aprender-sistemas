@@ -36,7 +36,7 @@ export default challenge<[readonly number[]], number>({
     }
     return [all];
   },
-  say: (all) => `La lista es ${all}`,
+  say: (all) => `Lista: ${all}`,
   cases: [
     ['ejemplo', numbers(2, 2, 3, 2)],
     ['ejemplo', numbers(5, 8, 1, 5, 8, 5, 8)],

@@ -61,7 +61,7 @@ export default challenge<[readonly number[]], number>({
     }
     return [from];
   },
-  say: (from) => (from.startsWith('300 000') ? `La casa tiene ${from}` : `La lista es ${from}`),
+  say: (from) => (from.startsWith('300 000') ? `La casa tiene ${from}` : `Se entra desde: ${from}`),
   cases: [
     ['ejemplo', numbers(0, 0, 0)],
     ['ejemplo', numbers(0, 0, 1, 2)],

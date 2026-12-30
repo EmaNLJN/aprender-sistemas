@@ -1,6 +1,6 @@
 title: '¿Cuándo termina el mío?'
 minutes: 30
-intro: 'Mandaste tu programa a una máquina que comparten muchos. El procesador se lo va pasando de a turnos, en ronda, y vos querés saber una sola cosa: cuándo termina el tuyo.'
+intro: 'Mandaste tu programa a una máquina que comparten muchos. El procesador se lo van pasando de a turnos, en ronda, y vos querés saber una sola cosa: cuándo termina el tuyo.'
 why: |-
   Los programas están en una lista, y a cada uno le faltan ciertos pasos. Pasan en ronda, en el orden de la lista. Cada uno usa el procesador tantos pasos como dura el turno, o menos si termina antes. Si todavía le falta, espera la vuelta siguiente. El que terminó no vuelve a la ronda.
   La ronda empieza por el primero de la lista.
@@ -15,199 +15,199 @@ tests:
   - id: t1
     label: 'Caso 1'
     expression: 'cuandoTermina([]int{3, 1, 2}, 2, 0) == 6'
-    why: 'A cada programa le falta: 3, 1, 2. El turno es de 2. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 6.'
+    why: 'Pasos que le faltan a cada programa: 3, 1, 2. El turno es de 2. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t2
     label: 'Caso 2'
     expression: 'cuandoTermina([]int{2, 4}, 3, 1) == 6'
-    why: 'A cada programa le falta: 2, 4. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 6.'
+    why: 'Pasos que le faltan a cada programa: 2, 4. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t3
     label: 'Caso 3'
     expression: 'cuandoTermina([]int{5, 5, 5}, 10, 1) == 10'
-    why: 'A cada programa le falta: 5, 5, 5. El turno es de 10. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 10.'
+    why: 'Pasos que le faltan a cada programa: 5, 5, 5. El turno es de 10. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 10.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t4
     label: 'Caso 4'
     expression: 'cuandoTermina([]int{7}, 100, 0) == 7'
-    why: 'A cada programa le falta: 7. El turno es de 100. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 7.'
+    why: 'Pasos que le faltan a cada programa: 7. El turno es de 100. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: mejor
   - id: t5
     label: 'Caso 5'
     expression: 'cuandoTermina([]int{1}, 1, 0) == 1'
-    why: 'A cada programa le falta: 1. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1.'
+    why: 'Pasos que le faltan a cada programa: 1. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t6
     label: 'Caso 6'
     expression: 'cuandoTermina([]int{10}, 3, 0) == 10'
-    why: 'A cada programa le falta: 10. El turno es de 3. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 10.'
+    why: 'Pasos que le faltan a cada programa: 10. El turno es de 3. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 10.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t7
     label: 'Caso 7'
     expression: 'cuandoTermina([]int{4, 4, 4}, 4, 0) == 4'
-    why: 'A cada programa le falta: 4, 4, 4. El turno es de 4. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 4.'
+    why: 'Pasos que le faltan a cada programa: 4, 4, 4. El turno es de 4. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t8
     label: 'Caso 8'
     expression: 'cuandoTermina([]int{4, 4, 4}, 4, 2) == 12'
-    why: 'A cada programa le falta: 4, 4, 4. El turno es de 4. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 12.'
+    why: 'Pasos que le faltan a cada programa: 4, 4, 4. El turno es de 4. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 12.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t9
     label: 'Caso 9'
     expression: 'cuandoTermina([]int{6, 6}, 3, 0) == 9'
-    why: 'A cada programa le falta: 6, 6. El turno es de 3. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 9.'
+    why: 'Pasos que le faltan a cada programa: 6, 6. El turno es de 3. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 9.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t10
     label: 'Caso 10'
     expression: 'cuandoTermina([]int{6, 6}, 3, 1) == 12'
-    why: 'A cada programa le falta: 6, 6. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 12.'
+    why: 'Pasos que le faltan a cada programa: 6, 6. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 12.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t11
     label: 'Caso 11'
     expression: 'cuandoTermina([]int{1, 9, 9, 9}, 2, 0) == 1'
-    why: 'A cada programa le falta: 1, 9, 9, 9. El turno es de 2. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1.'
+    why: 'Pasos que le faltan a cada programa: 1, 9, 9, 9. El turno es de 2. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t12
     label: 'Caso 12'
     expression: 'cuandoTermina([]int{9, 9, 9, 1}, 2, 3) == 7'
-    why: 'A cada programa le falta: 9, 9, 9, 1. El turno es de 2. Preguntan por el que está en el lugar 3, contando desde 0. Se espera 7.'
+    why: 'Pasos que le faltan a cada programa: 9, 9, 9, 1. El turno es de 2. Preguntan por el que está en el lugar 3, contando desde 0. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t13
     label: 'Caso 13'
     expression: 'cuandoTermina([]int{5, 1, 1}, 1, 0) == 7'
-    why: 'A cada programa le falta: 5, 1, 1. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 7.'
+    why: 'Pasos que le faltan a cada programa: 5, 1, 1. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t14
     label: 'Caso 14'
     expression: 'cuandoTermina([]int{1, 1, 5}, 1, 2) == 7'
-    why: 'A cada programa le falta: 1, 1, 5. El turno es de 1. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 7.'
+    why: 'Pasos que le faltan a cada programa: 1, 1, 5. El turno es de 1. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 7.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t15
     label: 'Caso 15'
     expression: 'cuandoTermina([]int{8, 3, 8}, 3, 1) == 6'
-    why: 'A cada programa le falta: 8, 3, 8. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 6.'
+    why: 'Pasos que le faltan a cada programa: 8, 3, 8. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t16
     label: 'Caso 16'
     expression: 'cuandoTermina([]int{2, 9, 4, 7}, 3, 2) == 15'
-    why: 'A cada programa le falta: 2, 9, 4, 7. El turno es de 3. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 15.'
+    why: 'Pasos que le faltan a cada programa: 2, 9, 4, 7. El turno es de 3. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 15.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t17
     label: 'Caso 17'
     expression: 'cuandoTermina([]int{10, 10, 10, 10}, 3, 1) == 38'
-    why: 'A cada programa le falta: 10, 10, 10, 10. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 38.'
+    why: 'Pasos que le faltan a cada programa: 10, 10, 10, 10. El turno es de 3. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 38.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t18
     label: 'Caso 18'
     expression: 'cuandoTermina([]int{3, 6, 9, 12}, 3, 2) == 24'
-    why: 'A cada programa le falta: 3, 6, 9, 12. El turno es de 3. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 24.'
+    why: 'Pasos que le faltan a cada programa: 3, 6, 9, 12. El turno es de 3. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 24.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t19
     label: 'Caso 19'
     expression: 'cuandoTermina([]int{12, 5, 7, 1, 20, 3}, 4, 0) == 36'
-    why: 'A cada programa le falta: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 36.'
+    why: 'Pasos que le faltan a cada programa: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 36.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t20
     label: 'Caso 20'
     expression: 'cuandoTermina([]int{12, 5, 7, 1, 20, 3}, 4, 2) == 28'
-    why: 'A cada programa le falta: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 28.'
+    why: 'Pasos que le faltan a cada programa: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 28.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t21
     label: 'Caso 21'
     expression: 'cuandoTermina([]int{12, 5, 7, 1, 20, 3}, 4, 4) == 48'
-    why: 'A cada programa le falta: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 4, contando desde 0. Se espera 48.'
+    why: 'Pasos que le faltan a cada programa: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 4, contando desde 0. Se espera 48.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t22
     label: 'Caso 22'
     expression: 'cuandoTermina([]int{12, 5, 7, 1, 20, 3}, 4, 5) == 20'
-    why: 'A cada programa le falta: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 5, contando desde 0. Se espera 20.'
+    why: 'Pasos que le faltan a cada programa: 12, 5, 7, 1, 20, 3. El turno es de 4. Preguntan por el que está en el lugar 5, contando desde 0. Se espera 20.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t23
     label: 'Caso 23'
     expression: 'cuandoTermina([]int{1, 2, 3, 4, 5, 6, 7, 8}, 1, 4) == 27'
-    why: 'A cada programa le falta: 1, 2, 3, 4, 5, 6, 7, 8. El turno es de 1. Preguntan por el que está en el lugar 4, contando desde 0. Se espera 27.'
+    why: 'Pasos que le faltan a cada programa: 1, 2, 3, 4, 5, 6, 7, 8. El turno es de 1. Preguntan por el que está en el lugar 4, contando desde 0. Se espera 27.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t24
     label: 'Caso 24'
     expression: 'cuandoTermina([]int{100, 1, 100, 1, 100}, 7, 2) == 300'
-    why: 'A cada programa le falta: 100, 1, 100, 1, 100. El turno es de 7. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 300.'
+    why: 'Pasos que le faltan a cada programa: 100, 1, 100, 1, 100. El turno es de 7. Preguntan por el que está en el lugar 2, contando desde 0. Se espera 300.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t25
     label: 'Caso 25'
     expression: 'cuandoTermina([]int{15, 14, 16, 15}, 5, 3) == 59'
-    why: 'A cada programa le falta: 15, 14, 16, 15. El turno es de 5. Preguntan por el que está en el lugar 3, contando desde 0. Se espera 59.'
+    why: 'Pasos que le faltan a cada programa: 15, 14, 16, 15. El turno es de 5. Preguntan por el que está en el lugar 3, contando desde 0. Se espera 59.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t26
     label: 'Caso 26'
     expression: 'cuandoTermina([]int{2, 3}, 1000000000, 0) == 2'
-    why: 'A cada programa le falta: 2, 3. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 2.'
+    why: 'Pasos que le faltan a cada programa: 2, 3. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 2.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t27
     label: 'Caso 27'
     expression: 'cuandoTermina([]int{1000000000000}, 1000000000, 0) == 1000000000000'
-    why: 'A cada programa le falta: 1 000 000 000 000. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1 000 000 000 000.'
+    why: 'Pasos que le faltan a cada programa: 1 000 000 000 000. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 1 000 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t28
     label: 'Caso 28'
     expression: 'cuandoTermina([]int{1000000000000, 999999999999, 1000000000000}, 1000000000, 1) == 2998999999999'
-    why: 'A cada programa le falta: 1 000 000 000 000, 999 999 999 999, 1 000 000 000 000. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 2 998 999 999 999.'
+    why: 'Pasos que le faltan a cada programa: 1 000 000 000 000, 999 999 999 999, 1 000 000 000 000. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 1, contando desde 0. Se espera 2 998 999 999 999.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t29
     label: 'Caso 29'
     expression: 'cuandoTermina(func() []int { l := make([]int, 200000); for i := range l { l[i] = 1000000000000 + i * 0 }; return l }(), 1, 199999) == 200000000000000000'
-    why: 'A cada programa le falta: 200 000 programas, y a cada uno le falta 1 000 000 000 000. El turno es de 1. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 200 000 000 000 000 000.'
+    why: 'Pasos que le faltan a cada programa: 200 000 programas, y a cada uno le falta 1 000 000 000 000. El turno es de 1. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 200 000 000 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t30
     label: 'Caso 30'
     expression: 'cuandoTermina(func() []int { l := make([]int, 200000); for i := range l { l[i] = i + 1 }; return l }(), 1, 199999) == 20000100000'
-    why: 'A cada programa le falta: 200 000 programas: les falta 1, 2, 3… hasta 200 000. El turno es de 1. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 20 000 100 000.'
+    why: 'Pasos que le faltan a cada programa: 200 000 programas: les falta 1, 2, 3… hasta 200 000. El turno es de 1. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 20 000 100 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t31
     label: 'Caso 31'
     expression: 'cuandoTermina(func() []int { l := make([]int, 200000); for i := range l { l[i] = 1000000000000 - i }; return l }(), 1, 100000) == 199999975000050000'
-    why: 'A cada programa le falta: 200 000 programas: les falta 1 000 000 000 000, uno menos, dos menos y así. El turno es de 1. Preguntan por el que está en el lugar 100 000, contando desde 0. Se espera 199 999 975 000 050 000.'
+    why: 'Pasos que le faltan a cada programa: 200 000 programas: les falta 1 000 000 000 000, uno menos, dos menos y así. El turno es de 1. Preguntan por el que está en el lugar 100 000, contando desde 0. Se espera 199 999 975 000 050 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t32
     label: 'Caso 32'
     expression: 'cuandoTermina(func() []int { l := make([]int, 200000); for i := range l { l[i] = 1 + 999999999999*((i+1)%2) }; return l }(), 1, 0) == 100000000000000001'
-    why: 'A cada programa le falta: 200 000 programas: les falta 1 000 000 000 000 y 1, intercalados. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 100 000 000 000 000 001.'
+    why: 'Pasos que le faltan a cada programa: 200 000 programas: les falta 1 000 000 000 000 y 1, intercalados. El turno es de 1. Preguntan por el que está en el lugar 0, contando desde 0. Se espera 100 000 000 000 000 001.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t33
     label: 'Caso 33'
     expression: 'cuandoTermina(func() []int { l := make([]int, 200000); for i := range l { l[i] = (i + 1) * 5000000 }; return l }(), 1000000000, 199999) == 100000500000000000'
-    why: 'A cada programa le falta: 200 000 programas: les falta 5 000 000, 10 000 000, 15 000 000 y así. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 100 000 500 000 000 000.'
+    why: 'Pasos que le faltan a cada programa: 200 000 programas: les falta 5 000 000, 10 000 000, 15 000 000 y así. El turno es de 1 000 000 000. Preguntan por el que está en el lugar 199 999, contando desde 0. Se espera 100 000 500 000 000 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:

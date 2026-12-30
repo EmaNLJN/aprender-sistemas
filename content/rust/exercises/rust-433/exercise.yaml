@@ -11,7 +11,7 @@ objective: 'Recibís los marcos (el de cada página, en orden), el lugar desde e
 instructions:
   - 'Hay de 0 a 4 000 000 de páginas.'
   - 'Cada marco va de 0 a 1 000 000 000.'
-  - 'La lectura nunca se pasa de la última página del mapa.'
+  - 'La lectura nunca se pasa de la última página.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:
   - id: t1

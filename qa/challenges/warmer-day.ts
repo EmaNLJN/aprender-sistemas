@@ -25,7 +25,7 @@ export default challenge<[readonly number[]], number>({
     return longest;
   },
   random: (random) => [Array.from({ length: random(0, 10) }, () => random(-3, 4))],
-  say: (days) => (days === 'ninguno' ? 'No hay ningún día' : `Las temperaturas son ${days}`),
+  say: (days) => (days === 'ninguno' ? 'No hay ningún día' : `Temperaturas: ${days}`),
   cases: [
     ['ejemplo', numbers(20, 18, 17, 22)],
     ['ejemplo', numbers(30, 25, 20)],

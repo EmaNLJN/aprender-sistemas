@@ -99,6 +99,7 @@ export default challenge<[readonly number[]], number>({
     ['tipico', numbers(10, 20, 30, 0, 40, 5, 0, 0, 25, 0, 0, 0)],
     ['borde', numbers(1_000_000_000, 999_999_999, 1_000_000_000, 0, 0, 0)],
     ['tipico', numbers(7, 7, 0, 8, 7, 0, 7, 0, 0, 0, 0)],
+    ['tipico', numbers(6, 9, 1, 8, 4, 1, 0, 0, 0)],
     ['peor', crowd(() => 5, '5', '5', 'todas con urgencia 5')],
     ['peor', crowd((i) => i + 1, 'i + 1', 'i + 1', 'con urgencias 1, 2, 3… hasta 200 000')],
     [

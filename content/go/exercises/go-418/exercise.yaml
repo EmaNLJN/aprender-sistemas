@@ -1,8 +1,8 @@
 title: 'La vuelta de los papeles'
 minutes: 25
-intro: 'Otra búsqueda del tesoro, pero sin tesoro: en cada casa hay un papel que te manda a otra, o a la misma. Si seguís los papeles, no terminás nunca.'
+intro: 'Una búsqueda del tesoro, pero sin tesoro: en cada casa hay un papel que te manda a otra, o a la misma. Si seguís los papeles, no terminás nunca.'
 why: |-
-  Las casas se numeran desde el 0, y papeles dice, para cada una, a qué casa manda la suya. Con 1, 2, 1 se va de la casa 0 a la 1, de la 1 a la 2 y de la 2 otra vez a la 1. Tarde o temprano volvés a una casa en la que ya estuviste, y desde ahí das siempre la misma vuelta.
+  Las casas se numeran desde el 0, y papeles dice, para cada una, a qué casa manda el suyo. Con 1, 2, 1 se va de la casa 0 a la 1, de la 1 a la 2 y de la 2 otra vez a la 1. Tarde o temprano volvés a una casa en la que ya estuviste, y desde ahí das siempre la misma vuelta.
   Siempre empezás en la casa 0.
   La vuelta son las casas que se repiten para siempre, cada una contada una vez.
 objective: 'Entregá cuántas casas tiene la vuelta.'

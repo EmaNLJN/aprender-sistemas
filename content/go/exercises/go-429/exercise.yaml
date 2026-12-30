@@ -2,7 +2,7 @@ title: 'Pedidos de confianza'
 minutes: 35
 imports:
   - slices
-intro: 'Un programa le pide al kernel que lea o escriba en su memoria: le dice desde dónde y cuánto. El kernel no puede creerle. Si el pedido toca un solo lugar que no es del programa, se terminó la confianza.'
+intro: 'Un programa le pide al kernel que lea o escriba en su memoria: le dice desde dónde y cuánto. El kernel no puede creerle: si el pedido toca aunque sea un lugar que no es del programa, lo rechaza.'
 why: |-
   La memoria del programa está repartida en zonas. Cada zona va desde un lugar hasta otro, sin incluir el último: la zona de 10 a 20 tiene los lugares 10 a 19. Cada pedido dice desde qué lugar empieza y cuántos lugares quiere: 3 desde el 10 son el 10, el 11 y el 12.
   El kernel acepta un pedido sólo si todos los lugares que toca son del programa.

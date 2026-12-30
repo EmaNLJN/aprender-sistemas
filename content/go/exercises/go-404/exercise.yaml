@@ -252,10 +252,10 @@ review:
   pitfall: 'Pasar los ejemplos no alcanza. Antes de ejecutar, releé las reglas y armá entradas tuyas que intenten romper tu función.'
 transfer: '¿Cómo cambiarías tu solución si sólo se pudieran deshacer los últimos cien cambios?'
 prediction:
-  question: 'Alguien aprieta a, b, <, c y >. ¿Qué queda escrito?'
+  question: 'Alguien aprieta s, o, l, <, n y >. ¿Qué queda escrito?'
   options:
-    - 'abc'
-    - 'ac'
-    - 'acb'
+    - 'soln'
+    - 'son'
+    - 'sonl'
   answer: 1
-  explanation: 'Escribir la c es un cambio nuevo: olvida que la b se podía rehacer. Cuando llega > ya no hay nada para volver a hacer.'
+  explanation: 'Escribir la n es un cambio nuevo: olvida que la l se podía rehacer. Cuando llega > ya no hay nada para volver a hacer.'

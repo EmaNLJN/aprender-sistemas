@@ -2,13 +2,12 @@ title: 'Correr la fila'
 minutes: 30
 imports:
   - slices
-intro: 'En la fila de la calesita, de a ratos los últimos pasan adelante de todos. La fila la tiene quien te llama: no te pide una fila nueva, sino que acomodes esa.'
+intro: 'En la fila de la calesita, de a ratos los últimos pasan adelante de todos. La fila es de quien llama a tu función: no te pide una fila nueva, sino que acomodes esa.'
 why: |-
   Correr un lugar es esto: la última persona pasa adelante de todas y las demás van un lugar hacia atrás. La fila 1, 2, 3 corrida un lugar queda 3, 1, 2. Correr dos lugares es hacerlo dos veces seguidas.
-  La función no entrega nada: la misma fila que recibe tiene que quedar corrida.
   Los lugares pueden ser muchos más que las personas que hay en la fila.
   Una fila vacía queda igual.
-objective: 'Recibís la fila y cuántos lugares hay que correrla. Entregá la fila cambiada en el mismo lugar donde está.'
+objective: 'Recibís la fila y cuántos lugares hay que correrla. No entregues nada: dejá corrida esa misma fila.'
 instructions:
   - 'Hay entre 0 y 1 000 000 de personas en la fila.'
   - 'Los lugares van de 0 a 1 000 000 000.'

@@ -7,7 +7,7 @@ why: |-
   Cada pedazo ocupa su tamaño desde el minuto en que se pide. En el minuto en que se suelta ya no ocupa. Si un pedazo de 5 va del minuto 1 al 4 y otro de 3 va del 2 al 6, en el minuto 2 hay 8 ocupados.
   Las tres listas tienen el mismo largo: en el mismo lugar de cada una están los datos de un mismo pedazo.
   Los pedazos vienen en cualquier orden.
-  Cada pedazo se suelta en un minuto posterior al que se pide.
+  Cada pedazo se suelta en un minuto posterior a aquel en que se pide.
 objective: 'Recibís en qué minuto se pide cada pedazo, en cuál se suelta y cuánto ocupa. Entregá la mayor cantidad de memoria ocupada al mismo tiempo, o 0 si no hubo pedazos.'
 instructions:
   - 'Hay de 0 a 200 000 pedazos.'
@@ -181,7 +181,7 @@ tests:
   - id: t28
     label: 'Caso 28'
     expression: 'pico(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 5000000 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = (i + 1) * 5000000 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = i%1000 + 1 }; return l }()) == 1000'
-    why: 'Minutos en que se piden: 200 000, uno cada 5 000 000 de minutos desde el 0. Minutos en que se sueltan: cada uno cuando se pide el siguiente. Tamaños: de 1, 2, 3 y así hasta 1 000, y vuelta a empezar. Se espera 1 000.'
+    why: 'Minutos en que se piden: 200 000, uno cada 5 000 000 de minutos desde el 0. Minutos en que se sueltan: cada uno cuando se pide el siguiente. Tamaños: 1, 2, 3 y así hasta 1 000, y vuelta a empezar. Se espera 1 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t29
@@ -193,7 +193,7 @@ tests:
   - id: t30
     label: 'Caso 30'
     expression: 'pico(func() []int { l := make([]int, 200000); for i := range l { l[i] = (199999 - i) * 1000 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = (199999-i)*1000 + 1000000 }; return l }(), func() []int { l := make([]int, 200000); for i := range l { l[i] = i*0 + 7 }; return l }()) == 7000'
-    why: 'Minutos en que se piden: 200 000, uno cada 1 000 minutos, del último al primero. Minutos en que se sueltan: cada uno 1 000 000 de minutos después de pedirlo. Tamaños: de 7. Se espera 7 000.'
+    why: 'Minutos en que se piden: 200 000, uno cada 1 000 minutos, del último al primero. Minutos en que se sueltan: cada uno 1 000 000 de minutos después de pedirlo. Tamaños: 7 cada uno. Se espera 7 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:

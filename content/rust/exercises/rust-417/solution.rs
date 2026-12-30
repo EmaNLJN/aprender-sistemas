@@ -1,4 +1,4 @@
-fn suma_de_punteros(puntos: &[i64], cambios: &[(usize, i64)]) -> i64 {
+fn suma_de_anuncios(puntos: &[i64], cambios: &[(usize, i64)]) -> i64 {
     let jugadores = puntos.len();
     // torneo[jugadores + j] es el puntaje de j, y torneo[i] es el mayor de torneo[2 * i] y torneo[2 * i + 1].
     let mut torneo = vec![0; 2 * jugadores];

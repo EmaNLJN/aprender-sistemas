@@ -37,7 +37,7 @@ export default challenge<[readonly number[]], number>({
     return longest;
   },
   random: (random) => [Array.from({ length: random(0, 12) }, () => random(-3, 3))],
-  say: (moves) => (moves === 'ninguno' ? 'No hay ningún día' : `Los movimientos son ${moves}`),
+  say: (moves) => (moves === 'ninguno' ? 'No hay ningún día' : `Movimientos: ${moves}`),
   cases: [
     ['ejemplo', numbers(5, -2, -3, 4)],
     ['ejemplo', numbers(1, 2, 3)],

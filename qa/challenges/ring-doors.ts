@@ -10,6 +10,12 @@ import {
   type Pair,
 } from './inputs.ts';
 
+// Each door as the statement writes it: (from, to).
+const doorsOf = (...value: Pair[]): Input<readonly Pair[]> => ({
+  ...pairs(...value),
+  say: value.length === 0 ? 'ninguno' : value.map(([from, to]) => `(${from}, ${to})`).join(', '),
+});
+
 const PIECES = 100_000;
 const DOORS = 300_000;
 const LINKS = PIECES - 1;
@@ -63,42 +69,42 @@ export default challenge<[readonly number[], readonly Pair[], readonly number[]]
       ? `Anillos de las piezas: ${rings}. No hay puertas`
       : `Anillos de las piezas: ${rings}. Puertas: ${doors}. Permisos: ${permits}`,
   cases: [
-    ['ejemplo', numbers(3, 3, 3), pairs([0, 1], [1, 2]), numbers(3, 3)],
-    ['ejemplo', numbers(3, 0, 0), pairs([0, 1], [0, 2]), numbers(3, 0)],
-    ['ejemplo', numbers(1, 1, 1, 1), pairs([0, 1], [2, 3]), numbers(2, 2)],
-    ['mejor', numbers(2), pairs(), numbers()],
-    ['borde', numbers(0, 0, 0), pairs(), numbers()],
-    ['borde', numbers(0, 0), pairs([1, 0]), numbers(3)],
-    ['borde', numbers(0, 0, 0), pairs([0, 1], [2, 1]), numbers(3, 3)],
-    ['borde', numbers(2, 2), pairs([0, 1]), numbers(2)],
-    ['borde', numbers(2, 2), pairs([0, 1]), numbers(1)],
-    ['borde', numbers(0, 0), pairs([0, 1]), numbers(0)],
-    ['borde', numbers(1, 3, 3), pairs([0, 1], [1, 2]), numbers(1, 1)],
-    ['borde', numbers(3, 0, 1), pairs([0, 1], [1, 2]), numbers(3, 0)],
-    ['tipico', numbers(0, 3, 0), pairs([0, 1], [1, 2]), numbers(0, 2)],
-    ['tipico', numbers(0, 3, 0), pairs([0, 1], [1, 2]), numbers(0, 3)],
-    ['borde', numbers(1), pairs([0, 0]), numbers(3)],
-    ['borde', numbers(1, 1), pairs([0, 0], [0, 1], [0, 1]), numbers(3, 3, 3)],
-    ['borde', numbers(2, 2), pairs([0, 1], [0, 1]), numbers(0, 3)],
-    ['borde', numbers(2, 2), pairs([0, 1], [0, 1]), numbers(3, 0)],
-    ['tipico', numbers(3, 3, 3), pairs([1, 2], [0, 1]), numbers(3, 3)],
-    ['tipico', numbers(0, 0, 0, 0), pairs([0, 1], [1, 2], [2, 0], [2, 3]), numbers(0, 0, 0, 0)],
-    ['tipico', numbers(0, 1, 2, 3), pairs([0, 1], [1, 2], [2, 3]), numbers(0, 1, 2)],
-    ['tipico', numbers(0, 1, 2, 3), pairs([0, 1], [1, 2], [2, 3]), numbers(0, 1, 1)],
-    ['tipico', numbers(3, 2, 1, 0), pairs([0, 1], [1, 2], [2, 3]), numbers(3, 2, 1)],
-    ['tipico', numbers(1, 3, 1, 1), pairs([0, 1], [1, 2], [0, 2], [2, 3]), numbers(2, 1, 1, 1)],
-    ['tipico', numbers(1, 0, 3, 0), pairs([0, 1], [0, 2], [1, 3], [2, 3]), numbers(3, 3, 0, 2)],
-    ['borde', numbers(3, 0, 3, 0), pairs([0, 1], [1, 2], [2, 3]), numbers(3, 0, 2)],
+    ['ejemplo', numbers(3, 3, 3), doorsOf([0, 1], [1, 2]), numbers(3, 3)],
+    ['ejemplo', numbers(3, 0, 0), doorsOf([0, 1], [0, 2]), numbers(3, 0)],
+    ['ejemplo', numbers(1, 1, 1, 1), doorsOf([0, 1], [2, 3]), numbers(2, 2)],
+    ['mejor', numbers(2), doorsOf(), numbers()],
+    ['borde', numbers(0, 0, 0), doorsOf(), numbers()],
+    ['borde', numbers(0, 0), doorsOf([1, 0]), numbers(3)],
+    ['borde', numbers(0, 0, 0), doorsOf([0, 1], [2, 1]), numbers(3, 3)],
+    ['borde', numbers(2, 2), doorsOf([0, 1]), numbers(2)],
+    ['borde', numbers(2, 2), doorsOf([0, 1]), numbers(1)],
+    ['borde', numbers(0, 0), doorsOf([0, 1]), numbers(0)],
+    ['borde', numbers(1, 3, 3), doorsOf([0, 1], [1, 2]), numbers(1, 1)],
+    ['borde', numbers(3, 0, 1), doorsOf([0, 1], [1, 2]), numbers(3, 0)],
+    ['tipico', numbers(0, 3, 0), doorsOf([0, 1], [1, 2]), numbers(0, 2)],
+    ['tipico', numbers(0, 3, 0), doorsOf([0, 1], [1, 2]), numbers(0, 3)],
+    ['borde', numbers(1), doorsOf([0, 0]), numbers(3)],
+    ['borde', numbers(1, 1), doorsOf([0, 0], [0, 1], [0, 1]), numbers(3, 3, 3)],
+    ['borde', numbers(2, 2), doorsOf([0, 1], [0, 1]), numbers(0, 3)],
+    ['borde', numbers(2, 2), doorsOf([0, 1], [0, 1]), numbers(3, 0)],
+    ['tipico', numbers(3, 3, 3), doorsOf([1, 2], [0, 1]), numbers(3, 3)],
+    ['tipico', numbers(0, 0, 0, 0), doorsOf([0, 1], [1, 2], [2, 0], [2, 3]), numbers(0, 0, 0, 0)],
+    ['tipico', numbers(0, 1, 2, 3), doorsOf([0, 1], [1, 2], [2, 3]), numbers(0, 1, 2)],
+    ['tipico', numbers(0, 1, 2, 3), doorsOf([0, 1], [1, 2], [2, 3]), numbers(0, 1, 1)],
+    ['tipico', numbers(3, 2, 1, 0), doorsOf([0, 1], [1, 2], [2, 3]), numbers(3, 2, 1)],
+    ['tipico', numbers(1, 3, 1, 1), doorsOf([0, 1], [1, 2], [0, 2], [2, 3]), numbers(2, 1, 1, 1)],
+    ['tipico', numbers(1, 0, 3, 0), doorsOf([0, 1], [0, 2], [1, 3], [2, 3]), numbers(3, 3, 0, 2)],
+    ['borde', numbers(3, 0, 3, 0), doorsOf([0, 1], [1, 2], [2, 3]), numbers(3, 0, 2)],
     [
       'tipico',
       numbers(2, 2, 0, 3, 1),
-      pairs([0, 1], [1, 2], [2, 3], [3, 4], [1, 4]),
+      doorsOf([0, 1], [1, 2], [2, 3], [3, 4], [1, 4]),
       numbers(2, 3, 0, 2, 1),
     ],
     [
       'tipico',
       numbers(1, 2, 2, 0, 0, 3),
-      pairs([3, 4], [0, 1], [1, 2], [2, 0], [4, 5], [2, 3]),
+      doorsOf([3, 4], [0, 1], [1, 2], [2, 0], [4, 5], [2, 3]),
       numbers(3, 1, 2, 2, 3, 2),
     ],
     [

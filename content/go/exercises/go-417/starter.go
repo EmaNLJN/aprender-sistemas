@@ -1,5 +1,5 @@
 package main
 
-func sumaDePunteros(puntos []int, cambios [][2]int) int {
+func sumaDeAnuncios(puntos []int, cambios [][2]int) int {
 	panic("pendiente")
 }

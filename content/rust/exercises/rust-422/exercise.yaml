@@ -3,13 +3,14 @@ minutes: 30
 intro: 'En un sistema hay cosas que muchos usan a la vez: un archivo abierto, un pedazo de memoria. Nadie puede tirarlas mientras alguien las esté usando, y alguien tiene que darse cuenta de cuándo ya no las usa nadie.'
 why: |-
   Hay cajas numeradas desde el 1. Una caja puede guardar otra, y varias pueden guardar la misma. Al principio, además, cada caja tiene una variable que la usa. Una caja se libera cuando ya no la usa nadie, ni su variable ni una caja que la guarde. Al liberarse deja de usar a la que guardaba, y por eso ésa puede liberarse también.
-  guarda[i] es el número de la caja que guarda la caja i, o 0 si está vacía; el lugar 0 de guarda no se usa y siempre vale 0.
+  guarda[i] es el número de la caja que está adentro de la caja i, o 0 si la caja i está vacía. El lugar 0 no se usa y siempre vale 0.
   sueltan dice, en orden, qué cajas suelta su variable, y soltar una que ya se había soltado no hace nada.
   Una caja usa a la que guarda mientras no se libere, aunque su propia variable ya la haya soltado, y eso vale también si se guarda a sí misma.
-objective: 'Recibís guarda y sueltan. Entregá cuántas cajas quedaron liberadas al final.'
+objective: 'Recibís qué guarda cada caja, y en qué orden las sueltan sus variables. Entregá cuántas cajas quedaron liberadas al final.'
 instructions:
   - 'Hay entre 0 y 300 000 cajas, y guarda tiene un lugar más que la cantidad de cajas.'
   - 'sueltan tiene entre 0 y 300 000 números, y cada uno es el número de una caja.'
+  - 'Las cajas pueden estar todas en fila, una adentro de la otra.'
   - 'Cada lugar de guarda es 0 o el número de una caja.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:

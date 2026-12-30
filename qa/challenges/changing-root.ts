@@ -70,7 +70,7 @@ export default challenge<[readonly number[], readonly Pair[]], number>({
     ];
   },
   say: (pieces, updates) =>
-    `Los pedazos son ${pieces}. ${updates === 'ninguno' ? 'No hay ningún cambio' : `Los cambios, cada uno como pedazo-número nuevo: ${updates}`}`,
+    `Pedazos: ${pieces}. ${updates === 'ninguno' ? 'No hay ningún cambio' : `Cambios, cada uno como pedazo-número nuevo: ${updates}`}`,
   cases: [
     ['ejemplo', numbers(12, 40), pairs([0, 5])],
     ['ejemplo', numbers(12, 40, 7, 31), pairs([2, 7])],

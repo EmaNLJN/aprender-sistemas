@@ -151,6 +151,12 @@ export default challenge<[readonly number[], readonly number[], readonly number[
       numbers(3, 3, 4, 2, 5, 1, 1),
       numbers(2, 4, 4, 1, 6, 6, 2),
     ],
+    [
+      'tipico',
+      numbers(0, 0, 0, 0, 0, 0, 0),
+      numbers(1, 2, 3, 1, 2, 3, 1),
+      numbers(1, 2, 5, 6, 7, 3, 4),
+    ],
     ['peor', allAtZero, allLong, everyBell('1', '1', () => 1, 'todas 1')],
     [
       'peor',

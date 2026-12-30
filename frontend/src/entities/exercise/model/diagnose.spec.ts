@@ -108,6 +108,21 @@ describe('diagnose', () => {
     expect(diagnose(stderr, 'go').explanation.startsWith(explanationStart)).toBe(true);
   });
 
+  it.each([
+    [
+      'rust',
+      "\nthread 'main' (7) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n",
+    ],
+    ['go', 'runtime: goroutine stack exceeds 1000000000-byte limit\nfatal error: stack overflow\n'],
+  ] as const)('%s: a function that calls itself too many times in a row', (language, stderr) => {
+    expect(diagnose(stderr, language)).toEqual({
+      explanation:
+        'Una función se llamó a sí misma tantas veces seguidas que se quedó sin lugar para recordar por dónde iba.',
+      action:
+        'Fijate que las llamadas terminen siempre. Si terminan, la entrada es demasiado larga para resolverla así: recorrela con un bucle, y guardá en una lista lo que queda pendiente.',
+    });
+  });
+
   it('gives the explanation and the action of the mutability rule word for word', () => {
     expect(diagnose('error[E0384]: cannot assign twice', 'rust')).toEqual({
       explanation:

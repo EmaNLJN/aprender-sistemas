@@ -6,7 +6,7 @@ why: |-
   Un marco es compartido si aparece en los dos mapas, sin importar en qué página está en cada uno.
   Cada marco compartido se cuenta una sola vez, aunque un programa lo use en varias páginas.
   El 0 no es un marco: esas páginas no usan ninguno.
-objective: 'Recibís los mapas de dos programas. Entregá cuántos marcos distintos usan los dos.'
+objective: 'Recibís los mapas de dos programas. Entregá cuántos marcos comparten.'
 instructions:
   - 'Cada mapa tiene entre 0 y 300 000 páginas, y los dos pueden tener distinta cantidad.'
   - 'Cada lugar de un mapa va de 0 a 4 000 000 000.'

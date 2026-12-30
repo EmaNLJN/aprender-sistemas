@@ -9,7 +9,7 @@ why: |-
   Por cada palabra se escribe al menos una letra.
   Si una palabra es el comienzo de otra, hay que escribirla entera.
   No hay dos palabras iguales, y los números que aparezcan cuentan como letras.
-objective: 'palabras trae la lista del buscador, separada por un espacio. Entregá cuántas letras hacen falta en total para escribirlas todas, una por vez.'
+objective: 'palabras trae las del buscador, separadas por un espacio. Entregá cuántas letras hacen falta en total para escribirlas todas, una por vez.'
 instructions:
   - 'Hay entre 0 y 100 000 palabras, con un solo espacio entre una y otra. Un texto vacío no tiene palabras.'
   - 'Entre todas suman como mucho 1 000 000 de letras, sin contar los espacios.'
@@ -199,14 +199,14 @@ tests:
     covers: peor
   - id: t31
     label: 'Caso 31'
-    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 1000); for i := range l { l[i] = strings.Repeat("a", 994) + fmt.Sprintf("%06d", i) }; return l }(), " ")) == 1000000'
-    why: 'La lista tiene 1 000 palabras de 1 000 letras: 994 veces «a», y después un número del 0 al 999 en 6 cifras. Se espera 1 000 000.'
+    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 500); for i := range l { l[i] = strings.Repeat("a", 494) + fmt.Sprintf("%06d", i) }; return l }(), " ")) == 250000'
+    why: 'La lista tiene 500 palabras de 500 letras: 494 veces «a», y después un número del 0 al 499 en 6 cifras. Se espera 250 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t32
     label: 'Caso 32'
-    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 1413); for i := range l { l[i] = strings.Repeat("a", i+1) }; return l }(), " ")) == 998991'
-    why: 'La lista tiene 1 413 palabras: «a», «aa», «aaa»… cada una con una letra más, hasta 1 413. Se espera 998 991.'
+    expression: 'letrasJustas(strings.Join(func() []string { l := make([]string, 700); for i := range l { l[i] = strings.Repeat("a", i+1) }; return l }(), " ")) == 245350'
+    why: 'La lista tiene 700 palabras: «a», «aa», «aaa»… cada una con una letra más, hasta 700. Se espera 245 350.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:

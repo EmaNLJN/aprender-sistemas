@@ -3,12 +3,13 @@ minutes: 35
 intro: 'Volvés a mirar el móvil que cuelga del techo: de cada varilla puede colgar otra a la izquierda y otra a la derecha. Algunas se ven torcidas, con un lado que baja mucho más que el otro. Hay que contarlas antes de que se caiga.'
 why: |-
   izquierda[i] es el lugar de la varilla que cuelga a la izquierda de la i, y derecha[i], el de la que cuelga a la derecha. El lugar 0 no se usa: un 0 quiere decir que ahí no cuelga nada. La 1 cuelga del techo.
-  La altura de una varilla es 1 más la altura del lado más alto, y donde no cuelga nada la altura es 0.
+  La altura de una varilla es 1 más la mayor de las alturas de sus dos lados, y donde no cuelga nada la altura es 0.
   Una varilla está torcida si las alturas de sus dos lados difieren en más de 1.
   El lugar de cada varilla es mayor que el de la que la sostiene, y cada varilla desde la 2 cuelga de un solo lado de una sola.
 objective: 'Las dos listas describen el móvil. Entregá cuántas varillas están torcidas.'
 instructions:
   - 'Hay entre 0 y 300 000 varillas. Las dos listas tienen un lugar más, el 0.'
+  - 'Pueden colgar todas en fila, una de la otra.'
   - 'El programa tiene 10 segundos y 256 MB de memoria para todos los casos juntos.'
 tests:
   - id: t1

@@ -8,7 +8,7 @@ why: |-
   El tramo puede empezar en cualquier pedido, y terminar en ese mismo o en cualquiera que venga después.
   Los pedidos del tramo no se pueden reordenar ni saltear.
   Un tramo vacío mide 0, y es la respuesta cuando ningún pedido sirve.
-objective: 'Recibís las páginas pedidas, en orden, y la cantidad de marcos. Entregá el largo del tramo más largo que sirve.'
+objective: 'Recibís las páginas pedidas, en orden, y la cantidad de marcos de la memoria: en cada uno entra una página. Entregá el largo del tramo más largo que sirve.'
 instructions:
   - 'Hay de 0 a 200 000 pedidos.'
   - 'Hay de 0 a 200 000 marcos.'
@@ -19,181 +19,181 @@ tests:
   - id: t1
     label: 'Caso 1'
     expression: 'tramoMasLargo([]int{1, 2, 1, 3}, 2) == 3'
-    why: 'Pedidos: 1, 2, 1, 3. Los marcos son 2. Se espera 3.'
+    why: 'Pedidos: 1, 2, 1, 3. Marcos: 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t2
     label: 'Caso 2'
     expression: 'tramoMasLargo([]int{5, 5, 6, 7, 7, 7}, 1) == 3'
-    why: 'Pedidos: 5, 5, 6, 7, 7, 7. Los marcos son 1. Se espera 3.'
+    why: 'Pedidos: 5, 5, 6, 7, 7, 7. Marcos: 1. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t3
     label: 'Caso 3'
     expression: 'tramoMasLargo([]int{4, 8, 4, 8}, 2) == 4'
-    why: 'Pedidos: 4, 8, 4, 8. Los marcos son 2. Se espera 4.'
+    why: 'Pedidos: 4, 8, 4, 8. Marcos: 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: ejemplo
   - id: t4
     label: 'Caso 4'
     expression: 'tramoMasLargo([]int{}, 3) == 0'
-    why: 'No hay ningún pedido. Los marcos son 3. Se espera 0.'
+    why: 'No hay ningún pedido. Marcos: 3. Se espera 0.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t5
     label: 'Caso 5'
     expression: 'tramoMasLargo([]int{1, 2, 3}, 0) == 0'
-    why: 'Pedidos: 1, 2, 3. Los marcos son 0. Se espera 0.'
+    why: 'Pedidos: 1, 2, 3. Marcos: 0. Se espera 0.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t6
     label: 'Caso 6'
     expression: 'tramoMasLargo([]int{}, 0) == 0'
-    why: 'No hay ningún pedido. Los marcos son 0. Se espera 0.'
+    why: 'No hay ningún pedido. Marcos: 0. Se espera 0.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t7
     label: 'Caso 7'
     expression: 'tramoMasLargo([]int{9}, 1) == 1'
-    why: 'Pedidos: 9. Los marcos son 1. Se espera 1.'
+    why: 'Pedidos: 9. Marcos: 1. Se espera 1.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: mejor
   - id: t8
     label: 'Caso 8'
     expression: 'tramoMasLargo([]int{1, 2, 3}, 10) == 3'
-    why: 'Pedidos: 1, 2, 3. Los marcos son 10. Se espera 3.'
+    why: 'Pedidos: 1, 2, 3. Marcos: 10. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t9
     label: 'Caso 9'
     expression: 'tramoMasLargo([]int{1, 2, 3}, 3) == 3'
-    why: 'Pedidos: 1, 2, 3. Los marcos son 3. Se espera 3.'
+    why: 'Pedidos: 1, 2, 3. Marcos: 3. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t10
     label: 'Caso 10'
     expression: 'tramoMasLargo([]int{1, 2, 3, 4}, 3) == 3'
-    why: 'Pedidos: 1, 2, 3, 4. Los marcos son 3. Se espera 3.'
+    why: 'Pedidos: 1, 2, 3, 4. Marcos: 3. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t11
     label: 'Caso 11'
     expression: 'tramoMasLargo([]int{7, 7, 7, 7}, 1) == 4'
-    why: 'Pedidos: 7, 7, 7, 7. Los marcos son 1. Se espera 4.'
+    why: 'Pedidos: 7, 7, 7, 7. Marcos: 1. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t12
     label: 'Caso 12'
     expression: 'tramoMasLargo([]int{1, 2, 3, 4, 5}, 1) == 1'
-    why: 'Pedidos: 1, 2, 3, 4, 5. Los marcos son 1. Se espera 1.'
+    why: 'Pedidos: 1, 2, 3, 4, 5. Marcos: 1. Se espera 1.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t13
     label: 'Caso 13'
     expression: 'tramoMasLargo([]int{0, 4000000000, 0}, 2) == 3'
-    why: 'Pedidos: 0, 4 000 000 000, 0. Los marcos son 2. Se espera 3.'
+    why: 'Pedidos: 0, 4 000 000 000, 0. Marcos: 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t14
     label: 'Caso 14'
     expression: 'tramoMasLargo([]int{2, 2, 2, 5, 6}, 1) == 3'
-    why: 'Pedidos: 2, 2, 2, 5, 6. Los marcos son 1. Se espera 3.'
+    why: 'Pedidos: 2, 2, 2, 5, 6. Marcos: 1. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t15
     label: 'Caso 15'
     expression: 'tramoMasLargo([]int{5, 6, 2, 2, 2}, 1) == 3'
-    why: 'Pedidos: 5, 6, 2, 2, 2. Los marcos son 1. Se espera 3.'
+    why: 'Pedidos: 5, 6, 2, 2, 2. Marcos: 1. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: borde
   - id: t16
     label: 'Caso 16'
     expression: 'tramoMasLargo([]int{1, 2, 1, 1, 3, 3, 3}, 2) == 5'
-    why: 'Pedidos: 1, 2, 1, 1, 3, 3, 3. Los marcos son 2. Se espera 5.'
+    why: 'Pedidos: 1, 2, 1, 1, 3, 3, 3. Marcos: 2. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t17
     label: 'Caso 17'
     expression: 'tramoMasLargo([]int{1, 2, 1, 3, 1, 1}, 2) == 4'
-    why: 'Pedidos: 1, 2, 1, 3, 1, 1. Los marcos son 2. Se espera 4.'
+    why: 'Pedidos: 1, 2, 1, 3, 1, 1. Marcos: 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t18
     label: 'Caso 18'
     expression: 'tramoMasLargo([]int{3, 1, 2, 3, 3, 3}, 2) == 4'
-    why: 'Pedidos: 3, 1, 2, 3, 3, 3. Los marcos son 2. Se espera 4.'
+    why: 'Pedidos: 3, 1, 2, 3, 3, 3. Marcos: 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t19
     label: 'Caso 19'
     expression: 'tramoMasLargo([]int{1, 2, 3, 2, 1, 2, 3}, 2) == 3'
-    why: 'Pedidos: 1, 2, 3, 2, 1, 2, 3. Los marcos son 2. Se espera 3.'
+    why: 'Pedidos: 1, 2, 3, 2, 1, 2, 3. Marcos: 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t20
     label: 'Caso 20'
     expression: 'tramoMasLargo([]int{1, 1, 2, 3, 1, 1, 1, 1}, 2) == 5'
-    why: 'Pedidos: 1, 1, 2, 3, 1, 1, 1, 1. Los marcos son 2. Se espera 5.'
+    why: 'Pedidos: 1, 1, 2, 3, 1, 1, 1, 1. Marcos: 2. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t21
     label: 'Caso 21'
     expression: 'tramoMasLargo([]int{8, 9, 8, 9, 7, 8, 9, 9, 9}, 2) == 4'
-    why: 'Pedidos: 8, 9, 8, 9, 7, 8, 9, 9, 9. Los marcos son 2. Se espera 4.'
+    why: 'Pedidos: 8, 9, 8, 9, 7, 8, 9, 9, 9. Marcos: 2. Se espera 4.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t22
     label: 'Caso 22'
     expression: 'tramoMasLargo([]int{1, 2, 3, 1, 2, 3, 4, 1, 2}, 3) == 6'
-    why: 'Pedidos: 1, 2, 3, 1, 2, 3, 4, 1, 2. Los marcos son 3. Se espera 6.'
+    why: 'Pedidos: 1, 2, 3, 1, 2, 3, 4, 1, 2. Marcos: 3. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t23
     label: 'Caso 23'
     expression: 'tramoMasLargo([]int{1, 3, 2, 3, 2, 3, 4, 4, 4}, 2) == 5'
-    why: 'Pedidos: 1, 3, 2, 3, 2, 3, 4, 4, 4. Los marcos son 2. Se espera 5.'
+    why: 'Pedidos: 1, 3, 2, 3, 2, 3, 4, 4, 4. Marcos: 2. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t24
     label: 'Caso 24'
     expression: 'tramoMasLargo([]int{6, 1, 6, 2, 6, 3, 6, 4}, 2) == 3'
-    why: 'Pedidos: 6, 1, 6, 2, 6, 3, 6, 4. Los marcos son 2. Se espera 3.'
+    why: 'Pedidos: 6, 1, 6, 2, 6, 3, 6, 4. Marcos: 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t25
     label: 'Caso 25'
     expression: 'tramoMasLargo([]int{2, 1, 1, 1, 3, 1, 1, 2, 2}, 2) == 6'
-    why: 'Pedidos: 2, 1, 1, 1, 3, 1, 1, 2, 2. Los marcos son 2. Se espera 6.'
+    why: 'Pedidos: 2, 1, 1, 1, 3, 1, 1, 2, 2. Marcos: 2. Se espera 6.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t26
     label: 'Caso 26'
     expression: 'tramoMasLargo([]int{5, 4, 3, 2, 1, 2, 3, 4, 5}, 3) == 5'
-    why: 'Pedidos: 5, 4, 3, 2, 1, 2, 3, 4, 5. Los marcos son 3. Se espera 5.'
+    why: 'Pedidos: 5, 4, 3, 2, 1, 2, 3, 4, 5. Marcos: 3. Se espera 5.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: tipico
   - id: t27
     label: 'Caso 27'
     expression: 'tramoMasLargo(func() []int { l := make([]int, 200000); for i := range l { l[i] = i }; return l }(), 100000) == 100000'
-    why: 'Pedidos: 200 000, de la página 0 a la 199 999. Los marcos son 100 000. Se espera 100 000.'
+    why: 'Pedidos: 200 000, de la página 0 a la 199 999. Marcos: 100 000. Se espera 100 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t28
     label: 'Caso 28'
     expression: 'tramoMasLargo(func() []int { l := make([]int, 200000); for i := range l { l[i] = i * 13000 }; return l }(), 100001) == 100001'
-    why: 'Pedidos: 200 000, de 13 000 en 13 000 desde la página 0. Los marcos son 100 001. Se espera 100 001.'
+    why: 'Pedidos: 200 000, de 13 000 en 13 000 desde la página 0. Marcos: 100 001. Se espera 100 001.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t29
     label: 'Caso 29'
     expression: 'tramoMasLargo(func() []int { l := make([]int, 200000); for i := range l { l[i] = i / 2 }; return l }(), 50000) == 100000'
-    why: 'Pedidos: 200 000: cada página dos veces seguidas, de la 0 a la 99 999. Los marcos son 50 000. Se espera 100 000.'
+    why: 'Pedidos: 200 000: cada página dos veces seguidas, de la 0 a la 99 999. Marcos: 50 000. Se espera 100 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
   - id: t30
     label: 'Caso 30'
     expression: 'tramoMasLargo(slices.Concat(slices.Repeat([]int{4000000000}, 200000)), 200000) == 200000'
-    why: 'Pedidos: 4 000 000 000, 200 000 veces. Los marcos son 200 000. Se espera 200 000.'
+    why: 'Pedidos: 4 000 000 000, 200 000 veces. Marcos: 200 000. Se espera 200 000.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:

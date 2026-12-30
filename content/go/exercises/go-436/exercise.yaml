@@ -2,7 +2,7 @@ title: 'Copiar recién al escribir'
 minutes: 30
 imports:
   - slices
-intro: 'Cuando un programa se duplica, el kernel no copia su memoria: los dos usan las mismas páginas. Copiar todo de entrada sería trabajo tirado, porque casi nada se vuelve a escribir.'
+intro: 'Cuando un programa se duplica, el kernel, la parte central del sistema, no copia su memoria: los dos usan las mismas páginas. Copiar todo de entrada sería trabajo tirado, porque casi nada se vuelve a escribir.'
 why: |-
   Al principio, todos los programas usan las mismas páginas. Cuando uno escribe en una página que comparte con alguien más, el kernel le hace una copia propia y escribe en la copia. Por ejemplo, con 2 programas, si el 0 escribe en la página 7 se hace una copia, y desde ahí cada uno tiene la suya.
   Cada escritura dice qué programa escribe, contando desde el 0, y en qué página.

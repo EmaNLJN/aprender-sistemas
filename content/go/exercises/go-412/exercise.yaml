@@ -236,8 +236,8 @@ transfer: 'Si hubiera tantos cajones que la lista de cajones tampoco entrara en 
 prediction:
   question: 'En cada cajón entran 4 fichas y llegan 1, 2, 3, 4 y 5. ¿Cómo quedan los cajones?'
   options:
-    - '1, 2, 3 y 4, 5'
-    - '1, 2 y 3, 4, 5'
-    - '1, 2, 3, 4 y 5'
+    - '[1, 2, 3] y [4, 5]'
+    - '[1, 2] y [3, 4, 5]'
+    - '[1, 2, 3, 4] y [5]'
   answer: 1
   explanation: 'Con el 5 el cajón pasa su capacidad. Son cinco fichas: el primero se queda con dos, y el segundo lleva tres.'

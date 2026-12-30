@@ -1,6 +1,6 @@
 title: 'Cuántas luces'
 minutes: 35
-intro: 'Un tablero tiene una fila de cables, cada uno con su luz. Va mostrando los números desde el 0, uno por uno, en binario. Te preguntan cuántas veces se prendió una luz, contando todos los números.'
+intro: 'Un tablero tiene una fila de cables, cada uno con su luz. Va mostrando los números desde el 0, uno por uno, en binario. Te preguntan cuántas luces prendidas hubo en total, sumando las de cada número.'
 why: |-
   En cada número, cada cable en 1 es una luz prendida. Del 0 al 3 el tablero muestra 00, 01, 10 y 11: son 0, 1, 1 y 2 luces, o sea 4 en total.
   El 0 y el n también se muestran.

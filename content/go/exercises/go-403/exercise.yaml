@@ -4,7 +4,7 @@ imports:
   - slices
 intro: 'La sala de reuniones está siempre tomada, o eso dicen. Para saberlo de verdad hay que mirar la agenda: las reuniones se pisan, algunas quedan adentro de otras, y nadie las anotó en orden.'
 why: |-
-  Cada reunión guarda el minuto en que empieza y el minuto en que termina. En el que termina la sala ya está libre: una reunión de 10 a 12 ocupa dos minutos, el 10 y el 11.
+  Cada reunión guarda el minuto en que empieza y el minuto en que termina. En el que termina, la sala ya está libre: una reunión de 10 a 12 ocupa dos minutos, el 10 y el 11.
   Un minuto con varias reuniones a la vez cuenta una sola vez.
   Vienen en cualquier orden, y puede haber dos iguales.
   Una reunión que empieza y termina en el mismo minuto no ocupa nada.

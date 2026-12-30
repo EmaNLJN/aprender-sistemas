@@ -46,8 +46,7 @@ export default challenge<[readonly number[], number, bigint], number>({
     const machines = random(0, 1) === 0 ? random(0, 20) : random(1_001, 2_000_000_000);
     return [map, random(0, size - 1), BigInt(machines)];
   },
-  say: (map, page, machines) =>
-    `Mapa, desde la página 0: ${map}. Salís de la página ${page} y las máquinas son ${machines}`,
+  say: (map, page, machines) => `Mapa: ${map}. Salís de la página ${page}. Máquinas: ${machines}`,
   cases: [
     ['ejemplo', numbers(1, 2, 0), number(0), whole(2n)],
     ['ejemplo', numbers(3, 3, 3, 3), number(1), whole(1n)],

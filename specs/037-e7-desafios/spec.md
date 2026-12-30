@@ -49,7 +49,7 @@ Uno por cada tema DIY, y cuatro de repaso. Son los mismos en Rust y en Go, en oc
 | De árboles, segunda parte | `413` · Las letras justas | Tries | 32 |
 | De árboles, segunda parte | `414` · La raíz que cambia | Merkle | 32 |
 | De árboles, segunda parte | `415` · La punta de la cadena | Los árboles de las criptomonedas | 34 |
-| De árboles, segunda parte | `416` · La sala de espera | Repaso | 34 |
+| De árboles, segunda parte | `416` · La sala de espera | Repaso | 35 |
 | De árboles, segunda parte | `417` · ¿Quién va ganando? | Repaso | 32 |
 | De punteros | `418` · La vuelta de los papeles | ¿Dónde vive un dato? | 32 |
 | De punteros | `419` · Correr la fila | Prestar, mover y compartir | 32 |
@@ -60,7 +60,7 @@ Uno por cada tema DIY, y cuatro de repaso. Son los mismos en Rust y en Go, en oc
 | Del kernel | `424` · Repetir adentro de repetir | Una máquina que obedece | 35 |
 | Del kernel | `425` · El renglón de arriba | Hablar con el mundo | 35 |
 | Del kernel | `426` · Hasta dónde llega | Quién manda | 33 |
-| Del kernel | `427` · Un timbre adentro de otro | El timbre | 34 |
+| Del kernel | `427` · Un timbre adentro de otro | El timbre | 35 |
 | Del kernel y los bits | `428` · Vecinos sin saberlo | Cada uno en su mundo | 32 |
 | Del kernel y los bits | `429` · Pedidos de confianza | Pedir permiso | 33 |
 | Del kernel y los bits | `430` · ¿Cuándo termina el mío? | Repartir turnos | 33 |
@@ -71,7 +71,7 @@ Uno por cada tema DIY, y cuatro de repaso. Son los mismos en Rust y en Go, en oc
 | De la mmu | `435` · El cuaderno de atajos | Recordar lo buscado | 33 |
 | De la mmu | `436` · Copiar recién al escribir | Permisos y fallas | 32 |
 | De la mmu | `437` · Todo lo que entra | Memoria virtual | 30 |
-| De la memoria | `438` · La que hace más tiempo no se usa | ¿A quién sacar? | 30 |
+| De la memoria | `438` · La que hace más tiempo que no se usa | ¿A quién sacar? | 30 |
 | De la memoria | `439` · El hueco más grande | Repartir la memoria | 32 |
 | De la memoria | `440` · Un mapa adentro de otro | Una computadora adentro de otra | 32 |
 | De la memoria | `441` · ¿Cuánto tarda? | La MMU completa | 31 |

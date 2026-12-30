@@ -47,7 +47,7 @@ export default challenge<[readonly number[], number], number>({
     random(1, 5),
   ],
   say: (pages, frames) =>
-    `${pages === 'ninguno' ? 'No hay ningún pedido' : `Pedidos: ${pages}`}. Los marcos son ${frames}`,
+    `${pages === 'ninguno' ? 'No hay ningún pedido' : `Pedidos: ${pages}`}. Marcos: ${frames}`,
   cases: [
     ['ejemplo', numbers(1, 2, 3, 1, 2, 3), number(3)],
     ['ejemplo', numbers(5, 6, 7, 5), number(2)],

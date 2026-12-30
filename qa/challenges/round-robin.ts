@@ -45,7 +45,7 @@ export default challenge<[readonly number[], number, number], bigint>({
     return [needs, random(1, 5), random(0, needs.length - 1)];
   },
   say: (needs, turn, asked) =>
-    `A cada programa le falta: ${needs}. El turno es de ${turn}. Preguntan por el que está en el lugar ${asked}, contando desde 0`,
+    `Pasos que le faltan a cada programa: ${needs}. El turno es de ${turn}. Preguntan por el que está en el lugar ${asked}, contando desde 0`,
   cases: [
     ['ejemplo', numbers(3, 1, 2), number(2), number(0)],
     ['ejemplo', numbers(2, 4), number(3), number(1)],
