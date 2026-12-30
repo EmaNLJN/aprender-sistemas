@@ -1,5 +1,5 @@
 import { challenge } from './challenge.ts';
-import { aNumber, number, numbers, numbersBy } from './inputs.ts';
+import { aNumber, number, numbers, numbersBy, numbersOf } from './inputs.ts';
 
 const CARDS = 100_000;
 
@@ -114,15 +114,6 @@ export default challenge<[readonly number[], number], number>({
       ),
       number(1000),
     ],
-    [
-      'peor',
-      cards(
-        'del 0 al 999, una y otra vez, hasta completar 100 000 fichas',
-        'i % 1000',
-        'i % 1000',
-        (i) => i % 1000,
-      ),
-      number(2),
-    ],
+    ['peor', numbersOf([[40, 10, 30, 20, 50], 20_000]), number(2)],
   ],
 });

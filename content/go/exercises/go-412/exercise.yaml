@@ -221,8 +221,8 @@ tests:
     covers: peor
   - id: t35
     label: 'Caso 35'
-    expression: 'cuantosCajones(func() []int { l := make([]int, 100000); for i := range l { l[i] = i % 1000 }; return l }(), 2) == 999'
-    why: 'Las fichas llegan así: del 0 al 999, una y otra vez, hasta completar 100 000 fichas. En cada cajón entran 2. Se espera 999.'
+    expression: 'cuantosCajones(slices.Concat(slices.Repeat([]int{40, 10, 30, 20, 50}, 20000)), 2) == 3'
+    why: 'Las fichas llegan así: 40, 10, 30, 20, 50, 20 000 veces. En cada cajón entran 2. Se espera 3.'
     failure: 'Empezá por el primero que no pasa: seguilo a mano con tu código, paso por paso, y buscá dónde se separa de lo que se espera.'
     covers: peor
 hints:
