@@ -26,6 +26,7 @@ const PaperTrail = ({ trail }: { trail: Trail }) => {
       <Miniature scene={scene} {...TRAIL_VIEW} label={trail.picture} />
       <SceneBench
         status={story}
+        noteLines={2}
         note={followed === 0 ? question : `${count} ${question}`}
         actions={
           <>

@@ -36,10 +36,10 @@ const BackButton = () => {
                   {page}
                 </button>
               ))}
-              <button className="button secondary small" onClick={() => setBrowser(FIRST_PAGE)}>
-                Empezar de nuevo
-              </button>
             </KeyGroup>
+            <button className="button secondary small" onClick={() => setBrowser(FIRST_PAGE)}>
+              Empezar de nuevo
+            </button>
           </>
         }
       >

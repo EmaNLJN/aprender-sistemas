@@ -1,15 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import SixteenDoors from './SixteenDoors';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const DIVIDE = 'Dividir por 16';
 
@@ -22,7 +15,9 @@ describe('SixteenDoors', () => {
       'Al dividir 300 por 16 sobran 12: es la puerta del piso 3. Quedan 18.',
     );
     expect(listed()).toEqual(['piso 1: 0', 'piso 2: 0', 'piso 3: 12']);
-    await tap(user, DIVIDE, DIVIDE);
+    await tap(user, DIVIDE);
+    expect(status()).toHaveTextContent('sobran 2: es la puerta del piso 2. Queda 1.');
+    await tap(user, DIVIDE);
 
     expect(status()).toHaveTextContent(
       'Al dividir 1 por 16 sobra 1: es la puerta del piso 1. Las puertas son 1, 2 y 12.',

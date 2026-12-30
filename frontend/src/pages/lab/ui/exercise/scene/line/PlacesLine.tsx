@@ -3,6 +3,7 @@ import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LINE_VIEW, clothesLine, rowOfSeats } from '../../../scenes/play/line';
 import KeyGroup from '../KeyGroup';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { LENGTHS, REMOVABLE, firstLine, putIn, takeOut, type LineWords } from './places-line';
@@ -32,18 +33,13 @@ const PlacesLine = ({ line: words }: { line: LineWords }) => {
                 </button>
               ))}
             </KeyGroup>
-            <div className="exercise-choice" role="group" aria-label="Hacer lugar">
-              <span aria-hidden="true">Sacar</span>
-              {REMOVABLE.map((letter) => (
-                <button
-                  key={letter}
-                  aria-label={`Sacar ${letter}`}
-                  onClick={() => setLine(takeOut(line, letter))}
-                >
-                  {letter}
-                </button>
-              ))}
-            </div>
+            <KeyRow
+              label="Hacer lugar"
+              legend="Sacar"
+              keys={REMOVABLE}
+              nameOf={(letter) => `Sacar ${letter}`}
+              onPress={(letter) => setLine(takeOut(line, letter))}
+            />
             <button className="button secondary small" onClick={() => setLine(firstLine(words))}>
               Empezar de nuevo
             </button>

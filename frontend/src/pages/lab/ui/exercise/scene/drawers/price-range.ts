@@ -30,7 +30,6 @@ export const startSearch = (to: number): Search => ({
 });
 
 function usefulText(prices: readonly number[]): string {
-  if (prices.length === 0) return 'no sirve ninguno';
   const names = joinWithAnd(prices.map((price) => `el ${price}`));
   return `${prices.length === 1 ? 'sirve' : 'sirven'} ${names}`;
 }

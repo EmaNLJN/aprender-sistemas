@@ -1,15 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import SharedLetters from './SharedLetters';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 describe('SharedLetters', () => {
   it('writes the beginning only once', async () => {

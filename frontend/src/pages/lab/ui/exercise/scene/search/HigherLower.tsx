@@ -6,8 +6,6 @@ import SceneBench from '../SceneBench';
 import { tally } from '../tally';
 import { SECRETS, say, startGame } from './higher-lower';
 
-const QUESTION = '¿Cuántos se descartan con cada manera de adivinar?';
-
 const HigherLower = () => {
   const [game, setGame] = useState(() => startGame(SECRETS[0]));
   const { secret, from, to, said, attempts, story } = game;
@@ -18,11 +16,12 @@ const HigherLower = () => {
       <Miniature
         scene={scene}
         {...HUNDRED_VIEW}
-        label="Cien baldosas, una por número. Las que ya no pueden ser se hunden"
+        label="Cien baldosas, una por número. Las levantadas son las que todavía pueden ser"
       />
       <SceneBench
         status={story}
-        note={attempts === 0 ? QUESTION : `${tally(attempts, 'intento', 'intentos')}. ${QUESTION}`}
+        noteLines={2}
+        note={`${tally(attempts, 'intento', 'intentos')}. ¿Cuántos se descartan con cada manera de adivinar?`}
         actions={
           <>
             <button className="button" onClick={() => setGame(say(game, 'middle'))}>

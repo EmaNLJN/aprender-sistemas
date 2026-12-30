@@ -7,7 +7,7 @@ export interface Guessing {
   readonly story: string;
 }
 
-export const SECRETS = [68, 13, 91] as const;
+export const SECRETS = [68, 57, 91] as const;
 const HIGHEST = 100;
 
 export const startGame = (secret: number): Guessing => ({
@@ -16,7 +16,7 @@ export const startGame = (secret: number): Guessing => ({
   to: HIGHEST,
   said: null,
   attempts: 0,
-  story: `El secreto es el ${secret}, pero hacé de cuenta que no lo sabés. Quedan los ${HIGHEST}.`,
+  story: `El secreto es el ${secret}. Hacé de cuenta que no lo sabés.`,
 });
 
 export const isFound = ({ said, secret }: Guessing) => said === secret;
@@ -30,6 +30,8 @@ export function say(game: Guessing, way: 'middle' | 'first'): Guessing {
   if (said === secret)
     return {
       ...game,
+      from: said,
+      to: said,
       said,
       attempts,
       story: `Dijiste el ${said}: ese. Lo adivinaste en el intento ${attempts}.`,

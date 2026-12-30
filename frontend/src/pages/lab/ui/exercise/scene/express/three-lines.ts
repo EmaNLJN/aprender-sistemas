@@ -1,5 +1,3 @@
-import { counted } from '../../../../../../shared/lib/counted';
-
 export interface Trip {
   readonly wanted: number;
   readonly at: number;
@@ -23,8 +21,6 @@ export const startTrip = (wanted: number): Trip => ({
   story: `Salís de la 0 en la línea 3, y vas a la ${wanted}.`,
 });
 
-const howMany = (stops: number) => counted(stops, 'parada', 'paradas');
-
 export function travel(trip: Trip): Trip {
   const { wanted, at, line, stops } = trip;
   const next = STATIONS.findIndex(
@@ -37,7 +33,7 @@ export function travel(trip: Trip): Trip {
     return {
       ...stopped,
       story: arrived
-        ? `La línea ${line} para en la ${station}: llegaste. ${stops === 0 ? 'Fue' : 'Fueron'} ${howMany(stops + 1)}.`
+        ? `La línea ${line} para en la ${station}: llegaste. Fueron ${stops + 1} paradas.`
         : `La línea ${line} para en la ${station}, que no se pasa: te detenés ahí.`,
     };
   }
@@ -46,7 +42,7 @@ export function travel(trip: Trip): Trip {
     return {
       ...trip,
       over: true,
-      story: `${nothing}. No hay estación ${wanted}: quedaste en la ${STATIONS[at]}, con ${howMany(stops)}.`,
+      story: `${nothing}. No hay estación ${wanted}: quedaste en la ${STATIONS[at]}, con ${stops} paradas.`,
     };
   return { ...trip, line: line - 1, story: `${nothing}: cambiás a la ${line - 1}.` };
 }

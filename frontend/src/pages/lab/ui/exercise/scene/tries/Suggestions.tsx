@@ -21,20 +21,22 @@ const Suggestions = () => {
         status={story}
         note={`Escrito: ${typed === '' ? 'nada' : typed}. ¿Cuántos quedan con cada letra?`}
         actions={
-          <KeyGroup legend="Escribir">
-            {KEYS.map((letter) => (
-              <button
-                key={letter}
-                className="button small"
-                onClick={() => setTyping(type(typing, letter))}
-              >
-                {letter}
-              </button>
-            ))}
+          <>
+            <KeyGroup legend="Escribir">
+              {KEYS.map((letter) => (
+                <button
+                  key={letter}
+                  className="button small"
+                  onClick={() => setTyping(type(typing, letter))}
+                >
+                  {letter}
+                </button>
+              ))}
+            </KeyGroup>
             <button className="button secondary small" onClick={() => setTyping(erase(typing))}>
               borrar
             </button>
-          </KeyGroup>
+          </>
         }
       />
     </>

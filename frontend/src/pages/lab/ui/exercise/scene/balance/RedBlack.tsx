@@ -1,17 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { PAINTED_VIEW, paintedSigns } from '../../../scenes/play/balance';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { SIGNS, judge } from './red-black';
 
 const RedBlack = () => {
   const [red, setRed] = useState<readonly number[]>([]);
+  const [done, setDone] = useState('Los seis son negros.');
   const verdict = useMemo(() => judge(red), [red]);
   const scene = useMemo(() => paintedSigns(red), [red]);
 
-  const paint = (sign: number) =>
-    setRed(red.includes(sign) ? red.filter((other) => other !== sign) : [...red, sign]);
+  const paint = (sign: number) => {
+    const wasRed = red.includes(sign);
+    setRed(wasRed ? red.filter((other) => other !== sign) : [...red, sign]);
+    setDone(`Pintaste el ${sign} de ${wasRed ? 'negro' : 'rojo'}.`);
+  };
 
   return (
     <>
@@ -21,22 +26,18 @@ const RedBlack = () => {
         label="Seis carteles, rojos o negros: del 1 salen el 2 y el 3; del 2, el 4 y el 5; del 4, el 6"
       />
       <SceneBench
-        status={verdict.story}
+        status={`${done} ${verdict.story}`}
+        lines={3}
         note="Del 1 salen el 2 y el 3; del 2, el 4 y el 5; del 4, sólo el 6. ¿Cuáles hay que pintar?"
         actions={
-          <div className="exercise-choice" role="group" aria-label="Pintar de rojo">
-            <span aria-hidden="true">Pintar de rojo el</span>
-            {SIGNS.map((sign) => (
-              <button
-                key={sign}
-                aria-label={`Cartel ${sign}`}
-                aria-pressed={red.includes(sign)}
-                onClick={() => paint(sign)}
-              >
-                {sign}
-              </button>
-            ))}
-          </div>
+          <KeyRow
+            label="Pintar de rojo"
+            legend="Pintar de rojo el"
+            keys={SIGNS}
+            nameOf={(sign) => `Cartel ${sign}`}
+            pressed={red}
+            onPress={paint}
+          />
         }
       >
         <Notebook

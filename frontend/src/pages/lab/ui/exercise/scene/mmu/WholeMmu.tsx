@@ -33,6 +33,8 @@ const WholeMmu = ({ computer }: { computer: Computer }) => {
       />
       <SceneBench
         status={story}
+        lines={3}
+        noteLines={2}
         note={walks === 0 ? computer.question : `${count} ${computer.question}`}
         actions={
           <>

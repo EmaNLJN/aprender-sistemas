@@ -17,7 +17,7 @@ const CoinFloors = () => {
       <Miniature
         scene={scene}
         {...FLOORS_VIEW}
-        label="Un edificio de seis pisos, con una puerta por cada camino que llega"
+        label="Un edificio de seis pisos. En cada uno, una puerta por cada camino que llega, y a lo sumo cinco"
       />
       <SceneBench
         status={story}

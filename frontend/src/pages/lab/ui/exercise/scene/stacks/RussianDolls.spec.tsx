@@ -1,15 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import RussianDolls from './RussianDolls';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const OPEN = 'Abrir la que sigue';
 
@@ -18,7 +11,7 @@ describe('RussianDolls', () => {
     const user = userEvent.setup();
     render(<RussianDolls />);
     await tap(user, OPEN, OPEN);
-    expect(status()).toHaveTextContent('Abriste la 3. Es la última: está arriba de la pila.');
+    expect(status()).toHaveTextContent('Abriste la 3: quedó arriba de la pila.');
     expect(listed()).toEqual(['abiertas: 4 3', 'bien: true']);
 
     await tap(user, 'Cerrar la 3');

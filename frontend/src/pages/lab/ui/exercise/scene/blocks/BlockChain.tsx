@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { BLOCKS_VIEW, chainOfBlocks } from '../../../scenes/play/blocks';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { FIRST_CHAIN, changeDatum, goodOnes, goodText, repair } from './block-chain';
@@ -22,21 +23,17 @@ const BlockChain = () => {
       />
       <SceneBench
         status={story}
+        noteLines={2}
         note={`${goodText(good)} ¿Cuántos hay que tocar para cambiar uno sin que se note?`}
         actions={
           <>
-            <div className="exercise-choice" role="group" aria-label="Cambiar el dato">
-              <span aria-hidden="true">Cambiar el bloque</span>
-              {PLACES.map((place) => (
-                <button
-                  key={place}
-                  aria-label={`Cambiar el bloque ${place}`}
-                  onClick={() => setChain(changeDatum(chain, place))}
-                >
-                  {place}
-                </button>
-              ))}
-            </div>
+            <KeyRow
+              label="Cambiar el dato"
+              legend="Cambiar el bloque"
+              keys={PLACES}
+              nameOf={(place) => `Cambiar el bloque ${place}`}
+              onPress={(place) => setChain(changeDatum(chain, place))}
+            />
             <button className="button" onClick={() => setChain(repair(chain))}>
               Arreglar el que no coincide
             </button>

@@ -15,8 +15,8 @@ export function chainOfBlocks(blocks: readonly Block[], good: number): Scene {
     blocks.forEach(({ kept, datum }, place) => {
       const x = place * BLOCK;
       const paint = place < good ? PAINT.mint : place === good ? PAINT.brick : PAINT.mist;
-      if (place > 0 && place !== good) stage.box([x - 0.5, 1.2, 0.8], [0.6, 0.2, 0.2], PAINT.night);
       stage.box([x, 0.5, 0], [1.75, 1.6, 2], paint);
+      if (place > 0 && place !== good) stage.box([x - 0.7, 1.15, 2], [1, 0.3, 0.2], PAINT.night);
       stage.sign('left', [x + 0.3, 2.1, 1.55], String(place), 0.4);
       stage.box([x + 0.15, 2.1, 0.85], [1.45, 0.05, 0.6], PAINT.paper);
       stage.sign('left', [x + 0.87, 2.15, 0.97], String(kept), 0.5);

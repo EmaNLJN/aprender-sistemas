@@ -3,19 +3,14 @@ import { urls } from '../lib/urls';
 
 // One exercise of each topic that builds something from scratch can be played with: what to touch, and what it answers.
 const PLAYGROUNDS = [
-  [
-    'rust-166',
-    'button',
-    'Abrir la que sigue',
-    'Abriste la 4. Es la última: está arriba de la pila.',
-  ],
-  ['go-164', 'button', 'mapa', 'Abriste mapa: va arriba de todo.'],
+  ['rust-166', 'button', 'Abrir la que sigue', 'Abriste la 4: quedó arriba de la pila.'],
+  ['go-164', 'button', 'mapa', 'Abriste mapa: va arriba de todo. Ya son 2 páginas.'],
   ['rust-171', 'button', 'Seguir', 'El 4 pasó la papa, y volvió al final. Ahora la tiene el 8.'],
   ['go-172', 'button', 'Llega ropa', 'Llegó campera: queda arriba de entrada.'],
   [
     'rust-176',
     'button',
-    'Mudar la que sigue',
+    'Mudar la clave que sigue',
     'Al 15 le toca 15 % 10, que vale 5: pasa del cajón 0 al 5.',
   ],
   ['go-177', 'button', '8', 'Con 8 casilleros, al más lleno le tocan 3 socios.'],
@@ -37,15 +32,20 @@ const PLAYGROUNDS = [
     'Decir el del medio',
     'Dijiste el 50: más alto. Quedan del 51 al 100, son 50.',
   ],
-  ['go-186', 'button', 'iris', 'iris empieza en el lugar 0, donde está nora.'],
+  ['go-186', 'button', 'Anotar a iris', 'iris empieza en el lugar 0, donde está nora.'],
   ['rust-189', 'button', 'Varilla 3', 'Colgaste la 3, a la derecha de la 1. Ahora la 1 mide 2.'],
   [
     'go-192',
     'button',
     'Cartel 6',
-    'Desde el 1 se cruzan 2 carteles negros por la izquierda y 1 por la derecha: no se cumple la segunda regla.',
+    'Pintaste el 6 de rojo. Después del 1, por la izquierda hay 2 negros, y por la derecha, 1: no se cumple la segunda regla.',
   ],
-  ['go-195', 'button', 'Cara', 'Cara: en el piso 1 también para el ascensor 2. Se vuelve a tirar.'],
+  [
+    'go-195',
+    'button',
+    'Cara',
+    'Cara: en el piso 1 también se detiene el ascensor 2. Se vuelve a tirar.',
+  ],
   [
     'rust-196',
     'button',
@@ -60,13 +60,13 @@ const PLAYGROUNDS = [
     'Página 0: sirve el 10. El último es 10, menor que 45: sigue la página 2.',
   ],
   ['rust-204', 'button', 'mapa', '«mapa» no comparte nada: agrega sus 4 letras.'],
-  ['go-206', 'button', 't', 'Con «t» puede ofrecer 5: tan, taza, te, tela y tele.'],
+  ['go-206', 'button', 't', 'Con «t» puede ofrecer 5: tarta, taza, tela, telar y tele.'],
   ['go-211', 'button', 'Juntar con la vecina', 'La vecina, 17, está a la derecha: juntas dan 992.'],
   [
     'rust-212',
     'button',
     'Comparar las de la izquierda',
-    'Las de abajo a la izquierda son 659 y 659: coinciden. El cambio está a la derecha.',
+    'A la izquierda, 659 y 690: distintas. El cambio está ahí.',
   ],
   [
     'rust-213',

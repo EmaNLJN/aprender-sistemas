@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { STACKS_VIEW, russianDolls } from '../../../scenes/play/stacks';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { ALL_CLOSED, SIZES, close, openNext } from './russian-dolls';
@@ -25,18 +26,13 @@ const RussianDolls = () => {
             <button className="button" onClick={() => setDolls(openNext(dolls))}>
               Abrir la que sigue
             </button>
-            <div className="exercise-choice" role="group" aria-label="Cerrar una">
-              <span aria-hidden="true">Cerrar la</span>
-              {SIZES.map((size) => (
-                <button
-                  key={size}
-                  aria-label={`Cerrar la ${size}`}
-                  onClick={() => setDolls(close(dolls, size))}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
+            <KeyRow
+              label="Cerrar una"
+              legend="Cerrar la"
+              keys={SIZES}
+              nameOf={(size) => `Cerrar la ${size}`}
+              onPress={(size) => setDolls(close(dolls, size))}
+            />
             <button className="button secondary small" onClick={() => setDolls(ALL_CLOSED)}>
               Empezar de nuevo
             </button>

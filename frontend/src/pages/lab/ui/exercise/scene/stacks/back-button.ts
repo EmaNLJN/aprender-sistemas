@@ -1,3 +1,5 @@
+import { counted } from '../../../../../../shared/lib/counted';
+
 export interface Browser {
   // From the first page to the one that is open now.
   readonly pages: readonly string[];
@@ -13,7 +15,7 @@ export const FIRST_PAGE: Browser = {
 
 export const openPage = ({ pages }: Browser, page: string): Browser => ({
   pages: [...pages, page],
-  story: `Abriste ${page}: va arriba de todo.`,
+  story: `Abriste ${page}: va arriba de todo. Ya son ${pages.length + 1} páginas.`,
 });
 
 export function goBack({ pages }: Browser): Browser {
@@ -21,6 +23,8 @@ export function goBack({ pages }: Browser): Browser {
   const left = pages.slice(0, -1);
   return {
     pages: left,
-    story: `Salió ${pages[pages.length - 1]}. Quedaste en ${left[left.length - 1]}.`,
+    story: `Salió ${pages[pages.length - 1]}. Quedaste en ${left[left.length - 1]}. ${
+      left.length === 1 ? 'Queda' : 'Quedan'
+    } ${counted(left.length, 'página', 'páginas')}.`,
   };
 }

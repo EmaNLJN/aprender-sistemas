@@ -1,14 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { status, tap } from '../playing';
 import PriceRange from './PriceRange';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const READ = 'Leer la página';
 
@@ -30,9 +24,10 @@ describe('PriceRange', () => {
       'Página 3: sirven el 30 y el 45. El último es 45: más adelante no puede haber otro.',
     );
     expect(
-      screen.getByText(/^Leíste 3 páginas\. Encontrados: 10 15 20 25 30 45\./),
+      screen.getByText(/^Leíste 3 páginas\. Encontrados: 10, 15, 20, 25, 30, 45\./),
     ).toBeInTheDocument();
     await tap(user, 'Otra vez');
+    expect(screen.getByText(/^Leíste 0 páginas\. Encontrados: ninguno\./)).toBeInTheDocument();
     expect(status()).toHaveTextContent('El índice dice que el 10 está en la página 0.');
   });
 

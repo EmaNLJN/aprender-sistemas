@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { FLOORS_VIEW, floorWalk } from '../../../scenes/play/floors';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import type { Building } from './floor-walk';
@@ -38,9 +39,11 @@ const FloorWalk = ({ building }: { building: Building }) => {
                 setLooked(0);
               }}
             />
-            <button className="button" onClick={() => setLooked(over ? 0 : looked + 1)}>
-              {over ? 'Otra vez' : 'Mirar el renglón'}
-            </button>
+            <NextButton
+              label="Mirar el renglón"
+              over={over}
+              onPress={() => setLooked(over ? 0 : looked + 1)}
+            />
           </>
         }
       >

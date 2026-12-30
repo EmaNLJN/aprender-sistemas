@@ -19,21 +19,18 @@ export function judge(red: readonly number[]): Verdict {
     if (red.includes(sign) && other !== undefined)
       return {
         blacks: null,
-        story: `El ${sign} es rojo, y lleva al ${other}, que también es rojo: no se cumple la primera regla.`,
+        story: `El ${sign} es rojo y lleva al ${other}, que también es rojo: no se cumple la primera regla.`,
       };
     if (blacks[left] !== blacks[right]) {
-      const verb = blacks[left] === 1 ? 'se cruza' : 'se cruzan';
-      const signs = counted(blacks[left], 'cartel negro', 'carteles negros');
       return {
         blacks: null,
-        story: `Desde el ${sign} ${verb} ${signs} por la izquierda y ${blacks[right]} por la derecha: no se cumple la segunda regla.`,
+        story: `Después del ${sign}, por la izquierda hay ${counted(blacks[left], 'negro', 'negros')}, y por la derecha, ${blacks[right]}: no se cumple la segunda regla.`,
       };
     }
     blacks[sign] = blacks[left] + (red.includes(sign) ? 0 : 1);
   }
-  const verb = blacks[1] === 1 ? 'se cruza' : 'se cruzan';
   return {
     blacks: blacks[1],
-    story: `Se cumplen las dos reglas: del 1 hasta el final ${verb} ${counted(blacks[1], 'cartel negro', 'carteles negros')}.`,
+    story: `Se cumplen las dos reglas: del 1 hasta el final se cruzan ${blacks[1]} carteles negros.`,
   };
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LIST_TREE_VIEW, listTree } from '../../../scenes/play/list-tree';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import {
@@ -41,12 +42,11 @@ const CheckPage = () => {
         note="Tenés sólo dos vecinas. ¿Alcanza para saber si la página es auténtica?"
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setCheck(checked ? startCheck(page, real) : joinNeighbour(check))}
-            >
-              {checked ? 'Otra vez' : 'Juntar con la vecina'}
-            </button>
+            <NextButton
+              label="Juntar con la vecina"
+              over={checked}
+              onPress={() => setCheck(checked ? startCheck(page, real) : joinNeighbour(check))}
+            />
             <Choice
               legend="Página"
               options={PIECES.map((_, value) => ({ value, label: String(value) }))}
@@ -73,7 +73,7 @@ const CheckPage = () => {
               text: String(climbed[climbed.length - 1]),
               tone: 'lit',
             },
-            { key: 'vecinas', head: 'vecinas', text: neighboursOf(page).join(' ') },
+            { key: 'vecinas', head: 'vecinas', text: neighboursOf(page).join(', ') },
             { key: 'raiz', head: 'raíz publicada', text: String(ROOT) },
           ]}
         />

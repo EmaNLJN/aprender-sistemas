@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { DOORS_VIEW, sixteenDoors } from '../../../scenes/play/blocks';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { ACCOUNTS, divide, isReady, startAccount } from './sixteen-doors';
@@ -17,19 +18,18 @@ const SixteenDoors = () => {
       <Miniature
         scene={scene}
         {...DOORS_VIEW}
-        label="Tres pisos con dieciséis puertas cada uno, de la 0 a la 15"
+        label="Un edificio de tres pisos con una fila de puertas en cada uno. Se iluminan las de la cuenta"
       />
       <SceneBench
         status={story}
         note="¿Cuál se consigue primero, la primera puerta o la última?"
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setState(ready ? startAccount(account) : divide(state))}
-            >
-              {ready ? 'Otra vez' : 'Dividir por 16'}
-            </button>
+            <NextButton
+              label="Dividir por 16"
+              over={ready}
+              onPress={() => setState(ready ? startAccount(account) : divide(state))}
+            />
             <Choice
               legend="Cuenta"
               options={ACCOUNTS.map((value) => ({ value, label: String(value) }))}

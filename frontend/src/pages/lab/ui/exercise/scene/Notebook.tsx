@@ -14,9 +14,18 @@ interface NotebookProps {
   readonly columns: number;
   readonly narrow?: number;
   readonly inline?: boolean;
+  // How many notes there can be, when they grow: their place is kept from the start.
+  readonly most?: number;
 }
 
-const Notebook = ({ label, notes, columns, narrow = columns, inline = false }: NotebookProps) => (
+const Notebook = ({
+  label,
+  notes,
+  columns,
+  narrow = columns,
+  inline = false,
+  most = 0,
+}: NotebookProps) => (
   <ul
     aria-label={label}
     className={`exercise-notebook ${inline ? 'exercise-notebook-inline' : ''}`}
@@ -31,6 +40,12 @@ const Notebook = ({ label, notes, columns, narrow = columns, inline = false }: N
           </>
         )}
         <strong>{text}</strong>
+      </li>
+    ))}
+    {Array.from({ length: Math.max(0, most - notes.length) }, (_, index) => (
+      <li key={`spare-${index}`} className="exercise-notebook-spare" aria-hidden="true">
+        {!inline && <span>–</span>}
+        <strong>–</strong>
       </li>
     ))}
   </ul>

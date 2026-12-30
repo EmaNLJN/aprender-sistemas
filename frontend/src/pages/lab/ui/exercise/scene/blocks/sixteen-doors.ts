@@ -28,7 +28,10 @@ export function divide({ account, left, doors, divisions }: Doors): Doors {
   const door = left % DOORS;
   const rest = Math.floor(left / DOORS);
   const next = doors.map((old, index) => (index === floor ? door : old));
-  const end = floor === 0 ? `Las puertas son ${joinWithAnd(next.map(String))}.` : `Quedan ${rest}.`;
+  const end =
+    floor === 0
+      ? `Las puertas son ${joinWithAnd(next.map(String))}.`
+      : `${rest === 1 ? 'Queda' : 'Quedan'} ${rest}.`;
   return {
     account,
     left: rest,

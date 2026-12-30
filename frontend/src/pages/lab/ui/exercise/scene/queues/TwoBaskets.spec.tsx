@@ -1,15 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import TwoBaskets from './TwoBaskets';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const ARRIVE = 'Llega ropa';
 const WASH = 'Lavar';
@@ -29,7 +22,7 @@ describe('TwoBaskets', () => {
     await tap(user, ARRIVE, WASH);
     expect(status()).toHaveTextContent('Se lavó bufanda, que estaba arriba de salida.');
     expect(listed()).toEqual(['entrada: chaleco', 'salida: falda', 'lavadas: campera bufanda']);
-    expect(screen.getByText(/^Van 3 mudanzas\./)).toBeInTheDocument();
+    expect(screen.getByText(/^Prendas mudadas: 3\./)).toBeInTheDocument();
   });
 
   it('has nothing to wash when both are empty', async () => {

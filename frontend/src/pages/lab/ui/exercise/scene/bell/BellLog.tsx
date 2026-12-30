@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { BELL_VIEW, bellLog } from '../../../scenes/play/bell';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { ORDERS, WORKING, finishOrder, isOver, ring } from './bell-log';
@@ -30,12 +31,11 @@ const BellLog = () => {
             <button className="button" onClick={() => setState(ring(state))}>
               Tocar el timbre
             </button>
-            <button
-              className="button"
-              onClick={() => setState(over ? WORKING : finishOrder(state))}
-            >
-              {over ? 'Otra vez' : 'Seguir'}
-            </button>
+            <NextButton
+              label="Seguir"
+              over={over}
+              onPress={() => setState(over ? WORKING : finishOrder(state))}
+            />
           </>
         }
       >

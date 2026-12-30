@@ -1,26 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import BackButton from './BackButton';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 describe('BackButton', () => {
   it('goes back to the page that was open before', async () => {
     const user = userEvent.setup();
     render(<BackButton />);
     await tap(user, 'recetas', 'mapa');
-    expect(status()).toHaveTextContent('Abriste mapa: va arriba de todo.');
+    expect(status()).toHaveTextContent('Abriste mapa: va arriba de todo. Ya son 3 páginas.');
     expect(listed()).toEqual(['historial: portada recetas mapa', 'estás en: mapa']);
 
     await tap(user, 'atrás');
-    expect(status()).toHaveTextContent('Salió mapa. Quedaste en recetas.');
+    expect(status()).toHaveTextContent('Salió mapa. Quedaste en recetas. Quedan 2 páginas.');
     await tap(user, 'radio', 'atrás', 'atrás');
     expect(listed()).toEqual(['historial: portada', 'estás en: portada']);
   });
@@ -40,5 +33,8 @@ describe('BackButton', () => {
     await tap(user, 'mapa', 'mapa');
 
     expect(listed()[0]).toBe('historial: portada mapa mapa');
+    expect(status()).toHaveTextContent('Ya son 3 páginas.');
+    await tap(user, 'Empezar de nuevo');
+    expect(listed()[0]).toBe('historial: portada');
   });
 });

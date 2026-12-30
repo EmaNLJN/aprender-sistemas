@@ -1,16 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, press, status, tap } from '../playing';
 import RedBlack from './RedBlack';
 import { judge } from './red-black';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 describe('RedBlack', () => {
   it('counts the same black ones on every way when it is well painted', async () => {
@@ -19,7 +12,7 @@ describe('RedBlack', () => {
     await tap(user, 'Cartel 2', 'Cartel 6');
 
     expect(status()).toHaveTextContent(
-      'Se cumplen las dos reglas: del 1 hasta el final se cruzan 2 carteles negros.',
+      'Pintaste el 6 de rojo. Se cumplen las dos reglas: del 1 hasta el final se cruzan 2 carteles negros.',
     );
     expect(press('Cartel 2')).toHaveAttribute('aria-pressed', 'true');
     expect(listed()).toEqual([
@@ -38,7 +31,7 @@ describe('RedBlack', () => {
     await tap(user, 'Cartel 4', 'Cartel 6');
 
     expect(status()).toHaveTextContent(
-      'El 4 es rojo, y lleva al 6, que también es rojo: no se cumple la primera regla.',
+      'El 4 es rojo y lleva al 6, que también es rojo: no se cumple la primera regla.',
     );
   });
 
@@ -46,8 +39,18 @@ describe('RedBlack', () => {
     render(<RedBlack />);
 
     expect(status()).toHaveTextContent(
-      'Desde el 4 se cruza 1 cartel negro por la izquierda y 0 por la derecha: no se cumple la segunda regla.',
+      'Los seis son negros. Después del 4, por la izquierda hay 1 negro, y por la derecha, 0: no se cumple la segunda regla.',
     );
+  });
+
+  it('says what was painted, even if the same rule is still broken', async () => {
+    const user = userEvent.setup();
+    render(<RedBlack />);
+    await tap(user, 'Cartel 3');
+    expect(status()).toHaveTextContent(/^Pintaste el 3 de rojo\. Después del 4,/);
+    await tap(user, 'Cartel 3');
+
+    expect(status()).toHaveTextContent(/^Pintaste el 3 de negro\. Después del 4,/);
   });
 
   it.each([

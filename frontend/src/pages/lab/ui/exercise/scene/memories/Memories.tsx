@@ -21,6 +21,7 @@ const Memories = ({ rule }: { rule: MemoryRule }) => {
       <Miniature scene={scene} {...MEMORIES_VIEW} label={rule.picture} />
       <SceneBench
         status={story}
+        noteLines={2}
         note={asked === 0 ? rule.question : `${count} ${rule.question}`}
         actions={
           <>

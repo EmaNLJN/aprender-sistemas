@@ -10,7 +10,7 @@ import { BLUE } from '../looks';
 export const STACKS_VIEW = { origin: [250, 200], unit: 44, viewBox: '29 78 557 433' } as const;
 
 const DOLLS = [PAINT.mint, PAINT.sun, PAINT.sky, PAINT.rose] as const;
-const PAGES = [PAINT.paper, PAINT.sky, PAINT.sun, PAINT.mint] as const;
+const PAGES = [PAINT.paper, PAINT.sky] as const;
 const SHOWN = 6;
 
 function doll(stage: Stage, [x, y, z]: Spot, size: number): void {
@@ -54,7 +54,7 @@ export function browserHistory(pages: readonly string[]): Scene {
     stage.box([4, 0.3, 0], [3.2, 2.6, 0.2], PAINT.cream);
     shown.forEach((page, index) => {
       const top = index === shown.length - 1;
-      const paint = top ? PAINT.sun : PAGES[index % 2];
+      const paint = top ? PAINT.sun : PAGES[index % PAGES.length];
       plate(stage, [5.6, 1.6, 0.2 + index * 0.62], 2.6, page, paint);
     });
     stage.person([2.6, 3.8, 0], 0.95, BLUE);

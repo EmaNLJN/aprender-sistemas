@@ -38,7 +38,11 @@ const withAllBelow = (hung: readonly number[], rod: number): readonly number[] =
   ...hangingFrom(hung, rod).flatMap((lower) => withAllBelow(hung, lower)),
 ];
 
-export function toggle({ hung }: HangingMobile, { rod, holder, side }: Rod): HangingMobile {
+export function toggle(mobile: HangingMobile, rod: number): HangingMobile {
+  const { hung } = mobile;
+  const place = RODS.find((one) => one.rod === rod);
+  if (place === undefined) return mobile;
+  const { holder, side } = place;
   const now = (next: readonly number[]) => `Ahora la 1 mide ${heightOf(next, 1)}.`;
   if (hung.includes(rod)) {
     const [, ...others] = withAllBelow(hung, rod);

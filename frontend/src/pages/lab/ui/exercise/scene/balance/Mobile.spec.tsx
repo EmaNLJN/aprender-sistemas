@@ -1,15 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, press, status, tap } from '../playing';
 import Mobile from './Mobile';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 describe('Mobile', () => {
   it('measures one more than the tallest of the two sides', async () => {
@@ -33,6 +26,21 @@ describe('Mobile', () => {
       'Descolgaste la 2, y con ella la 4 y la 6. Ahora la 1 mide 1.',
     );
     expect(press('Varilla 4')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each([
+    [2, 'a la izquierda de la 1', []],
+    [3, 'a la derecha de la 1', []],
+    [4, 'a la izquierda de la 2', [2]],
+    [5, 'a la derecha de la 2', [2]],
+    [6, 'a la izquierda de la 4', [2, 4]],
+    [7, 'a la derecha de la 3', [3]],
+  ])('hangs the %i %s', async (rod, where, before) => {
+    const user = userEvent.setup();
+    render(<Mobile />);
+    await tap(user, ...[...before, rod].map((name) => `Varilla ${name}`));
+
+    expect(status()).toHaveTextContent(`Colgaste la ${rod}, ${where}.`);
   });
 
   it('needs the one that holds it', async () => {

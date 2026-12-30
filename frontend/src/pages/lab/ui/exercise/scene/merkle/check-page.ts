@@ -66,6 +66,6 @@ export function knownTree({ page, climbed }: Check): readonly string[] {
     const mine = climbed[path.indexOf(place)];
     if (mine !== undefined) return String(mine);
     const isNeighbour = path.slice(0, LEVELS).some((step) => partnerOf(step) === place);
-    return isNeighbour ? String(fingerprint) : '?';
+    return isNeighbour || place === 0 ? String(fingerprint) : '?';
   });
 }

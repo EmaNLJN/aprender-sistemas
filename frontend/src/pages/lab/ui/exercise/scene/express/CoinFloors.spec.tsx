@@ -1,15 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import CoinFloors from './CoinFloors';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 describe('CoinFloors', () => {
   it('adds a way with each head, and goes to the next floor with a tail', async () => {
@@ -17,7 +10,7 @@ describe('CoinFloors', () => {
     render(<CoinFloors />);
     await tap(user, 'Cara');
     expect(status()).toHaveTextContent(
-      'Cara: en el piso 1 también para el ascensor 2. Se vuelve a tirar.',
+      'Cara: en el piso 1 también se detiene el ascensor 2. Se vuelve a tirar.',
     );
     await tap(user, 'Ceca');
     expect(status()).toHaveTextContent('Ceca: al piso 1 llegan 2 caminos. Ahora, el piso 2.');

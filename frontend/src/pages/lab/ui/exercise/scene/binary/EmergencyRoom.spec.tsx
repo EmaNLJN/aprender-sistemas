@@ -1,16 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import EmergencyRoom from './EmergencyRoom';
 import { arrive, compare, FIRST_ROOM } from './emergency-room';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const COMPARE = 'Comparar con quien tiene arriba';
 
@@ -24,12 +17,12 @@ describe('EmergencyRoom', () => {
     );
     await tap(user, COMPARE);
     expect(status()).toHaveTextContent(
-      'El 7 es más urgente que el 4: cambian de lugar. Ahora está en el 2.',
+      'El 7 es más urgente que el 4: cambian de lugar. Ahora está en el lugar 2.',
     );
     await tap(user, COMPARE);
 
     expect(status()).toHaveTextContent('El 7 no es más urgente que el 9: se queda en el lugar 2.');
-    expect(listed()).toEqual(['0: 9', '1: 6', '2: 7', '3: 2', '4: 5', '5: 4']);
+    expect(listed()).toEqual(['0: 9', '1: 6', '2: 7', '3: 5', '4: 2', '5: 4']);
   });
 
   it('stops at the top', async () => {
@@ -41,6 +34,14 @@ describe('EmergencyRoom', () => {
       'El 10 es más urgente que el 9: cambian de lugar. Llegó arriba de todo.',
     );
     expect(listed()[0]).toBe('0: 10');
+  });
+
+  it('does not go over somebody with the same urgency', async () => {
+    const user = userEvent.setup();
+    render(<EmergencyRoom />);
+    await tap(user, 'Llega un 4', COMPARE);
+
+    expect(status()).toHaveTextContent('El 4 no es más urgente que el 4: se queda en el lugar 5.');
   });
 
   it('settles one before the next arrives', async () => {
@@ -59,6 +60,10 @@ describe('EmergencyRoom', () => {
     await tap(user, 'Llega un 1', COMPARE, 'Llega un 1', COMPARE, 'Llega un 1');
 
     expect(status()).toHaveTextContent('En este dibujo entran siete.');
+    await tap(user, COMPARE);
+    expect(status()).toHaveTextContent(
+      'No hay nadie acomodándose. Ya llegaron las siete que entran.',
+    );
     await tap(user, 'Empezar de nuevo');
     expect(listed()).toHaveLength(5);
   });

@@ -23,7 +23,7 @@ export function toss({ floors, ways }: Tossing, heads: boolean): Tossing {
     return {
       floors,
       ways: ways + 1,
-      story: `Cara: en el piso ${floor} también para el ascensor ${ways + 1}. Se vuelve a tirar.`,
+      story: `Cara: en el piso ${floor} también se detiene el ascensor ${ways + 1}. Se vuelve a tirar.`,
     };
   const next = floor === FLOORS ? 'Ya están los seis pisos.' : `Ahora, el piso ${floor + 1}.`;
   const arrive = ways === 1 ? 'llega' : 'llegan';

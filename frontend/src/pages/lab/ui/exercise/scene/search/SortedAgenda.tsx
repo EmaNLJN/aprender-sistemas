@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LIST_TREE_VIEW, listTree } from '../../../scenes/play/list-tree';
-import KeyGroup from '../KeyGroup';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { FIRST_AGENDA, NAMES, choose, goDown } from './sorted-agenda';
@@ -29,40 +29,31 @@ const SortedAgenda = () => {
             <button className="button" onClick={() => setAgenda(goDown(agenda))}>
               Comparar y bajar
             </button>
-            <KeyGroup legend="Anotar a">
-              {NAMES.map((name) => (
-                <button
-                  key={name}
-                  className="button secondary small"
-                  onClick={() => setAgenda(choose(agenda, name))}
-                >
-                  {name}
-                </button>
-              ))}
-              <button className="button secondary small" onClick={() => setAgenda(FIRST_AGENDA)}>
-                Empezar de nuevo
-              </button>
-            </KeyGroup>
+            <KeyRow
+              label="Anotar a alguien"
+              legend="Anotar a"
+              keys={NAMES}
+              nameOf={(name) => `Anotar a ${name}`}
+              onPress={(name) => setAgenda(choose(agenda, name))}
+            />
+            <button className="button secondary small" onClick={() => setAgenda(FIRST_AGENDA)}>
+              Empezar de nuevo
+            </button>
           </>
         }
       >
         <Notebook
           label="La agenda, por lugar"
-          columns={4}
+          columns={5}
           narrow={3}
-          notes={places.flatMap((name, place) =>
-            name === ''
-              ? []
-              : [
-                  {
-                    key: place,
-                    head: String(place),
-                    text: name,
-                    tone: place === going?.place ? ('lit' as const) : undefined,
-                    current: place === going?.place,
-                  },
-                ],
-          )}
+          most={9}
+          notes={places.map((name, place) => ({
+            key: place,
+            head: String(place),
+            text: name === '' ? 'vacío' : name,
+            tone: place === going?.place ? 'lit' : undefined,
+            current: place === going?.place,
+          }))}
         />
       </SceneBench>
     </>

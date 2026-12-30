@@ -21,7 +21,7 @@ export function openNext(dolls: Dolls): Dolls {
   return {
     ...dolls,
     open: [...open, last - 1],
-    story: `Abriste la ${last - 1}. Es la última: está arriba de la pila.`,
+    story: `Abriste la ${last - 1}: quedó arriba de la pila.`,
   };
 }
 

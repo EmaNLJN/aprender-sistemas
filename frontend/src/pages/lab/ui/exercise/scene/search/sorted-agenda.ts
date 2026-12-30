@@ -27,6 +27,10 @@ export function goDown(agenda: Agenda): Agenda {
   if (there === name)
     return { places, going: null, story: `${name} ya estaba, en el lugar ${place}.` };
   if (there === '') {
+    const found =
+      place < places.length
+        ? `En el lugar ${place} no hay nadie`
+        : `El lugar ${place} no existía, y la lista se alargó`;
     const longer = Array.from(
       { length: Math.max(places.length, place + 1) },
       (_, index) => places[index] ?? '',
@@ -34,7 +38,7 @@ export function goDown(agenda: Agenda): Agenda {
     return {
       places: longer.map((old, index) => (index === place ? name : old)),
       going: null,
-      story: `En el lugar ${place} no hay nadie: ${name} se queda ahí. Los demás no se movieron.`,
+      story: `${found}: ${name} se queda ahí. Los demás no se movieron.`,
     };
   }
   const before = name < there;

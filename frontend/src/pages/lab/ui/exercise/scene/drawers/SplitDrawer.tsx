@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { DRAWERS_VIEW, cabinet } from '../../../scenes/play/drawers';
+import KeyRow from '../KeyRow';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { CARDS, FIRST_CABINET, keep } from './split-drawer';
@@ -15,25 +16,20 @@ const SplitDrawer = () => {
       <Miniature
         scene={scene}
         {...DRAWERS_VIEW}
-        label="Cajones de fichas en orden, con lugar para cuatro en cada uno"
+        label="Cajones de fichas en orden, con lugar para tres en cada uno"
       />
       <SceneBench
         status={story}
         note="¿Cuánto lugar queda en cada uno después de partirlo?"
         actions={
           <>
-            <div className="exercise-choice" role="group" aria-label="Llega una ficha">
-              <span aria-hidden="true">Llega la</span>
-              {CARDS.map((card) => (
-                <button
-                  key={card}
-                  aria-label={`Llega la ${card}`}
-                  onClick={() => setState(keep(state, card))}
-                >
-                  {card}
-                </button>
-              ))}
-            </div>
+            <KeyRow
+              label="Llega una ficha"
+              legend="Llega la"
+              keys={CARDS}
+              nameOf={(card) => `Llega la ${card}`}
+              onPress={(card) => setState(keep(state, card))}
+            />
             <button className="button secondary small" onClick={() => setState(FIRST_CABINET)}>
               Empezar de nuevo
             </button>
@@ -45,6 +41,7 @@ const SplitDrawer = () => {
           columns={2}
           narrow={1}
           inline
+          most={4}
           notes={drawers.map((cards, place) => ({
             key: place,
             head: `cajón ${place}`,

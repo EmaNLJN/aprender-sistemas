@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LINES_VIEW, threeLines } from '../../../scenes/play/express';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { LINES, STATIONS, WANTED, startTrip, travel } from './three-lines';
@@ -23,12 +24,11 @@ const ThreeLines = () => {
         note="Abajo de cada estación, cuántas líneas paran. ¿Y si viajaras sólo en la línea 1?"
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setTrip(over ? startTrip(wanted) : travel(trip))}
-            >
-              {over ? 'Otra vez' : 'Seguir viaje'}
-            </button>
+            <NextButton
+              label="Seguir viaje"
+              over={over}
+              onPress={() => setTrip(over ? startTrip(wanted) : travel(trip))}
+            />
             <Choice
               legend="Ir a la"
               options={WANTED.map((value) => ({ value, label: String(value) }))}

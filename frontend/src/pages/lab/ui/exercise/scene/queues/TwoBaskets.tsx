@@ -3,10 +3,7 @@ import { Miniature } from '../../../../../../shared/ui/miniature';
 import { QUEUES_VIEW, twoBaskets } from '../../../scenes/play/queues';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
-import { tally } from '../tally';
 import { FIRST_LAUNDRY, arrive, wash } from './two-baskets';
-
-const QUESTION = '¿Cuántas veces se muda cada prenda?';
 
 const listOf = (clothes: readonly string[], none: string) =>
   clothes.length === 0 ? none : clothes.join(' ');
@@ -28,7 +25,7 @@ const TwoBaskets = () => {
       />
       <SceneBench
         status={story}
-        note={moves === 0 ? QUESTION : `${tally(moves, 'mudanza', 'mudanzas')}. ${QUESTION}`}
+        note={`Prendas mudadas: ${moves}. ¿Cuántas veces se muda cada una?`}
         actions={
           <>
             <button className="button" onClick={() => setLaundry(arrive(laundry))}>

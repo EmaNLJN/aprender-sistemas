@@ -10,8 +10,9 @@ export interface Hunt {
 
 export const MINE = treeOf(PIECES);
 
+// Each change adds a different amount: two of them would end in the same root by chance.
 export const otherTree = (changed: number) =>
-  treeOf(PIECES.map((piece, index) => (index === changed ? piece + 1 : piece)));
+  treeOf(PIECES.map((piece, index) => (index === changed ? piece + 1 + index : piece)));
 
 export const startHunt = (changed: number): Hunt => ({
   changed,
@@ -32,12 +33,12 @@ export function compareLeft({ changed, path }: Hunt): Hunt {
     ? ` Es el pedazo ${place - firstPiece}, con ${path.length} comparaciones.`
     : '';
   const answer = differ
-    ? 'son distintas. El cambio está a la izquierda.'
+    ? 'distintas. El cambio está ahí.'
     : 'coinciden. El cambio está a la derecha.';
   return {
     changed,
     path: next,
     over,
-    story: `Las de abajo a la izquierda son ${MINE[left]} y ${other[left]}: ${answer}${found}`,
+    story: `A la izquierda, ${MINE[left]} y ${other[left]}: ${answer}${found}`,
   };
 }

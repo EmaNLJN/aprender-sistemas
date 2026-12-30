@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { QUEUES_VIEW, hotPotato } from '../../../scenes/play/queues';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { startRound, step } from './hot-potato';
@@ -22,19 +23,18 @@ const HotPotato = () => {
       <Miniature
         scene={scene}
         {...QUEUES_VIEW}
-        label="Una ronda de cinco personas, y una papa que pasa de mano en mano"
+        label="Una ronda de personas, y una papa que pasa de mano en mano"
       />
       <SceneBench
         status={story}
         note="¿Quién gana con cada cantidad de pases?"
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setRound(over ? startRound(passes) : step(round))}
-            >
-              {over ? 'Otra vez' : 'Seguir'}
-            </button>
+            <NextButton
+              label="Seguir"
+              over={over}
+              onPress={() => setRound(over ? startRound(passes) : step(round))}
+            />
             <Choice
               legend="Pases por vuelta"
               options={PASSES}

@@ -3,12 +3,12 @@ export interface Cabinet {
   readonly story: string;
 }
 
-const CAPACITY = 4;
+const CAPACITY = 3;
 export const CARDS = [10, 30, 40, 60, 80, 90] as const;
 
 export const FIRST_CABINET: Cabinet = {
-  drawers: [[20, 50, 70]],
-  story: `Hay un cajón con tres fichas. En cada uno entran ${CAPACITY}.`,
+  drawers: [[20, 50]],
+  story: `Hay un cajón con dos fichas. En cada uno entran ${CAPACITY}.`,
 };
 
 export function keep({ drawers }: Cabinet, card: number): Cabinet {

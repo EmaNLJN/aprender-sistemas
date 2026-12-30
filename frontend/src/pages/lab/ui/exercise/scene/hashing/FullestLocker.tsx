@@ -20,7 +20,7 @@ const FullestLocker = () => {
       />
       <SceneBench
         status={lockers === null ? WAITING : storyOf(spreadOut)}
-        note="A cada uno le toca el socio % casilleros. ¿Con cuántos se reparten mejor?"
+        note="A cada socio le toca el casillero socio % casilleros. ¿Con cuántos se reparten mejor?"
         actions={
           <Choice
             legend="Casilleros"
@@ -30,20 +30,19 @@ const FullestLocker = () => {
           />
         }
       >
-        {lockers !== null && (
-          <Notebook
-            label="Los casilleros"
-            columns={3}
-            narrow={2}
-            inline
-            notes={spreadOut.map((members, locker) => ({
-              key: locker,
-              head: String(locker),
-              text: members.length === 0 ? 'vacío' : members.join(' '),
-              tone: members.length === 0 ? undefined : members.length === 1 ? 'lit' : 'off',
-            }))}
-          />
-        )}
+        <Notebook
+          label="Los casilleros"
+          columns={3}
+          narrow={2}
+          inline
+          most={LOCKERS[LOCKERS.length - 1]}
+          notes={spreadOut.map((members, locker) => ({
+            key: locker,
+            head: String(locker),
+            text: members.length === 0 ? 'vacío' : members.join(' '),
+            tone: members.length === 0 ? undefined : members.length === 1 ? 'lit' : 'off',
+          }))}
+        />
       </SceneBench>
     </>
   );

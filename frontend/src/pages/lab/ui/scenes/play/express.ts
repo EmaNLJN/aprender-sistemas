@@ -13,7 +13,7 @@ const STATION = 1.15;
 export function threeLines(at: number, line: number): Scene {
   return (stage) => {
     stage.island([-0.7, -0.7], [STATIONS.length * STATION + 1.3, 5], PAINT.sky, 2.4);
-    stage.box([-0.3, 1.3, 0], [STATIONS.length * STATION + 0.5, 0.2, 0.12], PAINT.night);
+    stage.box([-0.3, 1.3, 0], [STATIONS.length * STATION, 0.2, 0.12], PAINT.night);
     STATIONS.forEach((station, place) => {
       const x = place * STATION;
       LINE_PAINTS.slice(0, LINES[place]).forEach((paint, layer) => {

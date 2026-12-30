@@ -5,8 +5,8 @@ export interface Typing {
   readonly story: string;
 }
 
-export const PRODUCTS = ['tan', 'taza', 'te', 'tela', 'tele'] as const;
-export const KEYS = ['t', 'a', 'e', 'l', 'n', 'z'] as const;
+export const PRODUCTS = ['tarta', 'taza', 'tela', 'telar', 'tele'] as const;
+export const KEYS = ['t', 'a', 'e', 'l', 'r', 'z'] as const;
 
 const offered = (typed: string) => PRODUCTS.filter((product) => product.startsWith(typed));
 
@@ -17,7 +17,7 @@ function offer(typed: string): Typing {
     typed,
     story:
       typed === ''
-        ? `Todavía no hay nada escrito: puede ofrecer ${products.length}, ${names}.`
+        ? `Todavía no hay nada escrito. Puede ofrecer ${products.length}: ${names}.`
         : `Con «${typed}» puede ofrecer ${products.length}: ${names}.`,
   };
 }

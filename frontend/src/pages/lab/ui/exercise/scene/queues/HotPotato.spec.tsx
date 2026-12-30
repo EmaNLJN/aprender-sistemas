@@ -1,16 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { listed, status, tap } from '../playing';
 import HotPotato from './HotPotato';
 import { startRound, step } from './hot-potato';
-
-const press = (name: string) => screen.getByRole('button', { name });
-const status = () => screen.getByRole('status');
-const listed = () => screen.getAllByRole('listitem').map((item) => item.textContent);
-
-async function tap(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
-  for (const name of names) await user.click(press(name));
-}
 
 const NEXT = 'Seguir';
 
@@ -40,7 +33,16 @@ describe('HotPotato', () => {
 
     await tap(user, 'Otra vez');
     expect(status()).toHaveTextContent('El 4 tiene la papa.');
-    expect(listed()[0]).toBe('en la fila: 4 8 2 9 5');
+    expect(listed()).toEqual(['en la fila: 4 8 2 9 5', 'pases: 0 de 1']);
+  });
+
+  it('starts the round over with other passes', async () => {
+    const user = userEvent.setup();
+    render(<HotPotato />);
+    await tap(user, NEXT, NEXT, 'tres');
+
+    expect(status()).toHaveTextContent('El 4 tiene la papa.');
+    expect(listed()).toEqual(['en la fila: 4 8 2 9 5', 'pases: 0 de 3']);
   });
 
   it.each([

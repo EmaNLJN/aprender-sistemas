@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LIST_TREE_VIEW, listTree } from '../../../scenes/play/list-tree';
 import Choice from '../Choice';
+import NextButton from '../NextButton';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { MINE, compareLeft, otherTree, startHunt } from './find-change';
 import { PIECES } from './fingerprint-tree';
 
 const FindChange = () => {
-  const [hunt, setHunt] = useState(() => startHunt(2));
+  const [hunt, setHunt] = useState(() => startHunt(0));
   const { changed, path, over, story } = hunt;
   const scene = useMemo(() => listTree(otherTree(changed).map(String), path), [changed, path]);
 
@@ -21,15 +22,14 @@ const FindChange = () => {
       />
       <SceneBench
         status={story}
-        note="Primero la raíz; después, de a pisos. ¿Cuántas comparaciones harían falta con ocho pedazos?"
+        note="En los dos, primero está la raíz, y al final, los pedazos. ¿Cuántas comparaciones harían falta con ocho pedazos?"
         actions={
           <>
-            <button
-              className="button"
-              onClick={() => setHunt(over ? startHunt(changed) : compareLeft(hunt))}
-            >
-              {over ? 'Otra vez' : 'Comparar las de la izquierda'}
-            </button>
+            <NextButton
+              label="Comparar las de la izquierda"
+              over={over}
+              onPress={() => setHunt(over ? startHunt(changed) : compareLeft(hunt))}
+            />
             <Choice
               legend="Pedazo distinto"
               options={PIECES.map((_, value) => ({ value, label: String(value) }))}
@@ -44,8 +44,8 @@ const FindChange = () => {
           columns={1}
           inline
           notes={[
-            { key: 'mio', head: 'mi árbol', text: MINE.join(' ') },
-            { key: 'otro', head: 'el otro', text: otherTree(changed).join(' '), tone: 'lit' },
+            { key: 'mio', head: 'mi árbol', text: MINE.join(', ') },
+            { key: 'otro', head: 'el otro', text: otherTree(changed).join(', '), tone: 'lit' },
           ]}
         />
       </SceneBench>
