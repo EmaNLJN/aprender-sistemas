@@ -3,6 +3,8 @@ import type { Exercise } from '../../../../../entities/exercise';
 import BellLog from './bell/BellLog';
 import SavedRegisters from './bell/SavedRegisters';
 import BitBoard from './bits/BitBoard';
+import TortoiseRace from './chain/TortoiseRace';
+import TurnAround from './chain/TurnAround';
 import Customs from './customs/Customs';
 import { GO_CUSTOMS, RUST_CUSTOMS } from './customs/customs';
 import FloorWalk from './floors/FloorWalk';
@@ -21,8 +23,11 @@ import Memories from './memories/Memories';
 import { GO_ROW, RUST_HOOKS } from './memories/memories';
 import WholeMmu from './mmu/WholeMmu';
 import { GO_COMPUTER, RUST_COMPUTER } from './mmu/whole-mmu';
+import Moneybox from './moneybox/Moneybox';
 import NestedMaps from './nested/NestedMaps';
 import { GO_NESTED, RUST_NESTED } from './nested/nested-maps';
+import OneOwner from './owners/OneOwner';
+import TwoCards from './owners/TwoCards';
 import TwoMaps from './pages/TwoMaps';
 import { GO_MAPS, RUST_MAPS } from './pages/two-maps';
 import KernelCounter from './requests/KernelCounter';
@@ -34,12 +39,27 @@ import { GO_SCREEN, RUST_SCREEN } from './screen/memory-screen';
 import StreetWalk from './street/StreetWalk';
 import { ticketPuzzleOf } from './ticket-puzzle';
 import TicketWalk from './TicketWalk';
+import PaperTrail from './trail/PaperTrail';
+import { GO_TRAIL, RUST_TRAIL } from './trail/paper-trail';
+import Rotation from './tree/Rotation';
+import WhoRises from './tree/WhoRises';
 import Fingerprints from './tricks/Fingerprints';
 import KeyLock from './tricks/KeyLock';
 import TurnsRound from './turns/TurnsRound';
 import { GO_ROUND, RUST_ROUND } from './turns/turns-round';
+import LastUsed from './windows/LastUsed';
 
 const PLAYGROUNDS: Readonly<Record<string, ReactElement>> = {
+  'rust-218': <PaperTrail trail={RUST_TRAIL} />,
+  'go-218': <PaperTrail trail={GO_TRAIL} />,
+  'rust-223': <OneOwner />,
+  'go-223': <TwoCards />,
+  'rust-231': <TurnAround />,
+  'go-232': <TortoiseRace />,
+  'rust-237': <Rotation />,
+  'go-237': <WhoRises />,
+  'rust-239': <Moneybox />,
+  'go-241': <LastUsed />,
   'rust-243': <NandBench words={RUST_GATE} />,
   'go-243': <NandBench words={GO_GATE} />,
   'rust-252': <StepMachine machine={RUST_MACHINE} />,

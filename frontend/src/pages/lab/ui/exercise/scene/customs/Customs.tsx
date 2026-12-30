@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { CUSTOMS_VIEW, customs } from '../../../scenes/play/customs';
 import Choice from '../Choice';
+import KeyGroup from '../KeyGroup';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import {
@@ -63,10 +64,7 @@ const Customs = ({ words }: { words: CustomsWords }) => {
               value={access.wish}
               onChange={(wish) => change({ ...access, wish })}
             />
-            <div className="exercise-keys" role="group" aria-label={words.pageLegend}>
-              <span className="exercise-legend" aria-hidden="true">
-                {words.pageLegend}
-              </span>
+            <KeyGroup legend={words.pageLegend}>
               {words.papers.map(({ name, cable }) => (
                 <button
                   key={cable}
@@ -79,7 +77,7 @@ const Customs = ({ words }: { words: CustomsWords }) => {
                   <i aria-hidden="true" />
                 </button>
               ))}
-            </div>
+            </KeyGroup>
             <button className="button" onClick={() => setAsked(true)}>
               Pedir
             </button>

@@ -2,7 +2,7 @@
 
 **Creada**: 2026-12-29
 
-**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas. Las once del camino a la MMU y sus textos, aprobados por el usuario el mismo día.
+**Estado**: estilo aprobado por el usuario el 2026-12-29 sobre una muestra. Las ocho del kernel están publicadas. Las once del camino a la MMU, también. Las de los cinco temas de punteros y sus textos, aprobados por el usuario el 2026-12-29.
 
 **Extiende a**: [`032-r1-miniatura`](../032-r1-miniatura/spec.md), donde un solo ejercicio se podía jugar.
 
@@ -43,6 +43,18 @@ También una por tema. Cuando los dos lenguajes cuentan historias distintas, la 
 | Una computadora adentro de otra | `328` | `329` | Una página que pasa por dos mapas. En Go, algunas no llegan |
 | La MMU completa | `337` | `337` | Un pedido que pasa por los recuerdos, el mapa, el kernel y los permisos. En Go hay dos programas |
 
+## Las de punteros
+
+Una por tema y por lenguaje. En los dos, el mismo problema se cuenta distinto, y la escena también.
+
+| Tema | Rust | Go | Qué se toca |
+| --- | --- | --- | --- |
+| ¿Dónde vive un dato? | `218` | `218` | Seguir los papeles de una calle. En Go, hasta el que dice 0 |
+| Prestar, mover y compartir | `223` | `223` | En Rust, dar o prestar una lista, y quién puede usarla después; en Go, copiar la ficha o pedir lugares nuevos, y qué le pasa a la receta |
+| Una cadena de verdad | `231` | `232` | En Rust, pasar los eslabones de una cadena a otra; en Go, la carrera de la tortuga y la liebre |
+| Un árbol con punteros | `237` | `237` | En Rust, rotar un árbol; en Go, quién sube al lugar del que se fue |
+| Compartidos y peligrosos | `239` | `241` | En Rust, quién entra a mirar y quién a cambiar; en Go, qué ventana se usa |
+
 ## Reglas
 
 - **Deja probar, y también equivocarse.** Una escena no corrige: cuenta qué pasó.
@@ -58,5 +70,5 @@ Los ejercicios, sus textos, sus pruebas y lo que se guarda.
 
 ## Cómo se comprueba
 
-- Vitest prueba qué contesta cada escena, y que cada tema del kernel y de la MMU tenga una por lenguaje.
+- Vitest prueba qué contesta cada escena, y que cada tema de punteros, del kernel y de la MMU tenga una por lenguaje.
 - `qa/e2e/specs/lab-playgrounds.spec.ts` las usa con el teclado, a 360 px, y mira que no se guarde nada. También comprueba que, sin ese módulo, el ejercicio se abra igual.

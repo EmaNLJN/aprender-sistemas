@@ -17,8 +17,13 @@ const sceneOf = (id: string) => (
   </ExerciseScene>
 );
 
-// The eight topics of the kernel, and the eleven of the path to the MMU.
+// The five topics of the pointers, the eight of the kernel and the eleven of the path to the MMU.
 const PLAYABLE_TOPICS = [
+  'addresses',
+  'sharing',
+  'linked-list',
+  'pointer-tree',
+  'shared-pointers',
   'gates',
   'tiny-machine',
   'screen-and-keys',

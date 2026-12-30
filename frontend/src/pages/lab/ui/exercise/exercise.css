@@ -95,6 +95,8 @@
   box-shadow: var(--shadow-toast);
 }
 .exercise-bench [role='status'] {
+  /* Room for two lines: the buttons stay in place when the answer grows. */
+  min-height: 2lh;
   font-weight: var(--font-weight-700);
 }
 .exercise-bench-code {

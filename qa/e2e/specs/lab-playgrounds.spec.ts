@@ -1,8 +1,58 @@
 import { expect, test } from '../fixtures';
 import { urls } from '../lib/urls';
 
-// One exercise of each topic, from the gates to the MMU, can be played with: what to touch, and what it answers.
+// One exercise of each topic, from the pointers to the MMU, can be played with: what to touch, and what it answers.
 const PLAYGROUNDS = [
+  [
+    'rust-218',
+    'button',
+    'Seguir el papel',
+    'El papel decía 4: fuiste a la casa 4. Adentro hay un 2.',
+  ],
+  [
+    'go-218',
+    'button',
+    'Seguir el papel',
+    'El papel decía 5: fuiste al casillero 5. Su papel dice 3.',
+  ],
+  [
+    'rust-223',
+    'button',
+    'let otra = lista;',
+    'La ficha pasó a otra. Los números siguen en el mismo lugar: no se copió ninguno.',
+  ],
+  [
+    'go-223',
+    'button',
+    'nueva := receta',
+    'Se copió la ficha, y no los números: las dos llevan al casillero 100.',
+  ],
+  [
+    'rust-231',
+    'button',
+    'Pasar el primero',
+    'El 7 se desenganchó de origen, y quedó adelante en destino.',
+  ],
+  ['go-232', 'button', 'Dar un paso', 'La tortuga está en la 2, y la liebre, en la 3.'],
+  [
+    'rust-237',
+    'button',
+    'Rotar a la derecha',
+    'Subió el 4, y el 8 bajó a su derecha. El 6, que estaba a la derecha del 4, ahora está a la izquierda del 8.',
+  ],
+  [
+    'go-237',
+    'button',
+    '70',
+    'Con el 70 arriba, el 55 y el 60 quedan en Mas, y son menores. Se rompe el orden.',
+  ],
+  ['rust-239', 'button', 'borrow()', 'Ana entró a mirar.'],
+  [
+    'go-241',
+    'button',
+    'Usar la 1',
+    'La 1 pasó adelante de todo. Se cambiaron 6 direcciones, y no se copió ninguna ventana.',
+  ],
   ['rust-243', 'switch', 'Entrada a', 'nand(true, false) → true'],
   ['go-243', 'switch', 'Entrada a', 'Nand(1, 0) → 1'],
   ['rust-252', 'button', 'Hacer la orden', 'Hizo «cargar 2»: r1 vale 2.'],

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { LINE_VIEW, clothesLine, rowOfSeats } from '../../../scenes/play/line';
+import KeyGroup from '../KeyGroup';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
 import { LENGTHS, REMOVABLE, firstLine, putIn, takeOut, type LineWords } from './places-line';
@@ -20,10 +21,7 @@ const PlacesLine = ({ line: words }: { line: LineWords }) => {
         note={words.question}
         actions={
           <>
-            <div className="exercise-keys" role="group" aria-label="Pedir lugar">
-              <span className="exercise-legend" aria-hidden="true">
-                Pedir
-              </span>
+            <KeyGroup legend="Pedir">
               {LENGTHS.map((length) => (
                 <button
                   key={length}
@@ -33,7 +31,7 @@ const PlacesLine = ({ line: words }: { line: LineWords }) => {
                   {counted(length, 'seguido', 'seguidos')}
                 </button>
               ))}
-            </div>
+            </KeyGroup>
             <div className="exercise-choice" role="group" aria-label="Hacer lugar">
               <span aria-hidden="true">Sacar</span>
               {REMOVABLE.map((letter) => (

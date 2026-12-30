@@ -1,3 +1,5 @@
+import { joinWithAnd } from '../../../../../../shared/lib/join-with-and';
+
 export interface ReadingDay {
   readonly brought: readonly number[];
   readonly trips: number;
@@ -15,7 +17,7 @@ export const FIRST_DAY: ReadingDay = {
 function arrivals(pages: readonly number[]): string {
   const names = pages.map((page) => `la ${page}`);
   if (names.length === 1) return `llega ${names[0]}`;
-  return `llegan ${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+  return `llegan ${joinWithAnd(names)}`;
 }
 
 export function askForPage(day: ReadingDay, page: number, ahead: number): ReadingDay {

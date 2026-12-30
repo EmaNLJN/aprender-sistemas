@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { counted } from '../../../../../../shared/lib/counted';
 import { Miniature } from '../../../../../../shared/ui/miniature';
 import { MEMORIES_VIEW, bookShelf, keyHooks } from '../../../scenes/play/memories';
+import KeyGroup from '../KeyGroup';
 import Notebook from '../Notebook';
 import SceneBench from '../SceneBench';
+import { tally } from '../tally';
 import { PAGES, askFor, forgetful, type MemoryRule } from './memories';
 
 const DRAWINGS = { hooks: keyHooks, shelf: bookShelf } as const;
@@ -12,7 +14,7 @@ const Memories = ({ rule }: { rule: MemoryRule }) => {
   const [state, setState] = useState(() => forgetful(rule));
   const { pages, asked, misses, story } = state;
   const scene = useMemo(() => DRAWINGS[rule.furniture](pages), [rule, pages]);
-  const count = `${misses === 1 ? 'Va' : 'Van'} ${counted(misses, 'fallo', 'fallos')} en ${counted(asked, 'pedido', 'pedidos')}.`;
+  const count = `${tally(misses, 'fallo', 'fallos')} en ${counted(asked, 'pedido', 'pedidos')}.`;
 
   return (
     <>
@@ -22,10 +24,7 @@ const Memories = ({ rule }: { rule: MemoryRule }) => {
         note={asked === 0 ? rule.question : `${count} ${rule.question}`}
         actions={
           <>
-            <div className="exercise-keys" role="group" aria-label="Pedir la página">
-              <span className="exercise-legend" aria-hidden="true">
-                Pedir la página
-              </span>
+            <KeyGroup legend="Pedir la página">
               {PAGES.map((page) => (
                 <button
                   key={page}
@@ -35,7 +34,7 @@ const Memories = ({ rule }: { rule: MemoryRule }) => {
                   {page}
                 </button>
               ))}
-            </div>
+            </KeyGroup>
             <button className="button secondary small" onClick={() => setState(forgetful(rule))}>
               Empezar de nuevo
             </button>

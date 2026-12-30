@@ -1,3 +1,5 @@
+import { joinWithAnd } from '../../../../../../shared/lib/join-with-and';
+
 export type Registers = readonly number[];
 
 export interface BellState {
@@ -19,7 +21,7 @@ export const RINGING: BellState = {
   story: `El programa dejó sus números en los registros. ¡Suena el timbre ${BELL}!`,
 };
 
-const listed = (numbers: Registers) => `${numbers.slice(0, -1).join(', ')} y ${numbers.at(-1)}`;
+const listed = (numbers: Registers) => joinWithAnd(numbers.map(String));
 
 export function writeDown(state: BellState): BellState {
   return {
