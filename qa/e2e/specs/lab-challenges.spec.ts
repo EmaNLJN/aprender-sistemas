@@ -36,6 +36,7 @@ test.describe('a challenge (E7)', () => {
     const passed = UNDER_TEST.testIds.slice(0, 11);
     await compiler.finishWith(UNDER_TEST, {
       status: 'timeout',
+      tests: [],
       stdout: passed.map((key) => `__TALLER_TEST__${RUN_NONCE}:${key}:PASS\n`).join(''),
     });
     await page.getByRole('button', { name: 'Ejecutar y revisar' }).click();
